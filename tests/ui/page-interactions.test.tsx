@@ -250,7 +250,7 @@ const PAGES: Array<{
   },
   {
     name: "FactoryLocationInventory",
-    load: () => import("@/pages/factory/factory-location-inventory/FactoryLocationInventory"),
+    load: () => import("@/pages/factory/factorylocationinventory/FactoryLocationInventory"),
     factory: true,
   },
   { name: "GroundScan", load: () => import("@/pages/factory/bale-stock-entry/GroundScan"), factory: true },

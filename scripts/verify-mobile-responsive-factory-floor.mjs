@@ -25,7 +25,7 @@ const sources = {
   allocationMobile: await read(
     "client/src/pages/factory/factorystockallocationv5/components/FactoryStockAllocationV5MobileList.tsx"
   ),
-  locationProduct: await read("client/src/pages/factory/factory-location-inventory/FactoryLocationInventoryProductView.tsx"),
+  locationProduct: await read("client/src/pages/factory/factorylocationinventory/FactoryLocationInventoryProductView.tsx"),
   mobileCompat: await read("client/src/styles/mobile/mobile-browser-compat.css"),
 };
 

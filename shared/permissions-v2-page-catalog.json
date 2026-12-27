@@ -1019,7 +1019,7 @@
         "/factory/stock-otw"
       ],
       "pageFiles": [
-        "client/src/pages/factory/factory-location-inventory/FactoryLocationInventory.tsx",
+        "client/src/pages/factory/factorylocationinventory/FactoryLocationInventory.tsx",
         "client/src/pages/factory/FactoryRawMaterialsHub.tsx",
         "client/src/pages/factory/stock-item-detail/FactoryStockItemDetail.tsx",
         "client/src/pages/factory/stock-query-workspace/FactoryStockQueryWorkspace.tsx",
@@ -1479,7 +1479,7 @@
       ],
       "pageFiles": [
         "client/src/pages/factory/employee-detail/FactoryEmployeeDetail.tsx",
-        "client/src/pages/factory/factory-worker-detail/FactoryWorkerDetail.tsx"
+        "client/src/pages/factory/factoryworkerdetail/FactoryWorkerDetail.tsx"
       ],
       "resource": "factory.employees",
       "actions": [

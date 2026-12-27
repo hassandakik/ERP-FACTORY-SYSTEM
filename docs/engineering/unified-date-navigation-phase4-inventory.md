@@ -86,9 +86,9 @@ Baseline: Phase 3 commit `9c07c31306c6a9e673e3b7a0b7f787621f33aa19`. Reviewed th
 | `client/src/pages/factory/factoryshippingcontainers/components/ScheduledContainersTable.tsx` | Logistics or due date editor — no global navigation. |
 | `client/src/pages/factory/factoryshippingcontainers/components/ScheduledContainersTableTableRow.tsx` | Logistics or due date editor — no global navigation. |
 | `client/src/pages/factory/factoryshippingcontainers/components/ShippingAvailabilityTableContent.tsx` | Logistics or due date editor — no global navigation. |
-| `client/src/pages/factory/factory-worker-detail/FactoryWorkerAdvancesPanel.tsx` | Payroll or attendance write/draft target — preserve explicit selection, posting and existing validation. |
-| `client/src/pages/factory/factory-worker-detail/FactoryWorkerRepaymentFields.tsx` | Payroll or attendance write/draft target — preserve explicit selection, posting and existing validation. |
-| `client/src/pages/factory/factory-worker-detail/WorkerAdvanceInputFields.tsx` | Payroll or attendance write/draft target — preserve explicit selection, posting and existing validation. |
+| `client/src/pages/factory/factoryworkerdetail/FactoryWorkerAdvancesPanel.tsx` | Payroll or attendance write/draft target — preserve explicit selection, posting and existing validation. |
+| `client/src/pages/factory/factoryworkerdetail/FactoryWorkerRepaymentFields.tsx` | Payroll or attendance write/draft target — preserve explicit selection, posting and existing validation. |
+| `client/src/pages/factory/factoryworkerdetail/WorkerAdvanceInputFields.tsx` | Payroll or attendance write/draft target — preserve explicit selection, posting and existing validation. |
 | `client/src/pages/factory/factoryworkers/FactoryWorkerEmploymentFields.tsx` | Contract or employee record date — no global navigation. |
 | `client/src/pages/factory/factoryworkers/FactoryWorkerEndContractDialog.tsx` | Contract or employee record date — no global navigation. |
 | `client/src/pages/factory/factoryworkers/FactoryWorkerFormFields.tsx` | Contract or employee record date — no global navigation. |

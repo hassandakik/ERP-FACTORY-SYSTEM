@@ -6,7 +6,7 @@ import { X, Plus, Check } from "lucide-react";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { UseMutationResult } from "@tanstack/react-query";
-import type { Customer } from "@/pages/factory/factory-location-inventory/types";
+import type { Customer } from "@/pages/factory/factorylocationinventory/types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 

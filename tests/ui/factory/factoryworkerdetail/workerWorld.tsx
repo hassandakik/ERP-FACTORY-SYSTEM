@@ -1,7 +1,7 @@
 /** One worker with payrolls, advances, bales and documents, as the Factory API returns them. */
 import { screen } from "@testing-library/react";
 import { DEFAULT_EXCEL_APPEARANCE_SETTINGS } from "@shared/universal-excel/appearanceSettings";
-import FactoryWorkerDetail from "@/pages/factory/factory-worker-detail/FactoryWorkerDetail";
+import FactoryWorkerDetail from "@/pages/factory/factoryworkerdetail/FactoryWorkerDetail";
 import { renderPage, type RenderPageOptions } from "../../pageHarness";
 
 export const WORKER = "/api/factory/workers/7";

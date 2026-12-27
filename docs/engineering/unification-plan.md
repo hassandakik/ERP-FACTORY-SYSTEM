@@ -56,8 +56,10 @@ These have no agreed shared version yet. Each gets one, then a rule.
 
 ## Phase 4: easier navigation
 
-- Done: joined the folder pairs into `stock-transfer-order`, `factory-proformas`,
-  `factory-location-inventory` and `factory-worker-detail`.
+- Done: joined the folder pairs into `stock-transfer-order` and `factory-proformas`.
+- Left: `factorylocationinventory` with `factory-location-inventory`, and `factoryworkerdetail`
+  with `factory-worker-detail`. Their paths are in the page list the HMD connector pins, so the
+  connector repository has to change with them.
 - Use kebab-case folder names that do not repeat the parent: `factory/invoices`,
   not `factory/factoryinvoices`.
 - Sort the 125 loose files in `server/services/factory/` into topic folders.

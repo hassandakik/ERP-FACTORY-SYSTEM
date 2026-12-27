@@ -2646,13 +2646,13 @@
         "functions": 85,
         "branches": 70
       },
-      "client/src/pages/factory/factory-location-inventory/useFactoryLocationInventoryEditModeEffects.ts": {
+      "client/src/pages/factory/factorylocationinventory/useFactoryLocationInventoryEditModeEffects.ts": {
         "lines": 97,
         "statements": 97,
         "functions": 84,
         "branches": 80
       },
-      "client/src/pages/factory/factory-location-inventory/useFactoryLocationInventoryViewState.ts": {
+      "client/src/pages/factory/factorylocationinventory/useFactoryLocationInventoryViewState.ts": {
         "lines": 95,
         "statements": 95,
         "functions": 97,
@@ -2976,7 +2976,7 @@
         "functions": 97,
         "branches": 84
       },
-      "client/src/pages/factory/factory-location-inventory/inventoryModelHelpers.ts": {
+      "client/src/pages/factory/factorylocationinventory/inventoryModelHelpers.ts": {
         "lines": 89,
         "statements": 89,
         "functions": 97,
@@ -3126,7 +3126,7 @@
         "functions": 97,
         "branches": 79
       },
-      "client/src/pages/factory/factory-worker-detail/useFactoryWorkerDetailContext.ts": {
+      "client/src/pages/factory/factoryworkerdetail/useFactoryWorkerDetailContext.ts": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
@@ -3684,7 +3684,7 @@
         "functions": 97,
         "branches": 61
       },
-      "client/src/pages/factory/factory-location-inventory/createFactoryLocationProductRowRenderer.tsx": {
+      "client/src/pages/factory/factorylocationinventory/createFactoryLocationProductRowRenderer.tsx": {
         "lines": 91,
         "statements": 91,
         "functions": 87,
@@ -3714,13 +3714,13 @@
         "functions": 90,
         "branches": 87
       },
-      "client/src/pages/factory/factory-location-inventory/useFactoryLocationInventoryActions.ts": {
+      "client/src/pages/factory/factorylocationinventory/useFactoryLocationInventoryActions.ts": {
         "lines": 90,
         "statements": 87,
         "functions": 97,
         "branches": 61
       },
-      "client/src/pages/factory/factory-location-inventory/useFactoryLocationInventoryProformaMutations.ts": {
+      "client/src/pages/factory/factorylocationinventory/useFactoryLocationInventoryProformaMutations.ts": {
         "lines": 89,
         "statements": 79,
         "functions": 89,
@@ -3924,7 +3924,7 @@
         "functions": 97,
         "branches": 74
       },
-      "client/src/pages/factory/factory-location-inventory/productMetrics.ts": {
+      "client/src/pages/factory/factorylocationinventory/productMetrics.ts": {
         "lines": 97,
         "statements": 94,
         "functions": 97,

@@ -209,7 +209,7 @@ describe("Factory selections reset on a company switch", () => {
 
   it("clears Factory Location Inventory column rules", async () => {
     const { default: FactoryLocationInventory } =
-      await import("@/pages/factory/factory-location-inventory/FactoryLocationInventory");
+      await import("@/pages/factory/factorylocationinventory/FactoryLocationInventory");
     window.history.replaceState(null, "", "/factory/location-inventory");
     window.localStorage.clear();
     const product = (productId: number, productName: string, category: string) => ({

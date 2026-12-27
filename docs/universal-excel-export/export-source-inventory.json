@@ -1063,7 +1063,7 @@
       "evidence_level": "search-hit-related-only"
     },
     {
-      "path": "client/src/pages/factory/factory-location-inventory/FactoryLocationInventoryModel.tsx",
+      "path": "client/src/pages/factory/factorylocationinventory/FactoryLocationInventoryModel.tsx",
       "area": "factory",
       "kind": "caller-or-related-candidate",
       "evidence_signals": [
@@ -1072,7 +1072,7 @@
       "evidence_level": "search-hit-related-only"
     },
     {
-      "path": "client/src/pages/factory/factory-location-inventory/FactoryLocationInventoryProductView.tsx",
+      "path": "client/src/pages/factory/factorylocationinventory/FactoryLocationInventoryProductView.tsx",
       "area": "factory",
       "kind": "caller-or-related-candidate",
       "evidence_signals": [

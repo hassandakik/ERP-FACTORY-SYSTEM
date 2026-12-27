@@ -1,5 +1,5 @@
 import type { Dispatch, SetStateAction } from "react";
-import type { WorkerWithStats } from "@/pages/factory/factory-worker-detail/types";
+import type { WorkerWithStats } from "@/pages/factory/factoryworkerdetail/types";
 // Extracted from ./useFactoryWorkerDetailModel.tsx to keep that module under the source-size cap.
 import { formatUsdOrZero } from "@/lib/moneyDisplay";
 import { queryClient } from "@/lib/queryClient";

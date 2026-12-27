@@ -252,7 +252,7 @@ The list below comes from `client/src/components/FactoryRoutes.tsx`. The static 
 - 214: tqClient.invalidateQueries({ queryKey: ["/api/factory/containers"] });
 - 366: {currentUser?.role === "Developer" && (
 
-### `client/src/pages/factory/factory-location-inventory/FactoryLocationInventoryModel.tsx`
+### `client/src/pages/factory/factorylocationinventory/FactoryLocationInventoryModel.tsx`
 - 110: queryKey: ["/api/locations"],
 - 118: hiddenCostFields: string[];
 - 120: queryKey: ["/api/factory/my-access"],

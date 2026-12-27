@@ -84,7 +84,7 @@ describe("Factory blue theme Phase 4 rendering contracts", () => {
   });
 
   it("keeps Location Inventory light/dark surfaces tied to Factory hue", () => {
-    const css = read("pages/factory/factory-location-inventory/FactoryLocationInventoryRedesign.css");
+    const css = read("pages/factory/factorylocationinventory/FactoryLocationInventoryRedesign.css");
     expect(css).toContain(".factory-location-inventory");
     expect(css).toContain(".dark .factory-location-inventory");
     expect(css).toContain("var(--factory-hue)");

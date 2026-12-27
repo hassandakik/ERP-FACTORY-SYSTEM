@@ -168,7 +168,7 @@ const PAGES: Array<{ name: string; load: () => Promise<Record<string, unknown>>;
   },
   {
     name: "FactoryLocationInventory",
-    load: () => import("@/pages/factory/factory-location-inventory/FactoryLocationInventory"),
+    load: () => import("@/pages/factory/factorylocationinventory/FactoryLocationInventory"),
     landmark: "button-export-all-locations",
   },
   {

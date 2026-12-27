@@ -4,7 +4,7 @@ import { FormDialog } from "@/components/form-dialog/FormDialog";
 import { FormNumberField, FormTextField } from "@/components/form-dialog/FormDialogFields";
 import { FORM_MESSAGES, numberText } from "@/components/form-dialog/formSchemas";
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
-import type { useFactoryLocationInventory } from "../FactoryLocationInventoryModel";
+import type { useFactoryLocationInventory } from "../../factorylocationinventory/FactoryLocationInventoryModel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 

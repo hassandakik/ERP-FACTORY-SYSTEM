@@ -1070,8 +1070,8 @@ Phones show the full keyboard instead of the number pad. Counts are fields per f
 - `client/src/pages/factory/production-raw-stock/DeductStockDialog.tsx (1)`
 - `client/src/pages/factory/productcomparison/useProductComparisonChartsState.tsx (1)`
 - `client/src/pages/factory/people/EmployeeFormFields.tsx (1)`
-- `client/src/pages/factory/factory-worker-detail/FactoryWorkerRepaymentFields.tsx (1)`
-- `client/src/pages/factory/factory-worker-detail/FactoryWorkerAdvancesPanelCardSectionCardContent.tsx (1)`
+- `client/src/pages/factory/factoryworkerdetail/FactoryWorkerRepaymentFields.tsx (1)`
+- `client/src/pages/factory/factoryworkerdetail/FactoryWorkerAdvancesPanelCardSectionCardContent.tsx (1)`
 - `client/src/pages/factory/factorystockallocationv5/components/FactoryStockAllocationV5Dialog2.tsx (1)`
 - `client/src/pages/factory/factorystockallocationv5/components/FactoryStockAllocationV5Dialog1.tsx (1)`
 - `client/src/pages/factory/factoryshippingcontainers/components/ScheduledContainersTableTableRow.tsx (1)`

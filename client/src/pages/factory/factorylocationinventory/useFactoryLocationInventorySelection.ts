@@ -1,4 +1,4 @@
-import type { ProformaSelection } from "@/pages/factory/factory-location-inventory/types";
+import type { ProformaSelection } from "@/pages/factory/factorylocationinventory/types";
 // Extracted from ./useFactoryLocationInventoryProformaActions.ts
 import { useCallback } from "react";
 import type { FactoryBaleProduct } from "./types";

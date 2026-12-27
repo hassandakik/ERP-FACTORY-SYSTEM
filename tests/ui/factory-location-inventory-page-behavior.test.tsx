@@ -147,7 +147,7 @@ vi.mock("@shared/factoryProductSearch", () => ({
     return !q || product.name.toLowerCase().includes(q) || product.articleCode.toLowerCase().includes(q);
   },
 }));
-vi.mock("@/pages/factory/factory-location-inventory/utils", () => ({
+vi.mock("@/pages/factory/factorylocationinventory/utils", () => ({
   applySortProducts: <T extends { productName: string }>(items: T[]) =>
     [...items].sort((a, b) => a.productName.localeCompare(b.productName)),
   catColor: () => "",
@@ -182,7 +182,7 @@ vi.mock("@/components/ui/dialog", () => ({
   DialogFooter: ({ children }: Kids) => <div>{children}</div>,
 }));
 
-import FactoryLocationInventory from "@/pages/factory/factory-location-inventory/FactoryLocationInventory";
+import FactoryLocationInventory from "@/pages/factory/factorylocationinventory/FactoryLocationInventory";
 
 describe("factory location inventory page behavior", () => {
   beforeEach(() => {

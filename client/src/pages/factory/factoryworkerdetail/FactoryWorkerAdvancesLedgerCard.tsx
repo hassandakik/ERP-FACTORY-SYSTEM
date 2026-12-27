@@ -1,6 +1,6 @@
 // Extracted from ./FactoryWorkerAdvancesPanel.tsx
 import { FactoryWorkerAdvancesPanelCardSection } from "./FactoryWorkerAdvancesPanelCardSection";
-import type { CashAccount } from "@/pages/factory/factory-worker-detail/types";
+import type { CashAccount } from "@/pages/factory/factoryworkerdetail/types";
 import type { useFactoryWorkerAdvancesPanelState } from "./useFactoryWorkerAdvancesPanelState";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";

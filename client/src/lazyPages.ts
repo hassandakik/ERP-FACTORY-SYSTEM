@@ -164,7 +164,7 @@ export const FactoryAccounts = lazy(() => import("@/pages/factory/FactoryAccount
 export const FactoryVouchers = lazy(() => import("@/pages/factory/ref-stock-transfer/FactoryVouchers"));
 export const FactoryDaybook = lazy(() => import("@/pages/factory/daybook/FactoryDaybook"));
 export const FactoryLocationInventory = lazy(
-  () => import("@/pages/factory/factory-location-inventory/FactoryLocationInventory")
+  () => import("@/pages/factory/factorylocationinventory/FactoryLocationInventory")
 );
 export const ProductionRawStock = lazy(() => import("@/pages/factory/production-raw-stock/ProductionRawStock"));
 export const RawStockRecalculate = lazy(() => import("@/pages/factory/production-raw-stock/RawStockRecalculate"));
@@ -215,7 +215,7 @@ export const CustomerLogosSettings = lazy(() => import("@/pages/factory/Customer
 export const LabelBannersSettings = lazy(() => import("@/pages/factory/label-banners-settings/LabelBannersSettings"));
 export const WipersReEntry = lazy(() => import("@/pages/factory/wipersreentry/WipersReEntry"));
 export const FactoryWorkersHub = lazy(() => import("@/pages/factory/workers-hub/FactoryWorkersHub"));
-export const FactoryWorkerDetail = lazy(() => import("@/pages/factory/factory-worker-detail/FactoryWorkerDetail"));
+export const FactoryWorkerDetail = lazy(() => import("@/pages/factory/factoryworkerdetail/FactoryWorkerDetail"));
 export const FactoryEmployeeDetail = lazy(() => import("@/pages/factory/employee-detail/FactoryEmployeeDetail"));
 export const FactoryPayrollHub = lazy(
   importWithOpenTab(() => import("@/pages/factory/payroll-hub/FactoryPayrollHub"), {

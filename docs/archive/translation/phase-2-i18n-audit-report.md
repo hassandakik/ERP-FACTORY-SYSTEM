@@ -52,7 +52,7 @@ The 17,923 unresolved literals are the explicit-key migration backlog for later 
 | `client/src/components/CommandPalette.tsx` | 99 |
 | `client/src/pages/factory/factorysettings/FactorySettings.tsx` | 99 |
 | `client/src/pages/settings/DataToolsTab.tsx` | 96 |
-| `client/src/pages/factory/factory-worker-detail/FactoryWorkerDetail.tsx` | 94 |
+| `client/src/pages/factory/factoryworkerdetail/FactoryWorkerDetail.tsx` | 94 |
 | `client/src/pages/factory/baleshistory/BalesHistory.tsx` | 89 |
 | `client/src/pages/vouchers/StockTransferForm.tsx` | 85 |
 | `client/src/pages/factory/factorycontainerloadingscan/FactoryContainerLoadingScan.tsx` | 83 |

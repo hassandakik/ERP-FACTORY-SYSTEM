@@ -12,8 +12,8 @@ import {
   createFactoryLocationProductRowRenderer,
   openRemoveBalesDialog,
   type FactoryLocationInventoryModel,
-} from "@/pages/factory/factory-location-inventory/createFactoryLocationProductRowRenderer";
-import type { FactoryBaleProduct, ProformaSelection } from "@/pages/factory/factory-location-inventory/types";
+} from "@/pages/factory/factorylocationinventory/createFactoryLocationProductRowRenderer";
+import type { FactoryBaleProduct, ProformaSelection } from "@/pages/factory/factorylocationinventory/types";
 
 type UsedFields =
   | "canChangeExistingRecords"

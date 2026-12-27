@@ -579,7 +579,7 @@ const PAGES: PageCase[] = [
   },
   {
     name: "FactoryLocationInventory",
-    load: () => import("@/pages/factory/factory-location-inventory/FactoryLocationInventory"),
+    load: () => import("@/pages/factory/factorylocationinventory/FactoryLocationInventory"),
     landmark: "button-export-all-locations",
     factory: true,
     showsRows: true,
