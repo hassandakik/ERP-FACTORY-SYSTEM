@@ -1,5 +1,5 @@
 // Extracted from ./RawStockTable.tsx
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { type RawStockRow } from "./RawStockTableHeader";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";

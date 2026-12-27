@@ -6,7 +6,7 @@ import { DataTableToolbar } from "@/components/DataTableToolbar";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { getContainerStatusLabel } from "./otwHelpers";
 import { containerTotalValue, type ContainerListViewProps } from "./ContainerListViewHelpers";

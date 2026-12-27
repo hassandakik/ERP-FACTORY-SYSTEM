@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { StatusBadge as SharedStatusBadge, type StatusKind } from "@/components/StatusBadge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { type Currency, useCurrencyContext } from "@/contexts/CurrencyContext";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { StatCard } from "@/components/StatCard";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { itemMarketAnalysisCatalog, itemMarketAnalysisText } from "@/i18n/catalog/item-market-analysis";

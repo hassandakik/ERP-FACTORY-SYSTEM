@@ -2,7 +2,7 @@
 import { ArrowRightLeft } from "lucide-react";
 import { EmptyState } from "@/components/ui/page-state";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { drCrClass } from "@/lib/formatNumber";
+import { drCrClass } from "@/lib/balanceSide";
 import { AgentStatementVoucherRow } from "./AgentStatementVoucherRow";
 import type { Account } from "@/pages/agents/agentStatementMath";
 import type { GroupedVoucher } from "@/pages/agents/agentStatementMath";

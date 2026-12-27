@@ -2,7 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { getErrorDetails } from "@shared/errorUtils";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { AlertTriangle, CheckCircle2, Loader2 } from "lucide-react";
@@ -145,7 +145,7 @@ const VALID_COLUMNS: DataTableColumn<SilentTransferItem>[] = [
     numeric: true,
     headerClassName: "text-xs py-2",
     className: "text-xs py-1.5 text-muted-foreground",
-    cell: (item) => formatNumber(item.averageRate, 2),
+    cell: (item) => formatNumber(item.averageRate),
   },
 ];
 

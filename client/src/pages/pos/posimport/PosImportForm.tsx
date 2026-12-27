@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import type { PosImportModel } from "./usePosImportModel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
@@ -212,7 +212,7 @@ function SaleCurrencyRate({ exchangeRate, saleCurrency }: { exchangeRate: number
   return (
     <p className="text-sm text-muted-foreground">
       {tNode("pos.posImportForm.rate1UsdAmountsWillBe", {
-        exchangeRate: formatNumber(exchangeRate, 6),
+        exchangeRate: formatNumber(exchangeRate, { maximumFractionDigits: 6 }),
         saleCurrency,
         saleCurrency2: saleCurrency,
       })}

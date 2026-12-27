@@ -6,7 +6,7 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Plus, Trash2 } from "lucide-react";
-import { formatCurrency } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { focusScopedTestId } from "@/lib/scopedFocus";
 import { usePurchaseOrderEditState } from "./usePurchaseOrderEditState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -26,11 +26,11 @@ function LineItemTotals({
   return (
     <TableRow className="bg-muted/50">
       <TableCell className="text-end font-medium">{t("purchaseorderedit.total")}</TableCell>
-      <TableCell className="text-end font-mono font-bold">{formatCurrency(totalQuantity)}</TableCell>
+      <TableCell className="text-end font-mono font-bold">{formatNumber(totalQuantity)}</TableCell>
       <TableCell></TableCell>
       <TableCell className="text-end font-mono font-bold">
         {priceSymbol}
-        {formatCurrency(parseFloat(itemsTotal))}
+        {formatNumber(parseFloat(itemsTotal))}
       </TableCell>
       <TableCell></TableCell>
     </TableRow>
@@ -189,7 +189,7 @@ export function PurchaseOrderEditSection({
                 />
                 <TableCell className="text-end font-mono">
                   {priceSymbol}
-                  {formatCurrency(parseFloat(lineTotals[index] || "0"))}
+                  {formatNumber(parseFloat(lineTotals[index] || "0"))}
                 </TableCell>
                 <TableCell>
                   <Button

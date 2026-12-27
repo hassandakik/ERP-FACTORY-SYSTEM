@@ -714,12 +714,6 @@
         "functions": 97,
         "branches": 89
       },
-      "client/src/lib/formatNumber.ts": {
-        "lines": 89,
-        "statements": 90,
-        "functions": 97,
-        "branches": 82
-      },
       "client/src/lib/labelHtml.ts": {
         "lines": 97,
         "statements": 97,

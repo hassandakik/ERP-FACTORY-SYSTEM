@@ -3,7 +3,7 @@ import { Boxes } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Progress } from "@/components/ui/progress";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import type { useBatchDetailState } from "./useBatchDetailState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";

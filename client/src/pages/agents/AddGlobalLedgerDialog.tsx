@@ -12,7 +12,8 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { drCrClass, formatCount } from "@/lib/formatNumber";
+import { drCrClass } from "@/lib/balanceSide";
+import { formatCount } from "@/lib/format";
 import type { GlobalAccount as Account, LedgerCompany } from "./useGlobalLedger";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { agentsCatalog, AgentsMessage, agentsText } from "@/i18n/catalog/agents";

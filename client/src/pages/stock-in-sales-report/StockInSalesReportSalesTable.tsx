@@ -3,7 +3,7 @@ import { completeStockFlowRows } from "./stockFlowColumnScope";
 import { PackageMinus } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatQuantity } from "@/lib/format";
 import { breakdownTitle, profitClassName } from "./StockInSalesReportDetailModel";
 import type { useStockInSalesReportDetailModel } from "./StockInSalesReportDetailModel";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -30,7 +30,7 @@ export function StockInSalesReportSalesTable({ m }: { m: ReturnType<typeof useSt
         <PackageMinus className="h-5 w-5" />
         <h2 className="text-lg font-semibold">{t("stock-in-sales-report.sales")}</h2>
         <span className="text-xs text-muted-foreground">
-          {tNode("stock-in-sales-report.itemDayTotals", { count: formatNumber(m.groupedSales.length, 0) })}
+          {tNode("stock-in-sales-report.itemDayTotals", { count: formatQuantity(m.groupedSales.length, 0) })}
         </span>
       </div>
       {rules.controls}
@@ -69,7 +69,7 @@ export function StockInSalesReportSalesTable({ m }: { m: ReturnType<typeof useSt
                       <TableCell>{m.displayDate(row.activityDate)}</TableCell>
                       <SaleLocationsCell locations={row.locations} />
                       <TableCell className="font-medium">{row.stockItemName}</TableCell>
-                      <TableCell className="text-end font-mono">{formatNumber(row.quantity, 0)}</TableCell>
+                      <TableCell className="text-end font-mono">{formatQuantity(row.quantity, 0)}</TableCell>
                       <TableCell className="text-end font-mono">{m.rate(row.avgRate)}</TableCell>
                       <TableCell className="text-end font-mono">{m.formatAmount(row.totalValue)}</TableCell>
                       <TableCell className={`text-end font-mono font-medium ${profitClassName(row.profitPerBale)}`}>
@@ -84,7 +84,7 @@ export function StockInSalesReportSalesTable({ m }: { m: ReturnType<typeof useSt
                     <TableCell colSpan={3} className="uppercase tracking-wide">
                       {t("stock-in-sales-report.total")}
                     </TableCell>
-                    <TableCell className="text-end font-mono">{formatNumber(m.salesTotals.quantity, 0)}</TableCell>
+                    <TableCell className="text-end font-mono">{formatQuantity(m.salesTotals.quantity, 0)}</TableCell>
                     <TableCell className="text-end text-muted-foreground">—</TableCell>
                     <TableCell className="text-end font-mono">{m.formatAmount(m.salesTotals.value)}</TableCell>
                     <TableCell className="text-end text-muted-foreground">—</TableCell>
@@ -122,7 +122,7 @@ function SaleLocationsCell({ locations }: { locations: Parameters<typeof breakdo
       {locations.length === 1
         ? locations[0].name
         : t("stock-in-sales-report.locations2", {
-            count: String(formatNumber(locations.length, 0)),
+            count: String(formatQuantity(locations.length, 0)),
           })}
     </TableCell>
   );

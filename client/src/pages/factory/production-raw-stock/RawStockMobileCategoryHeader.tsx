@@ -1,5 +1,5 @@
 // Extracted from ./RawStockTable.tsx
-import { formatNumber } from "@/lib/formatNumber";
+import { formatMoney, formatNumber } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { ChevronRight, ChevronDown, FlaskRound } from "lucide-react";
 import { type RawStockRow } from "./RawStockTableHeader";
@@ -47,7 +47,7 @@ export function RawStockMobileCategoryHeader({
         <div className="font-mono font-semibold text-foreground">
           {tNode("factory-raw.kg13", { catFree: formatNumber(catFree) })}
         </div>
-        <div className="font-mono">${formatNumber(catValue)}</div>
+        <div className="font-mono">{formatMoney(catValue, { currency: "USD" })}</div>
       </div>
     </button>
   );

@@ -1355,7 +1355,6 @@
       ],
       "moneyHelperAllowlist": [
         "client/src/lib/moneyDisplay.ts",
-        "client/src/lib/formatNumber.ts",
         "client/src/contexts/CurrencyContext.tsx"
       ],
       "tableComponentAllowlist": [

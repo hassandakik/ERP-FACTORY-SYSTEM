@@ -1,5 +1,5 @@
 import type { MixPhase6LifecycleAudit } from "@/pages/factory/production-raw-stock/useMixIntegrityAuditState";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber, formatQuantity } from "@/lib/format";
 import type { MixIntegrityAudits } from "./useMixIntegrityAudits";
 import { MixIntegrityMonitorStatus } from "./MixIntegrityMonitorStatus";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -41,7 +41,7 @@ export function MixIntegrityAuditResults({ audits }: { audits: MixIntegrityAudit
             </div>
             <div>
               <p className="text-xs text-muted-foreground">{t("factory-raw.totalRemainingKg")}</p>
-              <p className="font-mono font-bold">{formatNumber(Number(phase6Audit.summary.completedRemainderKg), 3)}</p>
+              <p className="font-mono font-bold">{formatQuantity(phase6Audit.summary.completedRemainderKg)}</p>
             </div>
             <div>
               <p className="text-xs text-muted-foreground">{t("factory-raw.overConsumedBatches")}</p>
@@ -65,8 +65,8 @@ export function MixIntegrityAuditResults({ audits }: { audits: MixIntegrityAudit
                   <p key={row.batchId} className="font-mono text-muted-foreground">
                     <span className="text-foreground">{row.batchCode}</span>{" "}
                     {tNode("factory-raw.totalKgUsedKg", {
-                      totalKg: formatNumber(Number(row.totalKg), 3),
-                      usedKg: formatNumber(Number(row.usedKg), 3),
+                      totalKg: formatQuantity(Number(row.totalKg), 3),
+                      usedKg: formatQuantity(Number(row.usedKg), 3),
                     })}{" "}
                     {row.issues.map((issue) => issue.code).join(", ")}
                   </p>
@@ -90,11 +90,11 @@ export function MixIntegrityAuditResults({ audits }: { audits: MixIntegrityAudit
             </div>
             <div>
               <p className="text-xs text-muted-foreground">{t("factory-raw.balesWithoutMixLink")}</p>
-              <p className="font-mono font-bold">{formatNumber(phase5Audit.summary.unlinkedBaleRows, 0)}</p>
+              <p className="font-mono font-bold">{formatQuantity(phase5Audit.summary.unlinkedBaleRows, 0)}</p>
             </div>
             <div>
               <p className="text-xs text-muted-foreground">{t("factory-raw.balesMarkedSold")}</p>
-              <p className="font-mono font-bold">{formatNumber(phase5Audit.summary.soldBales, 0)}</p>
+              <p className="font-mono font-bold">{formatQuantity(phase5Audit.summary.soldBales, 0)}</p>
             </div>
             <div>
               <p className="text-xs text-muted-foreground">{t("factory-raw.historicalRecostRuns")}</p>
@@ -120,7 +120,7 @@ export function MixIntegrityAuditResults({ audits }: { audits: MixIntegrityAudit
                   <p key={batch.batchId} className="font-mono text-muted-foreground">
                     {tNode("factory-raw.kgUsedNoLinked", {
                       batchCode: batch.batchCode,
-                      usedKg: formatNumber(Number(batch.usedKg), 3),
+                      usedKg: formatQuantity(Number(batch.usedKg), 3),
                     })}
                   </p>
                 ))}

@@ -1,7 +1,7 @@
 import { errorToast } from "@/lib/errorToast";
 import type { Dispatch, SetStateAction } from "react";
 import { useToast } from "@/hooks/use-toast";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatQuantity } from "@/lib/format";
 import type { Location, LocationSummaryResponse, OrderItem, StockItemOption } from "../stocktransferorder/types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { stockTransferOrderCatalog } from "@/i18n/catalog/stock-transfer-order";
@@ -70,9 +70,9 @@ export function useMobileOrderItemAdder({
 
     if (hasAvailabilityData && totalAfterAdd > availableQty) {
       const amounts = {
-        value: formatNumber(availableQty - currentAllocated, 0),
-        availableQty: formatNumber(availableQty, 0),
-        currentAllocated: formatNumber(currentAllocated, 0),
+        value: formatQuantity(availableQty - currentAllocated, 0),
+        availableQty: formatQuantity(availableQty, 0),
+        currentAllocated: formatQuantity(currentAllocated, 0),
       };
       toast(
         errorToast(t("stock-transfer-order.exceedsAvailableStock2"), t("stock-transfer-order.canAddUpTo", amounts))
@@ -96,7 +96,7 @@ export function useMobileOrderItemAdder({
     setMobileQty("");
     setMobileSelectedItemId(null);
     setMobileSheetOpen(false);
-    const added = { quantity: formatNumber(quantity, 0), uom: stockItem.uom, name: stockItem.name };
+    const added = { quantity: formatQuantity(quantity, 0), uom: stockItem.uom, name: stockItem.name };
     toast({ title: t("stock-transfer-order.addedToOrder"), description: t("stock-transfer-order.of", added) });
   };
 }

@@ -1,7 +1,7 @@
 // Extracted from ./DailyScan.tsx to keep that module under the source-size cap.
 import { CalendarDays, ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { addDays } from "./DailyScanTypes";
 import { useDailyScanState } from "./useDailyScanState";
 import { voidAsync } from "@/lib/voidAsync";

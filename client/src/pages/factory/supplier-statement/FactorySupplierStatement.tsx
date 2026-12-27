@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import type { CurrencyGroup } from "../factory-suppliers/factorySupplierTypes";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import {
   FactorySupplierStatementCardSection,
   useFactorySupplierStatementState,

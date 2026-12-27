@@ -10,7 +10,7 @@ import {
   scheduleHourLabel,
   type usePressingHourlyTargetsState,
 } from "./usePressingHourlyTargetsState";
-import { formatQuantity } from "@/lib/formatNumber";
+import { formatQuantity } from "@/lib/format";
 import { factoryProductionText } from "@/i18n/catalog/factory-production";
 
 type HourlyTargetsState = ReturnType<typeof usePressingHourlyTargetsState>;

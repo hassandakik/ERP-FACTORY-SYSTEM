@@ -4,7 +4,7 @@
  * Props are the parent-scope bindings the block referenced; they were
  * discovered from compiler errors rather than guessed.
  */
-import { formatNumber } from "@/lib/formatNumber";
+import { formatQuantity } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -108,16 +108,16 @@ export function ApproveRevisionDialog({
                         <tr key={idx} className="border-t">
                           <td className="p-2 font-medium">{item.stockItemName}</td>
                           <td className="p-2 text-end font-mono text-muted-foreground">
-                            {formatNumber(parseFloat(item.originalQuantity as string), 0)}
+                            {formatQuantity(parseFloat(item.originalQuantity as string), 0)}
                           </td>
                           <td
                             className={`p-2 text-end font-mono font-semibold ${delta > 0 ? "text-success-soft-foreground" : "text-destructive"}`}
                           >
                             {delta > 0 ? "+" : ""}
-                            {formatNumber(delta, 0)}
+                            {formatQuantity(delta, 0)}
                           </td>
                           <td className="p-2 text-end font-mono font-semibold">
-                            {formatNumber(parseFloat(item.newQuantity as string), 0)}
+                            {formatQuantity(parseFloat(item.newQuantity as string), 0)}
                           </td>
                         </tr>
                       );
