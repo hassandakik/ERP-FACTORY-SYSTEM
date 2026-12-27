@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 
-import type { useFactoryProformasModel } from "../../factoryproformas/useFactoryProformasModel";
+import type { useFactoryProformasModel } from "../useFactoryProformasModel";
 import { FormDialog } from "@/components/form-dialog/FormDialog";
 import { FormTextField } from "@/components/form-dialog/FormDialogFields";
 import { requiredText } from "@/components/form-dialog/formSchemas";

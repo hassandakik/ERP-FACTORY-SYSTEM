@@ -157,7 +157,7 @@ client/src/pages/factory/factoryinvoices/invoiceCalculations.test.ts
 client/src/pages/factory/factoryinvoices/invoiceExtras.test.ts
 client/src/pages/factory/factorynetposition/factoryFxDisplayTotal.test.ts
 client/src/pages/factory/factoryotwtrackingtab/utils.test.ts
-client/src/pages/factory/factoryproformas/utils.test.ts
+client/src/pages/factory/factory-proformas/utils.test.ts
 client/src/pages/factory/factorystatusbuilder/utils.test.ts
 client/src/pages/factory/factoryworkerattendancereport/utils.test.ts
 client/src/pages/factory/monthly-production-matrix/monthlyProductionExcelExport.test.ts

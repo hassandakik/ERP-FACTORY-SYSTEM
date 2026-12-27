@@ -14,7 +14,7 @@ import type { useStockTransferOrderModel } from "./useStockTransferOrderModel";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { stockTransferOrderCatalog } from "@/i18n/catalog/stock-transfer-order";
-import { type ImportPreviewRow } from "@/pages/stocktransferorder/types";
+import { type ImportPreviewRow } from "@/pages/stock-transfer-order/types";
 
 import { type Dispatch, type SetStateAction } from "react";
 

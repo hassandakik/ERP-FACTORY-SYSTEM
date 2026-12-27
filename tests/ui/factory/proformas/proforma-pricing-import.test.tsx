@@ -13,7 +13,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as excelHelper from "@/lib/excelHelper";
 import { queryClient as appQueryClient } from "@/lib/queryClient";
-import { useFactoryProformasPricingImport } from "@/pages/factory/factoryproformas/useFactoryProformasPricingImport";
+import { useFactoryProformasPricingImport } from "@/pages/factory/factory-proformas/useFactoryProformasPricingImport";
 
 type Params = Parameters<typeof useFactoryProformasPricingImport>[0];
 type Line = { articleCode: string; productName: string; quantity: string; pricePerBale: string };
