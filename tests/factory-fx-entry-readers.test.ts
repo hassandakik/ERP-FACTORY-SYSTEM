@@ -25,9 +25,9 @@ vi.mock("../server/db", () => {
 
 // The ledger balance comes from the balance engine (wave 13); these tests read
 // the operational memo, which is where the voucher payment conversion lives.
-vi.mock("../server/routes/factory/suppliers/balance/factorySupplierLedger", async (importOriginal) => {
+vi.mock("../server/services/factory/suppliers/balance/factorySupplierLedger", async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import("../server/routes/factory/suppliers/balance/factorySupplierLedger")>();
+    await importOriginal<typeof import("../server/services/factory/suppliers/balance/factorySupplierLedger")>();
   return { ...actual, loadFactorySupplierLedgerViews: async () => new Map() };
 });
 

@@ -4,9 +4,9 @@ import { customerOrders, factoryBales } from "@shared/schema";
 import { resultRows } from "../../../lib/queryResult";
 import { findBaleOnAnotherOrder } from "../../../services/factory/customer-orders/baleOnAnotherOrder";
 import { recalculateOrderTotals } from "../helpers/_helpers";
-import { getProformaCapacitySnapshot } from "../customer-orders/proforma-capacity/proformaCapacity";
-import { acquireProformaCapacityTransactionLock } from "../customer-orders/proformaCapacityConcurrency";
-import { validateProformaCapacityAdditions } from "../customer-orders/proformaCapacityEnforcement";
+import { getProformaCapacitySnapshot } from "../../../services/factory/customer-orders/proforma-capacity/proformaCapacity";
+import { acquireProformaCapacityTransactionLock } from "../../../services/factory/customer-orders/proformaCapacityConcurrency";
+import { validateProformaCapacityAdditions } from "../../../services/factory/customer-orders/proformaCapacityEnforcement";
 
 export class RestoreCancelledContainerError extends Error {
   constructor(

@@ -4,7 +4,7 @@ import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { computeRecalcFingerprint } from "../../../../services/factory/raw-stock-recalc";
 import { ExpiredRepairTokenError } from "../../../../services/factory/repairToken";
-import { RecalcTokenPayload } from "./_helpers";
+import { RecalcTokenPayload } from "../../../../services/factory/raw-stock/recalc/_helpers";
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 
 export function logApplyFailure(err: unknown, res: Response) {

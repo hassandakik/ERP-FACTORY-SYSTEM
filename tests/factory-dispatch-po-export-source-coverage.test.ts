@@ -14,7 +14,7 @@ import { db } from "../server/db";
 import {
   findTripPoExportTx,
   loadPostedTripPoSourceTx,
-} from "../server/routes/factory/customer-orders/loadingDispatchPoExportData";
+} from "../server/services/factory/customer-orders/loadingDispatchPoExportData";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { loadingWithBales, postedTrip } from "./helpers/dispatchFlowFixture";
 

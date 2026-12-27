@@ -12,7 +12,7 @@ import { toMoney, type MoneyInput } from "../../../lib/money";
 import { productionValueReportStep } from "./productionValueReportStep";
 import { computeProductionValueTotals } from "./computeProductionValueTotals";
 import { summarizeProductionValueReport } from "./summarizeProductionValueReport";
-import { runningTableBalanceField } from "./readRollingTableBalance";
+import { runningTableBalanceField } from "../../../services/factory/bale-exports/readRollingTableBalance";
 
 export function registerFactoryProductionValueReportRoutes(app: Express) {
   // ───────────────────────────────────────────────

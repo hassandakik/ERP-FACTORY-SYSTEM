@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateRunningTableBalance } from "../server/routes/factory/bale-exports/rollingTableBalanceMath";
+import { calculateRunningTableBalance } from "../server/services/factory/bale-exports/rollingTableBalanceMath";
 
 describe("production-only running Balance on Table rate", () => {
   it("carries only the previous day's remaining value, not all past inputs", () => {

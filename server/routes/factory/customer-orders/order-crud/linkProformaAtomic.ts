@@ -3,8 +3,8 @@ import { db, type DbTransaction } from "../../../../db";
 import { tripFinancialSchemaInstalledTx } from "../../../../services/factory/dispatchTripFinancialGuards";
 import { resultRows } from "../../../../lib/queryResult";
 import { customerOrders, customerProformas } from "@shared/schema";
-import { acquireProformaCapacityTransactionLock } from "../proformaCapacityConcurrency";
-import { guardExistingOrderProformaLink } from "../proformaCapacityWriteGuards";
+import { acquireProformaCapacityTransactionLock } from "../../../../services/factory/customer-orders/proformaCapacityConcurrency";
+import { guardExistingOrderProformaLink } from "../../../../services/factory/customer-orders/proformaCapacityWriteGuards";
 
 export class LinkOrderProformaError extends Error {
   constructor(

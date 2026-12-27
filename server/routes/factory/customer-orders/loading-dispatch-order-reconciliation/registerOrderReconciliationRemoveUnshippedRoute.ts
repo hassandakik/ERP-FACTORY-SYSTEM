@@ -6,12 +6,12 @@ import { validateRequest } from "../../../../lib/validateRequest";
 import { removeUnshippedInput } from "../shared/loadingDispatchWriteSchemas";
 import { db } from "../../../../db";
 import { recalculateOrderTotals } from "../../helpers/_helpers";
-import { acquireProformaCapacityTransactionLock } from "../proformaCapacityConcurrency";
+import { acquireProformaCapacityTransactionLock } from "../../../../services/factory/customer-orders/proformaCapacityConcurrency";
 import { reversePriorityAllocationForDeletedBaleTx } from "../priority-auto-allocation/priorityAutoAllocation";
 import {
   PRIORITY_SCAN_LOCK_NAMESPACE,
   reactivateAutoCompletedPriorityLoadingsLockedTx,
-} from "../priority-scan-queue/priorityScanQueue";
+} from "../../../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
 import { customerOrderBales, customerOrderBaleRemovals, factoryBales } from "@shared/schema";
 import { isPostedDispatchBaleTx } from "../../../../services/factory/dispatchTripFinancialGuards";
 import { assertFactoryDispatchReleaseReadyTx } from "../../../../services/factory/dispatchReleaseReadiness";

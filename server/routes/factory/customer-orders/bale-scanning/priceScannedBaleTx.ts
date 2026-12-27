@@ -1,8 +1,11 @@
 // Extracted from ./recordOrderBaleScan.ts
 import type { Request } from "express";
-import { shouldEnforceProformaOverload, shouldRequireProformaMembership } from "./proformaScanPolicy";
-import { getProformaCapacitySnapshot } from "../proforma-capacity/proformaCapacity";
-import { evaluateProformaArticleCapacity } from "../proformaCapacityEnforcement";
+import {
+  shouldEnforceProformaOverload,
+  shouldRequireProformaMembership,
+} from "../../../../services/factory/customer-orders/bale-scanning/proformaScanPolicy";
+import { getProformaCapacitySnapshot } from "../../../../services/factory/customer-orders/proforma-capacity/proformaCapacity";
+import { evaluateProformaArticleCapacity } from "../../../../services/factory/customer-orders/proformaCapacityEnforcement";
 import { customerProformaLines } from "@shared/schema";
 import { and, eq, sql } from "drizzle-orm";
 import { resultRows } from "../../../../lib/queryResult";
@@ -132,4 +135,3 @@ export async function priceScannedBaleTx(
 
   return { done: false as const, priceUsed };
 }
-

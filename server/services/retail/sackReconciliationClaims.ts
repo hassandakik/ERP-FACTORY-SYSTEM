@@ -12,7 +12,7 @@ import {
 } from "./retail-sack-custody/factoryRetailSackPair";
 import { lockSackReceiptNamespaceTx } from "./retail-sack-custody/retailSackReceiptReferenceGuard";
 import { readFactorySackSourceTx } from "./retail-sack-custody/readFactorySackSourceTx";
-import { loadPostedTripPoSourceTx } from "../../routes/factory/customer-orders/loadingDispatchPoExportData";
+import { loadPostedTripPoSourceTx } from "../factory/customer-orders/loadingDispatchPoExportData";
 import { readFactorySackAllocationsTx } from "./retail-sack-custody/readFactorySackOrderChargesTx";
 import { resultRows } from "../../lib/queryResult";
 

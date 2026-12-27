@@ -5,7 +5,7 @@ import type { Request, Response } from "express";
 import { weeklyReportStep } from "./weeklyReportStep";
 import { computeWeeklyReportBalances } from "./computeWeeklyReportBalances";
 import { defined } from "@shared/defined";
-import { weekDaysFrom } from "./weeklyReportWeeks";
+import { weekDaysFrom } from "../../../services/factory/bale-exports/weeklyReportWeeks";
 
 export async function exportWeeklyReportExcel(req: Request, res: Response) {
   const weeklyInputs = await weeklyReportStep({ req, res });

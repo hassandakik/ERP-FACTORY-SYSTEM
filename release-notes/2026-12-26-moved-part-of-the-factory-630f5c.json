@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-26T23:10:56.649Z",
+  "changes": [
+    "Moved part of the factory order, loading, supplier and stock code out of the page-address files into shared services. Nothing changes on screen."
+  ]
+}

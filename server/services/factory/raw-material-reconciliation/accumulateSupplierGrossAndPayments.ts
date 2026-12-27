@@ -18,7 +18,7 @@ import {
 } from "../voucherEntryCurrency";
 import { amountOf, times } from "./rawMaterialReconciliationHelpers";
 import type { rawMaterialReconciliationStep } from "./rawMaterialReconciliationStep";
-import { supplierPaidFreight } from "../../../routes/factory/suppliers/_supplierStatementHelpers";
+import { supplierPaidFreight } from "../suppliers/_supplierStatementHelpers";
 import { standingOffloadCharges } from "../post-offload-charge/standingCharges";
 
 type RawMaterialReconciliationStepResult = Awaited<ReturnType<typeof rawMaterialReconciliationStep>>;

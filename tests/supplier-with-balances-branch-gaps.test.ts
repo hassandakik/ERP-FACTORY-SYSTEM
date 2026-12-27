@@ -28,9 +28,9 @@ vi.mock("../server/db", () => ({
 // Wave 13 (owner decision 3): the primary balances are the ledger's (balance
 // engine, raw SQL this harness cannot run); this file pins the operational
 // container formula, now returned as `operationalMemo`.
-vi.mock("../server/routes/factory/suppliers/balance/factorySupplierLedger", async (importOriginal) => {
+vi.mock("../server/services/factory/suppliers/balance/factorySupplierLedger", async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import("../server/routes/factory/suppliers/balance/factorySupplierLedger")>();
+    await importOriginal<typeof import("../server/services/factory/suppliers/balance/factorySupplierLedger")>();
   return { ...actual, loadFactorySupplierLedgerViews: async () => new Map() };
 });
 vi.mock("../server/routes/factory/suppliers/balance/_helpers", () => ({

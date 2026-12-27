@@ -26,8 +26,11 @@ import {
   tripErpPoNumber,
   type TripPoExportResult,
   type TripPoExportChoice,
-} from "../loading-dispatch-po-export-model/loadingDispatchPoExportModel";
-import { findTripPoExportTx, loadPostedTripPoSourceTx } from "../loadingDispatchPoExportData";
+} from "../../../../services/factory/customer-orders/loading-dispatch-po-export-model/loadingDispatchPoExportModel";
+import {
+  findTripPoExportTx,
+  loadPostedTripPoSourceTx,
+} from "../../../../services/factory/customer-orders/loadingDispatchPoExportData";
 import { buildTripPoImportWorkbook } from "./loadingDispatchPoExportWorkbook";
 import { validateRequest } from "../../../../lib/validateRequest";
 import { poExportDownloadInput, poExportPreviewInput } from "../shared/loadingDispatchWriteSchemas";

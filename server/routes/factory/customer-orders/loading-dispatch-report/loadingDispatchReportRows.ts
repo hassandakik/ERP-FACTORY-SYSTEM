@@ -1,6 +1,6 @@
 // Row mappers for the Factory truck dispatch report: raw SQL rows and frozen
 // closure snapshots into the report's shapes. No queries run here.
-import type { ComparisonScan } from "../loading-dispatch-order-reconciliation-data/loadingDispatchComparison";
+import type { ComparisonScan } from "../../../../services/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchComparison";
 import type {
   DispatchReport,
   DispatchReportAudit,

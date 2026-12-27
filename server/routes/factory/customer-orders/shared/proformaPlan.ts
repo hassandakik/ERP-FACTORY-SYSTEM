@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { resultRows } from "../../../../lib/queryResult";
-import type { ProformaCapacityExecutor } from "../proforma-capacity/proformaCapacity";
+import type { ProformaCapacityExecutor } from "../../../../services/factory/customer-orders/proforma-capacity/proformaCapacity";
 
 /**
  * Merge proforma articles created after a loading's expected-plan snapshot.
@@ -13,12 +13,14 @@ import type { ProformaCapacityExecutor } from "../proforma-capacity/proformaCapa
  * loading started may be added back; older articles must stay fulfilled.
  * Finalized/cancelled loadings keep their historical snapshot.
  */
-export function mergeNewProformaArticles<T extends {
-  article_code?: string | null;
-  articleCode?: string | null;
-  createdAt?: Date | string | null;
-  created_at?: Date | string | null;
-}>(
+export function mergeNewProformaArticles<
+  T extends {
+    article_code?: string | null;
+    articleCode?: string | null;
+    createdAt?: Date | string | null;
+    created_at?: Date | string | null;
+  },
+>(
   savedLines: readonly T[],
   masterLines: readonly T[],
   allowNewArticles: boolean,
@@ -27,7 +29,10 @@ export function mergeNewProformaArticles<T extends {
   if (savedLines.length === 0) return [...masterLines];
   if (!allowNewArticles) return [...savedLines];
 
-  const normalize = (line: T) => String(line.article_code ?? line.articleCode ?? "").trim().toLowerCase();
+  const normalize = (line: T) =>
+    String(line.article_code ?? line.articleCode ?? "")
+      .trim()
+      .toLowerCase();
   const seen = new Set(savedLines.map(normalize).filter(Boolean));
   const snapshotTime = loadingCreatedAt == null ? null : new Date(loadingCreatedAt).getTime();
   const missing = masterLines.filter((line) => {
@@ -60,14 +65,16 @@ export async function getLoadingPlanKind(
   companyId: number,
   orderId: number
 ): Promise<LoadingPlanKind> {
-  const rows = resultRows<{ description: string | null }>(await executor.execute(sql`
+  const rows = resultRows<{ description: string | null }>(
+    await executor.execute(sql`
     SELECT description FROM factory_daybook_entries
     WHERE company_id = ${companyId}
       AND reference_table = 'customer_orders'
       AND reference_id = ${orderId}
       AND tx_type = 'LOADING_CREATED'
     ORDER BY id DESC LIMIT 1
-  `));
+  `)
+  );
   const description = rows[0]?.description ?? "";
   if (description.startsWith("Continuation of loading #")) return "continuation";
   if (description.startsWith("Loading started for customer:")) return "ordinary";

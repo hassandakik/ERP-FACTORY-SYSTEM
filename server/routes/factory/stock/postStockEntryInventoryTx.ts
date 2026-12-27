@@ -14,7 +14,7 @@ import {
 // Extracted from ./registerStockEntryRoute.ts
 import type { Request } from "express";
 import { allocateAutomaticPriorityBaleTx } from "../customer-orders/priority-auto-allocation/priorityAutoAllocation";
-import { recordAutomaticDailyScansTx } from "../daily-scan/factoryDailyScanPolicy";
+import { recordAutomaticDailyScansTx } from "../../../services/factory/daily-scan/factoryDailyScanPolicy";
 import { adjustInventory } from "../../../inventoryHelper";
 import { postStockMovementTx } from "../../../services/inventory/stockMovementIntegrityService";
 import { writeDaybookEntry } from "../helpers/_helpers";

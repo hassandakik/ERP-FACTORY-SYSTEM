@@ -17,7 +17,7 @@ import {
   finalizedChargeVoucherNumber,
   postOrderChargeVoucherTx,
   preChargeVoucherNumber,
-} from "../shared/orderChargeLedger";
+} from "../../../../services/factory/customer-orders/shared/orderChargeLedger";
 import type { DbTransaction } from "../../../../db";
 import type { prepareOrderInvoiceTx } from "./prepareOrderInvoiceTx";
 import { defined } from "@shared/defined";

@@ -9,7 +9,7 @@ import { db } from "../../../db";
 import { customerOrders, customers, companies, companySettings } from "@shared/schema";
 import { eq, and, inArray } from "drizzle-orm";
 import { MoneyDecimal } from "../../../lib/money";
-import { buildFactoryCustomerStatement } from "./statementRows";
+import { buildFactoryCustomerStatement } from "../../../services/factory/customers-core/statementRows";
 import fs from "fs";
 import type { Request, Response } from "express";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";

@@ -3,7 +3,7 @@ import { SecurityFault, type Json } from "hmd-system-connector/security";
 import type { PoolClient } from "pg";
 import { administrator } from "./businessLedger";
 import { connectorTransaction } from "./connectorTransaction";
-import { parsePlan } from "../../routes/factory/customer-orders/loading-dispatch-allocation/loadingDispatchAllocationRoutesParsePlan";
+import { parsePlan } from "../factory/customer-orders/loading-dispatch-allocation/loadingDispatchAllocationRoutesParsePlan";
 import { readSource } from "../../routes/factory/customer-orders/loading-dispatch-allocation/loadingDispatchAllocationRoutesReadSource";
 import { validateOrder } from "../../routes/factory/customer-orders/loading-dispatch-allocation/allocationChecks";
 const id = { type: "integer", minimum: 1, maximum: 2147483647 } as const;
