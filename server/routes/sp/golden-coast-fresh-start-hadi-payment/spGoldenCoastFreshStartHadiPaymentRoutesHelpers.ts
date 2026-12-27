@@ -3,36 +3,16 @@ import type { Request, Response } from "express";
 import { db } from "../../../db";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
-import { type GoldenCoastFreshStartHadiPaymentAccounts } from "../../../services/accounting/golden-coast/goldenCoastFreshStartHadiPayment";
 import { assertTransactionCompanyScope } from "../../../services/security/transactionCompanyScope";
 import { requireGoldenCoastCompany } from "../requireGoldenCoastCompany";
 import {
   FreshStartHadiRouteError,
   assertHadiAuthorized,
-  debitBalance,
   listHadiCashAccounts,
-  outstandingHadiSalesCash,
   resolveAccounts,
   resolvePair,
-  type DatabaseTransaction,
 } from "../../../services/sp/golden-coast-fresh-start-hadi-payment/spGoldenCoastFreshStartHadiPaymentResolvePair";
-
-export async function balancesForPayment(
-  tx: DatabaseTransaction,
-  companyId: number,
-  accounts: GoldenCoastFreshStartHadiPaymentAccounts
-) {
-  const [gcSalesCashRaw, outstandingHadiSalesCashUsd, hadiIntercompanyAssetRaw] = await Promise.all([
-    debitBalance(tx, companyId, accounts.gcSalesCashAccountId),
-    outstandingHadiSalesCash(tx, companyId),
-    debitBalance(tx, companyId, accounts.goldenCoastHadiIntercompanyAccountId),
-  ]);
-  return {
-    gcSalesCashPayableUsd: Math.max(0, -Number(gcSalesCashRaw)).toFixed(2),
-    outstandingHadiSalesCashUsd: Math.max(0, Number(outstandingHadiSalesCashUsd)).toFixed(2),
-    hadiIntercompanyAssetUsd: Math.max(0, Number(hadiIntercompanyAssetRaw)).toFixed(2),
-  };
-}
+import { balancesForPayment } from "../../../services/sp/golden-coast-fresh-start-hadi-payment/hadiPaymentBalances";
 
 export async function handleReadiness(req: Request, res: Response): Promise<void> {
   try {

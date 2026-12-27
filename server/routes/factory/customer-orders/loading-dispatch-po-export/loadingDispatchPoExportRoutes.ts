@@ -12,17 +12,11 @@ import { sql } from "drizzle-orm";
 import { db } from "../../../../db";
 import { hasRetailSackClaimTx } from "../../../../services/factory/hasRetailSackClaimTx";
 import { requireAuth } from "../../../../auth";
-import { requireFactoryTabAccess } from "../../../../lib/factoryAccessControl";
 import { resultRows } from "../../../../lib/queryResult";
 import { logger } from "../../../../lib/logger";
 import { writeWorkbook } from "../../../../excelHelper";
 import { buildSafeFilename, contentDisposition } from "../../../../lib/contentDisposition";
-import {
-  buildTripPoExport,
-  type PostedTripPoSource,
-  type TripPoExportResult,
-  type TripPoExportChoice,
-} from "../../../../services/factory/customer-orders/loading-dispatch-po-export-model/loadingDispatchPoExportModel";
+import { buildTripPoExport } from "../../../../services/factory/customer-orders/loading-dispatch-po-export-model/loadingDispatchPoExportModel";
 import {
   findTripPoExportTx,
   loadPostedTripPoSourceTx,
@@ -40,29 +34,19 @@ import {
 } from "./loadingDispatchPoExportRoutesHelpers";
 import { prepareTripPoDownload } from "../../../../services/factory/customer-orders/loading-dispatch-po-export/prepareTripPoDownload";
 import { loadTripPoExportSetup } from "../../../../services/factory/customer-orders/loading-dispatch-po-export/loadTripPoExportSetup";
+import {
+  base,
+  access,
+  choiceFrom,
+  sha64,
+  tripExportPreview,
+} from "../../../../services/factory/customer-orders/loading-dispatch-po-export/tripPoExportPreview";
 
-const base = "/api/factory/customer-orders/:id/loading-dispatches/:dispatchId";
-const access = requireFactoryTabAccess("factory/invoicing", "hide_invoicing_loadings_tab");
-const sha64 = /^[0-9a-f]{64}$/;
 function body(req: Request): Record<string, unknown> {
   if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
     fail("PO_REQUEST_INVALID", "Enter reviewed ERP supplier and purchase prices");
   }
   return req.body as Record<string, unknown>;
-}
-function choiceFrom(value: unknown): TripPoExportChoice {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
-    fail("PO_CHOICE_INVALID", "The PO export must include reviewed ERP rates and charges");
-  }
-  const row = value as Record<string, unknown>;
-  if (!Array.isArray(row.rates) || !row.charges || typeof row.charges !== "object" || Array.isArray(row.charges)) {
-    fail("PO_CHOICE_INVALID", "Enter an ERP purchase rate per article and review all PO charges");
-  }
-  return {
-    supplierCode: row.supplierCode as string,
-    rates: row.rates as TripPoExportChoice["rates"],
-    charges: row.charges as TripPoExportChoice["charges"],
-  };
 }
 export function registerFactoryLoadingDispatchPoExportRoutes(app: Express): void {
   app.get(base + "/po-export/setup", requireAuth, access, async (req, res) => {
@@ -225,26 +209,4 @@ export function registerFactoryLoadingDispatchPoExportRoutes(app: Express): void
       }
     }
   );
-}
-
-function tripExportPreview(source: PostedTripPoSource, exact: TripPoExportResult) {
-  return {
-    format: "ERP-PO-IMPORT-v1",
-    version: 1,
-    financialId: source.financialId,
-    sourceFingerprint: source.sourceFingerprint,
-    revision: source.revision,
-    rates: exact.rates,
-    charges: exact.charges,
-    supplierCode: exact.supplierCode,
-    poNumber: exact.poNumber,
-    containerNumber: exact.containerNumber,
-    goodsTotal: exact.erpGoodsTotal,
-    chargesTotal: exact.erpChargesTotal,
-    supplierInvoiceTotal: exact.erpSupplierInvoiceTotal,
-    factoryCustomerTotal: exact.frozenFactoryCustomerTotal,
-    articleCount: exact.articles.length,
-    rowCount: exact.rows.length,
-    status: "FILE_GENERATED_NOT_ERP_IMPORTED",
-  };
 }

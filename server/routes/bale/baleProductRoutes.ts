@@ -1,17 +1,9 @@
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import { readProductCode, resolveCategory, parseArticle } from "./baleProductImport";
-/**
- * Bale-product catalog + pending-barcode routes.
- *
- * Pending barcode labels, bale-product categories, and bale products
- * (CRUD + Excel import). Extracted from baleRoutes.ts as a sub-registrar;
- * behaviour is unchanged.
- */
 import type { Express } from "express";
 import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { and, eq, sql } from "drizzle-orm";
-import { z } from "zod";
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth } from "../../auth";
@@ -27,16 +19,7 @@ import {
 import { readExcel, sheetToJson } from "../../excelHelper";
 import { baleProducts, baleProductCategories, insertPendingBarcodeSchema } from "@shared/schema";
 import { registerBaleProductCatalogRoutes } from "./registerBaleProductCatalogRoutes";
-
-/** Editable pending-barcode fields; anything else in the body (id, companyId, createdAt) is dropped. */
-const pendingBarcodePatchSchema = z.object({
-  barcode: z.string().min(1).max(100).optional(),
-  category: z.string().nullable().optional(),
-  grade: z.string().nullable().optional(),
-  origin: z.string().nullable().optional(),
-  printed: z.boolean().optional(),
-  used: z.boolean().optional(),
-});
+import { pendingBarcodePatchSchema, parseActiveCell } from "../../services/bale/baleProductBarcodeInput";
 
 export function registerBaleProductRoutes(app: Express) {
   // Pending Barcodes API Routes - for pre-printing barcode labels
@@ -271,19 +254,4 @@ export function registerBaleProductRoutes(app: Express) {
       }
     }
   );
-}
-
-const INACTIVE_CELL_VALUES = new Set(["false", "no", "n", "0", "inactive"]);
-
-/**
- * An imported "active" cell: blank means "not given" (undefined) so the existing
- * or default value stands; only an explicit false-like value deactivates.
- */
-function parseActiveCell(value: unknown): boolean | undefined {
-  if (value === undefined || value === null) return undefined;
-  if (typeof value === "boolean") return value;
-  if (typeof value === "number") return value !== 0;
-  const text = String(value).trim().toLowerCase();
-  if (!text) return undefined;
-  return !INACTIVE_CELL_VALUES.has(text);
 }

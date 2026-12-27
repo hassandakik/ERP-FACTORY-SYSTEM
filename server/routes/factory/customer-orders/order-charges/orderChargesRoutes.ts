@@ -1,11 +1,11 @@
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import { getClientDate } from "../../../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
-import { db, type DbTransaction } from "../../../../db";
+import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { recalculateOrderTotals } from "../../../../services/factory/helpers/factoryRecordHelpers";
-import { customerOrderCharges, customerOrders, customers, vouchers } from "@shared/schema";
-import { eq, and, sql, isNull } from "drizzle-orm";
+import { customerOrderCharges, customerOrders } from "@shared/schema";
+import { eq, and } from "drizzle-orm";
 import { moneyString, parseMoneyInput, toMoney } from "../../../../lib/money";
 import {
   retireVouchersTx,
@@ -15,58 +15,24 @@ import {
   finalizedChargeVoucherNumber,
   postOrderChargeVoucherTx,
   recalculateFinalizedOrderChargesTx,
-  preChargeVoucherNumber,
   setChargeVoucherAmountTx,
   syncOrderTotalsTx,
 } from "../../../../services/factory/customer-orders/shared/orderChargeLedger";
+import { registerOrderChargeCreateRoutes, chargeErrorResponse } from "./registerOrderChargeCreateRoutes";
 import {
-  registerOrderChargeCreateRoutes,
   lockOrderForChargeEditTx,
   OrderChargeHttpError,
-  chargeErrorResponse,
-} from "./registerOrderChargeCreateRoutes";
+} from "../../../../services/factory/customer-orders/order-charges/orderChargeEditLock";
 import { validateRequest, validatedInput } from "../../../../lib/validateRequest";
 import { deleteChargeInput, updateChargeInput } from "./orderChargesRoutesSchemas";
 import { orderAnswer } from "../bookingInfo";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
-
-async function existingCustomerLedgerAccountId(customerId: number): Promise<number | null> {
-  const [customer] = await db
-    .select({ ledgerAccountId: customers.ledgerAccountId })
-    .from(customers)
-    .where(eq(customers.id, customerId));
-  return customer?.ledgerAccountId ?? null;
-}
+import {
+  existingCustomerLedgerAccountId,
+  findUnlinkedChargeVouchersTx,
+} from "../../../../services/factory/customer-orders/order-charges/unlinkedChargeVouchers";
 
 const editActor = (req: Request) => ({ userId: req.session.userId, username: req.session.username });
-
-/** Charges saved before the voucher link are found by their PRE- number or their invoice number. */
-async function findUnlinkedChargeVouchersTx(
-  tx: DbTransaction,
-  {
-    invoiceNumber,
-    orderId,
-    chargeId,
-    companyId,
-  }: { invoiceNumber: string | null; orderId: number; chargeId: number; companyId: number }
-) {
-  // Legacy fallback: PRE-voucher pattern + invoice-number pattern
-  const legacyPatterns: string[] = [preChargeVoucherNumber(orderId, chargeId)];
-  if (invoiceNumber) legacyPatterns.push(`CHARGE-${invoiceNumber}-${chargeId}-%`);
-  const legacyMatches = await tx
-    .select({ id: vouchers.id, voucherNumber: vouchers.voucherNumber })
-    .from(vouchers)
-    .where(
-      and(
-        eq(vouchers.companyId, companyId),
-        isNull(vouchers.deletedAt),
-        sql`(${vouchers.voucherNumber} = ${legacyPatterns[0]}${
-          legacyPatterns.length > 1 ? sql` OR ${vouchers.voucherNumber} LIKE ${legacyPatterns[1]}` : sql``
-        })`
-      )
-    );
-  return legacyMatches.map((v) => v.id);
-}
 
 export function registerOrderChargesRoutes(app: Express) {
   registerOrderChargeCreateRoutes(app);

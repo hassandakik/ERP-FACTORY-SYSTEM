@@ -8,12 +8,6 @@ import { ZambiaVoucherRateError } from "../../services/accounting/zambia/zambiaV
 import { attachUpdatedEmployeeBalances } from "../../services/erp-payroll/loadUpdatedEmployeeBalances";
 import { bonusExpenseAccountIdentity } from "./payrollGroupExpenseHeads";
 import { defined } from "@shared/defined";
-/**
- * payrollRoutes: PayrollBulkAdjustment endpoints.
- *
- * Registered by ./index.ts in the original order; Express resolves
- * first-match, so that order is behaviour.
- */
 import type { Express } from "express";
 import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { eq, and } from "drizzle-orm";
@@ -31,25 +25,7 @@ import {
 import { bankAccounts, employeeGroupMembers, employeeGroups, type LedgerAccount } from "@shared/schema";
 import { sumMoney, toMoney } from "../../lib/money";
 import { postableAdjustments } from "../../services/erp-payroll/postableAdjustments";
-
-type PostableAdjustment = Awaited<ReturnType<typeof postableAdjustments>>[number];
-type PaymentRate = Awaited<ReturnType<typeof payrollPaymentRate>>;
-
-/** Total withdrawn, in the payment currency when a rate applies, to cents. */
-function withdrawalTotal(validWithdrawals: PostableAdjustment[], fxRate: PaymentRate): number {
-  return sumMoney(validWithdrawals.map((w) => (fxRate ? w.amount.div(fxRate) : w.amount)))
-    .toDecimalPlaces(2)
-    .toNumber();
-}
-
-/** Per-employee withdrawal rows of the response, in the payment currency when a rate applies. */
-function withdrawalResults(validWithdrawals: PostableAdjustment[], fxRate: PaymentRate) {
-  return validWithdrawals.map((withdrawal) => ({
-    employeeId: withdrawal.employee.id,
-    name: `${withdrawal.employee.firstName} ${withdrawal.employee.lastName}`,
-    amount: fxRate ? withdrawal.amount.div(fxRate).toDecimalPlaces(2).toNumber() : withdrawal.amount.toNumber(),
-  }));
-}
+import { withdrawalTotal, withdrawalResults } from "../../services/erp-payroll/payrollAdjustmentTotals";
 
 export function registerPayrollBulkAdjustmentRoutes(app: Express) {
   // Payroll - Bulk Employee Bonus Deposit

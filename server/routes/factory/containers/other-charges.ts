@@ -7,18 +7,11 @@ import {
   resolveCompanyId,
   chargeDescription,
 } from "./otherChargePosting";
-/**
- * factoryContainersRoutes: FactoryContainerOtherCharges endpoints.
- *
- * Registered by ./index.ts in the original order; Express resolves
- * first-match, so that order is behaviour.
- */
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { parseId } from "../../../lib/parseId";
-
 import { logger } from "../../../lib/logger";
-import { db, type DbTransaction } from "../../../db";
+import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { resolveStoredFxRate, UnresolvedExchangeRateError } from "../../../services/factory/currencyConversion";
 import { getOrCreateLedgerAccount } from "../../../services/factory/helpers/factoryRecordHelpers";
@@ -31,29 +24,9 @@ import {
   retireVouchersTx,
   sessionRetirementActor,
 } from "../../../services/accounting/voucher-retirement/voucherRetirement";
-
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
-
-/** The container's other charges become exactly the prepared list. */
-async function replaceContainerChargesTx(
-  tx: DbTransaction,
-  containerId: number,
-  companyId: number,
-  preparedCharges: ReturnType<typeof prepareVoucherCharges>["preparedCharges"]
-) {
-  await tx
-    .delete(factoryContainerOtherCharges)
-    .where(
-      and(
-        eq(factoryContainerOtherCharges.containerId, containerId),
-        eq(factoryContainerOtherCharges.companyId, companyId)
-      )
-    );
-
-  const insertValues = preparedCharges.map(({ fxRate: _fxRate, ...charge }) => charge);
-  return insertValues.length > 0 ? await tx.insert(factoryContainerOtherCharges).values(insertValues).returning() : [];
-}
+import { replaceContainerChargesTx } from "../../../services/factory/containers/replaceContainerCharges";
 
 export function registerFactoryContainerOtherChargesRoutes(app: Express) {
   app.get("/api/factory/containers/:id/other-charges", requireAuth, async (req: Request, res: Response) => {

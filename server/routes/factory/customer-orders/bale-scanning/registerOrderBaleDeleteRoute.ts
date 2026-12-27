@@ -3,8 +3,7 @@ import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId"
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
-import { resultRows } from "../../../../lib/queryResult";
-import { db, type DbTransaction } from "../../../../db";
+import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { recalculateOrderTotals } from "../../../../services/factory/helpers/factoryRecordHelpers";
 import { acquireProformaCapacityTransactionLock } from "../../../../services/factory/customer-orders/proformaCapacityConcurrency";
@@ -29,47 +28,15 @@ import {
   hasLiveFinancialTripTx,
   isPostedDispatchBaleTx,
 } from "../../../../services/factory/dispatchTripFinancialGuards";
-import { DispatchReconciliationRefusal } from "./registerOrderEmptyBalesRoute";
-import { z } from "zod";
-import {
-  emptyBody,
-  positiveIntParam,
-  validateRequest,
-  validatedInput,
-  type RequestSchemas,
-} from "../../../../lib/validateRequest";
+import { DispatchReconciliationRefusal } from "../../../../services/factory/customer-orders/bale-scanning/emptyContainerInput";
+import { validateRequest, validatedInput } from "../../../../lib/validateRequest";
 import { orderAnswer } from "../bookingInfo";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
-
-// source=dispatch-reconciliation is still read so the handler can answer its
-// USE_ATOMIC_DISPATCH_RECONCILIATION refusal.
-const removeOrderBaleInput = {
-  params: z.strictObject({ id: positiveIntParam, baleId: positiveIntParam }),
-  query: z.strictObject({ source: z.string().optional() }),
-  body: emptyBody,
-} satisfies RequestSchemas;
-
-/** A bale scanned into any active truck leaves the loading through its dispatch trip, never from here. */
-async function assertNotScannedOnTripTx(tx: DbTransaction, baleId: number, companyId: number, orderId: number) {
-  const scanned = resultRows(
-    await tx.execute(sql`
-            SELECT 1
-              FROM factory_loading_dispatch_scans s
-              JOIN factory_loading_dispatches d
-                ON d.id = s.dispatch_id AND d.company_id = s.company_id AND d.order_id = s.order_id
-             WHERE s.company_id = ${companyId} AND s.order_id = ${orderId}
-               AND s.bale_id = ${baleId} AND s.removed_at IS NULL
-               AND d.status <> 'CANCELLED'
-             LIMIT 1
-          `)
-  );
-  if (scanned.length > 0) {
-    throw new DispatchReconciliationRefusal(
-      409,
-      "This item is scanned on a dispatch trip. Remove the scan through Dispatch Management first."
-    );
-  }
-}
+import {
+  removeOrderBaleInput,
+  requireDraftOrder,
+  assertNotScannedOnTripTx,
+} from "../../../../services/factory/customer-orders/bale-scanning/orderBaleRemovalChecks";
 
 export function registerOrderBaleDeleteRoute(app: Express) {
   app.delete(
@@ -253,15 +220,6 @@ export function registerOrderBaleDeleteRoute(app: Express) {
       }
     }
   );
-}
-
-function requireDraftOrder(currentOrder: { status: string; invoiceNumber: string | null }) {
-  if (!currentOrder || !["DRAFT", "LOADING"].includes(currentOrder.status) || currentOrder.invoiceNumber) {
-    throw new DispatchReconciliationRefusal(
-      409,
-      "This loading has posted trips and is no longer open. Use the approved dispatch reconciliation workflow."
-    );
-  }
 }
 
 function getActor(req: Request) {

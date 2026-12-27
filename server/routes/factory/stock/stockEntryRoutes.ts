@@ -1,11 +1,5 @@
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { factoryOperationalLocationRefusal } from "../../../services/factory/operationalLocationPolicy";
-/**
- * factoryStockRoutes: FactoryStockEntry endpoints.
- *
- * Registered by ./index.ts in the original order; Express resolves
- * first-match, so that order is behaviour.
- */
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -24,6 +18,7 @@ import { validateRequest } from "../../../lib/validateRequest";
 import { baleImportInput } from "./stockEntryRoutesSchemas";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { createProductForItemTx } from "../../../services/factory/stockEntryProduct";
+import { validateExistingReferences } from "../../../services/factory/stock/stockEntryReferences";
 
 export function registerFactoryStockEntryRoutes(app: Express) {
   registerStockEntryRoute(app);
@@ -211,15 +206,4 @@ function registerBaleStockImportRoute(app: Express) {
       }
     }
   );
-}
-
-function validateExistingReferences(existingBarcodes: { referenceNumber: string }[], allIntendedRefs: string[]) {
-  const existingRefSet = new Set(existingBarcodes.map((b) => b.referenceNumber));
-
-  const conflicting = allIntendedRefs.filter((ref) => existingRefSet.has(ref));
-  if (conflicting.length > 0) {
-    throw new Error(
-      `Barcodes already exist in system: ${conflicting.slice(0, 10).join(", ")}${conflicting.length > 10 ? ` and ${conflicting.length - 10} more` : ""}`
-    );
-  }
 }

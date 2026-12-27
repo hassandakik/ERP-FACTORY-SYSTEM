@@ -8,17 +8,17 @@ import type { Express, Request, Response } from "express";
 import { parseId } from "../../../../lib/parseId";
 import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
-import { db, type DbTransaction } from "../../../../db";
+import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { validateRequest } from "../../../../lib/validateRequest";
 import { deleteOpeningBalanceInput, updateOpeningBalanceInput } from "../rawStockWriteRouteSchemas";
-import { syncContainerCommissionJournalTx } from "../../../../services/factory/containerCommissionJournal";
-import { factoryContainers, factoryRawStock, factoryMixBatchSources } from "@shared/schema";
+import { factoryContainers, factoryRawStock } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { registerOpeningBalanceReadRoute } from "./registerOpeningBalanceReadRoute";
 import { updateOpeningBalanceRawStock } from "./updateOpeningBalanceRawStock";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
+import { deleteOpeningStockTx } from "../../../../services/factory/raw-stock/opening-balance/deleteOpeningStock";
 
 export function registerRawStockOpeningBalanceRoutes(app: Express) {
   registerOpeningBalanceReadRoute(app);
@@ -80,20 +80,4 @@ function registerOpeningBalanceUpdateRoute(app: Express) {
       }
     }
   );
-}
-
-export async function deleteOpeningStockTx(tx: DbTransaction, companyId: number, id: number, containerId: number) {
-  // Safely detach: null out containerId on mix batch sources referencing this container
-  await tx
-    .update(factoryMixBatchSources)
-    .set({ containerId: null })
-    .where(eq(factoryMixBatchSources.containerId, containerId));
-
-  // Delete the raw stock row
-  await tx.delete(factoryRawStock).where(eq(factoryRawStock.id, id));
-
-  // Soft-delete the container by changing its status
-  await tx.update(factoryContainers).set({ status: "DELETED" }).where(eq(factoryContainers.id, containerId));
-  // Wave 14: its commission journal goes with the row.
-  await syncContainerCommissionJournalTx(tx, companyId, containerId);
 }

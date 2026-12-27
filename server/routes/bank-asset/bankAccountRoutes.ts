@@ -17,7 +17,6 @@
 import type { Express } from "express";
 import { and, eq, isNull, ne } from "drizzle-orm";
 import { bankAccounts, insertBankAccountSchema, ledgerAccounts } from "@shared/schema";
-
 import { requireAuth, requireRole } from "../../auth";
 import { db } from "../../db";
 import { errorStatus, getErrorMessage } from "../../lib/httpHandlers";
@@ -32,34 +31,22 @@ import {
   requestRole,
 } from "../../services/accounting/account/accountHistoryPolicy";
 import { logAudit } from "../helpers/_helpers";
-import { registerBankAccountListCreateRoutes, BANK_ACCOUNT_AUDIT_FIELDS } from "./registerBankAccountListCreateRoutes";
+import { registerBankAccountListCreateRoutes } from "./registerBankAccountListCreateRoutes";
+import { BANK_ACCOUNT_AUDIT_FIELDS } from "../../services/bank-asset/bankAccountAuditFields";
 import { deleteBankAccountInput, updateBankAccountInput } from "./bankAccountRoutesSchemas";
 import { getSessionUserId } from "../../lib/requestContext";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
-
-class BankAccountRouteError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-    readonly code?: string
-  ) {
-    super(message);
-  }
-}
-
-export const BANK_LINKED_LEDGER_CHANGE_REFUSED_CODE = "BANK_LINKED_LEDGER_CHANGE_REFUSED" as const;
-export const BANK_LINKED_LEDGER_CHANGE_REFUSED_MESSAGE =
-  "This bank account or its linked ledger already has voucher entries, so the linked ledger cannot be changed.";
-export const BANK_ACCOUNT_DELETE_HAS_OPENING_CODE = "BANK_ACCOUNT_HAS_OPENING" as const;
-export const BANK_ACCOUNT_DELETE_HAS_OPENING_MESSAGE =
-  "Cannot delete bank account: it has a non-zero opening balance. Move the balance with a journal entry first, or deactivate it instead.";
-export const BANK_ACCOUNT_DELETE_HAS_LINES_CODE = "BANK_ACCOUNT_HAS_ENTRIES" as const;
-
-function bankRouteErrorBody(error: BankAccountRouteError) {
-  return error.code ? { message: error.message, code: error.code } : { message: error.message };
-}
-
-const BANK_ACCOUNT_ADMIN_ROLES = ["Admin", "Owner"] as const;
+import {
+  BANK_ACCOUNT_ADMIN_ROLES,
+  BankAccountRouteError,
+  BANK_LINKED_LEDGER_CHANGE_REFUSED_MESSAGE,
+  BANK_LINKED_LEDGER_CHANGE_REFUSED_CODE,
+  validateLinkedLedger,
+  bankRouteErrorBody,
+  BANK_ACCOUNT_DELETE_HAS_OPENING_MESSAGE,
+  BANK_ACCOUNT_DELETE_HAS_OPENING_CODE,
+  BANK_ACCOUNT_DELETE_HAS_LINES_CODE,
+} from "../../services/bank-asset/bankAccountRules";
 
 export function registerBankAccountRoutes(app: Express) {
   registerBankAccountListCreateRoutes(app);
@@ -259,11 +246,4 @@ export function registerBankAccountRoutes(app: Express) {
       }
     }
   );
-}
-
-function validateLinkedLedger(linkedLedger: { accountType: string } | undefined) {
-  if (!linkedLedger) throw new BankAccountRouteError(400, "Linked ledger account not found");
-  if (linkedLedger.accountType !== "Bank" && linkedLedger.accountType !== "Cash") {
-    throw new BankAccountRouteError(400, `Linked ledger must be Bank or Cash type. Found: ${linkedLedger.accountType}`);
-  }
 }

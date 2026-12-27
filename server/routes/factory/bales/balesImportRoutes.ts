@@ -8,7 +8,7 @@ import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
-import { db, type DbTransaction } from "../../../db";
+import { db } from "../../../db";
 import { requireAuth, requireRole } from "../../../auth";
 import { writeAuditEvent } from "../../../services/audit/auditService";
 import {
@@ -16,7 +16,6 @@ import {
   RAW_STOCK_IMPORT_AUDIT,
   sendStockImportRefusal,
 } from "../../../services/factory/stockImportPolicy";
-
 import { factorySuppliers, factoryContainers, factoryRawStock } from "@shared/schema";
 import { eq, and, sql, ilike } from "drizzle-orm";
 import { MoneyDecimal, parseMoneyInput } from "../../../lib/money";
@@ -25,56 +24,7 @@ import { validateRequest } from "../../../lib/validateRequest";
 import { openingRawStockImportInput } from "./balesImportRoutesSchemas";
 import { registerOpeningStockRecalcRoute } from "./registerOpeningStockRecalcRoute";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
-import type Decimal from "decimal.js";
-
-/** The OB- container that carries one row of opening stock. */
-async function insertOpeningContainerTx({
-  supplierId,
-  notes,
-  row,
-  companyId,
-  containerNumber,
-  kgVal,
-  rateVal,
-  currency,
-  fxRate,
-  costPerKgUsd,
-}: {
-  supplierId: number;
-  notes: unknown;
-  row: DbTransaction;
-  companyId: number;
-  containerNumber: string;
-  kgVal: Decimal;
-  rateVal: Decimal;
-  currency: string;
-  fxRate: Decimal;
-  costPerKgUsd: Decimal;
-}) {
-  const [container] = await row
-    .insert(factoryContainers)
-    .values({
-      companyId,
-      containerNumber,
-      supplierId,
-      origin: "Opening Import",
-      totalKg: String(kgVal),
-      ratePerKg: String(rateVal),
-      declaredKg: String(kgVal),
-      actualReceivedKg: String(kgVal),
-      finalPayableAmount: kgVal.times(rateVal).toFixed(),
-      differenceKg: "0",
-      currencyCode: currency,
-      fxRateToUsd: String(fxRate),
-      fxRateConfirmed: true,
-      ratePerKgUsd: String(costPerKgUsd),
-      finalPayableAmountUsd: kgVal.times(costPerKgUsd).toFixed(),
-      notes: String(notes || "Opening stock import"),
-      status: "OPENING_BALANCE",
-    })
-    .returning();
-  return container;
-}
+import { nextOpeningNumber, insertOpeningContainerTx } from "../../../services/factory/bales/openingContainers";
 
 export function registerBalesImportRoutes(app: Express) {
   const openingStockRecalc = registerOpeningStockRecalcRoute(app);
@@ -251,14 +201,4 @@ export function registerBalesImportRoutes(app: Express) {
   // ───────────────────────────────────────────────
   // Factory Daybook
   // ───────────────────────────────────────────────
-}
-
-function nextOpeningNumber(existingOBs: { containerNumber: string }[]) {
-  let nextNum = 1;
-  for (const c of existingOBs) {
-    const parts = c.containerNumber.split("-");
-    const num = parseInt(parts[parts.length - 1]) || 0;
-    if (num >= nextNum) nextNum = num + 1;
-  }
-  return nextNum;
 }

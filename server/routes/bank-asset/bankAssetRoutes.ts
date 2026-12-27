@@ -3,7 +3,7 @@ import type { Request as HttpRequest } from "express";
 import type { Express } from "express";
 import { errorStatus, getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
-import { emptyBody, emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { validateRequest } from "../../lib/validateRequest";
 import { createHash } from "crypto";
 import { db } from "../../db";
 import { storage } from "../../storage";
@@ -12,7 +12,6 @@ import { spreadsheetUpload, logAudit } from "../helpers/_helpers";
 import { fixedAssets } from "@shared/schema";
 import { eq, and, sql, isNull } from "drizzle-orm";
 import { buildAuditChanges } from "../../services/audit";
-
 import { readExcel, sheetToJson } from "../../excelHelper";
 import { parsePoImportSheetRows } from "../import/poImportExcelParser";
 import { parseFactoryTripPoIdentity } from "../../services/import/factoryDispatchPoImportGuard";
@@ -24,17 +23,14 @@ import { toMoney } from "../../lib/money";
 import { registerFixedAssetRoutes } from "./registerFixedAssetRoutes";
 import { getSessionUserId } from "../../lib/requestContext";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
-
-export const FIXED_ASSET_HAS_OPENING_CODE = "FIXED_ASSET_HAS_OPENING" as const;
-export const FIXED_ASSET_HAS_OPENING_MESSAGE =
-  "This fixed asset has an opening balance, so it cannot be deleted. Move the balance with a journal first.";
-export const FIXED_ASSET_HAS_ENTRIES_CODE = "FIXED_ASSET_HAS_ENTRIES" as const;
-export const FIXED_ASSET_HAS_ENTRIES_MESSAGE =
-  "This fixed asset has voucher lines, so it cannot be deleted. Deactivate it instead.";
-
-const deleteFixedAssetInput = { params: stringIdParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
-// Multipart: the file is read by multer; the parse step takes no form fields.
-const poImportParseInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
+import {
+  deleteFixedAssetInput,
+  FIXED_ASSET_HAS_OPENING_MESSAGE,
+  FIXED_ASSET_HAS_OPENING_CODE,
+  FIXED_ASSET_HAS_ENTRIES_MESSAGE,
+  FIXED_ASSET_HAS_ENTRIES_CODE,
+  poImportParseInput,
+} from "../../services/bank-asset/fixedAssetRules";
 
 export function registerBankAssetRoutes(app: Express) {
   registerFixedAssetRoutes(app);

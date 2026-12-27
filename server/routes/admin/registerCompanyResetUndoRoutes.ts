@@ -7,19 +7,17 @@ import { requireAuth, requireRole } from "../../auth";
 import { writeAuditEvent } from "../../services/audit";
 import { auditLog, vouchers } from "@shared/schema";
 import { and, desc, eq, inArray } from "drizzle-orm";
+import { auditActor, resetCompanyId, sendResetError } from "./registerCompanySoftResetRoutes";
 import {
   ID_CHUNK_SIZE,
   NO_RESET_TO_UNDO_MESSAGE,
   RESET_AUDIT_TABLE,
   SOFT_RESET_IDENTIFIER,
   UNDO_RESET_IDENTIFIER,
-  auditActor,
   auditPages,
   chunk,
-  resetCompanyId,
-  sendResetError,
-  softResetMarker,
-} from "./registerCompanySoftResetRoutes";
+} from "../../services/admin/companyResetAudit";
+import { softResetMarker } from "./companyResetGuards";
 import { registerCompanyDataResetRoutes } from "./registerCompanyDataResetRoutes";
 import { validateRequest } from "../../lib/validateRequest";
 import { undoCompanyResetInput } from "./companySettingsWriteSchemas";

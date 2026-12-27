@@ -1,36 +1,20 @@
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import type { Request, Response } from "express";
 import { and, eq } from "drizzle-orm";
-
 import { db } from "../../db";
 import { parseId } from "../../lib/parseId";
 import { logger } from "../../lib/logger";
 import { supplierProformaLines, supplierProformas } from "@shared/schema";
 import { buildAliasMap, resolveBarcode } from "../../services/helpers/proformaBarcodeHelpers";
-import { normalizeProformaImportLines, type NormalizedProformaImportLine } from "./proformaImportValidation";
+import { normalizeProformaImportLines } from "./proformaImportValidation";
 import { apiError } from "@shared/i18n/serverMessages";
-
-const MAX_IMPORT_LINES = 10_000;
-const BULK_CHUNK_SIZE = 50;
-const MAX_REPORTED_ERRORS = 5;
-
-type InsertableLine = NormalizedProformaImportLine & { proformaId: number };
-
-async function insertAtomically(lines: InsertableLine[]): Promise<void> {
-  await db.transaction(async (tx) => {
-    for (let i = 0; i < lines.length; i += BULK_CHUNK_SIZE) {
-      await tx.insert(supplierProformaLines).values(lines.slice(i, i + BULK_CHUNK_SIZE));
-    }
-  });
-}
-
-async function insertAtomicallyOneByOne(lines: InsertableLine[]): Promise<void> {
-  await db.transaction(async (tx) => {
-    for (const line of lines) {
-      await tx.insert(supplierProformaLines).values(line);
-    }
-  });
-}
+import {
+  MAX_IMPORT_LINES,
+  MAX_REPORTED_ERRORS,
+  type InsertableLine,
+  insertAtomically,
+  insertAtomicallyOneByOne,
+} from "../../services/helpers/insertProformaLines";
 
 /**
  * Hardened implementation of the supplier-proforma line import. It replaces the

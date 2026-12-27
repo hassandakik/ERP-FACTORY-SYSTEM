@@ -15,23 +15,12 @@ import { factoryPressingMachines, factoryPressingAssignments, factoryPressingSes
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import { logAudit } from "../../services/helpers/auditHelpers";
 import { logger } from "../../lib/logger";
-import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { validateRequest } from "../../lib/validateRequest";
 import { isPrivilegedRole } from "../../lib/privilegedRoles";
 import { replyToPermissionContextError } from "../../lib/permissionContextReply";
 import { sendHttpError } from "../../lib/httpHandlers";
+import { AccessError, currentAssignment, activateInput } from "../../services/factory/pressingMachineAssignment";
 
-// client/src/pages/factory/bale-stock-entry/PressingMachineManagement.tsx posts {}.
-const activateInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
-
-class AccessError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string,
-    message: string
-  ) {
-    super(message);
-  }
-}
 function sendError(res: Response, error: unknown) {
   if (error instanceof AccessError) return res.status(error.status).json({ code: error.code, message: error.message });
   if (replyToPermissionContextError(res, error)) return;
@@ -40,38 +29,6 @@ function sendError(res: Response, error: unknown) {
     code: "PRESSING_ACCESS_FAILED",
     message: "Unable to initialize pressing access. Retry without losing existing scans.",
   });
-}
-async function currentAssignment(
-  companyId: number,
-  userId: string,
-  tx: Parameters<Parameters<typeof db.transaction>[0]>[0]
-) {
-  const [record] = await tx
-    .select({
-      assignmentId: factoryPressingAssignments.id,
-      machineId: factoryPressingMachines.id,
-      machineCode: factoryPressingMachines.machineCode,
-      machineName: factoryPressingMachines.name,
-      machineActive: factoryPressingMachines.active,
-      assignedAt: factoryPressingAssignments.assignedAt,
-    })
-    .from(factoryPressingAssignments)
-    .innerJoin(
-      factoryPressingMachines,
-      and(
-        eq(factoryPressingMachines.companyId, factoryPressingAssignments.companyId),
-        eq(factoryPressingMachines.id, factoryPressingAssignments.machineId)
-      )
-    )
-    .where(
-      and(
-        eq(factoryPressingAssignments.companyId, companyId),
-        eq(factoryPressingAssignments.userId, userId),
-        isNull(factoryPressingAssignments.unassignedAt)
-      )
-    )
-    .limit(1);
-  return record ?? null;
 }
 export function registerFactoryPressingMachineManagementRoutes(app: Express) {
   app.get("/api/factory/pressing-machines/me", requireAuth, async (req: Request, res: Response) => {

@@ -17,25 +17,11 @@ import { lockCustomerOrderTx } from "../../../../services/factory/customer-order
 import { getFactoryAccessState } from "../../../../lib/factoryAccessControl";
 import { hasLiveFinancialTripTx } from "../../../../services/factory/dispatchTripFinancialGuards";
 import { canEmptyFactoryLoadingContainer } from "@shared/factoryPermissionCatalog";
+import { validateRequest, validatedInput } from "../../../../lib/validateRequest";
 import {
-  emptyBody,
-  emptyQuery,
-  idParams,
-  validateRequest,
-  validatedInput,
-  type RequestSchemas,
-} from "../../../../lib/validateRequest";
-
-const emptyContainerInput = { params: idParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
-
-export class DispatchReconciliationRefusal extends Error {
-  constructor(
-    readonly statusCode: number,
-    message: string
-  ) {
-    super(message);
-  }
-}
+  emptyContainerInput,
+  DispatchReconciliationRefusal,
+} from "../../../../services/factory/customer-orders/bale-scanning/emptyContainerInput";
 
 export function registerOrderEmptyBalesRoute(app: Express) {
   // POST /api/factory/customer-orders/:id/bales/empty — return every scanned bale to stock

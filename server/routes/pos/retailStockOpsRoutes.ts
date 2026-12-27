@@ -7,7 +7,8 @@ import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { requireRetailLocationScope } from "./retailLocationAccess";
 import { requireRetailCompany } from "./retailPosContext";
-import { registerRetailStockReceiptRoutes, toNumber } from "./registerRetailStockReceiptRoutes";
+import { registerRetailStockReceiptRoutes } from "./registerRetailStockReceiptRoutes";
+import { toNumber } from "../../services/pos/retailStockReceipt";
 import { registerRetailExchangeRoutes } from "./registerRetailExchangeRoutes";
 export { retailExchangeSchema } from "./retailStockOpsRoutesSchemas";
 

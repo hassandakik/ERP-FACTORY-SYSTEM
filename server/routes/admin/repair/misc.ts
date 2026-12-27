@@ -6,13 +6,7 @@
  */
 import type { Express } from "express";
 import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
-import {
-  emptyBody,
-  emptyQuery,
-  stringIdParams,
-  validateRequest,
-  type RequestSchemas,
-} from "../../../lib/validateRequest";
+import { validateRequest } from "../../../lib/validateRequest";
 import { logger } from "../../../lib/logger";
 import { voucherMutationBlockReason } from "../../../lib/migratedVoucherGuard";
 import { db } from "../../../db";
@@ -20,7 +14,6 @@ import { requireAuth, requireRole, requireNonPOS } from "../../../auth";
 import { stockTransferVouchers, stockTransferItems, salesItems, vouchers } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { adjustInventory } from "../../../inventoryHelper";
-import { createDatabaseStockMovementAdapter } from "../../../services/inventory/databaseStockMovementAdapter";
 import { postStockMovementTx } from "../../../services/inventory/stockMovementIntegrityService";
 import { writeAuditEvent } from "../../../services/audit";
 import {
@@ -30,13 +23,11 @@ import {
 import { toMoney } from "../../../lib/money";
 import { getSessionUserId } from "../../../lib/requestContext";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
-
-const canonicalStockMovementAdapter = createDatabaseStockMovementAdapter();
-
-// The terminal finalize handler (the FX wallet and stock transfer layers run first and pass
-// other vouchers on). It reads only the id, and keeps its own "Invalid voucher ID" check.
-const finalizeVoucherInput = { params: stringIdParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
-const devSeedInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
+import {
+  finalizeVoucherInput,
+  canonicalStockMovementAdapter,
+  devSeedInput,
+} from "../../../services/admin/repair/stockMovementRepairInput";
 
 export function registerAdminRepairMiscRoutes(app: Express) {
   // Finalizing activates a voucher, so it is an Admin/Owner action that must leave

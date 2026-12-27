@@ -1,26 +1,13 @@
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { factoryOperationalLocationPolicy } from "../../../services/factory/operationalLocationPolicy";
 import { operationalLocationAllowed, BEIRUT_PORT_ONLY_MESSAGE } from "@shared/factoryOperationalLocation";
-/**
- * factoryDispatchBatchRoutes: DispatchBaleScan endpoints.
- *
- * Registered by ./index.ts in the original order; Express resolves
- * first-match, so that order is behaviour.
- */
 import type { Express, Request, Response } from "express";
 import { errorFacts } from "@shared/errorFacts";
 import { getErrorMessage, HttpError, sendHttpError } from "../../../lib/httpHandlers";
 import { unavailableBaleError } from "../../../services/factory/baleWhereabouts";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
-import { z } from "zod";
-import {
-  emptyQuery,
-  idParams,
-  validateRequest,
-  validatedInput,
-  type RequestSchemas,
-} from "../../../lib/validateRequest";
+import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { sql, eq, and } from "drizzle-orm";
 import {
   customerDispatchBatches,
@@ -28,23 +15,14 @@ import {
   customerDispatchBaleScans,
   customerProformaLines,
 } from "@shared/schema";
-
 import { getCompanyId, getUsername, isAdmin } from "./_helpers";
 import { firstRow, resultRows } from "../../../lib/queryResult";
 import { lineAmount } from "../../../lib/money";
-
-// The handlers keep their own "barcode is required" check and message.
-const scanBaleInput = {
-  params: idParams,
-  query: emptyQuery,
-  body: z.strictObject({ barcode: z.string().optional() }),
-} satisfies RequestSchemas;
-
-const removeScanInput = {
-  params: idParams,
-  query: emptyQuery,
-  body: z.union([z.undefined(), z.strictObject({ reason: z.string().nullable().optional() })]),
-} satisfies RequestSchemas;
+import {
+  scanBaleInput,
+  assertBatchAcceptsScans,
+  removeScanInput,
+} from "../../../services/factory/dispatch-batches/batchScanChecks";
 
 export function registerDispatchBaleScanRoutes(app: Express) {
   // ── POST /api/factory/dispatch-truck-rides/:id/scan-bale ──────────────────
@@ -290,11 +268,4 @@ export function registerDispatchBaleScanRoutes(app: Express) {
       }
     }
   );
-}
-
-type DispatchBatch = typeof customerDispatchBatches.$inferSelect;
-function assertBatchAcceptsScans(batch: DispatchBatch | undefined): asserts batch is DispatchBatch {
-  if (!batch) throw new Error("Dispatch batch not found");
-  if (batch.status === "INVOICED") throw new Error("Batch already invoiced");
-  if (batch.status === "CANCELLED") throw new Error("Batch is cancelled");
 }

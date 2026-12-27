@@ -1,16 +1,13 @@
 import { importedBaleIdentity } from "./importedBaleIdentity";
-import type { DbTransaction } from "../../../../db";
-// Extracted from ./bulk-import.ts
 import type { Request, Response } from "express";
 import { db } from "../../../../db";
 import { recalculateOrderTotals } from "../../../../services/factory/helpers/factoryRecordHelpers";
 import { normalizeLoadingArticleCode } from "../../../../services/factory/customer-orders/bale-scanning/proformaScanPolicy";
 import { getProformaCapacitySnapshot } from "../../../../services/factory/customer-orders/proforma-capacity/proformaCapacity";
 import { acquireProformaCapacityTransactionLock } from "../../../../services/factory/customer-orders/proformaCapacityConcurrency";
-import { evaluateProformaArticleCapacity } from "../../../../services/factory/customer-orders/proformaCapacityEnforcement";
 import { factoryBales, customerProformaLines, customerOrders, customerOrderBales } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
-import { resultRows, firstRow } from "../../../../lib/queryResult";
+import { firstRow } from "../../../../lib/queryResult";
 import {
   resolveScannedBalePrice,
   type ScannedBaleProformaPrice,
@@ -19,6 +16,10 @@ import { bulkImportStep } from "./bulkImportStep";
 import { operationalLocationAllowed } from "@shared/factoryOperationalLocation";
 import { isBaleOnOrderTx } from "./orderBaleMembershipTx";
 import { orderAnswer } from "../bookingInfo";
+import {
+  exceedsProformaCapacity,
+  loadExtra,
+} from "../../../../services/factory/customer-orders/bale-scanning/orderImportCapacity";
 
 export async function bulkImportOrderBales(req: Request, res: Response) {
   const bulkImportCounters = await bulkImportStep({ req, res });
@@ -226,25 +227,4 @@ export async function bulkImportOrderBales(req: Request, res: Response) {
     items,
     notFound,
   };
-}
-
-async function loadExtra(tx: DbTransaction, companyId: number, orderId: number, effectiveArticleCode: string) {
-  return resultRows<{ price: string }>(
-    await tx.execute(sql`
-                SELECT price_per_bale::text AS price
-                FROM customer_order_extra_expected_lines
-                WHERE company_id = ${companyId} AND order_id = ${orderId}
-                  AND UPPER(TRIM(article_code)) = UPPER(TRIM(${effectiveArticleCode}))
-                LIMIT 1
-              `)
-  )[0];
-}
-
-function exceedsProformaCapacity(
-  capacity:
-    | import("../../../../services/factory/customer-orders/proforma-capacity/proformaCapacityHelpers").ProformaCapacitySnapshot
-    | null,
-  effectiveArticleCode: string
-) {
-  return !capacity || !evaluateProformaArticleCapacity(capacity, effectiveArticleCode, 1, "per_loading").allowed;
 }

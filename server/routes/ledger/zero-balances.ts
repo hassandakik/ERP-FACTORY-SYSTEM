@@ -12,35 +12,19 @@
  */
 import type { Express } from "express";
 import { and, eq, inArray } from "drizzle-orm";
-import { z } from "zod";
-
 import { fiscalPeriodClosures, ledgerAccounts } from "@shared/schema";
-
 import { requireAuth, requireRole } from "../../auth";
 import { db } from "../../db";
 import { closedPeriodErrorResponse } from "../../lib/closedPeriodError";
 import { errorStatus, getErrorMessage } from "../../lib/httpHandlers";
-import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { validateRequest } from "../../lib/validateRequest";
 import { writeAuditEvent } from "../../services/audit/auditService";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
-
-export const ZERO_BALANCES_AFTER_CLOSE_MESSAGE =
-  "Opening balances cannot be zeroed after a fiscal period has been closed. Post an adjusting journal dated after the closed period instead.";
-
-class ZeroBalancesRefusal extends Error {
-  constructor(
-    readonly status: number,
-    message: string
-  ) {
-    super(message);
-  }
-}
-
-// The handler keeps its "No accounts selected" / "No valid accounts found" checks.
-const zeroBalancesInput = {
-  query: emptyQuery,
-  body: z.strictObject({ accountIds: z.array(z.union([z.number(), z.string()])).optional() }),
-} satisfies RequestSchemas;
+import {
+  zeroBalancesInput,
+  ZeroBalancesRefusal,
+  ZERO_BALANCES_AFTER_CLOSE_MESSAGE,
+} from "../../services/ledger/zeroBalancesRules";
 
 export function registerLedgerZeroBalanceRoutes(app: Express) {
   // Zero opening balances for selected ledger accounts

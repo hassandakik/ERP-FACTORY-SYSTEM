@@ -5,11 +5,8 @@ import { administrator } from "./businessLedger";
 import { connectorTransaction } from "./connectorTransaction";
 import { writeAuditEvent } from "../audit";
 import { createOpeningStockTx } from "../../routes/factory/raw-stock/opening-balance/registerOpeningBalanceCreateRoute";
-import { deleteOpeningStockTx } from "../../routes/factory/raw-stock/opening-balance/crud";
-import {
-  importRawStockTx,
-  type RawStockInput,
-} from "../../routes/factory/bales/registerSupplierAndRawStockImportRoutes";
+import { deleteOpeningStockTx } from "../factory/raw-stock/opening-balance/deleteOpeningStock";
+import { importRawStockTx, type RawStockInput } from "../factory/bales/importRawStock";
 import { assertStockImportAllowedTx } from "../factory/stockImportPolicy";
 import { openPeriodRevision } from "./accountingMutationSupport";
 import { toMoney } from "../../lib/money";

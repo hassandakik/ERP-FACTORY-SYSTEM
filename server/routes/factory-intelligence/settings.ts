@@ -18,9 +18,10 @@ import { INTELLIGENCE_FLAGS } from "@shared/factoryIntelligence/features";
 import { loadIntelligenceFlags } from "../../services/factory-intelligence/settingsStore";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
-import { registerFactoryPriorityRoutes, INITIAL_FACTORY_FEATURES } from "./registerFactoryPriorityRoutes";
+import { registerFactoryPriorityRoutes } from "./registerFactoryPriorityRoutes";
+import { INITIAL_FACTORY_FEATURES } from "../../services/factory-intelligence/factoryPriorityInput";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
-export { INITIAL_FACTORY_FEATURES } from "./registerFactoryPriorityRoutes";
+export { INITIAL_FACTORY_FEATURES } from "../../services/factory-intelligence/factoryPriorityInput";
 
 const UNSAFE_SETTINGS_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
