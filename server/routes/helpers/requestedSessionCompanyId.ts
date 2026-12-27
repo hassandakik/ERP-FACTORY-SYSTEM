@@ -11,7 +11,7 @@
  */
 import type { Request } from "express";
 
-import { strictIds } from "./companyOwnership";
+import { strictIds } from "../../services/helpers/companyOwnership";
 import { resolveActiveCompanyId } from "./resolveActiveCompanyId";
 
 /**

@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
 import { resultRows as rows } from "../../lib/queryResult";
 import type { DatabaseOrTransaction } from "../../db";
-import { rebuildPayrollGenVoucher } from "../../routes/payroll/_payrollAccountingHelper";
+import { rebuildPayrollGenVoucher } from "./_payrollAccountingHelper";
 import { EMPTY_TOTALS, getProductionBonusTotalsForPayrollIds } from "./productionBonusPayrollServiceHelpers";
 
 /**

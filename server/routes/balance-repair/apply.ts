@@ -12,13 +12,13 @@ import { requireAuth, requireRole } from "../../auth";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { sql } from "drizzle-orm";
 
-import { ApplySnapshot, findOrCreateLedgerAccount } from "./_helpers";
+import { ApplySnapshot, findOrCreateLedgerAccount } from "../../services/balance-repair/_helpers";
 import { toMoney } from "../../lib/money";
 import { resultRows } from "../../lib/queryResult";
 import { closedPeriodErrorResponse } from "../../lib/closedPeriodError";
 import { recordRepairRun, RepairRunNotRecordableError, type StoredTransferRow } from "./repairRun";
-import { repairLedgerDrift } from "./repairLedgerDrift";
-import { repairMissingVoucherEntries } from "./repairMissingVoucherEntries";
+import { repairLedgerDrift } from "../../services/balance-repair/repairLedgerDrift";
+import { repairMissingVoucherEntries } from "../../services/balance-repair/repairMissingVoucherEntries";
 import { repairOrphanedTransferSides } from "./repairOrphanedTransferSides";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import { insertVoucherEntryIdsTx } from "../../services/accounting/voucher-entry-writes/voucherEntryWrites";

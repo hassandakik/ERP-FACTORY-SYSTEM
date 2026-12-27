@@ -6,7 +6,7 @@
  * no postings reads as all zeros, with the checks it skipped left null.
  */
 import { describe, expect, it } from "vitest";
-import { readErpNetPositionReconciliation } from "../server/routes/stats/erpNetPositionReconciliation";
+import { readErpNetPositionReconciliation } from "../server/services/stats/erpNetPositionReconciliation";
 import {
   createTenantDatabaseScope,
   runWithDatabaseScopeRuntimeContext,

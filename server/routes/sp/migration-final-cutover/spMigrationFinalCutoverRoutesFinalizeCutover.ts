@@ -19,8 +19,8 @@ import { buildFinalMigrationVerification } from "../migration-rehearsal/spMigrat
 import {
   classifyFinalVerification,
   exactCutoverConfirmation,
-} from "../migration-rehearsal/spMigrationFinalCutoverPolicy";
-import { repairSpSupplierVoucherLinks } from "../migration-rehearsal/spSupplierVoucherSync";
+} from "../../../services/sp/migration-rehearsal/spMigrationFinalCutoverPolicy";
+import { repairSpSupplierVoucherLinks } from "../../../services/sp/migration-rehearsal/spSupplierVoucherSync";
 import { firstRow, resultRows } from "../../../lib/queryResult";
 import { invalidatePhase4HoldCache, invokeMigrationHandler, type CutoverRow, type MigrationRunAck } from "./writeGuard";
 import { targetLiveActivity } from "./spMigrationFinalCutoverRoutesFinalizeCutoverTargetLiveActivity";

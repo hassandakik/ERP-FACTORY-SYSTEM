@@ -1,6 +1,6 @@
 import { releaseDeletedOrderBales } from "../../../../services/factory/factoryStockState";
 // Extracted from ./registerOrderAgentDateAndContainerRoutes.ts
-import { logAudit } from "../../../helpers/auditHelpers";
+import { logAudit } from "../../../../services/helpers/auditHelpers";
 import { orderAuditIdentifier } from "./orderAuditIdentifier";
 import { HttpError, sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";

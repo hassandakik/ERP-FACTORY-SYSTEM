@@ -4,7 +4,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { toMoney } from "../../lib/money";
 import { getPartyBalances } from "../../services/accounting/balances/ledgerBalanceEngine";
 import { auditLog, companies, ledgerAccounts, voucherEntries, vouchers } from "@shared/schema";
-import type { detachAccountMigrationControlReferences } from "./accountMigrationControlReferences";
+import type { detachAccountMigrationControlReferences } from "../../services/admin/accountMigrationControlReferences";
 import {
   AccountMigrationConflict,
   EXECUTE_ACTION,
@@ -12,7 +12,7 @@ import {
   type SavedMigrationV2,
   type SplitVoucherSnapshot,
 } from "./registerAccountMigrationPendingRoutes";
-import type { AccountMigrationTransaction } from "./accountMigrationTypes";
+import type { AccountMigrationTransaction } from "../../services/admin/accountMigrationTypes";
 import { loadMigrationAccountBalances } from "../../services/accounting/accountMigration/customerLinks";
 import { defined } from "@shared/defined";
 

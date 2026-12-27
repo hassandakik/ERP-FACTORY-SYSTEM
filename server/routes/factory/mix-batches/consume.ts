@@ -8,7 +8,7 @@ import { supplierMixHistoryList } from "../../../services/factory/supplierMixHis
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { HttpError, sendHttpError } from "../../../lib/httpHandlers";
-import { logAudit } from "../../helpers/auditHelpers";
+import { logAudit } from "../../../services/helpers/auditHelpers";
 import { isPerpetualInventoryActive } from "../../../services/accounting/perpetualInventory/cutover";
 import { logger } from "../../../lib/logger";
 import { parseId } from "../../../lib/parseId";

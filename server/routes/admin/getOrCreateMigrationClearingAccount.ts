@@ -5,7 +5,7 @@ import { db } from "../../db";
 import { logger } from "../../lib/logger";
 import { CompanyAccessError } from "../../security/companyAccessBoundary";
 import { auditLog, ledgerAccounts } from "@shared/schema";
-import type { AccountMigrationControlSnapshot } from "./accountMigrationControlReferences";
+import type { AccountMigrationControlSnapshot } from "../../services/admin/accountMigrationControlReferences";
 import { AccountMigrationConflict } from "./registerAccountMigrationPendingRoutes";
 import { sendHttpError } from "../../lib/httpHandlers";
 

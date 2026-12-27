@@ -4,7 +4,7 @@ import type { Request, Response } from "express";
 import { and, eq, or, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { storage } from "../../storage";
-import { calculateHistoricalLocationInventory } from "../helpers/inventoryHistoryHelpers";
+import { calculateHistoricalLocationInventory } from "../../services/helpers/inventoryHistoryHelpers";
 import { MoneyDecimal, toMoney } from "../../lib/money";
 import { stockAdjustmentChange } from "../../services/inventory/stockAdjustmentDirection";
 import type Decimal from "decimal.js";

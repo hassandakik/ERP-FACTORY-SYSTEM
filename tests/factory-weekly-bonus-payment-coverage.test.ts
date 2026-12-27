@@ -6,10 +6,8 @@
  */
 import { describe, expect, it } from "vitest";
 
-import {
-  postWeeklyBonusPayments,
-  reverseWeeklyBonusPayment,
-} from "../server/services/factory/weeklyBonusPaymentService";
+import { postWeeklyBonusPayments } from "../server/services/factory/weeklyBonusPaymentService";
+import { reverseWeeklyBonusPayment } from "../server/services/factory/weeklyBonusPaymentReversal";
 import { weeklyBonusReviewToken } from "../server/services/factory/weeklyBonusReviewSnapshot";
 import { isClosedPeriodError } from "../server/lib/closedPeriodError";
 import { withRolledBackPool } from "./helpers/routedPoolClient";

@@ -23,7 +23,7 @@ import {
   sessionPostingActor,
 } from "../../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { z } from "zod";
-import { findOrCreateLedger } from "../_payrollAccountingHelper";
+import { findOrCreateLedger } from "../../../services/payroll/_payrollAccountingHelper";
 import {
   emptyQuery,
   idParams,

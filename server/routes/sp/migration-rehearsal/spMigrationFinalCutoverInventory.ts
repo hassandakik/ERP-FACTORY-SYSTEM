@@ -9,15 +9,22 @@ import {
 } from "../../../services/inventory/inventory-balance-writes/inventoryRowWrites";
 import { loadStockItemMap, pn } from "./spMigrationRehearsalCommon";
 import { resolveTargetLocation } from "./spMigrationCutoverReadiness";
-import { exactInventoryValue, numbersDiffer, type VerificationIssue } from "./spMigrationFinalCutoverPolicy";
+import {
+  exactInventoryValue,
+  numbersDiffer,
+  type VerificationIssue,
+} from "../../../services/sp/migration-rehearsal/spMigrationFinalCutoverPolicy";
 import { resultRows } from "../../../lib/queryResult";
 import {
   loadTargetInventoryRows,
   snapshotDelta,
   type InventoryPlanEntry,
   type InventoryPlan,
-} from "./spMigrationFinalCutoverInventoryHelpers";
-export type { InventoryPlanEntry, InventoryPlan } from "./spMigrationFinalCutoverInventoryHelpers";
+} from "../../../services/sp/migration-rehearsal/spMigrationFinalCutoverInventoryHelpers";
+export type {
+  InventoryPlanEntry,
+  InventoryPlan,
+} from "../../../services/sp/migration-rehearsal/spMigrationFinalCutoverInventoryHelpers";
 
 let legacyDeltaKeyBackfillPromise: Promise<void> | null = null;
 

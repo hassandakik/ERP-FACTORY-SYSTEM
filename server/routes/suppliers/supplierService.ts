@@ -7,7 +7,7 @@ import { logAudit } from "../helpers/_helpers";
 import { getSupplierBalanceForContext, resolveParentCompanyId } from "../helpers/supplierBalanceHelpers";
 import { SupplierRouteError } from "./supplierErrors";
 import type { SupplierAuditActor } from "./supplierRequestContext";
-import { supplierRepository } from "./supplierRepository";
+import { supplierRepository } from "../../services/suppliers/supplierRepository";
 import { parseSupplierStockGroupId, parseUpdateSupplierInput } from "./supplierValidation";
 import { capturePcSupplierCreateTx, capturePcSupplierUpdateTx } from "./supplierPcCapture";
 import { capturePcPartyDeleteTx, pcPartyDeleteSnapshotTx } from "../../offline/pcLocal/partyDeleteCapture";

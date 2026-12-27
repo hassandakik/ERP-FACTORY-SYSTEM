@@ -7,7 +7,7 @@ import { logger } from "../../../lib/logger";
 import { pn } from "../migration-rehearsal/spMigrationRehearsalCommon";
 import { invalidateCutoverLockCache } from "../shared/spMigrationCutoverState";
 import { backfillLegacyCutoverStockDeltaKeys } from "../migration-rehearsal/spMigrationFinalCutoverInventory";
-import { latestCutoverBlocksCompany } from "../migration-rehearsal/spMigrationFinalCutoverPolicy";
+import { latestCutoverBlocksCompany } from "../../../services/sp/migration-rehearsal/spMigrationFinalCutoverPolicy";
 import { firstRow } from "../../../lib/queryResult";
 
 const installedApps = new WeakSet<object>();

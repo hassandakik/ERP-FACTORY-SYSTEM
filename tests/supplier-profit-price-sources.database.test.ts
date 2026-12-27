@@ -8,7 +8,7 @@ import {
   buildSupplierProfitRows,
   consolidateProfitSourceItems,
   type ProfitSourceItem,
-} from "../server/routes/supplier-profit-check/analysis-core";
+} from "../server/services/supplier-profit-check/analysis-core";
 import { rowInserter } from "./helpers/insertRow";
 import { withFactoryWorld } from "./helpers/rolledBackFactoryApp";
 

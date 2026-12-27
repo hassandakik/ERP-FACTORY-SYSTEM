@@ -8,7 +8,7 @@ import type { Express } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requireAuth } from "../../auth";
-import { calculateHistoricalLocationInventory } from "../helpers/inventoryHistoryHelpers";
+import { calculateHistoricalLocationInventory } from "../../services/helpers/inventoryHistoryHelpers";
 import { computeLocationTransactionsOpening } from "./computeLocationTransactionsOpening";
 import { collectLocationTransferAdjustmentRows, finite } from "./collectLocationTransferAdjustmentRows";
 import { collectLocationSaleNoteOffloadRows } from "./collectLocationSaleNoteOffloadRows";

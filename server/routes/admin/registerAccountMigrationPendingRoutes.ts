@@ -22,8 +22,13 @@ import {
   type SavedMigrationV1,
   type SavedMigrationV2,
   type SavedMigration,
-} from "./accountMigrationTypes";
-export { EXECUTE_ACTION, UNDO_ACTION, type SplitVoucherSnapshot, type SavedMigrationV2 } from "./accountMigrationTypes";
+} from "../../services/admin/accountMigrationTypes";
+export {
+  EXECUTE_ACTION,
+  UNDO_ACTION,
+  type SplitVoucherSnapshot,
+  type SavedMigrationV2,
+} from "../../services/admin/accountMigrationTypes";
 
 const MAX_CODE_LENGTH = 50;
 

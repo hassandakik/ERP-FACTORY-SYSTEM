@@ -8,7 +8,7 @@ import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { z } from "zod";
 import { sendHttpError } from "../../lib/httpHandlers";
-import { allStockItemsOwned, ownLocationIds } from "../helpers/companyOwnership";
+import { allStockItemsOwned, ownLocationIds } from "../../services/helpers/companyOwnership";
 import { logger } from "../../lib/logger";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";

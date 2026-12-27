@@ -1,6 +1,6 @@
 // Extracted from ./orderCrudRoutes.ts to keep that module under the source-size cap.
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
-import { logAudit } from "../../../helpers/auditHelpers";
+import { logAudit } from "../../../../services/helpers/auditHelpers";
 import { orderAuditIdentifier } from "./orderAuditIdentifier";
 import { HttpError, sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";

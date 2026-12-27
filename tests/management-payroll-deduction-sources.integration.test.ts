@@ -16,7 +16,7 @@ import { readErpWorkerAdvanceBalance } from "../server/services/accounting/balan
 import { loadSalaryAdvanceNetPositionAdjustments } from "../server/helpers/salaryAdvanceNetPosition";
 import { postErpVoucherTx } from "../server/services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { companyBusinessDate } from "../server/services/accounting/companyBusinessDate";
-import { readErpNetPositionReconciliation } from "../server/routes/stats/erpNetPositionReconciliation";
+import { readErpNetPositionReconciliation } from "../server/services/stats/erpNetPositionReconciliation";
 
 const HASH = "a".repeat(64);
 async function lockManagement(w: FactoryWorld, through: string) {

@@ -6,7 +6,7 @@ import type { PoolClient } from "pg";
 import { connectorTransaction } from "./connectorTransaction";
 import { propertyContracts, insertPropertyContractSchema, companies } from "@shared/schema";
 import { eq } from "drizzle-orm";
-import { ensureMonthlyLedgerRows } from "../../routes/rental/shared/monthly-rows";
+import { ensureMonthlyLedgerRows } from "../rental/shared/monthly-rows";
 import { getUtcTodayString } from "../rental/rentalPeriodService";
 import { logAudit } from "../../routes/helpers/_helpers";
 

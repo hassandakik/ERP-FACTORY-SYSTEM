@@ -8,7 +8,7 @@
  */
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("../server/routes/performance/supplierVoucherEntryBatcher", () => ({
+vi.mock("../server/services/performance/supplierVoucherEntryBatcher", () => ({
   getVoucherEntriesBySupplierBatched: vi.fn(),
   getSupplierEngineBalanceBatched: vi.fn(),
 }));
@@ -17,7 +17,7 @@ import { getSupplierBalanceForContext } from "../server/routes/helpers/supplierB
 import {
   getSupplierEngineBalanceBatched,
   getVoucherEntriesBySupplierBatched,
-} from "../server/routes/performance/supplierVoucherEntryBatcher";
+} from "../server/services/performance/supplierVoucherEntryBatcher";
 
 describe("supplier balance by currency", () => {
   it("sums each currency and the historical base balance exactly", async () => {

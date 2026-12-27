@@ -13,7 +13,7 @@ import {
   writeVoucherAuditTx,
   type VoucherAuditActor,
   type VoucherAuditState,
-} from "../../routes/helpers/voucherAuditTrail";
+} from "../helpers/voucherAuditTrail";
 import { type AuditChanges } from "../audit";
 import { getDatabaseScopeRuntimeContext } from "../security/databaseScopeRuntimeContext";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";

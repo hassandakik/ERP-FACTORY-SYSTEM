@@ -17,7 +17,7 @@ import { logger } from "../../lib/logger";
 import { locations } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { toMoney } from "../../lib/money";
-import { allStockItemsOwned, ownLocationIds } from "../helpers/companyOwnership";
+import { allStockItemsOwned, ownLocationIds } from "../../services/helpers/companyOwnership";
 import { sendTransferWhatsApp } from "../../helpers/sendTransferWhatsApp";
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import { createStockTransferTx } from "../../services/inventory/createStockTransfer";

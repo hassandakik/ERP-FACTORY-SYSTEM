@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getNetProfitFuturePnlPolicy } from "../server/routes/stats/netProfitFuturePnlPolicy";
+import { getNetProfitFuturePnlPolicy } from "../server/services/stats/netProfitFuturePnlPolicy";
 
 describe("Current net-profit reports exclude future P&L but never change supplier balances", () => {
   it("uses the user's report business date only for future P&L exclusion", () => {

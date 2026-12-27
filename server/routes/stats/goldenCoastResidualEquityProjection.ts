@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { round2, type AccountBalance } from "../../netPositionHelper";
 import { logger } from "../../lib/logger";
 import { storage } from "../../storage";
-import { loadNetProfitData } from "./netProfitDataLoad";
+import { loadNetProfitData } from "../../services/stats/netProfitDataLoad";
 import {
   separateGoldenCoastSalesCash,
   numberValue,

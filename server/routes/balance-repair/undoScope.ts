@@ -116,7 +116,11 @@ function snapshotIds(snapshot: UndoTargets) {
   );
 }
 
-async function validateLedgerAndVoucherOwnership(snapshot: UndoTargets, exec: DatabaseOrTransaction, companyId: number) {
+async function validateLedgerAndVoucherOwnership(
+  snapshot: UndoTargets,
+  exec: DatabaseOrTransaction,
+  companyId: number
+) {
   const ledgerIds = ids(
     (snapshot.ledgerSnapshots ?? []).map((s) => s?.id),
     "a ledger row"

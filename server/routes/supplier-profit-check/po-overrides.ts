@@ -21,7 +21,7 @@ import {
   stockItemBelongsToCompany,
   OVERRIDE_WRITER_ROLES,
   type BulkOverrideRow,
-} from "./po-overrides-helpers";
+} from "../../services/supplier-profit-check/po-overrides-helpers";
 
 async function upsertBulkRows(client: PoolClient, supplierId: number, rows: BulkOverrideRow[]) {
   const both = rows.filter((row) => row.hasPoPrice && row.hasAvgPrice);

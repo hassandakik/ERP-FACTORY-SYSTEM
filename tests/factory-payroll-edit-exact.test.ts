@@ -18,13 +18,13 @@ interface PayrollFixture {
 }
 
 const h = vi.hoisted(() => ({ d: null as PayrollFixture | null, writes: [] as unknown[] }));
-vi.mock("../server/routes/helpers/auditHelpers", () => ({
+vi.mock("../server/services/helpers/auditHelpers", () => ({
   logAudit: async (a: { changes: unknown }) => void h.writes.push(["audit", a.changes]),
 }));
 vi.mock("../server/routes/factory-payroll/_helpers", () => ({
   writeDaybookEntry: async (_d: unknown, e: { amountUsd: unknown }) => void h.writes.push(["daybook", e.amountUsd]),
 }));
-vi.mock("../server/routes/payroll/_payrollAccountingHelper", () => ({
+vi.mock("../server/services/payroll/_payrollAccountingHelper", () => ({
   rebuildPayrollGenVoucher: async () => void h.writes.push(["rebuild"]),
   findOrCreateLedger: async () => ({ id: 99 }),
 }));

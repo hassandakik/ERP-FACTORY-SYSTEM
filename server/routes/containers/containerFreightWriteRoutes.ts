@@ -12,7 +12,7 @@ import { logAudit } from "../helpers/_helpers";
 import { differsByMoreThanTolerance as differs } from "./containerHelpers";
 import { sendVoucherCorrectionRefusal } from "../../services/factory/factoryVoucherCorrection";
 
-import { syncContainerCharges } from "./containerChargeSync";
+import { syncContainerCharges } from "../../services/containers/containerChargeSync";
 import { registerPurchaseOrderDeleteRoute } from "./purchaseOrderDeleteRoute";
 import { registerPoImportBackfillRoute } from "./poImportBackfillRoute";
 import { syncPurchaseOrderGitTx } from "../../services/accounting/perpetualInventory/stockReceipts";

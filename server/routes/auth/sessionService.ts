@@ -1,5 +1,5 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { sessionRepository } from "./sessionRepository";
+import { sessionRepository } from "../../services/auth/sessionRepository";
 import { PRIVILEGED_ROLES } from "../../lib/privilegedRoles";
 
 const ADMIN_SESSION_ROLES = new Set<string>(PRIVILEGED_ROLES);

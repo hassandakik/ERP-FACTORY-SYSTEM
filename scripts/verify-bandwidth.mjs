@@ -35,7 +35,7 @@ const inventoryRoutes = [
   read("server/routes/inventory/inventoryQueryService.ts"),
 ].join("\n");
 const readMicrocache = read("server/routes/performance/readMicrocache.ts");
-const supplierBatcher = read("server/routes/performance/supplierVoucherEntryBatcher.ts");
+const supplierBatcher = read("server/services/performance/supplierVoucherEntryBatcher.ts");
 const supplierBalanceHelpers = read("server/routes/helpers/supplierBalanceHelpers.ts");
 
 requireText(serviceWorker, "HASHED_ASSET_RE", "Hashed production assets must be identified.");

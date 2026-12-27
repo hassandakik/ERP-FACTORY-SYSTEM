@@ -8,7 +8,7 @@ import { stockItems, stockItemCodeAliases, stockItemMergeLogs } from "@shared/sc
 import { eq, and } from "drizzle-orm";
 import { restoreInventoryRowsTx } from "../../../services/inventory/inventory-balance-writes/inventoryBalanceWrites";
 import { inventoryCutoverRefusal } from "../../../services/accounting/perpetualInventory/cutoverRefusal";
-import { restoreRepointedLinesTx } from "./repointDocumentLines";
+import { restoreRepointedLinesTx } from "../../../services/stock/merge/repointDocumentLines";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";

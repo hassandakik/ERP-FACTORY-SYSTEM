@@ -31,7 +31,7 @@ import {
   loadGoldenCoastSettings,
   loadIntercompanyCandidates,
   resolveCompanyPair,
-} from "./spGoldenCoastSetupRoutesResolveCompanyPair";
+} from "../../../services/sp/golden-coast-setup/spGoldenCoastSetupRoutesResolveCompanyPair";
 import { phase13StatusWithAuthorizedHadi } from "./spGoldenCoastSetupRoutesStatusWithAuthorizedHadi";
 import { z } from "zod";
 import { validateRequest, type RequestSchemas } from "../../../lib/validateRequest";

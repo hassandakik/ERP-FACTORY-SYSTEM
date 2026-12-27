@@ -15,7 +15,7 @@ import {
   existingPositionCarryForwardVoucherTx,
   resolveRoleAccounts,
   type DatabaseTransaction,
-} from "./canonicalPreCutoverBalances";
+} from "../../../services/sp/golden-coast-cutover/canonicalPreCutoverBalances";
 
 export async function readiness(tx: DatabaseTransaction | typeof db, companyId: number) {
   const [accounts, settings, existingVoucher, existingPositionCarryForwardVoucher] = await Promise.all([

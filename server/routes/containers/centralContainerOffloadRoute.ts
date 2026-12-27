@@ -10,7 +10,7 @@ import {
   executeContainerOffloadLifecycle,
   type ContainerOffloadLifecycleMode,
 } from "../../services/containers/offload-lifecycle";
-import { offlineReceivingCapture } from "./containerOffloadOfflinePolicy";
+import { offlineReceivingCapture } from "../../services/containers/containerOffloadOfflinePolicy";
 import { z } from "zod";
 import {
   clientRequestId,

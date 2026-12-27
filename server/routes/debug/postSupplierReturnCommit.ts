@@ -13,7 +13,7 @@ import {
   reconcileSupplierReturnBatch,
   type SupplierReturnFinancials,
 } from "./erpSupplierReturnFinancials";
-import { ReturnError, type Candidate } from "./erpSupplierReturnCandidates";
+import { ReturnError, type Candidate } from "../../services/debug/erpSupplierReturnCandidates";
 import type { Request } from "express";
 import type { DbTransaction } from "../../db";
 import type { readSupplierReturnCommitRequest } from "./readSupplierReturnCommitRequest";

@@ -16,7 +16,7 @@ import { requireAuth } from "../../../auth";
 import { eq, and, inArray } from "drizzle-orm";
 import { factoryWorkers, factoryPayrolls, factoryDaybookEntries, ledgerAccounts } from "@shared/schema";
 import { findOrCreateLedger, getFactoryCompanyId } from "./_helpers";
-import { allLedgerAccountsOwned } from "../../helpers/companyOwnership";
+import { allLedgerAccountsOwned } from "../../../services/helpers/companyOwnership";
 import {
   financialOperationRequestPayload,
   resolveFinancialOperationKey,

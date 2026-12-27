@@ -13,7 +13,7 @@ import {
   type PartyBalance,
 } from "../../services/accounting/balances/ledgerBalanceEngine";
 import { getClientDate } from "../../lib/dateUtils";
-import { loadPartyOpeningSides } from "../helpers/partyOpeningSide";
+import { loadPartyOpeningSides } from "../../services/helpers/partyOpeningSide";
 import { resultRows } from "../../lib/queryResult";
 import { isSystemOnlyLedgerAccount } from "../../lib/systemOnlyLedgerAccounts";
 import type Decimal from "decimal.js";

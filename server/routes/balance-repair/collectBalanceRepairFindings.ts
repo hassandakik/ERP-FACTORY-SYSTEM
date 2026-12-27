@@ -3,7 +3,7 @@ import type { Request, Response } from "express";
 import { db } from "../../db";
 import { propertyMonthlyLedger, propertyContracts, propertyUnits } from "../../../shared/schema";
 import { eq, sql } from "drizzle-orm";
-import { LedgerDrift, VoucherEntryMissing, parseNum } from "./_helpers";
+import { LedgerDrift, VoucherEntryMissing, parseNum } from "../../services/balance-repair/_helpers";
 import { resultRows } from "../../lib/queryResult";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 

@@ -1,7 +1,7 @@
 import { factoryOperationalLocationRefusal } from "../../../services/factory/operationalLocationPolicy";
 // Extracted from ./registerStockEntryRoute.ts
 import type { Request, Response } from "express";
-import { isFactorySessionLocation } from "../../helpers/companyOwnership";
+import { isFactorySessionLocation } from "../../../services/helpers/companyOwnership";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 

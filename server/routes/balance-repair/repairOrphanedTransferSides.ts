@@ -3,7 +3,7 @@ import { guaranteeVoucherAmounts } from "./guaranteeVoucherAmounts";
 import type { Request } from "express";
 import { propertyContracts, vouchers, voucherEntries, interCompanyTransfers } from "../../../shared/schema";
 import { eq, sql } from "drizzle-orm";
-import { ApplySnapshot, bothTransferVouchersReadable } from "./_helpers";
+import { ApplySnapshot, bothTransferVouchersReadable } from "../../services/balance-repair/_helpers";
 import type Decimal from "decimal.js";
 import { MoneyDecimal, toMoney } from "../../lib/money";
 import { resultRows } from "../../lib/queryResult";
@@ -14,7 +14,7 @@ import {
 } from "../../services/accounting/voucher-retirement/voucherRetirement";
 import { loadTransferRow, type StoredTransferRow } from "./repairRun";
 import type { DbTransaction } from "../../db";
-import type { repairMissingVoucherEntries } from "./repairMissingVoucherEntries";
+import type { repairMissingVoucherEntries } from "../../services/balance-repair/repairMissingVoucherEntries";
 
 export async function repairOrphanedTransferSides(
   { contracts }: Pick<Awaited<ReturnType<typeof repairMissingVoucherEntries>>, "contracts">,

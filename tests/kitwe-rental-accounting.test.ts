@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { attachKitweAccrualFx } from "../server/services/rental/kitweAccrualFx";
 import { calculateErpRentalPositions } from "../server/services/rental/erpRentalPositionMath";
-import type { AccrualPassPosting } from "../server/routes/rental/shared/accrual-posting";
+import type { AccrualPassPosting } from "../server/services/rental/shared/accrual-posting";
 import { transactionOver } from "./helpers/fakeClientTransaction";
 
 vi.mock("../server/services/rental/rentalPaymentRate", () => ({

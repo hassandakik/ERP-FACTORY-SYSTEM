@@ -15,7 +15,7 @@ import {
   createTenantDatabaseScope,
   runWithDatabaseScopeRuntimeContext,
 } from "../../services/security/databaseScopeRuntimeContext";
-import { type CompanyOption } from "./salesReportBandwidthRoutesHelpers";
+import { type CompanyOption } from "../../services/stats/salesReportBandwidthRoutesHelpers";
 import { apiError } from "@shared/i18n/serverMessages";
 
 const SALES_COMPARISON_OFFLINE_BASIS = "sales-comparison-exact-v1";

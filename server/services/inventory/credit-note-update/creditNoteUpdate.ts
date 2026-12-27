@@ -29,7 +29,7 @@ import { inventoryLedgerNetTx, postReversalResidualTx, sumDecimals } from "../va
 import { recordVoucherEditAuditTx } from "../../accounting/voucherCorrection";
 import type { EditVersionCheck } from "../../accounting/voucher/assertEditVersion";
 import { rebalanceVoucherRoundingTx } from "../../accounting/engineRounding";
-import { type CreditNoteItemInput } from "../../../routes/credit-note/getOrCreateSalesReturnsAccount";
+import { type CreditNoteItemInput } from "../../credit-note/getOrCreateSalesReturnsAccount";
 import { prepareCreditNoteUpdate } from "./prepareCreditNoteUpdate";
 export { CreditNoteRefusal } from "./prepareCreditNoteUpdate";
 

@@ -8,7 +8,7 @@ import {
   loadIntercompanyCandidates,
   type DatabaseTransaction,
   type GoldenCoastCompanyPair,
-} from "./spGoldenCoastSetupRoutesResolveCompanyPair";
+} from "../../../services/sp/golden-coast-setup/spGoldenCoastSetupRoutesResolveCompanyPair";
 
 export async function phase13StatusWithAuthorizedHadi(tx: DatabaseTransaction, pair: GoldenCoastCompanyPair) {
   const defs = goldenCoastPhase13IntercompanyDefinitions({

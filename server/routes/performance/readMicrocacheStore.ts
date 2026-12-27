@@ -1,7 +1,7 @@
 // Extracted from ./readMicrocache.ts: the read microcache itself (cached
 // entries, in-flight fills, write invalidation and the Express middleware).
 import type { NextFunction, Request, RequestHandler, Response } from "express";
-import type { ReadMicrocacheInvalidation } from "./readMicrocacheCoordinator";
+import type { ReadMicrocacheInvalidation } from "../../services/performance/readMicrocacheCoordinator";
 import {
   EMPTY_STATS,
   getReadTtlMs,

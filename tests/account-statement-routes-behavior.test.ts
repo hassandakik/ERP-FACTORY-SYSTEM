@@ -47,7 +47,7 @@ vi.mock("../server/auth", () => ({ requireAuth: (_req: unknown, _res: unknown, n
 vi.mock("../server/routes/helpers/supplierBalanceHelpers", () => ({
   isParentCompanyContext: harness.isParentCompanyContext,
 }));
-vi.mock("../server/routes/helpers/partyOpeningSide", () => ({ loadPartyOpeningSides: async () => new Map() }));
+vi.mock("../server/services/helpers/partyOpeningSide", () => ({ loadPartyOpeningSides: async () => new Map() }));
 vi.mock("../server/lib/accountStatementPdfGenerator", () => ({
   generateAccountStatementPdf: harness.generateAccountStatementPdf,
 }));

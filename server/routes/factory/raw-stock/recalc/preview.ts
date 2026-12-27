@@ -28,7 +28,7 @@ import {
   loadRecalcFingerprintInputs,
   getAffectedMixBatchesPreview,
 } from "../../../../services/factory/raw-stock-recalc";
-import { logAudit } from "../../../helpers/auditHelpers";
+import { logAudit } from "../../../../services/helpers/auditHelpers";
 import {
   signRepairToken,
   verifyRepairToken,

@@ -8,7 +8,7 @@ import { registerBaleLedgerDetailsRoute } from "../server/routes/factory/employe
 import { registerBaleLedgerRoute } from "../server/routes/factory/employee-pos/registerBaleLedgerRoute";
 import { registerStockAllocationV3LoadBaleRoutes } from "../server/routes/factory/stock-allocation-v3/registerStockAllocationV3LoadBaleRoutes";
 import { registerSilentTransferUploadRoutes } from "../server/routes/import/registerSilentTransferUploadRoutes";
-import { loadCompanyStockAndPayrollBalances } from "../server/routes/ledger/initialize-balancesTotals";
+import { loadCompanyStockAndPayrollBalances } from "../server/services/ledger/initialize-balancesTotals";
 import { registerLedgerAccountReadRoutes } from "../server/routes/ledger/reads";
 import { registerPayrollPreviewExcelRoutes } from "../server/routes/payroll/core/registerPayrollPreviewExcelRoutes";
 import { registerLocationMonthlySummaryRoutes } from "../server/routes/stock-summary-location/monthly-summary";

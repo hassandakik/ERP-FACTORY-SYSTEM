@@ -23,7 +23,7 @@ vi.mock("../server/services/accounting/erp-voucher-posting/erpVoucherPosting", (
 vi.mock("../server/services/factory/factoryDaybookWriter", () => ({
   writeDaybookEntry: harness.daybook,
 }));
-vi.mock("../server/routes/helpers/auditHelpers", () => ({
+vi.mock("../server/services/helpers/auditHelpers", () => ({
   logAudit: harness.audit,
 }));
 

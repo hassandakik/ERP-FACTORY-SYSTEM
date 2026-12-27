@@ -18,7 +18,7 @@ import { contractBillingSchedule, expectedDueAsOf } from "./contractBillingSched
 import { isPropertiesInternalSourceReference, sharedRentalDisplayTab } from "./internalProjection";
 import { toMoney } from "../../../lib/money";
 import { listRentalUnits } from "./listRentalUnits";
-import { loadRentalPaymentTotals } from "./loadRentalPaymentTotals";
+import { loadRentalPaymentTotals } from "../../../services/rental/units-contracts/loadRentalPaymentTotals";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 async function ledgerRowsByContract(sharedContractIds: number[]) {

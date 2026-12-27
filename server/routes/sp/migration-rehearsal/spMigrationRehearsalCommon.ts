@@ -9,7 +9,7 @@ import {
   type MigrationCompanyRow,
   type SuspenseReviewItem,
   type SuspenseReview,
-} from "./spMigrationRehearsalCommonHelpers";
+} from "../../../services/sp/migration-rehearsal/spMigrationRehearsalCommonHelpers";
 export {
   pn,
   failRun,
@@ -19,7 +19,7 @@ export {
   type MigrationCompanyRow,
   type SuspenseReviewItem,
   type SuspenseReview,
-} from "./spMigrationRehearsalCommonHelpers";
+} from "../../../services/sp/migration-rehearsal/spMigrationRehearsalCommonHelpers";
 
 export const money = (value: unknown): string => pn(value).toFixed(4);
 

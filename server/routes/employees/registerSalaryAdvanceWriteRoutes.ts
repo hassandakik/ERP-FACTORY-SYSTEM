@@ -25,7 +25,7 @@ import {
   recordVoucherEditAuditTx,
   sendVoucherCorrectionRefusal,
 } from "../../services/accounting/voucherCorrection";
-import { writeVoucherAuditTx } from "../helpers/voucherAuditTrail";
+import { writeVoucherAuditTx } from "../../services/helpers/voucherAuditTrail";
 import {
   erpRequestSourceId,
   pairLines,

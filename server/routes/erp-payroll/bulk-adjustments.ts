@@ -5,7 +5,7 @@ import {
   payrollPaymentMeta,
 } from "../../services/payroll/payrollPaymentCurrency";
 import { ZambiaVoucherRateError } from "../../services/accounting/zambia/zambiaVoucherRatePolicy";
-import { attachUpdatedEmployeeBalances } from "./loadUpdatedEmployeeBalances";
+import { attachUpdatedEmployeeBalances } from "../../services/erp-payroll/loadUpdatedEmployeeBalances";
 import { bonusExpenseAccountIdentity } from "./payrollGroupExpenseHeads";
 import { defined } from "@shared/defined";
 /**
@@ -30,7 +30,7 @@ import {
 } from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { bankAccounts, employeeGroupMembers, employeeGroups, type LedgerAccount } from "@shared/schema";
 import { sumMoney, toMoney } from "../../lib/money";
-import { postableAdjustments } from "./postableAdjustments";
+import { postableAdjustments } from "../../services/erp-payroll/postableAdjustments";
 
 type PostableAdjustment = Awaited<ReturnType<typeof postableAdjustments>>[number];
 type PaymentRate = Awaited<ReturnType<typeof payrollPaymentRate>>;

@@ -146,7 +146,7 @@ vi.mock("../server/services/accounting/financialOperationRequest", () => ({
 }));
 // Body-id ownership has database-backed coverage in tests/ledger-account-body-scope.test.ts;
 // here the company owns every location and account the sale names.
-vi.mock("../server/routes/helpers/companyOwnership", () => ({
+vi.mock("../server/services/helpers/companyOwnership", () => ({
   allLedgerAccountsOwned: async () => true,
   isCompanyCustomerOrAbsent: async () => true,
   isFactorySessionLocation: async () => true,

@@ -7,10 +7,10 @@ import { eq, and, sql, inArray, isNull } from "drizzle-orm";
 import { findOrCreateLedgerAccount } from "./ledger";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import { isRentRecognitionHeld } from "../../../services/rental/rentRecognitionHold";
-import { postAccrualPassTx } from "./accrual-posting";
+import { postAccrualPassTx } from "../../../services/rental/shared/accrual-posting";
 import { factoryRentPostingPeriods } from "./factoryRentPostingPeriods";
-import type { RentAccrualPostingOptions } from "./accrual-posting";
-import type { loadRentAccrualContext } from "./accrualContext";
+import type { RentAccrualPostingOptions } from "../../../services/rental/shared/accrual-posting";
+import type { loadRentAccrualContext } from "../../../services/rental/shared/accrualContext";
 
 type LoadRentAccrualContextResult = Awaited<ReturnType<typeof loadRentAccrualContext>>;
 

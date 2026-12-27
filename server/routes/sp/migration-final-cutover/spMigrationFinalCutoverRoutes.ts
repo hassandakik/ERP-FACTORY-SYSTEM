@@ -5,9 +5,12 @@ import { logger } from "../../../lib/logger";
 import { requireAuth, requireRole } from "../../../auth";
 import { validateMigrationPair, pn } from "../migration-rehearsal/spMigrationRehearsalCommon";
 import { getLiveCutover } from "../shared/spMigrationCutoverState";
-import { backfillLegacyCutoverStockDeltaKeys, restoreExactCutoverStock } from "../migration-rehearsal/spMigrationFinalCutoverInventory";
+import {
+  backfillLegacyCutoverStockDeltaKeys,
+  restoreExactCutoverStock,
+} from "../migration-rehearsal/spMigrationFinalCutoverInventory";
 import { restoreUsersToSourceExact } from "./spMigrationFinalCutoverUsers";
-import { exactCutoverConfirmation } from "../migration-rehearsal/spMigrationFinalCutoverPolicy";
+import { exactCutoverConfirmation } from "../../../services/sp/migration-rehearsal/spMigrationFinalCutoverPolicy";
 import { resultRows, firstRow } from "../../../lib/queryResult";
 import { installPhase4WriteGuard, invalidatePhase4HoldCache } from "./writeGuard";
 import {

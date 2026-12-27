@@ -5,7 +5,7 @@ import {
   exactInventoryValue,
   latestCutoverBlocksCompany,
   numbersDiffer,
-} from "../migration-rehearsal/spMigrationFinalCutoverPolicy";
+} from "../../../services/sp/migration-rehearsal/spMigrationFinalCutoverPolicy";
 
 describe("Supplier Partner Phase 4 policy", () => {
   it("classifies blockers as FAIL", () => {

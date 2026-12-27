@@ -16,7 +16,7 @@ import { voucherMutationBlockReason } from "../../lib/migratedVoucherGuard";
 import { storage } from "../../storage";
 import { applyEmployeeBalanceDeltasTx } from "../../services/accounting/employeeBalancePosting";
 import { softDeleteInterCompanyCounterpartTx } from "../voucher-entries/delete";
-import { writeVoucherAuditTx } from "../helpers/voucherAuditTrail";
+import { writeVoucherAuditTx } from "../../services/helpers/voucherAuditTrail";
 import { assertVoucherEditableTx, sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
 import { updateActiveJournal } from "./updateActiveJournal";
 import { isRetailReversibleVoucher } from "../../services/retail/retailVoucherDeletionPolicy";

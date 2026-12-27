@@ -20,7 +20,7 @@ import {
   hasOwn,
   normalizedOpeningPayload,
   getHistoricalLedgerBalance,
-} from "./accountCurrencyRoutesHelpers";
+} from "../../services/ledger/accountCurrencyRoutesHelpers";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // Shape only: postZambiaCashTransfer parses the amount, rate, date and currencies itself.

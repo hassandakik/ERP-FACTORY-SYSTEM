@@ -7,7 +7,7 @@ import { auditLog, ledgerAccounts, voucherEntries, vouchers } from "@shared/sche
 import {
   assertDestinationControlReferencesAreClear,
   restoreAccountMigrationControlReferences,
-} from "./accountMigrationControlReferences";
+} from "../../services/admin/accountMigrationControlReferences";
 import {
   AccountMigrationConflict,
   EXECUTE_ACTION,
@@ -31,7 +31,7 @@ import {
 } from "../../services/accounting/accountMigration/customerLinks";
 import { validateRequest } from "../../lib/validateRequest";
 import { undoAccountMigrationInput } from "./accountMigrationWriteSchemas";
-import type { SavedMigrationV2 } from "./accountMigrationTypes";
+import type { SavedMigrationV2 } from "../../services/admin/accountMigrationTypes";
 import { updateVoucherEntryTx } from "../../services/accounting/voucher-entry-writes/voucherEntryWrites";
 
 export function registerAccountMigrationSafeRoutes(app: Express) {

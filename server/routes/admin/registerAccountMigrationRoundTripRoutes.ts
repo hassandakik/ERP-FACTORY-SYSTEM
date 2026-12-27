@@ -11,7 +11,7 @@ import {
 } from "../../services/accounting/infrastructureVoucherIdentity";
 import { assertCompaniesAccess, getCompanyAccessContext } from "../../security/companyAccessBoundary";
 import { ledgerAccounts, voucherEntries } from "@shared/schema";
-import { detachAccountMigrationControlReferences } from "./accountMigrationControlReferences";
+import { detachAccountMigrationControlReferences } from "../../services/admin/accountMigrationControlReferences";
 import { migrationDestinationTotal } from "./accountMigrationBalancePlan";
 import {
   AccountMigrationRoundTripConflict,

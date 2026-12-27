@@ -10,7 +10,7 @@ import type { Express, Request, Response, RequestHandler } from "express";
 import { pool } from "../../db";
 import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
-import { getProfitCheckSupplierScope } from "./supplier-scope";
+import { getProfitCheckSupplierScope } from "../../services/supplier-profit-check/supplier-scope";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { requireNonPOS } from "../../auth";

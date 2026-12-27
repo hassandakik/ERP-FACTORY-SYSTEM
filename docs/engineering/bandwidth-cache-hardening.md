@@ -28,7 +28,7 @@ The existing canonical cache in `server/routes/performance/readMicrocache.ts` is
 
 ### Multi-instance consistency
 
-`server/routes/performance/readMicrocacheCoordinator.ts` uses PostgreSQL `LISTEN/NOTIFY` to coordinate invalidation across all running server instances.
+`server/services/performance/readMicrocacheCoordinator.ts` uses PostgreSQL `LISTEN/NOTIFY` to coordinate invalidation across all running server instances.
 
 - A successful business write evicts matching local entries and publishes a versioned invalidation payload containing active-company, topic, and optional location scope.
 - Other instances apply the same scoped eviction immediately. Legacy bare-instance signals and malformed/unknown payloads safely fall back to blanket invalidation during mixed-version deploys.
@@ -81,7 +81,7 @@ Cached responses expose `X-ERP-Read-Cache` with one of these states:
 - `COALESCED`
 - `REVALIDATED`
 
-Focused regression coverage is in `server/routes/performance/readMicrocache.test.ts`, `server/routes/performance/readMicrocache.edge-cases.test.ts`, and `server/routes/performance/readMicrocacheCoordinator.test.ts`. It verifies hotspot coverage, key isolation, cache hits, service-worker behavior, ETag revalidation on hits and recomputed misses, payroll-preview body keys, dynamic paths, TTL expiry, topic/company/location-targeted invalidation, authenticated successful-write invalidation, failed and anonymous write protection, preservation across POS autosave, presence heartbeats, and screen-feed telemetry, legacy multi-instance rollout compatibility, binary-route exclusion, and fail-open behavior when shared coordination is unavailable.
+Focused regression coverage is in `server/routes/performance/readMicrocache.test.ts`, `server/routes/performance/readMicrocache.edge-cases.test.ts`, and `server/services/performance/readMicrocacheCoordinator.test.ts`. It verifies hotspot coverage, key isolation, cache hits, service-worker behavior, ETag revalidation on hits and recomputed misses, payroll-preview body keys, dynamic paths, TTL expiry, topic/company/location-targeted invalidation, authenticated successful-write invalidation, failed and anonymous write protection, preservation across POS autosave, presence heartbeats, and screen-feed telemetry, legacy multi-instance rollout compatibility, binary-route exclusion, and fail-open behavior when shared coordination is unavailable.
 
 ## Production acceptance check
 

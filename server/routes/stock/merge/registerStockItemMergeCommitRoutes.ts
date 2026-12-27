@@ -15,7 +15,7 @@ import {
   poLineItems,
 } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
-import { repointMergedItemLinesTx } from "./repointDocumentLines";
+import { repointMergedItemLinesTx } from "../../../services/stock/merge/repointDocumentLines";
 import { z } from "zod";
 import { emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";

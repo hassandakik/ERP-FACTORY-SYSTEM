@@ -2,7 +2,7 @@ import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { hasMixDeletionDependencies } from "../../../services/factory/hasMixDeletionDependencies";
 // Extracted from ./finalize-delete.ts
 import type { Express, Request, Response } from "express";
-import { logAudit } from "../../helpers/auditHelpers";
+import { logAudit } from "../../../services/helpers/auditHelpers";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { parseId } from "../../../lib/parseId";

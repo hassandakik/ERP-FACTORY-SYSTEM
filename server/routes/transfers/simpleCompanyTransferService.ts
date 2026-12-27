@@ -15,7 +15,7 @@ import {
   zambiaTransferVoucherNumber,
 } from "../../services/accounting/zambia/zambiaIntercompanyTransfer";
 import { TransferRouteError } from "./transferErrors";
-import { transferRepository } from "./transferRepository";
+import { transferRepository } from "../../services/transfers/transferRepository";
 import { parseSimpleTransferInput } from "./transferValidation";
 import { usdTransferVoucherNumber } from "./usdTransferVoucherNumber";
 

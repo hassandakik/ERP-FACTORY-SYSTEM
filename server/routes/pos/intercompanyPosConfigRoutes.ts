@@ -4,7 +4,7 @@ import { and, asc, eq, gte, isNull, lte, or, sql } from "drizzle-orm";
 import { requireAuth, requireNonPOS, requireRole } from "../../auth";
 import { db } from "../../db";
 import { errorStatus, getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
-import { recalculateIntercompanyForDate } from "../helpers/intercompanyHelpers";
+import { recalculateIntercompanyForDate } from "../../services/helpers/intercompanyHelpers";
 import { ledgerPostingLeafCondition } from "../../services/accounting/postableLedgerAccountPolicy";
 import { intercompanyPosConfigs, ledgerAccounts, vouchers } from "@shared/schema";
 import { z } from "zod";

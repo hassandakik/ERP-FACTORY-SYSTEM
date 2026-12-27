@@ -7884,6 +7884,22 @@
       "rationale": "A rename compares the locked product's current name with the new one to decide whether its bales must be updated.",
       "status": "transaction-order-dependency",
       "orderingDependency": "The FOR UPDATE read must come before the update of the same product in the same transaction. A name read before the loop could be out of date."
+    },
+    {
+      "id": "P6D-0a827fffd15e",
+      "reviewedAt": "2026-12-27",
+      "rationale": "A new location code must be free across all companies, so candidates are tried in order until one is unused. The query is unchanged; its file moved to services.",
+      "status": "intentional-full-read",
+      "maximumRows": 100,
+      "boundingEvidence": "Each lookup reads at most one row. The loop stops at the first free code, normally the first try, and never makes more than 100 attempts before it fails."
+    },
+    {
+      "id": "P6D-3b0c91cedfcc",
+      "reviewedAt": "2026-12-27",
+      "rationale": "A migration step checks that each step it depends on has completed for the same pair of companies, and names the first one missing. The query is unchanged; its file moved to services.",
+      "status": "intentional-full-read",
+      "maximumRows": 1,
+      "boundingEvidence": "The list of dependencies is a constant in the same file and every step has exactly one, so one row at most is read."
     }
   ]
 }

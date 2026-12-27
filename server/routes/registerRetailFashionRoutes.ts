@@ -1,5 +1,5 @@
 // Extracted from ./retailFashionRoutes.ts to keep that module under the source-size cap.
-import type { Express } from "express";
+import type { Express, Request, Response } from "express";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import {
   RETAIL_NO_BRAND_NAME,
@@ -11,13 +11,16 @@ import {
 import { requireAuth, requireNonPOS, requireRole } from "../auth";
 import { z } from "zod";
 import { emptyQuery, idParams, type RequestSchemas } from "../lib/validateRequest";
-import { previewRetailSupplierItemDeletion, deleteRetailSupplierItem } from "../services/retail/retailSupplierItemDeletion";
+import {
+  previewRetailSupplierItemDeletion,
+  deleteRetailSupplierItem,
+} from "../services/retail/retailSupplierItemDeletion";
 import { db } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { validateRequest, validatedInput } from "../lib/validateRequest";
 import { retailActiveInput, retailLabelsInput } from "./retailFashionRouteSchemas";
 import { currentUserId, requireRetailCompany } from "./pos/retailPosContext";
-import { labelRequestSchema, loadLabelRows, toNumber } from "./validateQuickAddVariants";
+import { labelRequestSchema, loadLabelRows, toNumber } from "../services/retail/validateQuickAddVariants";
 import { registerRetailQuickAddRoutes } from "./registerRetailQuickAddRoutes";
 import { renderBarcodeSvg } from "./barcodeImageBandwidthMiddleware";
 
@@ -29,6 +32,29 @@ const supplierItemDeletionInput = {
     z.strictObject({ mode: z.literal("delete"), confirmationHash: z.string().regex(/^[a-f0-9]{64}$/) }),
   ]),
 } satisfies RequestSchemas;
+
+async function handleSupplierItemDeletion(req: Request, res: Response) {
+  try {
+    const companyId = await requireRetailCompany(req, res);
+    if (!companyId) return;
+    const {
+      params: { id: variantId },
+      body,
+    } = validatedInput(req, supplierItemDeletionInput);
+    res.set("Cache-Control", "no-store");
+    if (body.mode === "preview") {
+      return res.json(await previewRetailSupplierItemDeletion(companyId, variantId));
+    }
+    return res.json(
+      await deleteRetailSupplierItem(companyId, variantId, body.confirmationHash, {
+        userId: currentUserId(req),
+        username: req.user?.username ?? null,
+      })
+    );
+  } catch (error) {
+    return res.status(409).json({ message: getErrorMessage(error) });
+  }
+}
 
 export function registerRetailFashionRoutes(app: Express): void {
   registerRetailQuickAddRoutes(app);
@@ -195,22 +221,7 @@ export function registerRetailFashionRoutes(app: Express): void {
     requireAuth,
     requireRole("Admin", "Owner"),
     validateRequest(supplierItemDeletionInput),
-    async (req, res) => {
-      try {
-        const companyId = await requireRetailCompany(req, res);
-        if (!companyId) return;
-        const { params: { id: variantId }, body } = validatedInput(req, supplierItemDeletionInput);
-        res.set("Cache-Control", "no-store");
-        if (body.mode === "preview") {
-          return res.json(await previewRetailSupplierItemDeletion(companyId, variantId));
-        }
-        return res.json(await deleteRetailSupplierItem(companyId, variantId, body.confirmationHash, {
-          userId: currentUserId(req), username: req.user?.username ?? null,
-        }));
-      } catch (error) {
-        return res.status(409).json({ message: getErrorMessage(error) });
-      }
-    }
+    (req, res) => handleSupplierItemDeletion(req, res)
   );
 
   app.patch(

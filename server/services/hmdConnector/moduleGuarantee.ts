@@ -2,7 +2,7 @@ import type { PoolClient } from "pg";
 import type { RemainingBinding } from "hmd-system-connector/remaining";
 import { propertyPayments } from "@shared/schema";
 import Decimal from "decimal.js";
-import { nextGuaranteeVoucherNumberTx } from "../../routes/rental/shared/guarantee-number";
+import { nextGuaranteeVoucherNumberTx } from "../rental/shared/guarantee-number";
 import { postErpVoucherTx } from "../accounting/erp-voucher-posting/erpVoucherPosting";
 import { companyBusinessDate } from "../accounting/companyBusinessDate";
 import { openPeriodRevision } from "./accountingMutationSupport";

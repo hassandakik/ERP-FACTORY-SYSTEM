@@ -5,7 +5,7 @@ import { requireAuth, requireRole } from "../../auth";
 import { eq, and, isNull, asc } from "drizzle-orm";
 import { ledgerAccounts, locations, bankAccounts } from "@shared/schema";
 import { requireSpCompany, getSpAccount, SP_ACCOUNTS } from "./spHelpers";
-import { getSpSupplierVoucherLinkGapCount } from "./migration-rehearsal/spSupplierVoucherSync";
+import { getSpSupplierVoucherLinkGapCount } from "../../services/sp/migration-rehearsal/spSupplierVoucherSync";
 import {
   loadGoldenCoastAccounts,
   loadGoldenCoastSettings,

@@ -17,7 +17,7 @@ import {
   postImportedTransferLinesTx,
   type ProvisionalRateBasis,
   provisionalTransferImportRate,
-} from "./stockTransferImportPosting";
+} from "../../services/import/stockTransferImportPosting";
 import { isPhase9LanPrimary } from "../../edge/posOutbox";
 import { importStockTransferOnLan } from "../../services/inventory/stockTransferImportOfflineCapture";
 import { provisionalRatesOf, sendStockTransferImportRefusal } from "./registerStockTransferImportPreviewRoutes";

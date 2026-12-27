@@ -30,7 +30,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { factoryProductSpreadsheetUpload } from "./factoryProductSpreadsheetUpload";
-import { isFactorySessionLocation } from "../../helpers/companyOwnership";
+import { isFactorySessionLocation } from "../../../services/helpers/companyOwnership";
 import { adminOrOwner } from "./productImportRoutesAdminOrOwner";
 import { registerProductExcelImportRoute } from "./registerProductExcelImportRoute";
 import { registerBaleImportValidationRoute } from "./registerBaleImportValidationRoute";

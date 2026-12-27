@@ -16,15 +16,15 @@ export {
   buildVoucherChangesForDelete,
   buildVoucherChangesForUpdate,
   buildItemLevelChanges,
-} from "./auditHelpers";
+} from "../../services/helpers/auditHelpers";
 
 export { getCurrentExchangeRate } from "./exchangeRateHelpers";
 
-export { runIntercompanyPosTransfer, recalculateIntercompanyForDate } from "./intercompanyHelpers";
+export { runIntercompanyPosTransfer, recalculateIntercompanyForDate } from "../../services/helpers/intercompanyHelpers";
 
-export { calculateHistoricalLocationInventory } from "./inventoryHistoryHelpers";
+export { calculateHistoricalLocationInventory } from "../../services/helpers/inventoryHistoryHelpers";
 
-export { syncEmployeeBalancesFromEntries } from "./employeeHelpers";
+export { syncEmployeeBalancesFromEntries } from "../../services/helpers/employeeHelpers";
 
 export {
   resolveParentCompanyId,

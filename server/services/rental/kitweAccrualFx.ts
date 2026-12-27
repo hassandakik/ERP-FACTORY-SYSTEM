@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../db";
 import { toMoney } from "../../lib/money";
-import type { AccrualPassPosting } from "../../routes/rental/shared/accrual-posting";
+import type { AccrualPassPosting } from "./shared/accrual-posting";
 import { recordedRentalPaymentRate } from "./rentalPaymentRate";
 import { isKitweCalendarMonthContract } from "./rentalPeriodService";
 

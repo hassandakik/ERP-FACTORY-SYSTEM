@@ -3,7 +3,7 @@ import { requireAuth, requireRole } from "../../auth";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { privilegedConcurrencyLimit, privilegedReadRateLimit } from "../../middleware/privilegedEndpointSecurity";
-import { buildImportCycleDiagnostics } from "./importCycleDiagnosticAnalysis";
+import { buildImportCycleDiagnostics } from "../../services/debug/importCycleDiagnosticAnalysis";
 import { collectImportCycleBalanceSnapshot } from "./importCycleDiagnosticFoundation";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 

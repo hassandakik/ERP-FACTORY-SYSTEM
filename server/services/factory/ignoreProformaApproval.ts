@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { approvalRequests, customerOrders, notifications, userCompanyRoles, users } from "@shared/schema";
 import { db, type DatabaseOrTransaction, type DbTransaction } from "../../db";
-import { logAudit } from "../../routes/helpers/auditHelpers";
+import { logAudit } from "../helpers/auditHelpers";
 
 export const IGNORE_PROFORMA_ACTION = "factory_ignore_proforma_v1";
 const TARGET_TABLE = "customer_orders";
@@ -110,7 +110,7 @@ export async function ignoreProformaApprovalState(scope: Scope) {
 export async function requestIgnoreProforma(scope: Scope) {
   const order = await loadOrder(db, scope);
   const actor = await loadActor(db, scope);
-  return actor && order && isScannable(order) ? "approved" as const : "unavailable" as const;
+  return actor && order && isScannable(order) ? ("approved" as const) : ("unavailable" as const);
 }
 
 // Existing historical requests remain reviewable through the legacy API only.

@@ -61,12 +61,12 @@ export const canonicalEngines = [
   {
     key: "tenant-rental-contract-policy",
     file: "server/services/rental/tenantRentalContractPolicy.ts",
-    required: ["server/routes/stats/netProfitRentalSection.ts", "server/routes/rental/shared/accrualContext.ts"],
+    required: ["server/services/stats/netProfitRentalSection.ts", "server/services/rental/shared/accrualContext.ts"],
   },
   {
     key: "erp-rental-position-math",
     file: "server/services/rental/erpRentalPositionMath.ts",
-    required: ["server/routes/stats/netProfitRentalSection.ts"],
+    required: ["server/services/stats/netProfitRentalSection.ts"],
   },
   { key: "accounting-integrity", file: accounting + "integrity/accountingIntegrityDiagnostic.ts" },
   { key: "inventory-movement", file: "server/services/inventory/stockMovementIntegrityService.ts" },

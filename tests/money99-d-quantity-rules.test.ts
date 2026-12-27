@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 import { requireLockedContainer } from "../server/routes/containers/orderRewriteChecks";
-import { offlineReceivingInputs } from "../server/routes/containers/containerOffloadOfflinePolicy";
+import { offlineReceivingInputs } from "../server/services/containers/containerOffloadOfflinePolicy";
 import { assertOffloadedPurchaseOrderCostBasisUnchanged } from "../server/routes/containers/offloadedPurchaseOrderCostBasisGuard";
 import { legacyEstimatedValue, legacyReverseItemMap } from "../server/routes/containers/offload/reverseOffloadInputs";
 import { indexSelfScans } from "../server/routes/factory/customer-orders/loading-dispatch-allocation/allocationChecks";

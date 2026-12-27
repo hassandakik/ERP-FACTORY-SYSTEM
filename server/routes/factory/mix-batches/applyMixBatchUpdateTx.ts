@@ -1,6 +1,6 @@
 // Extracted from ./update.ts to keep that module under the source-size cap.
 import type { Request } from "express";
-import { logAudit } from "../../helpers/auditHelpers";
+import { logAudit } from "../../../services/helpers/auditHelpers";
 import { getClientDate } from "../../../lib/dateUtils";
 import { db } from "../../../db";
 import { writeDaybookEntry } from "../helpers/_helpers";

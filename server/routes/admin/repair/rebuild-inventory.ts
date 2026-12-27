@@ -21,7 +21,7 @@ import {
   enrichInventoryDiscrepancies,
   fixStaleTransferFlags,
   rebuildInventoryInput,
-} from "./rebuild-inventoryHelpers";
+} from "../../../services/admin/repair/rebuild-inventoryHelpers";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerAdminRebuildInventoryRoutes(app: Express) {

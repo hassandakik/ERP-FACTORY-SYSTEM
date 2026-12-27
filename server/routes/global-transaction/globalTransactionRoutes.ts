@@ -10,7 +10,7 @@ import {
   loadAdjustmentViewRows,
   loadPurchaseViewEntries,
   loadVoucherDetailEntries,
-} from "./globalTransactionDetailQueries";
+} from "../../services/global-transaction/globalTransactionDetailQueries";
 
 export function registerGlobalTransactionRoutes(app: Express, requireAuth: RequestHandler) {
   // The central global-transaction router, registered earlier by FactoryRoutes,

@@ -27,7 +27,7 @@ import {
   resolveRoleAccounts,
   validateCashAccountTx,
   type PersistedPostingResult,
-} from "./canonicalPreCutoverBalances";
+} from "../../../services/sp/golden-coast-cutover/canonicalPreCutoverBalances";
 import { readiness } from "./spGoldenCoastCutoverRoutesReadiness";
 import { z } from "zod";
 import { validateRequest, type RequestSchemas } from "../../../lib/validateRequest";

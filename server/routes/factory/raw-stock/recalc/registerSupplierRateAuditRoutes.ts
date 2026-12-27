@@ -7,7 +7,7 @@ import { logger } from "../../../../lib/logger";
 import { requireAuth, requireRole } from "../../../../auth";
 import { validateRequest } from "../../../../lib/validateRequest";
 import { supplierRateRestoreInput } from "../rawStockWriteRouteSchemas";
-import { logAudit } from "../../../helpers/auditHelpers";
+import { logAudit } from "../../../../services/helpers/auditHelpers";
 import { db } from "../../../../db";
 import { factorySuppliers } from "@shared/schema";
 import { eq, and } from "drizzle-orm";

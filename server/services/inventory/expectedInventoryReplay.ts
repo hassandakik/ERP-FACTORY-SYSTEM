@@ -15,7 +15,7 @@ import {
 import { eq, and, isNull, isNotNull, or } from "drizzle-orm";
 import { db } from "../../db";
 import { toInventoryDecimal, multiplyInventoryValues } from "../../lib/inventoryMath";
-import type { AddToExpected } from "../../routes/admin/repair/rebuild-inventoryHelpers";
+import type { AddToExpected } from "../admin/repair/rebuild-inventoryHelpers";
 
 /** Received stock: a container's offload lines, or its purchase order lines when it was offloaded without any. */
 export async function replayOffloads(companyId: number, addToExpected: AddToExpected) {

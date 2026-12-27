@@ -14,7 +14,7 @@ import { db, type DbTransaction } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { addInventoryValues, inventoryMoney } from "../../lib/inventoryMath";
 import { mergeInventoryItemRowsTx } from "../inventory/inventory-balance-writes/inventoryBalanceWrites";
-import { repointMergedItemLinesTx } from "../../routes/stock/merge/repointDocumentLines";
+import { repointMergedItemLinesTx } from "../stock/merge/repointDocumentLines";
 import { StockItemServiceError } from "./stockItemServiceError";
 
 export type BulkMergePairResult = {

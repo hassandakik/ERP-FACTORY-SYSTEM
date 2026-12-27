@@ -4,7 +4,7 @@ import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth } from "../../auth";
-import { getCustomersWithBalances } from "../customers/customerBalanceQuery";
+import { getCustomersWithBalances } from "../../services/customers/customerBalanceQuery";
 import { loadCustomerLedgerEntryRows } from "../../services/accounting/balances/customerLedgerStatement";
 import { insertCustomerSchema, ledgerAccounts } from "@shared/schema";
 import { requirePosCustomerPermission } from "../../middleware/posCustomerPermission";

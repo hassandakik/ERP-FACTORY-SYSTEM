@@ -22,7 +22,7 @@ import {
   VoucherCorrectionError,
   type VoucherEditContext,
 } from "../../accounting/voucherCorrection";
-import type { VoucherAuditState } from "../../../routes/helpers/voucherAuditTrail";
+import type { VoucherAuditState } from "../../helpers/voucherAuditTrail";
 import { PosZmwRateError, assertZmwImportPrices } from "../posZmwRatePolicy";
 import { posZmwEditUsdRows } from "./posZmwEditedAmounts";
 import { validateLockedPosDaybookEdit } from "./posDaybookEditGuard";

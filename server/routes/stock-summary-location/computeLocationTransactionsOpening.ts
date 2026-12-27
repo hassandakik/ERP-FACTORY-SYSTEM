@@ -1,6 +1,6 @@
 // Extracted from ./transactions.ts
 import { storage } from "../../storage";
-import { calculateHistoricalLocationInventory } from "../helpers/inventoryHistoryHelpers";
+import { calculateHistoricalLocationInventory } from "../../services/helpers/inventoryHistoryHelpers";
 import type { Request, Response } from "express";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 

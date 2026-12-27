@@ -10,7 +10,7 @@ import { requireAuth } from "../../../auth";
 import { eq, and, gte, lte, inArray } from "drizzle-orm";
 import { factoryWorkers, factoryPayrolls, factoryAttendance } from "@shared/schema";
 import { findOrCreateLedger, getFactoryCompanyId, writeDaybookEntry } from "./_helpers";
-import { allLedgerAccountsOwned } from "../../helpers/companyOwnership";
+import { allLedgerAccountsOwned } from "../../../services/helpers/companyOwnership";
 import type Decimal from "decimal.js";
 import { postErpVoucherTx } from "../../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import {

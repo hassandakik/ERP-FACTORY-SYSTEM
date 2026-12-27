@@ -32,7 +32,7 @@ import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from "./setup";
 import { pool } from "../server/db";
 import { generateSpSalesFormExcelV2 } from "../server/services/spSalesFormExportV2";
-import { calculateHistoricalLocationInventory } from "../server/routes/helpers/inventoryHistoryHelpers";
+import { calculateHistoricalLocationInventory } from "../server/services/helpers/inventoryHistoryHelpers";
 import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "xlsxv2p3";

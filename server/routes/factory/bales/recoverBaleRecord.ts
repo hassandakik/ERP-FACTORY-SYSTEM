@@ -1,7 +1,7 @@
 // Extracted from ./balesCrudRoutes.ts
 import { BaleStatusChangeRefusal } from "../../../services/factory/baleStatusPolicy";
-import { recoverPurgedBaleRecordTx } from "../../bale-reprint-and-settings/purgedBaleRecordRecovery";
-import { reconstructLegacyMissingBaleTx } from "../../bale-reprint-and-settings/legacyMissingBaleRecovery";
+import { recoverPurgedBaleRecordTx } from "../../../services/bale-reprint-and-settings/purgedBaleRecordRecovery";
+import { reconstructLegacyMissingBaleTx } from "../../../services/bale-reprint-and-settings/legacyMissingBaleRecovery";
 import { factoryBales } from "@shared/schema";
 
 export async function recoverBaleRecord(

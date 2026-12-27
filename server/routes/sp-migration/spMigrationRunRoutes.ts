@@ -14,7 +14,7 @@ import {
   privilegedReadRateLimit,
 } from "../../middleware/privilegedEndpointSecurity";
 import { sql } from "drizzle-orm";
-import { buildGcMigrationPreview } from "./_helpers";
+import { buildGcMigrationPreview } from "../../services/sp-migration/_helpers";
 import { emptyBody, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { sendHttpError, UNEXPECTED_FAILURE } from "../../lib/httpHandlers";
 

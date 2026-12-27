@@ -14,7 +14,7 @@ import {
 } from "../../../services/accounting/golden-coast-hadi-transfer/goldenCoastHadiTransfer";
 import { assertTransactionCompanyScope } from "../../../services/security/transactionCompanyScope";
 import { getCurrentExchangeRate } from "../../helpers/exchangeRateHelpers";
-import * as core from "./goldenCoastAutoHadiCore";
+import * as core from "../../../services/sp/golden-coast-pos-sale-registration/goldenCoastAutoHadiCore";
 import {
   assertHadiAuthorized,
   outstandingAutomaticHadiCollections,
@@ -24,20 +24,23 @@ import {
   type DatabaseTransaction,
   type GoldenCoastAutomaticHadiResult,
   type PersistedPostingResult,
-} from "./resolveAutomaticHadiCashAccount";
+} from "../../../services/sp/golden-coast-pos-sale-registration/resolveAutomaticHadiCashAccount";
 import { findReplayedAutomaticTransfer } from "./goldenCoastAutoHadiFindReplayedAutomaticTransfer";
 import { sha256Hex } from "../../../lib/sha256";
 export type {
   GoldenCoastAutomaticHadiPostingRole,
   GoldenCoastAutomaticHadiResult,
-} from "./resolveAutomaticHadiCashAccount";
+} from "../../../services/sp/golden-coast-pos-sale-registration/resolveAutomaticHadiCashAccount";
 
 export {
   GoldenCoastPhase6AutoHadiError,
   resolveGoldenCoastAutomaticHadiPair,
   selectGoldenCoastAutomaticHadiCashAccount,
-} from "./goldenCoastAutoHadiCore";
-export type { GoldenCoastAutomaticHadiAccount, GoldenCoastAutomaticHadiPair } from "./goldenCoastAutoHadiCore";
+} from "../../../services/sp/golden-coast-pos-sale-registration/goldenCoastAutoHadiCore";
+export type {
+  GoldenCoastAutomaticHadiAccount,
+  GoldenCoastAutomaticHadiPair,
+} from "../../../services/sp/golden-coast-pos-sale-registration/goldenCoastAutoHadiCore";
 
 async function resolveFreshStartEquityAccount(
   tx: DatabaseTransaction,

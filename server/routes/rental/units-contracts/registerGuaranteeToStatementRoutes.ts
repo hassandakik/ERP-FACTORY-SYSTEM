@@ -10,7 +10,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { propertyContracts, propertyUnits } from "@shared/schema";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { guaranteeToStatementInput, resetGuaranteeToStatementInput } from "../rentalWriteRouteSchemas";
-import { nextGuaranteeVoucherNumberTx } from "../shared/guarantee-number";
+import { nextGuaranteeVoucherNumberTx } from "../../../services/rental/shared/guarantee-number";
 import {
   postErpVoucherTx,
   sessionPostingActor as postingActor,

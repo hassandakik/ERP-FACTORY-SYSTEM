@@ -13,7 +13,10 @@ import { toMoney } from "../../lib/money";
 import { resolveTransferLocations } from "../helpers/transferLocations";
 import type { ParsedStockTransferItem, SpreadsheetRow, ValidatedStockTransferItem } from "./stockTransferImportTypes";
 import { type Decimal, requestQuantity, rowQuantity } from "../stockTransferImportQuantity";
-import { type ProvisionalRateBasis, StockTransferImportSourceMissingError } from "./stockTransferImportPosting";
+import {
+  type ProvisionalRateBasis,
+  StockTransferImportSourceMissingError,
+} from "../../services/import/stockTransferImportPosting";
 import { sendBaleMirrorMovementRefusal } from "../../services/accounting/perpetualInventory/cutoverRefusal";
 import { z } from "zod";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";

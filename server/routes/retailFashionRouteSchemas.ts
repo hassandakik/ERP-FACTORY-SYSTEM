@@ -3,7 +3,7 @@
 // are the same shapes made strict at every depth, so re-parsing is a no-op.
 import { z } from "zod";
 import { emptyQuery, idParams, type RequestSchemas } from "../lib/validateRequest";
-import { labelRequestSchema, retailQuickAddSchema } from "./validateQuickAddVariants";
+import { labelRequestSchema, retailQuickAddSchema } from "../services/retail/validateQuickAddVariants";
 
 export const retailQuickAddInput = {
   query: emptyQuery,

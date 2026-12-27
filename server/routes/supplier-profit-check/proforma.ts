@@ -13,7 +13,7 @@ import type { PoolClient } from "pg";
 import { pool } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
-import { getProfitCheckSupplierScope } from "./supplier-scope";
+import { getProfitCheckSupplierScope } from "../../services/supplier-profit-check/supplier-scope";
 import { validateRequest } from "../../lib/validateRequest";
 import {
   saveProformaInput,

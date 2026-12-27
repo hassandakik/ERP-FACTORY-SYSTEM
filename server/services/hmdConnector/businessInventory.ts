@@ -16,7 +16,7 @@ import { isPhase9LanPrimary } from "../../edge/posOutbox";
 import { openPeriodRevision } from "./accountingMutationSupport";
 import { voucherMutationBlockReason } from "../../lib/migratedVoucherGuard";
 import { finalizeOptionalStockTransferTx } from "../stock-transfer-lifecycle/stockTransferLifecycle";
-import { buildAliasMap, resolveBarcode } from "../../routes/helpers/proformaBarcodeHelpers";
+import { buildAliasMap, resolveBarcode } from "../helpers/proformaBarcodeHelpers";
 import { nameOrStockName } from "../../routes/container-loaded-items/loadedItemNames";
 const id = { type: "integer", minimum: 1, maximum: 2147483647 } as const;
 const text = (maxLength: number) => ({ type: "string", minLength: 1, maxLength }) as const;

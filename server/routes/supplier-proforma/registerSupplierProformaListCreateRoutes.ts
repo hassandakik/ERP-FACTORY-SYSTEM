@@ -5,7 +5,7 @@ import { logAudit } from "../helpers/_helpers";
 import { Express, type Request, type RequestHandler, type Response } from "express";
 import { db, type DbTransaction } from "../../db";
 import { and, eq, sql } from "drizzle-orm";
-import { buildAliasMap, resolveBarcode } from "../helpers/proformaBarcodeHelpers";
+import { buildAliasMap, resolveBarcode } from "../../services/helpers/proformaBarcodeHelpers";
 import { supplierProformaLines, supplierProformas } from "@shared/schema";
 import { parseMoneyInput } from "../../lib/money";
 import { z } from "zod";

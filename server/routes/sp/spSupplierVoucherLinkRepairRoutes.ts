@@ -21,7 +21,7 @@ import {
   SpSupplierLinkRepairRefusal,
   applySpSupplierVoucherLinkRepair,
   planSpSupplierVoucherLinkRepair,
-} from "./migration-rehearsal/spSupplierVoucherSync";
+} from "../../services/sp/migration-rehearsal/spSupplierVoucherSync";
 import { z } from "zod";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { spWriteFields } from "./request-schemas/spRequestSchemas";

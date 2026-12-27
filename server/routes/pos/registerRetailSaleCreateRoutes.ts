@@ -9,7 +9,7 @@ import type { Express } from "express";
 import { requireAuth } from "../../auth";
 import { db } from "../../db";
 import { errorBody, getErrorMessage } from "../../lib/httpHandlers";
-import { resolveRetailSaleCustomer } from "./retailCheckoutPolicy";
+import { resolveRetailSaleCustomer } from "../../services/pos/retailCheckoutPolicy";
 import { currentUserId, ensureCompanyLocation, requireRetailCompany } from "./retailPosContext";
 import {
   evaluateRetailDiscountPolicy,

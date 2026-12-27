@@ -12,7 +12,7 @@
  */
 
 import { assertCompanyAccess } from "../../security/companyAccessBoundary";
-import { strictIds } from "../helpers/companyOwnership";
+import { strictIds } from "../../services/helpers/companyOwnership";
 import type { Express } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { requireAuth } from "../../auth";

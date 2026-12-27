@@ -48,7 +48,7 @@ vi.mock("../server/routes/factory/raw-stock/rawStockReverseOffloadRoute", () => 
 vi.mock("../server/services/factory/factory-voucher-posting/factoryVoucherPosting", () => ({
   postFactoryVoucherTx: vi.fn(),
 }));
-vi.mock("../server/routes/helpers/auditHelpers", () => ({ logAudit: async () => undefined }));
+vi.mock("../server/services/helpers/auditHelpers", () => ({ logAudit: async () => undefined }));
 vi.mock("../server/routes/factory/helpers/_helpers", () => ({ writeDaybookEntry: async () => undefined }));
 vi.mock("../server/services/factory/containerCommissionJournal", () => ({
   syncContainerCommissionJournalTx: async () => undefined,

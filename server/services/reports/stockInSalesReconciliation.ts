@@ -1,7 +1,7 @@
 import { utcToday } from "../../lib/dateUtils";
 import Decimal from "decimal.js";
 
-import { calculateHistoricalInventoryByLocation } from "../../routes/helpers/inventoryHistoryHelpers";
+import { calculateHistoricalInventoryByLocation } from "../helpers/inventoryHistoryHelpers";
 import type { StockInSalesReportFilters, StockInSalesReportResult } from "./stockInSalesReportService";
 
 export interface StockInSalesReconciliation {

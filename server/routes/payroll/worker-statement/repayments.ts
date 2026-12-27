@@ -16,7 +16,7 @@ import { z } from "zod";
 import { identityOnlyBody, stringParam, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { eq, and, like, or, sql } from "drizzle-orm";
 import { factoryWorkers, factoryWorkerAdvances, factoryAdvanceRepayments, vouchers } from "@shared/schema";
-import { logAudit } from "../../helpers/auditHelpers";
+import { logAudit } from "../../../services/helpers/auditHelpers";
 
 import { getFactoryCompanyId, writeDaybookEntry } from "./_helpers";
 import { toMoney } from "../../../lib/money";

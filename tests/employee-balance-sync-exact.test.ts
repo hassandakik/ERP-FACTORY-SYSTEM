@@ -12,7 +12,7 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 
 import { db, pool } from "../server/db";
-import { syncEmployeeBalancesFromEntries } from "../server/routes/helpers/employeeHelpers";
+import { syncEmployeeBalancesFromEntries } from "../server/services/helpers/employeeHelpers";
 import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from "./setup";
 
 const TEST_PREFIX = "empbalsync";

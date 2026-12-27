@@ -6,7 +6,7 @@ import { db } from "../../db";
 import { resultRows } from "../../lib/queryResult";
 import { assertActiveCompanyAccess } from "../../security/companyAccessBoundary";
 import { allocateSupplierReturnRows } from "./erpSupplierReturnAllocation";
-import { ReturnError, quantity, candidates, type Row } from "./erpSupplierReturnCandidates";
+import { ReturnError, quantity, candidates, type Row } from "../../services/debug/erpSupplierReturnCandidates";
 import { registerErpSupplierReturnCommitRoute } from "./erpSupplierReturnCommitRoutes";
 import { sendSupplierReturnHistory } from "../../services/supplier-returns/supplierReturnHistoryQuery";
 import { z } from "zod";

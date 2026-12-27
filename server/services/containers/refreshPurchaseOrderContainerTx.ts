@@ -2,7 +2,7 @@
 import { containers, purchaseOrders } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { moneyString, sumMoney } from "../../lib/money";
-import { syncContainerCharges } from "../../routes/containers/containerChargeSync";
+import { syncContainerCharges } from "./containerChargeSync";
 import { syncPurchaseOrderOwnFreightVoucherTx } from "../../routes/containers/purchaseOrderOwnFreightVoucher";
 import { updateLockedPurchaseOrder } from "../../routes/containers/updateLockedPurchaseOrder";
 import { totalFreightCharges } from "../../routes/containers/totalFreightCharges";
