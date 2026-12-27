@@ -202,6 +202,12 @@ jobs:
       - name: Script inventory
         if: always() && steps.install.outcome == 'success'
         run: npm run audit:scripts
+      - name: Translation coverage (every screen in English, Arabic and French)
+        if: always() && steps.install.outcome == 'success'
+        run: npm run audit:i18n-coverage
+      - name: Translation wording (one term per English source)
+        if: always() && steps.install.outcome == 'success'
+        run: npm run audit:i18n-terminology
       - name: UI unification ratchet
         if: always() && steps.install.outcome == 'success'
         run: npm run audit:ui-unification

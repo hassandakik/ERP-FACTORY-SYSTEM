@@ -1,4 +1,3 @@
-import { formatDayMonth } from "@/lib/format";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 /**
  * BulkAdvanceDialog — extracted from AdvancesView.tsx during the Phase 4 split.
@@ -74,6 +73,8 @@ export function BulkAdvanceDialog({
     setBulkSelected(new Set());
   };
 
+  const enteredCount = Array.from(bulkSelected).filter((wid) => parseFloat(bulkAmounts[wid] || "0") > 0).length;
+
   return (
     <Dialog
       open={bulkOpen}
@@ -129,7 +130,6 @@ export function BulkAdvanceDialog({
             workers={workers}
             bulkSelected={bulkSelected}
             amountDue={amountDue}
-            fmtDate={formatDayMonth}
             bulkAmounts={bulkAmounts}
             setBulkAmounts={setBulkAmounts}
           />
@@ -140,15 +140,12 @@ export function BulkAdvanceDialog({
           </Button>
           <Button
             onClick={() => bulkMutation.mutate()}
-            disabled={
-              bulkMutation.isPending ||
-              Array.from(bulkSelected).filter((wid) => parseFloat(bulkAmounts[wid] || "0") > 0).length === 0
-            }
+            disabled={bulkMutation.isPending || enteredCount === 0}
             data-testid="button-submit-bulk-advance"
           >
             {bulkMutation.isPending
-              ? "Saving..."
-              : `Record ${Array.from(bulkSelected).filter((wid) => parseFloat(bulkAmounts[wid] || "0") > 0).length || ""} Advance(s)`}
+              ? t("factory-payroll.saving")
+              : t("factory-payroll.recordAdvances", { count: enteredCount })}
           </Button>
         </DialogFooter>
       </DialogContent>

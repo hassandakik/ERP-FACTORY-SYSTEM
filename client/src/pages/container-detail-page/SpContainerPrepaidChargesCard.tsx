@@ -1,3 +1,4 @@
+import { codeLabel } from "@/components/CodeLabel";
 import { DataTable } from "@/components/ui/data-table";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { StockReportColumnControls, useStockReportColumnMenus } from "@/pages/stock-ledger/stockReportColumnMenus";
@@ -17,7 +18,7 @@ export function SpContainerPrepaidChargesCard({ spc }: { spc: SpContainerDetail 
         id: "type",
         label: t("container-detail-page.type"),
         kind: "text",
-        value: (row) => row.chargeType?.replace(/_/g, " "),
+        value: (row) => codeLabel(row.chargeType),
       },
       {
         id: "description",
@@ -47,7 +48,7 @@ export function SpContainerPrepaidChargesCard({ spc }: { spc: SpContainerDetail 
               id: "type",
               header: t("container-detail-page.type"),
               className: "text-sm capitalize",
-              cell: (charge) => charge.chargeType?.replace(/_/g, " ") ?? "—",
+              cell: (charge) => codeLabel(charge.chargeType),
             },
             {
               id: "description",

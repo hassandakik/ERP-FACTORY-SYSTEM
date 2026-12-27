@@ -1,8 +1,9 @@
 // Extracted from ./LocationWhatsappDeliveryHistoryDialog.tsx
-import { formatDateTime as formatUserDateTime } from "@/lib/format";
 import { CheckCircle2, Clock3, XCircle } from "lucide-react";
 import type { InventoryLocation } from "./locationInventoryTypes";
 import { locationInventoryText } from "@/i18n/catalog/location-inventory";
+
+export { formatDateTime } from "./scheduleStatus";
 
 export interface DeliveryEntry {
   id: number;
@@ -47,11 +48,6 @@ export interface Props {
   location: InventoryLocation;
   companyId?: number;
   canSendWithCost: boolean;
-}
-
-export function formatDateTime(value: string | null): string {
-  if (!value) return "—";
-  return formatUserDateTime(value);
 }
 
 export function sourceLabel(source: DeliveryEntry["source"]): string {

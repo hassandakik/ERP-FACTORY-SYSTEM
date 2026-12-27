@@ -1253,5 +1253,18 @@
   "factory-loading.yesGenerateInvoice": "نعم، إنشاء الفاتورة",
   "factory-loading.yesMarkAsDone": "نعم، ضع علامة منجز",
   "factory-loading.youCanReviewMissing": "يمكنك مراجعة البالات المفقودة الآن. لإزالتها من التحميل المعلّق، أنهِ كل رحلات الإرسال المفتوحة أولًا.",
-  "factory-loading.youMustPhysicallyVerify": "يجب التحقق فعليًا من بالة واحدة على الأقل قبل إنهاء هذه الإرسالية."
+  "factory-loading.youMustPhysicallyVerify": "يجب التحقق فعليًا من بالة واحدة على الأقل قبل إنهاء هذه الإرسالية.",
+  "factory-loading.addBales_one": "إضافة بالة واحدة",
+  "factory-loading.addBales_other": "إضافة {count} بالة",
+  "factory-loading.addBales_two": "إضافة بالتين",
+  "factory-loading.addBales_few": "إضافة {count} بالات",
+  "factory-loading.importing": "جارٍ الاستيراد…",
+  "factory-loading.wasteDisposalRecord": "سجل التخلص من النفايات",
+  "factory-loading.wasteDispatchLine": "رقم الإرسال: {number} | التاريخ: {date}",
+  "factory-loading.wasteNote": "ملاحظة: {note}",
+  "factory-loading.wasteReference": "المرجع",
+  "factory-loading.wasteProduct": "المنتج",
+  "factory-loading.wasteWeight": "الوزن (كغ)",
+  "factory-loading.wasteCost": "التكلفة المشطوبة",
+  "factory-loading.wasteTotalBales": "الإجمالي — عدد البالات: {count}"
 }

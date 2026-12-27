@@ -212,12 +212,7 @@ export function BalesHistoryTableBodySection({
                           }
                         >
                           <SelectTrigger className="w-[140px] h-8 text-xs" {...baleStatusProps(bale.id)}>
-                            <StatusBadge
-                              status={bale.status}
-                              label={bale.status.replace(/_/g, " ")}
-                              showIcon={false}
-                              className="text-xs"
-                            />
+                            <StatusBadge status={bale.status} showIcon={false} className="text-xs" />
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="PENDING_PRESSING">{t("factory-stock.pendingPressing")}</SelectItem>

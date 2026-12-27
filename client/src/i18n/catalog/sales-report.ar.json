@@ -160,5 +160,7 @@
   "sales-report.unitProfit": "ربح الوحدة",
   "sales-report.useTheSelectCompanies": "استخدم زر \"اختيار الشركات\" أعلاه",
   "sales-report.voucher": "سند",
-  "sales-report.yearly": "سنوي"
+  "sales-report.yearly": "سنوي",
+  "sales-report.avgPriceOf": "متوسط سعر {name}",
+  "sales-report.profitOf": "ربح {name}"
 }

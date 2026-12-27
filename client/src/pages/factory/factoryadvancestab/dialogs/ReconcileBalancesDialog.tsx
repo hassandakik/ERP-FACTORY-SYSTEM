@@ -154,9 +154,11 @@ function ReconcilingButton({
           {t("factory-payroll.reconciling")}
         </>
       ) : reconcilePreview?.changes.filter((c) => c.changed).length === 0 ? (
-        "Nothing to Change"
+        t("factory-payroll.nothingToChange")
       ) : (
-        `Confirm — Update ${reconcilePreview?.changes.filter((c) => c.changed).length ?? "…"} Record(s)`
+        t("factory-payroll.confirmUpdateRecords", {
+          count: reconcilePreview?.changes.filter((c) => c.changed).length ?? 0,
+        })
       )}
     </Button>
   );

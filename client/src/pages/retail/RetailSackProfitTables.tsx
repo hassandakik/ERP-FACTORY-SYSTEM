@@ -36,7 +36,7 @@ export function ProfitSummary({ totals }: { totals: SackProfitMetrics }) {
         [t("retail.costOfGoodsSold"), dollars(totals.costOfGoodsSold)],
         [t("retail.realizedGrossProfit"), dollars(totals.grossProfit)],
         [t("retail.grossMargin"), pct(totals.grossMarginPct)],
-        ["Sell-through", pct(totals.sellThroughPct)],
+        [t("retail.sellThrough"), pct(totals.sellThroughPct)],
       ].map(([title, value]) => (
         <RetailReportMetric
           key={title}

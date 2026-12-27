@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { factoryReportStatus, isFactoryReportContainer } from "../client/src/pages/analyticslegacy/components/factoryContainerReportStatus";
+import {
+  factoryReportStatus,
+  isFactoryReportContainer,
+} from "../client/src/pages/analyticslegacy/components/factoryContainerReportStatus";
 
 describe("Factory Analytics container report status presentation", () => {
   it("groups partial receipts and completed offloads under Offloaded", () => {
@@ -11,7 +14,7 @@ describe("Factory Analytics container report status presentation", () => {
 
   it("labels Pending as OTW in both the status dropdown and report rows", () => {
     expect(factoryReportStatus("PENDING")).toBe("OTW");
-    expect(factoryReportStatus("IN_TRANSIT")).toBe("IN TRANSIT");
+    expect(factoryReportStatus("IN_TRANSIT")).toBe("In Transit");
     const rows = ["PENDING", "OFFLOADED", "PARTIALLY_RECEIVED"];
     expect(rows.filter((status) => factoryReportStatus(status) === "OTW")).toEqual(["PENDING"]);
     expect(rows.filter((status) => factoryReportStatus(status) === "Offloaded")).toHaveLength(2);

@@ -79,10 +79,9 @@ export function DashboardFinancePanelSection({
   | "totalPayable"
 >) {
   const { t } = useModuleTranslation(dashboardCatalog);
+  const selectedPayable = availablePayableAccounts.find((acc) => acc.accountId === selectedPayableAccountId);
   const payableAccountName =
-    selectedPayableAccountId > 0
-      ? availablePayableAccounts.find((acc) => acc.accountId === selectedPayableAccountId)?.name || "Select account..."
-      : t("dashboard.searchAccounts");
+    selectedPayable?.name || t(selectedPayableAccountId > 0 ? "dashboard.selectAccount" : "dashboard.searchAccounts");
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 lg:divide-x">
       {/* ─── Available ─── */}

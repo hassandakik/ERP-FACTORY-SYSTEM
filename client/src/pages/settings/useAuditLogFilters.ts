@@ -4,31 +4,47 @@ import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { useDebouncedState } from "@/hooks/use-debounce";
+import { usePaginatedFilterState, type FilterStateAction } from "@/hooks/use-paginated-filter-state";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { apiRequest } from "@/lib/queryClient";
 import type { SettingsAuditLogRow } from "./settingsTypes";
 import { type AuditLogProps } from "./AuditLogGroupLogsByDay";
 
+/** The full changes of one opened entry; the list only carries summaries. */
+function useAuditLogDetail(companyId: number | null, logId: number | null) {
+  const { data } = useQuery({
+    queryKey: ["/api/audit-log/detail", companyId, logId],
+    enabled: companyId !== null && logId !== null,
+    queryFn: async () => {
+      const response = await apiRequest("GET", `/api/audit-log?detailId=${logId}`);
+      return response.json();
+    },
+  });
+  return data;
+}
+
 export function useAuditLogFilters(defaultActions: Exclude<AuditLogProps["defaultActions"], undefined>) {
   const { selectedCompany, isLoading: isCompanyLoading } = useCompany();
   const activeCompanyId = selectedCompany?.id ?? null;
 
-  const [filterAction, setFilterAction] = useState(defaultActions);
-  const [filterModule, setFilterModule] = useState("");
-  const [filterSearch, setFilterSearch] = useState("");
+  const { filters, setFilter, resetFilters, page, setPage } = usePaginatedFilterState({
+    createInitialFilters: () => ({ action: defaultActions, module: "", search: "", dateFrom: "", dateTo: "" }),
+    viewKey: `audit-log:${defaultActions}`,
+    resetPageKey: activeCompanyId ?? undefined,
+  });
+  const {
+    action: filterAction,
+    module: filterModule,
+    search: filterSearch,
+    dateFrom: filterDateFrom,
+    dateTo: filterDateTo,
+  } = filters;
   const [debouncedSearch, setDebouncedSearch] = useDebouncedState(filterSearch, 350);
-  const [filterDateFrom, setFilterDateFrom] = useState("");
-  const [filterDateTo, setFilterDateTo] = useState("");
-  const [page, setPage] = useState(1);
   const [selectedLog, setSelectedLog] = useState<SettingsAuditLogRow | null>(null);
 
   // ERP phones read activity as day-grouped cards; the six-column table needs a desktop width.
   const appMode = useAppMode();
   const erpPhone = useErpPhoneLayout() && appMode === "erp";
-
-  useEffect(() => {
-    setPage(1);
-  }, [filterAction, filterModule, debouncedSearch, filterDateFrom, filterDateTo, activeCompanyId]);
 
   useEffect(() => {
     // A dialog opened under one company must disappear immediately when the
@@ -66,30 +82,25 @@ export function useAuditLogFilters(defaultActions: Exclude<AuditLogProps["defaul
     },
   });
 
-  const selectedLogId = selectedLog?.id ?? null;
-  const { data: selectedLogDetail } = useQuery({
-    queryKey: ["/api/audit-log/detail", activeCompanyId, selectedLogId],
-    enabled: activeCompanyId !== null && selectedLogId !== null,
-    queryFn: async () => {
-      const response = await apiRequest("GET", `/api/audit-log?detailId=${selectedLogId}`);
-      return response.json();
-    },
-  });
+  const selectedLogDetail = useAuditLogDetail(activeCompanyId, selectedLog?.id ?? null);
   return {
     selectedCompany,
     isCompanyLoading,
     activeCompanyId,
     filterAction,
-    setFilterAction,
+    setFilterAction: (next: FilterStateAction<typeof filterAction>) => setFilter("action", next),
     filterModule,
-    setFilterModule,
+    setFilterModule: (next: FilterStateAction<string>) => setFilter("module", next),
     filterSearch,
-    setFilterSearch,
-    setDebouncedSearch,
+    setFilterSearch: (next: FilterStateAction<string>) => setFilter("search", next),
+    resetFilters: () => {
+      resetFilters();
+      setDebouncedSearch("");
+    },
     filterDateFrom,
-    setFilterDateFrom,
+    setFilterDateFrom: (next: FilterStateAction<string>) => setFilter("dateFrom", next),
     filterDateTo,
-    setFilterDateTo,
+    setFilterDateTo: (next: FilterStateAction<string>) => setFilter("dateTo", next),
     page,
     setPage,
     selectedLog,

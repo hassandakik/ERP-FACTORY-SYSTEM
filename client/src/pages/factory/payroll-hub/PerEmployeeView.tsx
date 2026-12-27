@@ -1,4 +1,5 @@
 // Extracted from ./FactoryEmployeeAttendanceTab.tsx to keep that module under the source-size cap.
+import { formatNamedDate } from "@/lib/format/namedDates";
 import { ErrorState } from "@/components/ui/page-state";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -182,7 +183,7 @@ export function PerEmployeeView() {
                     {week.map((d) => {
                       const isPresent = checkedDates[d];
                       const dayNum = new Date(d + "T00:00:00").getDate();
-                      const dayName = new Date(d + "T00:00:00").toLocaleDateString("en-US", { weekday: "short" });
+                      const dayName = formatNamedDate(d, "weekdayShort");
                       return (
                         <button
                           key={d}

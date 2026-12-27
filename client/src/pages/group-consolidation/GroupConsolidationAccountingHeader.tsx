@@ -1,7 +1,7 @@
 // Extracted from ./GroupConsolidationAccounting.tsx
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
-import { label } from "./GroupConsolidationAccountingTypes";
+import { codeLabel } from "@/components/CodeLabel";
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { Consolidation } from "@/pages/group-consolidation/GroupConsolidationAccountingTypes";
 import type { useGroupConsolidationAccountingState } from "./useGroupConsolidationAccountingState";
@@ -55,7 +55,7 @@ export function GroupConsolidationAccountingHeader({
             { header: mt("group-consolidation.residualUsd"), value: (p) => p.differenceUsd, type: "number" },
             {
               header: mt("group-consolidation.review"),
-              value: (p) => [label(p.status), p.reason].filter(Boolean).join(" — "),
+              value: (p) => [codeLabel(p.status), p.reason].filter(Boolean).join(" — "),
             },
           ]}
           {...EXPORT_BUTTON}
@@ -147,7 +147,7 @@ function transferColumns(
       header: groupConsolidationText("group-consolidation.toIntercoGl"),
       value: (t) => t.destinationSideUsd ?? groupConsolidationText("group-consolidation.missing"),
     },
-    { header: groupConsolidationText("group-consolidation.status"), value: (t) => label(t.status) },
+    { header: groupConsolidationText("group-consolidation.status"), value: (t) => codeLabel(t.status) },
     { header: groupConsolidationText("group-consolidation.explanation"), value: (t) => t.explanation },
   ];
 }

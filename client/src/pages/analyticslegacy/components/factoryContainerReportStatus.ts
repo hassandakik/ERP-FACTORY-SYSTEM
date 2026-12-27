@@ -1,3 +1,4 @@
+import { codeLabel } from "@/components/CodeLabel";
 import { analyticsText } from "@/i18n/catalog/analytics";
 /**
  * Presentation-only status grouping for Factory Analytics > Container Report.
@@ -10,7 +11,7 @@ export function factoryReportStatus(rawStatus: string): string {
     .replace(/[\s-]+/g, "_");
   if (status === "PARTIALLY_RECEIVED" || status === "OFFLOADED") return analyticsText("analytics.offloaded");
   if (status === "PENDING") return "OTW";
-  return rawStatus.replace(/_/g, " ");
+  return codeLabel(rawStatus);
 }
 
 export function isFactoryReportContainer(status: string): boolean {

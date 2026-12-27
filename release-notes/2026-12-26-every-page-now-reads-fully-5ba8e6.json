@@ -1,0 +1,7 @@
+{
+  "bump": "minor",
+  "created": "2026-12-26T09:01:33.892Z",
+  "changes": [
+    "Every page now reads fully in Arabic and French: dates, table headings, export headings, error messages, training guides and the remote support viewer were still partly in English. New pages must now be translated before they can be merged."
+  ]
+}

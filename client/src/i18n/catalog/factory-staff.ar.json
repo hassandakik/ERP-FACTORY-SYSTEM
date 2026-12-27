@@ -790,5 +790,6 @@
   "factory-staff.workers2_two": "عاملان",
   "factory-staff.workersRoster": "قائمة العمال",
   "factory-staff.workingDays": "أيام العمل",
-  "factory-staff.yesterday": "أمس"
+  "factory-staff.yesterday": "أمس",
+  "factory-staff.repayAllAmount": "سداد الكل {amount}"
 }

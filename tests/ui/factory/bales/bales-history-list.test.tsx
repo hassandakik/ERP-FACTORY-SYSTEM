@@ -34,8 +34,8 @@ describe("Bales history list", () => {
     const group = await screen.findByTestId(`row-group-${DRESS_GROUP}`);
     expect(within(group).getByText("2 bales")).toBeInTheDocument();
     expect(within(group).getByText("90")).toBeInTheDocument();
-    expect(within(group).getByText("IN STOCK")).toBeInTheDocument();
-    expect(within(group).getByText("SOLD")).toBeInTheDocument();
+    expect(within(group).getByText("In Stock")).toBeInTheDocument();
+    expect(within(group).getByText("Sold")).toBeInTheDocument();
     expect(screen.queryByTestId("row-bale-1")).not.toBeInTheDocument();
     // Removed bales and bales from another day are not listed.
     expect(screen.queryByText("REF-5")).not.toBeInTheDocument();

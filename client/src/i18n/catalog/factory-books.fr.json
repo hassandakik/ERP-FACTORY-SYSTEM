@@ -503,5 +503,8 @@
   "factory-books.workerPhoto": "Photo d’ouvrier",
   "factory-books.workingDays": "Jours ouvrés",
   "factory-books.writtenOffValue": "Valeur passée en perte",
-  "factory-books.yes": "Oui"
+  "factory-books.yes": "Oui",
+  "factory-books.fxPaymentDeleted": "Paiement de change supprimé",
+  "factory-books.eurRestoredUsdReversed": "Montant EUR rétabli ; écriture USD et gain/perte de change contrepassés.",
+  "factory-books.factoryOperatingExpense": "Charge d’exploitation de l’usine"
 }

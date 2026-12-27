@@ -4,6 +4,7 @@
  * Extracted from pages/Agents.tsx; markup, styling, and test ids are
  * unchanged.
  */
+import { CodeLabel } from "@/components/CodeLabel";
 import { SearchField } from "@/components/ui/search-field";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -79,7 +80,9 @@ export function AddAgentDialog({
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium truncate">{account.name}</p>
-                    <p className="text-xs text-muted-foreground capitalize">{account.type}</p>
+                    <p className="text-xs text-muted-foreground capitalize">
+                      <CodeLabel code={account.type} />
+                    </p>
                   </div>
                   {account.balance !== 0 && (
                     <span className="text-xs tabular-nums text-muted-foreground shrink-0 font-mono">

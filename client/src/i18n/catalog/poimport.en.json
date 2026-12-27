@@ -512,5 +512,9 @@
   "poimport.stockMapping": "Stock mapping",
   "poimport.proposedCorrections": "; corrections {ids}",
   "poimport.supplierHeading": "Supplier",
-  "poimport.containerHeading": "Container"
+  "poimport.containerHeading": "Container",
+  "poimport.eligibleForRehearsal": "Eligible for rehearsal",
+  "poimport.heldContainers": "Held",
+  "poimport.totalLandedCostUsd": "Total landed cost USD",
+  "poimport.markup2": "Markup"
 }

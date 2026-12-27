@@ -1,3 +1,4 @@
+import { posText } from "@/i18n/catalog/pos";
 import type { APIInventoryItem } from "../pos-components/posTypes";
 
 export interface SpMovement {
@@ -72,7 +73,7 @@ export function buildPosInventory(
 ): PosInventoryItem[] {
   const normalInventory = (Array.isArray(apiInventory) ? apiInventory : []).map((item) => ({
     code: (item.stockItemCode || "").trim(),
-    name: (item.stockItemName || "Unknown Item").trim(),
+    name: (item.stockItemName || posText("pos.unknownItem")).trim(),
     stock: parseFloat(item.quantity) || 0,
     price: parseFloat(item.lastSellingPrice || item.averageRate) || 0,
     configuredPrice: parseFloat(item.lastSellingPrice || "0") || 0,

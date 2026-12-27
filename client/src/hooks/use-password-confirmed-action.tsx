@@ -1,3 +1,4 @@
+import { panelsText } from "@/i18n/catalog/panels";
 import { useCallback, useState } from "react";
 import { ConfirmPasswordDialog } from "@/components/ConfirmPasswordDialog";
 
@@ -22,7 +23,7 @@ export function usePasswordConfirmedAction() {
         setPending(null);
         callback?.();
       }}
-      action={pending?.action ?? "Update User"}
+      action={pending?.action ?? panelsText("panels.updateUser")}
     />
   );
 

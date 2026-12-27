@@ -177,6 +177,7 @@
   "factory-raw.costKg": "Cost / kg",
   "factory-raw.costKg2": "Cost/kg",
   "factory-raw.costKgUsd": "Cost/kg (USD)",
+  "factory-raw.costMethodNote": "METHOD  •  Cost per KG = Σ stored batch total cost ÷ Σ original batch KG. Zero-cost/zero-weight rows are flagged. No historical values are repriced.",
   "factory-raw.costPerKg": "Cost per KG ($)",
   "factory-raw.costPerKg2": "Cost per KG",
   "factory-raw.costReviewFlags": "Cost review flags",

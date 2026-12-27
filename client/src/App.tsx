@@ -13,6 +13,7 @@ import { ApplicationLanguageProvider } from "@/contexts/ApplicationLanguageConte
 import { useServerRestart } from "@/hooks/use-server-restart";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
+import { ShellMessage, shellText } from "@/i18n/catalog/shell";
 import { AppLoadingState } from "@/app/AppLoadingState";
 import { useAuthenticatedUser } from "@/app/useAuthenticatedUser";
 import type { AuthenticatedUser } from "@/contracts/sessionContracts";
@@ -47,12 +48,12 @@ function clearRecoveryMarkersAndReload() {
 
 function showUpdateAvailableToast(toast: ReturnType<typeof useToast>["toast"]) {
   toast({
-    title: "Update available",
-    description: "A new version of the app is ready.",
+    title: shellText("shell.updateAvailable"),
+    description: shellText("shell.newVersionReady"),
     duration: 0,
     action: (
       <Button size="sm" variant="outline" data-testid="button-update-refresh" onClick={clearRecoveryMarkersAndReload}>
-        Refresh
+        <ShellMessage k="shell.refresh" />
       </Button>
     ),
   });
@@ -134,7 +135,7 @@ function AuthenticatedRoot() {
     );
   }
   if (isLoading || error || !user) {
-    return <AppLoadingState message={error ? "Reconnecting to your session" : undefined} />;
+    return <AppLoadingState message={error ? shellText("shell.reconnectingToYourSession") : undefined} />;
   }
 
   return (

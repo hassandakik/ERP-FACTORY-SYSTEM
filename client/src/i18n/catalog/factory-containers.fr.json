@@ -592,5 +592,6 @@
   "factory-containers.wtFromContainer": "Poids du conteneur",
   "factory-containers.yesDelete": "Oui, supprimer",
   "factory-containers.youCanEnterA": "Vous pouvez saisir un prix par balle dans le modèle ou dans l’aperçu d’import.",
-  "factory-containers.yourRoleCannotCreate": "Votre rôle ne permet pas de créer des conteneurs usine."
+  "factory-containers.yourRoleCannotCreate": "Votre rôle ne permet pas de créer des conteneurs usine.",
+  "factory-containers.brokerNumber": "Courtier n° {id}"
 }

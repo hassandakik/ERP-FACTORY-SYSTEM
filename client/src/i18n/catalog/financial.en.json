@@ -263,5 +263,7 @@
   "financial.voucherEntry": "Voucher entry",
   "financial.vouchers": "Vouchers",
   "financial.wholeMonthBudget": "Whole-month budget",
-  "financial.writesAnalytical": "This writes analytical allocation records for all {candidateCount} sources. It cannot alter posted vouchers. Existing assignments are never overwritten."
+  "financial.writesAnalytical": "This writes analytical allocation records for all {candidateCount} sources. It cannot alter posted vouchers. Existing assignments are never overwritten.",
+  "financial.expenseSeries": "Expense",
+  "financial.inventorySeparate": "Inventory (separate)"
 }

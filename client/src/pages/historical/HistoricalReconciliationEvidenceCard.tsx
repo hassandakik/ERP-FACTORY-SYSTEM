@@ -1,8 +1,8 @@
+import { codeLabel } from "@/components/CodeLabel";
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 // Extracted from ./HistoricalAccounting.tsx
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import type { Workpaper } from "@/pages/historical/useHistoricalAccountingStateTypes";
-import { prettify } from "./HistoricalAccountingHeader";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { historicalCatalog } from "@/i18n/catalog/historical";
@@ -30,7 +30,7 @@ export function HistoricalReconciliationEvidenceCard({ selected }: { selected: W
             <tbody>
               {selected.reconciliationEvidence.items.map((r) => (
                 <tr key={r.source} className="border-b">
-                  <td className="p-2">{prettify(r.source)}</td>
+                  <td className="p-2">{codeLabel(r.source)}</td>
                   {[r.total, r.recordedAfterAsOf, r.voidedCurrently, r.voidedAfterAsOf].map((v, i) => (
                     <td key={i} className="p-2 text-end tabular-nums">
                       {v}

@@ -1405,5 +1405,8 @@
   "retail.openingDate": "Date d’ouverture",
   "retail.newProduct": "Nouveau produit",
   "retail.newVariant": "Nouvelle variante",
-  "retail.existingVariantRestock": "Variante existante — réapprovisionnement"
+  "retail.existingVariantRestock": "Variante existante — réapprovisionnement",
+  "retail.direction.cash_in": "entrée de caisse",
+  "retail.direction.cash_out": "sortie de caisse",
+  "retail.direction.either": "l’un ou l’autre"
 }

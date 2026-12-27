@@ -536,5 +536,9 @@
   "factory-setup.workersHub": "Espace Ouvriers",
   "factory-setup.workersList": "Liste des ouvriers",
   "factory-setup.writeOff": "passage en perte",
-  "factory-setup.yourExcelFileShould": "Votre fichier Excel doit contenir ces en-têtes de colonnes :"
+  "factory-setup.yourExcelFileShould": "Votre fichier Excel doit contenir ces en-têtes de colonnes :",
+  "factory-setup.imageCount_one": "{count} image",
+  "factory-setup.imageCount_two": "{count} images",
+  "factory-setup.imageCount_few": "{count} images",
+  "factory-setup.imageCount_other": "{count} images"
 }

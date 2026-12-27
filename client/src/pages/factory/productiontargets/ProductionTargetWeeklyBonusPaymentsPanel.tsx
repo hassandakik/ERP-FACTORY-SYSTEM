@@ -131,7 +131,7 @@ export function ProductionTargetWeeklyBonusPaymentsPanel(props: { initialDate: s
             <AlertDialogTitle>{t("factory-production.confirmWeeklyFlatBonus")}</AlertDialogTitle>
             <AlertDialogDescription>
               {tNode("factory-production.payApprovedWorkerWeek", { count: chosen.length, usd: usd(total) })}{" "}
-              {cashAccounts.find((a) => String(a.id) === accountId)?.name ?? "selected account"}{" "}
+              {cashAccounts.find((a) => String(a.id) === accountId)?.name ?? t("factory-production.selectedAccount")}{" "}
               {tNode("factory-production.onEachPaymentCreates", { paymentDate })}
             </AlertDialogDescription>
           </AlertDialogHeader>

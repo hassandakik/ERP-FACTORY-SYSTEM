@@ -51,7 +51,7 @@ export function FactoryStockAllocationV5Dialog3({ model }: { model: Model }) {
                 {t("factory-sales.closing")}
               </>
             ) : (
-              "Close Proforma"
+              t("factory-sales.closeProformaAction")
             )}
           </Button>
         </DialogFooter>

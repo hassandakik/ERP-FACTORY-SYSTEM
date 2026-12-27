@@ -5,6 +5,7 @@
  * table - no React, no hooks, no I/O - which is what makes them safe to move
  * and cheap to unit test.
  */
+import { codeLabel } from "@/components/CodeLabel";
 import { labelSet } from "@/i18n/labelSet";
 import type { DaybookEntry, BaleMeta, DisplayEntry } from "./types";
 import { formatFactoryBaleRemovalDescription } from "@shared/factoryBaleRemovalDescription";
@@ -191,10 +192,7 @@ export const TX_TYPE_LABELS: Record<string, string> = labelSet(
 
 export function formatTxType(type: string): string {
   if (TX_TYPE_LABELS[type]) return TX_TYPE_LABELS[type];
-  return type
-    .replace(/_/g, " ")
-    .toLowerCase()
-    .replace(/\b\w/g, (c) => c.toUpperCase());
+  return codeLabel(type);
 }
 
 // Factory activity types that are not voucher types keep their own hue; the

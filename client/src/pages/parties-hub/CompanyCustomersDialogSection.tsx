@@ -87,15 +87,15 @@ export function CompanyCustomersDialogSection({
           ...(retailHistory?.sales ?? []).map((sale) => ({
             key: `sale-${sale.id}`,
             createdAt: sale.createdAt,
-            label: `Sale #${sale.id}`,
+            label: mt("parties-hub.saleNumber", { id: String(sale.id) }),
             status: sale.status,
             amount: sale.totalAmount,
           })),
           ...(retailHistory?.returns ?? []).map((entry) => ({
             key: `return-${entry.id}`,
             createdAt: entry.createdAt,
-            label: `Return #${entry.id} (sale #${entry.saleId ?? "—"})`,
-            status: "Refund",
+            label: mt("parties-hub.returnOfSale", { id: String(entry.id), saleId: String(entry.saleId ?? "—") }),
+            status: mt("parties-hub.refund"),
             amount: entry.refundAmount,
           })),
         ]}

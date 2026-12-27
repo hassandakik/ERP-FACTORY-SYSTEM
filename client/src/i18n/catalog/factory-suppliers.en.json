@@ -445,5 +445,6 @@
   "factory-suppliers.yesterday": "Yesterday",
   "factory-suppliers.youOwe": "You owe",
   "factory-suppliers.youOweThisSupplier": "You owe this supplier (display equivalent)",
-  "factory-suppliers.zeroBalance": "Zero Balance"
+  "factory-suppliers.zeroBalance": "Zero Balance",
+  "factory-suppliers.returnReason": "Reason"
 }

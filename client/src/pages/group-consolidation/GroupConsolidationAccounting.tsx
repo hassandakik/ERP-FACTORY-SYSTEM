@@ -2,7 +2,8 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { DataTable } from "@/components/ui/data-table";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { type Consolidation, label } from "./GroupConsolidationAccountingTypes";
+import { CodeLabel } from "@/components/CodeLabel";
+import { type Consolidation } from "./GroupConsolidationAccountingTypes";
 import {
   GroupConsolidationAccountingCardSection,
   useGroupConsolidationAccountingState,
@@ -174,7 +175,7 @@ export default function GroupConsolidationAccounting() {
                         header: mt("group-consolidation.review"),
                         cell: (p) => (
                           <>
-                            {label(p.status)}
+                            <CodeLabel code={p.status} />
                             {p.reason && <p className="text-destructive text-xs">{p.reason}</p>}
                           </>
                         ),

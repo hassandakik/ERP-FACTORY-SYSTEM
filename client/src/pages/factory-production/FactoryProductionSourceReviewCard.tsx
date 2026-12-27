@@ -1,4 +1,5 @@
 // Extracted from ./FactoryProductionAccounting.tsx
+import { codeLabel } from "@/components/CodeLabel";
 import { labelSet } from "@/i18n/labelSet";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -35,7 +36,7 @@ const STAT_LABELS: Readonly<Record<string, string>> = labelSet(
 );
 
 function statLabel(s: string) {
-  return STAT_LABELS[s] ?? s.replace(/([A-Z])/g, " $1").trim();
+  return STAT_LABELS[s] ?? codeLabel(s);
 }
 
 function invoiceColumns(voucher: (id: number) => string): DataTableColumn<Invoice>[] {

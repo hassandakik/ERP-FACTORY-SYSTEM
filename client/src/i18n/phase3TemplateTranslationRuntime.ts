@@ -88,12 +88,16 @@ function captureTemplateValues(value: string, parts: readonly string[]): string[
   return cursor === value.length ? captures : null;
 }
 
-export function createPhase3TemplateTranslator(entries: readonly Phase3SharedUiEntry[]) {
+/** `onlyOwnText`: the caller translates only text written from these templates, so a short one cannot match other text. */
+export function createPhase3TemplateTranslator(
+  entries: readonly Phase3SharedUiEntry[],
+  { onlyOwnText = false }: { onlyOwnText?: boolean } = {}
+) {
   const matchers: readonly TemplateMatcher[] = entries.flatMap((entry) => {
     if (!entry.en.includes("${")) return [];
     // A template whose fixed text is only separators or a single short word
     // would match unrelated sentences and capture table data.
-    if (!isUsableTranslationEntry(entry.en, [entry.ar, entry.fr])) return [];
+    if (!onlyOwnText && !isUsableTranslationEntry(entry.en, [entry.ar, entry.fr])) return [];
     const parts = splitTemplate(entry.en);
 
     return [

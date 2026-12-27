@@ -1,3 +1,4 @@
+import { CodeLabel } from "@/components/CodeLabel";
 import type { Transfer } from "@/pages/group-consolidation/GroupConsolidationAccountingTypes";
 import type { DataTableColumn } from "@/components/ui/data-table";
 import { DataTable } from "@/components/ui/data-table";
@@ -9,13 +10,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useParallelPrefetch } from "@/hooks/useParallelPrefetch";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  label,
-  read,
-  type CompanyList,
-  type Consolidation,
-  type TransferReport,
-} from "./GroupConsolidationAccountingTypes";
+import { read, type CompanyList, type Consolidation, type TransferReport } from "./GroupConsolidationAccountingTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import {
   groupConsolidationCatalog,
@@ -211,7 +206,7 @@ const SOURCE_USD_TO_STATUS_COLUMNS: DataTableColumn<Transfer>[] = [
     className: "p-2",
     cell: (t) => (
       <>
-        {label(t.status)}
+        <CodeLabel code={t.status} />
         <div className="text-xs text-muted-foreground">{t.explanation}</div>
       </>
     ),

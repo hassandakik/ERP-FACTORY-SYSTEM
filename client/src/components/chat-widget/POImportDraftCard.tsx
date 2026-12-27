@@ -1,3 +1,4 @@
+import { CodeLabel } from "@/components/CodeLabel";
 import { formatFixed } from "@/lib/format";
 import { useState } from "react";
 import { useLocation } from "wouter";
@@ -251,11 +252,11 @@ export function POImportDraftCard({
                   (key) => (
                     <label className="block" key={key}>
                       <span className="block text-[11px] text-muted-foreground capitalize mb-0.5">
-                        {key === "documentCharges"
-                          ? t("chat.docCharges")
-                          : key === "otherCharges"
-                            ? t("chat.other")
-                            : key.charAt(0).toUpperCase() + key.slice(1)}
+                        {key === "documentCharges" ? (
+                          t("chat.docCharges")
+                        ) : (
+                          <CodeLabel code={key === "otherCharges" ? "other" : key} />
+                        )}
                       </span>
                       <NumericInput
                         min="0"

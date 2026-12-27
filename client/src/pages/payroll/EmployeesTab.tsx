@@ -91,7 +91,7 @@ export function EmployeesTab({
 
           <div className="flex flex-wrap items-center gap-2">
             <div className="inline-flex rounded-lg border bg-muted/40 p-1">
-              {["Active", "Inactive", "All"].map((status) => (
+              {(["Active", "Inactive", "All"] as const).map((status) => (
                 <Button
                   key={status}
                   size="sm"
@@ -100,7 +100,7 @@ export function EmployeesTab({
                   onClick={() => setEmpStatusFilter(status)}
                   data-testid={`button-emp-filter-${status.toLowerCase()}`}
                 >
-                  {status}
+                  {t(`payroll.${status === "Active" ? "active" : status === "Inactive" ? "inactive" : "all"}`)}
                 </Button>
               ))}
             </div>

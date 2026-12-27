@@ -2,6 +2,7 @@
  * Phase 6 administrator review of the exact final Stock Transfer Order Excel
  * sent to the original approval group and receiving destination.
  */
+import { CodeLabel } from "@/components/CodeLabel";
 import { formatDateTime } from "@/lib/format";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -173,7 +174,7 @@ function DeliveryEvidenceHistory({ events }: { events: Audit[] }) {
       <div className="max-h-36 overflow-y-auto space-y-1">
         {events.slice(0, 12).map((event) => (
           <p key={event.id} className="text-xs text-muted-foreground">
-            {formatDateTime(event.occurredAt)} · {event.eventType.replaceAll("_", " ")}
+            {formatDateTime(event.occurredAt)} · <CodeLabel code={event.eventType} />
             {event.details?.recipientKind ? " · " + event.details.recipientKind : ""}
             {event.details?.administratorId ? " · by " + event.details.administratorId : ""}
             {event.details?.reason ? " · " + event.details.reason : ""}

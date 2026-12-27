@@ -512,5 +512,9 @@
   "poimport.stockMapping": "Correspondance des articles",
   "poimport.proposedCorrections": "; corrections {ids}",
   "poimport.supplierHeading": "Fournisseur",
-  "poimport.containerHeading": "Conteneur"
+  "poimport.containerHeading": "Conteneur",
+  "poimport.eligibleForRehearsal": "Éligible à l’essai",
+  "poimport.heldContainers": "Retenu",
+  "poimport.totalLandedCostUsd": "Coût de revient total USD",
+  "poimport.markup2": "Marge ajoutée"
 }

@@ -1,4 +1,5 @@
 // Extracted from ./useStockOTWContentState.ts
+import { panelsText } from "@/i18n/catalog/panels";
 import type { SpContainerWithLines } from "../containers/types";
 import { type GroupedStockItem, type StockItem } from "@/lib/stockOtwWirePayload";
 
@@ -38,7 +39,7 @@ export function combineStockOtwLines(otwItemsRaw: StockItem[], spOtwContainers: 
       const rate = Number(line.unitRateUsd || 0) * factor;
       nativeLines.push({
         stockItemCode: line.articleCode || "",
-        stockItemName: line.description || line.articleCode || "Unnamed item",
+        stockItemName: line.description || line.articleCode || panelsText("panels.unnamedItem"),
         quantity: String(qty),
         totalCost: String(qty * rate),
         rate: String(rate),

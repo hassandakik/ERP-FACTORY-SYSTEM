@@ -1405,5 +1405,8 @@
   "retail.openingDate": "Opening Date",
   "retail.newProduct": "New product",
   "retail.newVariant": "New variant",
-  "retail.existingVariantRestock": "Existing variant — restock"
+  "retail.existingVariantRestock": "Existing variant — restock",
+  "retail.direction.cash_in": "cash in",
+  "retail.direction.cash_out": "cash out",
+  "retail.direction.either": "either"
 }

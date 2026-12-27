@@ -20,7 +20,7 @@ import {
   supplierReturnHistoryHeaderContract,
   supplierReturnHistoryHeaderFields,
   supplierReturnHistoryHeaderKinds,
-  supplierReturnHistoryHeaderLabels,
+  type SupplierReturnHistoryHeaderField,
 } from "@shared/supplierReturnHistoryHeaders";
 import { money } from "./useFactorySupplierReturns";
 import type { HistoryRow } from "./useFactorySupplierReturnsData";
@@ -54,8 +54,17 @@ function useHistoryRules() {
   return { state, filtered: query ? filtered : null };
 }
 
-function HistoryRules({ state, filtered }: ReturnType<typeof useHistoryRules>) {
+function HistoryRules({ copy, state, filtered }: ReturnType<typeof useHistoryRules> & Pick<Props, "copy">) {
   const { t } = useModuleTranslation(factorySuppliersCatalog);
+  const labels: Record<SupplierReturnHistoryHeaderField, string> = {
+    batch: copy.batch,
+    date: copy.date,
+    file: copy.fileReference,
+    reason: t("factory-suppliers.returnReason"),
+    by: copy.by,
+    lines: copy.lines,
+    bales: copy.balesRemoved,
+  };
   const data = filtered?.data;
   return (
     <div className="px-4">
@@ -68,7 +77,7 @@ function HistoryRules({ state, filtered }: ReturnType<typeof useHistoryRules>) {
             key={field}
             field={field}
             contract={supplierReturnHistoryHeaderContract}
-            label={supplierReturnHistoryHeaderLabels[field]}
+            label={labels[field]}
             kind={supplierReturnHistoryHeaderKinds[field]}
             state={state}
             testId={`supplier-return-history-filter-${field}`}
@@ -120,7 +129,7 @@ export function SupplierReturnHistoryTable(props: Props) {
   ];
   return (
     <>
-      <HistoryRules {...rules} />
+      <HistoryRules {...rules} copy={copy} />
       <div className="overflow-x-auto">
         <MobileCardsTable className="w-full text-sm">
           <thead className="bg-muted">

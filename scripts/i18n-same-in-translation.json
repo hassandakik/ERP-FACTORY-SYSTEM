@@ -1,0 +1,540 @@
+{
+  "ar": [
+    "$ USD",
+    "+961 xx xxx xxx",
+    "+961XXXXXXXX",
+    ".xlsx, .xls, .csv",
+    "1 USD = 1 USD",
+    "1 USD = {rate} ZMW",
+    "1 {cc} = USD",
+    "1 {commissionCcy} = {commissionFxRate} USD{value}",
+    "1 {currency} = {fxRate} USD   ·   1 USD = {value} {currency}",
+    "1 {currency} = {rate} USD{posting}",
+    "ABC Suppliers Inc.",
+    "ABC Textiles Inc.",
+    "ABCD1234567",
+    "Acme Corporation",
+    "CNTR-001",
+    "CONT-001",
+    "ChatGPT (OpenAI)",
+    "Ctrl+Enter",
+    "Dakzo Systems · v{version}",
+    "Date\tStock In\tLocation\tItem Name\tQty Produced\tQty to Remove",
+    "Doe",
+    "ERP",
+    "ERP: {count}/{total}",
+    "Esc",
+    "Excel",
+    "FORCE RLS",
+    "Face ID",
+    "Gemini (Google)",
+    "Grok (xAI)",
+    "HMD International Group",
+    "HMD10001",
+    "ITEM001",
+    "JOURNAL-...",
+    "John",
+    "Men Bag Cream 20kg",
+    "OTW {otwQty} ·",
+    "POLICY CHANGE",
+    "ProductionSummaryMetric requires ProductionSummaryFormulaScope",
+    "QZ Tray",
+    "REF123456 + Enter",
+    "RETAIL-SUP-{receiptId}",
+    "SHA-256: {digest}",
+    "SHA-256: {sha256}",
+    "SKU",
+    "SUP-001",
+    "T123ABC",
+    "Touch ID",
+    "USD {usdAmount} → EUR {eurAmount}",
+    "Veuillez sélectionner votre langue préférée. Vous pourrez la modifier plus tard depuis le menu de votre profil en haut à droite.",
+    "XXXX-XXXX-XXXX",
+    "xxxx xxxx xxxx xxxx",
+    "{code}-MIGRATED",
+    "{containerNumber} · {name} · USD {cost} {value} {heldReasons}",
+    "{date} · 1 EUR = USD {rate}{value}",
+    "{name}: HTTP {status}",
+    "{number} — USD {amount}",
+    "{sackReference} — USD {totalCost}",
+    "© Dakzo Systems.",
+    "≈ USD {value}",
+    "≈ {usdEq} USD",
+    "⌘+Return"
+  ],
+  "fr": [
+    "$ USD",
+    "(Auto{value})",
+    "(catalogue*)",
+    "(col)",
+    "+961 xx xxx xxx",
+    "+961XXXXXXXX",
+    ".xlsx, .xls, .csv",
+    "1 USD = 1 USD",
+    "1 USD = {rate} ZMW",
+    "1 {cc} = USD",
+    "1 {commissionCcy} = {commissionFxRate} USD{value}",
+    "1 {currency} = {rate} USD{posting}",
+    "10 / page",
+    "100 / page",
+    "20 / page",
+    "50 / page",
+    "; corrections {ids}",
+    "ABC Suppliers Inc.",
+    "ABC Textiles Inc.",
+    "ABCD1234567",
+    "Absent",
+    "Absent ({count})",
+    "Acme Corporation",
+    "Action",
+    "Actions",
+    "Admin",
+    "Agent",
+    "Agent via HADI L'SHI",
+    "Anglais",
+    "Annuler",
+    "Appliquer les lignes valides",
+    "Article",
+    "Assistant",
+    "Audit",
+    "Auto",
+    "Base",
+    "Budget",
+    "Budget (USD)",
+    "Budget USD",
+    "CNTR-001",
+    "CONT-001",
+    "Catégorie FR",
+    "Catégorie française",
+    "Catégorie multilingue",
+    "ChatGPT (OpenAI)",
+    "Client",
+    "Code",
+    "Code *",
+    "Code(s)",
+    "Comm. {cc}",
+    "Comm. {value}",
+    "Commission",
+    "Commit",
+    "Compact",
+    "Complète",
+    "Configuration",
+    "Contact",
+    "Contacts",
+    "Continue · متابعة · Continuer",
+    "Conversion",
+    "Copies",
+    "Correct",
+    "Correction",
+    "DATE",
+    "DESCRIPTION",
+    "Dakzo Systems",
+    "Dakzo Systems · v{version}",
+    "Date",
+    "Date\tStock In\tLocation\tItem Name\tQty Produced\tQty to Remove",
+    "Date (YYYY-MM-DD)",
+    "Date *",
+    "Description",
+    "Description française",
+    "Destination",
+    "Destination *",
+    "Diagnostics",
+    "Dimensions",
+    "Docs {docsReceived}/{count}",
+    "Document",
+    "Documents",
+    "Documents{invoiceNumber}",
+    "Doe",
+    "ERP",
+    "ETA",
+    "ETA DAS",
+    "Enregistrer",
+    "Excel",
+    "Excel (.xlsx)",
+    "Export / Import",
+    "Exports",
+    "FORCE RLS",
+    "Face ID",
+    "Facture Excel française",
+    "Facture PDF française",
+    "Finance",
+    "Format",
+    "Français",
+    "Fumigation",
+    "Gemini (Google)",
+    "Grade *",
+    "Grade Crème",
+    "Grok (xAI)",
+    "Gérer les traductions françaises",
+    "HMD International Group",
+    "HMD10001",
+    "IMPORTANT",
+    "ITEM001",
+    "Important",
+    "Importer Excel",
+    "Information",
+    "Intelligence",
+    "JOURNAL-...",
+    "John",
+    "Journal",
+    "Liste de chargement française",
+    "Logo",
+    "Machine",
+    "Maintenance",
+    "Manquante",
+    "Max {displayQty}",
+    "Max {freeKg} kg",
+    "Max {maxRepay}",
+    "Men Bag Cream 20kg",
+    "Message",
+    "Messages",
+    "Mobile",
+    "Mode",
+    "Modifier",
+    "Modifier la traduction française",
+    "Modifier, rechercher et importer les noms français sans changer les noms anglais, les codes, le stock ou les coûts.",
+    "Module",
+    "Modèle Excel",
+    "Net",
+    "Net {fmt}",
+    "Net {rate}",
+    "Net {value}{net} pcs",
+    "Nom français",
+    "Note",
+    "Notes",
+    "Notification",
+    "Notifications",
+    "Notifications (F8)",
+    "OTW {otwQty} ·",
+    "Olive",
+    "Orange",
+    "POLICY CHANGE",
+    "Page",
+    "Page {count}",
+    "Page {page}",
+    "Page {safePage}{value}",
+    "Page {value}",
+    "Pcs",
+    "Personnel",
+    "Phase {phase}",
+    "Photo",
+    "Photos",
+    "Production",
+    "Production (+)",
+    "ProductionSummaryMetric requires ProductionSummaryFormulaScope",
+    "Productions",
+    "Proforma",
+    "Proformas",
+    "QZ Tray",
+    "REF SAC",
+    "RETAIL-SUP-{receiptId}",
+    "Ratio",
+    "Rechercher",
+    "Rechercher code, anglais, arabe ou français",
+    "Rechercher en français, anglais, arabe ou par code...",
+    "SKU",
+    "SUP-001",
+    "Score",
+    "Session",
+    "Sessions",
+    "Source",
+    "Sources",
+    "Standard",
+    "Statut de traduction",
+    "Stock",
+    "Suggestion {value}",
+    "Suggestions",
+    "T123ABC",
+    "TOTAL",
+    "TOTAL — {count} CTR",
+    "Terminal",
+    "Ticket",
+    "Tickets",
+    "Total",
+    "Total (USD)",
+    "Total (kg)",
+    "Total ({ccy})",
+    "Total ({count})",
+    "Total ({saleCurrency})",
+    "Total kg",
+    "Total pcs",
+    "Total {cc}",
+    "Total {value}",
+    "Touch ID",
+    "Toutes",
+    "Traduction complète",
+    "Traduction manquante",
+    "Traductions françaises du catalogue",
+    "Transactions",
+    "Transport",
+    "Type",
+    "Type (P/C)",
+    "Type *",
+    "USD {usdAmount} → EUR {eurAmount}",
+    "USD {usd} → EUR {eur}, {accountName}. {value}",
+    "USD — dollars",
+    "USD → ZMW",
+    "Vacant",
+    "Validation",
+    "Variable",
+    "Version {versionNo} · {state}",
+    "Veuillez sélectionner votre langue préférée. Vous pourrez la modifier plus tard depuis le menu de votre profil en haut à droite.",
+    "WhatsApp",
+    "XXXX-XXXX-XXXX",
+    "ZMW — Kwacha",
+    "ZMW — Kwacha (K)",
+    "ZMW → USD",
+    "Zebra RAW (ZPL via QZ Tray)",
+    "auto",
+    "auto {avgSellingPrice}",
+    "auto {poPrice}",
+    "base",
+    "code",
+    "dates",
+    "est.",
+    "est. {span}",
+    "image",
+    "minutes",
+    "production",
+    "scans",
+    "sessions",
+    "total",
+    "transport",
+    "validation",
+    "xxxx xxxx xxxx xxxx",
+    "{after} pcs",
+    "{barcode} · Stock {availableQty}",
+    "{ccPrefix}{netTotal} (net)",
+    "{code}-MIGRATED",
+    "{containerNumber} · {name} · USD {cost} {value} {heldReasons}",
+    "{countText} {value} · Page {page} / {pageCount}",
+    "{count} articles ·",
+    "{count} date",
+    "{count} dates",
+    "{count} image",
+    "{count} images",
+    "{count} proforma",
+    "{count} proformas",
+    "{count} prêtes · {value} inconnues",
+    "{count} session",
+    "{count} sessions",
+    "{count} source",
+    "{count} sources",
+    "{count} transaction",
+    "{count} transactions",
+    "{currentQty} pcs",
+    "{date} · 1 EUR = USD {rate}{value}",
+    "{fromDate} – {toDate} · {candidateCount} sources · USD {sourceUsdTotal}",
+    "{invoiceDate} · {supplierName} · {locationName} · {purchaseTotal} (base {baseTotal})",
+    "{label} · Auto",
+    "{localAt} · Terminal {deviceId} · PIN {deviceUserId} · {person}",
+    "{name} · Phase 15",
+    "{netTotalBales} net / {totalBales} {offloadedUnit}",
+    "{number} — USD {amount}",
+    "{paymentDate} · {transferReference} · USD {amount}",
+    "{pcs} pcs",
+    "{printNumber} articles",
+    "{sackReference} — USD {totalCost}",
+    "{suggestedPrice} auto",
+    "{title} — photo {value}",
+    "{totalProdValue} prod",
+    "© Dakzo Systems.",
+    "· ETA {eta}",
+    "État",
+    "— inactive",
+    "≈ USD {value}",
+    "≈ {usdEq} USD"
+  ],
+  "keepAsWritten": {
+    "components/CodeLabel.tsx": {
+      "reason": "The shared label itself: a code nobody has translated yet still reads as words.",
+      "texts": [
+        "stored code"
+      ]
+    },
+    "components/LanguageOnboardingDialog.tsx": {
+      "reason": "Each language is named in its own language.",
+      "texts": [
+        "Français"
+      ]
+    },
+    "components/ObservabilityErrorBoundary.tsx": {
+      "reason": "Error log entry, read by the support team.",
+      "texts": [
+        "React render error"
+      ]
+    },
+    "components/export/RowsExportMenu.tsx": {
+      "reason": "Excel worksheet name used only when the title has no usable characters.",
+      "texts": [
+        "Sheet"
+      ]
+    },
+    "hooks/loadScreenFeedCaptureEngine.ts": {
+      "reason": "Diagnostic reason stored with the support session.",
+      "texts": [
+        "Unexpected screen capture pipeline failure."
+      ]
+    },
+    "hooks/screenFeedCaptureScheduling.ts": {
+      "reason": "Diagnostic reason stored with the support session.",
+      "texts": [
+        "Screen frame could not be produced or uploaded."
+      ]
+    },
+    "lib/clientObservability.ts": {
+      "reason": "Error log entries, read by the support team.",
+      "texts": [
+        "Unknown browser error",
+        "Unhandled promise rejection"
+      ]
+    },
+    "lib/createFullExportSheetPreparer.ts": {
+      "reason": "The container workbook keeps its English headings: excelHelper reads them back to recognise the sheet.",
+      "texts": [
+        "EXTRA CHARGES",
+        "TOTAL EXTRA CHARGES",
+        "TOTAL VALUE"
+      ]
+    },
+    "lib/prepareNoCostContainerItemsSheet.ts": {
+      "reason": "The container workbook keeps its English headings: excelHelper reads them back to recognise the sheet.",
+      "texts": [
+        "TOTAL Q'TY"
+      ]
+    },
+    "pages/ConflictCenter.tsx": {
+      "reason": "Description stored in the offline queue record.",
+      "texts": [
+        "Conflict retry: {}"
+      ]
+    },
+    "pages/LoginUseLoginState.ts": {
+      "reason": "Passkey device name stored on the server.",
+      "texts": [
+        "Browser"
+      ]
+    },
+    "pages/factory/bale-stock-entry/pressingHourlyTargetActions.ts": {
+      "reason": "Compares the weekday with English day names in saved targets.",
+      "texts": [
+        "English date"
+      ]
+    },
+    "pages/factory/bales-hub/refSacLabelHtml.ts": {
+      "reason": "Printed on the physical bale label, the same for every reader.",
+      "texts": [
+        "REF SAC",
+        "MASTER BALE {}",
+        "REF SAC labels"
+      ]
+    },
+    "pages/factory/dailyproductionreport/useFactoryStatusBuilderSheetEditing.ts": {
+      "reason": "Name saved with the sheet.",
+      "texts": [
+        "Page {}"
+      ]
+    },
+    "pages/factory/factorycustomerstatement/FactoryCustomerStatement.tsx": {
+      "reason": "Column name the Excel import reads.",
+      "texts": [
+        "price"
+      ]
+    },
+    "pages/factory/factoryimport/components/RawStockImport.tsx": {
+      "reason": "Date format the import accepts.",
+      "texts": [
+        "YYYY-MM-DD"
+      ]
+    },
+    "pages/factory/factorypendinginvoiceverify/components/FactoryPendingInvoiceVerifyDialog7.tsx": {
+      "reason": "Example barcodes.",
+      "texts": [
+        "BAL-001 BAL-002 BAL-003"
+      ]
+    },
+    "pages/factory/factorysettings/BalePrefixCard.tsx": {
+      "reason": "Example bale code.",
+      "texts": [
+        "HMD (HMD11001)"
+      ]
+    },
+    "pages/factory/factorysettings/FactorySettingsAdminTools.tsx": {
+      "reason": "Column names the Excel import reads.",
+      "texts": [
+        "name",
+        "category",
+        "description"
+      ]
+    },
+    "pages/factory/factorysheetsandsacks/components/ItemFormDialog.tsx": {
+      "reason": "Saved item type; the form shows its translated name.",
+      "texts": [
+        "Sheet"
+      ]
+    },
+    "pages/factory/loading-dispatch/FactoryLoadingDispatchPageHeaderSection.tsx": {
+      "reason": "Reason stored with the deletion, the same for every reader.",
+      "texts": [
+        "Dispatch deletion confirmed by the operator"
+      ]
+    },
+    "pages/factory/ref-stock-transfer/RefTransferCodeEntry.tsx": {
+      "reason": "Example reference code.",
+      "texts": [
+        "REF000001"
+      ]
+    },
+    "pages/git-mockup/agentCardWaHtml.ts": {
+      "reason": "Account card sent by WhatsApp to an outside agent; it does not follow the language of the sender.",
+      "texts": [
+        "In Transit",
+        "Prepaid",
+        "No open containers — account fully cleared.",
+        "All containers reconciled by manual entries — no outstanding balance.",
+        "Manual Entries",
+        "Account Balance",
+        "In Transit — {} Container{}{}",
+        "{} Upcoming Duty",
+        "s"
+      ]
+    },
+    "pages/retail/RetailOnlineOrderCard.tsx": {
+      "reason": "Reason stored with the order decision, the same for every reader.",
+      "texts": [
+        "Reject pending order and release reservation",
+        "Cancel approved order and release remaining reservation"
+      ]
+    },
+    "pages/settings/AuditLogUtils.tsx": {
+      "reason": "Edit log fallback for a database table with no business name.",
+      "texts": [
+        "stored code"
+      ]
+    },
+    "pages/settings/normalizeAuditChanges.ts": {
+      "reason": "Edit log fallback for a database field with no business name.",
+      "texts": [
+        "stored code"
+      ]
+    },
+    "pages/vouchers/stock-adjustment-form/useStockAdjustmentFormModel.ts": {
+      "reason": "Voucher description saved in the books, the same for every reader.",
+      "texts": [
+        "Stock {} at {}"
+      ]
+    },
+    "pages/vouchers/stock-transfer-form/transferSaveRequests.ts": {
+      "reason": "Voucher description saved in the books, the same for every reader.",
+      "texts": [
+        "Stock transfer to {}"
+      ]
+    },
+    "training/helpTrainingTopics.ts": {
+      "reason": "Template translated by training/localizeTrainingTopic.ts.",
+      "texts": [
+        "How to use {}."
+      ]
+    }
+  }
+}

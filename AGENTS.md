@@ -38,6 +38,15 @@ Before writing a helper, read [docs/engineering/shared-helpers.md](docs/engineer
 - Do not rename a copy, reword a line or edit the rules to get past the check. A real exception goes in `SHARED_HELPER_EXCEPTIONS` with a reason, owner and end date, and needs the repository owner's approval.
 - Do not convert existing company, date or money code as a side effect of other work. Follow [docs/engineering/unification-plan.md](docs/engineering/unification-plan.md).
 
+## Mandatory translations
+
+Every screen works in English, Arabic and French. This applies to every new page, dialog, message, column, export heading and date. Read [docs/engineering/translations.md](docs/engineering/translations.md) before adding interface text.
+
+- Show text only through a catalog key: `t("module.key")`. Add the English, Arabic and French in the same PR.
+- Format dates with `@/lib/format/dates`, never with month or day names from `date-fns` or a fixed locale.
+- Run `npm run audit:i18n-coverage`. The Repository Audits PR check and the push gate run it too, and it has no baseline: one untranslated text fails.
+- Do not add text to `scripts/i18n-same-in-translation.json` to get past the check. It is only for words that are the same in the other language, and for codes or stored values, each with a reason.
+
 ## HMD AI connector compatibility
 
 - Read `.github/hmd-connector-compatibility.json` and the pinned connector audit before changing API contracts, permissions, navigation or applicable business operations.

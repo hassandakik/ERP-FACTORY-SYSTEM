@@ -1,4 +1,5 @@
 // Extracted from ./TicketConversation.tsx to keep that module under the source-size cap.
+import { CodeLabel } from "@/components/CodeLabel";
 import { formatDateTime } from "@/lib/format";
 import type { Attachment, Comment, TicketEvent } from "./TicketConversationApi";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -62,7 +63,9 @@ export function TicketCaseHistory({
       <ol className="mt-3 space-y-2 text-sm">
         {events?.map((event) => (
           <li key={event.id} className="rounded-md border-s-2 ps-3">
-            <span className="font-medium">{event.eventType.replaceAll("_", " ")}</span>
+            <span className="font-medium">
+              <CodeLabel code={event.eventType} />
+            </span>
             <span className="ms-2 text-xs text-muted-foreground">
               {userNames.get(event.actorId) ?? t("tickets.employee")} · {formatDateTime(event.createdAt)}
             </span>

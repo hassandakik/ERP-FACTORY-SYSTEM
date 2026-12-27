@@ -162,7 +162,7 @@ describe("reconcile balances", () => {
     );
     expect(screen.queryByTestId("row-reconcile-preview-2")).not.toBeInTheDocument();
     const confirm = screen.getByTestId("button-confirm-reconcile");
-    expect(confirm).toHaveTextContent("Update 1 Record(s)");
+    expect(confirm).toHaveTextContent("Update 1 Record");
     await page.user.click(confirm);
     expect(await screen.findByText("Payroll is running")).toBeInTheDocument();
     page.api.post(path, { message: "Reconciliation complete — 1 advance record(s) updated" });

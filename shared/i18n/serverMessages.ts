@@ -30,6 +30,31 @@ function ticketNotice(en: string, ar: string, fr: string): ServerMessage {
 
 export const SERVER_MESSAGES = {
   ...AI_WORKER_MESSAGES,
+  GOLDEN_COAST_CORRECTION_ONLY: {
+    en: "Monthly profit correction is available for Golden Coast only",
+    ar: "تصحيح الربح الشهري متاح لشركة Golden Coast فقط",
+    fr: "La correction du résultat mensuel est réservée à Golden Coast",
+  },
+  GOLDEN_COAST_MANUAL_CORRECTION_ONLY: {
+    en: "Manual correction is available for Golden Coast only",
+    ar: "التصحيح اليدوي متاح لشركة Golden Coast فقط",
+    fr: "La correction manuelle est réservée à Golden Coast",
+  },
+  GC_PHASE11_NOT_CONFIGURED: {
+    en: "Golden Coast is not configured",
+    ar: "لم يتم إعداد Golden Coast",
+    fr: "Golden Coast n’est pas configurée",
+  },
+  PARENT_COMPANY_NOT_CONFIGURED: {
+    en: "No parent company configured",
+    ar: "لم يتم إعداد شركة أم",
+    fr: "Aucune société mère configurée",
+  },
+  CODE_AGENT_DISABLED: {
+    en: "The code assistant is turned off on this server.",
+    ar: "مساعد البرمجة متوقف على هذا الخادم.",
+    fr: "L’assistant de code est désactivé sur ce serveur.",
+  },
   UNEXPECTED_FAILURE: {
     en: "An unexpected error occurred. Please try again.",
     ar: "حدث خطأ غير متوقع. حاول مرة أخرى.",

@@ -1,3 +1,4 @@
+import { StatementLineStatus } from "./StatementLineStatus";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -132,21 +133,7 @@ export default function CashBankReconciliation() {
                     {
                       id: "status",
                       header: t("cash-bank-reconciliation.status"),
-                      cell: (line) => (
-                        <>
-                          {line.status}
-                          {line.reviewCategory && (
-                            <div className="text-muted-foreground">{line.reviewCategory.replaceAll("_", " ")}</div>
-                          )}
-                          {line.matchedVoucherId && (
-                            <div>
-                              <a className="underline" href={voucherPath(line.matchedVoucherId)}>
-                                {line.matchedVoucherNumber}
-                              </a>
-                            </div>
-                          )}
-                        </>
-                      ),
+                      cell: (line) => <StatementLineStatus line={line} voucherPath={voucherPath} />,
                     },
                     {
                       id: "action",

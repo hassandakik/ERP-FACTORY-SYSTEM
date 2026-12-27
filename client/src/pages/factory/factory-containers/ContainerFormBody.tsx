@@ -215,7 +215,7 @@ export function ContainerFormBody({
                 name: (
                   <strong>
                     {activeSuppliers.find((s) => s.id === selectedSupplier?.parentId)?.name ??
-                      `Broker #${selectedSupplier?.parentId}`}
+                      t("factory-containers.brokerNumber", { id: String(selectedSupplier?.parentId) })}
                   </strong>
                 ),
               })}

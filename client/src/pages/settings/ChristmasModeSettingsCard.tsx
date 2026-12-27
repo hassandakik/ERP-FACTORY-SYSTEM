@@ -1,3 +1,4 @@
+import { CodeLabel } from "@/components/CodeLabel";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import {
   CalendarDays,
@@ -216,9 +217,7 @@ export function ChristmasModeSettingsCard() {
                       data-testid={`christmas-intensity-${intensity}`}
                       onClick={() => edit({ visuals: { ...visuals, intensity } })}
                     >
-                      {intensity === "full"
-                        ? t("settings-preferences.fullChristmas")
-                        : intensity[0].toUpperCase() + intensity.slice(1)}
+                      {intensity === "full" ? t("settings-preferences.fullChristmas") : <CodeLabel code={intensity} />}
                     </ToggleGroupItem>
                   ))}
                 </ToggleGroup>

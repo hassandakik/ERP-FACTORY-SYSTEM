@@ -214,10 +214,10 @@ export function HistoricalOtwPreviewSummary({ preview }: { preview: HistoricalOt
     <>
       <dl className="grid min-w-0 grid-cols-2 gap-2 rounded-xl border bg-muted/20 p-3 lg:grid-cols-4">
         {[
-          ["Eligible for rehearsal", data.readyContainerIds.length],
-          ["Held", data.rows.length - data.readyContainerIds.length],
-          ["Total landed cost USD", data.landedTotal],
-          ["Markup", 0],
+          [t("poimport.eligibleForRehearsal"), data.readyContainerIds.length],
+          [t("poimport.heldContainers"), data.rows.length - data.readyContainerIds.length],
+          [t("poimport.totalLandedCostUsd"), data.landedTotal],
+          [t("poimport.markup2"), 0],
         ].map(([label, value]) => (
           <div key={label} className="min-w-0 rounded-lg bg-card p-3">
             <dt className="text-xs text-muted-foreground">{label}</dt>

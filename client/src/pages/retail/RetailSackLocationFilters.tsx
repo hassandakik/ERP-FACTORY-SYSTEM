@@ -1,3 +1,4 @@
+import { CodeLabel } from "@/components/CodeLabel";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -49,7 +50,7 @@ export function StockFilters({ view }: { view: LocationInventoryView }) {
         const values = [...new Set([...(data?.facets[field] ?? []), draft[field]].filter(Boolean))];
         return (
           <label className={retailFilterField + " capitalize"} key={field}>
-            {field}
+            <CodeLabel code={field} />
             <ErpNativeSelect
               className={retailFilterSelect}
               value={draft[field]}

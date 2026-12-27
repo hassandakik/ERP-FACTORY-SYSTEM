@@ -41,8 +41,7 @@ export function initializeSheet(sheet: ExcelJS.Worksheet, title: string, heading
   sheet.getCell("A1").alignment = { vertical: "middle", indent: 1 };
   sheet.getRow(1).height = 38;
   sheet.mergeCells("A2:" + last + "2");
-  sheet.getCell("A2").value =
-    "This sheet is part of the exported production snapshot. Click underlined quantities to open the next worksheet.";
+  sheet.getCell("A2").value = factoryProductionText("factory-production.exportSnapshotNote");
   sheet.getCell("A2").font = { name: "Aptos", size: 10, color: { argb: "FF475569" } };
   sheet.getCell("A2").alignment = { vertical: "middle", indent: 1 };
   sheet.getRow(2).height = 26;

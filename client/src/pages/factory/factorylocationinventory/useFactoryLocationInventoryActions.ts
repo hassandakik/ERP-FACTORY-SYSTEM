@@ -8,7 +8,13 @@ import { groupInventoryByCategory, toProformaSelection } from "./inventoryModelH
 import { useFactoryLocationInventoryState } from "./useFactoryLocationInventoryState";
 import { useFactoryLocationInventoryEditModeEffects } from "./useFactoryLocationInventoryEditModeEffects";
 import { useFactoryLocationInventoryProformaMutations } from "./useFactoryLocationInventoryProformaMutations";
-import { factoryStockText } from "@/i18n/catalog/factory-stock";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
+
+/** No category chosen means every category. */
+function isInCategories(category: string | null | undefined, chosen: readonly string[], uncategorized: string) {
+  return chosen.length === 0 || chosen.includes(category ?? uncategorized);
+}
 
 export function useFactoryLocationInventoryActions({
   activeInventoryData,
@@ -142,6 +148,7 @@ export function useFactoryLocationInventoryActions({
   const sortedLocations = [...locations].sort((a, b) => a.name.localeCompare(b.name));
   const filteredLocations = sortedLocations.filter((l) => l.name.toLowerCase().includes(locationSearch.toLowerCase()));
 
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const filteredProducts = useMemo(() => {
     return applySortProducts(
       activeInventoryData.filter((p) => {
@@ -149,9 +156,7 @@ export function useFactoryLocationInventoryActions({
           { name: p.productName, nameAr: p.productNameAr, articleCode: p.articleCode },
           productSearch
         );
-        const matchesCat =
-          categoryFilter.length === 0 ||
-          categoryFilter.includes(p.category ?? factoryStockText("factory-stock.uncategorized"));
+        const matchesCat = isInCategories(p.category, categoryFilter, t("factory-stock.uncategorized"));
         const hideZero = proformaMode ? hideZeroAvailable : !showZeroStock;
         if (hideZero && p.baleCount - (p.loadingCount ?? 0) <= 0) return false;
         if (proformaMode && showSelectedOnly) return matchesSearch && matchesCat && selections.has(p.productId);
@@ -171,6 +176,7 @@ export function useFactoryLocationInventoryActions({
     showZeroStock,
     showSelectedOnly,
     selections,
+    t,
   ]);
 
   const regularProducts = filteredProducts.filter((p) => !isSpecialFactoryCategory(p.category || ""));

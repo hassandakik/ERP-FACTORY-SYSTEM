@@ -536,5 +536,9 @@
   "factory-setup.workersHub": "Workers Hub",
   "factory-setup.workersList": "Workers List",
   "factory-setup.writeOff": "write-off",
-  "factory-setup.yourExcelFileShould": "Your Excel file should have these column headers:"
+  "factory-setup.yourExcelFileShould": "Your Excel file should have these column headers:",
+  "factory-setup.imageCount_one": "{count} image",
+  "factory-setup.imageCount_two": "{count} images",
+  "factory-setup.imageCount_few": "{count} images",
+  "factory-setup.imageCount_other": "{count} images"
 }

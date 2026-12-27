@@ -1,4 +1,5 @@
 // Extracted from ./useAICommandCenterState.tsx
+import { CodeLabel } from "@/components/CodeLabel";
 import { Fragment, useState } from "react";
 import { isRecord } from "@shared/typeGuards";
 import { Button } from "@/components/ui/button";
@@ -140,15 +141,15 @@ function PreviewDetails({ preview }: { preview: unknown }) {
     <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
       {Object.entries(preview).map(([key, value]) => (
         <Fragment key={key}>
-          <dt className="text-muted-foreground">{fieldLabel(key)}</dt>
+          <dt className="text-muted-foreground">
+            <CodeLabel code={key} />
+          </dt>
           <dd className="whitespace-pre-wrap wrap-break-word">{previewText(value)}</dd>
         </Fragment>
       ))}
     </dl>
   );
 }
-
-const fieldLabel = (key: string) => key.replace(/([A-Z])/g, " $1").toLowerCase();
 
 function previewText(value: unknown): string {
   if (Array.isArray(value)) return value.map(previewText).join("\n");
@@ -161,7 +162,9 @@ function NeedsApprovalCardHeader({ approval }: { approval: Approval }) {
     <CardHeader className="pb-2 flex flex-row items-start justify-between gap-2 flex-wrap">
       <div className="min-w-0">
         <CardTitle className="text-sm font-semibold leading-tight">{approval.actionLabel}</CardTitle>
-        <p className="text-xs text-muted-foreground mt-0.5">{fieldLabel(approval.actionType).replace(/_/g, " ")}</p>
+        <p className="text-xs text-muted-foreground mt-0.5">
+          <CodeLabel code={approval.actionType} />
+        </p>
       </div>
       <Badge variant="warning" className="text-xs shrink-0">
         {t("ai-command-center.needsApproval")}

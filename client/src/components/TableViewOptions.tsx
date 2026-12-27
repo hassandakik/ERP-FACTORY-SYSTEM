@@ -1,3 +1,4 @@
+import { CodeLabel } from "@/components/CodeLabel";
 import { Columns3, ListFilter } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -71,7 +72,7 @@ export function TableViewOptions({
             <DropdownMenuRadioGroup value={density} onValueChange={(value) => onDensityChange(value as TableDensity)}>
               {(["compact", "standard", "comfortable"] as const).map((value) => (
                 <DropdownMenuRadioItem key={value} value={value}>
-                  {value[0].toUpperCase() + value.slice(1)}
+                  <CodeLabel code={value} />
                 </DropdownMenuRadioItem>
               ))}
             </DropdownMenuRadioGroup>

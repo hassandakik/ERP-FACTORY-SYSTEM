@@ -233,8 +233,7 @@ export function writeCostDashboard(book: CostWorkbook) {
   }
   const footerRow = Math.max(14, 13 + selectedDays.length);
   dashboard.mergeCells(`A${footerRow}:H${footerRow}`);
-  dashboard.getCell(`A${footerRow}`).value =
-    "METHOD  •  Cost per KG = Σ stored batch total cost ÷ Σ original batch KG. Zero-cost/zero-weight rows are flagged. No historical values are repriced.";
+  dashboard.getCell(`A${footerRow}`).value = factoryRawText("factory-raw.costMethodNote");
   dashboard.getCell(`A${footerRow}`).font = { size: 9, italic: true, color: { argb: MUTED } };
   dashboard.getCell(`A${footerRow}`).alignment = { wrapText: true };
   dashboard.getRow(footerRow).height = 36;

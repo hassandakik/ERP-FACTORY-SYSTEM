@@ -69,7 +69,7 @@ export function useERPRunPayrollModel() {
       .join("");
 
     const totalCells = [
-      `<td colspan="2" style="border:1px solid #333;padding:5px 8px;font-weight:700;font-size:10px;background:#111;color:#fff;text-align:left">Total — ${items.length} worker${items.length !== 1 ? "s" : ""}</td>`,
+      `<td colspan="2" style="border:1px solid #333;padding:5px 8px;font-weight:700;font-size:10px;background:#111;color:#fff;text-align:left">${payrollText("payroll.printTotalWorkers", { count: items.length })}</td>`,
       `<td style="border:1px solid #333;padding:5px 8px;font-weight:700;font-size:10px;background:#111;color:#fff;text-align:right">${unit}${formatFixed(totalBase)}</td>`,
     ];
     if (hasDed)
@@ -85,7 +85,7 @@ export function useERPRunPayrollModel() {
     );
 
     const notesRow = run.notes
-      ? `<p style="margin:6px 0 0;font-size:10px;color:#555"><strong>Notes:</strong> ${run.notes}</p>`
+      ? `<p style="margin:6px 0 0;font-size:10px;color:#555"><strong>${payrollText("payroll.printNotes")}</strong> ${run.notes}</p>`
       : "";
 
     const html = `<!DOCTYPE html><html><head><title>${payrollText("payroll.workerSalaries")} — ${run.date}</title>

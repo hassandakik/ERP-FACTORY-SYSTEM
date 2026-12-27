@@ -1,3 +1,4 @@
+import { CodeLabel } from "@/components/CodeLabel";
 import { formatDateTime } from "@/lib/format";
 import { visibleTabInterval } from "@/lib/queryPolicies";
 import { useState } from "react";
@@ -88,7 +89,7 @@ function ConflictCard({ conflict, onResolved }: { conflict: Conflict; onResolved
               <AlertTriangle className="h-4 w-4 text-warning-soft-foreground shrink-0" />
               {conflict.entityType}
               <Badge variant="outline" className="text-xs capitalize">
-                {conflict.operation}
+                <CodeLabel code={conflict.operation} />
               </Badge>
             </CardTitle>
             <CardDescription className="text-xs">{formatDateTime(conflict.createdAt)}</CardDescription>

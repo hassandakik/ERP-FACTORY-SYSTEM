@@ -124,11 +124,10 @@ export async function confirmVoucherDraft(
     }).catch(() => {
       // Action logging is analytics only; the confirmed voucher must still be reported to the chat.
     });
-    send(
-      `Voucher created: ${edited.type} of $${Math.max(...edited.entries.map((e) => e.debit || e.credit))} on ${edited.date}`
-    );
+    const amount = Math.max(...edited.entries.map((e) => e.debit || e.credit));
+    send(chatText("chat.voucherCreatedMessage", { type: edited.type, amount, date: edited.date }));
   } catch (err) {
-    send(`Voucher creation failed: ${getErrorDetails(err).message}`);
+    send(chatText("chat.voucherFailedMessage", { error: getErrorDetails(err).message }));
   }
 }
 
@@ -149,9 +148,13 @@ function isIncompleteTransferDraft(resolved: StockTransferDraft): boolean {
 }
 
 function transferCreatedMessage(resolved: StockTransferDraft, optional: boolean, voucherRef: string): string {
-  return optional
-    ? `Optional stock transfer draft created from "${resolved.sourceLocationName}" to "${resolved.destinationLocationName}"${voucherRef}. ${resolved.items.length} item(s). Inventory has NOT moved — open Stock Transfers to review and approve/post it.`
-    : `Stock transfer created from "${resolved.sourceLocationName}" to "${resolved.destinationLocationName}" on ${resolved.date}. ${resolved.items.length} item(s) transferred.`;
+  return chatText(optional ? "chat.transferDraftMessage" : "chat.transferCreatedMessage", {
+    source: resolved.sourceLocationName,
+    destination: resolved.destinationLocationName,
+    voucher: voucherRef,
+    date: resolved.date,
+    count: resolved.items.length,
+  });
 }
 
 /** Resolves true once the server has created the transfer. */
@@ -162,9 +165,7 @@ export async function confirmStockTransferDraft(
   send: SendChatMessage
 ): Promise<boolean> {
   if (isIncompleteTransferDraft(resolved)) {
-    send(
-      "This draft is incomplete (missing a resolved source/destination location or item quantities), so I didn't submit it. Please provide the exact source location, destination location, and item(s)/quantities."
-    );
+    send(chatText("chat.transferIncompleteMessage"));
     return false;
   }
   try {
@@ -192,11 +193,13 @@ export async function confirmStockTransferDraft(
     const data = await resp.json();
     if (!resp.ok) throw new Error(data.message || chatText("chat.transferFailed"));
     setPendingStockTransfer(null);
-    const voucherRef = data.voucher?.voucherNumber ? ` (voucher ${data.voucher.voucherNumber})` : "";
+    const voucherRef = data.voucher?.voucherNumber
+      ? chatText("chat.transferVoucherRef", { number: data.voucher.voucherNumber })
+      : "";
     send(transferCreatedMessage(resolved, optional, voucherRef));
     return true;
   } catch (err) {
-    send(`Stock transfer failed: ${getErrorDetails(err).message}`);
+    send(chatText("chat.transferFailedMessage", { error: getErrorDetails(err).message }));
     return false;
   }
 }

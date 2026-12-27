@@ -61,6 +61,8 @@
     "audit:mobile-rendered": "node scripts/audit-mobile-rendered.mjs",
     "audit:ux-consistency": "node scripts/audit-ux-module-consistency.mjs",
     "audit:ui-unification": "node scripts/audit-ui-unification-ratchet.mjs",
+    "audit:i18n-coverage": "node scripts/audit-i18n-coverage.mjs",
+    "audit:i18n-rendered": "node scripts/audit-i18n-rendered.mjs",
     "audit:i18n-terminology": "node scripts/audit-i18n-terminology.mjs",
     "audit:local-formatters": "node scripts/audit-local-formatters.mjs",
     "audit:client-api-urls": "node scripts/audit-client-api-urls.mjs",

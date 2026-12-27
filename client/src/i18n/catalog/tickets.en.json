@@ -167,5 +167,14 @@
   "tickets.ticketAdminDashboard.utcDay": "UTC day",
   "tickets.ticketAdminDashboard.created": "Created",
   "tickets.ticketAdminDashboard.currentlyFinalized": "Currently finalized",
-  "tickets.ticketAdminDashboard.overdueHeading": "Overdue"
+  "tickets.ticketAdminDashboard.overdueHeading": "Overdue",
+  "tickets.priorityOption.low": "Low",
+  "tickets.priorityOption.normal": "Normal",
+  "tickets.priorityOption.high": "High",
+  "tickets.priorityOption.urgent": "Urgent",
+  "tickets.statusOption.open": "Open",
+  "tickets.statusOption.seen": "Seen",
+  "tickets.statusOption.working": "Working",
+  "tickets.statusOption.finalized": "Finalized",
+  "tickets.statusOption.reopened": "Reopened"
 }

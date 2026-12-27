@@ -147,7 +147,7 @@ export function useFactoryDaybookActions(transactionsActive: boolean) {
       fd.setVoidEntry(null);
       fd.toast(
         result.fxPaymentCancelled
-          ? { title: "FX payment deleted", description: "EUR restored; USD posting and FX gain/loss reversed." }
+          ? { title: t("factory-books.fxPaymentDeleted"), description: t("factory-books.eurRestoredUsdReversed") }
           : { title: t("factory-books.voucherVoided"), description: t("factory-books.allAccountingEntriesHave") }
       );
     },

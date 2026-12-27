@@ -4,6 +4,7 @@
  * Extracted from GroundScan.tsx during the Phase 4 god-file split.
  */
 
+import { factoryProductionText } from "@/i18n/catalog/factory-production";
 import type { GroundScanItem, ScannedBale } from "./types";
 import { normalizeGroundScanReference } from "@shared/groundScanReference";
 
@@ -39,7 +40,7 @@ export function rowToScannedBale(r: GroundScanItem): ScannedBale {
   return {
     refCode: normalizeGroundScanReference(r.reference_number),
     articleCode: r.article_code || "",
-    productName: r.product_name || "Unknown",
+    productName: r.product_name || factoryProductionText("factory-production.unknown"),
     weightKg: parseFloat(r.weight_kg || "0"),
     status: r.status || "",
     isInLoadingOrder: r.is_in_loading_order,

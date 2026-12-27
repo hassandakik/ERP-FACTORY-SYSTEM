@@ -44,7 +44,7 @@ export function OffloadReceiptJournal({ companyId, journalId }: { companyId: num
             {
               id: "account",
               header: t("offload-detail.account"),
-              cell: (entry) => entry.accountName ?? "Account entry",
+              cell: (entry) => entry.accountName ?? t("offload-detail.accountEntry"),
             },
             {
               id: "debit",

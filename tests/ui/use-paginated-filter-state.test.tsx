@@ -1,5 +1,8 @@
+import type { ReactNode } from "react";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { clearViewFields } from "@/lib/workspace-memory";
+import { VisitContext } from "@/lib/workspace-visit";
 import { persistFilters, readPersistedFilters, usePaginatedFilterState } from "@/hooks/use-paginated-filter-state";
 
 type TestFilters = {
@@ -122,6 +125,48 @@ describe("usePaginatedFilterState", () => {
     expect(readPersistedFilters("filters:wrong-shape", createFilters())).toEqual({
       ...createFilters(),
       period: { fromDate: "2026-08-01", toDate: "2026-08-31" },
+    });
+  });
+
+  describe("without a session key", () => {
+    const list = (company: number | undefined, visit = "visit-1", viewKey = "orders") =>
+      renderHook(
+        ({ resetPageKey }: { resetPageKey: number | undefined }) =>
+          usePaginatedFilterState<TestFilters>({ createInitialFilters: createFilters, viewKey, resetPageKey }),
+        {
+          initialProps: { resetPageKey: company },
+          wrapper: ({ children }: { children: ReactNode }) => (
+            <VisitContext.Provider value={visit}>{children}</VisitContext.Provider>
+          ),
+        }
+      );
+    afterEach(clearViewFields);
+
+    it("returns to the same filters and page with Back, but not on a new visit or in another list", () => {
+      const first = list(1);
+      act(() => first.result.current.setFilter("search", "blue"));
+      act(() => first.result.current.setPage(4));
+      first.unmount();
+
+      const back = list(1).result.current;
+      expect([back.filters.search, back.page]).toEqual(["blue", 4]);
+      for (const other of [list(1, "visit-2"), list(1, "visit-1", "returns")]) {
+        expect([other.result.current.filters.search, other.result.current.page]).toEqual(["", 1]);
+      }
+      expect(sessionStorage).toHaveLength(0);
+    });
+
+    it("keeps the page while the company loads and starts again when it changes", () => {
+      const view = list(undefined);
+      act(() => view.result.current.setFilter("search", "blue"));
+      act(() => view.result.current.setPage(3));
+      view.rerender({ resetPageKey: 1 });
+      expect(view.result.current.page).toBe(3);
+      view.rerender({ resetPageKey: undefined });
+      view.rerender({ resetPageKey: 1 });
+      expect(view.result.current.page).toBe(3);
+      view.rerender({ resetPageKey: 2 });
+      expect([view.result.current.page, view.result.current.filters.search]).toEqual([1, "blue"]);
     });
   });
 });

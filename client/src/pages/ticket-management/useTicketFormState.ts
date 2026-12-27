@@ -11,7 +11,7 @@ export type Ticket = {
   ticketNumber: string;
   title: string;
   category: string;
-  priority: string;
+  priority: (typeof priorities)[number];
   status: string;
   sourceMode: string;
   assignedTo: string;

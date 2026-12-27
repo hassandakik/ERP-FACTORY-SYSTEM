@@ -138,7 +138,7 @@ export function FactoryStockQuerySalesPanel(props: FactoryStockQuerySalesPanelPr
                 footer: formatNumber(props.totalSold),
                 footerClassName: "font-semibold",
               },
-              { id: "price", header: "Price/bale", numeric: true, cell: (s) => money(s.pricePerBale) },
+              { id: "price", header: t("factory-stock.priceBale2"), numeric: true, cell: (s) => money(s.pricePerBale) },
               {
                 id: "total",
                 header: t("factory-stock.total2"),

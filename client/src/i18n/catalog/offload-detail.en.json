@@ -78,5 +78,6 @@
   "offload-detail.updateFailed": "Update failed",
   "offload-detail.usd": "{number} — USD {amount}",
   "offload-detail.verifiedRemaining": "Verified remaining units",
-  "offload-detail.vouchersUpdatedSince": "Vouchers updated since offload"
+  "offload-detail.vouchersUpdatedSince": "Vouchers updated since offload",
+  "offload-detail.accountEntry": "Account entry"
 }

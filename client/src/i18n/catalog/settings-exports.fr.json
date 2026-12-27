@@ -233,5 +233,13 @@
   "settings-exports.working": "Traitement...",
   "settings-exports.xxxxXxxxXxxxXxxx": "xxxx xxxx xxxx xxxx",
   "settings-exports.yourGreenApiInstance": "Votre instance Green API est en veille. Connectez-vous à {a} et réveillez-la — les messages ne seront pas remis pendant la veille.",
-  "settings-exports.yourWhatsappSessionHas": "Votre session WhatsApp a expiré. Allez sur {a} et scannez le code QR pour vous reconnecter."
+  "settings-exports.yourWhatsappSessionHas": "Votre session WhatsApp a expiré. Allez sur {a} et scannez le code QR pour vous reconnecter.",
+  "settings-exports.sheetDate": "Date",
+  "settings-exports.sheetVoucherNo": "N° de pièce",
+  "settings-exports.sheetType": "Type",
+  "settings-exports.sheetDescription": "Description",
+  "settings-exports.sheetDebit": "Débit",
+  "settings-exports.sheetCredit": "Crédit",
+  "settings-exports.sheetBalance": "Solde",
+  "settings-exports.sheetTotal": "TOTAL"
 }
