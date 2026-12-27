@@ -115,10 +115,9 @@ function clickableCardProps(
   onClick: StatCardProps["onClick"],
   selected: StatCardProps["selected"]
 ) {
-  if (!onClick) return {};
+  if (!onClick) return undefined;
   const plainValue = typeof value === "string" || typeof value === "number";
   return {
-    role: "button",
     tabIndex: 0,
     "aria-pressed": selected,
     // Without a plain value the card's own text is its name.
@@ -150,6 +149,7 @@ function StatCardComponent({
   className,
   "data-testid": testId,
 }: StatCardProps) {
+  const isClickable = !!onClick;
   const ChangeIcon = changeType === "positive" ? ArrowUpRight : changeType === "negative" ? ArrowDownRight : Minus;
   const t = toneStyles[tone];
   const iconNode: ReactNode = !icon
@@ -195,11 +195,12 @@ function StatCardComponent({
       className={cn(
         "min-w-0 max-w-full",
         compact ? "p-3" : "p-3 sm:p-5",
-        onClick &&
+        isClickable &&
           "cursor-pointer hover-elevate active-elevate-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         selected && "border-primary ring-2 ring-primary",
         className
       )}
+      role={isClickable ? "button" : undefined}
       {...clickableCardProps(title, value, onClick, selected)}
       data-responsive-stat-card="true"
       data-testid={testId ?? `card-stat-${slug}`}
