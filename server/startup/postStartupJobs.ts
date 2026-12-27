@@ -1,11 +1,13 @@
 /**
- * Post-startup background jobs, run once the port is open.
+ * Post-startup background jobs, run once the port is open. They work across every
+ * company, so a job that touches company rows runs in the maintenance scope.
  */
 import { pool } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { clusterSingletonTick } from "../lib/clusterJobLease";
 import { logger } from "../lib/logger";
 import { checkAndRecoverDailyExport } from "../services/scheduler";
+import { runWithDatabaseMaintenanceScope } from "../services/security/databaseScopeRuntimeContext";
 import { voidAsync } from "@shared/voidAsync";
 
 let installed = false;
@@ -49,7 +51,7 @@ export function runPostStartupJobs(): void {
 
   // Defense in depth: clear legacy enable flags on both container systems at
   // every startup. No provider calls are made; manual/Excel fields are untouched.
-  void (async () => {
+  void runWithDatabaseMaintenanceScope("startup:container-tracking-off", async () => {
     try {
       const [erp, factory] = await Promise.all([
         pool.query(
@@ -70,7 +72,7 @@ export function runPostStartupJobs(): void {
     } catch (e: unknown) {
       logger.warn("[ContainerTracking] Could not enforce disabled tracking flags:", { error: getErrorMessage(e) });
     }
-  })();
+  });
 
   const migrationDiagTimer = setTimeout(
     voidAsync(async () => {
@@ -95,7 +97,7 @@ export function runPostStartupJobs(): void {
   );
   unrefTimer(migrationDiagTimer);
 
-  void (async () => {
+  void runWithDatabaseMaintenanceScope("startup:deleted-bale-status", async () => {
     try {
       const r = await pool.query(`
       UPDATE factory_bales
@@ -112,7 +114,7 @@ export function runPostStartupJobs(): void {
     } catch (e: unknown) {
       logger.warn("[BaleStatusFix] Could not fix inconsistent bale statuses:", { error: getErrorMessage(e) });
     }
-  })();
+  });
 
   const cleanupOrphanedRuns = async () => {
     try {

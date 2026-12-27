@@ -167,12 +167,7 @@ export function FactoryContactsSection({
             <>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    className="gap-2 rounded-lg dark:border-indigo-400/30 dark:bg-muted"
-                  >
+                  <Button type="button" size="sm" variant="outline" className="gap-2">
                     <Filter className="h-4 w-4" aria-hidden="true" />
                     {tNode("factory-staff.filters", { value: contactFilter !== "all" ? " • 1" : "" })}
                   </Button>
@@ -272,12 +267,7 @@ function renderContactsLoading() {
 function NewContactButton({ openNew }: { openNew: () => void }) {
   const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
-    <Button
-      size="sm"
-      onClick={openNew}
-      data-testid="button-add-contact"
-      className="gap-2 rounded-lg border border-indigo-500/40 bg-blue-600 font-semibold text-white shadow-md shadow-indigo-600/20 hover:bg-blue-700 dark:border-violet-400/40"
-    >
+    <Button size="sm" onClick={openNew} data-testid="button-add-contact" className="gap-2">
       <Plus className="h-4 w-4" />
       {t("factory-staff.addContact")}
     </Button>
@@ -297,7 +287,7 @@ function RefreshContactsButton({
       variant="outline"
       aria-label={t("factory-staff.refreshContacts")}
       title={t("factory-staff.refreshContacts")}
-      className="h-9 w-9 rounded-lg dark:border-indigo-400/30 dark:bg-muted"
+      className="h-9 w-9"
       onClick={() => void queryClient.invalidateQueries({ queryKey: ["/api/factory/contacts"] })}
     >
       <RefreshCw className="h-4 w-4" aria-hidden="true" />

@@ -24,13 +24,7 @@ export function FactoryInvoiceAddChargeSection({
           <FactoryInvoiceAddChargeActions m={m} />
         </div>
       ) : (
-        <Button
-          size="sm"
-          variant="ghost"
-          className="text-xs"
-          onClick={() => m.setShowAddCharge(true)}
-          data-testid="button-add-charge"
-        >
+        <Button size="sm" variant="ghost" onClick={() => m.setShowAddCharge(true)} data-testid="button-add-charge">
           <Pencil className="h-3 w-3 me-1" />
           {t("factory-sales.addCharge")}
         </Button>

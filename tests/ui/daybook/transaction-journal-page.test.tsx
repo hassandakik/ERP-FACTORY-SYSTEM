@@ -156,7 +156,7 @@ describe("All Daybook (Transaction Journal)", () => {
     const error = await screen.findByTestId("journal-error");
     expect(error).toHaveTextContent("Could not load All Daybook");
     expect(error).toHaveTextContent("Failed to load transactions");
-    await view.user.click(within(error).getByRole("button", { name: "Retry" }));
+    await view.user.click(within(error).getByRole("button", { name: "Try again" }));
     expect(await within(await screen.findByRole("table")).findByText("Payment for 101")).toBeInTheDocument();
   });
 });

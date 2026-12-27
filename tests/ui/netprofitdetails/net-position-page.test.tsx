@@ -25,7 +25,7 @@ describe("the report", () => {
     });
     expect(await screen.findByText(/Ledger is locked/)).toBeInTheDocument();
     up = true;
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Total Assets")).toBeInTheDocument();
   });
 

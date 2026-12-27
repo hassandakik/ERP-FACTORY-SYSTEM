@@ -11,7 +11,7 @@
   "barcodelookup.baleHasBeenDeleted": "La balle a été supprimée de tous les enregistrements liés.",
   "barcodelookup.baleLookup": "Recherche de balle",
   "barcodelookup.baleNotFound": "Balle introuvable",
-  "barcodelookup.baleNotStockOnly": "Cette balle n’est pas IN_STOCK. Seules les balles en stock peuvent servir de remplacement.",
+  "barcodelookup.baleNotStockOnly": "Cette balle n’est pas en stock. Seules les balles en stock peuvent servir de remplacement.",
   "barcodelookup.baleOriginalErpStock": "Balle et quantité de stock ERP d’origine rétablies. Le retrait initial reste dans l’historique d’audit.",
   "barcodelookup.baleProductChanged": "Produit de la balle modifié avec succès.",
   "barcodelookup.baleReferenceDetails": "Détails de la référence de balle",

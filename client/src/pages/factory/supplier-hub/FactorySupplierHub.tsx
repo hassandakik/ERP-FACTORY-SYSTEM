@@ -1,3 +1,4 @@
+import { HubSectionHeadings } from "@/components/pageHeaderLevel";
 import { useQuery } from "@tanstack/react-query";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ClipboardCheck, FileText, Award } from "lucide-react";
@@ -96,21 +97,23 @@ function FactorySupplierTabs({ hidden }: { hidden: readonly string[] }) {
             </TabsTrigger>
           )}
         </TabsList>
-        {sections.includes("report") && (
-          <TabsContent value="report" className="flex-1 overflow-auto mt-0 p-4">
-            <FactorySupplierReport />
-          </TabsContent>
-        )}
-        {sections.includes("statement") && (
-          <TabsContent value="statement" className="flex-1 overflow-auto mt-0 p-4">
-            <FactorySupplierStatement />
-          </TabsContent>
-        )}
-        {sections.includes("scores") && (
-          <TabsContent value="scores" className="flex-1 overflow-auto mt-0 p-4">
-            <FactorySupplierScoreboard />
-          </TabsContent>
-        )}
+        <HubSectionHeadings>
+          {sections.includes("report") && (
+            <TabsContent value="report" className="flex-1 overflow-auto mt-0 p-4">
+              <FactorySupplierReport />
+            </TabsContent>
+          )}
+          {sections.includes("statement") && (
+            <TabsContent value="statement" className="flex-1 overflow-auto mt-0 p-4">
+              <FactorySupplierStatement />
+            </TabsContent>
+          )}
+          {sections.includes("scores") && (
+            <TabsContent value="scores" className="flex-1 overflow-auto mt-0 p-4">
+              <FactorySupplierScoreboard />
+            </TabsContent>
+          )}
+        </HubSectionHeadings>
       </Tabs>
     </div>
   );

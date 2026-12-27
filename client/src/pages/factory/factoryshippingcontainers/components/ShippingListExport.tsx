@@ -155,6 +155,7 @@ export function ShippingListExport({ rows, colVis, period }: ShippingListExportP
   const projection = useUsdReportProjection();
   return (
     <RowsExportMenu
+      size="default"
       title={t("factory-loading.shippingContainers")}
       rows={rows}
       columns={projectUsdMoneyColumns(
@@ -163,7 +164,6 @@ export function ShippingListExport({ rows, colVis, period }: ShippingListExportP
       )}
       resource="factory.customer_orders"
       period={period}
-      className="h-9 rounded-lg text-xs"
       data-testid="button-export-shipping"
     />
   );

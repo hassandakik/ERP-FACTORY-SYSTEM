@@ -35,7 +35,7 @@ export function GlobalForceRefreshCard() {
     <Card className="border-border/70" data-testid="card-global-force-refresh">
       <CardContent className="grid grid-cols-1 gap-2 p-3 sm:grid-cols-2">
         <Button
-          className="h-10 justify-start"
+          className="justify-start"
           variant="outline"
           disabled={mutation.isPending}
           onClick={() => mutation.mutate("regular")}
@@ -47,7 +47,7 @@ export function GlobalForceRefreshCard() {
             : t("settings-sessions.refreshRegularUsers")}
         </Button>
         <Button
-          className="h-10 justify-start"
+          className="justify-start"
           variant="outline"
           disabled={mutation.isPending}
           onClick={() => mutation.mutate("privileged")}

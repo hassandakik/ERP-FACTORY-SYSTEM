@@ -111,7 +111,7 @@ export function AssignContainersDialog({
             {/* Search + select-all */}
             <div className="flex items-center gap-2 py-2">
               <SearchContainersSection search={search} setSearch={setSearch} />
-              <Button variant="ghost" size="sm" onClick={toggleAll} className="text-xs shrink-0">
+              <Button variant="ghost" size="sm" onClick={toggleAll} className="shrink-0">
                 {selected.size === filtered.length && filtered.length > 0
                   ? t("factory-suppliers.deselectAll")
                   : t("factory-suppliers.selectAll")}

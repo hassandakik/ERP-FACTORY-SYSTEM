@@ -59,18 +59,11 @@ export function GITContainersToolbar({
         onValueChange={setSearch}
         placeholder={t("git-containers.searchContainer")}
         wrapperClassName="flex-1 min-w-48 max-sm:col-span-2 max-sm:min-w-0"
-        className="h-10 rounded-xl border-border/80 bg-card shadow-sm dark:border-white/10 sm:h-11"
+        className="bg-card"
         data-testid="input-otw-search"
       />
       <Button
         variant={showFilters ? "default" : "outline"}
-        size="default"
-        className={cn(
-          "h-10 rounded-xl px-4 font-semibold shadow-sm sm:h-11",
-          showFilters
-            ? "bg-violet-600 text-white hover:bg-violet-700"
-            : "border-violet-500/40 text-violet-700 hover:bg-violet-500/10 dark:text-violet-300"
-        )}
         aria-expanded={showFilters}
         aria-controls="otw-filter-panel"
         onClick={() => setShowFilters((v) => !v)}

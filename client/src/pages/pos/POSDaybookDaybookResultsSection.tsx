@@ -143,7 +143,7 @@ export function POSDaybookDaybookResultsSection({
           emptyDescription={visibleVouchers.length === 0 ? t("pos.thereAreNoVisible") : t("pos.tryADifferentSearch2")}
           emptyAction={
             isPOS ? (
-              <Button className="mt-3 rounded-xl shadow-sm" onClick={() => navigate("/pos")}>
+              <Button className="mt-3" onClick={() => navigate("/pos")}>
                 <ShoppingCart className="me-2 h-4 w-4" />
                 {t("pos.pOSDaybookDaybookResultsSection.newSale")}
               </Button>
@@ -173,7 +173,7 @@ export function POSDaybookDaybookResultsSection({
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-9 w-9 rounded-lg"
+                        className="h-9 w-9"
                         onClick={() => printReceipt(voucher.id)}
                         title={t("pos.pOSDaybookDaybookResultsSection.printReceipt")}
                         aria-label={t("pos.pOSDaybookDaybookResultsSection.printReceipt2", {
@@ -186,7 +186,7 @@ export function POSDaybookDaybookResultsSection({
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-9 w-9 rounded-lg"
+                          className="h-9 w-9"
                           disabled={!canResend || isSending}
                           onClick={() => whatsappMutation.mutate(voucher)}
                           title={resendTooltip(canResend)}
@@ -202,7 +202,7 @@ export function POSDaybookDaybookResultsSection({
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-9 w-9 rounded-lg"
+                    className="h-9 w-9"
                     onClick={() => setSelectedVoucher(voucher)}
                     title={t("pos.pOSDaybookDaybookResultsSection.viewTransactionInPopup")}
                     aria-label={t("pos.pOSDaybookDaybookResultsSection.view", {
@@ -214,7 +214,7 @@ export function POSDaybookDaybookResultsSection({
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-9 w-9 rounded-lg"
+                    className="h-9 w-9"
                     onClick={() =>
                       setHiddenRowIds((previous) => {
                         const next = new Set(previous);

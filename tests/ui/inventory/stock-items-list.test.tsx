@@ -114,7 +114,7 @@ describe("Stock Items – list", () => {
     const page = openStockItems({ api: (api) => api.post("/api/stock-items", { ...APPLE, id: 9 }) });
     await waitForItems();
     await page.user.click(screen.getByTestId("button-add-item"));
-    const dialog = await screen.findByRole("dialog", { name: "Create Stock Item" });
+    const dialog = await screen.findByRole("dialog", { name: "Add Stock Item" });
     await page.user.type(within(dialog).getByTestId("input-code"), "P1");
     await page.user.type(within(dialog).getByTestId("input-name"), "Pear");
     await page.user.type(within(dialog).getByTestId("input-uom"), "BL");
@@ -145,7 +145,7 @@ describe("Stock Items – list", () => {
     const page = openStockItems();
     await waitForItems();
     await page.user.click(screen.getByTestId("button-add-item"));
-    const dialog = await screen.findByRole("dialog", { name: "Create Stock Item" });
+    const dialog = await screen.findByRole("dialog", { name: "Add Stock Item" });
     await page.user.type(within(dialog).getByTestId("input-code"), "P1");
     await page.user.type(within(dialog).getByTestId("input-name"), "Pear");
     await page.user.type(within(dialog).getByTestId("input-uom"), "BL");

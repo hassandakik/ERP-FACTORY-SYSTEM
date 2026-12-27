@@ -128,11 +128,9 @@ export function TabTruckLocation() {
         />
         <Button
           type="button"
-          size="sm"
           variant="outline"
           aria-expanded={m.showFilters}
           onClick={() => m.setShowFilters(!m.showFilters)}
-          className="h-9 rounded-lg"
           data-testid="git-trucks-filters-toggle"
         >
           <SlidersHorizontal className="me-1.5 h-4 w-4" />
@@ -184,16 +182,10 @@ export function TabTruckLocation() {
               </SelectContent>
             </Select>
           </label>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="h-9 rounded-lg"
-            onClick={() => m.setTruckView("all")}
-          >
+          <Button type="button" variant="outline" onClick={() => m.setTruckView("all")}>
             {t("git-mockup.allContainers")}
           </Button>
-          <Button type="button" size="sm" variant="ghost" className="h-9 rounded-lg" onClick={m.resetFilters}>
+          <Button type="button" variant="ghost" onClick={m.resetFilters}>
             <RotateCcw className="me-1.5 h-3.5 w-3.5" /> {t("git-mockup.reset")}
           </Button>
         </div>
@@ -224,11 +216,9 @@ function TruckReportButton({ m }: TruckViewProps) {
   const { t } = useModuleTranslation(gitMockupCatalog);
   return (
     <Button
-      size="sm"
       onClick={voidAsync(m.sendToWhatsApp)}
       disabled={m.waSending || !m.hasData || m.withTruck.length === 0}
       data-testid="button-send-wa-truck-location"
-      className="h-9 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500"
     >
       {m.waSending ? <Loader2 className="me-1.5 h-4 w-4 animate-spin" /> : <MessageCircle className="me-1.5 h-4 w-4" />}
       {m.waSending ? t("git-mockup.sending") : t("git-mockup.sendFullTruckReport")}

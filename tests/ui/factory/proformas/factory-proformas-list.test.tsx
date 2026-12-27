@@ -127,7 +127,7 @@ describe("Factory proformas list", () => {
     await expand(page, SUMMER.id);
     expect(await screen.findByText("Could not load proforma items.")).toBeInTheDocument();
     page.api.get("/api/factory/customer-proformas/11", { ...SUMMER, lines: [] });
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByTestId("text-no-lines-11")).toBeInTheDocument();
   });
 

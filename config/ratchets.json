@@ -1706,6 +1706,18 @@
           "client/src/pages/vouchers/stock-transfer-form/dialogs/ImportTransferExcelDialog.tsx": 1,
           "client/src/pages/vouchers/stock-transfer-form/dialogs/SaveAsRevisionDialog.tsx": 1,
           "client/src/pages/vouchers/stock-transfer-form/PosStockTransferImportDialog.tsx": 1
+        },
+        "button-style-override": {
+          "client/src/components/CompanySelector.tsx": 3,
+          "client/src/components/GlobalActiveUsersCounter.tsx": 1,
+          "client/src/pages/factory/bale-stock-entry/PressingMachineScanControls.tsx": 2,
+          "client/src/pages/factory/factorycontainerloadingscan/FactoryContainerLoadingScan.tsx": 2,
+          "client/src/pages/retail/ProductImagesField.tsx": 1,
+          "client/src/pages/retail/ProductVariantImages.tsx": 1,
+          "client/src/pages/retail/RetailInventoryFilters.tsx": 1,
+          "client/src/pages/retail/RetailProductImage.tsx": 2,
+          "client/src/pages/settings/RemoteSupportWatchDialog.tsx": 1,
+          "client/src/pages/settings/ScreenFeedDialogSection.tsx": 2
         }
       }
     },

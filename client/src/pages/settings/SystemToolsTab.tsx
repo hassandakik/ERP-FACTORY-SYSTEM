@@ -48,9 +48,8 @@ function ResetCompanyDataCard({
           <p className="mt-1 text-sm leading-5 text-muted-foreground">{t("settings-system.clearVouchersAndEntries")}</p>
         </div>
         <Button
-          size="sm"
           variant="outline"
-          className="mt-5 h-10 w-full border-destructive/30 hover:bg-destructive/5"
+          className="mt-5 w-full border-destructive/30 hover:bg-destructive/5"
           onClick={() => setIsResetDataDialogOpen(true)}
         >
           {t("settings-system.resetData")}
@@ -289,12 +288,7 @@ export function SystemToolsTab({ appMode, currentUser, selectedCompany, companie
                     {t("settings-system.reviewAndRemoveLedger")}
                   </p>
                 </div>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="mt-5 h-10 w-full"
-                  onClick={() => setEmptyAccountsOpen(true)}
-                >
+                <Button variant="outline" className="mt-5 w-full" onClick={() => setEmptyAccountsOpen(true)}>
                   {t("settings-system.cleanAccounts")}
                 </Button>
               </CardContent>

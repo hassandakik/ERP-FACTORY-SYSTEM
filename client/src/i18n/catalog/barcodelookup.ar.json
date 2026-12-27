@@ -11,7 +11,7 @@
   "barcodelookup.baleHasBeenDeleted": "تم حذف البالة من جميع السجلات المرتبطة.",
   "barcodelookup.baleLookup": "البحث عن بالة",
   "barcodelookup.baleNotFound": "لم يتم العثور على البالة",
-  "barcodelookup.baleNotStockOnly": "هذه البالة ليست في المخزون (IN_STOCK). لا يمكن استخدام سوى البالات الموجودة في المخزون كبدائل.",
+  "barcodelookup.baleNotStockOnly": "هذه البالة ليست في المخزون. لا يمكن استخدام سوى البالات الموجودة في المخزون كبدائل.",
   "barcodelookup.baleOriginalErpStock": "تمت استعادة البالة وكمية مخزون ERP الأصلية. تبقى الإزالة الأصلية في سجل التدقيق.",
   "barcodelookup.baleProductChanged": "تم تغيير منتج البالة بنجاح.",
   "barcodelookup.baleReferenceDetails": "تفاصيل مرجع البالة",

@@ -135,7 +135,7 @@ describe("Historical replay preview", () => {
     const page = panel((api) => api.get(REPLAY, () => reply));
     expect(await screen.findByText("Replay timed out")).toBeInTheDocument();
     reply = {};
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText(/Financial impact is not available/)).toBeInTheDocument();
   });
 
