@@ -61,7 +61,7 @@
   "import-cycle-diagnostics.payrollLiabilities": "Dettes de paie",
   "import-cycle-diagnostics.potentialIssues": "Problèmes possibles",
   "import-cycle-diagnostics.productionInInventory": "Production (dans le stock)",
-  "import-cycle-diagnostics.profitRetainedEarnings": "Profit / bénéfices non distribués",
+  "import-cycle-diagnostics.profitRetainedEarnings": "Bénéfice / résultats non distribués",
   "import-cycle-diagnostics.recalculated": "Recalculé",
   "import-cycle-diagnostics.recalculateEquity": "Recalculer les capitaux propres",
   "import-cycle-diagnostics.recalculateFailed": "Échec du recalcul",

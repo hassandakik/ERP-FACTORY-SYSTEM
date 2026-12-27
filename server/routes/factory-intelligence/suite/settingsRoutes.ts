@@ -5,7 +5,7 @@ import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { configProblem, intelligenceConfigSchema } from "@shared/factoryIntelligence/config";
 import { INTELLIGENCE_FEATURE_KEYS } from "@shared/factoryIntelligence/features";
 import { requireRole } from "../../../auth";
-import { cache } from "../../../lib/simpleCache";
+import { clearCompanySettingsCacheEverywhere } from "../../../services/accounting/invalidateCompanyFxRateCaches";
 import { emptyQuery, validatedInput, validateRequest } from "../../../lib/validateRequest";
 import { writeAuditEvent } from "../../../services/audit";
 import { forgetReports } from "../../../services/factory-intelligence/reportCache";
@@ -98,7 +98,7 @@ export function registerIntelligenceSettingsRoutes(app: Express, requireAuth: Re
             recordId: companyId,
             changes: Object.fromEntries(changes.map(({ field, from, to }) => [field, { old: from, new: to }])),
           });
-        cache.del(`factory_settings:${companyId}`);
+        clearCompanySettingsCacheEverywhere(companyId);
         forgetReports(companyId);
         res.json(saved.state);
       } catch (error) {

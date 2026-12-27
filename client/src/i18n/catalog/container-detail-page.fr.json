@@ -65,7 +65,7 @@
   "container-detail-page.qty": "QTÉ",
   "container-detail-page.qtyItemsCharges": "Qté {quantity} · Articles {fmt2} · Frais {fmt22}",
   "container-detail-page.quantity": "Quantité",
-  "container-detail-page.rate": "Taux",
+  "container-detail-page.rate": "Prix unit.",
   "container-detail-page.remove": "Retirer",
   "container-detail-page.removeLineNumber": "Supprimer la ligne {number}",
   "container-detail-page.required": "Obligatoire",

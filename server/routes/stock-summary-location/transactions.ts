@@ -5,13 +5,17 @@
  * first-match, so that order is behaviour.
  */
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requireAuth } from "../../auth";
 import { calculateHistoricalLocationInventory } from "../helpers/inventoryHistoryHelpers";
 import { computeLocationTransactionsOpening } from "./computeLocationTransactionsOpening";
 import { collectLocationTransferAdjustmentRows, finite } from "./collectLocationTransferAdjustmentRows";
 import { collectLocationSaleNoteOffloadRows } from "./collectLocationSaleNoteOffloadRows";
+
+/** Value per unit, or `fallback` when there is no stock or no value to divide. */
+const rateOf = (quantity: number, value: number, fallback: number) =>
+  quantity > 0 && value > 0 ? value / quantity : fallback;
 
 export function registerLocationStockTransactionRoutes(app: Express) {
   // Location transactions for a date range (used by "Show all months" feature)
@@ -24,8 +28,7 @@ export function registerLocationStockTransactionRoutes(app: Express) {
       const openingQty = finite(openingRow?.quantity);
       const openingValue = Math.max(finite(openingRow?.totalValue), 0);
       const storedOpeningRate = Math.max(finite(openingRow?.averageRate), 0);
-      const resolveOpeningRate = () => openingQty > 0 && openingValue > 0 ? openingValue / openingQty : storedOpeningRate;
-      const openingRate = resolveOpeningRate();
+      const openingRate = rateOf(openingQty, openingValue, storedOpeningRate);
       const locationTransferAdjustmentRowsResult = await collectLocationTransferAdjustmentRows({
         stockItemId,
         companyId,
@@ -61,26 +64,24 @@ export function registerLocationStockTransactionRoutes(app: Express) {
       // Follow the same asset-value boundary as Inventory: total value is never
       // allowed to become negative. average rate is non-negative cost memory.
       for (const t of txns) {
-        const resolveCurrentRate = () => runQty > 0 && runValue > 0 ? runValue / runQty : rateMemory;
-        const currentRate = resolveCurrentRate();
+        const currentRate = rateOf(runQty, runValue, rateMemory);
         const storedOutwardValue = Math.max(t.outwardValue, 0);
-        const resolveCalculatedOutwardValue = () => t.outwardQty > 0 ? t.outwardQty * Math.max(currentRate, 0) : 0;
+        const resolveCalculatedOutwardValue = () => (t.outwardQty > 0 ? t.outwardQty * Math.max(currentRate, 0) : 0);
         const calculatedOutwardValue = resolveCalculatedOutwardValue();
-        const resolveOutwardValue = () => storedOutwardValue > 0 ? storedOutwardValue : calculatedOutwardValue;
+        const resolveOutwardValue = () => (storedOutwardValue > 0 ? storedOutwardValue : calculatedOutwardValue);
         const outwardValue = resolveOutwardValue();
-        const resolveOutwardRate = () => t.outwardQty > 0 ? outwardValue / t.outwardQty : 0;
+        const resolveOutwardRate = () => (t.outwardQty > 0 ? outwardValue / t.outwardQty : 0);
         const outwardRate = resolveOutwardRate();
         const nextQty = runQty + t.inwardQty - t.outwardQty;
         const unboundedValue = runValue + Math.max(t.inwardValue, 0) - outwardValue;
-        const resolveNextValue = () => nextQty > 0 ? Math.max(unboundedValue, 0) : 0;
+        const resolveNextValue = () => (nextQty > 0 ? Math.max(unboundedValue, 0) : 0);
         const nextValue = resolveNextValue();
         runQty = nextQty;
         runValue = nextValue;
         if (runQty > 0 && runValue > 0) rateMemory = runValue / runQty;
         else if (t.inwardRate > 0) rateMemory = Math.max(t.inwardRate, 0);
         else if (outwardRate > 0) rateMemory = Math.max(outwardRate, 0);
-        const resolveClosingRate = () => runQty > 0 && runValue > 0 ? runValue / runQty : Math.max(rateMemory, 0);
-        const closingRate = resolveClosingRate();
+        const closingRate = rateOf(runQty, runValue, Math.max(rateMemory, 0));
         out.push({
           ...t,
           outwardRate,
@@ -108,7 +109,7 @@ export function registerLocationStockTransactionRoutes(app: Express) {
       res.json({ stockItem, location, startDate, endDate, transactions: out, totals });
     } catch (error: unknown) {
       logger.error("Location stock item transactions range error:", { error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

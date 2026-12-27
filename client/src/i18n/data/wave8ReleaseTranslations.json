@@ -957,7 +957,7 @@
   {
     "en": "Golden Coast POS settlement reversal ${marker.voucher.voucherNumber}",
     "ar": "عكس تسوية نقطة بيع Golden Coast {{0}}",
-    "fr": "Contre-passation du règlement du point de vente Golden Coast {{0}}"
+    "fr": "Contrepassation du règlement du point de vente Golden Coast {{0}}"
   },
   {
     "en": "${label} must have account type ${accountTypes.join(\" or \")}",
@@ -976,7 +976,7 @@
   },
   {
     "en": "HADI has no active Cash/Bank account named \"${name}\" to receive Golden Coast POS cash",
-    "ar": "لا يوجد لدى HADI حساب نقدي/مصرفي نشط باسم \"{{0}}\" لاستلام نقدية نقطة بيع Golden Coast",
+    "ar": "لا يوجد لدى HADI حساب نقدية/مصرفي نشط باسم \"{{0}}\" لاستلام نقدية نقطة بيع Golden Coast",
     "fr": "HADI n’a aucun compte caisse/banque actif nommé « {{0}} » pour recevoir les espèces du point de vente Golden Coast"
   },
   {
@@ -1917,7 +1917,7 @@
   {
     "en": "This stock document cannot be restored: its stock lines were reversed and removed when it was deleted. Enter the document again instead.",
     "ar": "لا يمكن استعادة مستند المخزون هذا: تم عكس بنود المخزون الخاصة به وحذفها عند حذفه. أدخل المستند مرة أخرى بدلاً من ذلك.",
-    "fr": "Ce document de stock ne peut pas être restauré : ses lignes de stock ont été contre-passées et supprimées lors de sa suppression. Saisissez à nouveau le document."
+    "fr": "Ce document de stock ne peut pas être restauré : ses lignes de stock ont été contrepassées et supprimées lors de sa suppression. Saisissez à nouveau le document."
   },
   {
     "en": "This sale moved stock: its date cannot be moved across the company's perpetual inventory cut-over date, because its cost of goods sold would leave or enter the ledger without the stock moving.",
@@ -1986,7 +1986,7 @@
   },
   {
     "en": "Choose the cash or bank account that pays this payroll before marking it paid",
-    "ar": "اختر حساب النقد أو البنك الذي يدفع هذا الراتب قبل تعليمه كمدفوع",
+    "ar": "اختر حساب النقدية أو البنك الذي يدفع هذا الراتب قبل تعليمه كمدفوع",
     "fr": "Choisissez le compte de caisse ou de banque qui paie cette paie avant de la marquer payée"
   },
   {
@@ -2277,67 +2277,67 @@
   {
     "en": "Voucher number counter could not be created",
     "ar": "تعذر إنشاء عدّاد أرقام السندات",
-    "fr": "Le compteur de numéros de bons n’a pas pu être créé"
+    "fr": "Le compteur de numéros de pièces n’a pas pu être créé"
   },
   {
     "en": "voucherNumber is required before a voucher can be inserted",
     "ar": "يلزم voucherNumber قبل إدراج السند",
-    "fr": "voucherNumber est requis avant d’insérer un bon"
+    "fr": "voucherNumber est requis avant d’insérer une pièce"
   },
   {
     "en": "This voucher is deleted and cannot be changed or reversed.",
     "ar": "هذا السند محذوف ولا يمكن تعديله أو عكسه.",
-    "fr": "Ce bon est supprimé et ne peut être ni modifié ni extourné."
+    "fr": "Cette pièce est supprimée et ne peut être ni modifiée ni contrepassée."
   },
   {
     "en": "This voucher is dated in a closed period and cannot be edited. Reverse it and post a corrected voucher dated in an open period instead.",
-    "ar": "هذا السند مؤرخ في فترة مقفلة ولا يمكن تعديله. اعكسه ثم سجّل سنداً مصححاً بتاريخ في فترة مفتوحة.",
-    "fr": "Ce bon est daté dans une période clôturée et ne peut pas être modifié. Extournez-le et passez un bon corrigé daté dans une période ouverte."
+    "ar": "هذا السند مؤرخ في فترة مقفلة ولا يمكن تعديله. اعكسه ثم رحّل سنداً مصححاً بتاريخ في فترة مفتوحة.",
+    "fr": "Cette pièce est datée dans une période clôturée et ne peut pas être modifiée. Contrepassez-la et comptabilisez une pièce corrigée datée dans une période ouverte."
   },
   {
     "en": "This voucher has been reversed, or is itself a reversal, and cannot be edited. Post a new voucher instead.",
-    "ar": "تم عكس هذا السند، أو أنه هو نفسه سند عكس، ولا يمكن تعديله. سجّل سنداً جديداً بدلاً من ذلك.",
-    "fr": "Ce bon a été extourné, ou est lui-même une extourne, et ne peut pas être modifié. Passez plutôt un nouveau bon."
+    "ar": "تم عكس هذا السند، أو أنه هو نفسه سند عكس، ولا يمكن تعديله. رحّل سنداً جديداً بدلاً من ذلك.",
+    "fr": "Cette pièce a été contrepassée, ou est elle-même une contrepassation, et ne peut pas être modifiée. Comptabilisez plutôt une nouvelle pièce."
   },
   {
     "en": "A reason is required to reverse a voucher.",
     "ar": "يلزم ذكر سبب لعكس السند.",
-    "fr": "Un motif est requis pour extourner un bon."
+    "fr": "Un motif est requis pour contrepasser une pièce."
   },
   {
     "en": "This voucher has already been reversed.",
     "ar": "تم عكس هذا السند بالفعل.",
-    "fr": "Ce bon a déjà été extourné."
+    "fr": "Cette pièce a déjà été contrepassée."
   },
   {
     "en": "A reversal voucher cannot itself be reversed.",
     "ar": "لا يمكن عكس سند العكس نفسه.",
-    "fr": "Un bon d’extourne ne peut pas lui-même être extourné."
+    "fr": "Une pièce de contrepassation ne peut pas elle-même être contrepassée."
   },
   {
     "en": "An optional voucher is not posted to the ledger, so there is nothing to reverse.",
     "ar": "السند الاختياري غير مرحّل إلى الدفتر، لذلك لا يوجد ما يُعكس.",
-    "fr": "Un bon facultatif n’est pas comptabilisé au grand livre : il n’y a rien à extourner."
+    "fr": "Une pièce facultative n’est pas comptabilisée au grand livre : il n’y a rien à contrepasser."
   },
   {
     "en": "The reversal date is in a closed period. Choose a date in an open period.",
     "ar": "تاريخ العكس في فترة مقفلة. اختر تاريخاً في فترة مفتوحة.",
-    "fr": "La date d’extourne est dans une période clôturée. Choisissez une date dans une période ouverte."
+    "fr": "La date de contrepassation est dans une période clôturée. Choisissez une date dans une période ouverte."
   },
   {
     "en": "The reversal date must be a YYYY-MM-DD date.",
     "ar": "يجب أن يكون تاريخ العكس بصيغة YYYY-MM-DD.",
-    "fr": "La date d’extourne doit être au format AAAA-MM-JJ."
+    "fr": "La date de contrepassation doit être au format AAAA-MM-JJ."
   },
   {
     "en": "Voucher is not balanced in its transaction currency",
     "ar": "السند غير متوازن بعملة المعاملة",
-    "fr": "Le bon n’est pas équilibré dans sa devise de transaction"
+    "fr": "La pièce n’est pas équilibrée dans sa devise de transaction"
   },
   {
     "en": "The company's ROUNDING account is deleted; restore it before posting a voucher with a rounding difference",
     "ar": "حساب ROUNDING الخاص بالشركة محذوف؛ استعده قبل ترحيل سند فيه فرق تقريب",
-    "fr": "Le compte ROUNDING de la société est supprimé ; restaurez-le avant de passer un bon comportant un écart d’arrondi"
+    "fr": "Le compte ROUNDING de la société est supprimé ; restaurez-le avant de comptabiliser une pièce comportant un écart d’arrondi"
   },
   {
     "en": "The company's ROUNDING account could not be provisioned",
@@ -2347,17 +2347,17 @@
   {
     "en": "A valid companyId is required to number a voucher",
     "ar": "يلزم companyId صالح لترقيم السند",
-    "fr": "Un companyId valide est requis pour numéroter un bon"
+    "fr": "Un companyId valide est requis pour numéroter une pièce"
   },
   {
     "en": "A voucher date (YYYY-MM-DD) is required to number a voucher",
     "ar": "يلزم تاريخ السند (YYYY-MM-DD) لترقيمه",
-    "fr": "Une date de bon (AAAA-MM-JJ) est requise pour le numéroter"
+    "fr": "Une date de pièce (AAAA-MM-JJ) est requise pour la numéroter"
   },
   {
     "en": "A voucher type is required to number a voucher",
     "ar": "يلزم نوع السند لترقيمه",
-    "fr": "Un type de bon est requis pour le numéroter"
+    "fr": "Un type de pièce est requis pour la numéroter"
   },
   {
     "en": "Rounding Differences",
@@ -2831,33 +2831,33 @@
   },
   {
     "en": "This company is not a supplier partner: the opening inventory journal absorbs its backfill lines. Reverse them only with an explicit request and a reason.",
-    "ar": "هذه الشركة ليست شريكاً مورداً: قيد المخزون الافتتاحي يستوعب سطور التعبئة الخلفية الخاصة بها. اعكسها فقط بطلب صريح مع سبب.",
-    "fr": "Cette société n’est pas un partenaire fournisseur : l’écriture d’ouverture des stocks absorbe ses lignes de reprise. Ne les extournez que sur demande explicite et avec un motif."
+    "ar": "هذه الشركة ليست شريك توريد: قيد المخزون الافتتاحي يستوعب سطور الاستكمال الخاصة بها. اعكسها فقط بطلب صريح مع سبب.",
+    "fr": "Cette société n’est pas un fournisseur partenaire : l’écriture d’ouverture des stocks absorbe ses lignes de reprise. Ne les contrepassez que sur demande explicite et avec un motif."
   },
   {
     "en": "A reason of at least 10 characters is required to reverse the backfill of this company.",
-    "ar": "يلزم سبب من 10 أحرف على الأقل لعكس التعبئة الخلفية لهذه الشركة.",
-    "fr": "Un motif d’au moins 10 caractères est requis pour extourner la reprise de cette société."
+    "ar": "يلزم سبب من 10 أحرف على الأقل لعكس قيود الاستكمال لهذه الشركة.",
+    "fr": "Un motif d’au moins 10 caractères est requis pour contrepasser la reprise de cette société."
   },
   {
     "en": "The contra account of the reversal is deleted; restore it before applying.",
     "ar": "الحساب المقابل للعكس محذوف؛ استعده قبل التطبيق.",
-    "fr": "Le compte de contrepartie de l’extourne est supprimé ; restaurez-le avant d’appliquer."
+    "fr": "Le compte de contrepartie de la contrepassation est supprimé ; restaurez-le avant d’appliquer."
   },
   {
     "en": "The reversal date is in a closed fiscal period.",
     "ar": "تاريخ العكس يقع في فترة مالية مقفلة.",
-    "fr": "La date de l’extourne se situe dans une période comptable clôturée."
+    "fr": "La date de la contrepassation se situe dans une période comptable clôturée."
   },
   {
     "en": "There is no backfill line left to reverse.",
-    "ar": "لم يتبقَّ أي سطر تعبئة خلفية لعكسه.",
-    "fr": "Il ne reste aucune ligne de reprise à extourner."
+    "ar": "لم يتبقَّ أي سطر استكمال لعكسه.",
+    "fr": "Il ne reste aucune ligne de reprise à contrepasser."
   },
   {
     "en": "The backfill reversal changed since it was reviewed; review it again before applying.",
-    "ar": "تغيّر عكس التعبئة الخلفية منذ مراجعته؛ راجعه مرة أخرى قبل التطبيق.",
-    "fr": "L’extourne de la reprise a changé depuis sa revue ; revoyez-la avant d’appliquer."
+    "ar": "تغيّر عكس قيود الاستكمال منذ مراجعته؛ راجعه مرة أخرى قبل التطبيق.",
+    "fr": "La contrepassation de la reprise a changé depuis sa vérification ; vérifiez-la à nouveau avant d’appliquer."
   },
   {
     "en": "offset must be OPENING_BALANCE_EQUITY or INVENTORY_ADJUSTMENT",
@@ -2867,7 +2867,7 @@
   {
     "en": "Unknown reversal contra account",
     "ar": "حساب مقابل غير معروف للعكس",
-    "fr": "Compte de contrepartie d’extourne inconnu"
+    "fr": "Compte de contrepartie de contrepassation inconnu"
   },
   {
     "en": "Rates are no longer applied to containers here. Set the rate on the container itself: it uses the recorded factory rate dated on or before the container and updates its journals.",

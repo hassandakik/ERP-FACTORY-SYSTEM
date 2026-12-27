@@ -17,9 +17,12 @@ import {
 } from "../server/lib/clusterCacheInvalidation";
 import {
   invalidateCompanyFxRateCaches,
+  clearCompanySettingsCacheEverywhere,
   invalidateCompanyFxRateCachesEverywhere,
   startCompanyFxRateCacheRelay,
 } from "../server/services/accounting/invalidateCompanyFxRateCaches";
+import { companySettingsCacheKey, factorySettingsCacheKey } from "../server/lib/companySettingsCache";
+import { cache } from "../server/lib/simpleCache";
 import { _getCached, _setCached } from "../server/services/shared/ttlCache";
 
 const poolA = new Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
@@ -30,6 +33,8 @@ const OTHER = 940_002;
 let busB: ClusterCacheInvalidationBus;
 let busA: ClusterCacheInvalidationBus;
 const receivedByA: number[] = [];
+const settingsClears: number[] = [];
+const noSettings = { "company-settings": () => undefined };
 
 describe("cache invalidation across instances (audit 4.8)", () => {
   beforeAll(async () => {
@@ -37,7 +42,10 @@ describe("cache invalidation across instances (audit 4.8)", () => {
     busB = startClusterCacheInvalidation({
       pool: poolB,
       instanceId: "instance-B",
-      handlers: { "company-fx-rate": (companyId) => void invalidateCompanyFxRateCaches(companyId) },
+      handlers: {
+        "company-fx-rate": (companyId) => void invalidateCompanyFxRateCaches(companyId),
+        "company-settings": (companyId) => void settingsClears.push(companyId),
+      },
     });
     // Instance A: the application's own relay (the one invalidateCompanyFxRateCachesEverywhere publishes on).
     busA = startCompanyFxRateCacheRelay(poolA, "instance-A");
@@ -54,7 +62,7 @@ describe("cache invalidation across instances (audit 4.8)", () => {
     const observer = startClusterCacheInvalidation({
       pool: poolB,
       instanceId: "observer",
-      handlers: { "company-fx-rate": (companyId) => void receivedByA.push(companyId) },
+      handlers: { "company-fx-rate": (companyId) => void receivedByA.push(companyId), ...noSettings },
     });
     await expect.poll(() => observer.isReady()).toBe(true);
 
@@ -80,12 +88,12 @@ describe("cache invalidation across instances (audit 4.8)", () => {
     const own = startClusterCacheInvalidation({
       pool: poolA,
       instanceId: "instance-A",
-      handlers: { "company-fx-rate": (companyId) => void seen.push(companyId) },
+      handlers: { "company-fx-rate": (companyId) => void seen.push(companyId), ...noSettings },
     });
     const other = startClusterCacheInvalidation({
       pool: poolB,
       instanceId: "instance-C",
-      handlers: { "company-fx-rate": (companyId) => void seen.push(-companyId) },
+      handlers: { "company-fx-rate": (companyId) => void seen.push(-companyId), ...noSettings },
     });
     await expect.poll(() => own.isReady() && other.isReady()).toBe(true);
 
@@ -93,5 +101,22 @@ describe("cache invalidation across instances (audit 4.8)", () => {
     await expect.poll(() => seen).toEqual([-OTHER]);
     await own.stop();
     await other.stop();
+  });
+
+  it("a settings save clears the company's cached settings here and on the other instance", async () => {
+    const read = (key: string, value: string) => cache(key, 60_000, async () => value);
+    await read(companySettingsCacheKey(COMPANY), "old");
+    await read(factorySettingsCacheKey(COMPANY), "old");
+    await read(companySettingsCacheKey(OTHER), "kept");
+
+    clearCompanySettingsCacheEverywhere(COMPANY);
+    expect(await read(companySettingsCacheKey(COMPANY), "new")).toBe("new");
+    expect(await read(factorySettingsCacheKey(COMPANY), "new")).toBe("new");
+    expect(await read(companySettingsCacheKey(OTHER), "reloaded")).toBe("kept");
+    await expect.poll(() => settingsClears).toEqual([COMPANY]);
+
+    // The other direction: a save on instance B clears what instance A cached.
+    await busB.publish({ kind: "company-settings", companyId: COMPANY });
+    await expect.poll(() => read(companySettingsCacheKey(COMPANY), "newest")).toBe("newest");
   });
 });

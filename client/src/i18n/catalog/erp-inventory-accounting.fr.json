@@ -19,7 +19,7 @@
   "erp-inventory-accounting.existingCutoverReadiness": "État de préparation de la bascule :",
   "erp-inventory-accounting.glInventoryDifference": "Écart grand livre - stock",
   "erp-inventory-accounting.historicalStockValuesRely": "Les valeurs historiques reposent sur la relecture des mouvements de stock existants. Ce rapport ne certifie pas les anciens enregistrements manquants.",
-  "erp-inventory-accounting.inventoryAdjustment": "Ajustement d’inventaire",
+  "erp-inventory-accounting.inventoryAdjustment": "Ajustement de stock",
   "erp-inventory-accounting.inventoryAtCostVs": "Stock au coût comparé au grand livre",
   "erp-inventory-accounting.inventoryIsValuedAt": "Le stock est valorisé au coût enregistré, pas au prix de vente. Les transferts entre emplacements ne créent ni produit consolidé ni coût des ventes.",
   "erp-inventory-accounting.inventoryLedgerPerpetualOnly": "Compte de stock (inventaire permanent uniquement)",
