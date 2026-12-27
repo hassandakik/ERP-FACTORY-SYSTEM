@@ -18,7 +18,6 @@ import { currentUserId, ensureCompanyLocation, requireRetailCompany } from "./re
 import { defined } from "@shared/defined";
 import { dispatchInTransitValue, transferImageUrls } from "./retailTransferDispatchValues";
 import {
-  metadata,
   dispatchInput,
   replayTransferDispatch,
   type TransferMeta,
