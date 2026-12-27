@@ -3,6 +3,7 @@ import { lockCustomerOrderTx, syncOrderTotalsTx } from "../shared/orderChargeLed
 import { factoryBales, customerOrderBales, customerOrderBaleRemovals } from "@shared/schema";
 import { and, eq, inArray } from "drizzle-orm";
 import { recalculateOrderTotals } from "../../helpers/factoryRecordHelpers";
+import { transitionFactoryBalesTx } from "../../factoryStockState";
 
 interface SwapOrderBalesInput {
   companyId: number;
@@ -67,16 +68,10 @@ export function swapOrderBales({
       .where(eq(customerOrderBales.id, orderBale.id));
 
     // 6. Return current bale to IN_STOCK
-    await tx
-      .update(factoryBales)
-      .set({ status: "IN_STOCK", updatedAt: new Date() })
-      .where(eq(factoryBales.id, currentBale.id));
+    await transitionFactoryBalesTx(tx, { companyId, baleIds: [currentBale.id], toStatus: "IN_STOCK" });
 
     // 7. Set replacement bale to the same status as the current bale
-    await tx
-      .update(factoryBales)
-      .set({ status: currentBale.status, updatedAt: new Date() })
-      .where(eq(factoryBales.id, replacementBale.id));
+    await transitionFactoryBalesTx(tx, { companyId, baleIds: [replacementBale.id], toStatus: currentBale.status });
 
     // 8. Audit log
     await tx.insert(customerOrderBaleRemovals).values({

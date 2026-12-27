@@ -7,9 +7,9 @@ import {
   factoryFxAllocations,
   factoryContainerCommissions,
   factoryMixBatchSources,
-  factoryRawStock,
 } from "@shared/schema";
 import { snapshotRow } from "./permanent-delete-helpers";
+import { purgeContainerRawStockTx } from "../../factory/factory-stock-writes/factoryRawStockWrites";
 
 interface PurgeFactoryContainerInput {
   itemId: number;
@@ -59,12 +59,7 @@ export function purgeFactoryContainer({ itemId, companyId, audit }: PurgeFactory
           .where(eq(factoryMixBatchSources.containerId, itemId))
           .returning({ id: factoryMixBatchSources.id })
       ),
-      rawStockIds: ids(
-        await tx
-          .delete(factoryRawStock)
-          .where(eq(factoryRawStock.containerId, itemId))
-          .returning({ id: factoryRawStock.id })
-      ),
+      rawStockIds: ids(await purgeContainerRawStockTx(tx, { companyId, containerId: itemId })),
     };
     await tx
       .delete(factoryContainers)

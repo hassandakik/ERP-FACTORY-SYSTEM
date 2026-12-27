@@ -5,13 +5,14 @@ import { appWithRoutes, routeChains } from "./helpers/routeCapture";
 interface ReadBuilder {
   from: Mock<() => ReadBuilder>;
   where: Mock<() => ReadBuilder>;
+  orderBy: Mock<() => ReadBuilder>;
   for: Mock<() => Promise<unknown[]>>;
   then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) => Promise<unknown>;
 }
 interface WriteBuilder {
   values: Mock<() => Promise<unknown[]>>;
   set: Mock<() => WriteBuilder>;
-  where: Mock<() => Promise<unknown[]>>;
+  where: Mock<() => Promise<unknown[]> & { returning: () => Promise<unknown[]> }>;
 }
 interface DbDouble {
   execute: Mock<() => Promise<{ rows: unknown[] }>>;
@@ -36,6 +37,7 @@ const h = vi.hoisted(() => {
     const builder: ReadBuilder = {
       from: vi.fn(() => builder),
       where: vi.fn(() => builder),
+      orderBy: vi.fn(() => builder),
       for: vi.fn(() => Promise.resolve(result)),
       then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) =>
         Promise.resolve(result).then(resolve, reject),
@@ -46,7 +48,7 @@ const h = vi.hoisted(() => {
     const builder: WriteBuilder = {
       values: vi.fn(async () => []),
       set: vi.fn(() => builder),
-      where: vi.fn(async () => []),
+      where: vi.fn(() => Object.assign(Promise.resolve([]), { returning: async () => [] })),
     };
     return builder;
   };
@@ -259,6 +261,7 @@ describe("Admin-only finalized loading sale returns (not Factory POS)", () => {
       [{ transactionType: "SALE", debitAmount: "100.00", balance: "100.00", creditAmount: "0" }],
       [saleRow],
       [physical],
+      [{ id: physical.id }], // the bale locked for its status move
       [{ ...h.order, grandTotal: "80.00", totalQtyBales: 1 }]
     );
     h.executeResults.push(

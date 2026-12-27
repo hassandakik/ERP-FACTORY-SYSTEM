@@ -22,6 +22,10 @@ import { ZERO, registerRawStockAdjustmentReadRoutes } from "./registerRawStockAd
 import { registerRawStockAdjustmentDeleteRoute } from "./registerRawStockAdjustmentDeleteRoute";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { deleteRawStockReceipt } from "../../../services/factory/raw-stock/deleteRawStockReceipt";
+import {
+  giveBackContainerRawStockTx,
+  setFactoryRawStockReceivedKg,
+} from "../../../services/factory/factory-stock-writes/factoryRawStockWrites";
 
 export function registerRawStockAdjRoutes(app: Express) {
   registerRawStockAdjustmentReadRoutes(app);
@@ -73,10 +77,7 @@ function registerRawStockReceiptEditRoutes(app: Express) {
 
             // If this source references a container raw stock row, reverse usedKg
             if (src.containerId) {
-              await tx
-                .update(factoryRawStock)
-                .set({ usedKg: sql`GREATEST(0, ${factoryRawStock.usedKg} - ${srcKg.toString()})` })
-                .where(and(eq(factoryRawStock.companyId, companyId), eq(factoryRawStock.containerId, src.containerId)));
+              await giveBackContainerRawStockTx(tx, { companyId, containerId: src.containerId }, srcKg.toString());
             }
           }
 
@@ -185,10 +186,7 @@ function registerRawStockReceiptEditRoutes(app: Express) {
           });
         }
 
-        await db
-          .update(factoryRawStock)
-          .set({ receivedKg: String(newKg.toNumber()) })
-          .where(and(eq(factoryRawStock.id, rawStockId), eq(factoryRawStock.companyId, companyId)));
+        await setFactoryRawStockReceivedKg(db, { companyId, rawStockId }, String(newKg.toNumber()));
 
         res.json({ success: true });
       } catch (error: unknown) {

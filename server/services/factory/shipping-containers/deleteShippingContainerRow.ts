@@ -3,10 +3,10 @@ import {
   factoryShippingContainerRows,
   customerOrders,
   customerOrderBales,
-  factoryBales,
   factoryShippingContainerDocuments,
 } from "@shared/schema";
 import { and, eq } from "drizzle-orm";
+import { transitionFactoryBalesTx } from "../factoryStockState";
 
 interface DeleteShippingContainerRowInput {
   id: number;
@@ -43,12 +43,12 @@ export function deleteShippingContainerRow({ id, companyId }: DeleteShippingCont
 
       // Legacy orders mark bales RESERVED_FOR_ORDER; V5 keeps them IN_STOCK already.
       if (!order.proformaIdUsed && bales.length > 0) {
-        for (const b of bales) {
-          await tx
-            .update(factoryBales)
-            .set({ status: "IN_STOCK", updatedAt: new Date() })
-            .where(and(eq(factoryBales.id, b.baleId), eq(factoryBales.status, "RESERVED_FOR_ORDER")));
-        }
+        await transitionFactoryBalesTx(tx, {
+          companyId,
+          baleIds: bales.map((b) => b.baleId),
+          fromStatuses: ["RESERVED_FOR_ORDER"],
+          toStatus: "IN_STOCK",
+        });
       }
 
       // Move the order back to DRAFT so it no longer contributes to the

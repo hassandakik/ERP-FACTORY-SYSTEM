@@ -14,6 +14,7 @@ import { firstRow } from "../../../../lib/queryResult";
 import { toMoney } from "../../../../lib/money";
 import { hasAnyPhysicalDispatchTx } from "../../../../services/factory/dispatchTripFinancialGuards";
 import type { DbTransaction } from "../../../../db";
+import { transitionFactoryBalesTx } from "../../../../services/factory/factoryStockState";
 
 export async function prepareOrderInvoiceTx(tx: DbTransaction, orderId: number, companyId: number, req: Request) {
   // The order row is locked before its status is read. Finalizing consumes an
@@ -91,10 +92,7 @@ export async function prepareOrderInvoiceTx(tx: DbTransaction, orderId: number, 
 
   // One set-based status write replaces the previous per-bale UPDATE loop.
   if (baleIds.length > 0) {
-    await tx
-      .update(factoryBales)
-      .set({ status: "SOLD", updatedAt: new Date() })
-      .where(and(eq(factoryBales.companyId, companyId), inArray(factoryBales.id, baleIds)));
+    await transitionFactoryBalesTx(tx, { companyId, baleIds, toStatus: "SOLD" });
   }
 
   await recalculateOrderTotals(tx, orderId);

@@ -10,12 +10,9 @@ import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
 import { logger } from "../../../lib/logger";
 import { db, type DatabaseOrTransaction } from "../../../db";
-import {
-  editableProductBalesScope,
-  syncLinkedBaleProductName,
-} from "../../../services/factory/products/syncLinkedBaleProductName";
+import { syncLinkedBaleProductName } from "../../../services/factory/products/syncLinkedBaleProductName";
 import { requireAuth } from "../../../auth";
-import { factoryBaleProducts, factoryBales } from "@shared/schema";
+import { factoryBaleProducts } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { pickEditableProductFields, productWriteFailure } from "../../../services/factory/products/productWriteHelpers";
 import { resolveNewProductCodes } from "../../../services/factory/products/productArticleCodes";
@@ -29,6 +26,7 @@ import {
   createFactoryProductInput,
   updateFactoryProductInput,
 } from "../../../services/factory/products/factoryProductSchemas";
+import { correctProductFactoryBales } from "../../../services/factory/factory-stock-writes/factoryBaleDetailWrites";
 
 export function registerFactoryProductWriteRoutes(app: Express) {
   app.post(
@@ -101,10 +99,7 @@ export function registerFactoryProductWriteRoutes(app: Express) {
                 if (!existing) return undefined;
                 const updated = await apply(tx);
                 if (updated && updated.name !== existing.name) {
-                  await tx
-                    .update(factoryBales)
-                    .set({ productName: updated.name, updatedAt: new Date() })
-                    .where(editableProductBalesScope(id, companyId));
+                  await correctProductFactoryBales(tx, { companyId, productId: id }, { productName: updated.name });
                   await syncLinkedBaleProductName(tx, existing, updated.name);
                 }
                 return updated;

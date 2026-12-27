@@ -20,6 +20,7 @@ import {
   readImportedBaleId,
   BALE_NAMES_BATCH_SIZE,
 } from "../../../services/factory/bales/baleNameBatches";
+import { correctFactoryBaleTx } from "../../../services/factory/factory-stock-writes/factoryBaleDetailWrites";
 
 export function registerBalesReimportRoutes(app: Express) {
   registerBaleReimportRoute(app);
@@ -99,7 +100,7 @@ function registerBaleNameBulkEditRoutes(app: Express) {
                 .where(and(eq(factoryBaleProducts.id, bale.productId), eq(factoryBaleProducts.companyId, companyId)));
             }
 
-            await tx.update(factoryBales).set({ productName, updatedAt: new Date() }).where(eq(factoryBales.id, id));
+            await correctFactoryBaleTx(tx, { companyId, baleId: id }, { productName });
 
             updated++;
           }

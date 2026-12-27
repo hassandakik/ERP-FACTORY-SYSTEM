@@ -21,6 +21,7 @@ import {
   type RequestSchemas,
 } from "../../../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
+import { transitionFactoryBalesTx } from "../../../../services/factory/factoryStockState";
 
 // Takes only the bale id (parseId in the handler); the Bale Explorer posts {}.
 const baleActionInput = { params: stringIdParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
@@ -153,10 +154,7 @@ export function registerBaleReleaseFromLoadingRoute(app: Express) {
 
           // Do not create another stock record. Restore the original physical
           // bale; V5 normally already has IN_STOCK status before release.
-          await tx
-            .update(factoryBales)
-            .set({ status: "IN_STOCK", updatedAt: new Date() })
-            .where(and(eq(factoryBales.id, baleId), eq(factoryBales.companyId, companyId)));
+          await transitionFactoryBalesTx(tx, { companyId, baleIds: [baleId], toStatus: "IN_STOCK" });
           await tx.insert(customerOrderBaleRemovals).values({
             orderId: order.id,
             baleId,

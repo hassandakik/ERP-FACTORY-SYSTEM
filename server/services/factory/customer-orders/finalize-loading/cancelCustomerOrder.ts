@@ -2,10 +2,11 @@ import type { DbTransaction } from "../../../../db";
 import { recalculateOrderTotals, writeDaybookEntry } from "../../helpers/factoryRecordHelpers";
 import { acquireProformaCapacityTransactionLock } from "../proformaCapacityConcurrency";
 import { logAudit } from "../../../helpers/auditHelpers";
-import { factoryBales, customerOrders, customerOrderBales, customers, factoryDaybookEntries } from "@shared/schema";
-import { eq, and, sql, inArray } from "drizzle-orm";
+import { customerOrders, customerOrderBales, customers, factoryDaybookEntries } from "@shared/schema";
+import { eq, and, sql } from "drizzle-orm";
 import { z } from "zod";
 import { emptyBody, emptyQuery, idParams, type RequestSchemas } from "../../../../lib/validateRequest";
+import { transitionFactoryBalesTx } from "../../factoryStockState";
 
 type CustomerOrder = typeof customerOrders.$inferSelect;
 
@@ -25,16 +26,6 @@ export const ORDER_CANCEL_CONFLICT = "ORDER_CANCEL_CONFLICT";
 export function getOrderIdentifier(order: CustomerOrder, orderId: number): string {
   const orderNumber = (order as CustomerOrder & { orderNumber?: string | null }).orderNumber;
   return orderNumber || `Order #${orderId}`;
-}
-
-async function releaseOrderBalesInBulk(tx: DbTransaction, baleIds: number[]): Promise<void> {
-  const uniqueBaleIds = [...new Set(baleIds)];
-  if (uniqueBaleIds.length === 0) return;
-
-  await tx
-    .update(factoryBales)
-    .set({ status: "IN_STOCK", updatedAt: new Date() })
-    .where(inArray(factoryBales.id, uniqueBaleIds));
 }
 
 // Phase 21 (B): written on the cancel's transaction, so a failed audit rolls
@@ -100,7 +91,7 @@ export async function cancelCustomerOrderTx(
     );
   }
 
-  await releaseOrderBalesInBulk(tx, baleIds);
+  await transitionFactoryBalesTx(tx, { companyId, baleIds, toStatus: "IN_STOCK" });
 
   if (isV5Loading) {
     await tx.delete(customerOrderBales).where(eq(customerOrderBales.orderId, orderId));

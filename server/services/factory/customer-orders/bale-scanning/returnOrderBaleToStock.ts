@@ -2,9 +2,10 @@ import { db } from "../../../../db";
 import { sql, eq } from "drizzle-orm";
 import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../priority-scan-queue/priorityScanQueue";
 import { lockCustomerOrderTx, syncOrderTotalsTx } from "../shared/orderChargeLedger";
-import { customerOrderBales, factoryBales, customerOrderBaleRemovals } from "@shared/schema";
+import { customerOrderBales, customerOrderBaleRemovals } from "@shared/schema";
 import { recalculateOrderTotals } from "../../helpers/factoryRecordHelpers";
 import { reversePriorityAllocationForDeletedBaleTx } from "../priority-auto-allocation/priorityAutoAllocation";
+import { transitionFactoryBalesTx } from "../../factoryStockState";
 
 interface ReturnOrderBaleToStockInput {
   companyId: number;
@@ -33,7 +34,7 @@ export function returnOrderBaleToStock({
     await tx.delete(customerOrderBales).where(eq(customerOrderBales.id, orderBale.id));
 
     // 6. Return bale to IN_STOCK
-    await tx.update(factoryBales).set({ status: "IN_STOCK", updatedAt: new Date() }).where(eq(factoryBales.id, baleId));
+    await transitionFactoryBalesTx(tx, { companyId, baleIds: [baleId], toStatus: "IN_STOCK" });
 
     // 7. Audit log
     await tx.insert(customerOrderBaleRemovals).values({

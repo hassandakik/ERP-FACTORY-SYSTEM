@@ -4,6 +4,7 @@ import { factoryRawStock, factoryMixBatches } from "@shared/schema";
 import { eq, and, isNull } from "drizzle-orm";
 import { MixLifecycleRefusal, requireMixLifecycleAvailable } from "../../factory/mixLifecycle";
 import type Decimal from "decimal.js";
+import { changeFactoryRawStockUsedKgTx } from "../../factory/factoryStockState";
 
 /** Takes a restored mix's kilos out of the container stock or upstream mix they came from; anything unproven is refused. */
 export async function consumeRestoredSourceTx(
@@ -38,12 +39,7 @@ export async function consumeRestoredSourceTx(
         "Restoring this mix would consume unavailable or ambiguously attributed container stock."
       );
     }
-    await tx
-      .update(factoryRawStock)
-      .set({
-        usedKg: toMoney(rows[0].usedKg).plus(weight).toFixed(3),
-      })
-      .where(and(eq(factoryRawStock.id, rows[0].id), eq(factoryRawStock.companyId, companyId)));
+    await changeFactoryRawStockUsedKgTx(tx, { companyId, rawStockId: rows[0].id, deltaKg: toMoney(weight).toFixed(3) });
   } else if (src.sourceBatchId != null) {
     const restoreParentStock = async (sourceBatchId: number) => {
       const [parent] = await tx

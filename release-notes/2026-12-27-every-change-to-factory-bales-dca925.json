@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-27T21:54:37.866Z",
+  "changes": [
+    "Every change to factory bales and raw stock now goes through one shared set of checked functions that only touch the selected company's own bales and stock. Undoing a verified order, marking an order's bales as sold and returning a bale to stock now save all bales together or none."
+  ]
+}

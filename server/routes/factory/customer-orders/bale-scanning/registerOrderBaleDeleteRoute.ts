@@ -37,6 +37,7 @@ import {
   requireDraftOrder,
   assertNotScannedOnTripTx,
 } from "../../../../services/factory/customer-orders/bale-scanning/orderBaleRemovalChecks";
+import { transitionFactoryBalesTx } from "../../../../services/factory/factoryStockState";
 
 export function registerOrderBaleDeleteRoute(app: Express) {
   app.delete(
@@ -146,10 +147,7 @@ export function registerOrderBaleDeleteRoute(app: Express) {
 
           const removeBale = async () => {
             if (orderBale && baleDetails) {
-              await tx
-                .update(factoryBales)
-                .set({ status: "IN_STOCK", updatedAt: new Date() })
-                .where(eq(factoryBales.id, orderBale.baleId));
+              await transitionFactoryBalesTx(tx, { companyId, baleIds: [orderBale.baleId], toStatus: "IN_STOCK" });
 
               const userId = req.user?.id ? String(req.user.id) : null;
               const username = req.user?.username || null;
@@ -164,10 +162,7 @@ export function registerOrderBaleDeleteRoute(app: Express) {
                 removedByUsername: username,
               });
             } else if (orderBale) {
-              await tx
-                .update(factoryBales)
-                .set({ status: "IN_STOCK", updatedAt: new Date() })
-                .where(eq(factoryBales.id, orderBale.baleId));
+              await transitionFactoryBalesTx(tx, { companyId, baleIds: [orderBale.baleId], toStatus: "IN_STOCK" });
             }
 
             await recalculateOrderTotals(tx, orderId);

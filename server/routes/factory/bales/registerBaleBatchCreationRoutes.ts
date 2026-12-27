@@ -8,12 +8,13 @@ import { requireAuth } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
 import { createBatchInput, createMultiInput } from "./balesPressingRoutesSchemas";
 import { writeDaybookEntry } from "../../../services/factory/helpers/factoryRecordHelpers";
-import { factoryBaleProducts, factoryPressingBatches, factoryBales, factoryBaleSequences } from "@shared/schema";
+import { factoryBaleProducts, factoryPressingBatches, factoryBaleSequences } from "@shared/schema";
 import { eq, and, inArray } from "drizzle-orm";
 import { requireCreateOnlyVerifiedCreate } from "../../../services/security/createOnlyVerifiedCreates";
 import { defined } from "@shared/defined";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
+import { addFactoryBaleTx } from "../../../services/factory/factory-stock-writes/factoryBaleWrites";
 
 export const QUANTITY_MESSAGE = "quantity must be a whole number of at least 1";
 
@@ -115,20 +116,17 @@ export function registerBaleBatchCreationRoutes(app: Express) {
 
             for (let i = 0; i < qty; i++) {
               const refNum = `REF${String(nextNumber + baleIndex).padStart(6, "0")}`;
-              const [bale] = await tx
-                .insert(factoryBales)
-                .values({
-                  companyId,
-                  pressingBatchId: pressingBatch.id,
-                  productId: item.productId,
-                  baleCode: product.code,
-                  referenceNumber: refNum,
-                  articleCode: product.articleCode,
-                  productName: product.name,
-                  weightKg: String(weight),
-                  status: "PENDING_PRESSING",
-                })
-                .returning();
+              const bale = await addFactoryBaleTx(tx, {
+                companyId,
+                pressingBatchId: pressingBatch.id,
+                productId: item.productId,
+                baleCode: product.code,
+                referenceNumber: refNum,
+                articleCode: product.articleCode,
+                productName: product.name,
+                weightKg: String(weight),
+                status: "PENDING_PRESSING",
+              });
               bales.push({ ...bale, _product: product });
               baleIndex++;
             }
@@ -214,20 +212,17 @@ export function registerBaleBatchCreationRoutes(app: Express) {
           const bales = [];
           for (let i = 0; i < quantity; i++) {
             const refNum = `REF${String(nextNumber + i).padStart(6, "0")}`;
-            const [bale] = await tx
-              .insert(factoryBales)
-              .values({
-                companyId,
-                pressingBatchId: pressingBatch.id,
-                productId,
-                baleCode: product.code,
-                referenceNumber: refNum,
-                articleCode: product.articleCode,
-                productName: product.name,
-                weightKg: String(weightPerBale),
-                status: "PENDING_PRESSING",
-              })
-              .returning();
+            const bale = await addFactoryBaleTx(tx, {
+              companyId,
+              pressingBatchId: pressingBatch.id,
+              productId,
+              baleCode: product.code,
+              referenceNumber: refNum,
+              articleCode: product.articleCode,
+              productName: product.name,
+              weightKg: String(weightPerBale),
+              status: "PENDING_PRESSING",
+            });
             bales.push(bale);
           }
 

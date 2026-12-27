@@ -16,6 +16,7 @@ import type { DbTransaction } from "../../../db";
 import type Decimal from "decimal.js";
 import { MoneyDecimal, sumMoney, toMoney } from "../../../lib/money";
 import { resolveMixSourcePricingBasis } from "../../../services/factory/mixSourcePricingBasis";
+import { setFactoryRawStockCostTx } from "../../../services/factory/factory-stock-writes/factoryRawStockWrites";
 
 export async function recalculateContainerCostsInner(
   tx: DbTransaction,
@@ -138,10 +139,8 @@ export async function recalculateContainerCostsInner(
   let rawStockId: number | null = null;
   if (rawStockRow) {
     rawStockId = rawStockRow.id;
-    await tx
-      .update(factoryRawStock)
-      .set({ costPerKg: costPerKgExact.toFixed(7), costPerKgUsd: costPerKgUsdExact.toFixed(7) })
-      .where(eq(factoryRawStock.id, rawStockRow.id));
+    const cost = { costPerKg: costPerKgExact.toFixed(7), costPerKgUsd: costPerKgUsdExact.toFixed(7) };
+    await setFactoryRawStockCostTx(tx, { companyId, rawStockId: rawStockRow.id }, cost);
   }
 
   // 3. Update mix batch sources from this container

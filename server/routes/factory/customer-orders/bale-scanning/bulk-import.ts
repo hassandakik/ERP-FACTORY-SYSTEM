@@ -23,6 +23,7 @@ import { loadBlockedRows } from "../../../../services/factory/customer-orders/ba
 import { orderAnswer } from "../bookingInfo";
 import { readOrder } from "../../../../services/factory/customer-orders/readOrder";
 import { findProformaPriceTx } from "../../../../services/factory/customer-orders/bale-scanning/bulkImportBale";
+import { transitionFactoryBalesTx } from "../../../../services/factory/factoryStockState";
 
 export function registerOrderBaleBulkImportRoutes(app: Express) {
   app.post(
@@ -224,10 +225,7 @@ export function registerOrderBaleBulkImportRoutes(app: Express) {
                 // V5 guard: proformaIdUsed IS NOT NULL
                 // V5 bales remain IN_STOCK during loading — only legacy V2/V3 orders set RESERVED_FOR_ORDER.
                 if (!order.proformaIdUsed) {
-                  await tx
-                    .update(factoryBales)
-                    .set({ status: "RESERVED_FOR_ORDER", updatedAt: new Date() })
-                    .where(eq(factoryBales.id, bale.id));
+                  await transitionFactoryBalesTx(tx, { companyId, baleIds: [bale.id], toStatus: "RESERVED_FOR_ORDER" });
                 }
 
                 addedIds.push(bale.id);

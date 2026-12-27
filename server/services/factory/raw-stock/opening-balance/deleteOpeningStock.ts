@@ -1,7 +1,8 @@
 import type { DbTransaction } from "../../../../db";
 import { syncContainerCommissionJournalTx } from "../../containerCommissionJournal";
-import { factoryContainers, factoryRawStock, factoryMixBatchSources } from "@shared/schema";
+import { factoryContainers, factoryMixBatchSources } from "@shared/schema";
 import { eq } from "drizzle-orm";
+import { purgeFactoryRawStockTx } from "../../factory-stock-writes/factoryRawStockWrites";
 
 export async function deleteOpeningStockTx(tx: DbTransaction, companyId: number, id: number, containerId: number) {
   // Safely detach: null out containerId on mix batch sources referencing this container
@@ -11,7 +12,7 @@ export async function deleteOpeningStockTx(tx: DbTransaction, companyId: number,
     .where(eq(factoryMixBatchSources.containerId, containerId));
 
   // Delete the raw stock row
-  await tx.delete(factoryRawStock).where(eq(factoryRawStock.id, id));
+  await purgeFactoryRawStockTx(tx, { companyId, rawStockId: id });
 
   // Soft-delete the container by changing its status
   await tx.update(factoryContainers).set({ status: "DELETED" }).where(eq(factoryContainers.id, containerId));

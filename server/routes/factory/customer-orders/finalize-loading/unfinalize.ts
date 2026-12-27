@@ -13,7 +13,6 @@ import { db, type DbTransaction } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { writeDaybookEntry } from "../../../../services/factory/helpers/factoryRecordHelpers";
 import {
-  factoryBales,
   customerOrders,
   customerOrderBales,
   customerOrderCharges,
@@ -40,6 +39,10 @@ import {
 } from "../../../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
+import {
+  reopenOrderBalesTx,
+  sellOrderBalesTx,
+} from "../../../../services/factory/customer-orders/finalize-loading/orderBaleStatuses";
 
 const forceSyncBaleStatusInput = { params: idParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
@@ -84,20 +87,7 @@ export function registerOrderUnfinalizeRoutes(app: Express) {
         const orderBales = await db.select().from(customerOrderBales).where(eq(customerOrderBales.orderId, orderId));
         if (orderBales.length === 0) return res.status(400).json({ message: "Order has no bales" });
 
-        let updated = 0;
-        for (const b of orderBales) {
-          const [existing] = await db
-            .select({ status: factoryBales.status })
-            .from(factoryBales)
-            .where(eq(factoryBales.id, b.baleId));
-          if (existing && existing.status !== "SOLD") {
-            await db
-              .update(factoryBales)
-              .set({ status: "SOLD", updatedAt: new Date() })
-              .where(eq(factoryBales.id, b.baleId));
-            updated++;
-          }
-        }
+        const updated = await db.transaction((tx) => sellOrderBalesTx(tx, { companyId, orderId }));
 
         res.json({ message: `${updated} bale(s) marked as SOLD`, updated, total: orderBales.length });
       } catch (error: unknown) {
@@ -250,13 +240,7 @@ export async function revertFactoryInvoiceTx(
   }
 
   // Revert bales from SOLD → RESERVED_FOR_ORDER (order still exists, just un-finalized)
-  const bales = await tx.select().from(customerOrderBales).where(eq(customerOrderBales.orderId, orderId));
-  for (const b of bales) {
-    await tx
-      .update(factoryBales)
-      .set({ status: "RESERVED_FOR_ORDER", updatedAt: new Date() })
-      .where(and(eq(factoryBales.id, b.baleId), eq(factoryBales.status, "SOLD")));
-  }
+  await reopenOrderBalesTx(tx, { companyId, orderId });
 
   // Restore the original workflow and preserve the invoice number so the
   // order remains identifiable and visible after a refresh.

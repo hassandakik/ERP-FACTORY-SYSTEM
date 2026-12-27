@@ -2,8 +2,9 @@ import { getErrorMessage } from "../../../lib/httpHandlers";
 import type { DbTransaction } from "../../../db";
 import { writeAuditEvent } from "../../audit/auditService";
 import { assertStockImportAllowedTx, RAW_STOCK_IMPORT_AUDIT } from "../stockImportPolicy";
-import { factoryContainers, factoryRawStock, factorySuppliers } from "@shared/schema";
+import { factoryContainers, factorySuppliers } from "@shared/schema";
 import { and, eq, ilike } from "drizzle-orm";
+import { addFactoryRawStockTx } from "../factory-stock-writes/factoryRawStockWrites";
 
 export type RawStockInput = {
   containerNumber: string;
@@ -84,17 +85,14 @@ export async function importRawStockTx(
         // currency stays without a USD cost (not valued) until its rate is
         // confirmed (wave 11: never a native-currency cost as USD).
         const containerIsUsd = (container.currencyCode || "USD").toUpperCase() === "USD";
-        const [rawStock] = await row
-          .insert(factoryRawStock)
-          .values({
-            companyId,
-            containerId: container.id,
-            receivedKg: item.receivedKg,
-            usedKg: item.usedKg || "0",
-            costPerKg: item.costPerKg,
-            costPerKgUsd: containerIsUsd ? String(item.costPerKg) : null,
-          })
-          .returning({ id: factoryRawStock.id });
+        const rawStock = await addFactoryRawStockTx(row, {
+          companyId,
+          containerId: container.id,
+          receivedKg: item.receivedKg,
+          usedKg: item.usedKg || "0",
+          costPerKg: item.costPerKg,
+          costPerKgUsd: containerIsUsd ? String(item.costPerKg) : null,
+        });
         // One audit row per raw-stock row: it is also how the readiness
         // report finds the rows imported at spreadsheet cost.
         const buildWriteAuditEventInput = () => ({

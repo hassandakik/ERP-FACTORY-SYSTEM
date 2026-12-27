@@ -12,6 +12,7 @@ import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/vali
 import { defined } from "@shared/defined";
 import { factoryBaleReferenceMaxSql } from "../../lib/factoryBaleReferenceMax";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { correctFactoryBaleTx } from "../../services/factory/factory-stock-writes/factoryBaleDetailWrites";
 
 const numberOrString = z.union([z.number(), z.string()]);
 
@@ -222,10 +223,8 @@ export function registerBaleRoutes(app: Express) {
                 } else {
                   // Bale has no ref yet (e.g. pressing batch bale) — generate one safely
                   referenceNumber = await generateSafeRef(tx, companyId);
-                  await tx
-                    .update(factoryBales)
-                    .set({ referenceNumber })
-                    .where(and(eq(factoryBales.id, bale.productionBaleId), eq(factoryBales.companyId, baleCompanyId)));
+                  const unlabelled = { companyId: baleCompanyId, baleId: bale.productionBaleId };
+                  await correctFactoryBaleTx(tx, unlabelled, { referenceNumber });
                 }
               } else if (bale.referenceNumber) {
                 // Pre-allocated offline ref — use it directly (sequence was already advanced)

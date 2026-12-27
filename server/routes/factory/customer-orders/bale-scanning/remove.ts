@@ -29,6 +29,7 @@ import {
 } from "../../../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 import { returnOrderBaleToStock } from "../../../../services/factory/customer-orders/bale-scanning/returnOrderBaleToStock";
+import { transitionFactoryBalesTx } from "../../../../services/factory/factoryStockState";
 
 // Takes only the bale id (parseId in the handler); the Bale Explorer and
 // Bales History screens post {}.
@@ -74,10 +75,9 @@ function registerBaleReturnToStockRoutes(app: Express) {
         const [orderBale] = await db.select().from(customerOrderBales).where(eq(customerOrderBales.baleId, baleId));
         if (!orderBale) {
           // Bale has no order row — just flip it back to IN_STOCK
-          await db
-            .update(factoryBales)
-            .set({ status: "IN_STOCK", updatedAt: new Date() })
-            .where(eq(factoryBales.id, baleId));
+          await db.transaction((tx) =>
+            transitionFactoryBalesTx(tx, { companyId, baleIds: [baleId], toStatus: "IN_STOCK" })
+          );
           return res.json({
             message: "Bale returned to stock (no order link found)",
             orderId: null,

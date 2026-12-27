@@ -23,6 +23,7 @@ import {
 import { getSessionUserId } from "../../../lib/requestContext";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { knownError, knownErrorReply } from "../../../lib/knownErrorReply";
+import { changeFactoryRawStockUsedKgTx } from "../../../services/factory/factoryStockState";
 
 const replyToKnownError = knownErrorReply([
   knownError(CustomDeleteWindowRefusal, { status: 403 }),
@@ -135,22 +136,20 @@ export function registerMixBatchDeleteRoute(app: Express) {
                           ": its physical raw-stock allocation is missing or ambiguous."
                       );
                     }
-                    const resolveUsage = () => {
-                      const currentUsed = toMoney(rawRows[0].usedKg);
-                      if (currentUsed.lt(weight)) {
-                        throw new MixLifecycleRefusal(
-                          "Cannot reverse mix source container #" +
-                            src.containerId +
-                            ": recorded usage is lower than the source kg. No negative or clamped stock change was applied."
-                        );
-                      }
-                      return currentUsed;
+                    const requireRecordedUsage = () => {
+                      if (toMoney(rawRows[0].usedKg).gte(weight)) return;
+                      throw new MixLifecycleRefusal(
+                        "Cannot reverse mix source container #" +
+                          src.containerId +
+                          ": recorded usage is lower than the source kg. No negative or clamped stock change was applied."
+                      );
                     };
-                    const currentUsed = resolveUsage();
-                    await tx
-                      .update(factoryRawStock)
-                      .set({ usedKg: currentUsed.minus(weight).toFixed(3) })
-                      .where(and(eq(factoryRawStock.id, rawRows[0].id), eq(factoryRawStock.companyId, companyId)));
+                    requireRecordedUsage();
+                    await changeFactoryRawStockUsedKgTx(tx, {
+                      companyId,
+                      rawStockId: rawRows[0].id,
+                      deltaKg: toMoney(weight).negated().toFixed(3),
+                    });
                   } else if (src.sourceBatchId != null) {
                     const [parent] = await tx
                       .select({

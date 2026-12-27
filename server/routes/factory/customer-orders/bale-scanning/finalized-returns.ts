@@ -35,6 +35,7 @@ import { applyInput, assertPerKgRatesUnchangedTx, ReturnBlocked, fail } from "./
 import { applyFinalizedReferenceCorrection } from "./finalized-reference-correction";
 import { FactoryInvoiceRateRefusalError } from "../../../../services/accounting/perpetualInventory/factoryInvoice";
 import { defined } from "@shared/defined";
+import { transitionFactoryBalesTx } from "../../../../services/factory/factoryStockState";
 
 export function registerFinalizedLoadingReturnRoutes(app: Express): void {
   registerFinalizedReturnReadRoutes(app);
@@ -172,12 +173,12 @@ export function registerFinalizedLoadingReturnRoutes(app: Express): void {
             await tx
               .delete(customerOrderBales)
               .where(and(eq(customerOrderBales.orderId, oid), inArray(customerOrderBales.baleId, baleIds)));
-            await tx
-              .update(factoryBales)
-              .set({ status: "IN_STOCK", updatedAt: new Date() })
-              .where(
-                and(eq(factoryBales.companyId, cid), inArray(factoryBales.id, baleIds), eq(factoryBales.status, "SOLD"))
-              );
+            await transitionFactoryBalesTx(tx, {
+              companyId: cid,
+              baleIds,
+              fromStatuses: ["SOLD"],
+              toStatus: "IN_STOCK",
+            });
             for (const a of assignments) {
               await tx.insert(customerOrderBaleRemovals).values({
                 orderId: oid,
