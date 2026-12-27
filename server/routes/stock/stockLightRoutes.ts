@@ -1,5 +1,5 @@
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { stockItems } from "@shared/schema";
@@ -61,7 +61,7 @@ export function registerStockLightRoutes(app: Express) {
         companyId: req.session?.currentCompanyId || req.session?.factoryCompanyId || null,
         error: getErrorMessage(error) || String(error),
       });
-      return res.status(500).json({ message: "Failed to load stock items" });
+      return sendHttpError(res, error, { message: "Failed to load stock items" });
     }
   });
 }

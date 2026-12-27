@@ -18,6 +18,7 @@ import { numberLike, decideInput, parseDecision, totals, type BonusDecision } fr
 import { apiError } from "@shared/i18n/serverMessages";
 import { defined } from "@shared/defined";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
+import { sendHttpError } from "../../../lib/httpHandlers";
 
 const rateInput = {
   query: emptyQuery,
@@ -43,11 +44,11 @@ function httpError(status: number, message: string) {
   return Object.assign(new Error(message), { status });
 }
 function sendError(res: Response, error: unknown): Response {
-  const status =
-    typeof (error as { status?: unknown })?.status === "number" ? (error as { status: number }).status : 500;
-  return res.status(status).json({
-    message: status === 500 ? "Could not complete production bonus request" : (error as Error).message,
-  });
+  if (error instanceof Error && "status" in error && typeof error.status === "number" && error.status !== 500) {
+    return res.status(error.status).json({ message: error.message });
+  }
+  sendHttpError(res, error, apiError("TARGET_BONUS_REQUEST_FAILED"));
+  return res;
 }
 function decisionKey(date: string, workerId: number): string {
   return date + ":" + workerId;

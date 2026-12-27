@@ -9,6 +9,7 @@ import { getGlobalDaybookFeed } from "./globalDaybookFeed";
 import { getSessionRole, getSessionUserId } from "../../lib/requestContext";
 import { globalJournalColumnContract } from "@shared/globalJournalColumnHeaders";
 import { parseFacetRequest } from "../../lib/columnHeaderSql";
+import { sendHttpError } from "../../lib/httpHandlers";
 
 /** Header rules and an optional facet request; null when either is malformed. */
 function parseJournalHeaderRequest(query: Record<string, unknown>) {
@@ -118,7 +119,7 @@ export function registerCentralGlobalTransactionRoutes(app: Express, requireAuth
       return res.json({ ...journal, companies: await journalCompanyNames(allowedCompanyIds) });
     } catch (error) {
       logger.error("[CentralGlobalTransactions]", { error });
-      return res.status(500).json({ message: "Failed to fetch global transactions" });
+      return sendHttpError(res, error, { message: "Failed to fetch global transactions" });
     }
   });
 
@@ -139,7 +140,7 @@ export function registerCentralGlobalTransactionRoutes(app: Express, requireAuth
       return res.json(types.map((row) => row.voucherType));
     } catch (error) {
       logger.error("[CentralGlobalTransactions/types]", { error });
-      return res.status(500).json({ message: "Failed to fetch voucher types" });
+      return sendHttpError(res, error, { message: "Failed to fetch voucher types" });
     }
   });
 }

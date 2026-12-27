@@ -1,6 +1,6 @@
 import { utcToday } from "../../lib/dateUtils";
 import type { Express, Request } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { subtractInventoryValues, toInventoryDecimal } from "../../lib/inventoryMath";
 import { db } from "../../db";
@@ -213,7 +213,7 @@ export function registerStatsDataRoutes(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("Sales report COGS reconciliation error:", { error });
-      res.status(500).json({ message: getErrorMessage(error), details: String(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -266,7 +266,7 @@ export function registerStatsDataRoutes(app: Express) {
       res.json(allSalesData);
     } catch (error: unknown) {
       logger.error("All companies sales report error:", { error });
-      res.status(500).json({ message: getErrorMessage(error), details: String(error) });
+      sendHttpError(res, error);
     }
   });
 }

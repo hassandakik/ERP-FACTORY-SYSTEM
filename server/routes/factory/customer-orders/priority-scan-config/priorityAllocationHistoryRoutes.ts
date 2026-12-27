@@ -10,7 +10,7 @@ import { and, desc, eq, lt, sql, type SQL } from "drizzle-orm";
 
 import { requireAuth } from "../../../../auth";
 import { db } from "../../../../db";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { factoryPriorityScanHistory } from "@shared/schema";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
@@ -93,7 +93,7 @@ export function registerPriorityAllocationHistoryRoutes(app: Express): void {
       });
     } catch (error) {
       logger.error("Failed to fetch Priority Scan allocation history", { error: getErrorMessage(error) });
-      return res.status(500).json({ message: "Failed to load Priority Scan allocation history" });
+      return sendHttpError(res, error, { message: "Failed to load Priority Scan allocation history" });
     }
   });
 }

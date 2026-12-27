@@ -29,6 +29,7 @@ import { assertLegacyContainerPurchasingAllowed } from "../../services/intercomp
 import { parseImportLines } from "./chatbotPurchaseImportLines";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import { nativeKwachaLines } from "../../services/containers/nativeKwachaLines";
+import { sendHttpError, UNEXPECTED_FAILURE } from "../../lib/httpHandlers";
 
 export function registerChatbotPoImportRoutes(app: Express) {
   registerChatbotPoParseRoutes(app);
@@ -272,7 +273,7 @@ function registerChatbotPoConfirmRoutes(app: Express) {
       } catch (error: unknown) {
         if (error instanceof HttpError) return res.status(error.statusCode).json({ message: error.message });
         logger.error("PO import confirm error:", { error: error });
-        res.status(500).json({ message: "Internal server error" });
+        sendHttpError(res, error, UNEXPECTED_FAILURE);
       }
     }
   );

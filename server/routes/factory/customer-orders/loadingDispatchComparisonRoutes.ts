@@ -20,6 +20,7 @@ import {
   type ComparisonScan,
   type ComparisonTrip,
 } from "./loading-dispatch-order-reconciliation-data/loadingDispatchComparison";
+import { sendHttpError } from "../../../lib/httpHandlers";
 
 const loadingAccess = requireFactoryTabAccess("factory/invoicing", "hide_invoicing_loadings_tab");
 function numeric(value: unknown): number {
@@ -223,7 +224,7 @@ async function respondWithComparison(req: Request, res: Response, tripScoped: bo
     });
   } catch (error) {
     logger.error("Error comparing Factory truck dispatch verification", { error });
-    return res.status(500).json({ message: "Unable to compare this loading and its truck trips" });
+    return sendHttpError(res, error, { message: "Unable to compare this loading and its truck trips" });
   }
 }
 

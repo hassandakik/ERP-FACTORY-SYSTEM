@@ -10,7 +10,7 @@ import { logger } from "../../lib/logger";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { companies, erpUserPageAccess, roleFeaturePermissions, userCompanyRoles, users } from "@shared/schema";
 import { apiError } from "@shared/i18n/serverMessages";
-import { getAuthenticatedUserId } from "../../lib/httpHandlers";
+import { getAuthenticatedUserId, sendHttpError } from "../../lib/httpHandlers";
 
 // The handler's own parse keeps its message for a bad name or tester username.
 const createErpTestCompanyInput = {
@@ -132,7 +132,7 @@ export function registerErpTestCompanyRoutes(app: Express) {
             .json({ message: "Company code or tester username already exists. Try again with a different username." });
         }
         logger.error("Failed to provision ERP test company", { error });
-        res.status(500).json({ message: "Failed to provision ERP test company; no partial data was saved." });
+        sendHttpError(res, error, { message: "Failed to provision ERP test company; no partial data was saved." });
       }
     }
   );

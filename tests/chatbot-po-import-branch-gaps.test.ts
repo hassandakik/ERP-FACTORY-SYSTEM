@@ -1,3 +1,4 @@
+import { apiError } from "@shared/i18n/serverMessages";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({
@@ -420,7 +421,7 @@ describe("Phase 30 chatbot PO import branch gaps", () => {
     await handler(parseRequest(), res);
 
     expect(res.statusCode).toBe(500);
-    expect(res.body).toEqual({ message: "Internal server error" });
+    expect(res.body).toEqual(apiError("UNEXPECTED_FAILURE"));
     expect(harness.loggerError).toHaveBeenCalled();
   });
 });

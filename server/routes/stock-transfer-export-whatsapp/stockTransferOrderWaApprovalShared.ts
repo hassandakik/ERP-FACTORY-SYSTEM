@@ -3,6 +3,7 @@ import type { Response } from "express";
 import { logger } from "../../lib/logger";
 import { StockTransferOrderDeliveryReconciliationError } from "../../services/stock-transfer-order-wa-delivery-reconciliation/stockTransferOrderWaDeliveryReconciliation";
 import { StockTransferOrderApprovalError } from "../../services/stock-transfer-order-whats-app-approval-batch/stockTransferOrderWhatsAppApprovalBatch";
+import { sendHttpError } from "../../lib/httpHandlers";
 
 export const groupPattern = /^[0-9]{5,25}@g[.]us$/;
 
@@ -34,7 +35,7 @@ export function errorResponse(res: Response, e: unknown) {
     return res.status(409).json({ message: "An order already belongs to an active approval batch." });
   }
   logger.error("[STO WA] Phase 2 failed", { error: e });
-  return res.status(500).json({ message: "Stock Transfer Order WhatsApp operation failed." });
+  return sendHttpError(res, e, { message: "Stock Transfer Order WhatsApp operation failed." });
 }
 
 export const BATCH_STATE_CHANGED = "Approval batch changed during delivery";

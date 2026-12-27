@@ -19,6 +19,7 @@ import {
   parseChristmasAllowedUserIds,
 } from "../services/seasonalChristmasAccessPolicy";
 import { apiError } from "@shared/i18n/serverMessages";
+import { sendHttpError } from "../lib/httpHandlers";
 
 const enabledSchema = z.object({ enabled: z.boolean() }).strict();
 const visualSchema = z
@@ -92,8 +93,8 @@ export function registerSeasonalAppearanceRoutes(app: Express): void {
       const setting = await loadChristmasModeForUser(userId);
       res.setHeader("Cache-Control", "no-store");
       return res.json(setting);
-    } catch {
-      return res.status(500).json({ message: "Unable to load Christmas Mode setting" });
+    } catch (error: unknown) {
+      return sendHttpError(res, error, { message: "Unable to load Christmas Mode setting" });
     }
   });
 
@@ -123,8 +124,8 @@ export function registerSeasonalAppearanceRoutes(app: Express): void {
         enabled: config.masterEnabled && preferenceEnabled,
         visuals: config.visuals,
       });
-    } catch {
-      return res.status(500).json({ message: "Unable to save your Christmas Mode preference" });
+    } catch (error: unknown) {
+      return sendHttpError(res, error, { message: "Unable to save your Christmas Mode preference" });
     }
   });
 
@@ -148,8 +149,8 @@ export function registerSeasonalAppearanceRoutes(app: Express): void {
         users: activeUsers,
         visuals: config.visuals,
       });
-    } catch {
-      return res.status(500).json({ message: "Unable to load Christmas Mode configuration" });
+    } catch (error: unknown) {
+      return sendHttpError(res, error, { message: "Unable to load Christmas Mode configuration" });
     }
   });
 
@@ -204,8 +205,8 @@ export function registerSeasonalAppearanceRoutes(app: Express): void {
         });
         res.setHeader("Cache-Control", "no-store");
         return res.json({ enabled, userIds, visuals: body.visuals ?? (await loadChristmasConfig()).visuals });
-      } catch {
-        return res.status(500).json({ message: "Unable to save Christmas Mode configuration" });
+      } catch (error: unknown) {
+        return sendHttpError(res, error, { message: "Unable to save Christmas Mode configuration" });
       }
     }
   );
@@ -231,8 +232,8 @@ export function registerSeasonalAppearanceRoutes(app: Express): void {
           });
         res.setHeader("Cache-Control", "no-store");
         return res.json({ enabled });
-      } catch {
-        return res.status(500).json({ message: "Unable to save Christmas Mode setting" });
+      } catch (error: unknown) {
+        return sendHttpError(res, error, { message: "Unable to save Christmas Mode setting" });
       }
     }
   );

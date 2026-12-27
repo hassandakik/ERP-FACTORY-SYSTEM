@@ -6,7 +6,7 @@
  */
 import { getClientDate } from "../../lib/dateUtils";
 import type { Express, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError, UNEXPECTED_FAILURE } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { db } from "../../db";
 import { requireAuth, requireNonPOS } from "../../auth";
@@ -182,7 +182,7 @@ export function registerChatbotTransactionRoutes(app: Express) {
         });
       } catch (error: unknown) {
         logger.error("[Chatbot] confirm-stock-transfer error:", { error: getErrorMessage(error) });
-        res.status(500).json({ message: "Internal server error" });
+        sendHttpError(res, error, UNEXPECTED_FAILURE);
       }
     }
   );
