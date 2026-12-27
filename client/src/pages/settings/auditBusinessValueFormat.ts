@@ -1,4 +1,5 @@
 // Extracted from ./AuditLogUtils.tsx: display formatting of audited business values.
+import { formatDate } from "@/lib/format";
 import { BUSINESS_FIELD_LABELS, fieldLabel, fmtDate } from "./normalizeAuditChanges";
 import { formatNumber } from "@/lib/format/numbers";
 import { settingsEditLogText } from "@/i18n/catalog/settings-edit-log";
@@ -37,7 +38,7 @@ function fmtDateLikeValue(lowerField: string, value: unknown): string | null {
   if (Number.isNaN(date.getTime())) return null;
   return /[T\s]\d{2}:\d{2}/.test(String(value)) || lowerField.endsWith("at")
     ? fmtDate(date)
-    : date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+    : formatDate(String(value));
 }
 
 function fmtNumericValue(lowerField: string, value: unknown): string | null {

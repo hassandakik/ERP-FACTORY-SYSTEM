@@ -7,14 +7,19 @@ import {
   formatDate,
   formatDatePattern,
   formatDateTime,
+  formatDayMonth,
+  formatDayMonthTime,
   formatFixed,
   formatMoney,
   formatNumber,
   formatPercent,
+  formatScanClock,
   formatShortDate,
   formatStockBalance,
   formatTime,
   formatTrackingDay,
+  formatWeekdayDate,
+  formatZonedClock,
   resetFormatSettings,
   setFormatSettings,
   toIsoLocalDate,
@@ -121,10 +126,23 @@ describe("date formatters", () => {
     }
   });
 
-  it("writes tracking days as day/month/year whatever the user's date format", () => {
-    setFormatSettings({ dateFormat: "MM/DD/YYYY" });
-    expect(formatTrackingDay("2026-12-09")).toBe("09/12/26");
-    expect(formatTrackingDay("2026-12-09T23:30:00.000Z")).toBe("09/12/26");
+  it.each([
+    ["MM/DD/YYYY", "12/09/26", "Dec 9", "Dec 9, 02:05 PM", "Wed, 12/09/2026", "12/09, 14:05", "12/09/2026, 14:05:00"],
+    ["DD/MM/YYYY", "09/12/26", "9 Dec", "9 Dec, 02:05 PM", "Wed, 09/12/2026", "09/12, 14:05", "09/12/2026, 14:05:00"],
+  ] as const)("orders every kind of date as %s", (dateFormat, tracking, day, moment, weekday, clock, scan) => {
+    setFormatSettings({ dateFormat });
+    expect(formatTrackingDay("2026-12-09")).toBe(tracking);
+    expect(formatTrackingDay("2026-12-09T23:30:00.000Z")).toBe(tracking);
+    expect(formatDayMonth("2026-12-09")).toBe(day);
+    expect(formatDayMonthTime(DECEMBER_9)).toBe(moment);
+    expect(formatWeekdayDate("2026-12-09")).toBe(weekday);
+    const inBeirut = new Date("2026-12-09T12:05:00Z");
+    expect(formatZonedClock(inBeirut, "Asia/Beirut")).toBe(clock);
+    expect(formatScanClock(inBeirut, "Asia/Beirut", true)).toBe(scan);
+  });
+
+  it("keeps an unreadable date as it is, and a dash for a missing tracking day", () => {
+    for (const write of [formatDayMonth, formatDayMonthTime, formatWeekdayDate]) expect(write("soon")).toBe("soon");
     for (const empty of [null, undefined, "", "soon"]) expect(formatTrackingDay(empty)).toBe("—");
   });
 

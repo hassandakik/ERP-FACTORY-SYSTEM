@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/lib/format";
 import { OFFLINE_MODE_ENABLED, OFFLINE_POS_CASH_ENABLED } from "@/lib/featureFlags";
 // Extracted from ./OfflineModePanelView.tsx
 import { Download, Trash2 } from "lucide-react";
@@ -163,7 +164,7 @@ export function OfflineRecordItem({
         />
       </div>
       <p className="text-[11px] text-muted-foreground font-mono">
-        {new Date(record.capturedAt).toLocaleString()} · {record.id.slice(0, 8)}
+        {formatDateTime(record.capturedAt)} · {record.id.slice(0, 8)}
         {record.cloudRef ? ` · ${t("offlineMode.cloudRef")} #${record.cloudRef}` : ""}
       </p>
       {reason && <p className="text-xs">{reason}</p>}

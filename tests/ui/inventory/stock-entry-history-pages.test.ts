@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/lib/format";
 import { _testOnly_resetCompanyCacheScope, activateCompanyCacheScope } from "@/lib/companyCacheScope";
 import {
   fetchAllStockEntryHistoryPages,
@@ -9,7 +10,7 @@ it.each(["2026-11-27T14:35:00+00:00", "2026-11-27T16:35:00+02:00", "2026-11-27T0
   "displays a history timestamp with an explicit timezone %s",
   (timestamp) => {
     const date = new Date(timestamp);
-    expect(formatHistoryDateTime(timestamp)).toBe(date.toLocaleString());
+    expect(formatHistoryDateTime(timestamp)).toBe(formatDateTime(date));
     expect(formatHistoryTime(timestamp)).toBe(date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
   }
 );

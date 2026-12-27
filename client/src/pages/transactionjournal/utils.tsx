@@ -3,7 +3,7 @@
  *
  * Extracted from TransactionJournal.tsx during the Phase 4 god-file split.
  */
-import { format } from "date-fns";
+import { formatDate } from "@/lib/format";
 import { formatNumber } from "@/lib/format/numbers";
 
 export function formatAmount(val: string | null | undefined) {
@@ -15,7 +15,7 @@ export function formatAmount(val: string | null | undefined) {
 
 export function fmtDate(d: string) {
   try {
-    return format(new Date(d), "dd MMM yyyy");
+    return formatDate(d);
   } catch {
     return d;
   }

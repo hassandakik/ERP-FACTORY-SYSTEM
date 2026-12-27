@@ -1,4 +1,5 @@
 // Extracted from ./LocationWhatsappDeliveryHistoryDialog.tsx
+import { formatDateTime as formatUserDateTime } from "@/lib/format";
 import { CheckCircle2, Clock3, XCircle } from "lucide-react";
 import type { InventoryLocation } from "./locationInventoryTypes";
 import { locationInventoryText } from "@/i18n/catalog/location-inventory";
@@ -50,15 +51,7 @@ export interface Props {
 
 export function formatDateTime(value: string | null): string {
   if (!value) return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString(undefined, {
-    year: "numeric",
-    month: "short",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return formatUserDateTime(value);
 }
 
 export function sourceLabel(source: DeliveryEntry["source"]): string {

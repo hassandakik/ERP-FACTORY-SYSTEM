@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/lib/format";
 import { getErrorDetails } from "@shared/errorUtils";
 import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
@@ -257,7 +258,7 @@ export function ContainersWhatsAppSection() {
 
                 {settings?.lastSentAt && (
                   <p className="text-xs text-muted-foreground">
-                    {tNode("settings-whatsapp.lastSent", { value: new Date(settings.lastSentAt).toLocaleString() })}
+                    {tNode("settings-whatsapp.lastSent", { value: formatDateTime(settings.lastSentAt) })}
                   </p>
                 )}
               </div>
@@ -301,13 +302,11 @@ export function ContainersWhatsAppSection() {
 }
 
 function renderChatPicker(showGroupPicker: boolean, chats: GreenChat[]) {
+  if (!showGroupPicker || chats.length > 0) return null;
   return (
-    showGroupPicker &&
-    chats.length === 0 && (
-      <p className="text-xs text-muted-foreground">
-        <SettingsWhatsappMessage k="settings-whatsapp.noGroupsFoundMake" />
-      </p>
-    )
+    <p className="text-xs text-muted-foreground">
+      <SettingsWhatsappMessage k="settings-whatsapp.noGroupsFoundMake" />
+    </p>
   );
 }
 

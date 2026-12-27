@@ -1,5 +1,6 @@
 // The Stock Items workbook exports: every matching item (with prices, costs and aliases when
 // rates may be shown) and each item's last sales.
+import { formatDate } from "@/lib/format";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { formatNumber } from "@/lib/format/numbers";
@@ -52,7 +53,7 @@ function salesHistoryRows(rows: LastSaleRow[]) {
       "Item Name": row.itemName,
       "Sale #": String(row.rn),
       "Voucher No.": row.voucherNumber || "",
-      Date: row.voucherDate ? new Date(row.voucherDate).toLocaleDateString() : "",
+      Date: row.voucherDate ? formatDate(row.voucherDate) : "",
       Location: row.locationName || "",
       Qty: row.quantity ? formatNumber(parseFloat(row.quantity), { maximumFractionDigits: 2 }) : "",
       Rate: row.rate ? formatNumber(parseFloat(row.rate), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "",

@@ -201,7 +201,7 @@ describe("Factory net position accounts", () => {
     });
     expect(await screen.findByText("No data recorded")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("As of date"), { target: { value: "2026-11-30" } });
-    expect(await screen.findByText(/as of Nov 30, 2026/)).toBeInTheDocument();
+    expect(await screen.findByText(/as of 30\/11\/2026/)).toBeInTheDocument();
     expect(await screen.findByText(/Historical reconstruction is incomplete/)).toBeInTheDocument();
     await page.user.click(screen.getByTestId("button-date-today"));
     expect(await screen.findByText(/Current factory financial standing/)).toBeInTheDocument();

@@ -69,7 +69,7 @@ describe("statement totals", () => {
     expect(totals[3]).toBe("$0");
     expect(color).toBe("rgb(0, 0, 0)");
     expect(info).not.toContain("Guarantee");
-    expect(info).toContain("05 Jan 2026");
+    expect(info).toContain("05/01/2026");
   });
 });
 

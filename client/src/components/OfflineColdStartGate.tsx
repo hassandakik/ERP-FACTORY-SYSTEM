@@ -5,6 +5,7 @@
  * a write: every write is refused by the request layer
  * (client/src/lib/queryClient.ts) while the banner below is shown.
  */
+import { formatDateTime } from "@/lib/format";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
@@ -136,7 +137,7 @@ export function ColdStartReadOnlyBanner() {
       {t("offline.coldStart.banner")}
       {until !== null && (
         <span className="ms-2 font-normal">
-          ({t("offline.coldStart.until")} {new Date(until).toLocaleString()})
+          ({t("offline.coldStart.until")} {formatDateTime(until)})
         </span>
       )}
     </div>

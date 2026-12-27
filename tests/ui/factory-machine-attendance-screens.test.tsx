@@ -149,7 +149,7 @@ afterEach(() => {
 describe("machine attendance review", () => {
   it("shows each day in the terminal's timezone and only lets complete days be selected", async () => {
     await openAttendance();
-    expect(screen.getByText(/06\/01, 08:00/)).toBeTruthy();
+    expect(screen.getByText(/01\/06, 08:00/)).toBeTruthy();
     expect(screen.getByRole("checkbox", { name: `Select Rima ${DATE}` })).toHaveProperty("disabled", false);
     expect(screen.getByRole("checkbox", { name: `Select Nour ${DATE}` })).toHaveProperty("disabled", true);
   });

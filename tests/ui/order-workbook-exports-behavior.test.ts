@@ -97,7 +97,7 @@ describe("exportStockTransferOrderWorkbook", () => {
 
     expect(rows[0][0]).toBe("Test Co");
     expect(rows[1].slice(0, 3)).toEqual(["TRUCK TRIP", "DESTINATION:", "Shop 9"]);
-    expect(rows.find((r) => r[1] === "DATE :")?.[2]).toBe("9/5/26");
+    expect(rows.find((r) => r[1] === "DATE :")?.[2]).toBe("09/05/2026");
     const headerIndex = rows.findIndex((r) => r[0] === "ITEM  NAME");
     expect(rows[headerIndex]).toEqual(["ITEM  NAME", "LOCATION", "Quantity", "Rate", "Amount"]);
 

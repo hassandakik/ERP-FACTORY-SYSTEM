@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/lib/format";
 /**
  * Pure helpers and lookup tables for the FactoryInvoiceLoadingScan page.
  *
@@ -6,7 +7,7 @@
 
 export function fmtTime(iso: string | null | undefined) {
   if (!iso) return "—";
-  return new Date(iso).toLocaleString();
+  return formatDateTime(iso);
 }
 
 // ── Main Page ──────────────────────────────────────────────────────────────────

@@ -110,12 +110,7 @@ describe("loaded bale scan audit", () => {
     expect(screen.getByTestId("text-bale-scan-audit-10")).toHaveTextContent("Scanned by loader");
     expect(screen.getByTestId("text-bale-scan-audit-11")).toHaveTextContent("Scanned by supervisor");
 
-    const localised = new Date("2026-08-28T10:00:00.000Z").toLocaleDateString(undefined, {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    });
-    expect(screen.getByTestId("text-bale-scan-audit-10")).toHaveTextContent(localised);
+    expect(screen.getByTestId("text-bale-scan-audit-10")).toHaveTextContent("08/28/2026");
   });
 
   it("leaves legacy bales without trustworthy audit metadata blank", () => {

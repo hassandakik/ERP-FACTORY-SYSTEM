@@ -1,4 +1,5 @@
 /** Stock Entry History: loading, paging, filters and the detailed bale list. */
+import { formatDateTime } from "@/lib/format";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { respond } from "../pageHarness";
@@ -179,7 +180,7 @@ describe("detailed view", () => {
     const loose = screen.getByTestId("row-bale-12");
     expect(within(loose).getAllByText("—")).toHaveLength(2);
     // A server clock value without a zone is UTC.
-    expect(screen.getByTestId("row-bale-13")).toHaveTextContent(new Date("2026-06-15T09:30:00Z").toLocaleString());
+    expect(screen.getByTestId("row-bale-13")).toHaveTextContent(formatDateTime(new Date("2026-06-15T09:30:00Z")));
 
     await page.user.click(screen.getByRole("button", { name: "Change assigned name for REF-13" }));
     expect(screen.getByRole("option", { name: "Carol" })).toHaveAttribute("aria-disabled", "true");
