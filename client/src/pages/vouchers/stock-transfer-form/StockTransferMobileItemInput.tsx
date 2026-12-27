@@ -1,6 +1,6 @@
 // Extracted from ./StockTransferMobileEntries.tsx
 import { useUnmountSafeTimeout } from "@/hooks/use-unmount-safe-timeout";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatQuantity } from "@/lib/format";
 import type { StockTransferFormModel } from "./useStockTransferFormModel";
 import type { Dispatch, SetStateAction, RefObject } from "react";
 import type { TransferInventoryItem } from "@/pages/vouchers/stock-transfer-form/useTransferFormDerived";
@@ -165,7 +165,7 @@ function MobileItemOption({
     >
       <div className="font-medium truncate">{item.stockItemName}</div>
       <div className="text-xs text-muted-foreground">
-        {tNode("vouchers.qty3", { quantity: formatNumber(parseFloat(item.quantity || "0"), 0) })}
+        {tNode("vouchers.qty3", { quantity: formatQuantity(parseFloat(item.quantity || "0"), 0) })}
       </div>
     </button>
   );

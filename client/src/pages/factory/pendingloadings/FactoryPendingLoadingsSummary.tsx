@@ -1,6 +1,6 @@
 // Extracted from ./FactoryPendingLoadings.tsx
 import { Package, Users, Truck, Weight } from "lucide-react";
-import { formatKg } from "@/lib/formatNumber";
+import { formatKg } from "@/lib/format";
 import type { PendingLoad } from "@/pages/factory/pendingloadings/FactoryPendingLoadingsTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";

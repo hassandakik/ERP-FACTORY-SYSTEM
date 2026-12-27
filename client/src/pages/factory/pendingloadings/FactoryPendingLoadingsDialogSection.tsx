@@ -12,7 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { formatKg } from "@/lib/formatNumber";
+import { formatKg } from "@/lib/format";
 import { DirectoryChunks } from "@/components/DirectoryChunks";
 import { useFactoryPendingLoadingsState } from "./useFactoryPendingLoadingsState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";

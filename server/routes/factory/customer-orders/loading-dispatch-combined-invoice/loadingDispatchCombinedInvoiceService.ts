@@ -20,8 +20,8 @@ import { postFactoryVoucherTx } from "../../../../services/factory/factory-vouch
 import { writeDaybookEntry } from "../../helpers/_helpers";
 import { customerOrderLines, customerOrders, factoryBales } from "@shared/schema";
 import { type OrderReconciliationScope } from "../loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationData";
-import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../priority-scan-queue/priorityScanQueue";
-import { acquireProformaCapacityTransactionLock } from "../proformaCapacityConcurrency";
+import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../../../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
+import { acquireProformaCapacityTransactionLock } from "../../../../services/factory/customer-orders/proformaCapacityConcurrency";
 import { assertFactoryDispatchReleaseReadyTx } from "../../../../services/factory/dispatchReleaseReadiness";
 import { arr, costText, loadCombinedInvoicePlanTx, money, moneyText, raise, type CombinedInvoiceScope, type PostedBale } from "./loadCombinedInvoicePlanTx";
 import { invoiceNumberTx, writeFinanceEventTx, type CombinedInvoiceFinalResult } from "./loadingDispatchCombinedInvoiceServiceHelpers";

@@ -11,7 +11,10 @@ import {
   sendStockImportRefusal,
 } from "../../../services/factory/stockImportPolicy";
 import { requestRole } from "../../../services/accounting/account/accountHistoryPolicy";
-import { createFactorySupplierTx, updateFactorySupplierTx } from "../suppliers/crud/factorySupplierWrites";
+import {
+  createFactorySupplierTx,
+  updateFactorySupplierTx,
+} from "../../../services/factory/suppliers/crud/factorySupplierWrites";
 import { factoryContainers, factoryRawStock, factorySuppliers } from "@shared/schema";
 import { and, eq, ilike } from "drizzle-orm";
 

@@ -2,7 +2,7 @@ import Decimal from "decimal.js";
 import type { FactoryBinding } from "hmd-system-connector/factory";
 import type { PoolClient } from "pg";
 import { customerProformas, customerProformaLines, insertCustomerProformaSchema } from "@shared/schema";
-import { syncProformaReservations } from "../../routes/factory/stock-allocation-v2/_stockReservationHelper";
+import { syncProformaReservations } from "../factory/stock-allocation-v2/_stockReservationHelper";
 import { normalizeProformaDestination } from "../../routes/factory/customer-proformas/destination";
 import {
   loadCombinedInvoicePlanTx,

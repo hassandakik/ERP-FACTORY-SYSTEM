@@ -8,7 +8,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { EmptyState } from "@/components/ui/page-state";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { recordedMixBatchCost } from "@/lib/recordedMixBatchCost";
 import { BatchDetailCardSources, useBatchDetailState, type BatchDetailProps } from "./useBatchDetailState";
 import { BatchDetailInfoCard } from "./BatchDetailInfoCard";

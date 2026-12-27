@@ -9,7 +9,7 @@ import { requireAuth } from "../../../auth";
 import { getClientDate } from "../../../lib/dateUtils";
 import { customerProformas, customerProformaLines, customerOrders, customerOrderExpectedLines } from "@shared/schema";
 import { normalizeProformaDestination } from "../customer-proformas/destination";
-import { loadProformaPriceDefaults } from "../customer-proformas/proformaPriceDefaults";
+import { loadProformaPriceDefaults } from "../../../services/factory/customer-proformas/proformaPriceDefaults";
 import { normalizeFactoryPriceCode, resolveFactoryProformaPricing } from "@shared/factoryPriceFallback";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";

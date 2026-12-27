@@ -9,7 +9,7 @@ import type { Express } from "express";
 
 // buildBrokerStatement is used by five employee-pos modules, so the barrel
 // re-exports it and their import path stays "../suppliers/broker".
-export { buildBrokerStatement } from "./_helpers";
+export { buildBrokerStatement } from "../../../../services/factory/suppliers/broker/_helpers";
 import { registerSupplierBrokerStatementRoutes } from "./statement";
 import { registerSupplierBrokerVisualStatementRoutes } from "./visual-statement";
 import { registerSupplierDirectContainerRoutes } from "./direct-containers";

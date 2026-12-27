@@ -9,11 +9,11 @@ import { applyProformaPricesInput, repairPerKgPricesInput } from "./registerOrde
 import { recalculateOrderTotals } from "../../helpers/_helpers";
 import { customerOrderBales, customerOrders, customerProformaLines, customerProformas } from "@shared/schema";
 import { and, eq, sql, isNull } from "drizzle-orm";
-import { loadProformaPriceDefaults } from "../../customer-proformas/proformaPriceDefaults";
+import { loadProformaPriceDefaults } from "../../../../services/factory/customer-proformas/proformaPriceDefaults";
 import { normalizeFactoryPriceCode } from "@shared/factoryPriceFallback";
 import { resultRows } from "../../../../lib/queryResult";
 import { moneyString, toMoney } from "../../../../lib/money";
-import { lockCustomerOrderTx } from "../shared/orderChargeLedger";
+import { lockCustomerOrderTx } from "../../../../services/factory/customer-orders/shared/orderChargeLedger";
 import {
   PricingHttpError,
   changedPrice,

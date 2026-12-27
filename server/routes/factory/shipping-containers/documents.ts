@@ -20,7 +20,7 @@ import * as schemas from "./shippingContainerRouteSchemas";
 import { registerShippingContainerDocumentListRoute } from "./registerShippingContainerDocumentListRoute";
 import { registerShippingContainerGhostDocumentCleanupRoute } from "./registerShippingContainerGhostDocumentCleanupRoute";
 import { respondWithSavedShippingContainerDocument } from "./documentsSteps";
-import * as queries from "./documentsQueries";
+import * as queries from "../../../services/factory/shipping-containers/documentsQueries";
 import { apiError } from "@shared/i18n/serverMessages";
 import { storedUploadExtension } from "../../../security/uploadedFileResponse";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";

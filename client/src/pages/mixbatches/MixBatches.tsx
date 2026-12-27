@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { CreateMixBatchDialog } from "../../components/CreateMixBatchDialog";
 import { EditMixBatchDialog } from "../../components/EditMixBatchDialog";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { recordedMixBatchCost, summarizeRecordedMixBatches } from "@/lib/recordedMixBatchCost";
 import { BatchDetail, useMixBatchesState } from "./useMixBatchesState";
 import { MixBatchesDialogSection } from "./MixBatchesDialogSection";

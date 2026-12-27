@@ -11,7 +11,7 @@ import { logger } from "../../../lib/logger";
 import { requireAuth } from "../../../auth";
 import { exportWeeklyReportExcel } from "./exportWeeklyReportExcel";
 import { defined } from "@shared/defined";
-import { weekDaysFrom } from "./weeklyReportWeeks";
+import { weekDaysFrom } from "../../../services/factory/bale-exports/weeklyReportWeeks";
 
 export function registerFactoryWeeklyReportExportRoutes(app: Express) {
   // ───────────────────────────────────────────────

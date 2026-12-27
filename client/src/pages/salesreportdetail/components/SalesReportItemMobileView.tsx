@@ -2,7 +2,7 @@ import type { LocationSummary } from "@/pages/salesreportdetail/types";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import type { ItemGroup } from "../types";
 import { formatNumericValue, profitColor } from "../utils";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";

@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-27T05:58:00.202Z",
+  "changes": [
+    "Every screen now writes numbers through one shared formatter; amounts look the same as before, except that average rates in the stock in and sales reports now show two decimals, such as $ 1.50 instead of $ 1.5."
+  ]
+}

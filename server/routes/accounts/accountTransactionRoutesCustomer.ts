@@ -13,7 +13,7 @@ import {
   loadCustomerLedgerLines,
   loadCustomerNotInLedger,
 } from "../../services/accounting/balances/customerLedgerStatement";
-import { projectCustomerStatementLines } from "../factory/customers-core/heldUnfinalizedCustomerCharges";
+import { projectCustomerStatementLines } from "../../services/factory/customers-core/heldUnfinalizedCustomerCharges";
 import { enrichCustomerLedgerDestinations } from "../../services/accounting/balances/customerStatementDestination";
 import { statementResponse } from "./accountTransactionRoutesHelpers";
 import { sendAgentStatementHistory, sendAgentStatementHistoryError } from "./sendAgentStatementHistory";

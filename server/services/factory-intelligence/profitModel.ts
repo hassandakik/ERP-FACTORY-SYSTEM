@@ -7,7 +7,7 @@ import { EXPENSE_KIND_LABELS } from "@shared/factoryIntelligence/config";
 import {
   calculateProductionProfit,
   calculateProductionWeightCost,
-} from "../../routes/factory/bale-exports/production-value-math";
+} from "../factory/bale-exports/production-value-math";
 import { type Amount, dec, known, minus, percentOf, times, ZERO } from "./decimal";
 import {
   type CostPart,

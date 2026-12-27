@@ -215,7 +215,7 @@ it("qualifies all five immutable revision fields, clears on scope change, and ex
       <div>
         <button onClick={() => setScope("B")}>Change revision</button>
         <button onClick={() => setReadOnly(false)}>Pending revision</button>
-        <RevisionHistoryLines rows={rows} scope={scope} readOnly={readOnly} formatNumber={String} />
+        <RevisionHistoryLines rows={rows} scope={scope} readOnly={readOnly} />
       </div>
     );
   }

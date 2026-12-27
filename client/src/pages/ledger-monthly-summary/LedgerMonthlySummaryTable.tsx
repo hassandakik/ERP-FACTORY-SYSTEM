@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 // Extracted from ./LedgerMonthlySummary.tsx
-import { drCrClass, creditPositiveBalanceClass } from "@/lib/formatNumber";
+import { drCrClass, creditPositiveBalanceClass } from "@/lib/balanceSide";
 import { parseISO } from "date-fns";
 import { ChevronRight } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";

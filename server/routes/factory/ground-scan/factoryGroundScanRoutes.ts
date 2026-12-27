@@ -12,14 +12,14 @@ import {
   deleteGroundScanInput,
   clearGroundScanInput,
   resolveScanLocation,
-} from "./factoryGroundScanRoutesHelpers";
+} from "../../../services/factory/ground-scan/factoryGroundScanRoutesHelpers";
 import {
   findGroundScanByReference,
   insertBulkGroundScanItem,
   insertGroundScanItem,
   listLatestGroundScanItems,
   type BulkGroundScanScope,
-} from "./factoryGroundScanQueries";
+} from "../../../services/factory/ground-scan/factoryGroundScanQueries";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryGroundScanRoutes(app: Express) {

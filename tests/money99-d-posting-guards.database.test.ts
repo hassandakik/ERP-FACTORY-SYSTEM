@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { db } from "../server/db";
 import { logger } from "../server/lib/logger";
-import { inspectBaleRemovalCyclesTx } from "../server/routes/factory/stock/baleRemovalCycles";
+import { inspectBaleRemovalCyclesTx } from "../server/services/factory/stock/baleRemovalCycles";
 import { readVoucherAuditState, writeVoucherAuditTx } from "../server/routes/helpers/voucherAuditTrail";
 import { postAccrualPassTx } from "../server/routes/rental/shared/accrual-posting";
 import { maybeRunAutoTransfer } from "../server/routes/rental/shared/auto-transfer";

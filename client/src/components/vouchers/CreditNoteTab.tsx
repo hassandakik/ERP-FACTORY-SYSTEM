@@ -1,5 +1,5 @@
 import { SearchField } from "@/components/ui/search-field";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber, formatQuantity } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { NumericInput } from "@/components/ui/numeric-input";
@@ -159,7 +159,7 @@ export function CreditNoteTab(props: CreditNoteTabProps) {
                           <p className="text-xs text-muted-foreground">{item.code}</p>
                         </div>
                         <Badge variant={item.stockQty > 0 ? "default" : "secondary"} className="ms-2 shrink-0">
-                          {formatNumber(item.stockQty, 0)} {item.uom}
+                          {formatQuantity(item.stockQty, 0)} {item.uom}
                         </Badge>
                       </div>
                       {item.avgRate > 0 && (

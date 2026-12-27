@@ -4,7 +4,7 @@ import { FormNumberField, FormSelectField } from "@/components/form-dialog/FormD
 import { numberText, requiredChoice } from "@/components/form-dialog/formSchemas";
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import { ViewUsd } from "@/components/ViewUsd";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import type { MixBatchRow } from "./MixBatchList";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryRawCatalog, factoryRawText, FactoryRawMessage } from "@/i18n/catalog/factory-raw";

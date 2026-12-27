@@ -1,7 +1,7 @@
 import type { factoryContainers } from "@shared/schema";
 
 import { buildBrokerStatement } from "../suppliers/broker";
-import { loadSupplierSettlementReport } from "../suppliers/balance/settlementPools";
+import { loadSupplierSettlementReport } from "../../../services/factory/suppliers/balance/settlementPools";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import type { FactoryNetPositionAsOf } from "@shared/factoryNetPositionAsOf";
 import { resolveStoredFxRate } from "../../../services/factory/currencyConversion";
@@ -220,16 +220,16 @@ export async function computeNetPositionSupplierBalances(
         .toNumber()
     );
     if (Math.abs(balance) > 0.01) {
-      const resolveFxBasisAdjustmentUsd = () => balance > 0 && !ctx.knownAt
-        ? supplierOpenPayableFxBasisAdjustment({
-            pools,
-            containers: allContainersF.filter((c) => c.supplierId === s.id),
-            getConfigFx: ctx.getConfigFx,
-            round2: ctx.round2,
-          })
-        : 0;
-      const fxBasisAdjustmentUsd =
-        resolveFxBasisAdjustmentUsd();
+      const resolveFxBasisAdjustmentUsd = () =>
+        balance > 0 && !ctx.knownAt
+          ? supplierOpenPayableFxBasisAdjustment({
+              pools,
+              containers: allContainersF.filter((c) => c.supplierId === s.id),
+              getConfigFx: ctx.getConfigFx,
+              round2: ctx.round2,
+            })
+          : 0;
+      const fxBasisAdjustmentUsd = resolveFxBasisAdjustmentUsd();
       supplierItems.push({
         supplierId: s.id,
         name: s.name,

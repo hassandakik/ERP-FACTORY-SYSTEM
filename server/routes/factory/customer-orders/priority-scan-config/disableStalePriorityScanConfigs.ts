@@ -8,7 +8,7 @@ import {
   loadActivePriorityRows,
   PRIORITY_SCAN_LOCK_NAMESPACE,
   rewriteActivePriorityQueue,
-} from "../priority-scan-queue/priorityScanQueue";
+} from "../../../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
 import { isApprovedPriorityScanColor, PRIORITY_SCAN_COLORS } from "@shared/priorityScanColors";
 import { defined } from "@shared/defined";
 

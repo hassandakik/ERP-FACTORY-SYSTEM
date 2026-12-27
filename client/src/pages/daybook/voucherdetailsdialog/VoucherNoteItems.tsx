@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { useApplicationLanguageCode } from "@/contexts/ApplicationLanguageContext";
 import { voucherNoteLabels as labels } from "@/i18n/voucherKpiTranslations";
-import { formatQuantity } from "@/lib/formatNumber";
+import { formatQuantity } from "@/lib/format";
 import { API } from "@/lib/api/endpoints";
 import { companyDataKey } from "@/lib/frontendDataArchitecture";
 

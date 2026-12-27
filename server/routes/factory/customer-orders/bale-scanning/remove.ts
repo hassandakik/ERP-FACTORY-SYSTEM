@@ -13,11 +13,14 @@ import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { recalculateOrderTotals } from "../../helpers/_helpers";
 import { reversePriorityAllocationForDeletedBaleTx } from "../priority-auto-allocation/priorityAutoAllocation";
-import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../priority-scan-queue/priorityScanQueue";
+import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../../../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
 import { factoryBales, customerOrders, customerOrderBales, customerOrderBaleRemovals } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { FactoryInvoiceRateRefusalError } from "../../../../services/accounting/perpetualInventory/factoryInvoice";
-import { lockCustomerOrderTx, syncOrderTotalsTx } from "../shared/orderChargeLedger";
+import {
+  lockCustomerOrderTx,
+  syncOrderTotalsTx,
+} from "../../../../services/factory/customer-orders/shared/orderChargeLedger";
 import { closedPeriodErrorResponse } from "../../../../lib/closedPeriodError";
 import { registerOrderEmptyBalesRoute } from "./registerOrderEmptyBalesRoute";
 import { registerOrderBaleDeleteRoute } from "./registerOrderBaleDeleteRoute";

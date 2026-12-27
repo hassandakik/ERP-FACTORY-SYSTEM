@@ -1,7 +1,7 @@
 // Extracted from ./BalesHistory.tsx
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { formatCount } from "@/lib/formatNumber";
+import { formatCount } from "@/lib/format";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 

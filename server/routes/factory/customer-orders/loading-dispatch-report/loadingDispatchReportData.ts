@@ -12,7 +12,7 @@ import {
   compareFactoryLoadingDispatch,
   type ComparisonScan,
   type LoadingDispatchComparison,
-} from "../loading-dispatch-order-reconciliation-data/loadingDispatchComparison";
+} from "../../../../services/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchComparison";
 import { loadFactoryLoadingDispatchComparisonSnapshot } from "../loadingDispatchComparisonRoutes";
 import { defined } from "@shared/defined";
 import {

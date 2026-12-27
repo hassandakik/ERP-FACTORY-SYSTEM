@@ -3,16 +3,22 @@ import { loadHistoricalFactoryPipeline } from "../../../services/factory/netposi
 import { db } from "../../../db";
 import { customerOrders, customers } from "@shared/schema";
 import { eq, and, desc, inArray, lte } from "drizzle-orm";
-import { computeNetPositionInventory } from "./netPositionInventory";
+import { computeNetPositionInventory } from "../../../services/factory/employee-pos/netPositionInventory";
 import { loadRefSacNetPosition } from "../../../services/factory/refSacStockReport";
 import { toMoney } from "../../../lib/money";
 import type { Request } from "express";
 import type { computeNetPositionSupplierBalances } from "./netPositionSupplierBalances";
-import type { loadNetPositionConfigFx } from "./netPositionLedgerBalances";
+import type { loadNetPositionConfigFx } from "../../../services/factory/employee-pos/netPositionLedgerBalances";
 import type { FactoryNetPositionAsOf } from "@shared/factoryNetPositionAsOf";
 
 type ComputeNetPositionSupplierBalancesResult = Awaited<ReturnType<typeof computeNetPositionSupplierBalances>>;
 type LoadNetPositionConfigFxResult = Awaited<ReturnType<typeof loadNetPositionConfigFx>>;
+
+/** The live report counts the Ref Sac stock on top; a historical one leaves the value as computed. */
+function withCurrentRefSacStock(value: number, refSacStock: Awaited<ReturnType<typeof loadRefSacNetPosition>>): number {
+  if (refSacStock?.basis !== "current") return value;
+  return toMoney(value).plus(refSacStock.includedSellingUsd).toNumber();
+}
 
 export async function loadFactoryNetPositionPipeline({
   req,
@@ -56,9 +62,7 @@ export async function loadFactoryNetPositionPipeline({
   });
 
   const refSacStock = await loadRefSacNetPosition(companyId, asOfContext, valuationMode);
-  const inventorySellingValue = refSacStock?.basis === "current"
-    ? toMoney(ordinaryInventorySellingValue).plus(refSacStock.includedSellingUsd).toNumber()
-    : ordinaryInventorySellingValue;
+  const inventorySellingValue = withCurrentRefSacStock(ordinaryInventorySellingValue, refSacStock);
 
   // Only the historical report reconstructs OTW and scan/verification
   // lifecycle from dated events. The live/current Net Position keeps its

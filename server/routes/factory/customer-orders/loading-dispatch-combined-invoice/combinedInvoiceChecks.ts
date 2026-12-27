@@ -1,4 +1,4 @@
-import type { OrderReconciliationResult } from "../loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationModel";
+import type { OrderReconciliationResult } from "../../../../services/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationModel";
 import { money, raise, sameIds } from "./loadCombinedInvoicePlanTxHelpers";
 
 export function collectInvoiceIssues(current: OrderReconciliationResult, signed: Record<string, unknown>) {

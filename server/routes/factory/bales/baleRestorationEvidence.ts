@@ -1,5 +1,5 @@
 import { hasActiveBaleOrder } from "../../../services/factory/bales/hasActiveBaleOrder";
-import { baleRemovalKey, inspectBaleRemovalCyclesTx } from "../stock/baleRemovalCycles";
+import { baleRemovalKey, inspectBaleRemovalCyclesTx } from "../../../services/factory/stock/baleRemovalCycles";
 import { BaleStatusChangeRefusal } from "../../../services/factory/baleStatusPolicy";
 import { factoryBales, factoryPhysicalBaleDeletions } from "@shared/schema";
 

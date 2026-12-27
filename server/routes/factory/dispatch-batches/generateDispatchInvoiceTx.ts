@@ -1,8 +1,8 @@
 import { sql } from "drizzle-orm";
 import { firstRow } from "../../../lib/queryResult";
-import { loadDispatchInvoiceBatchTx } from "./loadDispatchInvoiceBatchTx";
+import { loadDispatchInvoiceBatchTx } from "../../../services/factory/dispatch-batches/loadDispatchInvoiceBatchTx";
 import { insertDispatchInvoiceOrderTx } from "./insertDispatchInvoiceOrderTx";
-import { settleDispatchInvoiceTx } from "./settleDispatchInvoiceTx";
+import { settleDispatchInvoiceTx } from "../../../services/factory/dispatch-batches/settleDispatchInvoiceTx";
 export async function generateDispatchInvoiceTx(
   tx: Parameters<typeof loadDispatchInvoiceBatchTx>[0],
   companyId: number,

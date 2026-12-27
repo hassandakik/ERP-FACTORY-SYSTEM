@@ -47,4 +47,4 @@ export const isSupplierPaidFreight = (c: Record<string, unknown>): boolean => {
 
 // One implementation serves the supplier list, the broker statement page and
 // net position, so they all read the same exact balances.
-export { buildBrokerStatement } from "../broker/_helpers";
+export { buildBrokerStatement } from "../../../../services/factory/suppliers/broker/_helpers";

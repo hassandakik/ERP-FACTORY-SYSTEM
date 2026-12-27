@@ -3,7 +3,7 @@ import type { Row } from "exceljs";
 import type { Response } from "express";
 import { toMoney } from "../../../lib/money";
 import { toArrayBuffer } from "../../../lib/bufferCompatibility";
-import type { BaleImportRow } from "./baleReimportTypes";
+import type { BaleImportRow } from "../../../services/factory/bales/baleReimportTypes";
 
 /** Reads the uploaded workbook into bale rows, or answers 400 when it cannot be used. */
 export async function readBaleReimportWorkbook(res: Response, fileBuffer: Buffer) {

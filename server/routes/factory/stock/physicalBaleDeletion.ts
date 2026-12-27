@@ -13,7 +13,7 @@ import { writeDaybookEntry } from "../helpers/_helpers";
 import {
   reactivateAutoCompletedPriorityLoadingsLockedTx,
   type PriorityScanTransaction,
-} from "../customer-orders/priority-scan-queue/priorityScanQueue";
+} from "../../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
 import { prepareBalesForPhysicalDeletionTx, type PhysicalBaleDeletionArgs } from "./prepareBalesForPhysicalDeletionTx";
 export { PhysicalBaleDeletionError, type PhysicalBaleDeletionArgs } from "./prepareBalesForPhysicalDeletionTx";
 import { removePhysicalBalesTx, type DeletedPhysicalBale } from "./removePhysicalBalesTx";

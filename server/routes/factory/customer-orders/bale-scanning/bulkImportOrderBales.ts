@@ -4,10 +4,10 @@ import type { DbTransaction } from "../../../../db";
 import type { Request, Response } from "express";
 import { db } from "../../../../db";
 import { recalculateOrderTotals } from "../../helpers/_helpers";
-import { normalizeLoadingArticleCode } from "./proformaScanPolicy";
-import { getProformaCapacitySnapshot } from "../proforma-capacity/proformaCapacity";
-import { acquireProformaCapacityTransactionLock } from "../proformaCapacityConcurrency";
-import { evaluateProformaArticleCapacity } from "../proformaCapacityEnforcement";
+import { normalizeLoadingArticleCode } from "../../../../services/factory/customer-orders/bale-scanning/proformaScanPolicy";
+import { getProformaCapacitySnapshot } from "../../../../services/factory/customer-orders/proforma-capacity/proformaCapacity";
+import { acquireProformaCapacityTransactionLock } from "../../../../services/factory/customer-orders/proformaCapacityConcurrency";
+import { evaluateProformaArticleCapacity } from "../../../../services/factory/customer-orders/proformaCapacityEnforcement";
 import { factoryBales, customerProformaLines, customerOrders, customerOrderBales } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { resultRows, firstRow } from "../../../../lib/queryResult";
@@ -238,7 +238,9 @@ async function loadExtra(tx: DbTransaction, companyId: number, orderId: number, 
 }
 
 function exceedsProformaCapacity(
-  capacity: import("../proforma-capacity/proformaCapacityHelpers").ProformaCapacitySnapshot | null,
+  capacity:
+    | import("../../../../services/factory/customer-orders/proforma-capacity/proformaCapacityHelpers").ProformaCapacitySnapshot
+    | null,
   effectiveArticleCode: string
 ) {
   return !capacity || !evaluateProformaArticleCapacity(capacity, effectiveArticleCode, 1, "per_loading").allowed;

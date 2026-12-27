@@ -13,7 +13,7 @@ import { validateRequest } from "../../../../lib/validateRequest";
 import { recalcUndoInput } from "../rawStockWriteRouteSchemas";
 import { pool } from "../../../../db";
 
-import { ADMIN_ROLES } from "./_helpers";
+import { ADMIN_ROLES } from "../../../../services/factory/raw-stock/recalc/_helpers";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 export function registerRawStockRecalcUndoRoutes(app: Express) {

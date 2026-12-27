@@ -7,7 +7,11 @@ import { pool } from "../../../db";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import { requireAuth } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
-import { createItemInput, stockMoveInput, updateItemInput } from "./factorySheetsAndSacksRoutesSchemas";
+import {
+  createItemInput,
+  stockMoveInput,
+  updateItemInput,
+} from "../../../services/factory/sheets-and-sacks/factorySheetsAndSacksRoutesSchemas";
 import { getFactoryCompanyId, hasWriteAccess, insertLog } from "./factorySheetsAndSacksRoutesHelpers";
 import { itemNumbersStep1, stockMoveRequestStep1 } from "./factorySheetsAndSacksRoutesSteps";
 import { registerSheetsAndSacksLogRoute } from "./registerSheetsAndSacksLogRoute";
@@ -17,7 +21,7 @@ import {
   listSheetsAndSacksItems,
   updateSheetsAndSacksItem,
   writeSheetsAndSacksStock,
-} from "./factorySheetsAndSacksItemQueries";
+} from "../../../services/factory/sheets-and-sacks/factorySheetsAndSacksItemQueries";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export { insertLog };

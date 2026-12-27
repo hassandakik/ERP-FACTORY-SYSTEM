@@ -5,7 +5,7 @@ import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import type { ScannedBale } from "../types";
 import { StatusBadge } from "./StatusBadge";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -77,7 +77,7 @@ export const GroundScanTable = memo(function GroundScanTable({
           numeric: true,
           className: "font-mono",
           cellProps: (bale) => ({ "data-testid": `text-ground-scan-weight-${bale.refCode}` }),
-          cell: (bale) => formatNumber(bale.weightKg, 2),
+          cell: (bale) => formatNumber(bale.weightKg),
         },
         {
           id: "status",

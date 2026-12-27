@@ -10,7 +10,7 @@ import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { requireAuth, requireRole } from "../../../../auth";
 import { getMixBatchSourceCostMismatchPreview, getFullAuditScan } from "../../../../services/factory/raw-stock-recalc";
-import { ADMIN_ROLES } from "./_helpers";
+import { ADMIN_ROLES } from "../../../../services/factory/raw-stock/recalc/_helpers";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 export function registerRawStockRecalcAuditRoutes(app: Express) {
