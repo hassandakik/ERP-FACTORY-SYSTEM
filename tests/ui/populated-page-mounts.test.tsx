@@ -552,7 +552,7 @@ const PAGES: PageCase[] = [
       }),
     },
   },
-  { name: "ImportStockItems", load: () => import("@/pages/ImportStockItems"), landmark: "button-back" },
+  { name: "ImportStockItems", load: () => import("@/pages/ImportStockItems"), landmark: "tab-new-items" },
   { name: "AccountsLegacy", load: () => import("@/pages/accounts/AccountsLegacy"), landmark: "button-create-account" },
   {
     name: "SalesReportDetail",

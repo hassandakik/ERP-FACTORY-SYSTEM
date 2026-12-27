@@ -467,3 +467,13 @@ describe("Create Master Data — Factory and Properties keep it", () => {
     }
   );
 });
+
+describe("Import Stock Items — Back", () => {
+  it.each(["/import-stock-items", "/properties/import-stock-items"])("offers Back at %s", async (path) => {
+    stubFetchRoutes();
+    pageState.location = path;
+    const { default: ImportStockItems } = await import("@/pages/ImportStockItems");
+    renderWithProviders(<ImportStockItems />);
+    expect(await screen.findByTestId("button-back")).toBeInTheDocument();
+  });
+});

@@ -140,7 +140,7 @@ const PAGES: Array<{ name: string; load: () => Promise<Record<string, unknown>>;
   },
   { name: "StockItems", load: () => import("@/pages/stock-hub/StockItems"), landmark: "button-add-item" },
   { name: "StockOTW", load: () => import("@/pages/stockotw/StockOTW"), landmark: "button-export-excel" },
-  { name: "ImportStockItems", load: () => import("@/pages/ImportStockItems"), landmark: "button-back" },
+  { name: "ImportStockItems", load: () => import("@/pages/ImportStockItems"), landmark: "tab-new-items" },
 
   // Accounting and reporting.
   { name: "AccountsLegacy", load: () => import("@/pages/accounts/AccountsLegacy"), landmark: "button-create-account" },
