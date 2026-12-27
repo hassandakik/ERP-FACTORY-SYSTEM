@@ -70,7 +70,7 @@ export function VoucherEntriesTableSection({
                   "border-t hover-elevate",
                   activeRow === index &&
                     (mode === "payment"
-                      ? "bg-amber-50/60 dark:bg-amber-950/20 shadow-[inset_2px_0_0_#f59e0b]"
+                      ? "bg-primary/5 shadow-[inset_2px_0_0_hsl(var(--primary))]"
                       : "bg-emerald-50/60 dark:bg-emerald-950/20 shadow-[inset_2px_0_0_#10b981]")
                 )}
               >
