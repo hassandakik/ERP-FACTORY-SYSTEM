@@ -9,26 +9,9 @@ import { vouchers, voucherEntries, ledgerAccounts } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { generateInvoicePdf } from "../../helpers/generateInvoicePdf";
 import { getErpExportVisibility } from "../../helpers/exportVisibility";
-import { tempPdfStore } from "./posHelpers";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerPosPrintRoutes(app: Express): void {
-  // ── Serve temporarily stored PDFs (used by WhatsApp sendFileByUrl) ──────────
-  // Auth-gated: even though the ID is a random unguessable key, we require an
-  // authenticated session to defend against accidental URL leakage in browser
-  // history, referrer headers, or chat logs.
-  app.get("/api/pos/temp-pdf/:id", requireAuth, (req, res) => {
-    const entry = tempPdfStore.get(req.params.id);
-    if (!entry || entry.expiresAt < Date.now()) {
-      return res.status(404).json({ message: "File not found or expired" });
-    }
-    const ct = entry.contentType ?? "application/pdf";
-    const fn = entry.filename ?? "stock_report.pdf";
-    res.setHeader("Content-Type", ct);
-    res.setHeader("Content-Disposition", contentDisposition(fn, "inline"));
-    res.send(entry.buffer);
-  });
-
   // ── Direct invoice PDF download (ERP use — no location/WA required) ──────────
   app.get("/api/pos/invoice/:voucherId/pdf", requireAuth, async (req, res) => {
     try {

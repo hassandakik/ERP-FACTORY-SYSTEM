@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-27T21:03:29.414Z",
+  "changes": [
+    "Removed an unused server store for temporary POS PDFs, so nothing about POS printing depends on one server's memory."
+  ]
+}
