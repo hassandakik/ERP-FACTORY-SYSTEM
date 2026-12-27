@@ -129,7 +129,7 @@
   "analytics.noContainersMatchSelected": "لا توجد حاويات تطابق عوامل التصفية.",
   "analytics.noCustomerInvoices": "لا توجد فواتير عملاء لهذه الفترة",
   "analytics.noFactoryPosSales": "لا تتوفر بيانات مبيعات لنقطة بيع المصنع",
-  "analytics.noLiabilityAccountsFound": "لم يتم العثور على حسابات خصوم",
+  "analytics.noLiabilityAccountsFound": "لم يتم العثور على حسابات التزامات",
   "analytics.noLoanOrBank": "لم يتم العثور على حسابات قروض أو بنوك",
   "analytics.noPosSalesFound": "لم يتم العثور على مبيعات نقطة بيع لهذا العميل في نطاق التاريخ المحدد.",
   "analytics.noSaleItemsFound": "لم يتم العثور على أصناف بيع.",

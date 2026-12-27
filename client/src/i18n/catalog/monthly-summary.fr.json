@@ -42,7 +42,7 @@
   "monthly-summary.openingRate": "Prix d’ouverture",
   "monthly-summary.openingValue": "Valeur d’ouverture",
   "monthly-summary.qty": "QTÉ",
-  "monthly-summary.rate": "Taux",
+  "monthly-summary.rate": "Prix unit.",
   "monthly-summary.readOnlyReconciliationFrom": "Rapprochement en lecture seule issu du grand livre auxiliaire des loyers payés. Les paiements de janvier restent datés du 1er janvier. Ce tableau n’est pas une écriture comptabilisée et ne remplace ni le grand livre débit/crédit ni les états financiers.",
   "monthly-summary.reference": "Référence",
   "monthly-summary.rentAllocatedByService": "Loyer réparti par mois de service",

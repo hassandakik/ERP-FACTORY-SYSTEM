@@ -121,7 +121,7 @@
   "dashboard.onlyAccountsNonZero": "{value} Seuls les comptes avec un écart de change latent net non nul sont affichés. L’historique reste disponible pour tous les comptes en devise.",
   "dashboard.openAccount": "Ouvrir le compte",
   "dashboard.openAccountStatement": "Ouvrir le relevé de compte de {label}",
-  "dashboard.openingStock": "Stock initial",
+  "dashboard.openingStock": "Stock d’ouverture",
   "dashboard.operationalAmounts": "Montants opérationnels affichés à titre d'information. Ils ne sont inclus ni dans Ce que nous avons ni dans Ce que nous devons.",
   "dashboard.otherRecordedRentalCash": "Autre trésorerie locative enregistrée, nette des transferts",
   "dashboard.pay": "À payer",

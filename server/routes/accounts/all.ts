@@ -15,6 +15,12 @@ import { loadAccountListBalances } from "./loadAccountListBalances";
 import { buildAccountListEntries } from "./buildAccountListEntries";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
+import { sendHttpError } from "../../lib/httpHandlers";
+
+const ACCOUNT_LIST_FAILURE = {
+  message: "Accounts could not be loaded. Please try again.",
+  code: "ACCOUNT_LIST_READ_FAILED",
+};
 
 export async function serveAccountListForCompany(
   req: Request,
@@ -85,9 +91,7 @@ export async function serveAccountListForCompany(
       return serveAccountListForCompany(req, res, companyId, 1);
     }
     if (!res.headersSent) {
-      res
-        .status(500)
-        .json({ message: "Accounts could not be loaded. Please try again.", code: "ACCOUNT_LIST_READ_FAILED" });
+      sendHttpError(res, error, ACCOUNT_LIST_FAILURE);
     }
 
     function readPostgresErrorCode() {

@@ -20,7 +20,7 @@
   "factory-setup.alreadyScannedBy": "Déjà scanné par {scanner}",
   "factory-setup.alreadyScannedOriginalUser": "Déjà scanné — utilisateur d’origine indisponible",
   "factory-setup.amount": "Montant",
-  "factory-setup.appliesToNewCodes": "S’applique aux nouveaux codes et changements de grade de cette usine. Les codes existants restent inchangés.",
+  "factory-setup.appliesToNewCodes": "S’applique aux nouveaux codes et changements de qualité de cette usine. Les codes existants restent inchangés.",
   "factory-setup.applyFixRePost_one": "Appliquer la correction — Recomptabiliser en USD ({count} conteneur)",
   "factory-setup.applyFixRePost_other": "Appliquer la correction — Recomptabiliser en USD ({count} conteneurs)",
   "factory-setup.applyRenameS": "Appliquer {count} renommage(s)",

@@ -7,12 +7,15 @@
  * invalidateCompanyFxRateCachesEverywhere also publishes the clear to every
  * other instance over LISTEN/NOTIFY (audit 4.8, lib/clusterCacheInvalidation).
  * Current group snapshots also bypass their five-minute cache.
+ *
+ * The same relay carries the clear of a company's cached settings after a save.
  */
 import {
   type ClusterCacheInvalidationBus,
   type ClusterCacheInvalidationOptions,
   startClusterCacheInvalidation,
 } from "../../lib/clusterCacheInvalidation";
+import { clearCompanySettingsCache } from "../../lib/companySettingsCache";
 import { _invalidateCachedWhere } from "../shared/ttlCache";
 import { _icCache } from "../../routes/import-cycle/_helpers";
 
@@ -36,7 +39,7 @@ export function invalidateCompanyFxRateCaches(companyId: number): number {
 let relay: ClusterCacheInvalidationBus | null = null;
 
 /**
- * Starts listening for the rate-cache clears other instances publish
+ * Starts listening for the rate and settings cache clears other instances publish
  * (audit 4.8); server/index.ts calls it once at startup.
  */
 export function startCompanyFxRateCacheRelay(
@@ -46,7 +49,10 @@ export function startCompanyFxRateCacheRelay(
   relay ??= startClusterCacheInvalidation({
     pool,
     instanceId,
-    handlers: { "company-fx-rate": (companyId) => void invalidateCompanyFxRateCaches(companyId) },
+    handlers: {
+      "company-fx-rate": (companyId) => void invalidateCompanyFxRateCaches(companyId),
+      "company-settings": clearCompanySettingsCache,
+    },
   });
   return relay;
 }
@@ -65,4 +71,10 @@ export function invalidateCompanyFxRateCachesEverywhere(companyId: number): numb
     void relay.publish({ kind: "company-fx-rate", companyId });
   }
   return removed;
+}
+
+/** After a settings save: clears the company's cached settings here and on every other instance. */
+export function clearCompanySettingsCacheEverywhere(companyId: number): void {
+  clearCompanySettingsCache(companyId);
+  void relay?.publish({ kind: "company-settings", companyId });
 }
