@@ -43,7 +43,7 @@ describe("roster", () => {
     await page.user.click(await screen.findByRole("button", { name: "$120.50" }));
     const breakdown = await screen.findByRole("dialog");
     for (const text of [
-      "Last paid through May 31",
+      "Last paid through 31 May",
       "Transport+$6.00",
       "12 / 1",
       "−$10.00",

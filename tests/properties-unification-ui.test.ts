@@ -33,8 +33,8 @@ describe("Phase 9 rental payment UI parity", () => {
   });
 
   it("renders recorded payment dates without browser-local timezone shifts", () => {
-    expect(rentalPaymentDateLabel("2026-11-01")).toBe("01 Nov 2026");
-    expect(rentalPaymentDateLabel("2026-11-01T00:00:00.000Z")).toBe("01 Nov 2026");
+    expect(rentalPaymentDateLabel("2026-11-01")).toBe("11/01/2026");
+    expect(rentalPaymentDateLabel("2026-11-01T00:00:00.000Z")).toBe("11/01/2026");
     expect(rentalPaymentDateLabel("invalid")).toBe("invalid");
   });
 

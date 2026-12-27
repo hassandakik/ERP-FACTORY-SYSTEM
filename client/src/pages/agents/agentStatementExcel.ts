@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 /**
  * Agent statement Excel export.
@@ -6,7 +7,6 @@ import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financi
  * original inline handler in pages/Agents.tsx did — including the FX-rate
  * note row, the opening-balance row, and the column widths.
  */
-import { format } from "date-fns";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { resolveUsdDisplayAmount, type CurrencyDisplayState } from "@/contexts/currencyDisplayFormatting";
 import type { Account, GroupedVoucher } from "./agentStatementMath";
@@ -47,7 +47,7 @@ export function buildAgentStatementExcelRows(ctx: AgentStatementExcelContext): A
   ];
   if (fxNote) rows.push(["", "", "", "", "", "", "", fxNote]);
   const firstDate = vouchersWithBalance[0]?.voucherDate.split("T")[0] ?? "";
-  const openingDateFmt = firstDate ? format(new Date(firstDate + "T00:00:00"), "dd MMM yyyy") : "";
+  const openingDateFmt = firstDate ? formatDate(firstDate) : "";
   rows.push([
     account.name,
     agentsText("agents.openingBalance"),
@@ -58,7 +58,7 @@ export function buildAgentStatementExcelRows(ctx: AgentStatementExcelContext): A
     "",
   ]);
   for (const v of vouchersWithBalance) {
-    const dateFmt = format(new Date(v.voucherDate.split("T")[0] + "T00:00:00"), "dd MMM yyyy");
+    const dateFmt = formatDate(v.voucherDate.split("T")[0] + "T00:00:00");
     const note = v.voucherDescription?.trim() || v.narration?.trim() || "";
     rows.push([
       account.name,

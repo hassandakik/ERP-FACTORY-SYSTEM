@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/lib/format";
 import { History } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -251,7 +252,7 @@ function RetailHistorySaleCard({ sale }: { sale: Parameters<typeof SaleBreakdown
       <CardHeader className="border-b bg-muted/20 pb-3">
         <CardTitle className="flex flex-wrap items-center justify-between gap-2 text-base">
           <span data-no-translate>Sale #{sale.id}</span>
-          <span className="text-sm font-normal text-muted-foreground">{new Date(sale.createdAt).toLocaleString()}</span>
+          <span className="text-sm font-normal text-muted-foreground">{formatDateTime(sale.createdAt)}</span>
         </CardTitle>
       </CardHeader>
       <CardContent className="min-w-0 space-y-3 pt-3">

@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import type { RequestDelegate } from "@/lib/factoryApiHelpers";
 // Extracted from ./useFactoryProformasModel.ts to keep that module under the source-size cap.
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
@@ -210,12 +211,11 @@ export function useFactoryProformasMutations({
   const formatProformaDate = (createdAt: string | null, updatedAt: string | null): { label: string; value: string } => {
     const created = createdAt ? new Date(createdAt) : null;
     const updated = updatedAt ? new Date(updatedAt) : null;
-    const fmt = (d: Date) => d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
     if (updated && created && updated.getTime() - created.getTime() > 60_000) {
-      return { label: t("factory-sales.edited"), value: fmt(updated) };
+      return { label: t("factory-sales.edited"), value: formatDate(updated) };
     }
     if (created) {
-      return { label: t("factory-sales.created"), value: fmt(created) };
+      return { label: t("factory-sales.created"), value: formatDate(created) };
     }
     return { label: "", value: "" };
   };

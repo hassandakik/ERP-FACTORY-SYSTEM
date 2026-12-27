@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime } from "@/lib/format";
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 // Extracted from ./BarcodeReferenceResults.tsx to keep that module under the source-size cap.
@@ -52,15 +53,15 @@ export function LoadedOrderCard({ model }: { model: BarcodeLookupModel }) {
             }
           />
         )}
-        <InfoRow label={t("barcodelookup.orderDate")} value={model.formatDateOnly(order.orderDate)} />
+        <InfoRow label={t("barcodelookup.orderDate")} value={formatDate(order.orderDate, { placeholder: "N/A" })} />
         {order.shippingCompany && <InfoRow label={t("barcodelookup.shippingCompany")} value={order.shippingCompany} />}
         <InfoRow label={t("barcodelookup.totalBalesInOrder")} value={order.totalQtyBales.toLocaleString()} />
         <InfoRow label={t("barcodelookup.thisBaleWeight")} value={`${model.smartNum(order.baleWeight)} KG`} />
         {order.loadingStartedAt && (
-          <InfoRow label={t("barcodelookup.loadingStarted")} value={model.formatDate(order.loadingStartedAt)} />
+          <InfoRow label={t("barcodelookup.loadingStarted")} value={formatDateTime(order.loadingStartedAt)} />
         )}
         {order.loadingFinalizedAt && (
-          <InfoRow label={t("barcodelookup.loadingFinalized")} value={model.formatDate(order.loadingFinalizedAt)} />
+          <InfoRow label={t("barcodelookup.loadingFinalized")} value={formatDateTime(order.loadingFinalizedAt)} />
         )}
         <InfoRow
           label={t("barcodelookup.destination")}
@@ -130,7 +131,7 @@ export function SourceContainersCard({ model }: { model: BarcodeLookupModel }) {
               {container.supplierName && <InfoRow label={t("barcodelookup.supplier")} value={container.supplierName} />}
               {container.origin && <InfoRow label={t("barcodelookup.origin")} value={container.origin} />}
               {container.arrivalDate && (
-                <InfoRow label={t("barcodelookup.arrivalDate")} value={model.formatDateOnly(container.arrivalDate)} />
+                <InfoRow label={t("barcodelookup.arrivalDate")} value={formatDate(container.arrivalDate)} />
               )}
               <div>
                 <p className="text-sm text-muted-foreground">{uiLabel("status")}</p>
@@ -173,9 +174,7 @@ export function MixBatchCard({ model }: { model: BarcodeLookupModel }) {
         />
         {batch.batchNumber && <InfoRow label={t("barcodelookup.batchNumber")} value={batch.batchNumber} />}
         {batch.name && <InfoRow label={t("barcodelookup.name")} value={batch.name} />}
-        {batch.batchDate && (
-          <InfoRow label={t("barcodelookup.batchDate")} value={model.formatDateOnly(batch.batchDate)} />
-        )}
+        {batch.batchDate && <InfoRow label={t("barcodelookup.batchDate")} value={formatDate(batch.batchDate)} />}
         <InfoRow label={t("barcodelookup.totalWeight")} value={`${model.smartNum(batch.totalWeightKg)} KG`} />
         {model.isAdmin && <InfoRow label={t("barcodelookup.costKg")} value={displayAmount(batch.costPerKg, 4)} />}
         <div>
@@ -213,7 +212,7 @@ export function PressingBatchCard({ model }: { model: BarcodeLookupModel }) {
         </div>
         <InfoRow label={t("barcodelookup.expectedBaleCount")} value={batch.expectedCount} />
         {batch.finalizedAt && (
-          <InfoRow label={t("barcodelookup.finalizedAt")} value={model.formatDate(batch.finalizedAt)} />
+          <InfoRow label={t("barcodelookup.finalizedAt")} value={formatDateTime(batch.finalizedAt)} />
         )}
         {batch.notes && (
           <div className="col-span-2 md:col-span-3">

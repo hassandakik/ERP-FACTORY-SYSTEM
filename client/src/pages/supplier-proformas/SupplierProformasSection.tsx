@@ -6,8 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Pencil, Star, Trash2 } from "lucide-react";
-import { format } from "date-fns";
-import { toIsoLocalDate } from "@/lib/format";
+import { toIsoLocalDate, formatDate } from "@/lib/format";
 import { useSupplierProformasState } from "./useSupplierProformasState";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { activationProps } from "@/lib/keyboardActivation";
@@ -155,7 +154,7 @@ export function SupplierProformasSection({
                       <span className="text-sm font-medium truncate">{p.reference}</span>
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      {destinationLabel(p.destinationCompanyId)} · {format(new Date(p.createdAt), "MMM d, yyyy")}
+                      {destinationLabel(p.destinationCompanyId)} · {formatDate(p.createdAt)}
                     </div>
                   </>
                 )}

@@ -20,7 +20,7 @@ describe("factory OTW tracking helpers", () => {
 
   it("formats plain ISO dates without timezone drift", () => {
     expect(fmtDate(undefined)).toBe("—");
-    expect(fmtDate("2026-10-05")).toBe("05 Oct 26");
+    expect(fmtDate("2026-10-05")).toBe("10/05/26");
     expect(fmtDate("bad-date")).toBe("—");
   });
 

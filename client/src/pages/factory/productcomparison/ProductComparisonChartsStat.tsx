@@ -1,4 +1,5 @@
 // Extracted from ./ProductComparisonCharts.tsx to keep that module under the source-size cap.
+import { formatDate } from "@/lib/format";
 import { type ComponentProps, memo, useEffect, useRef, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Layers3, Package, TrendingDown, TrendingUp } from "lucide-react";
@@ -65,15 +66,14 @@ export function formatRangeLabel(range: ComparisonRange, period: ProductComparis
   const from = parseLocalIsoDate(range.from);
   const to = parseLocalIsoDate(range.to);
   if (period === "day") {
-    return new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }).format(from);
+    return formatDate(from);
   }
   if (period === "month") {
     return new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(from);
   }
   if (period === "year") return String(from.getFullYear());
-  const formatter = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" });
-  if (range.from === range.to) return formatter.format(from);
-  return `${formatter.format(from)} – ${formatter.format(to)}`;
+  if (range.from === range.to) return formatDate(from);
+  return `${formatDate(from)} – ${formatDate(to)}`;
 }
 
 export function Stat({

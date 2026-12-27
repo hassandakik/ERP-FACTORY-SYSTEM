@@ -1,4 +1,5 @@
 // Extracted from ./RetailStockCount.tsx to keep that module under the source-size cap.
+import { formatDateTime } from "@/lib/format";
 import { ScanLine } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
@@ -126,7 +127,7 @@ export function RetailStockCountCardSection({
               id: "finalized",
               header: t("retail.finalized"),
               className: "text-xs text-muted-foreground",
-              cell: (entry) => (entry.finalizedAt ? new Date(entry.finalizedAt).toLocaleString() : "—"),
+              cell: (entry) => (entry.finalizedAt ? formatDateTime(entry.finalizedAt) : "—"),
             },
           ]}
           rows={report?.sessions ?? []}
@@ -228,7 +229,7 @@ export function RetailStockCountCardSection2({
               </span>
             </span>
             <span className="text-xs text-muted-foreground" data-no-translate>
-              {entry.locationName ?? `#${entry.locationId}`} · {new Date(entry.createdAt).toLocaleString()}
+              {entry.locationName ?? `#${entry.locationId}`} · {formatDateTime(entry.createdAt)}
             </span>
             <span className="text-xs text-muted-foreground">
               {tNode("retail.retailStockCountCardSection.countedVariance", {

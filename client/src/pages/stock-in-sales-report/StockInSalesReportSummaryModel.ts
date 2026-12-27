@@ -1,10 +1,11 @@
+import { formatDatePattern, formatWeekdayDate } from "@/lib/format";
 import { summaryExportColumns } from "./summaryExportColumns";
 import { buildHeaders } from "./buildHeaders";
 // Extracted from ./StockInSalesReport.tsx: state, queries and handlers for StockInSalesReportSummary.
 import { exportFileName } from "@/lib/exportFile";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { format, parseISO, differenceInCalendarDays } from "date-fns";
+import { parseISO, differenceInCalendarDays } from "date-fns";
 import { erpReportFileName, exportErpReportCsv } from "@/erp-core";
 import { erpCompanyDataKey, erpReferenceKeys } from "@/erp-core/erpData";
 import { getDefaultPeriodValue, type PeriodFilterValue } from "@/components/ui/period-filter";
@@ -97,13 +98,9 @@ export function useStockInSalesReportSummaryModel() {
   const formatSignedRoundedAmount = (value: number) =>
     value < 0 ? `-${formatAmount(Math.round(Math.abs(value)))}` : formatAmount(Math.round(value));
   const formatPeriodLabel = (row: StockInSalesRow) => {
-    try {
-      if (grouping === "daily") return format(parseISO(row.periodKey), "EEE, MMM d, yyyy");
-      if (grouping === "yearly") return row.periodKey;
-      return format(parseISO(`${row.periodKey}-01`), "MMMM yyyy");
-    } catch {
-      return row.periodKey;
-    }
+    if (grouping === "daily") return formatWeekdayDate(row.periodKey);
+    if (grouping === "yearly") return row.periodKey;
+    return formatDatePattern(`${row.periodKey}-01`, "MMMM yyyy", { placeholder: row.periodKey });
   };
 
   const stockInSalesActiveFilterCount = [selectedLocations.length > 0, selectedStockGroups.length > 0].filter(

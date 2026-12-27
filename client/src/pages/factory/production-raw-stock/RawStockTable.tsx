@@ -1,6 +1,6 @@
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { useState, useMemo } from "react";
-import { formatNumber } from "@/lib/format";
+import { formatNumber, formatDate } from "@/lib/format";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { SupplierMixBatchHistoryDialog } from "./SupplierMixBatchHistoryDialog";
@@ -294,7 +294,7 @@ function LastOffloadSection({ openHistory, row }: { openHistory: (row: RawStockR
       </button>
       <span className="text-[11px] text-muted-foreground flex items-center gap-2 mt-0.5">
         {tNode("factory-raw.lastOffload", {
-          toLocaleDateString: new Date(row.lastOffloaded).toLocaleDateString(),
+          toLocaleDateString: formatDate(row.lastOffloaded),
         })}
         {row.sourceType === "OPENING_BALANCE" && (
           <span className="inline-flex items-center px-1.5 rounded-sm bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-800 font-medium">

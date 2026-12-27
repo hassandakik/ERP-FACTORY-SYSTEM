@@ -7,6 +7,7 @@
  * Shows nothing when PC sync is off on this server (404) or the signed-in
  * person is not an Admin or Developer of the active company (403).
  */
+import { formatDateTime } from "@/lib/format";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { useCallback, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -65,7 +66,7 @@ function FlagRow({
     },
     onSuccess: onResolved,
   });
-  const created = new Date(flag.createdAt).toLocaleString();
+  const created = formatDateTime(flag.createdAt);
   return (
     <li className="rounded-md border p-3 space-y-2" data-testid={`negative-stock-flag-${flag.id}`}>
       <div className="flex flex-wrap items-center gap-2 text-sm">

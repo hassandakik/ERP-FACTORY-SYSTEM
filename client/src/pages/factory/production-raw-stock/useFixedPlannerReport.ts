@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import type {
   OtwContainer,
   PlannerRecord,
@@ -51,7 +52,7 @@ export function useFixedPlannerReport({
   const reportRows = useReportRows({ planCategories, currentSuppliers, currentStock, otwQuery, planQuery });
 
   const reportDate = reportDateToday();
-  const reportDateLabel = reportDate.split("-").reverse().join("/");
+  const reportDateLabel = formatDate(reportDate);
 
   const captureImage = async (): Promise<string> => {
     if (!reportRef.current) throw new Error(tr("imageNotReady"));

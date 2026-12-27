@@ -1,7 +1,7 @@
 // Extracted from ./AgentStatementTransactionsTable.tsx so the statement table stays small.
+import { formatDate } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { TableCell, TableRow } from "@/components/ui/table";
-import { formatDatePattern } from "@/lib/format/dates";
 import { balanceSideLabel, type GroupedVoucher } from "./agentStatementMath";
 import { voucherBadgeClass } from "./AgentStatementPanelTypes";
 
@@ -23,7 +23,7 @@ export function AgentStatementVoucherRow({
 }) {
   const bal = v.runningBalance ?? 0;
   const dateKey = v.voucherDate.split("T")[0];
-  const dateFmt = formatDatePattern(new Date(dateKey + "T00:00:00"), "dd MMM yyyy");
+  const dateFmt = formatDate(new Date(dateKey + "T00:00:00"));
   const note = v.narration?.trim() || v.voucherDescription?.trim() || "";
   return (
     <TableRow

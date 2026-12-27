@@ -1,4 +1,5 @@
 // Extracted from ./PropertiesWhatsAppStatement.tsx
+import { formatDateTime } from "@/lib/format";
 import { Label } from "@/components/ui/label";
 import type { usePropertiesWhatsAppStatementState } from "./usePropertiesWhatsAppStatementState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -19,7 +20,7 @@ export function PropertiesWhatsAppSendHistory({
           <div key={index} className="flex items-center justify-between gap-3 border-b last:border-0 px-3 py-2">
             <span>
               {item.mode === "scheduled" ? t("accounts.auto") : t("accounts.manual")} ·{" "}
-              {new Date(item.created_at).toLocaleString()}
+              {formatDateTime(item.created_at)}
             </span>
             <span
               title={item.error || ""}

@@ -54,7 +54,7 @@ describe("spreadsheet list", () => {
     expect(await screen.findByTestId("card-spreadsheet-1")).toHaveTextContent("Sheet 1Just nowamina");
     expect(screen.getByTestId("card-spreadsheet-2")).toHaveTextContent("5m ago");
     expect(screen.getByTestId("card-spreadsheet-3")).toHaveTextContent("3h ago");
-    expect(screen.getByTestId("card-spreadsheet-4")).toHaveTextContent("Jun 12");
+    expect(screen.getByTestId("card-spreadsheet-4")).toHaveTextContent("12 Jun");
   });
 
   it("offers a retry when the list cannot be read", async () => {

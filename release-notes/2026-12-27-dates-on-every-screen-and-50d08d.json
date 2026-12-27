@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-27T08:22:51.241Z",
+  "changes": [
+    "Dates on every screen, and in the Excel files, PDFs, prints and messages made there, now follow the date format you chose in settings. Short dates follow it too: Dec 27 or 27 Dec."
+  ]
+}

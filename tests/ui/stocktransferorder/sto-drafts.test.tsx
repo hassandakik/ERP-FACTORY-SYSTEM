@@ -79,7 +79,7 @@ describe("Stock Transfer Order drafts", () => {
     expect(orderRows()).toEqual(["ShirtsFrom: Yard | 6 bale"]);
     expect(screen.getByText("Sending to:").nextSibling).toHaveTextContent("Shop");
     expect(screen.getByRole("switch", { name: "Optional" })).toBeChecked();
-    expect(screen.getByTestId("button-select-date")).toHaveTextContent("Nov 02, 2026");
+    expect(screen.getByTestId("button-select-date")).toHaveTextContent("02/11/2026");
     expect(screen.queryByTestId("banner-draft-restore")).toBeNull();
     expect(screen.getByText("Draft restored")).toBeInTheDocument();
   });

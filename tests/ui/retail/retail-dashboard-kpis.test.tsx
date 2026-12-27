@@ -56,7 +56,7 @@ describe("Retail dashboard — figures", () => {
     expect(tableRows("Out-of-stock products")).toEqual(["Denim SkirtZR-0002——0"]);
     expect(tableRows("Slow-moving inventory")).toEqual([
       "Silk ScarfSS-1RedOne Size7Never",
-      `Wool CoatWC-1GreyL2${new Date("2026-08-15T12:00:00Z").toLocaleDateString()}`,
+      "Wool CoatWC-1GreyL215/08/2026",
     ]);
   });
 

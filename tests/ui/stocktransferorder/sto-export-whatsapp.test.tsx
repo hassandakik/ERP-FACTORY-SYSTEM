@@ -74,7 +74,7 @@ describe("Export the order", () => {
     const rows = await sheetRows(downloads.files[0].blob);
     expect(rows.slice(1)).toEqual([
       ["TRUCK TRIP", "DESTINATION:", "Shop"],
-      ["TRUCK TRIP", "DATE :", format(new Date(), "M/d/yy")],
+      ["TRUCK TRIP", "DATE :", format(new Date(), "dd/MM/yyyy")],
       ["ITEM  NAME", "LOCATION", "Quantity"],
       ["Shirts", "Yard", 4],
       ["TOTAL YARD", "TOTAL YARD", 4],

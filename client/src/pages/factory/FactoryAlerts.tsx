@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/lib/format";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import type { DataTableColumn } from "@/components/ui/data-table";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -73,7 +74,7 @@ const SEVERITY_TO_CREATED_AT_COLUMNS: DataTableColumn<Alert>[] = [
     header: <FactorySetupMessage k="factory-setup.createdAt" />,
     className: "font-mono text-sm",
     cellProps: (alert) => ({ "data-testid": `text-alert-created-${alert.id}` }),
-    cell: (alert) => new Date(alert.createdAt).toLocaleString(),
+    cell: (alert) => formatDateTime(alert.createdAt),
   },
 ];
 

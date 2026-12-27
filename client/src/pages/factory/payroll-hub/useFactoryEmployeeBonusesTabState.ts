@@ -9,7 +9,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { exportFileName } from "@/lib/exportFile";
-import { toIsoLocalDate } from "@/lib/format/dates";
+import { toIsoLocalDate, formatDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryPayrollCatalog, factoryPayrollText } from "@/i18n/catalog/factory-payroll";
@@ -60,7 +60,7 @@ export function dateLabel(date: string) {
   const [year, month, day] = iso.split("-").map(Number);
   const parsed = new Date(Date.UTC(year, month - 1, day));
   if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== iso) return date;
-  return parsed.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "2-digit", timeZone: "UTC" });
+  return formatDate(iso);
 }
 
 function csvCell(value: string | number) {

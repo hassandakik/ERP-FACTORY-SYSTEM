@@ -1,4 +1,5 @@
 // Extracted from ./RetailDashboard.tsx
+import { formatDate } from "@/lib/format";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
 import { quantity, type DashboardRow } from "./RetailDashboardRankingTable";
@@ -61,7 +62,7 @@ export function StockTable({
               id: "lastSale",
               header: t("retail.lastSale"),
               className: "text-muted-foreground",
-              cell: (row) => (row.last_sale_at ? new Date(row.last_sale_at).toLocaleDateString() : t("retail.never")),
+              cell: (row) => (row.last_sale_at ? formatDate(row.last_sale_at) : t("retail.never")),
             },
           ]}
           rows={rows}

@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/lib/format";
 import { ErrorText } from "@/components/error-help/ErrorText";
 // Extracted from ./ProductionBonusWeeklyPreviewPanel.tsx
 import { ShieldAlert } from "lucide-react";
@@ -16,8 +17,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import type { WeeklyFlatBonusProposal, WeeklyFlatWorkerProposal } from "@shared/productionTargetBonusWeeklyCalculation";
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import type { Dispatch } from "react";
-import type { SetStateAction } from "react";
+import type { Dispatch, SetStateAction } from "react";
 import type { SaveActionResult } from "@/hooks/use-save-action";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -284,7 +284,7 @@ function renderWorkerReview(recorded: RecordedReview | undefined, worker: Review
         )}
       </Badge>
       <p className="mt-1 text-xs text-muted-foreground">
-        {recorded.reviewedBy} · {new Date(recorded.reviewedAt).toLocaleString()}
+        {recorded.reviewedBy} · {formatDateTime(recorded.reviewedAt)}
       </p>
     </div>
   ) : worker.eligible ? (

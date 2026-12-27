@@ -1,4 +1,5 @@
 // Extracted from ./TransporterStatementModel.tsx
+import { formatDateTime } from "@/lib/format";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useCallback } from "react";
 import type { StatementRow } from "./types";
@@ -146,7 +147,7 @@ export function useTransporterStatementPdfExport({
         <tbody>${rowsHtml}</tbody>
       </table>
       <div style="background:#f9fafb;border-top:1px solid #e5e7eb;padding:5px 12px;font-size:10px;color:#9ca3af;text-align:right;">
-        Dakzo Systems &nbsp;·&nbsp; ERP System &nbsp;·&nbsp; ${new Date().toLocaleString("en-GB")}
+        Dakzo Systems &nbsp;·&nbsp; ERP System &nbsp;·&nbsp; ${formatDateTime(new Date())}
       </div>`;
 
     document.body.appendChild(el);
