@@ -18,6 +18,7 @@ import {
   deleteFactoryByIdInput,
 } from "../../../services/factory/products/factoryProductSchemas";
 import { renameProductAndItsBales } from "../../../services/factory/products/renameProductAndItsBales";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 
 /** Renames one product with its bales and linked names; undefined when the company has no such product. */
 function renameProductAndBales(companyId: number, item: { id: number; newName: string }) {
@@ -31,7 +32,7 @@ export function registerProductBulkEditRoutes(app: Express) {
     validateRequest(deleteFactoryByIdInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const id = parseId(req.params.id);
@@ -61,7 +62,7 @@ export function registerProductBulkEditRoutes(app: Express) {
         // Owners may hide/restore catalogue products without an admin override.
         // Other bulk product mutations remain admin-only.
         if (!hasRolePermission(req.session.currentRole, "company.owner") && !checkFactoryAdmin(req, res)) return;
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const { ids, active } = req.body;
@@ -86,7 +87,7 @@ export function registerProductBulkEditRoutes(app: Express) {
     validateRequest(bulkRenamePreviewInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const { codePrefix, find, replace } = req.body;
@@ -132,7 +133,7 @@ export function registerProductBulkEditRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         if (!checkFactoryAdmin(req, res)) return;
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const { items } = req.body;

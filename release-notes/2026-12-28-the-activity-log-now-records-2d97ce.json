@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-28T05:57:32.953Z",
+  "changes": [
+    "The activity log now records an action done in an ERP company under that company, even when a Factory company was opened earlier in another tab. The last Factory pages choose their company with the shared rule too."
+  ]
+}
