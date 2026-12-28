@@ -1,5 +1,6 @@
 import { assertRequestCompanyMatchesSession, CompanyIsolationError } from "./companyIsolationPolicy";
 import type { AuthorizationActor } from "./authorizationPolicy";
+import { resolveActiveCompanyId } from "../../routes/helpers/resolveActiveCompanyId";
 
 interface CompanyScopedSession {
   userId?: string | number | null;
@@ -9,6 +10,8 @@ interface CompanyScopedSession {
 }
 
 interface CompanyScopedRequestLike {
+  originalUrl?: string;
+  path?: string;
   session?: CompanyScopedSession;
   body?: Record<string, unknown>;
   query?: Record<string, unknown>;
@@ -33,7 +36,7 @@ function parseActorUserId(value: unknown): string | number | null {
 
 export function resolveSessionCompanyActor(request: CompanyScopedRequestLike): AuthorizationActor {
   const session = request.session;
-  const companyId = parsePositiveCompanyId(session?.factoryCompanyId ?? session?.currentCompanyId);
+  const companyId = resolveActiveCompanyId(request);
   const userId = parseActorUserId(session?.userId);
 
   if (!companyId || userId == null) {

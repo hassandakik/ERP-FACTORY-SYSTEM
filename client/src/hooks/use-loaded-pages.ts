@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueries, useQuery, type UseQueryOptions, type UseQueryResult } from "@tanstack/react-query";
 import type { ListPager, LoadMoreState } from "@/components/PaginationBar";
 
@@ -13,7 +13,7 @@ export interface LoadedPagesOptions<TPage, TRow> {
   /** The query for one page. Each page keeps its own key, so it is fetched once and cached. */
   pageQuery: (page: number) => PageQueryOptions<TPage>;
   /** `rowsOf`, `rowKey` and `merge` describe the response: declare them outside the component. */
-  rowsOf: (page: TPage) => readonly TRow[] | undefined;
+  rowsOf: (page: TPage) => readonly TRow[] | undefined; // none is an empty list
   /** Left out only for rows without an identity; a row that moved between pages then shows twice. */
   rowKey?: (row: TRow) => string | number;
   /** One response holding every loaded row. Totals come from the first page, `last` knows what is left. */
@@ -63,9 +63,11 @@ function combineLaterPages<TPage>(results: UseQueryResult<TPage, Error>[]) {
 /** Which rows page 1 holds, or undefined while it is loading or still shows the previous filters. */
 function firstPageRows<TPage, TRow>(
   page: TPage | undefined,
-  { rowsOf, rowKey }: { rowsOf: (page: TPage) => readonly TRow[] } & Pick<LoadedPagesOptions<TPage, TRow>, "rowKey">
+  { rowsOf, rowKey }: Pick<LoadedPagesOptions<TPage, TRow>, "rowsOf" | "rowKey">
 ) {
-  return page === undefined ? undefined : JSON.stringify(rowKey ? rowsOf(page).map(rowKey) : rowsOf(page));
+  if (page === undefined) return undefined;
+  const rows = rowsOf(page) ?? [];
+  return JSON.stringify(rowKey ? rows.map(rowKey) : rows);
 }
 
 /**
@@ -94,9 +96,7 @@ function useRefreshAfterShift(scope: string, firstRows: string | undefined, refe
  * for PaginationBar and `lastPage`, the newest response as it arrived, for lists without a total.
  */
 export function useLoadedPages<TPage, TRow>(options: LoadedPagesOptions<TPage, TRow>) {
-  const { pageQuery, rowsOf: listedRows, rowKey, merge } = options;
-  // A reply without its list has no rows; it must not take the whole screen down.
-  const rowsOf = useCallback((page: TPage) => listedRows(page) ?? [], [listedRows]);
+  const { pageQuery, rowsOf, rowKey, merge } = options;
   const loadedPages = useScopedPageCount(options.page, options.scope, options.onPageChange);
   const first = useQuery(pageQuery(1));
   const ready = first.data !== undefined && !first.isPlaceholderData;
@@ -121,7 +121,8 @@ export function useLoadedPages<TPage, TRow>(options: LoadedPagesOptions<TPage, T
     const pages = arrivedPages(firstPage, later.pages);
     const latest = pages[pages.length - 1];
     if (pages.length === 1) return { data: firstPage, lastPage: latest };
-    return { data: merge(firstPage, uniqueRows(pages.flatMap(rowsOf), rowKey), latest), lastPage: latest };
+    const rows = pages.flatMap((page) => rowsOf(page) ?? []);
+    return { data: merge(firstPage, uniqueRows(rows, rowKey), latest), lastPage: latest };
   }, [firstPage, later.pages, merge, rowKey, rowsOf]);
 
   const loadMore: LoadMoreState = {

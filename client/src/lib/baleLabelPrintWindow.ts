@@ -1,3 +1,4 @@
+import type { LabelRender } from "./labelHtml";
 import { fitBaleLabelText } from "./baleLabelTextFit";
 import { trimBaleLabelArtwork } from "./baleLabelArtwork";
 import { labelBannerCompanyScope } from "./labelBannerCompanyState";
@@ -65,7 +66,6 @@ export async function prepareBaleLabelAssets(doc: Document): Promise<void> {
 }
 
 const activePrintWindows = new WeakMap<Window, symbol>();
-type LabelRender = () => string;
 type PrintChoice = { label: string; render: LabelRender; confirmationRequired?: boolean };
 type PrintWindowOptions = {
   autoPrint?: boolean;
@@ -165,6 +165,8 @@ async function printLabelBatch({
   onError: ((message: string) => void) | undefined;
 }) {
   await ensureLabelDesignSlotsForPrint();
+  assertCurrent();
+  await render.prepare?.();
   assertCurrent();
   const doc = target.document;
   const html = render();

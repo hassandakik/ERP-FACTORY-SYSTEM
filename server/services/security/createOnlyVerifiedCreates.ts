@@ -18,6 +18,7 @@ import { customers, locations } from "@shared/schema";
 import type { AccessControlResource } from "@shared/accessControlV2";
 import { db } from "../../db";
 import { getTrustedClientDate } from "../../lib/dateUtils";
+import { resolveActiveCompanyId } from "../../routes/helpers/resolveActiveCompanyId";
 import { requireVerifiedBusinessAction } from "./accessControlV2Enforcement";
 import { canAccessPage } from "../../lib/permissionHelpers";
 import { loadUserPermissionMap } from "./userFeatureOverrideStore";
@@ -39,11 +40,6 @@ async function belongsToCompany(
       : and(eq(locations.id, numericId), eq(locations.companyId, companyId));
   const rows = await db.select({ id: table.id }).from(table).where(where).limit(1);
   return rows.length === 1;
-}
-
-function factoryCompanyId(req: Request): number | null {
-  const value = Number(req.session?.factoryCompanyId || req.session?.currentCompanyId);
-  return Number.isSafeInteger(value) && value > 0 ? value : null;
 }
 
 interface VerifiedCreateGuard {
@@ -90,7 +86,7 @@ const VERIFIED_CREATE_GUARDS: Record<CreateOnlyVerifiedCreateName, VerifiedCreat
     hardDenied: async (req) => {
       const b = body(req);
       if (createOnlyRequestRules.customerOrderFields(b, getTrustedClientDate(req))) return true;
-      const companyId = factoryCompanyId(req);
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return true;
       if (!(await belongsToCompany(customers, b.customerId, companyId))) return true;
       if (isPresent(b.locationId) && !(await belongsToCompany(locations, b.locationId, companyId))) return true;

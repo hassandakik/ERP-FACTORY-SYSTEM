@@ -18,6 +18,7 @@ import {
   type FxWalletDraft,
 } from "../factory/fxAgentWalletDraftLifecycle";
 import { isPrivilegedRole } from "../../lib/privilegedRoles";
+import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 
 export async function guardFxWalletPaymentSource(req: Request, res: Response, next: NextFunction) {
   if (
@@ -28,7 +29,7 @@ export async function guardFxWalletPaymentSource(req: Request, res: Response, ne
   )
     return next();
 
-  const companyId = Number(req.session.factoryCompanyId || req.session.currentCompanyId || 0);
+  const companyId = resolveActiveCompanyId(req) ?? 0;
   const ledgerId = Number(req.body?.paymentAccountId);
   if (!companyId || !Number.isSafeInteger(ledgerId) || ledgerId < 1) return next();
 
@@ -138,7 +139,7 @@ function draftMutationRoute(baseUrl: string): "optional" | "payment-receipt" | "
  */
 export async function guardFxWalletDraftMutation(req: Request, res: Response, next: NextFunction) {
   if (req.method !== "PATCH") return next();
-  const cid = Number(req.session?.factoryCompanyId || req.session?.currentCompanyId || 0);
+  const cid = resolveActiveCompanyId(req) ?? 0;
   const id = Number(req.params.id);
   if (!cid || !Number.isSafeInteger(id) || id < 1) return next();
   const route = draftMutationRoute(req.baseUrl);

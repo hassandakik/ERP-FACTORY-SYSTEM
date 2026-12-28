@@ -9,7 +9,7 @@ import { keyStartsWith, queryClient } from "@/lib/queryClient";
 import { isZebraMode, printRawZpl } from "@/lib/zebraPrint";
 import { buildZplBatch } from "@/lib/zplBuilder";
 import { getPaperFormat } from "@/components/LabelPrintSettings";
-import { type A4DesignColor, type LabelData, prefetchBannersForPrint } from "@/lib/labelHtml";
+import { type A4DesignColor, type LabelData } from "@/lib/labelHtml";
 import { printLabelSheets } from "@/lib/labelPrintWindows";
 import type { BaleRow } from "./useBalesHistoryModelTypes";
 import { useBalesHistoryDataModel } from "./useBalesHistoryDataModel";
@@ -216,7 +216,6 @@ export function useBalesHistoryRowActions({
   const companyName = useOptionalCompany()?.selectedCompany?.name;
   const openBrowserReprint = (entries: LabelData[], designColor?: A4DesignColor) => {
     const labels = withGermanGoodsBaleBrand(entries, companyName);
-    prefetchBannersForPrint();
     const fmt = getPaperFormat();
     if (needsFactoryBaleBannerPicker(fmt, designColor, labels)) {
       setPendingReprintLabels(labels);

@@ -66,6 +66,21 @@ it("asks for each page once and keeps the earlier rows on screen", async () => {
   expect(result.current.data?.hasMore).toBe(false);
 });
 
+it("treats a response without a list as having no rows", async () => {
+  read.mockImplementation(async (_scope, page) =>
+    page === 1 ? { rows: rows(1, 2), hasMore: true } : ({ hasMore: false } as Page)
+  );
+  const { result } = open();
+  await waitFor(() => expect(ids(result.current)).toEqual([1, 2]));
+  act(() => result.current.setPage(2));
+  await waitFor(() => expect(result.current.data?.hasMore).toBe(false));
+  expect(ids(result.current)).toEqual([1, 2]);
+
+  read.mockResolvedValue({ hasMore: false } as Page);
+  const empty = open();
+  await waitFor(() => expect(empty.result.current.data).toEqual({ hasMore: false }));
+});
+
 it("asks for page 1 only when the filters change", async () => {
   const { result, rerender } = open();
   await waitFor(() => expect(result.current.data).toBeDefined());

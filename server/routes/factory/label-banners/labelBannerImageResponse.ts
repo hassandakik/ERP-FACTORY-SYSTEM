@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import { labelBannerImageVersion, readLabelBannerImage } from "../../../services/factory/companyLabelColors";
+import { losslessBannerForDelivery } from "./labelBannerCompression";
 import { BANNER_REVALIDATE, decodeBannerDataUrl, labelBannerEtag } from "./labelBannersRoutesHelpers";
 
 function sendNotModified(res: Response, etag: string) {
@@ -25,7 +26,10 @@ function sendImage(res: Response, image: { mimeType: string; buffer: Buffer }, e
  * validator. Returns false, having sent nothing, when no banner is stored.
  */
 export async function sendLabelBannerImage(req: Request, res: Response, companyId: number, slug: string) {
-  const current = labelBannerEtag(companyId, slug, await labelBannerImageVersion(companyId, slug));
+  const optimized = req.query.download !== "1" && (req.get("Accept") ?? "").includes("image/webp");
+  res.vary("Accept");
+  const deliveryTag = (tag: string | null) => (tag && optimized ? `W/"${tag.slice(1, -1)}-lossless-v1"` : tag);
+  const current = deliveryTag(labelBannerEtag(companyId, slug, await labelBannerImageVersion(companyId, slug)));
   if (current && req.headers["if-none-match"] === current) {
     sendNotModified(res, current);
     return true;
@@ -33,6 +37,7 @@ export async function sendLabelBannerImage(req: Request, res: Response, companyI
   const row = await readLabelBannerImage(companyId, slug);
   const image = decodeBannerDataUrl(row?.imageData);
   if (!image) return false;
-  sendImage(res, image, labelBannerEtag(companyId, slug, row?.imageUpdatedAt));
+  const tag = labelBannerEtag(companyId, slug, row?.imageUpdatedAt);
+  sendImage(res, optimized && tag ? await losslessBannerForDelivery(image, tag) : image, deliveryTag(tag));
   return true;
 }

@@ -31,6 +31,8 @@ describe("offline Inventory all-page projection", () => {
           )
         );
       }
+      // Unlike "999", this can never be part of the capture time or an id in the reply.
+      const hiddenValue = "98765.43";
       const inventoryIds: number[] = [];
       for (const [locationId, stockItemId, quantity] of [
         [w.locationId, itemIds[0], "1"],
@@ -41,8 +43,8 @@ describe("offline Inventory all-page projection", () => {
         inventoryIds.push(
           await w.one(
             `INSERT INTO inventory (company_id, location_id, stock_item_id, quantity, total_value)
-             VALUES ($1, $2, $3, $4, '999') RETURNING id`,
-            [w.companyId, locationId, stockItemId, quantity]
+             VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+            [w.companyId, locationId, stockItemId, quantity, hiddenValue]
           )
         );
       }
@@ -59,12 +61,11 @@ describe("offline Inventory all-page projection", () => {
         first.body.revision,
         first.body.revision,
       ]);
-      expect(first.body.pages.map((page: { data: Array<{ inventoryId: number }> }) => page.data.map((r) => r.inventoryId))).toEqual([
-        inventoryIds.slice(0, 2),
-        inventoryIds.slice(2),
-      ]);
+      expect(
+        first.body.pages.map((page: { data: Array<{ inventoryId: number }> }) => page.data.map((r) => r.inventoryId))
+      ).toEqual([inventoryIds.slice(0, 2), inventoryIds.slice(2)]);
       expect(JSON.stringify(first.body)).not.toContain("totalValue");
-      expect(JSON.stringify(first.body)).not.toContain("999");
+      expect(JSON.stringify(first.body)).not.toContain(hiddenValue);
 
       const earlier = await w.one(
         `INSERT INTO stock_items (company_id, code, name, uom, stock_group_id)
