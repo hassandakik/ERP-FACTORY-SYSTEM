@@ -115,7 +115,7 @@ it("says so when there is nothing newer", async () => {
 
 describe("opening the app while its new version is still being installed", () => {
   const { INSTALLER, waitForInstaller } = require(
-    path.resolve(import.meta.dirname, "../desktop/offline/installerRunning.js"),
+    path.resolve(import.meta.dirname, "../desktop/offline/installerRunning.js")
   ) as {
     INSTALLER: string;
     waitForInstaller: (deps: {
