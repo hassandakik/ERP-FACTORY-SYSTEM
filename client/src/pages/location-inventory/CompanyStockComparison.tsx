@@ -7,6 +7,7 @@ import { searchAny } from "@shared/searchNormalization";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
 import { Button } from "@/components/ui/button";
+import { DataTable, type DataTableColumnInput } from "@/components/ui/data-table";
 import type { Company } from "@/contexts/CompanyContext";
 import { fetchCompanyStock, LOCATION_INVENTORY_PATHS, type StockSlice } from "@/lib/api/locationInventoryReads";
 import { companyStockRows } from "./companyStockRows";
@@ -107,20 +108,78 @@ function StockMatrix({
   );
 }
 
+type StockRow = ReturnType<typeof companyStockRows>[number];
+
 interface QuantityTableProps {
-  filtered: ReturnType<typeof companyStockRows>;
+  filtered: StockRow[];
   visible: { key: string; company?: string; name: string }[];
   complete: boolean;
   resetKey: string;
 }
 
+/** Quantities per location, with a total only when every company answered. */
+function quantityColumns(
+  { visible, complete }: Pick<QuantityTableProps, "visible" | "complete">,
+  labels: { item: string; total: string },
+  formatNumber: ReturnType<typeof useFormatters>["formatNumber"]
+): DataTableColumnInput<StockRow>[] {
+  return [
+    {
+      id: "item",
+      header: labels.item,
+      rowHeader: true,
+      className: "max-w-[46vw]",
+      cell: (row) => (
+        <>
+          <span className="block text-xs text-muted-foreground">
+            {row.code} {row.unit}
+          </span>
+          {[...row.names].join(" / ")}
+        </>
+      ),
+    },
+    ...visible.map((column) => ({
+      id: column.key,
+      header: (
+        <>
+          <span className="block text-xs text-muted-foreground">{column.company}</span>
+          {column.name}
+        </>
+      ),
+      numeric: true,
+      cell: (row: StockRow) =>
+        formatNumber(row.quantities.get(column.key), { maximumFractionDigits: 3, placeholder: "—" }),
+    })),
+    complete && {
+      id: "total",
+      header: labels.total,
+      numeric: true,
+      className: "font-semibold",
+      cell: (row) =>
+        formatNumber(
+          visible.reduce((sum, column) => sum + (row.quantities.get(column.key) ?? 0), 0),
+          { maximumFractionDigits: 3 }
+        ),
+    },
+  ];
+}
+
 function QuantityTable({ filtered, visible, complete, resetKey }: QuantityTableProps) {
   const { t } = useModuleTranslation(locationInventoryCatalog);
+  const { formatNumber } = useFormatters();
   const paging = useClientTablePagination(filtered.length, 50, resetKey);
+  const labels = { item: t("location-inventory.itemName"), total: t("location-inventory.total") };
   return (
-    <div className="max-h-[65vh] overflow-auto">
-      <QuantityRows rows={paging.paginate(filtered)} visible={visible} complete={complete} />
-      {!filtered.length && <p className="p-4">{t("location-inventory.noItemsMatchThese")}</p>}
+    <>
+      <DataTable
+        columns={quantityColumns({ visible, complete }, labels, formatNumber)}
+        rows={paging.paginate(filtered)}
+        rowKey={(row) => row.key}
+        emptyMessage={t("location-inventory.noItemsMatchThese")}
+        mobileLayout="scroll"
+        maxHeight="65vh"
+        stickyFirstColumn
+      />
       <PaginationBar
         page={paging.page}
         pageSize={paging.pageSize}
@@ -129,56 +188,6 @@ function QuantityTable({ filtered, visible, complete, resetKey }: QuantityTableP
         onPageChange={paging.setPage}
         noun={t("location-inventory.items")}
       />
-    </div>
-  );
-}
-
-function QuantityRows({
-  rows,
-  visible,
-  complete,
-}: Omit<QuantityTableProps, "filtered" | "resetKey"> & { rows: QuantityTableProps["filtered"] }) {
-  const { t } = useModuleTranslation(locationInventoryCatalog);
-  const { formatNumber } = useFormatters();
-  return (
-    <table className="w-full text-sm tabular-nums">
-      <thead className="sticky top-0 z-10 bg-muted">
-        <tr>
-          <th className="sticky start-0 z-10 bg-muted p-3 text-start">{t("location-inventory.itemName")}</th>
-          {visible.map((c) => (
-            <th key={c.key} className="whitespace-nowrap p-3 text-end">
-              <span className="block text-xs text-muted-foreground">{c.company}</span>
-              {c.name}
-            </th>
-          ))}
-          {complete && <th className="p-3 text-end">{t("location-inventory.total")}</th>}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row) => (
-          <tr key={row.key} className="border-t hover:bg-muted/40">
-            <th className="sticky start-0 max-w-[46vw] bg-background p-3 text-start font-medium">
-              <span className="block text-xs text-muted-foreground">
-                {row.code} {row.unit}
-              </span>
-              {[...row.names].join(" / ")}
-            </th>
-            {visible.map((c) => (
-              <td key={c.key} className="p-3 text-end">
-                {formatNumber(row.quantities.get(c.key), { maximumFractionDigits: 3, placeholder: "—" })}
-              </td>
-            ))}
-            {complete && (
-              <td className="p-3 text-end font-semibold">
-                {formatNumber(
-                  visible.reduce((sum, c) => sum + (row.quantities.get(c.key) ?? 0), 0),
-                  { maximumFractionDigits: 3 }
-                )}
-              </td>
-            )}
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    </>
   );
 }
