@@ -69,9 +69,7 @@ export function SalesReportGroupedTable({ sr }: { sr: ReturnType<typeof useSales
             ` ${t("sales-report.rows", { count: sr.filteredGroupedData.length, count2: sr.filteredGroupedData.length })}`,
         })}
       </p>
-      <div
-        className={TABLE_CLASS}
-      >
+      <div className={TABLE_CLASS}>
         <div className="overflow-x-auto">
           <Table mobileLayout="cards">
             {renderTableHeader()}
