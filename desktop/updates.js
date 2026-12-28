@@ -20,7 +20,12 @@ function loadUpdater({ app }) {
   const { autoUpdater } = require('electron-updater');
   const log = (level) => (message) => {
     const line = `${new Date().toISOString()} ${level} ${String(message?.stack || message)}\n`;
-    fs.appendFile(`${app.getPath('userData')}${path.sep}updates.log`, line, () => {});
+    try {
+      // At once: the lines about installing are written while the app closes.
+      fs.appendFileSync(`${app.getPath('userData')}${path.sep}updates.log`, line);
+    } catch {
+      // A full disk must not stop the app.
+    }
   };
   autoUpdater.logger = { info: log('info'), warn: log('warn'), error: log('error') };
   autoUpdater.disableWebInstaller = true;
@@ -50,6 +55,7 @@ function createQuestion({ updater, localMode, dialog, getMainWindow, now }) {
     if (!again && now() - askedAt < ASK_AGAIN_MS) return;
     open = true;
     askedAt = now();
+    updater.logger?.info(`Asking to install ${info.version}`);
     const { response } = await dialog.showMessageBox(getMainWindow(), {
       type: 'info',
       title: 'Update ready',
@@ -119,6 +125,7 @@ function createUpdates({ app, updater, localMode, dialog, getMainWindow, now = D
     });
     app.on('before-quit', () => {
       updater.autoInstallOnAppQuit = mayInstall(downloaded, localMode);
+      if (downloaded) updater.logger?.info(`Closing; install ${downloaded.version}: ${updater.autoInstallOnAppQuit}`);
     });
     tick();
     setInterval(tick, 60_000);

@@ -90,6 +90,14 @@ describe("installing a downloaded version", () => {
     expect(run.shown).toEqual(["Version 1.1.0 is ready to install."]);
   });
 
+  it("waits just after the start, until the offline copy has reported", async () => {
+    const run = setup({ status: null });
+    await run.download("0001_a");
+    run.app.emit("before-quit");
+    expect(run.shown).toEqual([]);
+    expect(run.updater.autoInstallOnAppQuit).toBe(false);
+  });
+
   it("never waits on a PC that works online only, or whose offline copy cannot start", async () => {
     for (const local of [{ enabled: false }, { status: null, problem: "PC_AGENT_START_FAILED" }]) {
       const run = setup(local);

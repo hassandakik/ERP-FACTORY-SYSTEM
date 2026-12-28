@@ -114,6 +114,9 @@ try {
   if (log("updates.log").includes("fallback to full download")) throw new Error("The app downloaded everything again");
   const saved = /Full: .*/.exec(log("updates.log"));
   if (saved) console.log(`     ${saved[0]}`);
+  // Only once the PC's copy has reported: until then the app does not know
+  // whether the version fits the cloud's database.
+  await until("the app offers to install it", 240, () => log("updates.log").includes(`Asking to install ${newVersion}`));
   await closeApp();
   await until("the new version is installed", 240, () => versionOf(exe).startsWith(newVersion));
   await pause(10_000);
@@ -127,7 +130,8 @@ try {
   await closeApp();
   console.log("The update works.");
 } catch (error) {
-  console.error(`${error.message}\n--- updates.log\n${log("updates.log")}\n--- offline-pc.log\n${log("offline-pc.log")}`);
+  const setups = execFileSync("tasklist", ["/FI", "IMAGENAME eq HMD-ERP-Setup*"]).toString().trim();
+  console.error(`${error.message}\ninstalled: ${versionOf(exe)}\n${setups}\n--- updates.log\n${log("updates.log")}\n--- offline-pc.log\n${log("offline-pc.log")}`);
   process.exitCode = 1;
 } finally {
   server.close();
