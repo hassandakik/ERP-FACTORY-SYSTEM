@@ -66,16 +66,39 @@ describe("ERP role and navigation policy", () => {
     expect(ERP_PINNED_ITEMS.some((item) => item.title === "Agent Ledger" && item.url === "/agents")).toBe(true);
     expect(ERP_RETAIL_HIDDEN_ROUTES.has("/agents")).toBe(false);
     expect(isErpNavigationItemVisible({ role: "Admin", companyType: "retail", path: "/agents" })).toBe(true);
-    expect(isErpNavigationItemVisible({ role: "Owner", companyType: "retail", path: "/agents", access: { fullAccess: true, pageKeys: [] } })).toBe(true);
-    expect(isErpNavigationItemVisible({ role: "POS", companyType: "retail", path: "/agents", access: { fullAccess: true, pageKeys: [] } })).toBe(false);
-    expect(isErpNavigationItemVisible({ role: "Normal User", companyType: "retail", path: "/agents", access: { fullAccess: false, pageKeys: [] } })).toBe(false);
+    expect(
+      isErpNavigationItemVisible({
+        role: "Owner",
+        companyType: "retail",
+        path: "/agents",
+        access: { fullAccess: true, pageKeys: [] },
+      })
+    ).toBe(true);
+    expect(
+      isErpNavigationItemVisible({
+        role: "POS",
+        companyType: "retail",
+        path: "/agents",
+        access: { fullAccess: true, pageKeys: [] },
+      })
+    ).toBe(false);
+    expect(
+      isErpNavigationItemVisible({
+        role: "Normal User",
+        companyType: "retail",
+        path: "/agents",
+        access: { fullAccess: false, pageKeys: [] },
+      })
+    ).toBe(false);
     expect(isErpNavigationItemVisible({ role: "Admin", companyType: "erp", path: "/agents" })).toBe(true);
   });
 
   it("pins Global Ledger after Agent Ledger without showing it in Retail", () => {
-    const paths = ERP_PINNED_ITEMS.map(item => item.url);
+    const paths = ERP_PINNED_ITEMS.map((item) => item.url);
     expect(paths[paths.indexOf("/agents") + 1]).toBe("/global-ledger");
-    expect(ERP_NAV_SECTIONS.flatMap(section => section.items).some(item => item.url === "/global-ledger")).toBe(false);
+    expect(ERP_NAV_SECTIONS.flatMap((section) => section.items).some((item) => item.url === "/global-ledger")).toBe(
+      false
+    );
     expect(isErpNavigationItemVisible({ role: "Admin", companyType: "retail", path: "/global-ledger" })).toBe(false);
   });
 
@@ -124,7 +147,7 @@ describe("ERP role and navigation policy", () => {
     }
     expect(ERP_NAV_SECTIONS.some((section) => section.label === "Others")).toBe(true);
     expect(ERP_PINNED_ITEMS.some((item) => item.url === "/vouchers")).toBe(true);
-    expect(ERP_UTILITY_ITEMS.some((item) => item.url === "/create")).toBe(true);
+    expect(ERP_UTILITY_ITEMS.some((item) => item.url === "/create")).toBe(false);
   });
 
   it("uses company-specific ERP access query keys across shell and routes", () => {

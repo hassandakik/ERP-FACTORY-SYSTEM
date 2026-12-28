@@ -6,7 +6,6 @@ import {
   Layers,
   ListTree,
   BarChart3,
-  FolderPlus,
   Wallet,
   Receipt,
   Book,
@@ -113,7 +112,6 @@ export const ERP_NAV_SECTIONS: NavSection[] = [
 ];
 
 export const ERP_UTILITY_ITEMS: NavItem[] = [
-  { title: "Create", url: "/create", icon: FolderPlus },
   { title: "Spreadsheet", url: "/spreadsheet", icon: TableProperties },
   { title: "Live Sheets", url: "/live-sheets", icon: ExternalLink },
 ];

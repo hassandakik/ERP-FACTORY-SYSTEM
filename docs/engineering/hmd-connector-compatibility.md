@@ -57,6 +57,15 @@ no route registration or permission declaration changes. Non-tool exclusion:
 this interactive historical correction remains outside connector operations;
 no workflow, authorization, pinned route inventory or tool is enabled.
 
+### ERP Create page retired (2026-12-27)
+
+ERP master data is created on the page that lists it: suppliers, ledger accounts, stock groups, locations,
+employees and stock items. The `/create` route stays registered with its existing permission and sends the user to
+Accounts, so the pinned route table and the `erp.accounting.create` page permission are unchanged. The new dialogs
+call the existing create endpoints with the existing permissions. Non-tool exclusion: the connector records
+`erp.accounting.create:create` as a disabled action with no route and enables no tool for this page, so no connector
+operation or pin changes.
+
 ### Files sent in staff chat (2026-12-27)
 
 `GET /api/chat/attachments/:id` opens a file sent in staff chat. Non-tool exclusion: the file is private to the two
