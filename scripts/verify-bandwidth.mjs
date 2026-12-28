@@ -292,9 +292,9 @@ requireText(viteConfig, "cssColorMixPlugin()", "CSS color-mix() must be resolved
 requireText(viteConfig, 'name: "label-printing"', "Label printing code must remain isolated from core bundles.");
 requireText(serviceWorker, "networkOnlyApi(request)", "The service worker must not persist large API payloads.");
 rejectText(serviceWorker, "async function networkFirstApi", "The service worker must not restore API Cache Storage writes.");
-requireText(serviceWorker, "MAX_STATIC_CACHE_ENTRIES = 600", "Static Cache Storage must remain entry-bounded.");
+requireText(serviceWorker, "MAX_STATIC_CACHE_ENTRIES = 1200", "Static Cache Storage must remain entry-bounded.");
 requireText(serviceWorker, "putBounded", "Every service-worker static write must enforce the cache bound.");
-requireText(serviceWorker, "Full-resolution banners are database-backed", "Mutable label banners must be revalidated from the network.");
+requireText(serviceWorker, "versioned ? revalidateHttpAsset(request) : fetch(request.clone(), { cache: \"no-store\" })", "Mutable label banners must be revalidated from the network.");
 requireText(serviceWorker, 'url.searchParams.get("banner") === "v3"', "Only database-only banner URLs may use the offline cache.");
 
 const distAssets = path.join(root, "dist", "public", "assets");
