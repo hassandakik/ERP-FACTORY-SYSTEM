@@ -28,7 +28,12 @@ export function ReleaseInformation() {
   const verified = history.data?.[0];
   const syncing = !!build.syncing && verified?.syncing !== false;
   const currentVersion = build.syncing ? (verified?.version ?? build.version) : build.version;
-  const shownVersion = syncing ? `${currentVersion} · ${t("release.syncingShort")}` : currentVersion;
+  const mismatch = history.error?.message === "release-history-build-mismatch";
+  const shownVersion = mismatch
+    ? `${currentVersion} · ${t("release.reloadShort")}`
+    : syncing
+      ? `${currentVersion} · ${t("release.syncingShort")}`
+      : currentVersion;
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -57,7 +62,7 @@ export function ReleaseInformation() {
               <dd className="font-mono">{build.builtAt || t("release.unavailable")}</dd>
             </div>
           </dl>
-          {syncing && (
+          {syncing && !mismatch && (
             <p role="status" className="text-sm text-muted-foreground">
               {t("release.syncingDescription")}
             </p>
