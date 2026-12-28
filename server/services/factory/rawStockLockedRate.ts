@@ -1,16 +1,15 @@
 import { eq, and, sql, isNull } from "drizzle-orm";
+import { remainingRawStock, replayStockQuery } from "./manualRawStock";
+import { firstRow } from "../../lib/queryResult";
 import Decimal from "decimal.js";
-import {
-  factorySuppliers,
-  factoryRawStock,
-  factoryContainers,
-  factoryRawMaterialAdjustments,
-  factoryMixBatchSources,
-  factoryMixBatches,
-} from "@shared/schema";
+import { factorySuppliers, factoryMixBatchSources, factoryMixBatches } from "@shared/schema";
 import { getStableSupplierCost } from "./rawStockStableCost";
 import { db as sharedDb } from "../../db";
-import { calculateCostLine, calculateMovingAverageRate, formatFactoryLockedRate } from "./costing-engine/factoryCostingEngine";
+import {
+  calculateCostLine,
+  calculateMovingAverageRate,
+  formatFactoryLockedRate,
+} from "./costing-engine/factoryCostingEngine";
 import type { DatabaseOrTransaction } from "../../db";
 import { toMoney } from "../../lib/money";
 
@@ -23,36 +22,8 @@ export async function getAuthoritativeSupplierRemainingKg(
   companyId: number,
   supplierId: number
 ): Promise<number> {
-  const [{ remainingKg }] = await tx
-    .select({
-      remainingKg: sql<string>`COALESCE(SUM(${factoryRawStock.receivedKg} - ${factoryRawStock.usedKg}), 0)`,
-    })
-    .from(factoryRawStock)
-    .innerJoin(factoryContainers, eq(factoryRawStock.containerId, factoryContainers.id))
-    .where(
-      and(
-        eq(factoryRawStock.companyId, companyId),
-        eq(factoryContainers.supplierId, supplierId),
-        sql`${factoryContainers.status} != 'DELETED'`,
-        sql`${factoryRawStock.deletedAt} IS NULL`,
-        sql`${factoryContainers.deletedAt} IS NULL`
-      )
-    );
-
-  const [{ netAdjustedKg }] = await tx
-    .select({
-      netAdjustedKg: sql<string>`COALESCE(SUM(CASE WHEN ${factoryRawMaterialAdjustments.type} = 'ADD' THEN ${factoryRawMaterialAdjustments.kg} WHEN ${factoryRawMaterialAdjustments.type} = 'REMOVE' THEN -${factoryRawMaterialAdjustments.kg} ELSE 0 END), 0)`,
-    })
-    .from(factoryRawMaterialAdjustments)
-    .where(
-      and(
-        eq(factoryRawMaterialAdjustments.companyId, companyId),
-        eq(factoryRawMaterialAdjustments.supplierId, supplierId),
-        sql`${factoryRawMaterialAdjustments.deletedAt} IS NULL`
-      )
-    );
-
-  return new Decimal(remainingKg || 0).plus(netAdjustedKg || 0).toNumber();
+  const row = firstRow<{ kg: string }>(await tx.execute(remainingRawStock(companyId, supplierId)));
+  return new Decimal(row?.kg ?? 0).toNumber();
 }
 
 type RawSqlExecutor = {
@@ -65,36 +36,9 @@ export async function getAuthoritativeSupplierRemainingKgWithExecutor(
   companyId: number,
   supplierId: number
 ): Promise<number> {
-  const [stockResult, adjustmentResult] = await Promise.all([
-    executor.query(
-      `SELECT COALESCE(SUM(frs.received_kg - frs.used_kg), 0) AS remaining_kg
-       FROM factory_raw_stock frs
-       JOIN factory_containers fc ON fc.id = frs.container_id
-       WHERE frs.company_id = $1
-         AND fc.supplier_id = $2
-         AND fc.status != 'DELETED'
-         AND frs.deleted_at IS NULL
-         AND fc.deleted_at IS NULL`,
-      [companyId, supplierId]
-    ),
-    executor.query(
-      `SELECT COALESCE(SUM(
-               CASE WHEN type = 'ADD' THEN kg
-                    WHEN type = 'REMOVE' THEN -kg
-                    ELSE 0
-               END
-             ), 0) AS net_adjusted_kg
-       FROM factory_raw_material_adjustments
-       WHERE company_id = $1
-         AND supplier_id = $2
-         AND deleted_at IS NULL`,
-      [companyId, supplierId]
-    ),
-  ]);
-
-  return new Decimal(String(stockResult.rows[0]?.remaining_kg ?? 0))
-    .plus(String(adjustmentResult.rows[0]?.net_adjusted_kg ?? 0))
-    .toNumber();
+  const { sql: query, params } = replayStockQuery(companyId, supplierId);
+  const { rows } = await executor.query(query, params);
+  return new Decimal(String(rows[0]?.kg ?? 0)).toNumber();
 }
 
 /**

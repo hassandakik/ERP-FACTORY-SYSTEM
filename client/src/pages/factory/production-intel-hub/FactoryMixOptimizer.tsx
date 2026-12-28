@@ -245,7 +245,7 @@ export default function FactoryMixOptimizer() {
                     </CardTitle>
                     <Badge variant="outline" data-testid={`badge-waste-${idx}`}>
                       {tNode("factory-production.waste", {
-                        historicalWastePercent: suggestion.historicalWastePercent.toFixed(1),
+                        historicalWastePercent: suggestion.historicalWastePercent?.toFixed(1) ?? "—",
                       })}
                     </Badge>
                   </CardHeader>
@@ -304,7 +304,7 @@ function SourceSection({ suggestion, idx }: { suggestion: OptimizeSuggestion; id
         >
           <span>{source.supplier}</span>
           <Badge variant="secondary" className="font-mono">
-            {source.kgRatio.toFixed(1)} KG
+            {(source.kgPerBale ?? source.kgRatio).toFixed(1)} KG
           </Badge>
         </li>
       ))}

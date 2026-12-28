@@ -53,6 +53,7 @@ type PeriodTableBalanceArgs = {
   weightBeforePeriodKg: Decimal.Value;
   mixedPeriodWeightKg: Decimal.Value;
   mixedPeriodCost: Decimal.Value;
+  openingRate?: Decimal.Value;
 };
 
 export function calculatePeriodTableBalance({
@@ -60,13 +61,17 @@ export function calculatePeriodTableBalance({
   weightBeforePeriodKg,
   mixedPeriodWeightKg,
   mixedPeriodCost,
+  openingRate = 0,
 }: PeriodTableBalanceArgs) {
   const netChangeKg = new BatchRateDecimal(weightAtEndKg).minus(weightBeforePeriodKg);
   const weight = netChangeKg.abs();
-  const periodRate = calculateCumulativeBatchRate({
-    cumulativeMixWeightKg: mixedPeriodWeightKg,
-    cumulativeMixCost: mixedPeriodCost,
-  });
+  const periodRate =
+    netChangeKg.lt(0) && new BatchRateDecimal(mixedPeriodWeightKg).isZero()
+      ? new BatchRateDecimal(openingRate)
+      : calculateCumulativeBatchRate({
+          cumulativeMixWeightKg: mixedPeriodWeightKg,
+          cumulativeMixCost: mixedPeriodCost,
+        });
   return {
     weightKg: weight.toNumber(),
     netChangeKg: netChangeKg.toNumber(),

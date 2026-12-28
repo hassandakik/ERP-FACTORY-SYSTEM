@@ -50,8 +50,8 @@ describe("production indicators", () => {
           [w.companyId, `${w.tag}-K${ref}`, `2026-05-${day} 12:00`, by, mix]
         );
       await w.q(
-        `INSERT INTO factory_waste_entries (company_id, date, kg_waste, supplier_id) VALUES ($1, '2026-05-04', 50, $2), ($1, '2026-05-06', 5, NULL)`,
-        [w.companyId, supplier]
+        `INSERT INTO factory_waste_entries (company_id, date, kg_waste, supplier_id, mix_batch_id) VALUES ($1, '2026-05-04', 50, $2, NULL), ($1, '2026-05-06', 5, NULL, $3)`,
+        [w.companyId, supplier, mix]
       );
       const get = async (path: string) => {
         expect((await w.agent.get(path)).status).toBe(400);
@@ -68,7 +68,12 @@ describe("production indicators", () => {
         { workerId: ana, workerName: "Ana", balesCount: 2, totalKg: 60 },
       ]);
       const [mixRow] = await get("/api/factory/kpis/mixes");
-      expect(mixRow).toMatchObject({ mixBatchId: mix, wastePct: 10 });
+      expect(mixRow).toMatchObject({ mixBatchId: mix, wastePct: 5, unaccountedKg: 5 });
+      // The operator finished entering May production in June.
+      await w.q(
+        `UPDATE factory_bales SET stock_entry_date=finalized_at::date, finalized_at='2026-06-02' WHERE company_id=$1 AND mix_batch_id=$2`,
+        [w.companyId, mix]
+      );
       const [score] = await get("/api/factory/suppliers/score");
       expect(score).toMatchObject({ supplierId: supplier, supplierName: "Rag House", outputBales: 3, score: 89 });
     }));

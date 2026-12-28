@@ -1,6 +1,6 @@
 // Extracted from ./production-value-report.ts: a stage of production-value-report.
 import { db } from "../../../db";
-import { getLockedSupplierRatesReadOnlyBulk } from "../../../services/factory/rawStockLockedRateBulk";
+
 import { BatchRateDecimal } from "../../../services/factory/bale-exports/production-value-math";
 import { factoryMixBatchSources } from "@shared/schema";
 import { inArray } from "drizzle-orm";
@@ -186,18 +186,13 @@ export async function computeProductionValueTotals({
   const totalWgValue = wgRows.reduce((s, r) => s + r.totalValue, 0);
   const totalWgWeightKg = wgRows.reduce((s, r) => s + r.totalWeightKg, 0);
 
-  // ── Recompute each batch's display cost using current supplier locked rates ──
-  // Mirrors GET /api/factory/mix-batches and EditMixBatchDialog: never uses the stored
-  // batch cost fields directly; supplier-source rows always use the current locked USD rate.
+  // Use recorded source costs for historical supplier attribution.
   const reportBatchIds = mixBatchRows.map((r) => r.id);
   const mixSourceRows = reportBatchIds.length > 0 ? await resolveMixBatchId(reportBatchIds) : [];
 
-  // Resolve current locked USD rate for every unique supplier referenced by sources
   const reportSupplierIds = [
     ...new Set(mixSourceRows.filter((s) => s.supplierId != null).map((s) => s.supplierId as number)),
   ];
-  const reportSupplierRateMap = await getLockedSupplierRatesReadOnlyBulk(db, companyId, reportSupplierIds);
-
   // Group sources by batch
   const reportSourcesByBatch = new Map();
   for (const src of mixSourceRows) {
@@ -265,7 +260,6 @@ export async function computeProductionValueTotals({
     totalWgWeightKg,
     mixSourceRows,
     reportSupplierIds,
-    reportSupplierRateMap,
     reportSourcesByBatch,
     correctedBatchRows,
     totalMixWeightDecimal,
@@ -291,6 +285,7 @@ function resolveMixBatchId(reportBatchIds: number[]) {
       containerId: factoryMixBatchSources.containerId,
       weightKg: factoryMixBatchSources.weightKg,
       costPerKg: factoryMixBatchSources.costPerKg,
+      totalCost: factoryMixBatchSources.totalCost,
     })
     .from(factoryMixBatchSources)
     .where(inArray(factoryMixBatchSources.mixBatchId, reportBatchIds));

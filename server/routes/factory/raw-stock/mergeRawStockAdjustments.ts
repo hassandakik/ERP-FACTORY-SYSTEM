@@ -1,3 +1,4 @@
+import { manualUsage } from "../../../services/factory/manualRawStock";
 import type { SupplierStock } from "./rawStockReceiptRoutesTypes";
 // Extracted from ./registerRawStockListRoute.ts
 import { db } from "../../../db";
@@ -33,7 +34,6 @@ export async function mergeRawStockAdjustments({
   companyId,
   supplierMap,
   supplierCategoryMap,
-  results,
 }: Pick<
   Extract<Awaited<ReturnType<typeof loadRawStockSupplierMap>>, { done: false }>,
   "companyId" | "supplierMap" | "supplierCategoryMap" | "results"
@@ -180,37 +180,10 @@ export async function mergeRawStockAdjustments({
   const usedValueBySupplierId = new Map<number, Decimal>();
   const reservedBySupplierId = groupReservedStock(usedValueRows, usedValueBySupplierId, reservedRows);
 
-  // Track which supplierIds have actual container raw stock records (those already
-  // have usedKg properly maintained on the factoryRawStock rows).
-  const supplierIdsWithContainerStock = new Set<number>(
-    results.filter((r) => r.supplierId).map((r) => r.supplierId as number)
-  );
-
-  // For MANUAL-only suppliers (no factoryRawStock container records), usedKg is never
-  // incremented on any DB row when a batch is completed. We must count kg from ALL
-  // COMPLETED/CLOSED batch sources for those suppliers.
-  // NOTE: do NOT filter by containerId here — a manual-supplier batch source may still
-  // store a containerId value even though the supplier has no container stock rows.
-  // We rely on supplierIdsWithContainerStock to skip suppliers already tracked.
-  const completedBatchRows = await db
-    .select({
-      supplierId: factoryMixBatchSources.supplierId,
-      consumedKg: sql<string>`SUM(${factoryMixBatchSources.weightKg})`,
-    })
-    .from(factoryMixBatchSources)
-    .innerJoin(factoryMixBatches, eq(factoryMixBatchSources.mixBatchId, factoryMixBatches.id))
-    .where(
-      and(
-        eq(factoryMixBatches.companyId, companyId),
-        sql`${factoryMixBatchSources.supplierId} IS NOT NULL`,
-        sql`${factoryMixBatches.status} IN ('CLOSED', 'COMPLETED')`
-      )
-    )
-    .groupBy(factoryMixBatchSources.supplierId);
-
-  // Apply completed-batch consumption to MANUAL-only suppliers only
-
-  aggregateCompletedBatches(completedBatchRows, supplierIdsWithContainerStock, supplierMap);
+  for (const row of await manualUsage(db, companyId)) {
+    const entry = supplierMap.get(`supplier-${row.supplier_id}`);
+    if (entry) drawDown(entry, amountOrZero(row.consumed_kg));
+  }
   return { usedValueBySupplierId, reservedBySupplierId };
 }
 
@@ -237,19 +210,4 @@ function applyUnassignedCost(existing: SupplierStock, kg: Decimal, costPerKgAdj:
   existing._avgCostPerKgUsd = existing._avgCostPerKg;
   existing._remainingValueLocal = existing._remainingValueLocal.plus(newCost);
   existing._remainingValueUsd = existing._remainingValueUsd.plus(newCost);
-}
-
-function aggregateCompletedBatches(
-  completedBatchRows: { supplierId: number | null; consumedKg: string }[],
-  supplierIdsWithContainerStock: Set<number>,
-  supplierMap: Map<string, SupplierStock>
-) {
-  for (const r of completedBatchRows) {
-    if (!r.supplierId) continue;
-    if (supplierIdsWithContainerStock.has(r.supplierId)) continue; // container stock handles it
-    const consumed = amountOrZero(r.consumedKg);
-    const key = `supplier-${r.supplierId}`;
-    const entry = supplierMap.get(key);
-    if (entry) drawDown(entry, consumed);
-  }
 }

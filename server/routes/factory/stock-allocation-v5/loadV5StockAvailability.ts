@@ -39,7 +39,7 @@ export async function loadV5StockAvailability(req: Request, res: Response) {
            AND (
              LOWER(fc.name) LIKE '%wiper%'
              OR LOWER(fc.name) LIKE '%garbage%'
-             OR LOWER(fc.name) LIKE '%rag%'
+             OR LOWER(fc.name) ~ '(^|[^a-z])rags?([^a-z]|$)'
              OR LOWER(fbp.name) LIKE '%wiper%'
              OR LOWER(fbp.name) LIKE '%garbage%'
            )`,
@@ -51,36 +51,7 @@ export async function loadV5StockAvailability(req: Request, res: Response) {
       .filter((c): c is string => Boolean(c))
   );
 
-  // 1. stockAvailable — IN_STOCK bales
-  const inStockRaw = await db.execute(
-    sql`SELECT article_code AS "articleCode", COUNT(*)::int AS count
-            FROM factory_bales
-            WHERE company_id = ${companyId} AND status = 'IN_STOCK'
-            GROUP BY article_code`
-  );
-  const inStockMap = new Map<string, number>(
-    resultRows<{ articleCode: string; count: number }>(inStockRaw).map((r) => [r.articleCode, Number(r.count)])
-  );
-
-  // 2. totalLoaded — bales physically scanned into LOADING orders ONLY.
-  // Phase B change: Restricted to status='LOADING' so that PENDING_VERIFICATION/VERIFIED/FINALIZED
-  // orders do not double-count bales that are already SOLD (post Phase C).
-  // V5 guard: proformaIdUsed IS NOT NULL — only count V5 container orders.
-  const inLoadingRaw = await db.execute(
-    sql`SELECT fb.article_code AS "articleCode", COUNT(*)::int AS count
-            FROM customer_order_bales cob
-            JOIN factory_bales fb   ON fb.id  = cob.bale_id
-            JOIN customer_orders co ON co.id  = cob.order_id
-            WHERE co.company_id = ${companyId}
-              AND co.deleted_at IS NULL
-              AND co.status = 'LOADING'
-              AND co.proforma_id_used IS NOT NULL
-            GROUP BY fb.article_code`
-  );
-  const inLoadingMap = new Map<string, number>(
-    resultRows<{ articleCode: string; count: number }>(inLoadingRaw).map((r) => [r.articleCode, Number(r.count)])
-  );
-
+  const { inStockMap, inLoadingMap } = await loadingStock(companyId);
   // 3. Active proformas + lines (with optional date range filter on createdAt)
   const proformaConditions = [eq(customerProformas.companyId, companyId), eq(customerProformas.isActive, true)];
 
@@ -128,4 +99,43 @@ export async function loadV5StockAvailability(req: Request, res: Response) {
     activeProformasRaw,
     proformaIds,
   };
+}
+
+async function loadingStock(companyId: number) {
+  // 1. stockAvailable — IN_STOCK bales
+  const inStockRaw = await db.execute(
+    sql`SELECT article_code AS "articleCode", COUNT(*)::int AS count
+            FROM factory_bales
+            WHERE company_id = ${companyId} AND status = 'IN_STOCK' AND deleted_at IS NULL
+            GROUP BY article_code`
+  );
+  const inStockMap = new Map<string, number>(
+    resultRows<{ articleCode: string; count: number }>(inStockRaw).map((r) => [r.articleCode, Number(r.count)])
+  );
+
+  // 2. totalLoaded — bales physically scanned into LOADING orders ONLY.
+  // Phase B change: Restricted to status='LOADING' so that PENDING_VERIFICATION/VERIFIED/FINALIZED
+  // orders do not double-count bales that are already SOLD (post Phase C).
+  // V5 guard: proformaIdUsed IS NOT NULL — only count V5 container orders.
+  const inLoadingRaw = await db.execute(
+    sql`SELECT fb.article_code AS "articleCode", COUNT(*)::int AS count,
+            COUNT(*) FILTER (WHERE fb.status = 'RESERVED_FOR_ORDER')::int AS reopened
+            FROM customer_order_bales cob
+            JOIN factory_bales fb   ON fb.id  = cob.bale_id
+            JOIN customer_orders co ON co.id  = cob.order_id
+            WHERE co.company_id = ${companyId}
+              AND co.deleted_at IS NULL
+              AND fb.company_id = co.company_id AND fb.deleted_at IS NULL AND co.status = 'LOADING'
+              AND co.proforma_id_used IS NOT NULL
+            GROUP BY fb.article_code`
+  );
+  // Reopened scans are reserved instead of IN_STOCK. Restore them to the gross
+  // count before subtracting the full loading commitment once.
+  const inLoadingMap = new Map<string, number>();
+  for (const row of resultRows<{ articleCode: string; count: number; reopened: number }>(inLoadingRaw)) {
+    inLoadingMap.set(row.articleCode, Number(row.count));
+    inStockMap.set(row.articleCode, (inStockMap.get(row.articleCode) ?? 0) + Number(row.reopened ?? 0));
+  }
+
+  return { inStockMap, inLoadingMap };
 }
