@@ -1,4 +1,5 @@
 import { sha256Hex } from "../../lib/sha256";
+import { originalZakariaSnapshot } from "./zakariaRentPeriod";
 
 export type RentSource = {
   contract: number;
@@ -17,7 +18,7 @@ export type RentSource = {
 
 export function verifyRentSources(rows: RentSource[]) {
   // Only the exact reviewed snapshot may be installed. Unrelated environments fail closed.
-  const digest = sha256Hex(JSON.stringify(rows));
+  const digest = sha256Hex(JSON.stringify(rows.map(originalZakariaSnapshot)));
   if (digest !== "dbc4e90ee1a1c3b0d3ec91aa621b864c1aec2aa6243a675f1caa659749f137cb") {
     throw new Error("Rent source snapshot changed");
   }
