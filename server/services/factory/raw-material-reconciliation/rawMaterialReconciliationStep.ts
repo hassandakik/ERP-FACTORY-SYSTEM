@@ -1,5 +1,7 @@
 // Extracted from ./rawMaterialReconciliation.ts: a stage of rawMaterialReconciliation.
 import { eq, and, sql, isNull, ne } from "drizzle-orm";
+import { firstRow } from "../../../lib/queryResult";
+import { rawMovements } from "../manualRawStock";
 import { db } from "../../../db";
 import {
   factorySuppliers,
@@ -20,64 +22,7 @@ import { defined } from "@shared/defined";
 import { standingOffloadCharges } from "../post-offload-charge/standingCharges";
 
 export async function rawMaterialReconciliationStep({ companyId }: { companyId: number }) {
-  // ── 1. Received / used / reserved / free kg, negative stock ──────────────
-  const rawStockRows = await db
-    .select({
-      id: factoryRawStock.id,
-      containerId: factoryRawStock.containerId,
-      receivedKg: factoryRawStock.receivedKg,
-      usedKg: factoryRawStock.usedKg,
-      containerNumber: factoryContainers.containerNumber,
-    })
-    .from(factoryRawStock)
-    .innerJoin(factoryContainers, eq(factoryContainers.id, factoryRawStock.containerId))
-    .where(and(eq(factoryRawStock.companyId, companyId), isNull(factoryRawStock.deletedAt)));
-
-  let receivedKg = 0;
-  let usedKg = 0;
-  const negativeStockRows: KgSummary["negativeStockRows"] = [];
-  for (const r of rawStockRows) {
-    const rec = amountOf(r.receivedKg);
-    const used = amountOf(r.usedKg);
-    receivedKg = plus(receivedKg, rec);
-    usedKg = plus(usedKg, used);
-    const free = minus(rec, used);
-    if (free < -EPS) {
-      negativeStockRows.push({
-        rawStockId: r.id,
-        containerId: r.containerId,
-        containerNumber: r.containerNumber,
-        freeKg: free,
-      });
-    }
-  }
-
-  const [{ reservedKgTotal }] = await db
-    .select({
-      reservedKgTotal: sql<string>`COALESCE(SUM(${factoryMixBatchSources.weightKg}), 0)`,
-    })
-    .from(factoryMixBatchSources)
-    .innerJoin(factoryMixBatches, eq(factoryMixBatchSources.mixBatchId, factoryMixBatches.id))
-    .where(
-      and(
-        eq(factoryMixBatches.companyId, companyId),
-        sql`${factoryMixBatches.status} NOT IN ('CLOSED', 'COMPLETED')`,
-        isNull(factoryMixBatches.deletedAt)
-      )
-    );
-
-  const kgSummary: KgSummary = {
-    receivedKg,
-    usedKg,
-    reservedKg: amountOf(reservedKgTotal),
-    // Model A (matches rawStockReceiptRoutes.ts / rawStockDiagnosticRoutes.ts): usedKg
-    // already reflects mix-batch consumption, so freeKg is received-used, NOT that
-    // minus reservedKg a second time — reservedKg is informational exposure only.
-    freeKg: minus(receivedKg, usedKg),
-    negativeStockCount: negativeStockRows.length,
-    negativeStockRows,
-  };
-
+  const { rawStockRows, kgSummary, negativeStockRows } = await stockQuantities(companyId);
   // ── 2. Stored vs expected locked cost/kg and free-stock value ────────────
   const lockedRateDiagnostics = await getLockedRateDiagnosticsForCompany(companyId);
   const lockedRateDriftCount = lockedRateDiagnostics.filter((r) => toMoney(r.difference).abs().gt(EPS)).length;
@@ -232,4 +177,77 @@ export async function rawMaterialReconciliationStep({ companyId }: { companyId: 
     addPayment,
     PAYABLE_CONTAINER_STATUSES,
   };
+}
+
+async function stockQuantities(companyId: number) {
+  // ── 1. Received / used / reserved / free kg, negative stock ──────────────
+  const rawStockRows = await db
+    .select({
+      id: factoryRawStock.id,
+      containerId: factoryRawStock.containerId,
+      receivedKg: factoryRawStock.receivedKg,
+      usedKg: factoryRawStock.usedKg,
+      containerNumber: factoryContainers.containerNumber,
+    })
+    .from(factoryRawStock)
+    .innerJoin(factoryContainers, eq(factoryContainers.id, factoryRawStock.containerId))
+    .where(
+      and(
+        eq(factoryRawStock.companyId, companyId),
+        isNull(factoryRawStock.deletedAt),
+        eq(factoryContainers.companyId, companyId),
+        isNull(factoryContainers.deletedAt),
+        ne(factoryContainers.status, "DELETED")
+      )
+    );
+
+  let receivedKg = 0;
+  let usedKg = 0;
+  const negativeStockRows: KgSummary["negativeStockRows"] = [];
+  for (const r of rawStockRows) {
+    const rec = amountOf(r.receivedKg);
+    const used = amountOf(r.usedKg);
+    receivedKg = plus(receivedKg, rec);
+    usedKg = plus(usedKg, used);
+    const free = minus(rec, used);
+    if (free < -EPS) {
+      negativeStockRows.push({
+        rawStockId: r.id,
+        containerId: r.containerId,
+        containerNumber: r.containerNumber,
+        freeKg: free,
+      });
+    }
+  }
+
+  const [{ reservedKgTotal }] = await db
+    .select({
+      reservedKgTotal: sql<string>`COALESCE(SUM(${factoryMixBatchSources.weightKg}), 0)`,
+    })
+    .from(factoryMixBatchSources)
+    .innerJoin(factoryMixBatches, eq(factoryMixBatchSources.mixBatchId, factoryMixBatches.id))
+    .where(
+      and(
+        eq(factoryMixBatches.companyId, companyId),
+        sql`${factoryMixBatches.status} NOT IN ('CLOSED', 'COMPLETED')`,
+        isNull(factoryMixBatches.deletedAt)
+      )
+    );
+
+  const movements = firstRow<{ added: string; consumed: string }>(await db.execute(rawMovements(companyId)));
+  receivedKg = plus(receivedKg, amountOf(movements?.added ?? "0"));
+  usedKg = plus(usedKg, amountOf(movements?.consumed ?? "0"));
+  const kgSummary: KgSummary = {
+    receivedKg,
+    usedKg,
+    reservedKg: amountOf(reservedKgTotal),
+    // Model A (matches rawStockReceiptRoutes.ts / rawStockDiagnosticRoutes.ts): usedKg
+    // already reflects mix-batch consumption, so freeKg is received-used, NOT that
+    // minus reservedKg a second time — reservedKg is informational exposure only.
+    freeKg: minus(receivedKg, usedKg),
+    negativeStockCount: negativeStockRows.length,
+    negativeStockRows,
+  };
+
+  return { rawStockRows, kgSummary, negativeStockRows };
 }

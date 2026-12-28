@@ -1,0 +1,25 @@
+# Trial service on a private copy of the live database: see render.yaml beside this file.
+# The ERP is built from a clone of main, because its release version is read from git history.
+FROM node:24.22.2-bookworm-slim@sha256:01d566e8d94d8c619591d78652babfccd3c6992a3dffa9ed5ab39e11cf6c70e9
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends ca-certificates git locales postgresql-common \
+  && sed -i 's/^# *en_US.UTF-8 UTF-8/en_US.UTF-8 UTF-8/' /etc/locale.gen && locale-gen \
+  && /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y \
+  && sed -i 's/^#\?create_main_cluster.*/create_main_cluster = false/' /etc/postgresql-common/createcluster.conf \
+  && apt-get install -y --no-install-recommends postgresql-18 \
+  && rm -rf /var/lib/apt/lists/*
+ENV PATH=/usr/lib/postgresql/18/bin:$PATH PUPPETEER_SKIP_DOWNLOAD=1
+RUN mkdir -p /srv/database /srv/trial /app \
+  && chown postgres:postgres /srv/database /srv/trial /app && chmod 700 /srv/database
+USER postgres
+ENV HOME=/srv/trial
+# Render passes the service's variables as build arguments: set TRIAL_REF to try a branch before it is merged.
+ARG TRIAL_REF=main
+# Render reuses this step while TRIAL_REF stays the same: to get newer commits, deploy with a cleared build cache.
+RUN git clone --branch "$TRIAL_REF" https://github.com/hassandakik/ERP-FACTORY-SYSTEM.git /app
+WORKDIR /app
+RUN npm ci --include=dev --no-audit
+RUN NODE_OPTIONS=--max-old-space-size=4096 node build.mjs
+COPY deploy/live-copy-trial/start.sh deploy/live-copy-trial/copy-live.sh /srv/trial/
+EXPOSE 10000
+CMD ["bash", "/srv/trial/start.sh"]

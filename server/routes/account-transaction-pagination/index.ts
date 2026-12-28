@@ -15,15 +15,17 @@ import { PAGE_SIZES } from "../../services/account-transaction-pagination/statem
 import { runVoucherEntryStatement } from "../../services/account-transaction-pagination/voucherEntryStatement";
 import { runCustomerBalanceStatement } from "../../services/account-transaction-pagination/customerBalanceStatement";
 import { readPropertiesFreightStatement } from "../../services/intercompany/read-freight-statement/readPropertiesFreightStatement";
+import { runWithUserCompanies } from "../../services/security/userCompanyScope";
 import { ContinuousCursorError } from "../../lib/continuousCursor";
 
+/** An account may belong to any of the user's companies; each handler checks membership once it has read the account. */
 export function registerAccountTransactionPaginationRoutes(app: Express): void {
   const guard =
     (handler: (req: Request, res: Response) => Promise<Response | void>) =>
     async (req: Request, res: Response, next: NextFunction) => {
       if (req.query.history === "complete" || !(wantsContinuous(req) || wantsListPagination(req.query))) return next();
       try {
-        await handler(req, res);
+        await runWithUserCompanies(req.session?.userId, () => handler(req, res));
       } catch (error: unknown) {
         if (error instanceof ContinuousCursorError) {
           return res.status(400).json({ message: error.message, code: error.code });

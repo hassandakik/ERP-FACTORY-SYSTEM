@@ -26,7 +26,7 @@ export const NO_CODE = "(no code)";
 export const UNASSIGNED = "(not recorded)";
 
 /** The Overview keeps wipers, garbage and rags out of production value. */
-export const WIPER_PATTERN = "(wiper|garbage|rag)";
+export const WIPER_PATTERN = "(wiper|garbage|(^|[^a-z])rags?([^a-z]|$))";
 
 type PriceContext = Pick<ReportContext, "companyId" | "config" | "from" | "to">;
 

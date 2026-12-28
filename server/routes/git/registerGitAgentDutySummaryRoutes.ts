@@ -8,8 +8,34 @@ import {
   loadCompanyNames,
   type RawContainerRow,
 } from "../../lib/gitHelpers";
+import { withGitContainerReadScope } from "../../lib/gitHelpersHelpers";
 import { buildAgentsForCompany } from "./_helpers";
 import { sendHttpError, UNEXPECTED_FAILURE } from "../../lib/httpHandlers";
+
+/** One section per company of the group report, in company order. */
+async function agentsByCompany(companyIds: number[]) {
+  const [nameMap, active] = await Promise.all([loadCompanyNames(companyIds), fetchActiveContainers(companyIds)]);
+  const byCompany = new Map<number, RawContainerRow[]>();
+  const reportCompanies = new Set(companyIds);
+  for (const row of active) {
+    // A linked physical container appears once, in its destination if
+    // that destination is included in this authorized group report.
+    const companyId = row.linkedDestinationCompanyIds?.find((id) => reportCompanies.has(id)) ?? row.companyId;
+    if (!reportCompanies.has(companyId)) continue;
+    const group = byCompany.get(companyId) ?? [];
+    group.push(row);
+    byCompany.set(companyId, group);
+  }
+  const sections = await Promise.all(
+    companyIds.map(async (companyId) => ({
+      companyId,
+      companyName: nameMap[companyId] ?? `Company ${companyId}`,
+      agents: await buildAgentsForCompany(companyId, byCompany.get(companyId) ?? []),
+    }))
+  );
+  sections.sort((left, right) => left.companyId - right.companyId);
+  return sections;
+}
 
 export function registerGitAgentDutySummaryRoutes(app: Express) {
   /**
@@ -54,29 +80,7 @@ export function registerGitAgentDutySummaryRoutes(app: Express) {
 
         const asOf = new Date().toISOString();
         if (scope.mode === "all") {
-          const [nameMap, active] = await Promise.all([
-            loadCompanyNames(scope.companyIds),
-            fetchActiveContainers(scope.companyIds),
-          ]);
-          const byCompany = new Map<number, RawContainerRow[]>();
-          const reportCompanies = new Set(scope.companyIds);
-          for (const row of active) {
-            // A linked physical container appears once, in its destination if
-            // that destination is included in this authorized group report.
-            const companyId = row.linkedDestinationCompanyIds?.find((id) => reportCompanies.has(id)) ?? row.companyId;
-            if (!reportCompanies.has(companyId)) continue;
-            const group = byCompany.get(companyId) ?? [];
-            group.push(row);
-            byCompany.set(companyId, group);
-          }
-          const sections = await Promise.all(
-            scope.companyIds.map(async (companyId) => ({
-              companyId,
-              companyName: nameMap[companyId] ?? `Company ${companyId}`,
-              agents: await buildAgentsForCompany(companyId, byCompany.get(companyId) ?? []),
-            }))
-          );
-          sections.sort((left, right) => left.companyId - right.companyId);
+          const sections = await withGitContainerReadScope(scope, () => agentsByCompany(scope.companyIds));
           return res.json({ asOf, mode: "all", companies: sections });
         }
 

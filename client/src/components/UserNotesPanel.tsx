@@ -85,10 +85,8 @@ export function UserNotesPanel() {
   const [anchored, setAnchored] = useState(false);
   const [currentLocation] = useLocation();
 
-  // Keep the launcher inside the content column. The default (and any saved) position sat at
-  // x=20, which is over the pinned sidebar's footer and nav links on desktops and tablets. When
-  // the workspace's left edge is to the right of the button, move it just inside that edge; the
-  // ResizeObserver covers sidebar expand/collapse, which changes the edge without a window resize.
+  // Keep the launcher inside the content column: at x=20 it covers the pinned sidebar's links. When
+  // the workspace starts to its right, move it just inside. ResizeObserver covers sidebar changes.
   useEffect(() => {
     let main: HTMLElement | null = null;
     let retry: ReturnType<typeof setTimeout> | null = null;

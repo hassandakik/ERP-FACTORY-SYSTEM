@@ -9,52 +9,82 @@ import type { Express, Request, Response } from "express";
 import type { AppDb, AuthMiddleware } from "../shared/routeBoundaryTypes";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
-import { eq, and, sql } from "drizzle-orm";
-import { factorySettings, factoryBales, factoryMixBatches, factoryMixBatchSources } from "@shared/schema";
-import { plusMoney, toMoney } from "../../lib/money";
+import { eq, and, sql, isNull } from "drizzle-orm";
+import { factorySettings, factoryBaleProducts, factorySuppliers } from "@shared/schema";
+import { toMoney } from "../../lib/money";
+import { resultRows } from "../../lib/queryResult";
+import { BALE_ELIGIBLE } from "../../services/factory-intelligence/baleSql";
+import { estimateMix } from "../../services/factory-intelligence/mixEstimate";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const numberLike = z.union([z.number(), z.string()]);
 
+const material = z.strictObject({
+  supplierId: numberLike.nullable(),
+  costPerKg: z.coerce.number().nonnegative().nullable(),
+  kgAvailable: z.coerce.number().nonnegative().optional(),
+});
+const margin = z.coerce.number().min(0).lt(100).nullish();
 const mixOptimizeInput = {
   query: emptyQuery,
   body: z.strictObject({
-    companyId: numberLike.nullable().optional(),
-    targetProductId: numberLike.nullable().optional(),
-    desiredMarginPct: numberLike.nullable().optional(),
-    availableMaterials: z
-      .array(z.strictObject({ supplierId: numberLike.nullable(), costPerKg: numberLike.nullable() }))
-      .nullable()
-      .optional(),
-    targetProduct: z.unknown().optional(), // sent by client/src/pages/factory/production-intel-hub/FactoryMixOptimizer.tsx; not used
-    desiredMargin: z.unknown().optional(), // sent by client/src/pages/factory/production-intel-hub/FactoryMixOptimizer.tsx; not used
-    materials: z.unknown().optional(), // sent by client/src/pages/factory/production-intel-hub/FactoryMixOptimizer.tsx; not used
+    companyId: numberLike.nullish(),
+    targetProductId: numberLike.nullish(),
+    desiredMarginPct: margin,
+    availableMaterials: z.array(material).nullish(),
+    targetProduct: numberLike.nullish(),
+    desiredMargin: margin,
+    materials: z.array(material).nullish(),
   }),
 } satisfies RequestSchemas;
 
-/** A caller-supplied material offered to the optimizer when no history exists. */
-type MixOptimizeMaterialInput = {
-  supplierId: number;
-  costPerKg: string | null;
+type HistoryRow = {
+  id: number;
+  supplierId: number | null;
+  containerId: number | null;
+  kg: string;
+  cost: string;
+  waste: string | null;
+  weight: string;
 };
 
-/** Request body accepted by POST /api/factory/mix/optimize. */
-type MixOptimizeRequest = {
-  companyId?: number;
-  targetProductId: number;
-  desiredMarginPct?: number;
-  availableMaterials?: MixOptimizeMaterialInput[];
-};
+async function loadHistory(db: AppDb, companyId: number, productId: number) {
+  const rows = await db.execute(sql`
+ WITH target AS (
+   SELECT b.mix_batch_id,AVG(b.weight_kg) AS weight
+   FROM factory_bales b WHERE b.company_id=${companyId} AND b.product_id=${productId}
+   AND ${BALE_ELIGIBLE}
+   GROUP BY b.mix_batch_id
+ ), waste AS (
+   SELECT mix_batch_id,SUM(kg_waste) AS kg FROM factory_waste_entries
+   WHERE company_id=${companyId} GROUP BY mix_batch_id
+ )
+ SELECT mb.id,t.weight,w.kg AS waste,ms.weight_kg AS kg,ms.cost_per_kg AS cost,
+ ms.container_id AS "containerId",COALESCE(ms.inventory_supplier_id,ms.supplier_id,c.supplier_id) AS "supplierId"
+ FROM target t JOIN factory_mix_batches mb ON mb.id=t.mix_batch_id
+ JOIN factory_mix_batch_sources ms ON ms.mix_batch_id=mb.id
+ LEFT JOIN waste w ON w.mix_batch_id=mb.id
+ LEFT JOIN factory_containers c ON c.id=ms.container_id AND c.company_id=mb.company_id
+ WHERE mb.company_id=${companyId} AND mb.deleted_at IS NULL AND mb.status IN ('COMPLETED','CLOSED')
+ ORDER BY mb.id DESC,ms.id`);
+  return resultRows<HistoryRow>(rows);
+}
 
-/** One proposed mix returned by the optimizer. */
-type MixOptimizeSuggestion = {
-  sources: Array<{ containerId?: number | null; supplierId?: number; kgRatio: number }>;
-  expectedCostPerBale: number;
-  expectedProfit: number;
-  historicalWastePct: number | null;
-};
+function historicalEstimates(rows: HistoryRow[], weight: number, extra: number, marginPct: number) {
+  const groups = new Map<number, HistoryRow[]>();
+  for (const row of rows) {
+    const group = groups.get(row.id) ?? [];
+    group.push(row);
+    groups.set(row.id, group);
+  }
+  return [...groups.values()]
+    .map((group) => estimateMix(group, weight || Number(group[0].weight), extra, marginPct, group[0].waste))
+    .filter((item) => item !== null)
+    .sort((a, b) => (a.historicalWastePct ?? Infinity) - (b.historicalWastePct ?? Infinity))
+    .slice(0, 3);
+}
 
 export function registerFactoryMixOptimizeRoutes(app: Express, requireAuth: AuthMiddleware, db: AppDb) {
   app.post(
@@ -63,109 +93,41 @@ export function registerFactoryMixOptimizeRoutes(app: Express, requireAuth: Auth
     validateRequest(mixOptimizeInput),
     async (req: Request, res: Response) => {
       try {
-        const body = req.body as MixOptimizeRequest;
-        const companyId = body.companyId || resolveActiveCompanyId(req);
+        const body = mixOptimizeInput.body.parse(req.body);
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return sendNoCompanySelected(res);
-
-        const { targetProductId, desiredMarginPct, availableMaterials } = body;
-
+        const productId = Number(body.targetProductId ?? body.targetProduct);
+        const marginPct = body.desiredMarginPct ?? body.desiredMargin ?? 20;
+        if (!Number.isSafeInteger(productId) || productId <= 0) return res.json({ suggestions: [] });
+        const [product] = await db
+          .select({ weight: factoryBaleProducts.weightPerBaleKg })
+          .from(factoryBaleProducts)
+          .where(
+            and(
+              eq(factoryBaleProducts.id, productId),
+              eq(factoryBaleProducts.companyId, companyId),
+              isNull(factoryBaleProducts.deletedAt)
+            )
+          );
+        if (!product) return res.json({ suggestions: [] });
         const [settings] = await db.select().from(factorySettings).where(eq(factorySettings.companyId, companyId));
-
-        const laborCostPerKg = toMoney(settings?.laborCostPerKg).toNumber();
-        const overheadPerKg = toMoney(settings?.overheadPerKg).toNumber();
-
-        const balesForProduct = await db
-          .select()
-          .from(factoryBales)
-          .where(and(eq(factoryBales.companyId, companyId), eq(factoryBales.productId, targetProductId)));
-
-        const mixBatchIds = Array.from(
-          new Set(balesForProduct.map((b) => b.mixBatchId).filter((id): id is number => id !== null))
-        );
-
-        let suggestions: MixOptimizeSuggestion[] = [];
-
-        if (mixBatchIds.length > 0) {
-          const mixes = await db
-            .select()
-            .from(factoryMixBatches)
-            .where(
-              sql`${factoryMixBatches.id} IN (${sql.join(
-                mixBatchIds.map((id) => sql`${id}`),
-                sql`, `
-              )})`
-            );
-
-          const sources = await db
-            .select()
-            .from(factoryMixBatchSources)
-            .where(
-              sql`${factoryMixBatchSources.mixBatchId} IN (${sql.join(
-                mixBatchIds.map((id) => sql`${id}`),
-                sql`, `
-              )})`
-            );
-
-          const mixPerformance = mixes.map((mix) => {
-            const mixSources = sources.filter((s) => s.mixBatchId === mix.id);
-            const totalInputKg = mixSources.reduce((s: number, src) => plusMoney(s, src.weightKg), 0);
-            const mixBales = balesForProduct.filter((b) => b.mixBatchId === mix.id);
-            const totalOutputKg = mixBales.reduce((s: number, b) => plusMoney(s, b.weightKg), 0);
-            const wastePct = totalInputKg > 0 ? ((totalInputKg - totalOutputKg) / totalInputKg) * 100 : 100;
-
-            const sourceRatios = mixSources.map((src) => ({
-              containerId: src.containerId,
-              kgRatio: totalInputKg > 0 ? toMoney(src.weightKg).toNumber() / totalInputKg : 0,
-              costPerKg: toMoney(src.costPerKg).toNumber(),
-            }));
-
-            return { mix, sourceRatios, wastePct, totalInputKg };
-          });
-
-          mixPerformance.sort((a, b) => a.wastePct - b.wastePct);
-          const top3 = mixPerformance.slice(0, 3);
-
-          suggestions = top3.map((perf) => {
-            const avgMaterialCost = perf.sourceRatios.reduce((s: number, r) => s + r.costPerKg * r.kgRatio, 0);
-            const avgBaleWeight = 25;
-            const expectedCostPerBale = (avgMaterialCost + laborCostPerKg + overheadPerKg) * avgBaleWeight;
-            const expectedSalePrice = expectedCostPerBale / (1 - (desiredMarginPct || 20) / 100);
-            const expectedProfit = expectedSalePrice - expectedCostPerBale;
-
-            return {
-              sources: perf.sourceRatios.map((r) => ({
-                containerId: r.containerId,
-                kgRatio: Math.round(r.kgRatio * 10000) / 10000,
-              })),
-              expectedCostPerBale: Math.round(expectedCostPerBale * 100) / 100,
-              expectedProfit: Math.round(expectedProfit * 100) / 100,
-              historicalWastePct: Math.round(perf.wastePct * 100) / 100,
-            };
-          });
-        }
-
-        if (suggestions.length === 0 && availableMaterials && availableMaterials.length > 0) {
-          const equalRatio = 1 / availableMaterials.length;
-          const avgCost =
-            availableMaterials.reduce((s: number, m) => plusMoney(s, m.costPerKg), 0) / availableMaterials.length;
-          const avgBaleWeight = 25;
-          const expectedCostPerBale = (avgCost + laborCostPerKg + overheadPerKg) * avgBaleWeight;
-          const expectedSalePrice = expectedCostPerBale / (1 - (desiredMarginPct || 20) / 100);
-          const expectedProfit = expectedSalePrice - expectedCostPerBale;
-
-          suggestions = [
-            {
-              sources: availableMaterials.map((m) => ({
-                supplierId: m.supplierId,
-                kgRatio: Math.round(equalRatio * 10000) / 10000,
-              })),
-              expectedCostPerBale: Math.round(expectedCostPerBale * 100) / 100,
-              expectedProfit: Math.round(expectedProfit * 100) / 100,
-              historicalWastePct: null,
-            },
-          ];
-        }
-
+        const extra = toMoney(settings?.laborCostPerKg).plus(toMoney(settings?.overheadPerKg)).toNumber();
+        const weight = Number(product.weight);
+        const suppliers = await db
+          .select({ id: factorySuppliers.id, name: factorySuppliers.name })
+          .from(factorySuppliers)
+          .where(eq(factorySuppliers.companyId, companyId));
+        const names = new Map(suppliers.map((s) => [s.id, s.name]));
+        const materials = selectedMaterials(body, names);
+        const trial = estimateMix(materials, weight, extra, marginPct, null);
+        const plans = trial
+          ? [trial]
+          : historicalEstimates(await loadHistory(db, companyId, productId), weight, extra, marginPct);
+        const suggestions = plans.map((plan) => ({
+          ...plan,
+          historicalWastePercent: plan.historicalWastePct,
+          sources: plan.sources.map((s) => ({ ...s, supplier: names.get(s.supplierId ?? 0) ?? "—" })),
+        }));
         res.json({ suggestions });
       } catch (error: unknown) {
         logger.error("Error optimizing mix:", { error: error });
@@ -177,4 +139,15 @@ export function registerFactoryMixOptimizeRoutes(app: Express, requireAuth: Auth
   // ───────────────────────────────────────────────
   // 9. Traceability
   // ───────────────────────────────────────────────
+}
+
+function selectedMaterials(body: z.infer<typeof mixOptimizeInput.body>, names: Map<number, string>) {
+  return (body.availableMaterials ?? body.materials ?? [])
+    .map((m) => ({
+      supplierId: Number(m.supplierId),
+      containerId: null,
+      kg: String(m.kgAvailable ?? 1),
+      cost: String(m.costPerKg ?? 0),
+    }))
+    .filter((m) => names.has(m.supplierId) && Number(m.kg) > 0);
 }

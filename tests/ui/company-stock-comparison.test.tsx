@@ -1,0 +1,82 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { afterEach, describe, expect, it } from "vitest";
+import type { Company } from "@/contexts/CompanyContext";
+import { LOCATION_INVENTORY_PATHS, type StockSlice } from "@/lib/api/locationInventoryReads";
+import { CompanyStockComparison } from "@/pages/location-inventory/CompanyStockComparison";
+import { APPLICATION_LANGUAGE_STORAGE_KEY } from "@shared/applicationLanguageContract";
+import { setInterfaceLanguage } from "@/i18n/interfaceLanguageStore";
+
+const companies: Company[] = [
+  { id: 1, name: "Lubumbashi", code: "LU", active: true, companyType: "erp", role: "Admin" },
+  { id: 2, name: "Kolwezi", code: "KO", active: true, companyType: "erp", role: "Admin" },
+];
+
+function sample(companyId: number, quantity: string): StockSlice {
+  return {
+    companyId,
+    columns: [{ id: 1, name: "Depot" }],
+    rows: Array.from({ length: 120 }, (_, i) => ({
+      itemId: i + 1,
+      locationId: 1,
+      name: "Article-" + String(i + 1).padStart(3, "0"),
+      code: String(i + 1).padStart(3, "0"),
+      unit: "BL",
+      quantity,
+    })),
+  };
+}
+
+/** Renders the real page with each company's stock already in the query cache. */
+function renderComparison(slices: StockSlice[]) {
+  const client = new QueryClient();
+  slices.forEach((slice) => {
+    const role = companies.find((company) => company.id === slice.companyId)?.role;
+    client.setQueryData([LOCATION_INVENTORY_PATHS.inventory, 1, "company-stock", slice.companyId, role], slice);
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <CompanyStockComparison companies={companies} activeId={1} />
+    </QueryClientProvider>
+  );
+}
+
+function rowCount() {
+  return screen.getAllByRole("row").length - 1;
+}
+
+describe("company stock comparison", () => {
+  afterEach(() => {
+    window.localStorage.removeItem(APPLICATION_LANGUAGE_STORAGE_KEY);
+    setInterfaceLanguage("en");
+  });
+
+  it("renders 50 rows initially, loads subsequent rows and resets when filters change", () => {
+    setInterfaceLanguage("en");
+    renderComparison([sample(1, "1"), sample(2, "2")]);
+    expect(rowCount()).toBe(50);
+    fireEvent.click(within(screen.getByTestId("pagination-bar")).getByRole("button", { name: /load more/i }));
+    expect(rowCount()).toBe(100);
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "Article-" } });
+    expect(rowCount()).toBe(50);
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "Article-120" } });
+    expect(rowCount()).toBe(1);
+    expect(screen.getByText("Article-120")).toBeTruthy();
+  });
+
+  it("uses the language's separators and three decimals in cells and totals, preserving absent cells", () => {
+    window.localStorage.setItem(APPLICATION_LANGUAGE_STORAGE_KEY, "fr");
+    setInterfaceLanguage("fr");
+    const first = sample(1, "1234.5671");
+    const second = sample(2, "0.1231");
+    second.rows = second.rows.slice(1);
+    renderComparison([first, second]);
+    const rows = screen.getAllByRole("row");
+    const cells = (row: HTMLElement) =>
+      within(row)
+        .getAllByRole("cell")
+        .map((cell) => cell.textContent);
+    expect(cells(rows[1])).toEqual(["1\u202f234,567", "—", "1\u202f234,567"]);
+    expect(cells(rows[2])).toEqual(["1\u202f234,567", "0,123", "1\u202f234,69"]);
+  });
+});

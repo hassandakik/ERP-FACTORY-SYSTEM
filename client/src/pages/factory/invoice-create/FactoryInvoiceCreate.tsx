@@ -1,3 +1,4 @@
+import type { OrderBale } from "./FactoryInvoiceCreateTypes";
 import { Button } from "@/components/ui/button";
 import { FactoryMobileActionBar } from "@/components/ui/factory-mobile";
 import { Badge } from "@/components/ui/badge";
@@ -162,27 +163,10 @@ export default function FactoryInvoiceCreate() {
                 ),
               })}
             </p>
-            <div className="bg-muted p-4 rounded-lg space-y-2">
-              <div className="flex justify-between">
-                <span>{t("factory-sales.totalBales2")}</span>
-                <span className="font-mono">{bales.length}</span>
-              </div>
-              <GrandTotalSection grandTotal={grandTotal} />
-            </div>
+            <FinalizeTotals bales={bales} grandTotal={grandTotal} />
             <p className="text-sm text-muted-foreground mt-4 italic">{t("factory-sales.finalizingWillAssignThe")}</p>
           </div>
-          <div className="flex justify-end gap-3">
-            <Button variant="outline" onClick={() => setShowFinalizeDialog(false)} data-testid="button-cancel-finalize">
-              {t("factory-sales.cancel")}
-            </Button>
-            <Button
-              onClick={() => finalizeMutation.mutate()}
-              disabled={finalizeMutation.isPending}
-              data-testid="button-confirm-finalize"
-            >
-              {t("factory-sales.confirmFinalize")}
-            </Button>
-          </div>
+          <FinalizeActions setShowFinalizeDialog={setShowFinalizeDialog} finalizeMutation={finalizeMutation} />
         </DialogContent>
       </Dialog>
     </div>
@@ -201,6 +185,43 @@ function GrandTotalSection({
       <span className="font-mono">
         {formatNumber(grandTotal, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
       </span>
+    </div>
+  );
+}
+
+function FinalizeTotals({ bales, grandTotal }: { bales: OrderBale[]; grandTotal: number }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <div className="bg-muted p-4 rounded-lg space-y-2">
+      <div className="flex justify-between">
+        <span>{t("factory-sales.totalBales2")}</span>
+        <span className="font-mono">{bales.length}</span>
+      </div>
+      <GrandTotalSection grandTotal={grandTotal} />
+    </div>
+  );
+}
+
+function FinalizeActions({
+  setShowFinalizeDialog,
+  finalizeMutation,
+}: {
+  setShowFinalizeDialog: (value: boolean) => void;
+  finalizeMutation: { isPending: boolean; mutate: () => void };
+}) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <div className="flex justify-end gap-3">
+      <Button variant="outline" onClick={() => setShowFinalizeDialog(false)} data-testid="button-cancel-finalize">
+        {t("factory-sales.cancel")}
+      </Button>
+      <Button
+        onClick={() => finalizeMutation.mutate()}
+        disabled={finalizeMutation.isPending}
+        data-testid="button-confirm-finalize"
+      >
+        {t("factory-sales.confirmFinalize")}
+      </Button>
     </div>
   );
 }

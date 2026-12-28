@@ -1,4 +1,8 @@
 {
+  "location-inventory.companyOnly": "This company only",
+  "location-inventory.companyChoose": "Choose companies",
+  "location-inventory.companyAll": "All ERP companies",
+  "location-inventory.companyUnavailable": "Stock unavailable for {names}. Combined quantities are hidden.",
   "location-inventory.activeSchedule": "Active schedule:",
   "location-inventory.addItemsInInventory": "Add items in inventory",
   "location-inventory.addItemsWhoseCurrent": "Add items whose current quantity is zero.",

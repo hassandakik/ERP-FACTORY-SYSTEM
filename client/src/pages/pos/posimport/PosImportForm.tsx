@@ -75,17 +75,7 @@ export function PosImportForm({ model }: { model: PosImportModel }) {
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex flex-wrap items-center gap-4 p-3 rounded-lg bg-muted/50">
-          <div className="flex items-center gap-2">
-            <Switch
-              id="creditSale"
-              checked={isCreditSale}
-              onCheckedChange={model.toggleCreditSale}
-              data-testid="switch-credit-sale"
-            />
-            <Label htmlFor="creditSale" className="cursor-pointer">
-              {t("pos.posImportForm.creditSale")}
-            </Label>
-          </div>
+          <CreditSaleToggle isCreditSale={isCreditSale} model={model} />
           {isCreditSale && (
             <span className="text-sm text-muted-foreground flex items-center gap-1">
               <CreditCard className="h-4 w-4" />
@@ -228,4 +218,21 @@ function renderValidationState(isValidated: boolean, hasValidationErrors: boolea
       <CheckCircle className="h-4 w-4 me-2 text-success-soft-foreground" />
     )
   ) : null;
+}
+
+function CreditSaleToggle({ isCreditSale, model }: { isCreditSale: boolean; model: PosImportModel }) {
+  const { t } = useModuleTranslation(posCatalog);
+  return (
+    <div className="flex items-center gap-2">
+      <Switch
+        id="creditSale"
+        checked={isCreditSale}
+        onCheckedChange={model.toggleCreditSale}
+        data-testid="switch-credit-sale"
+      />
+      <Label htmlFor="creditSale" className="cursor-pointer">
+        {t("pos.posImportForm.creditSale")}
+      </Label>
+    </div>
+  );
 }

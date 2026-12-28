@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { CheckCircle } from "lucide-react";
 import {
   StockReportColumnControls,
+  withReportHeaderMenus,
   useStockReportColumnMenus,
   type StockReportColumn,
 } from "../stock-ledger/stockReportColumnMenus";
@@ -239,7 +240,7 @@ export function InventoryRepairSummaryCard({
             {appliedComplete && (
               <StockReportColumnControls
                 menus={menus}
-                allSurfaces
+                phoneBreakpoint="sm"
                 note={t("inventory-repair.displayOnlyRepairTotals")}
               />
             )}
@@ -248,7 +249,7 @@ export function InventoryRepairSummaryCard({
               rows={appliedComplete ? menus.filteredRows : result.discrepancies}
               rowKey={(d) => `${d.locationId}-${d.stockItemId}`}
               rowProps={(_d, i) => ({ "data-testid": `row-discrepancy-${i}` })}
-              columns={DISCREPANCY_COLUMNS}
+              columns={withReportHeaderMenus(DISCREPANCY_COLUMNS, menus, {}, appliedComplete)}
             />
           </CardContent>
         </Card>

@@ -1,0 +1,7 @@
+{
+  "bump": "minor",
+  "created": "2026-12-28T13:44:24.676Z",
+  "changes": [
+    "Inventory by location now compares quantities across selected ERP companies or all accessible ERP companies without switching company."
+  ]
+}

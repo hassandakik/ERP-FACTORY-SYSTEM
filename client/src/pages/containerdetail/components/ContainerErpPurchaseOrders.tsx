@@ -141,7 +141,7 @@ export function ContainerErpPurchaseOrders({ m, v }: { m: ContainerDetailErpView
   return (
     <>
       {lines.length > 0 && (
-        <MobileFilters className="md:hidden" testId="container-po-items-filters">
+        <MobileFilters className="md:hidden phone-land:flex" testId="container-po-items-filters">
           {containerPoItemColumns.fields.map((field) => rules.render(field, "mobile"))}
         </MobileFilters>
       )}
@@ -170,7 +170,7 @@ export function ContainerErpPurchaseOrders({ m, v }: { m: ContainerDetailErpView
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 bg-muted/40 border-b">
                 <div className="flex items-center gap-3">
                   {index === 0 && lines.length > 0 && (
-                    <span className="hidden md:inline-flex">{rules.render("po", "desktop")}</span>
+                    <span className="hidden md:inline-flex phone-land:hidden">{rules.render("po", "desktop")}</span>
                   )}
                   <span className="font-semibold text-sm" data-testid={`text-po-${po.poNumber}`}>
                     {po.poNumber}
@@ -184,37 +184,12 @@ export function ContainerErpPurchaseOrders({ m, v }: { m: ContainerDetailErpView
               </div>
 
               {/* Items table — desktop */}
-              <div className="hidden md:block">
-                <DataTable
-                  columns={[
-                    index === 0 ? { ...ITEM_NAME_COLUMN, header: rules.render("item", "desktop") } : ITEM_NAME_COLUMN,
-                    index === 0
-                      ? { ...quantityColumn(v.fmtQty), header: rules.render("qty", "desktop") }
-                      : quantityColumn(v.fmtQty),
-                    {
-                      id: "rate",
-                      header: t("containers.rate"),
-                      numeric: true,
-                      className: "py-2 text-muted-foreground",
-                      cell: (item) => m.formatAmount(item.rate),
-                    },
-                    {
-                      id: "total",
-                      header: t("containers.total"),
-                      numeric: true,
-                      className: "py-2 font-semibold",
-                      cell: (item) => m.formatAmount(item.lineTotal),
-                      total: (rows) => m.formatAmount(sumRows(rows, (item) => item.lineTotal)),
-                    },
-                  ]}
-                  rows={po.items}
-                  rowKey={(item) => item.id}
-                  rowProps={(item) => ({ "data-testid": `row-item-${item.id}`, className: "text-sm" })}
-                />
+              <div className="hidden md:block phone-land:hidden">
+                <PurchaseOrderItemsTable m={m} v={v} po={po} rules={rules} first={index === 0} />
               </div>
 
               {/* Items — mobile */}
-              <div className="md:hidden divide-y">
+              <div className="md:hidden phone-land:block divide-y">
                 {po.items.map((item) => (
                   <PurchaseOrderItemCard key={item.id} m={m} v={v} item={item} />
                 ))}
@@ -224,5 +199,47 @@ export function ContainerErpPurchaseOrders({ m, v }: { m: ContainerDetailErpView
         </div>
       )}
     </>
+  );
+}
+
+function PurchaseOrderItemsTable({
+  m,
+  v,
+  po,
+  rules,
+  first,
+}: {
+  m: ContainerDetailErpViewModel;
+  v: ContainerErpView;
+  po: ErpPurchaseOrder;
+  rules: ReturnType<typeof usePurchaseOrderFilters>["rules"];
+  first: boolean;
+}) {
+  const { t } = useModuleTranslation(containersCatalog);
+  return (
+    <DataTable
+      columns={[
+        first ? { ...ITEM_NAME_COLUMN, headerMenu: rules.render("item", "desktop") } : ITEM_NAME_COLUMN,
+        first ? { ...quantityColumn(v.fmtQty), headerMenu: rules.render("qty", "desktop") } : quantityColumn(v.fmtQty),
+        {
+          id: "rate",
+          header: t("containers.rate"),
+          numeric: true,
+          className: "py-2 text-muted-foreground",
+          cell: (item) => m.formatAmount(item.rate),
+        },
+        {
+          id: "total",
+          header: t("containers.total"),
+          numeric: true,
+          className: "py-2 font-semibold",
+          cell: (item) => m.formatAmount(item.lineTotal),
+          total: (rows) => m.formatAmount(sumRows(rows, (item) => item.lineTotal)),
+        },
+      ]}
+      rows={po.items}
+      rowKey={(item) => item.id}
+      rowProps={(item) => ({ "data-testid": `row-item-${item.id}`, className: "text-sm" })}
+    />
   );
 }

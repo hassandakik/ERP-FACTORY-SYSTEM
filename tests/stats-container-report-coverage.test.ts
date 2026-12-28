@@ -9,8 +9,7 @@
  * import date, or to the offload date for "offloaded"; an offloaded
  * container's charge breakdown comes from its live (not soft-deleted)
  * DUTY-/OFFICE-/TRANS-/XFER-/CHG- vouchers, falling back per category to its
- * latest offload, with the remainder of total charges reported as additional
- * charges.
+ * latest offload for named fees only. Extras require live CHG vouchers.
  */
 import { describe, expect, it } from "vitest";
 
@@ -149,7 +148,7 @@ describe("container report filters and charges", () => {
         await w.q(
           `INSERT INTO container_offloads (container_id, location_id, total_bales, additional_cost_per_bale,
              duties, office_charges, transport_fees, transfer_charges, total_charges)
-           VALUES ($1, $2, 1, 0, 1, 1, 1, 1, 50), ($1, $2, 1, 0, 10, 5, 3, 2, 45)`,
+           VALUES ($1, $2, 1, 0, 1, 1, 1, 1, 50), ($1, $2, 1, 0, 10, 5, 3, 2, 10040)`,
           [cid, w.locationId]
         );
       }
@@ -194,20 +193,20 @@ describe("container report filters and charges", () => {
         totalContainerCost: "220.00",
       });
       // Only TRANS has a live voucher; the rest come from the latest offload,
-      // with total charges beyond the four categories as additional charges.
+      // and an unexplained $10,000 balance is not a charge.
       expect(byNumber.get(partial)).toMatchObject({
         chargeBreakdown: {
           duties: "10.00",
           officeCharges: "5.00",
           transportFees: "8.00",
           transferCharges: "2.00",
-          additionalCharges: "5.00",
+          additionalCharges: "0.00",
         },
-        offloadingCharges: "30.00",
-        totalContainerCost: "150.00",
+        offloadingCharges: "25.00",
+        totalContainerCost: "145.00",
       });
       expect(byNumber.get(`${w.tag}NOOFF`)).toMatchObject({ offloadingCharges: "0.00", totalContainerCost: "120.00" });
       expect(bare).toBeGreaterThan(0);
-      expect(res.body.summary).toMatchObject({ totalContainers: 3, totalGrandTotal: 360, totalOffloadingCharges: 130 });
+      expect(res.body.summary).toMatchObject({ totalContainers: 3, totalGrandTotal: 360, totalOffloadingCharges: 125 });
     }));
 });

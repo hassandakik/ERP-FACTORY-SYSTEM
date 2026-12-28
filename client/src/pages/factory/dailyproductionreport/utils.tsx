@@ -140,7 +140,7 @@ export function classifyCategory(name: string): string {
   // in the other order every garbage line was charted as a bag, and the
   // "Wipers & Garbage" group this function is supposed to produce — the one
   // GROUP_ORDER below lists — was never returned at all.
-  if (/WIPER|GARBAGE|RAG/.test(u)) return "Wipers & Garbage";
+  if (/WIPER|GARBAGE|\bRAGS?\b/.test(u)) return "Wipers & Garbage";
   if (/BAG/.test(u)) return "Bags";
   if (/SHOE/.test(u)) return "Shoes";
   if (/TOY/.test(u)) return "Toys";
@@ -162,7 +162,7 @@ export function classifyDetailed(name: string): string {
   // contains "BAG", and classifyByGrade already orders it this way, so the two
   // charts disagreed about the same line.
   else if (/WIPER/.test(u)) cat = "Wipers";
-  else if (/GARBAGE|RAG/.test(u)) cat = "Garbage";
+  else if (/GARBAGE|\bRAGS?\b/.test(u)) cat = "Garbage";
   else if (/BAG/.test(u)) cat = "Bags";
   else if (/TOY/.test(u)) cat = "Toys";
   else if (/SHOE/.test(u)) cat = "Shoes";
@@ -212,7 +212,7 @@ export function classifyByGrade(name: string): string {
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
   if (/ABO\s*SAMAR/.test(u)) return "__skip__";
-  if (/WIPER|GARBAGE|RAG/.test(u)) return "Wipers & Garbage";
+  if (/WIPER|GARBAGE|\bRAGS?\b/.test(u)) return "Wipers & Garbage";
   if (/BAG/.test(u)) return "Bags";
   if (/TOY/.test(u)) return "Toys";
   if (/SHOE/.test(u)) return "Shoes";

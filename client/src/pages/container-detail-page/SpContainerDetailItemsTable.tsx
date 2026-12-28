@@ -3,6 +3,7 @@ import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { ViewUsd, ViewUsdText } from "@/components/ViewUsd";
 import type { SpContainerDetail } from "@/pages/containers/types";
 import { formatNumber } from "@/lib/format/numbers";
+import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { useCompany } from "@/contexts/CompanyContext";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
@@ -73,11 +74,12 @@ export function SpContainerDetailItemsTable({
     "sp-container-lines",
     t("container-detail-page.containerItemColumnFilters")
   );
+  const isPhone = useErpPhoneLayout();
   const lineRate = (line: SpLine) => parseFloat(line.unitRateUsd ?? "0") * discountFactor;
   const lineTotal = (line: SpLine) => parseFloat(line.qty ?? "0") * lineRate(line);
   return (
     <div className="space-y-2">
-      {rules.controls}
+      {isPhone ? rules.cardControls : rules.filterNote}
       <div className="rounded-lg border bg-card overflow-hidden">
         <div className="flex justify-between bg-muted/40 px-4 py-3 text-sm font-semibold">
           <span>
@@ -97,10 +99,11 @@ export function SpContainerDetailItemsTable({
             {
               id: "itemName",
               header: t("container-detail-page.itemName"),
+              headerMenu: rules.render("item", "desktop"),
               className: (line) => (lineTotal(line) < 0 ? "text-destructive-soft-foreground font-medium" : ""),
               cell: (line) => line.description || line.articleCode,
             },
-            QTY_COLUMN,
+            { ...QTY_COLUMN, headerMenu: rules.render("qty", "desktop") },
             {
               id: "rate",
               header: t("container-detail-page.rate"),

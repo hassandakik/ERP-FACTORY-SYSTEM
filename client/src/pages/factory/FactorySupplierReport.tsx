@@ -1,3 +1,4 @@
+import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -132,26 +133,12 @@ export default function FactorySupplierReport() {
               </Select>
             </div>
 
-            <div className="flex gap-2">
-              <ExportButton
-                kind="pdf"
-                variant="default"
-                busy={isGenerating}
-                onClick={voidAsync(() => handleExport("pdf"))}
-                disabled={isGenerating || !companyId || !recordChanges.allowed}
-                title={recordChanges.reason ?? undefined}
-                data-testid="button-export-pdf"
-              />
-              <ExportButton
-                kind="excel"
-                busy={isGenerating}
-                variant="outline"
-                onClick={voidAsync(() => handleExport("excel"))}
-                disabled={isGenerating || !companyId || !recordChanges.allowed}
-                title={recordChanges.reason ?? undefined}
-                data-testid="button-export-excel"
-              />
-            </div>
+            <SupplierReportExports
+              isGenerating={isGenerating}
+              handleExport={handleExport}
+              companyId={companyId}
+              recordChanges={recordChanges}
+            />
           </div>
         </CardContent>
       </Card>
@@ -165,17 +152,7 @@ export default function FactorySupplierReport() {
         />
       )}
 
-      <Card>
-        <CardContent className="pt-6">
-          <div className="flex items-start gap-3">
-            <Package className="h-5 w-5 text-muted-foreground mt-0.5 shrink-0" />
-            <div>
-              <p className="text-sm font-medium">{t("factory-setup.whatThisReportIncludes")}</p>
-              <p className="text-sm text-muted-foreground mt-1">{t("factory-setup.thisReportIncludesSupplier")}</p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      <NoCompanyCard />
 
       <Card>
         <CardHeader>
@@ -206,5 +183,57 @@ function SupplierUsageReportSection() {
         subtitle={t("factory-setup.generateSupplierLevelUsage")}
       />
     </div>
+  );
+}
+
+function SupplierReportExports({
+  isGenerating,
+  handleExport,
+  companyId,
+  recordChanges,
+}: {
+  isGenerating: boolean;
+  handleExport: (format: "pdf" | "excel") => Promise<void>;
+  companyId: number | undefined;
+  recordChanges: ExistingRecordChangeAccess;
+}) {
+  return (
+    <div className="flex gap-2">
+      <ExportButton
+        kind="pdf"
+        variant="default"
+        busy={isGenerating}
+        onClick={voidAsync(() => handleExport("pdf"))}
+        disabled={isGenerating || !companyId || !recordChanges.allowed}
+        title={recordChanges.reason ?? undefined}
+        data-testid="button-export-pdf"
+      />
+      <ExportButton
+        kind="excel"
+        busy={isGenerating}
+        variant="outline"
+        onClick={voidAsync(() => handleExport("excel"))}
+        disabled={isGenerating || !companyId || !recordChanges.allowed}
+        title={recordChanges.reason ?? undefined}
+        data-testid="button-export-excel"
+      />
+    </div>
+  );
+}
+
+function NoCompanyCard() {
+  const { t } = useModuleTranslation(factorySetupCatalog);
+  return (
+    <Card>
+      <CardContent className="pt-6">
+        <div className="flex items-start gap-3">
+          <Package className="h-5 w-5 text-muted-foreground mt-0.5 shrink-0" />
+          <div>
+            <p className="text-sm font-medium">{t("factory-setup.whatThisReportIncludes")}</p>
+            <p className="text-sm text-muted-foreground mt-1">{t("factory-setup.thisReportIncludesSupplier")}</p>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
   );
 }

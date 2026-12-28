@@ -1,3 +1,4 @@
+import type { Location } from "./retailInventoryTypes";
 import { RetailOnlineOrdersButton } from "./RetailOnlineOrdersButton";
 import { ShareRetailCatalog } from "./ShareRetailCatalog";
 import { RetailSackProfitabilityLink } from "./RetailSackProfitabilityLink";
@@ -80,20 +81,7 @@ export default function RetailInventory() {
         />
       ) : (
         <>
-          <RetailInventoryOverview
-            key={state.companyKey}
-            companyId={state.companyKey}
-            canManageLocations={state.canManageLocations}
-            overview={state.overview}
-            locations={locations}
-            locationId={state.locationId}
-            onLocation={(id) => {
-              state.setPage(1);
-              state.setLocationId(id);
-            }}
-            loading={state.overviewLoading}
-            failed={state.overviewFailed}
-          />
+          <InventoryOverview state={state} locations={locations} />
           <RetailInventoryFilters state={state} view={view} onView={setView} />
           {canViewSacks && state.receiptFilters?.sack && (
             <div className="rounded-lg border p-3 flex flex-wrap items-center justify-between gap-2 text-sm">
@@ -249,5 +237,24 @@ function InventoryHeader({
         <Plus className="h-4 w-4" /> {t("retail.retailInventory.addProduct")}
       </Button>
     </PageHeader>
+  );
+}
+
+function InventoryOverview({ state, locations }: { state: InventoryState; locations: Location[] }) {
+  return (
+    <RetailInventoryOverview
+      key={state.companyKey}
+      companyId={state.companyKey}
+      canManageLocations={state.canManageLocations}
+      overview={state.overview}
+      locations={locations}
+      locationId={state.locationId}
+      onLocation={(id) => {
+        state.setPage(1);
+        state.setLocationId(id);
+      }}
+      loading={state.overviewLoading}
+      failed={state.overviewFailed}
+    />
   );
 }

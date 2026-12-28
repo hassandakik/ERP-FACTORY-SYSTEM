@@ -58,7 +58,7 @@ export function UsedBarcodesCard({
         {tNode("barcode-manager.usedBarcodes", { count: usedBarcodes.length })}
       </h2>
       <p className="text-sm text-muted-foreground mb-4">{t("barcode-manager.theseBarcodesScanned")}</p>
-      <StockReportColumnControls menus={usedMenus} note="" />
+      <StockReportColumnControls menus={usedMenus} phoneBreakpoint="sm" note="" />
       <DataTable
         columns={usedBarcodeColumns(usedMenus, formatDisplayDate)}
         rows={visibleUsedBarcodes}

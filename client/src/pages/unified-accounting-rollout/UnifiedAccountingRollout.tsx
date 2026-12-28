@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/PageHeader";
 import { UnifiedAccountingRolloutSection, useUnifiedAccountingRolloutState } from "./useUnifiedAccountingRolloutState";
 import { UnifiedAccountingRolloutCardSection } from "./UnifiedAccountingRolloutCardSection";
+import { ReleaseReviewRow } from "./ReleaseReviewRow";
 import { ReadinessPending, UnifiedAccountingReadinessCard } from "./UnifiedAccountingReadinessCard";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import {
@@ -228,26 +229,12 @@ export default function UnifiedAccountingRollout() {
                 <EmptyState title={t("unified-accounting-rollout.noReviewsAreRecorded")} />
               )}
               {d.releaseReviews.map((v) => (
-                <div key={v.id} className="border-b py-3 text-sm space-y-1">
-                  <p className="font-semibold">
-                    {v.kind} · {v.reviewerName} ·{" "}
-                    {v.revoked ? t("unified-accounting-rollout.revoked") : t("unified-accounting-rollout.current")}
-                  </p>
-                  <p>
-                    {v.reviewedAt} · {v.evidenceReference}
-                  </p>
-                  <p className="text-muted-foreground">{v.notes}</p>
-                  {!v.revoked && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={revokeReason.trim().length < 10 || revoke.isPending}
-                      onClick={() => revoke.mutate(v.id)}
-                    >
-                      {t("unified-accounting-rollout.ownerRevokeReview")}
-                    </Button>
-                  )}
-                </div>
+                <ReleaseReviewRow
+                  key={v.id}
+                  v={v}
+                  canRevoke={revokeReason.trim().length >= 10 && !revoke.isPending}
+                  onRevoke={() => revoke.mutate(v.id)}
+                />
               ))}
             </CardContent>
           </Card>

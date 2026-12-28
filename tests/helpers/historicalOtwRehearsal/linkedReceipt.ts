@@ -285,16 +285,16 @@ export async function rehearseLinkedReceipt(
       );
     await holdLinkedReceiptTx(tx, { ...hold, expectedVersion: 1, action: "suspend" });
     const heldReport = await readReport(locationId);
-    // A temporary, restorable hold is not a permanent cancellation.
+    expect(heldReport.map((row) => row.particulars)).toEqual([w.tag + "HIST", w.tag + "HIST"]);
     expect(heldReport.map(({ inwardQty, outwardQty }) => [inwardQty, outwardQty])).toEqual([
       [expectedQty, 0],
       [0, expectedQty],
     ]);
     await holdLinkedReceiptTx(tx, { ...hold, expectedVersion: 2, action: "restore" });
 
-    // Simulate later stock use that consumes more than the original receipt.
-    // The reversal must preserve this issue and create an incremental shortage
-    // instead of refusing or silently putting the consumed goods back in stock.
+    expect(await readReport(locationId)).toEqual([heldReport[0]]);
+    expect(await readReport(null)).toEqual([heldReport[0]]);
+    // Later consumption must survive reversal and create an incremental shortage.
     const planBeforeConsumption = await loadLinkedPeriodicSuspensionPlanTx(tx, {
       companyId: erp,
       receiptId: posted.receiptId,
