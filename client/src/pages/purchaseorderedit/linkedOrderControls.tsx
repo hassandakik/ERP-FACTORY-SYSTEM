@@ -60,12 +60,13 @@ export function FreightCreditor({ model }: { model: Model }) {
 function cannotSave(model: Model) {
   const linked = model.po?.linkedEdit;
   const historical = linked?.originKind === "historical-po";
+  const proofRequired = historical || (linked?.additionAllowed && model.items.some((item) => item.id === undefined));
   return (
     model.updateMutation.isPending ||
     (!!linked &&
       (!linked.editable ||
-        (historical && model.adjustmentReason.trim().length < 8) ||
-        (historical && (!model.adjustmentConfirmed || model.adjustmentReference.trim().length < 5))))
+        (proofRequired && model.adjustmentReason.trim().length < 8) ||
+        (proofRequired && (!model.adjustmentConfirmed || model.adjustmentReference.trim().length < 5))))
   );
 }
 export function OrderActions({ model }: { model: Model }) {

@@ -40,6 +40,7 @@ export interface LinkedPoEditContext {
   version: number;
   originKind: "historical-po" | "excel";
   editable: boolean;
+  additionAllowed?: boolean;
   freightContext?: LinkedFreightContext | null;
   additionalCarrierFreightAllowed?: boolean;
   rows: { lineLinkId: number; localLineId: number }[];
