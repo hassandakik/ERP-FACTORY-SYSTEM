@@ -1,4 +1,5 @@
 import { useLoadedPages } from "@/hooks/use-loaded-pages";
+import { FACTORY_CUSTOMER_ORDER_ANALYTICS_PATH } from "@/lib/api/pagedListPaths";
 import { apiRequest } from "@/lib/queryClient";
 import type { FactoryCustomerOrderAnalytics } from "./types";
 
@@ -31,7 +32,7 @@ function ordersUrl(options: FactoryCustomerOrdersOptions, page: number) {
   params.append("includeCharges", String(options.includeCharges));
   params.append("page", String(page));
   params.append("pageSize", "50");
-  return `/api/factory/analytics/customer-orders?${params.toString()}`;
+  return `${FACTORY_CUSTOMER_ORDER_ANALYTICS_PATH}?${params.toString()}`;
 }
 
 /** Orders by customer for the period and filters, fifty customers more each time the end comes near. */
@@ -46,7 +47,7 @@ export function useFactoryCustomerOrders(options: FactoryCustomerOrdersOptions) 
     merge,
     pageQuery: (page) => ({
       queryKey: [
-        "/api/factory/analytics/customer-orders",
+        FACTORY_CUSTOMER_ORDER_ANALYTICS_PATH,
         companyId,
         fromDate,
         toDate,

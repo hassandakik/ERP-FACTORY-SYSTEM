@@ -1,5 +1,6 @@
 import { useLoadedPages } from "@/hooks/use-loaded-pages";
 import { erpCompanyDataKey, erpRequestUrl } from "@/erp-core/erpData";
+import { API } from "@/lib/api/endpoints";
 import { apiRequest } from "@/lib/queryClient";
 
 interface StockItem {
@@ -41,7 +42,7 @@ export function useStockDirectoryPages(options: StockDirectoryOptions) {
     onPageChange,
     scope: JSON.stringify([companyId, search, headerFilters]),
     pageQuery: (requestedPage) => {
-      const url = erpRequestUrl("/api/stock-query/directory", {
+      const url = erpRequestUrl(API.stockQuery.directory.path, {
         page: requestedPage,
         pageSize,
         search: search || undefined,

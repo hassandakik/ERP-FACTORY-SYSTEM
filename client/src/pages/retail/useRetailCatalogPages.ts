@@ -1,3 +1,4 @@
+import { RETAIL_PRODUCTS_PAGE_PATH } from "@/lib/api/pagedListPaths";
 import { useLoadedPages } from "@/hooks/use-loaded-pages";
 import { appendReceiptFilters } from "./RetailReceiptFilterFields";
 import { catalogQueryString } from "./retailCatalogQuery";
@@ -47,7 +48,7 @@ export function useRetailCatalogPages(options: RetailCatalogPagesOptions) {
     pageQuery: (requestedPage) => ({
       queryKey: ["retail-products", "page", companyKey, params(requestedPage)],
       queryFn: ({ signal }): Promise<RetailCatalogPage> =>
-        getJson(`/api/retail/products-page?${params(requestedPage)}`, signal),
+        getJson(`${RETAIL_PRODUCTS_PAGE_PATH}?${params(requestedPage)}`, signal),
       enabled,
       placeholderData: keepCompanyPage<RetailCatalogPage>(companyKey),
     }),
