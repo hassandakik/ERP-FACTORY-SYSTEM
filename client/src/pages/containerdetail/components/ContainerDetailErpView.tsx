@@ -1,5 +1,6 @@
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
-import { StockReportColumnControls, useStockReportColumnMenus } from "@/pages/stock-ledger/stockReportColumnMenus";
+import { FilteredNote, MobileFilters } from "@/pages/stock-ledger/columnFilterParts";
+import { useStockReportColumnMenus } from "@/pages/stock-ledger/stockReportColumnMenus";
 import { DeleteConfirmDialog } from "@/components/DeleteConfirmDialog";
 import { OffloadDialog } from "@/components/OffloadDialog";
 import { ContainerDetailPriceImportDialog } from "./ContainerDetailPriceImportDialog";
@@ -179,15 +180,25 @@ function ContainerErpChargesTable({
       <div className="px-4 py-3 bg-muted/40 border-b">
         <p className="text-sm font-semibold">{t("containers.extraCharges")}</p>
       </div>
-      <StockReportColumnControls menus={menus} allSurfaces />
+      <MobileFilters testId="erp-extra-charges-filters">
+        {menus.fields.map((field) => menus.render(field, "mobile"))}
+      </MobileFilters>
+      {menus.active && (
+        <FilteredNote
+          shown={menus.filteredRows.length}
+          total={menus.total}
+          clear={menus.clear}
+          testId="erp-extra-charges-filtered"
+        />
+      )}
       <MobileCardsTable className="w-full text-sm min-w-[360px]">
         <thead>
           <tr className="border-b">
             <th className="text-start px-4 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-              {t("containers.miscType")}
+              {menus.render("type", "desktop")}
             </th>
             <th className="text-end px-4 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-              {uiLabel("amount")}
+              {menus.render("amount", "desktop")}
             </th>
           </tr>
         </thead>
