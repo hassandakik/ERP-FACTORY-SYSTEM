@@ -1,3 +1,7 @@
+import { useQuery } from "@tanstack/react-query";
+import type { AuthMe } from "@shared/apiTypes";
+import { factoryLocalDate } from "@shared/factoryLocalDate";
+import { API } from "@/lib/api/endpoints";
 import { ProductionTargetCategoryRow } from "./ProductionTargetCategoryRow";
 import { ProductionTargetWorkerRow } from "./ProductionTargetWorkerRow";
 // Extracted from ./FactoryProductionTargets.tsx to keep that module under the source-size cap.
@@ -44,7 +48,7 @@ export function FactoryProductionTargetsSection({
   | "setCollapsedGroups"
   | "tr"
 >) {
-  const { selectedCompany } = useCompany();
+  const { selectedCompany, notesLocked } = useProductionTableAccess(finalized, referenceDate);
   const daily = periodType === "daily";
   const notes = useMemo(() => new Map(rows.map((row) => [row.personId, row.notes])), [rows]);
   const fields = productionTargetFields(periodType);
@@ -163,7 +167,7 @@ export function FactoryProductionTargetsSection({
                           selectedCompany={selectedCompany}
                           referenceDate={referenceDate}
                           notes={notes}
-                          finalized={finalized}
+                          notesLocked={notesLocked}
                           comparisonTarget={comparisonTarget}
                           periodType={periodType}
                           tr={tr}
@@ -178,4 +182,11 @@ export function FactoryProductionTargetsSection({
       </div>
     </>
   );
+}
+
+function useProductionTableAccess(finalized: boolean, day: string) {
+  const { selectedCompany } = useCompany();
+  const { data } = useQuery<AuthMe>({ queryKey: [API.auth.me.path], staleTime: 60000 });
+  const role = data?.currentRole ?? data?.role;
+  return { selectedCompany, notesLocked: finalized || (role === "Manager" && day !== factoryLocalDate()) };
 }

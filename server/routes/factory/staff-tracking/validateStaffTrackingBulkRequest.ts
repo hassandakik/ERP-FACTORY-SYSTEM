@@ -1,3 +1,4 @@
+import { factoryLocalDate } from "@shared/factoryLocalDate";
 import {
   resolveTrackingAssignment,
   loadStaff,
@@ -29,7 +30,8 @@ export async function validateStaffTrackingBulkRequest(req: Request, res: Respon
       value: res.status(400).json({ message: factoryStaffTrackingMessages.noFactoryCompany }),
     };
 
-  const { page, periodType, periodStart, periodEnd, finalize, records } = readPeriod(req);
+  const period = readPeriod(req);
+  const { page, periodType, periodStart, periodEnd, finalize, records } = period;
   if (!validPeriod(page, periodType, periodStart, periodEnd)) {
     return {
       done: true as const,
@@ -46,24 +48,8 @@ export async function validateStaffTrackingBulkRequest(req: Request, res: Respon
   }
 
   const notesOnly = req.body?.notesOnly === true;
-  if (
-    notesOnly &&
-    (finalize || !isSingleProductionDay(page, periodType, periodStart, periodEnd) || !sharesOneNote(records))
-  ) {
-    return { done: true as const, value: res.status(400).json({ message: "Invalid daily production note" }) };
-  }
-  if (finalize && !isSingleProductionDay(page, periodType, periodStart, periodEnd)) {
-    return {
-      done: true as const,
-      value: res.status(400).json({ message: "End Production is only available for a single daily production date" }),
-    };
-  }
-  if (records.length === 0 || records.length > 500) {
-    return {
-      done: true as const,
-      value: res.status(400).json({ message: factoryStaffTrackingMessages.invalidRecordCount }),
-    };
-  }
+  const refusal = validateTrackingAction(req, res, notesOnly, period);
+  if (refusal) return refusal;
 
   const attendanceApprover =
     page === "attendance"
@@ -180,4 +166,47 @@ function sharesOneNote(records: Array<{ notes?: unknown }>) {
 }
 function isSingleProductionDay(page: TrackingPage, periodType: PeriodType, start: string, end: string) {
   return page === "production" && periodType === "daily" && start === end;
+}
+
+function validateTrackingAction(
+  req: Request,
+  res: Response,
+  notesOnly: boolean,
+  period: ReturnType<typeof readPeriod>
+) {
+  const { page, periodType, periodStart, periodEnd, finalize, records } = period;
+  if (
+    notesOnly &&
+    (finalize || !isSingleProductionDay(page, periodType, periodStart, periodEnd) || !sharesOneNote(records))
+  ) {
+    return { done: true as const, value: res.status(400).json({ message: "Invalid daily production note" }) };
+  }
+  if (finalize && !isSingleProductionDay(page, periodType, periodStart, periodEnd)) {
+    return {
+      done: true as const,
+      value: res.status(400).json({ message: "End Production is only available for a single daily production date" }),
+    };
+  }
+  if (records.length === 0 || records.length > 500) {
+    return {
+      done: true as const,
+      value: res.status(400).json({ message: factoryStaffTrackingMessages.invalidRecordCount }),
+    };
+  }
+
+  const role = req.session.currentRole || req.user?.role;
+  if (page === "production" && role === "Manager" && carriesNote(notesOnly, records)) {
+    if (!isSingleProductionDay(page, periodType, periodStart, periodEnd) || periodStart !== factoryLocalDate()) {
+      return {
+        done: true as const,
+        value: res.status(403).json({ message: factoryStaffTrackingMessages.forbiddenTab }),
+      };
+    }
+  }
+  return null;
+}
+
+// A regular bulk insert can also carry a note on a new worker record.
+function carriesNote(notesOnly: boolean, records: Array<{ notes?: unknown }>) {
+  return notesOnly || records.some((row) => row.notes != null);
 }
