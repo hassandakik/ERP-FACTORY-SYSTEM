@@ -1,87 +1,86 @@
-import type { ComponentProps, ReactNode } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { expect, it, vi } from "vitest";
-import { FactoryInvoiceLinesTable } from "@/pages/factory/invoice-detail-bilingual/FactoryInvoiceLinesTable";
+/**
+ * The totals row of the Factory invoice lines: it sums every line, follows the
+ * column filters, and leaves the price out for users who may not see prices.
+ */
+import { screen, waitFor, within } from "@testing-library/react";
+import { expect, it } from "vitest";
+import type { RenderedPage } from "../pageHarness";
+import { emulateViewport } from "../viewport";
+import { openDetail, type OpenDetailOptions } from "./invoices/invoiceDetailPage";
 
-const state = vi.hoisted(() => ({ limit: -1, phone: false }));
-vi.mock("@/components/ui/table", () => ({
-  Table: ({ children }: { children: ReactNode }) => <table>{children}</table>,
-  TableHead: "th",
-  TableRow: "tr",
-  TableCell: "td",
-  TableHeader: "thead",
-  TableBody: "tbody",
-  TableFooter: "tfoot",
-}));
-vi.mock("@/components/ui/card", () => ({ Card: "div" }));
-vi.mock("@/components/ui/numeric-input", () => ({ NumericInput: "input" }));
-vi.mock("lucide-react", () => ({ Pencil: "i" }));
-vi.mock("@/hooks/use-escape-back", () => ({ useEscapeBack: () => undefined }));
-vi.mock("@/hooks/use-erp-phone-layout", () => ({ useErpPhoneLayout: () => state.phone }));
-vi.mock("@/contexts/CompanyContext", () => ({ useCompany: () => ({ selectedCompany: { id: 1 } }) }));
-vi.mock("@/pages/stock-ledger/columnFilterParts", () => ({
-  ColumnFilterToolbar: ({ children }: { children: ReactNode }) => <nav>{children}</nav>,
-}));
-vi.mock("@/lib/format/numbers", () => ({ formatCount: String, formatNumber: String }));
-vi.mock("@/i18n/moduleCatalog", () => ({ useModuleTranslation: () => ({ t: String }) }));
-vi.mock("@/i18n/catalog/factory-sales", () => ({
-  factorySalesCatalog: {},
-  factorySalesText: String,
-  FactorySalesMessage: () => null,
-}));
-vi.mock("@/hooks/useLoadedTableColumnMenus", () => ({
-  defineLoadedTableColumns: (fields: string[], labels: Record<string, string>) => ({ fields, labels }),
-  useLoadedTableColumnMenus: (rows: unknown[]) => ({
-    active: state.limit >= 0,
-    filteredRows: rows.slice(0, state.limit),
-    render: (field: string, surface: string) => (
-      <button>
-        {surface}-{field}
-      </button>
-    ),
-    clear: () => undefined,
-  }),
-}));
+const FIELDS = ["article", "name", "quantity", "weightPerBale", "weight"];
+const NO_PRICES: OpenDetailOptions = {
+  factoryAccess: {
+    fullAccess: false,
+    hasFactoryAccess: true,
+    hiddenCostFields: [],
+    hideAllCosts: false,
+    companyId: 1,
+    pageKeys: [],
+  },
+};
 
-function render(limit: number, isAdmin = true, phone = false) {
-  Object.assign(state, { limit, phone });
-  const sortedLines = [
-    { articleCode: "A", baleName: "A", qty: 1, totalWeight: 20, totalPrice: 55 },
-    { articleCode: "B", baleName: "B", qty: 5, totalWeight: 95, totalPrice: 500 },
-  ];
-  const props = {
-    m: { isAdmin, repriceArticleMutation: { isPending: false }, recordChanges: {} },
-    v: { sortedLines, isFinalized: true },
-    order: { companyId: 1, status: "FINALIZED" },
-  } as unknown as ComponentProps<typeof FactoryInvoiceLinesTable>;
-  const html = renderToStaticMarkup(<FactoryInvoiceLinesTable {...props} />);
-  const totals = html
-    .split(/<tfoot[^>]*>/)[1]
-    .split("</tfoot>")[0]
-    .replace(/<[^>]+>/g, " ")
-    .trim()
-    .split(/\s+/);
-  return { html, totals };
+const menu = (surface: string, field: string) => screen.queryByTestId(`factory-invoice-lines-${surface}-${field}`);
+const linesTable = () => screen.getByTestId("text-qty-0").closest("table");
+/** The filled cells of the totals row, label first. */
+const totals = () =>
+  Array.from(linesTable()?.querySelectorAll("tfoot td") ?? [], (cell) => cell.textContent).filter(Boolean);
+
+async function openNameFilter(page: RenderedPage, surface: string) {
+  const button = menu(surface, "name");
+  if (!button) throw new Error(`No ${surface} filter for the bale name`);
+  await page.user.click(button);
+  return within(await screen.findByRole("dialog"));
 }
 
-it("puts all five desktop menus in the header and sums invoice lines", () => {
-  const { html, totals } = render(-1);
-  expect(html).not.toContain("<nav");
-  expect(
-    html
-      .split("</thead>")[0]
-      .split("<thead")[1]
-      .match(/desktop-/g)
-  ).toHaveLength(5);
-  expect(totals).toEqual(["factory-sales.total", "6", "115", "555"]);
+async function keepOnly(page: RenderedPage, surface: string, name: string) {
+  const filter = await openNameFilter(page, surface);
+  await page.user.click(filter.getByRole("button", { name: "Deselect all" }));
+  await page.user.click(await filter.findByRole("checkbox", { name }));
+  await page.user.click(filter.getByRole("button", { name: "Apply" }));
+  await screen.findByTestId("factory-invoice-lines-filtered");
+}
+
+it("puts all five filters in the desktop header and totals every line", async () => {
+  openDetail();
+  await screen.findByTestId("text-qty-0");
+  for (const field of FIELDS) {
+    expect(menu("desktop", field)?.closest("thead")).toBe(linesTable()?.tHead);
+    expect(menu("mobile", field)).toBeNull();
+  }
+  expect(totals()).toEqual(["Total", "5", "235.5", "250"]);
 });
-it("totals only matching lines and handles zero results", () => {
-  expect(render(1).totals).toEqual(["factory-sales.total", "1", "20", "55"]);
-  expect(render(0).totals).toEqual(["factory-sales.total", "0", "0", "0"]);
+
+it("totals only the lines a filter keeps", async () => {
+  const page = openDetail();
+  await screen.findByTestId("text-qty-0");
+  await keepOnly(page, "desktop", "Alpha Bale");
+  expect(totals()).toEqual(["Total", "2", "100.5", "120"]);
+
+  await page.user.click(screen.getByRole("button", { name: /clear filters/i }));
+  await waitFor(() => expect(totals()).toEqual(["Total", "5", "235.5", "250"]));
 });
-it("keeps phone controls available and hides restricted prices", () => {
-  const { html, totals } = render(1, false, true);
-  expect(html.match(/mobile-/g)).toHaveLength(5);
-  expect(html).not.toContain("desktop-");
-  expect(totals).toEqual(["factory-sales.total", "1", "20"]);
+
+it("keeps the filters on a phone and leaves out prices the user may not see", async () => {
+  emulateViewport(390);
+  const page = openDetail(NO_PRICES);
+  await screen.findByTestId("text-qty-0");
+  for (const field of FIELDS) {
+    expect(menu("mobile", field)).toBeInTheDocument();
+    expect(menu("desktop", field)).toBeNull();
+  }
+  await keepOnly(page, "mobile", "Alpha Bale");
+  expect(totals()).toEqual(["Total", "2", "100.5"]);
+});
+
+it("totals to zero when no line matches", async () => {
+  const page = openDetail();
+  await screen.findByTestId("text-qty-0");
+  const filter = await openNameFilter(page, "desktop");
+  await page.user.click(filter.getByText("Filter by condition"));
+  await page.user.selectOptions(filter.getByLabelText("Condition operator"), "contains");
+  await page.user.type(filter.getByLabelText("Condition value"), "Gamma");
+  await page.user.click(filter.getByRole("button", { name: "Apply condition" }));
+  await screen.findByTestId("factory-invoice-lines-filtered");
+  expect(totals()).toEqual(["Total", "0", "0", "0"]);
 });
