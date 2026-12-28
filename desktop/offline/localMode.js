@@ -22,6 +22,7 @@ const readline = require('readline');
 const { pathToFileURL } = require('url');
 const { databaseOptions } = require('./databaseOptions');
 const { stopLeftoverDatabase } = require('./leftoverDatabase');
+const { waitForInstaller } = require('./installerRunning');
 
 const DEFAULTS = { enabled: false, entries: false, databasePort: 55439, serverPort: 5179 };
 
@@ -256,10 +257,13 @@ function createLocalMode({ cloudUrl, onStatus = () => {} }) {
     logFile: () => userFile('offline-pc.log'),
     async start() {
       if (!config.enabled) return;
+      await waitForInstaller();
+      if (stopping) return;
       try {
         startAgent(await startDatabase(secret('database-password')));
       } catch (error) {
         problem = 'PC_DATABASE_START_FAILED';
+        fs.writeFileSync(userFile('offline-pc.log'), `The PC database did not start: ${String(error?.stack || error)}\n`);
         throw error;
       }
     },

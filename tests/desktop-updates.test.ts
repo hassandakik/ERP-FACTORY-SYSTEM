@@ -112,3 +112,44 @@ it("says so when there is nothing newer", async () => {
   await run.updates.checkNow();
   expect(run.shown).toEqual(["You have the latest version."]);
 });
+
+describe("opening the app while its new version is still being installed", () => {
+  const { INSTALLER, waitForInstaller } = require(
+    path.resolve(import.meta.dirname, "../desktop/offline/installerRunning.js"),
+  ) as {
+    INSTALLER: string;
+    waitForInstaller: (deps: {
+      running: () => Promise<boolean>;
+      pause: (ms: number) => Promise<void>;
+      now: () => number;
+    }) => Promise<void>;
+  };
+
+  async function waited(running: (time: number) => boolean) {
+    let time = 0;
+    await waitForInstaller({
+      running: async () => running(time),
+      pause: async (ms) => {
+        time += ms;
+      },
+      now: () => time,
+    });
+    return time;
+  }
+
+  it("starts the PC database only once the installer has ended", async () => {
+    expect(await waited((time) => time < 40_000)).toBe(40_000);
+    expect(await waited(() => false)).toBe(0);
+  });
+
+  it("does not wait forever for an installer left open", async () => {
+    expect(await waited(() => true)).toBe(5 * 60 * 1000);
+  });
+
+  it("looks for the installer by the name it is published under", () => {
+    const config = require(path.resolve(import.meta.dirname, "../desktop/electron-builder.config.js")) as {
+      nsis: { artifactName: string };
+    };
+    expect(config.nsis.artifactName.startsWith(`${INSTALLER}-`)).toBe(true);
+  });
+});

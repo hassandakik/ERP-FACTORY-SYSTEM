@@ -43,6 +43,7 @@ const versionOf = (file) =>
         .trim()
     : "";
 const running = () => execFileSync("tasklist", ["/FI", `IMAGENAME eq ${EXE}`, "/NH"]).toString().includes("HMD ERP");
+const setups = () => execFileSync("tasklist", ["/FI", "IMAGENAME eq HMD-ERP-Setup*"]).toString().trim();
 const databaseAnswers = () =>
   new Promise((resolve) => {
     const socket = net.connect(DATABASE_PORT, "127.0.0.1");
@@ -121,6 +122,8 @@ try {
   await until("the new version is installed", 240, () => versionOf(exe).startsWith(newVersion));
   await pause(10_000);
 
+  // As someone who opens the app again at once: the installer may still be copying.
+  console.log(`     installer still running: ${setups().includes("HMD-ERP-Setup")}`);
   startApp();
   await until("the PC database starts again after the update", 180, databaseAnswers);
   await until("the new version finds nothing newer", 60, () => log("updates.log").split("Checking for update").length > 2);
@@ -130,8 +133,7 @@ try {
   await closeApp();
   console.log("The update works.");
 } catch (error) {
-  const setups = execFileSync("tasklist", ["/FI", "IMAGENAME eq HMD-ERP-Setup*"]).toString().trim();
-  console.error(`${error.message}\ninstalled: ${versionOf(exe)}\n${setups}\n--- updates.log\n${log("updates.log")}\n--- offline-pc.log\n${log("offline-pc.log")}`);
+  console.error(`${error.message}\ninstalled: ${versionOf(exe)}\n${setups()}\n--- updates.log\n${log("updates.log")}\n--- offline-pc.log\n${log("offline-pc.log")}`);
   process.exitCode = 1;
 } finally {
   server.close();
