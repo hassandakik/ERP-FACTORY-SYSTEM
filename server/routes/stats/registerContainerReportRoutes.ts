@@ -39,7 +39,6 @@ async function loadLatestOffloads(containerData: { id: number; status: string }[
           officeCharges: containerOffloads.officeCharges,
           transportFees: containerOffloads.transportFees,
           transferCharges: containerOffloads.transferCharges,
-          totalCharges: containerOffloads.totalCharges,
         })
         .from(containerOffloads)
         .where(inArray(containerOffloads.containerId, offloadedIds))
@@ -123,7 +122,7 @@ export function registerContainerReportRoutes(app: Express) {
       // Active charge vouchers are the same live source used on Offload Detail.
       // A later voucher edit, or a soft-deleted voucher, must be reflected in
       // this read-only report without changing inventory or accounting records.
-      // If a particular category has no active voucher, use its persisted
+      // If a named landing fee has no active voucher, use its persisted
       // offload amount (legacy/offloads with no voucher).
       type ChargePrefix = "DUTY" | "OFFICE" | "TRANS" | "XFER" | "CHG";
       const voucherPrefixes: ChargePrefix[] = ["DUTY", "OFFICE", "TRANS", "XFER", "CHG"];
@@ -177,18 +176,13 @@ export function registerContainerReportRoutes(app: Express) {
         const offload = offloadsByContainer.get(container.id);
         const active = voucherAmountsByContainer.get(container.id);
         const zero = "0.00";
-        const persistedExtras = offload
-          ? toMoney(offload.totalCharges)
-              .minus(toMoney(container.chargesTotal))
-              .minus(sumMoney([offload.duties, offload.officeCharges, offload.transportFees, offload.transferCharges]))
-              .toFixed(2)
-          : zero;
         const chargeBreakdown = {
           duties: active?.DUTY ?? offload?.duties ?? zero,
           officeCharges: active?.OFFICE ?? offload?.officeCharges ?? zero,
           transportFees: active?.TRANS ?? offload?.transportFees ?? zero,
           transferCharges: active?.XFER ?? offload?.transferCharges ?? zero,
-          additionalCharges: active?.CHG ?? persistedExtras,
+          // A historical total can drift after edits. Only CHG vouchers establish extras.
+          additionalCharges: active?.CHG ?? zero,
         };
         const offloadingCharges = sumMoney(Object.values(chargeBreakdown)).toFixed(2);
         return {
@@ -284,7 +278,6 @@ function indexOffloads(
     officeCharges: string;
     transportFees: string;
     transferCharges: string;
-    totalCharges: string;
   }[]
 ) {
   const offloadsByContainer = new Map<number, (typeof offloadRows)[number]>();

@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-28T14:10:51.118Z",
+  "changes": [
+    "The Container Report now counts extra offloading charges only from active charge vouchers, preventing unexplained differences in saved totals from inflating or reducing container costs."
+  ]
+}
