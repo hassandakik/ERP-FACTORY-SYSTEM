@@ -13,7 +13,7 @@ export interface LoadedPagesOptions<TPage, TRow> {
   /** The query for one page. Each page keeps its own key, so it is fetched once and cached. */
   pageQuery: (page: number) => PageQueryOptions<TPage>;
   /** `rowsOf`, `rowKey` and `merge` describe the response: declare them outside the component. */
-  rowsOf: (page: TPage) => readonly TRow[];
+  rowsOf: (page: TPage) => readonly TRow[] | undefined; // none is an empty list
   /** Left out only for rows without an identity; a row that moved between pages then shows twice. */
   rowKey?: (row: TRow) => string | number;
   /** One response holding every loaded row. Totals come from the first page, `last` knows what is left. */
@@ -65,7 +65,9 @@ function firstPageRows<TPage, TRow>(
   page: TPage | undefined,
   { rowsOf, rowKey }: Pick<LoadedPagesOptions<TPage, TRow>, "rowsOf" | "rowKey">
 ) {
-  return page === undefined ? undefined : JSON.stringify(rowKey ? rowsOf(page).map(rowKey) : rowsOf(page));
+  if (page === undefined) return undefined;
+  const rows = rowsOf(page) ?? [];
+  return JSON.stringify(rowKey ? rows.map(rowKey) : rows);
 }
 
 /**
@@ -119,7 +121,8 @@ export function useLoadedPages<TPage, TRow>(options: LoadedPagesOptions<TPage, T
     const pages = arrivedPages(firstPage, later.pages);
     const latest = pages[pages.length - 1];
     if (pages.length === 1) return { data: firstPage, lastPage: latest };
-    return { data: merge(firstPage, uniqueRows(pages.flatMap(rowsOf), rowKey), latest), lastPage: latest };
+    const rows = pages.flatMap((page) => rowsOf(page) ?? []);
+    return { data: merge(firstPage, uniqueRows(rows, rowKey), latest), lastPage: latest };
   }, [firstPage, later.pages, merge, rowKey, rowsOf]);
 
   const loadMore: LoadMoreState = {

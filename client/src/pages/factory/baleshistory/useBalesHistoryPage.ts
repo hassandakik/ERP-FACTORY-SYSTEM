@@ -21,7 +21,7 @@ function toolbarFilters(search: string, date: string, status: string, batch: str
   return params.toString();
 }
 
-const balesOf = (response: BalesPage) => response.items ?? [];
+const balesOf = (response: BalesPage) => response.items;
 const baleKey = (row: BaleRow) => row.bale.id;
 const mergeBales = (first: BalesPage, items: BaleRow[]): BalesPage => ({ ...first, items });
 
