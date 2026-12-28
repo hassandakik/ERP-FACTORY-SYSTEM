@@ -103,25 +103,23 @@ export interface StatCardProps {
   "data-testid"?: string;
 }
 
-/**
- * StatCard — canonical KPI tile used across all dashboards (ERP, POS, Factory,
- * Properties, etc). Provides a consistent grammar: title, big value, optional
- * delta, icon, and tone. Supports a loading skeleton state.
- */
+/** A short spoken name, only when it covers all the card shows; otherwise the card's own text is its name. */
+function cardName(title: string, value: StatCardProps["value"], extra: ReactNode): string | undefined {
+  const plainValue = typeof value === "string" || typeof value === "number";
+  return plainValue && !extra ? `${title}: ${value}` : undefined;
+}
+
 /** What makes a card a button: keyboard access, its name, and whether its filter is on. */
 function clickableCardProps(
-  title: string,
-  value: StatCardProps["value"],
+  name: string | undefined,
   onClick: StatCardProps["onClick"],
   selected: StatCardProps["selected"]
 ) {
   if (!onClick) return undefined;
-  const plainValue = typeof value === "string" || typeof value === "number";
   return {
     tabIndex: 0,
     "aria-pressed": selected,
-    // Without a plain value the card's own text is its name.
-    "aria-label": plainValue ? `${title}: ${value}` : undefined,
+    "aria-label": name,
     onClick,
     onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => {
       if (event.key !== "Enter" && event.key !== " ") return;
@@ -131,6 +129,11 @@ function clickableCardProps(
   };
 }
 
+/**
+ * StatCard — canonical KPI tile used across all dashboards (ERP, POS, Factory,
+ * Properties, etc). Provides a consistent grammar: title, big value, optional
+ * delta, icon, and tone. Supports a loading skeleton state.
+ */
 function StatCardComponent({
   title,
   value,
@@ -150,6 +153,8 @@ function StatCardComponent({
   "data-testid": testId,
 }: StatCardProps) {
   const isClickable = !!onClick;
+  // The space in the title keeps the shown words matching this name ("Active 0", not "Active0").
+  const spokenName = onClick && cardName(title, value, unit ?? change ?? hint ?? footer);
   const ChangeIcon = changeType === "positive" ? ArrowUpRight : changeType === "negative" ? ArrowDownRight : Minus;
   const t = toneStyles[tone];
   const iconNode: ReactNode = !icon
@@ -169,6 +174,7 @@ function StatCardComponent({
     <div className="flex min-w-0 flex-1 flex-col gap-1.5">
       <span className="min-w-0 wrap-break-word text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
         {title}
+        {spokenName && " "}
       </span>
       {loading ? (
         <Skeleton className="h-7 w-24 max-w-full" />
@@ -201,7 +207,7 @@ function StatCardComponent({
         className
       )}
       role={isClickable ? "button" : undefined}
-      {...clickableCardProps(title, value, onClick, selected)}
+      {...clickableCardProps(spokenName, onClick, selected)}
       data-responsive-stat-card="true"
       data-testid={testId ?? `card-stat-${slug}`}
     >

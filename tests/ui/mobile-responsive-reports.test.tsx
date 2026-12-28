@@ -63,6 +63,13 @@ describe("Mobile responsiveness Phase 9 dashboards and reports", () => {
     expect(chart.className).toContain("sm:aspect-video");
   });
 
+  it("never gives a clickable card a spoken name that leaves out text it shows", () => {
+    render(<StatCard title="Overdue" value={4} unit="bales" hint="Needs review" onClick={vi.fn()} />);
+    const card = screen.getByRole("button");
+    expect(card).not.toHaveAttribute("aria-label");
+    expect(card).toHaveAccessibleName(/Overdue.*4.*bales.*Needs review/);
+  });
+
   it("keeps KPI cards inside their column and operable from the keyboard", () => {
     const onClick = vi.fn();
     render(<StatCard title="Receivable" value="$ 1,234,567.00" onClick={onClick} />);
