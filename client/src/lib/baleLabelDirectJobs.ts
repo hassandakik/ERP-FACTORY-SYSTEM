@@ -1,8 +1,9 @@
+import type { LabelRender } from "./labelHtml";
 import { SafeAgentRejection } from "./hmdPrintAgentClient";
 import { panelsText } from "@/i18n/catalog/panels";
 import type { LabelPrintRequest, PixelPrintFormat } from "./zebraPrint";
 
-export type LabelPrintJob = { format: PixelPrintFormat; render: () => string };
+export type LabelPrintJob = { format: PixelPrintFormat; render: LabelRender };
 export type LabelPrintPayload = string | { nativeZpl: string };
 export type DirectDeps<Output = LabelPrintPayload, Request = LabelPrintRequest> = {
   validate: (printers: string[]) => Promise<void>;

@@ -210,10 +210,11 @@ describe("service worker", () => {
     await get("/labels/hmd-purple.jpg?t=17&banner=v3&c=4");
     expect(lastFetchInit()).toEqual({ cache: "no-cache" });
 
-    // The stored copy still serves the banner when the network is gone.
+    // Private artwork never bypasses the server after losing connectivity.
     sw.fetch.mockRejectedValueOnce(new Error("offline"));
     const offline = defined(await get("/labels/hmd-purple.jpg?t=17&banner=v3&c=4"), "offline banner");
-    expect(await offline.text()).toBe("jpg");
+    expect(offline.status).toBe(503);
+    expect(sw.caches.open).not.toHaveBeenCalled();
 
     // Retired bundled artwork is never cached or revalidated.
     sw.fetch.mockResolvedValueOnce(banner());

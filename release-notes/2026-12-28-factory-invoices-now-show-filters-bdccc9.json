@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-28T10:24:54.360Z",
+  "changes": [
+    "Factory invoices now show filters in the column headings and total the quantity, weight and visible prices for matching lines."
+  ]
+}

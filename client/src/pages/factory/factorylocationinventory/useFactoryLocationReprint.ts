@@ -11,7 +11,7 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import { isZebraMode, printRawZpl } from "@/lib/zebraPrint";
 import { buildZplBatch } from "@/lib/zplBuilder";
 import { getPaperFormat } from "@/components/LabelPrintSettings";
-import { prefetchBannersForPrint, type A4DesignColor, type LabelData } from "@/lib/labelHtml";
+import { type A4DesignColor, type LabelData } from "@/lib/labelHtml";
 
 import type { FactoryBaleProduct, Location } from "./types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -167,7 +167,6 @@ function createOpenBrowserReprintLabels({
 }) {
   return (entries: LabelData[], designColor?: A4DesignColor) => {
     const labels = withGermanGoodsBaleBrand(entries, companyName);
-    prefetchBannersForPrint();
     const format = getPaperFormat();
     if (needsFactoryBaleBannerPicker(format, designColor, labels)) {
       setReprintPendingLabels(labels);
