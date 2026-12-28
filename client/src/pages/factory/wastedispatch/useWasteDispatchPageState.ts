@@ -2,7 +2,8 @@ import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 import { useUpdateEffect } from "@/hooks/use-update-effect";
 // Extracted from ./useWasteDispatchModel.ts
 import { useEffect, useState } from "react";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { useLoadedPages } from "@/hooks/use-loaded-pages";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
@@ -16,6 +17,41 @@ const useView = scopedHistoryViewState("waste-dispatch");
 export const GROUP_PAGE_SIZE = 25;
 
 export const HISTORY_PAGE_SIZE = 10;
+
+type WasteGroup = SummaryResponse["groups"][number];
+const groupsOf = (response: SummaryResponse) => response.groups;
+const groupKey = (group: WasteGroup) => group.productId;
+const mergeGroups = (first: SummaryResponse, groups: WasteGroup[]): SummaryResponse => ({ ...first, groups });
+
+function readWasteSummary(page: number, search: string) {
+  const params = new URLSearchParams({ page: String(page), limit: String(GROUP_PAGE_SIZE) });
+  if (search) params.set("search", search);
+  return readWasteJson<SummaryResponse>(`/api/factory/waste-dispatch/summary?${params.toString()}`);
+}
+
+function useWasteSummaryPages(
+  companyId: number | undefined,
+  search: string,
+  page: number,
+  setPage: (page: number) => void
+) {
+  return useLoadedPages({
+    page,
+    onPageChange: setPage,
+    scope: JSON.stringify([companyId, search]),
+    rowsOf: groupsOf,
+    rowKey: groupKey,
+    merge: mergeGroups,
+    pageQuery: (requestedPage) => ({
+      queryKey: companyQueryKey("/api/factory/waste-dispatch/summary", companyId, requestedPage, search),
+      queryFn: () => readWasteSummary(requestedPage, search),
+      staleTime: 30_000,
+      refetchOnWindowFocus: false,
+      refetchOnReconnect: false,
+      placeholderData: (previous) => previous,
+    }),
+  });
+}
 
 export function useWasteDispatchPageState() {
   const { toast } = useToast();
@@ -51,28 +87,15 @@ export function useWasteDispatchPageState() {
     return () => window.clearTimeout(timer);
   }, [search, debouncedSearch, setExpandedGroups]);
 
-  useUpdateEffect(() => setExpandedGroups(new Set()), [balePage]);
   useUpdateEffect(() => setExpandedHistoryIds(new Set()), [historyStartDate, historyEndDate, historyView]);
-
-  const summaryParams = new URLSearchParams({
-    page: String(balePage),
-    limit: String(GROUP_PAGE_SIZE),
-  });
-  if (debouncedSearch) summaryParams.set("search", debouncedSearch);
 
   const {
     data: summary,
     isLoading: summaryLoading,
     isError: summaryError,
     refetch: refetchSummary,
-  } = useQuery<SummaryResponse>({
-    queryKey: companyQueryKey("/api/factory/waste-dispatch/summary", companyId, balePage, debouncedSearch),
-    queryFn: () => readWasteJson(`/api/factory/waste-dispatch/summary?${summaryParams.toString()}`),
-    staleTime: 30_000,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
-    placeholderData: (previous) => previous,
-  });
+    pager: groupsPager,
+  } = useWasteSummaryPages(companyId, debouncedSearch, balePage, setBalePage);
 
   const dispatchHistory = useWasteDispatchHistory(companyId, historyStartDate, historyEndDate);
 
@@ -87,8 +110,7 @@ export function useWasteDispatchPageState() {
     search,
     setSearch,
     debouncedSearch,
-    balePage,
-    setBalePage,
+    groupsPager,
     historyPeriod,
     setHistoryPeriod,
     historyView,

@@ -38,14 +38,15 @@ const product: RetailProduct = {
 type CatalogState = ReturnType<typeof useRetailInventoryState>;
 /** The catalog's state with spies, and only the page and access fields it reads. */
 type CatalogStateDouble = Partial<Omit<CatalogState, "catalogPage" | "recordChanges">> & {
-  catalogPage: Pick<RetailCatalogPage, "page" | "totalPages"> | undefined;
+  catalogPage: Pick<RetailCatalogPage, "page" | "pageSize" | "total" | "totalPages"> | undefined;
   recordChanges: Pick<ExistingRecordChangeAccess, "allowed">;
 };
 function makeState(): CatalogState {
   const double: CatalogStateDouble = {
     products: [product],
     page: 1,
-    catalogPage: { page: 1, totalPages: 1 },
+    catalogPage: { page: 1, pageSize: 24, total: 1, totalPages: 1 },
+    catalogPager: { page: 1, onPageChange: vi.fn() },
     catalogPending: false,
     catalogFailed: false,
     bulkSelecting: false,

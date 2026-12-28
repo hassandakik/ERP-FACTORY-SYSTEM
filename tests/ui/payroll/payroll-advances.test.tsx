@@ -271,18 +271,16 @@ describe("worker deductions", () => {
     expect(await screen.findByText("Already applied")).toBeInTheDocument();
   });
 
-  it("pages a long list", async () => {
+  it("adds the rest of a long list", async () => {
     const many = Array.from({ length: 101 }, (_, index) => deduction(index + 1, { reason: `Reason ${index + 1}` }));
     const page = await openAdvances("Worker Deductions", {
       api: (api) => api.get("/api/payroll/worker-deductions", many),
     });
     const panel = within(screen.getByRole("tabpanel", { name: "Worker Deductions" }));
-    expect(panel.getByText("101 deductions · Page 1 / 2")).toBeInTheDocument();
+    expect(panel.getByText("Showing 1–100 of 101 Deductions")).toBeInTheDocument();
     expect(panel.queryByText("Reason 101")).toBeNull();
-    await page.user.click(panel.getByRole("button", { name: "Next" }));
+    await page.user.click(panel.getByRole("button", { name: "Load more" }));
     expect(panel.getByText("Reason 101")).toBeInTheDocument();
-    expect(panel.queryByText("Reason 100")).toBeNull();
-    await page.user.click(panel.getByRole("button", { name: "Previous" }));
     expect(panel.getByText("Reason 1")).toBeInTheDocument();
   });
 

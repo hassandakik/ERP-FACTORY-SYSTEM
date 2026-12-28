@@ -40,8 +40,6 @@ export default function RetailSalesHistory() {
     customer,
     locationsQuery,
     historyQuery,
-    page,
-    setPage,
   } = state;
 
   const historyActions = {
@@ -194,11 +192,10 @@ export default function RetailSalesHistory() {
       </div>
       {historyQuery.data && historyQuery.data.totalPages > 1 && (
         <PaginationBar
-          page={page}
+          {...historyQuery.pager}
           totalPages={historyQuery.data.totalPages}
           total={historyQuery.data.total}
           pageSize={historyQuery.data.pageSize}
-          onPageChange={setPage}
           noun={t("retail.sales")}
         />
       )}

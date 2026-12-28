@@ -1,3 +1,5 @@
+import { PaginationBar } from "@/components/PaginationBar";
+import { useLoadedPages } from "@/hooks/use-loaded-pages";
 import { formatDate } from "@/lib/format";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { useEffect, useState } from "react";
@@ -15,6 +17,13 @@ import { TicketForm } from "./TicketManagementTicketForm";
 import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { ticketsCatalog, ticketsText } from "@/i18n/catalog/tickets";
+type TicketPage = { tickets: Ticket[]; hasMore: boolean };
+const ticketsOf = (response: TicketPage) => response.tickets;
+const ticketRowKey = (ticket: Ticket) => ticket.id;
+const mergeTickets = (_first: TicketPage, tickets: Ticket[], last: TicketPage): TicketPage => ({ ...last, tickets });
+const ticketParams = (page: number, q: string, status: string) =>
+  new URLSearchParams({ page: String(page), ...(q ? { q } : {}), ...(status ? { status } : {}) });
+
 const statusLabels: Record<string, string> = {
   get open() {
     return ticketsText("tickets.open");
@@ -80,11 +89,6 @@ export default function TicketManagement({ sourceMode = "erp" }: { sourceMode?: 
     const id = Number(new URLSearchParams(window.location.search).get("ticketId"));
     setTicketId(Number.isSafeInteger(id) && id > 0 ? id : undefined);
   }, [selectedCompany?.id]);
-  const params = new URLSearchParams({
-    page: String(page),
-    ...(q.trim() ? { q: q.trim() } : {}),
-    ...(status ? { status } : {}),
-  });
   const adminAccess = useQuery({
     queryKey: ["ticket-admin-access", selectedCompany?.id],
     queryFn: () => fetchJson<{ canViewDashboard: boolean; canExport: boolean }>("/api/tickets/dashboard-access"),
@@ -96,10 +100,18 @@ export default function TicketManagement({ sourceMode = "erp" }: { sourceMode?: 
     enabled: !!selectedCompany?.id,
   });
   const names = new Map<string, string>((users.data?.users ?? []).map((u) => [u.id, u.username] as const));
-  const listing = useQuery({
-    queryKey: [...ticketKey(selectedCompany?.id), page, q, status],
-    queryFn: () => fetchJson<{ tickets: Ticket[]; hasMore: boolean }>(`/api/tickets?${params}`),
-    enabled: !!selectedCompany?.id,
+  const listing = useLoadedPages({
+    page,
+    onPageChange: setPage,
+    scope: JSON.stringify([selectedCompany?.id, q, status]),
+    rowsOf: ticketsOf,
+    rowKey: ticketRowKey,
+    merge: mergeTickets,
+    pageQuery: (requestedPage) => ({
+      queryKey: [...ticketKey(selectedCompany?.id), requestedPage, q, status],
+      queryFn: () => fetchJson<TicketPage>(`/api/tickets?${ticketParams(requestedPage, q.trim(), status)}`),
+      enabled: !!selectedCompany?.id,
+    }),
   });
 
   const viewCreate = creating || location.endsWith("/new");
@@ -254,14 +266,11 @@ export default function TicketManagement({ sourceMode = "erp" }: { sourceMode?: 
               {mt("tickets.noMatchingTickets")}
             </p>
           )}
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" disabled={page === 1} onClick={() => setPage((p) => p - 1)}>
-              {mt("tickets.previous")}
-            </Button>
-            <Button variant="outline" disabled={!listing.data?.hasMore} onClick={() => setPage((p) => p + 1)}>
-              {mt("tickets.next")}
-            </Button>
-          </div>
+          <PaginationBar
+            {...listing.pager}
+            loadedCount={listing.data?.tickets.length ?? 0}
+            hasMore={listing.data?.hasMore ?? false}
+          />
         </>
       )}
     </main>

@@ -1,6 +1,6 @@
 // Extracted from ./FactoryMonthlyProductionDrilldown.tsx
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useLoadedPages } from "@/hooks/use-loaded-pages";
 import { useLocation, useRoute, useSearch } from "wouter";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
@@ -37,6 +37,28 @@ type BaleResponse = {
   bales: Bale[];
 };
 
+/** One list per view: dated totals when condensed, single bales when detailed. */
+type ProductionRow = DailyProductionGroup | Bale;
+const productionRowsOf = (response: BaleResponse): ProductionRow[] => [...response.groups, ...response.bales];
+const productionRowKey = (row: ProductionRow) => ("id" in row ? row.id : `${row.date}|${row.productName}`);
+const mergeProductionRows = (first: BaleResponse, rows: ProductionRow[]): BaleResponse => ({
+  ...first,
+  groups: rows.filter((row): row is DailyProductionGroup => !("id" in row)),
+  bales: rows.filter((row): row is Bale => "id" in row),
+});
+
+/** A product, a worker (0 is "unassigned") and months that a link can really point at. */
+function isDrilldown(productId: number, workerId: number, months: string) {
+  const known = Number.isSafeInteger(productId) && productId > 0 && Number.isSafeInteger(workerId) && workerId >= 0;
+  return known && validMonths(months);
+}
+
+function pageParams(base: string, page: number, view: BaleView, headerFilters: string) {
+  const params = new URLSearchParams(base + "&page=" + page + "&view=" + view);
+  if (headerFilters) params.set("headerFilters", headerFilters);
+  return params;
+}
+
 export function useFactoryMonthlyProductionBalesState() {
   const { t } = useModuleTranslation(factoryProductionCatalog);
   const lang = useOptionalApplicationLanguage()?.language ?? "en";
@@ -59,30 +81,35 @@ export function useFactoryMonthlyProductionBalesState() {
   const setHeaderFilters = (encoded: string) => setSaved({ scope, page: 1, headerFilters: encoded });
   const changeView = (nextView: BaleView) => setView(nextView);
   const baseParams = periodQuery(productId, months) + "&workerId=" + workerId;
-  const rowParams = new URLSearchParams(baseParams + "&page=" + page + "&view=" + view);
-  if (headerFilters) rowParams.set("headerFilters", headerFilters);
-  const enabled =
-    Number.isSafeInteger(productId) &&
-    productId > 0 &&
-    Number.isSafeInteger(workerId) &&
-    workerId >= 0 &&
-    validMonths(months);
-  const { data, error, isLoading, refetch } = useQuery<BaleResponse>({
-    queryKey: companyQueryKey(
-      ENDPOINT,
-      selectedCompany?.id,
-      productId,
-      workerId,
-      months,
-      view,
-      page,
-      selectedCompany?.role ?? null,
-      headerFilters
-    ),
-    enabled: !!selectedCompany?.id && enabled,
-    queryFn: createQueryFn({ rowParams, headerFilters, t }),
-    placeholderData: () => undefined,
-    staleTime: 60_000,
+  const enabled = isDrilldown(productId, workerId, months);
+  const { data, error, isLoading, refetch, pager } = useLoadedPages<BaleResponse, ProductionRow>({
+    page,
+    onPageChange: setPage,
+    scope: scope + headerFilters,
+    rowsOf: productionRowsOf,
+    rowKey: productionRowKey,
+    merge: mergeProductionRows,
+    pageQuery: (requestedPage) => ({
+      queryKey: companyQueryKey(
+        ENDPOINT,
+        selectedCompany?.id,
+        productId,
+        workerId,
+        months,
+        view,
+        requestedPage,
+        selectedCompany?.role ?? null,
+        headerFilters
+      ),
+      enabled: !!selectedCompany?.id && enabled,
+      queryFn: createQueryFn({
+        rowParams: pageParams(baseParams, requestedPage, view, headerFilters),
+        headerFilters,
+        t,
+      }),
+      placeholderData: () => undefined,
+      staleTime: 60_000,
+    }),
   });
   const backToWorkers = () =>
     navigate(root + "/" + productId + "/workers?months=" + encodeURIComponent(query.get("returnMonths") || months));
@@ -99,11 +126,10 @@ export function useFactoryMonthlyProductionBalesState() {
     enabled,
     error,
     isLoading,
+    pager,
     months,
     name,
-    page,
     refetch,
-    setPage,
     totalPages,
     view,
   };

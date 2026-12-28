@@ -13,12 +13,11 @@ import { daybookCatalog, daybookText } from "@/i18n/catalog/daybook";
 
 type FiltersModel = ReturnType<typeof useDaybookFiltersModel>;
 
-/** Back to page 1 and the first row window whenever the company, period or filters change. */
+/** Back to the first page whenever the company, period or filters change. */
 function useDaybookPageReset(f: FiltersModel) {
-  const { setVoucherPage, setDaybookRowLimit, DAYBOOK_PAGE_SIZE, selectedCompany, periodFilter, filters } = f;
+  const { setVoucherPage, selectedCompany, periodFilter, filters } = f;
   useEffect(() => {
     setVoucherPage(1);
-    setDaybookRowLimit(DAYBOOK_PAGE_SIZE);
   }, [
     selectedCompany?.id,
     periodFilter.fromDate,
@@ -33,8 +32,6 @@ function useDaybookPageReset(f: FiltersModel) {
     filters.showHistoricalOtw,
     f.headerFilterQuery,
     setVoucherPage,
-    setDaybookRowLimit,
-    DAYBOOK_PAGE_SIZE,
   ]);
 }
 
@@ -59,6 +56,15 @@ function useDaybookOverviewStats(
   }, [filteredVouchers, voucherSummary, t]);
 }
 
+/**
+ * A cancelled request is not a failure, and a failed refetch that left the
+ * previous rows on screen is not worth a full-table error either.
+ */
+function blockingErrorMessage(error: unknown, hasRows: boolean) {
+  if (!isBlockingQueryError(error, hasRows)) return null;
+  return error instanceof Error ? error.message : daybookText("daybook.failedToLoadTransactions");
+}
+
 export function useDaybookRows(user: { user: { user?: DaybookUser | null }["user"] }["user"]) {
   const f = useDaybookFiltersModel({ user });
 
@@ -72,9 +78,10 @@ export function useDaybookRows(user: { user: { user?: DaybookUser | null }["user
     error,
     refetch: refetchVouchers,
     loadAllVouchers,
-    rows: loadedPageRows,
+    rows: pageRows,
     queryUrl,
     loadAllRows,
+    pager,
   } = usePaginatedDaybookVouchers({
     companyId: f.selectedCompany?.id,
     retail: f.selectedCompany?.companyType === "retail" && !hasRolePermission(user?.role, "pos.terminal"),
@@ -85,10 +92,10 @@ export function useDaybookRows(user: { user: { user?: DaybookUser | null }["user
       (f.selectedCompany?.companyType === "erp" || f.selectedCompany?.companyType === "properties") &&
       !f.filters.showHistoricalOtw,
     page: f.voucherPage,
+    onPageChange: f.setVoucherPage,
     pageSize: f.VOUCHER_PAGE_SIZE,
     headerFilters: f.headerFilterQuery,
   });
-  const pageRows = loadedPageRows ?? vouchers.map((data) => ({ _type: "voucher" as const, data }));
   const completeRowsQuery = useQuery({
     queryKey: [API.daybook.root.path, "complete-condensed", f.selectedCompany?.id, queryUrl],
     queryFn: ({ signal }) => loadAllRows(signal),
@@ -99,13 +106,7 @@ export function useDaybookRows(user: { user: { user?: DaybookUser | null }["user
     [completeRowsQuery.data, f.viewMode, pageRows]
   );
 
-  // A cancelled request is not a failure, and a failed refetch that left the
-  // previous page on screen is not worth a full-table error either.
-  const daybookErrorMessage = isBlockingQueryError(isError ? error : null, vouchers.length > 0)
-    ? error instanceof Error
-      ? error.message
-      : daybookText("daybook.failedToLoadTransactions")
-    : null;
+  const daybookErrorMessage = blockingErrorMessage(isError ? error : null, vouchers.length > 0);
 
   useDaybookPageReset(f);
 
@@ -133,6 +134,7 @@ export function useDaybookRows(user: { user: { user?: DaybookUser | null }["user
     f,
     accountNameCache,
     voucherPageResponse,
+    pager,
     isLoading: isLoading || (f.viewMode === "condensed" && completeRowsQuery.isLoading),
     refetchVouchers,
     loadAllVouchers,

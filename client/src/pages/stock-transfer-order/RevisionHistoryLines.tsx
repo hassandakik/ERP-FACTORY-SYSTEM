@@ -86,7 +86,7 @@ export function RevisionHistoryLines({
         />
       )}
       <MobileCardsTable className="w-full text-sm">
-        <thead className="bg-muted/30">
+        <thead className="bg-muted">
           <tr>
             {COLUMNS.map(({ id, label }, index) => (
               <th key={id} className={index < 2 ? "text-start p-2 font-medium" : "text-end p-2 font-medium"}>

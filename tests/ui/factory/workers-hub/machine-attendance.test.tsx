@@ -181,13 +181,12 @@ describe("reading the terminal days", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("pages through long lists", async () => {
+  it("adds the rest of long lists", async () => {
     const page = await open(Array.from({ length: 51 }, (_, index) => row(index + 1)));
     await waitFor(() => expect(people()).toHaveLength(50));
-    await press(page, "Next");
-    expect(people()).toEqual(["Worker 51"]);
-    await press(page, "Previous");
-    expect(people()).toHaveLength(50);
+    await press(page, "Load more");
+    expect(people()).toHaveLength(51);
+    expect(people()).toContain("Worker 51");
   });
 
   it("prints and exports what is listed", async () => {

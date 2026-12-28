@@ -24,8 +24,8 @@ export function StockItemsMobileList({
   hideStockRates,
 }: StockItemsListProps & { formatAmount: (value: string) => string; hideStockRates: boolean }) {
   const { t } = useModuleTranslation(stockItemsCatalog);
-  const { displayItems, totalItems, totalPages, aliasMap } = page;
-  const { currentPage, setCurrentPage, debouncedSearch } = filters;
+  const { displayItems, totalItems, totalPages, pager, aliasMap } = page;
+  const { debouncedSearch } = filters;
   const { openDetails: handleStockItemClick, openEdit: handleEditClick } = rowActions;
   const recordChangeReason = recordChanges.reason ?? undefined;
   const { selectedIds, allPageSelected, selectAll: handleSelectAll, selectItem: handleSelectItem } = selection;
@@ -90,11 +90,10 @@ export function StockItemsMobileList({
         ))
       )}
       <PaginationBar
-        page={currentPage}
+        {...pager}
         totalPages={totalPages}
         total={totalItems}
         pageSize={PAGE_SIZE}
-        onPageChange={setCurrentPage}
         noun={t("stock-items.items")}
         data-testid="stock-items-pagination-mobile"
       />

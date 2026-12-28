@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { PaginationBar } from "@/components/PaginationBar";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,19 +19,19 @@ export function FactoryLostBaleList({
   companyId: number;
   exportRows: (name: string, rows: FactoryLostBaleRow[]) => void;
 }) {
-  const { t, tNode } = useModuleTranslation(factoryStockCatalog);
-  const [cursors, setCursors] = useState<number[]>([0]);
-  const afterId = cursors[cursors.length - 1];
-  const page = useQuery<LostPage>({
-    queryKey: [BASE, companyId, afterId],
-    queryFn: async () =>
+  const { t } = useModuleTranslation(factoryStockCatalog);
+  const lost = useInfiniteQuery({
+    queryKey: [BASE, companyId, "loaded-pages"],
+    initialPageParam: 0,
+    queryFn: async ({ pageParam: afterId }): Promise<LostPage> =>
       (
         await apiRequest("GET", BASE + "?expectedCompanyId=" + companyId + (afterId ? "&afterId=" + afterId : ""))
       ).json(),
+    getNextPageParam: (last) => last.nextAfterId ?? undefined,
     retry: false,
     staleTime: 0,
   });
-  const data = page.data;
+  const rows = lost.data?.pages.flatMap((page) => page.rows);
   return (
     <Card>
       <CardHeader>
@@ -39,50 +39,35 @@ export function FactoryLostBaleList({
         <p className="text-sm text-muted-foreground">{t("factory-stock.theseBalesRemainIn")}</p>
       </CardHeader>
       <CardContent className="space-y-3">
-        {page.isLoading && <p role="status">{t("factory-stock.loadingLostBales")}</p>}
-        {page.isError && (
-          <Button variant="outline" onClick={() => void page.refetch()}>
+        {lost.isLoading && <p role="status">{t("factory-stock.loadingLostBales")}</p>}
+        {lost.isLoadingError && (
+          <Button variant="outline" onClick={() => void lost.refetch()}>
             {t("factory-stock.retryLostList")}
           </Button>
         )}
-        {data && (
+        {rows && (
           <>
             <div className="flex flex-wrap items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => exportRows("Lost-bales-page-" + cursors.length, data.rows)}
-              >
+              <Button variant="outline" size="sm" onClick={() => exportRows("Lost-bales", rows)}>
                 {t("factory-stock.exportThisPage")}
               </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={cursors.length <= 1}
-                onClick={() => setCursors((previous) => previous.slice(0, -1))}
-              >
-                {t("factory-stock.previous")}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={data.nextAfterId === null}
-                onClick={() => {
-                  const nextAfterId = data.nextAfterId;
-                  if (nextAfterId !== null) setCursors((previous) => [...previous, nextAfterId]);
-                }}
-              >
-                {t("factory-stock.next")}
-              </Button>
-              <span className="text-sm text-muted-foreground">
-                {tNode("factory-stock.page2", { count: cursors.length })}
-              </span>
             </div>
-            {data.rows.length === 0 ? (
+            {rows.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t("factory-stock.noLostBalesOn")}</p>
             ) : (
-              <LostBalesTable rows={data.rows} />
+              <LostBalesTable rows={rows} />
             )}
+            <PaginationBar
+              page={lost.data?.pages.length ?? 1}
+              loadedCount={rows.length}
+              hasMore={lost.hasNextPage}
+              onPageChange={() => void lost.fetchNextPage()}
+              loadMore={{
+                isPending: lost.isFetchingNextPage,
+                isError: lost.isFetchNextPageError,
+                retry: () => void lost.fetchNextPage(),
+              }}
+            />
           </>
         )}
       </CardContent>

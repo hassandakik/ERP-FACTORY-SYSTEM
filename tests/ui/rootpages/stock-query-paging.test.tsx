@@ -9,7 +9,7 @@ const URL = "/api/stock-query/directory";
 const row = (id: number, name: string) => ({ id, code: `B-${id}`, name, active: true });
 
 describe("stock query", () => {
-  it("turns pages, and returns to the last page that still exists", async () => {
+  it("adds pages, and keeps the loaded rows when a later page no longer exists", async () => {
     let pages = 3;
     const page = renderPage(<StockQuery />, {
       route: "/stock?tab=query",
@@ -21,9 +21,10 @@ describe("stock query", () => {
         }),
     });
     await screen.findAllByText("Item on page 1");
-    const next = () => page.user.click(screen.getByRole("button", { name: /next/i }));
+    const next = () => page.user.click(screen.getByRole("button", { name: "Load more" }));
     await next();
     await screen.findAllByText("Item on page 2");
+    expect(screen.getAllByText("Item on page 1").length).toBeGreaterThan(0);
     pages = 1;
     await next();
     expect((await screen.findAllByText("Item on page 1")).length).toBeGreaterThan(0);

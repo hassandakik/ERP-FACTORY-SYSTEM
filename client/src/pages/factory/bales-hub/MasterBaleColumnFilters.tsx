@@ -43,26 +43,24 @@ function listParams({ companyId, search, product, location, from, to }: ListFilt
  * The list request: toolbar, page and column rules. Rules reset when the
  * company or toolbar changes, and a rule change returns to page 1.
  */
-export function useMasterBaleListQuery(
-  endpoint: string,
-  filters: ListFilters,
-  page: number,
-  setPage: (page: number) => void
-) {
+export function useMasterBaleListQuery(endpoint: string, filters: ListFilters, setPage: (page: number) => void) {
   const scope = listParams(filters).toString();
   const [stored, setStored] = useState({ scope, query: "" });
   const rulesQuery = stored.scope === scope ? stored.query : "";
-  const query = listParams(filters, page);
-  if (rulesQuery) query.set("headerFilters", rulesQuery);
+  const pageParams = (page: number) => {
+    const params = listParams(filters, page);
+    if (rulesQuery) params.set("headerFilters", rulesQuery);
+    return params.toString();
+  };
   const rules: ServerHeaderState = {
     query: rulesQuery,
     setQuery: (next: string) => {
       setStored({ scope, query: next });
       setPage(1);
     },
-    queryUrl: endpoint + "?" + query.toString(),
+    queryUrl: endpoint + "?" + pageParams(1),
   };
-  return { query, rules };
+  return { pageParams, rules };
 }
 
 export function MasterBaleColumnFilters({ rules: state, page }: { rules: ServerHeaderState; page: MasterBalePage }) {

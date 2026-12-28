@@ -137,7 +137,7 @@ export function ProductionTargetWeeklyBonusPaymentsTable({
 function Select2Section() {
   const { t } = useModuleTranslation(factoryProductionCatalog);
   return (
-    <thead className="bg-muted/40 text-start">
+    <thead className="bg-muted text-start">
       <tr>
         <th className="px-3 py-2">{t("factory-production.select2")}</th>
         <th className="px-3 py-2">{t("factory-production.workerWeek")}</th>

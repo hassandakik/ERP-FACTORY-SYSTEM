@@ -173,8 +173,4 @@
     scrollbar-gutter: auto;
     --workspace-page-table: 1;
   }
-
-  #main-content [data-page-scroll="true"] thead.sticky.top-0 {
-    top: var(--workspace-header-offset, 0px);
-  }
 }

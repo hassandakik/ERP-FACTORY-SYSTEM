@@ -8,6 +8,7 @@
  * day with linked output, and an approved past attendance edit. Refusals
  * write nothing.
  */
+import { factoryLocalDate } from "@shared/factoryLocalDate";
 import { describe, expect, it } from "vitest";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
@@ -47,6 +48,27 @@ const post = (w: FactoryWorld, body: Record<string, unknown>) => w.agent.post(UR
 const row = (personId: number, extra: Record<string, unknown> = {}) => ({ personType: "worker", personId, ...extra });
 
 describe("staff tracking bulk save: refusals", () => {
+  it("allows manager notes only on the current factory day, including on first insert", () =>
+    withFactoryWorld(async (w) => {
+      const r = await roster(w);
+      const manager = await w.agentFor("Manager");
+      const today = factoryLocalDate();
+      const save = (day: string, notesOnly = true) =>
+        manager.post(URL).send({
+          ...prod,
+          periodStart: day,
+          periodEnd: day,
+          notesOnly,
+          records: [row(r.amina, { notes: "Repair" })],
+        });
+      for (const day of ["2025-01-01", "2099-12-31"]) {
+        expect((await save(day)).status).toBe(403);
+        expect((await save(day, false)).status).toBe(403);
+      }
+      expect(await entries(w)).toHaveLength(0);
+      expect((await save(today)).status).toBe(200);
+    }));
+
   it("refuses bad periods, a hidden tab, partial finalize and record counts", () =>
     withFactoryWorld(async (w) => {
       const r = await roster(w);

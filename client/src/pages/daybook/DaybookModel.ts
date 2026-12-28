@@ -1,7 +1,7 @@
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 // Extracted from ./Daybook.tsx: state, queries and handlers for Daybook.
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { exportDaybookDetail, exportDaybookSummary } from "./exportDaybook";
 import { isGoldenCoastProgrammeVoucher, isVoucherMutationBlocked } from "@/lib/migratedVoucherGuard";
 import type { Voucher, DaybookUser } from "./types";
@@ -27,8 +27,7 @@ export function useDaybookModel({ user }: { user: { user?: DaybookUser | null }[
     overviewStats,
     visibleRows,
   } = daybookRows;
-  const displayedRows = useMemo(() => visibleRows.slice(0, f.daybookRowLimit), [visibleRows, f.daybookRowLimit]);
-  const linkedVoucherIds = useDaybookLinkedVoucherIds(f.selectedCompany?.id, displayedRows);
+  const linkedVoucherIds = useDaybookLinkedVoucherIds(f.selectedCompany?.id, visibleRows);
 
   const [retailPurchase, setRetailPurchase] = useState<{ id: number; companyId: number } | null>(null);
   const [retailTransfer, setRetailTransfer] = useState<{
@@ -123,10 +122,7 @@ export function useDaybookModel({ user }: { user: { user?: DaybookUser | null }[
     setHiddenRowIds: f.setHiddenRowIds,
     showHidden: f.showHidden,
     setShowHidden: f.setShowHidden,
-    DAYBOOK_PAGE_SIZE: f.DAYBOOK_PAGE_SIZE,
     VOUCHER_PAGE_SIZE: f.VOUCHER_PAGE_SIZE,
-    daybookRowLimit: f.daybookRowLimit,
-    setDaybookRowLimit: f.setDaybookRowLimit,
     viewMode: f.viewMode,
     setViewMode: f.setViewMode,
     expandedVoucherId: f.expandedVoucherId,
@@ -152,13 +148,13 @@ export function useDaybookModel({ user }: { user: { user?: DaybookUser | null }[
     entryBalances: f.entryBalances,
     accountNameCache,
     voucherPageResponse,
+    pager: daybookRows.pager,
     daybookQueryUrl: daybookRows.queryUrl,
     isLoading,
     refetchVouchers,
     daybookErrorMessage,
     overviewStats,
     visibleRows,
-    displayedRows,
     linkedVoucherIds,
     canEdit,
     canDelete,

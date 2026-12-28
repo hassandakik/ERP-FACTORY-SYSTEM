@@ -35,7 +35,7 @@ export function renderButtonToggleShowAllBatchesMobile(
 
 export function renderTableHeader() {
   return (
-    <TableHeader className="bg-muted/80 dark:bg-muted/70">
+    <TableHeader>
       <TableRow>
         <TableHead className="min-w-40">
           <FactoryRawMessage k="factory-raw.batchCode2" />

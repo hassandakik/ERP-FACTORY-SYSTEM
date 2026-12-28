@@ -220,10 +220,6 @@ export function FactoryContactsSection({
           total={orderedContacts.length}
           pageSize={pageSize}
           onPageChange={setPage}
-          onPageSizeChange={(size) => {
-            setPrefs({ pageSize: size });
-            setPage(1);
-          }}
           noun={t("factory-staff.contacts2")}
         />
       </div>

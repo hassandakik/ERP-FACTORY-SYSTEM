@@ -3,6 +3,7 @@ import type { StockItemActionPolicy } from "./useStockItemActionPolicy";
  * The typed slices the Stock Items page passes between its feature hooks and
  * views. Each slice comes from one hook; views take only the slices they use.
  */
+import type { ListPager } from "@/components/PaginationBar";
 import type { MouseEvent } from "react";
 import type { FilterStateAction } from "@/hooks/use-paginated-filter-state";
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
@@ -29,7 +30,7 @@ export interface StockItemsFilterState {
   setCurrentPage: (page: number) => void;
 }
 
-/** The visible page of items and its load state (from `useStockItemsPage`). */
+/** The items loaded so far and their load state (from `useStockItemsPage`). */
 export interface StockItemsPage {
   displayItems: StockItem[];
   totalItems: number;
@@ -39,6 +40,8 @@ export interface StockItemsPage {
   isError: boolean;
   error: unknown;
   refetch: () => Promise<unknown>;
+  /** Brings in the next page while scrolling. */
+  pager: ListPager;
 }
 
 /** Groups, grades, categories and locations, with name lookups (from `useStockItemLookups`). */

@@ -246,7 +246,6 @@
   "factory-payroll.loan": "قرض",
   "factory-payroll.loanDate": "تاريخ القرض",
   "factory-payroll.manualRepaymentLoan": "سداد يدوي (قرض)",
-  "factory-payroll.matchingDeductionsPage": "{count} خصم مطابق · الصفحة {currentPage} / {pageCount}",
   "factory-payroll.memberDeleted": "تم حذف العضو",
   "factory-payroll.memberSTotal": "{membersCount} عضو · الإجمالي {totalAmount}",
   "factory-payroll.missing": "مفقود",

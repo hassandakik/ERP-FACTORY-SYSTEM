@@ -42,15 +42,15 @@ describe("Bale Explorer requests", () => {
     await screen.findByTestId(`row-group-${DRESS_GROUP}`);
     await page.user.type(screen.getByTestId("input-bales-search"), "REF");
     await waitFor(() => expect(lastQuery(page).search).toBe("REF"));
-    await page.user.click(await screen.findByRole("button", { name: "Next" }));
-    await screen.findByText(/Page 2 of 2/);
+    await page.user.click(await screen.findByRole("button", { name: "Load more" }));
+    await screen.findByText(/Showing 1–150 of 150/);
     const initialReads = page.api.callsTo("GET", BALES).length;
 
     await page.user.click(screen.getByTestId("button-prev-date"));
-    expect(screen.getByText(/Page 2 of 2/)).toBeInTheDocument();
+    expect(screen.getByText(/Showing 1–150 of 150/)).toBeInTheDocument();
     expect(page.api.callsTo("GET", BALES)).toHaveLength(initialReads);
     await choose(page, screen.getByTestId("select-status-filter"), "Sold");
-    await screen.findByText(/Page 1 of 2/);
+    await screen.findByText(/Showing 1–100 of 150/);
     expect(
       page.api
         .callsTo("GET", BALES)

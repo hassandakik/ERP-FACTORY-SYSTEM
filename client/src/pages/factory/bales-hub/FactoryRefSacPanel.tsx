@@ -1,6 +1,8 @@
+import { PaginationBar } from "@/components/PaginationBar";
+import { useLoadedPages } from "@/hooks/use-loaded-pages";
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useState } from "react";
-import { useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
@@ -23,6 +25,14 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStockCatalog, factoryStockText } from "@/i18n/catalog/factory-stock";
 
 const endpoint = "/api/factory/master-bales";
+type RefSacRow = RefSacPage["rows"][number];
+const refSacRows = (response: RefSacPage) => response.rows;
+const refSacRowKey = (row: RefSacRow) => row.id;
+const mergeRefSacRows = (first: RefSacPage, rows: RefSacRow[], last: RefSacPage): RefSacPage => ({
+  ...first,
+  rows,
+  hasMore: last.hasMore,
+});
 type Props = { companyId: number; master: MasterBaleRow; onClose: () => void; canManage: boolean };
 
 export default function FactoryRefSacPanel({ companyId, master, onClose, canManage }: Props) {
@@ -35,13 +45,21 @@ export default function FactoryRefSacPanel({ companyId, master, onClose, canMana
   const queryClient = useQueryClient();
   const url = endpoint + "/" + master.id + "/ref-sacs";
   const printing = useRefSacLabelPrinting(companyId, url);
-  const queryKey = companyQueryKey(url, companyId, page);
-  const query = useQuery<RefSacPage>({
-    queryKey,
-    queryFn: async () => (await apiRequest("GET", url + "?expectedCompanyId=" + companyId + "&page=" + page)).json(),
-    staleTime: 0,
-    // Keep the generation draft and retry identity mounted during pagination.
-    placeholderData: (previous) => previous,
+  const query = useLoadedPages({
+    page,
+    onPageChange: setPage,
+    scope: `${companyId}|${master.id}`,
+    rowsOf: refSacRows,
+    rowKey: refSacRowKey,
+    merge: mergeRefSacRows,
+    pageQuery: (requestedPage) => ({
+      queryKey: companyQueryKey(url, companyId, requestedPage),
+      queryFn: async (): Promise<RefSacPage> =>
+        (await apiRequest("GET", url + "?expectedCompanyId=" + companyId + "&page=" + requestedPage)).json(),
+      staleTime: 0,
+      // Keep the generation draft and retry identity mounted while a master bale's list reloads.
+      placeholderData: (previous) => previous,
+    }),
   });
   const refresh = async () => {
     await Promise.all([
@@ -111,27 +129,6 @@ export default function FactoryRefSacPanel({ companyId, master, onClose, canMana
   const data = query.data;
   const { mayManage, visibleRefs, toggleRef } = resolveRefActions(canManage, data, setSelectedRefs);
 
-  const renderActions = (report: NonNullable<typeof data>) => (
-    <div className="flex items-center justify-between gap-2">
-      <Button
-        variant="outline"
-        className="min-h-11"
-        disabled={page === 1 || query.isFetching || pending}
-        onClick={() => setPage((old) => old - 1)}
-      >
-        {t("factory-stock.previous")}
-      </Button>
-      <span className="text-sm">{tNode("factory-stock.page", { page })}</span>
-      <Button
-        variant="outline"
-        className="min-h-11"
-        disabled={!report.hasMore || query.isFetching || pending}
-        onClick={() => setPage((old) => old + 1)}
-      >
-        {t("factory-stock.next")}
-      </Button>
-    </div>
-  );
   return (
     <section className="space-y-4 p-4 sm:p-6" data-testid="factory-ref-sac-panel">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -198,7 +195,13 @@ export default function FactoryRefSacPanel({ companyId, master, onClose, canMana
               await voidSack.mutateAsync({ id, body });
             }}
           />
-          {renderActions(data)}
+          <PaginationBar
+            page={page}
+            loadedCount={data.rows.length}
+            hasMore={data.hasMore}
+            onPageChange={setPage}
+            loadMore={query.loadMore}
+          />
         </>
       )}
     </section>
@@ -263,7 +266,7 @@ function RefreshSection({
   onClose,
 }: {
   pending: boolean;
-  query: UseQueryResult<RefSacPage, Error>;
+  query: { isFetching: boolean; refetch: () => Promise<unknown> };
   onClose: Props["onClose"];
 }) {
   const { t } = useModuleTranslation(factoryStockCatalog);

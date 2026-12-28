@@ -1,13 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { headerOffset, tableViewport } from "../client/src/components/ui/workspace-table-scroll.ts";
-
-test("headers follow main only until the last row leaves", () => {
-  assert.equal(headerOffset(20, 500, 40), 0);
-  assert.equal(headerOffset(-150, 500, 40), 150);
-  assert.equal(headerOffset(-510, 500, 40), 460);
-  assert.equal(headerOffset(-10, 0, 40), 0);
-});
+import { tableViewport } from "../client/src/components/ui/workspace-table-scroll.ts";
 
 test("page-owned tables measure the visible window, not the whole list", (t) => {
   const main = { clientTop: 1, clientHeight: 640, getBoundingClientRect: () => ({ top: 55 }) };

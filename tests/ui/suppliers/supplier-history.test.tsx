@@ -104,16 +104,15 @@ describe("the archive", () => {
     expect(screen.queryByText("OLD-1")).toBeNull();
   });
 
-  it("pages the combined statement and downloads all of it", async () => {
+  it("adds the rest of the combined statement and downloads all of it", async () => {
     const page = await openArchive((api) => api.get(PATH, { ...archive, histories: [], continuity }));
     const table = await screen.findByRole("region", { name: "Combined supplier statement" });
     expect(within(table).getByText("V-1").closest("tr")).toHaveTextContent(/Original #4.*First line/);
     expect(within(table).getByText("V-2").closest("tr")).toHaveTextContent(/Properties #1.*Fallback text/);
     expect(within(table).queryByText("V-101")).toBeNull();
-    await page.user.click(screen.getByRole("button", { name: "Next" }));
+    await page.user.click(screen.getByRole("button", { name: "Load more" }));
     expect(within(table).getByText("V-101")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
-    await page.user.click(screen.getByRole("button", { name: "Previous" }));
+    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
     expect(within(table).getByText("V-1")).toBeInTheDocument();
     await page.user.click(screen.getByRole("button", { name: "Download reconciled statement" }));
     expect(downloads.names()[0]).toMatch(/^supplier-continuity-1-\d{4}-\d\d-\d\d\.json$/);

@@ -87,28 +87,28 @@ describe("online orders inbox", () => {
     expect(screen.queryByRole("button", { name: "Online orders" })).toBeNull();
   });
 
-  it("starts at pending orders, filters by status and pages", async () => {
+  it("starts at pending orders, filters by status and adds older orders", async () => {
     const page = openInbox([], {
       api: (api) => {
         api.get(ORDERS, ({ query }) => ({
-          orders: [order({ customer_name: `${query.get("status")} p${query.get("page")}` })],
+          orders: [
+            order({ id: `${ID}-${query.get("page")}`, customer_name: `${query.get("status")} p${query.get("page")}` }),
+          ],
           hasMore: query.get("page") === "1",
         }));
       },
     });
     await open(page);
     expect(await screen.findByText("pending p1")).toBeInTheDocument();
-    await page.user.click(screen.getByRole("button", { name: "Next" }));
+    await page.user.click(screen.getByRole("button", { name: "Load more" }));
     expect(await screen.findByText("pending p2")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
-    await page.user.click(screen.getByRole("button", { name: "Previous" }));
-    expect(await screen.findByText("pending p1")).toBeInTheDocument();
-    await page.user.click(screen.getByRole("button", { name: "Next" }));
-    await screen.findByText("pending p2");
+    expect(screen.getByText("pending p1")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
     await page.user.click(screen.getByRole("button", { name: /status/i }));
     await page.user.click(await screen.findByRole("menuitemradio", { name: "Completed" }));
     // A new filter starts at its first page.
     expect(await screen.findByText("completed p1")).toBeInTheDocument();
+    expect(screen.queryByText("completed p2")).toBeNull();
   });
 
   it("says when orders cannot be read, and reads them again on refresh", async () => {
