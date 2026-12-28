@@ -1,87 +1,69 @@
-import type { ComponentProps, ReactNode } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { expect, it, vi } from "vitest";
-import { FactoryInvoiceLinesTable } from "@/pages/factory/invoice-detail-bilingual/FactoryInvoiceLinesTable";
+/**
+ * Factory invoice lines: filters live in the column headers on a desktop and in a
+ * toolbar on a phone, and the totals row adds up only the lines that match.
+ */
+import { screen, waitFor, within } from "@testing-library/react";
+import { expect, it } from "vitest";
+import { openDetail } from "./invoices/invoiceDetailPage";
+import type { RenderedPage } from "../pageHarness";
+import { emulateViewport } from "../viewport";
 
-const state = vi.hoisted(() => ({ limit: -1, phone: false }));
-vi.mock("@/components/ui/table", () => ({
-  Table: ({ children }: { children: ReactNode }) => <table>{children}</table>,
-  TableHead: "th",
-  TableRow: "tr",
-  TableCell: "td",
-  TableHeader: "thead",
-  TableBody: "tbody",
-  TableFooter: "tfoot",
-}));
-vi.mock("@/components/ui/card", () => ({ Card: "div" }));
-vi.mock("@/components/ui/numeric-input", () => ({ NumericInput: "input" }));
-vi.mock("lucide-react", () => ({ Pencil: "i" }));
-vi.mock("@/hooks/use-escape-back", () => ({ useEscapeBack: () => undefined }));
-vi.mock("@/hooks/use-erp-phone-layout", () => ({ useErpPhoneLayout: () => state.phone }));
-vi.mock("@/contexts/CompanyContext", () => ({ useCompany: () => ({ selectedCompany: { id: 1 } }) }));
-vi.mock("@/pages/stock-ledger/columnFilterParts", () => ({
-  ColumnFilterToolbar: ({ children }: { children: ReactNode }) => <nav>{children}</nav>,
-}));
-vi.mock("@/lib/format/numbers", () => ({ formatCount: String, formatNumber: String }));
-vi.mock("@/i18n/moduleCatalog", () => ({ useModuleTranslation: () => ({ t: String }) }));
-vi.mock("@/i18n/catalog/factory-sales", () => ({
-  factorySalesCatalog: {},
-  factorySalesText: String,
-  FactorySalesMessage: () => null,
-}));
-vi.mock("@/hooks/useLoadedTableColumnMenus", () => ({
-  defineLoadedTableColumns: (fields: string[], labels: Record<string, string>) => ({ fields, labels }),
-  useLoadedTableColumnMenus: (rows: unknown[]) => ({
-    active: state.limit >= 0,
-    filteredRows: rows.slice(0, state.limit),
-    render: (field: string, surface: string) => (
-      <button>
-        {surface}-{field}
-      </button>
-    ),
-    clear: () => undefined,
-  }),
-}));
+const FIELDS = ["article", "name", "quantity", "weightPerBale", "weight"];
+const menuId = (surface: "desktop" | "mobile", field: string) => `factory-invoice-lines-${surface}-${field}`;
 
-function render(limit: number, isAdmin = true, phone = false) {
-  Object.assign(state, { limit, phone });
-  const sortedLines = [
-    { articleCode: "A", baleName: "A", qty: 1, totalWeight: 20, totalPrice: 55 },
-    { articleCode: "B", baleName: "B", qty: 5, totalWeight: 95, totalPrice: 500 },
-  ];
-  const props = {
-    m: { isAdmin, repriceArticleMutation: { isPending: false }, recordChanges: {} },
-    v: { sortedLines, isFinalized: true },
-    order: { companyId: 1, status: "FINALIZED" },
-  } as unknown as ComponentProps<typeof FactoryInvoiceLinesTable>;
-  const html = renderToStaticMarkup(<FactoryInvoiceLinesTable {...props} />);
-  const totals = html
-    .split(/<tfoot[^>]*>/)[1]
-    .split("</tfoot>")[0]
-    .replace(/<[^>]+>/g, " ")
-    .trim()
-    .split(/\s+/);
-  return { html, totals };
+/** The filled cells of the totals row. */
+function totals() {
+  const cells = within(screen.getByTestId("invoice-line-totals")).getAllByRole("cell");
+  return cells.map((cell) => cell.textContent).filter(Boolean);
 }
 
-it("puts all five desktop menus in the header and sums invoice lines", () => {
-  const { html, totals } = render(-1);
-  expect(html).not.toContain("<nav");
-  expect(
-    html
-      .split("</thead>")[0]
-      .split("<thead")[1]
-      .match(/desktop-/g)
-  ).toHaveLength(5);
-  expect(totals).toEqual(["factory-sales.total", "6", "115", "555"]);
+/** Leave only `name` ticked in the bale name filter, or nothing at all. */
+async function keepOnly(page: RenderedPage, surface: "desktop" | "mobile", name?: string) {
+  await page.user.click(screen.getByTestId(menuId(surface, "name")));
+  const picker = await screen.findByRole("dialog");
+  await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
+  if (name) await page.user.click(await within(picker).findByRole("checkbox", { name }));
+  await page.user.click(within(picker).getByRole("button", { name: "Apply" }));
+  await screen.findByTestId("factory-invoice-lines-filtered");
+}
+
+it("puts all five desktop menus in the header and sums invoice lines", async () => {
+  openDetail({ user: { role: "Admin" } });
+  const footer = await screen.findByTestId("invoice-line-totals");
+  const header = footer.closest("table")?.querySelector("thead");
+  for (const field of FIELDS) expect(header).toContainElement(screen.getByTestId(menuId("desktop", field)));
+  expect(screen.queryByTestId("factory-invoice-lines-filters")).toBeNull();
+  expect(totals()).toEqual(["Total", "5", "235.5", "250"]);
 });
-it("totals only matching lines and handles zero results", () => {
-  expect(render(1).totals).toEqual(["factory-sales.total", "1", "20", "55"]);
-  expect(render(0).totals).toEqual(["factory-sales.total", "0", "0", "0"]);
+
+it("totals only matching lines and handles zero results", async () => {
+  const page = openDetail({ user: { role: "Admin" } });
+  await screen.findByTestId("invoice-line-totals");
+  await keepOnly(page, "desktop", "Alpha Bale");
+  await waitFor(() => expect(totals()).toEqual(["Total", "2", "100.5", "120"]));
+  await keepOnly(page, "desktop");
+  await waitFor(() => expect(totals()).toEqual(["Total", "0", "0", "0"]));
 });
-it("keeps phone controls available and hides restricted prices", () => {
-  const { html, totals } = render(1, false, true);
-  expect(html.match(/mobile-/g)).toHaveLength(5);
-  expect(html).not.toContain("desktop-");
-  expect(totals).toEqual(["factory-sales.total", "1", "20"]);
+
+it("keeps phone controls available and hides restricted prices", async () => {
+  emulateViewport(390);
+  const page = openDetail({
+    factoryAccess: {
+      fullAccess: false,
+      hasFactoryAccess: true,
+      hiddenCostFields: [],
+      hideAllCosts: false,
+      companyId: 1,
+      pageKeys: [],
+    },
+  });
+  await screen.findByTestId("invoice-line-totals");
+  for (const field of FIELDS) {
+    expect(screen.getByTestId("factory-invoice-lines-filters")).toContainElement(
+      screen.getByTestId(menuId("mobile", field))
+    );
+    expect(screen.queryByTestId(menuId("desktop", field))).toBeNull();
+  }
+  await keepOnly(page, "mobile", "Alpha Bale");
+  await waitFor(() => expect(totals()).toEqual(["Total", "2", "100.5"]));
 });
