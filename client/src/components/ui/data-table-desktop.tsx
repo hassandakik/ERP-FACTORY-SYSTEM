@@ -45,23 +45,24 @@ export function HeaderCell<Row>({
       className={cn(ALIGN_CLASS[align], column.headerClassName, column.headerProps?.className)}
       style={{ width: column.width, ...column.headerProps?.style }}
     >
-      {column.sortable ? (
-        <button
-          type="button"
-          onClick={() => onSort(column.id)}
-          className={cn(
-            "inline-flex min-h-6 items-center gap-1 uppercase hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-            align === "end" && "flex-row-reverse"
-          )}
-        >
-          <span>{column.header}</span>
-          <SortIcon direction={direction} />
-        </button>
-      ) : column.header === "" && column.label ? (
-        <span className="sr-only">{column.label}</span>
-      ) : (
-        column.header
-      )}
+      {column.headerMenu ??
+        (column.sortable ? (
+          <button
+            type="button"
+            onClick={() => onSort(column.id)}
+            className={cn(
+              "inline-flex min-h-6 items-center gap-1 uppercase hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+              align === "end" && "flex-row-reverse"
+            )}
+          >
+            <span>{column.header}</span>
+            <SortIcon direction={direction} />
+          </button>
+        ) : column.header === "" && column.label ? (
+          <span className="sr-only">{column.label}</span>
+        ) : (
+          column.header
+        ))}
     </TableHead>
   );
 }
