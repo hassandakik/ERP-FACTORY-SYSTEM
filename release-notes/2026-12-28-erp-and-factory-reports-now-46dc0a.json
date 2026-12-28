@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-28T13:18:40.803Z",
+  "changes": [
+    "ERP and Factory reports now avoid repeated column filter labels, use filterable table headings where supported, and keep a compact filter menu for other report layouts."
+  ]
+}

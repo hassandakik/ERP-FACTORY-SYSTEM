@@ -1,11 +1,13 @@
 import type { ReactNode } from "react";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { Button } from "@/components/ui/button";
+import { ColumnFilterToolbar } from "./columnFilterParts";
 import {
   defineLoadedTableColumns,
   useLoadedTableColumnMenus,
   type ControlledLoadedColumnRules,
 } from "@/hooks/useLoadedTableColumnMenus";
+import type { DataTableColumnInput } from "@/components/ui/data-table-model";
 import { excelHeaderValue } from "@/components/ui/data-table-excel-model";
 import type { HeaderKind } from "@shared/columnHeaderConditions";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -41,6 +43,7 @@ export function useStockReportColumnMenus<Row>(
     ...useLoadedTableColumnMenus(rows, columns, scope, testIdPrefix, onChange, controlled),
     fields,
     total: rows.length,
+    testIdPrefix,
   };
 }
 
@@ -51,16 +54,19 @@ type MenuControls = {
   render: (field: string, surface: "mobile" | "desktop") => ReactNode;
   filteredRows: readonly unknown[];
   total: number;
+  testIdPrefix: string;
 };
 
 /** Keep reset available even when no data rows match. Fixed totals/exports are deliberately separate. */
 export function StockReportColumnControls({
   menus,
   allSurfaces = false,
+  phoneBreakpoint = "md",
   note = stockLedgerText("stock-ledger.tableFiltersOnlyOriginal"),
 }: {
   menus: MenuControls;
   allSurfaces?: boolean;
+  phoneBreakpoint?: "sm" | "md";
   note?: string;
 }) {
   const { t, tNode } = useModuleTranslation(stockLedgerCatalog);
@@ -80,14 +86,36 @@ export function StockReportColumnControls({
         {menus.active && note && <span className="text-xs text-muted-foreground">{note}</span>}
       </div>
       <div
-        className={allSurfaces ? "flex flex-wrap gap-1" : "flex flex-wrap gap-1 md:hidden phone-land:flex"}
-        aria-label={t("stock-ledger.stockReportColumnMenus.columnFilters")}
+        className={
+          allSurfaces ? "" : phoneBreakpoint === "sm" ? "sm:hidden phone-land:block" : "md:hidden phone-land:block"
+        }
         data-column-filter-strip=""
       >
-        {menus.fields.map((field) => (
-          <div key={field}>{menus.render(field, allSurfaces ? "desktop" : "mobile")}</div>
-        ))}
+        <ColumnFilterToolbar
+          testId={`${menus.testIdPrefix}-filters`}
+          label={t("stock-ledger.stockReportColumnMenus.columnFilters")}
+          compact={allSurfaces}
+        >
+          {menus.fields.map((field) => (
+            <div key={field}>{menus.render(field, allSurfaces ? "desktop" : "mobile")}</div>
+          ))}
+        </ColumnFilterToolbar>
       </div>
     </div>
   );
+}
+
+/** Attach only existing, authorized filter fields to their actual desktop columns. */
+export function withReportHeaderMenus<Row>(
+  columns: readonly DataTableColumnInput<Row>[],
+  menus: Pick<MenuControls, "fields" | "render">,
+  aliases: Readonly<Record<string, string>> = {},
+  enabled = true
+): DataTableColumnInput<Row>[] {
+  if (!enabled) return [...columns];
+  return columns.map((column) => {
+    if (!column) return column;
+    const field = aliases[column.id] ?? column.id;
+    return menus.fields.includes(field) ? { ...column, headerMenu: menus.render(field, "desktop") } : column;
+  });
 }

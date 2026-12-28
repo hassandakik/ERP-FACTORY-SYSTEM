@@ -1,3 +1,4 @@
+import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import {
   StockReportColumnControls,
@@ -74,6 +75,7 @@ export function RevisionHistoryLines({
     JSON.stringify([scope, readOnly]),
     "transfer-revision-history"
   );
+  const isPhone = useErpPhoneLayout();
   const visible = readOnly ? menus.filteredRows : rows;
   const originals = new Map(rows.map((row, index) => [row, index]));
   return (
@@ -81,7 +83,7 @@ export function RevisionHistoryLines({
       {readOnly && (
         <StockReportColumnControls
           menus={menus}
-          allSurfaces
+          phoneBreakpoint="sm"
           note={t("stock-transfer-order.filtersAffectHistoricalDisplay")}
         />
       )}
@@ -90,7 +92,7 @@ export function RevisionHistoryLines({
           <tr>
             {COLUMNS.map(({ id, label }, index) => (
               <th key={id} className={index < 2 ? "text-start p-2 font-medium" : "text-end p-2 font-medium"}>
-                {label}
+                {readOnly && !isPhone ? menus.render(id, "desktop") : label}
               </th>
             ))}
           </tr>
