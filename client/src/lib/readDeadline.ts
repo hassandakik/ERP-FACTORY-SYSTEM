@@ -6,7 +6,8 @@ export async function withReadDeadline<T>(
   read: (signal: AbortSignal) => Promise<T>
 ): Promise<T> {
   // Keep long-running reports on their existing five-minute budget.
-  const lookup = LOOKUP_READ_PATHS.has(url.split("?")[0]);
+  const path = url.split("?")[0];
+  const lookup = LOOKUP_READ_PATHS.has(path);
   const limits = lookup ? [12_000, 30_000] : [300_000];
   for (const limit of limits) {
     caller?.throwIfAborted();
@@ -22,6 +23,8 @@ export async function withReadDeadline<T>(
       caller?.throwIfAborted();
       if (!controller.signal.aborted) throw error;
       if (limit === limits.at(-1)) {
+        // The badge polls again automatically. Preserve the abort so it cannot raise a page error.
+        if (path === "/api/chat/unread-count") throw controller.signal.reason;
         throw new Error(`Request timed out after ${limit / 1000} seconds: GET ${url}`, { cause: error });
       }
     } finally {
