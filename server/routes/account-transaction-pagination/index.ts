@@ -18,13 +18,13 @@ import { readPropertiesFreightStatement } from "../../services/intercompany/read
 import { runWithUserCompanies } from "../../services/security/addedCompanyScope";
 import { ContinuousCursorError } from "../../lib/continuousCursor";
 
+/** An account may belong to any of the user's companies; each handler checks membership once it has read the account. */
 export function registerAccountTransactionPaginationRoutes(app: Express): void {
   const guard =
     (handler: (req: Request, res: Response) => Promise<Response | void>) =>
     async (req: Request, res: Response, next: NextFunction) => {
       if (req.query.history === "complete" || !(wantsContinuous(req) || wantsListPagination(req.query))) return next();
       try {
-        // Each handler checks membership of the account's own company once it has read the account.
         await runWithUserCompanies(req.session?.userId, () => handler(req, res));
       } catch (error: unknown) {
         if (error instanceof ContinuousCursorError) {

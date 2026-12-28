@@ -32,7 +32,7 @@ import {
 } from "./accountTransactionRoutesCustomer";
 
 // Get transactions for a specific ledger account with optional date filtering
-const sendLedgerTransactions = async (req: Request, res: Response) => {
+export const readAgentLedgerTransactions = async (req: Request, res: Response) => {
   try {
     const ledgerAccountId = parseInt(req.params.id);
 
@@ -121,11 +121,12 @@ const sendLedgerTransactions = async (req: Request, res: Response) => {
     sendHttpError(res, error);
   }
 };
-/** The account may belong to any of the user's companies; `sendLedgerTransactions` checks membership of its own one. */
-export const readAgentLedgerTransactions = (req: Request, res: Response) =>
-  runWithUserCompanies(req.session?.userId, () => sendLedgerTransactions(req, res));
+/** The account may belong to any of the user's companies; the reader checks membership of its own one. */
+const readLedgerInAnyCompany = (req: Request, res: Response) =>
+  runWithUserCompanies(req.session?.userId, () => readAgentLedgerTransactions(req, res));
+
 export function registerAccountTransactionRoutes(app: Express) {
-  app.get("/api/accounts/ledger/:id/transactions", requireAuth, (req, res) => readAgentLedgerTransactions(req, res));
+  app.get("/api/accounts/ledger/:id/transactions", requireAuth, (req, res) => readLedgerInAnyCompany(req, res));
   app.get(
     "/api/factory/agents/ledger/:id/transactions",
     requireAuth,
