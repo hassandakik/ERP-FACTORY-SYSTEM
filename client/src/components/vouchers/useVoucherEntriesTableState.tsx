@@ -97,15 +97,10 @@ export function useVoucherEntriesTableState({
   const getEntryBalance = (index: number): number | null => {
     const entry = entries[index];
     if (!entry || !entry.accountId || !sidebarAccounts.length) return null;
-    const found = sidebarAccounts.find((account) => {
-      if (account.type !== entry.accountType) return false;
-      if (entry.accountType === "employee") {
-        return "accountId" in account && account.accountId === entry.accountId;
-      }
-      return account.id === entry.accountId;
-    });
-    if (!found || found.balance == null) return null;
-    return typeof found.balance === "string" ? parseFloat(found.balance) : found.balance;
+    const found = sidebarAccounts.find(
+      (account) => account.type === entry.accountType && account.id === entry.accountId
+    );
+    return found?.balance ?? null;
   };
 
   const handleAddRow = () => {

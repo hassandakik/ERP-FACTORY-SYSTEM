@@ -19,7 +19,7 @@ const FULL_INVALIDATION_WRITE_PATHS: readonly RegExp[] = [
   /^\/api\/factory\/settings(?:\/|$)/,
   /^\/api\/factory\/my-access(?:\/|$)/,
   /^\/api\/locations(?:\/|$)/,
-  /^\/api\/ledger-accounts(?:\/|$)/,
+  /^\/api\/(?:ledger-accounts|bank-accounts|fixed-assets)(?:\/|$)/,
   /^\/api\/stock-items(?:\/|$)/,
   /^\/api\/employees(?:\/|$)/,
   /^\/api\/factory\/(?:employees|workers|users)(?:\/|$)/,

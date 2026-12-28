@@ -20,7 +20,7 @@ export interface PaymentReceiptEditor {
   total: number;
   /** How the typed amounts and their total read, and what they come to in USD. */
   money: VoucherMoney;
-  originalTotal: number;
+  postedEffect: PaymentReceiptForm["postedEffect"];
   /** The voucher id the credit-note tab edits (follows the deep link). */
   editVoucherId: number | null;
   voucherNumber: string | undefined;

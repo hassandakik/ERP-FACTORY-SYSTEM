@@ -4,6 +4,7 @@
  * Extracted from JournalForm.tsx during the Phase 4 god-file split.
  */
 import { z } from "zod";
+import type { SavedLineAccount } from "../savedLineAccounts";
 import { journalFormSchema } from "./utils";
 
 export interface BankAccount {
@@ -63,14 +64,7 @@ export interface Account {
   balance?: number;
 }
 
-export interface JournalVoucherEntry {
-  bankAccountId?: number | null;
-  ledgerAccountId?: number | null;
-  supplierId?: number | null;
-  factorySupplierId?: number | null;
-  employeeId?: number | null;
-  fixedAssetId?: number | null;
-  customerId?: number | null;
+export interface JournalVoucherEntry extends SavedLineAccount {
   debitAmount?: string | number | null;
   creditAmount?: string | number | null;
   transactionCurrency?: string | null;

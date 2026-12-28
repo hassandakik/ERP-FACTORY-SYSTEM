@@ -98,12 +98,18 @@ export function currencyCell(currency: string): { Currency?: string } {
   return currency === "USD" ? {} : { Currency: currency };
 }
 
-/** An account's USD balance once a journal line is posted; NaN while the line has no rate. */
-export function balanceAfterLine(
+/**
+ * An account's USD balance (debit positive) once a journal's lines are posted: every line on
+ * the account counts, so two lines on one account lead to one figure. NaN while they have no rate.
+ */
+export function balanceAfterLines(
   balance: number,
-  line: { type: string; amount: string } | undefined,
+  lines: readonly { type: string; amount: string }[],
   money: VoucherMoney
-) {
-  const amount = money.toUsd(parseFloat(line?.amount || "0"));
-  return line?.type === "DR" ? balance + amount : balance - amount;
+): number {
+  const after = lines.reduce((sum, line) => {
+    const amount = money.toUsd(parseFloat(line.amount) || 0);
+    return line.type === "DR" ? sum + amount : sum - amount;
+  }, balance);
+  return Math.round(after * 100) / 100;
 }
