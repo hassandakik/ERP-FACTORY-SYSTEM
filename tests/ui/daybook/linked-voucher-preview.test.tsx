@@ -52,6 +52,21 @@ describe("a linked voucher", () => {
     expect(within(box).getByText("Unknown Account").closest("tr")).not.toHaveTextContent("USD");
   });
 
+  it("loads only the directory needed for a missing name", async () => {
+    const page = open({
+      api: (api) =>
+        api.get("/api/vouchers/5/view-entries", {
+          entries: [
+            entry(1, "Cash", "300", "0", { ledgerAccountId: 3 }),
+            entry(2, "Unknown Account", "0", "300", { bankAccountId: 4 }),
+          ],
+        }),
+    });
+    await screen.findByText("Ecobank");
+    expect(page.api.callsTo("GET", "/api/ledger-accounts")).toEqual([]);
+    expect(page.api.callsTo("GET", "/api/employees")).toEqual([]);
+  });
+
   it("closes back to the page it was opened over", async () => {
     const page = open();
     await dialog();
