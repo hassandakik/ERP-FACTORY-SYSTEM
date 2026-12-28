@@ -2,7 +2,7 @@ import { warmLabelPrintIntent } from "@/lib/baleLabelWarmup";
 import { erpEndpoints } from "@/lib/api/erpEndpoints";
 import { requiresColorLabelPrinting } from "@/lib/labelPrintBranding";
 import { getErrorDetails } from "@shared/errorUtils";
-import { type A4DesignColor, type LabelData, prefetchBannersForPrint } from "@/lib/labelHtml";
+import { type A4DesignColor, type LabelData } from "@/lib/labelHtml";
 import { printLabelSheets } from "@/lib/labelPrintWindows";
 import { isZebraMode, printRawZpl } from "@/lib/zebraPrint";
 import { buildZplBatch } from "@/lib/zplBuilder";
@@ -42,9 +42,6 @@ export const openBrowserPrint = (
   toast: ToastFn,
   reviewSticker = false
 ) => {
-  // Kick off banner prefetch now (user has clicked Print) so high-res images
-  // are ready by the time the print window tries to render them.
-  prefetchBannersForPrint();
   const preOpened = preOpenedWindowsRef.current;
   preOpenedWindowsRef.current = null;
   printLabelSheets(labels, undefined, { preOpened, toast, reviewSticker });

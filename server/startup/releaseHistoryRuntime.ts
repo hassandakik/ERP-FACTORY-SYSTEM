@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import type { Express } from "express";
@@ -10,13 +11,19 @@ const RETRY_MS = 5 * 60 * 1000;
 function readArtifact(distPath: string): ReleaseRuntimeArtifact | null {
   try {
     const value = JSON.parse(fs.readFileSync(path.join(distPath, ".release-runtime.json"), "utf8"));
-    if (!isVerifiedSnapshot(value?.snapshot) || !/^[a-f0-9]{40}$/.test(value.installedCommit) ||
-        (!value.syncing && value.installedCommit !== value.snapshot.commit)) return null;
+    if (
+      !isVerifiedSnapshot(value?.snapshot) ||
+      !/^[a-f0-9]{40}$/.test(value.installedCommit) ||
+      (!value.syncing && value.installedCommit !== value.snapshot.commit)
+    )
+      return null;
     return value;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
-/** Public, cache-free build information only; no session, user or company data.
+/** Public, revalidated build information only; no session, user or company data.
  * Mount before static assets so the same endpoint changes when sync completes.
  * The worker is never awaited by startup or health checks. */
 export function mountReleaseHistoryRuntime(app: Express, distPath: string): void {
@@ -31,12 +38,17 @@ export function mountReleaseHistoryRuntime(app: Express, distPath: string): void
     onError: () => logger.warn("[release] History synchronization deferred; retrying in five minutes."),
   });
   app.get("/release-history.json", (_req, res) => {
-    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
-    res.setHeader("Pragma", "no-cache");
-    res.setHeader("Expires", "0");
-    res.type("application/json").send(controller.response());
+    const body = controller.response();
+    const etag = createHash("sha256").update(body).digest("base64url");
+    res.setHeader("Cache-Control", "public, no-cache");
+    res.setHeader("ETag", `W/"${etag}"`);
+    res.type("application/json").send(body);
   });
-  const timer = setInterval(() => { void controller.tick(); }, RETRY_MS);
+  const timer = setInterval(() => {
+    void controller.tick();
+  }, RETRY_MS);
   timer.unref();
-  setImmediate(() => { void controller.tick(); }).unref();
+  setImmediate(() => {
+    void controller.tick();
+  }).unref();
 }

@@ -3,9 +3,9 @@ import type { StockItem, LineItem } from "./types";
 // Extracted from ./PurchaseOrderEdit.tsx to keep that module under the source-size cap.
 import { Button } from "@/components/ui/button";
 import { NumericInput } from "@/components/ui/numeric-input";
-import { Label } from "@/components/ui/label";
+import { LineItemsHeader } from "./components/LineItemsHeader";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Plus, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { formatNumber } from "@/lib/format";
 import { focusScopedTestId } from "@/lib/scopedFocus";
 import { usePurchaseOrderEditState } from "./usePurchaseOrderEditState";
@@ -53,32 +53,7 @@ function LineItemHeadings() {
   );
 }
 
-export function PurchaseOrderEditSection({
-  preserveLinkedIdentity = false,
-  allowLinkedProductReplacement = false,
-  activeRow,
-  containerRef,
-  filteredStockItems,
-  itemDisplayName,
-  focusIdRef,
-  handleAddItem,
-  handleItemChange,
-  handleRemoveItem,
-  handleSelectItem,
-  highlightedIndex,
-  items,
-  itemsTotal,
-  lineTotals,
-  priceSymbol,
-  searchTerm,
-  setActiveRow,
-  setHighlightedIndex,
-  setSearchTerm,
-  setShowItemSidebar,
-  setSidebarTop,
-  showItemSidebar,
-  totalQuantity,
-}: Pick<
+type LineEditorModel = Pick<
   ReturnType<typeof usePurchaseOrderEditState>,
   | "activeRow"
   | "containerRef"
@@ -102,19 +77,48 @@ export function PurchaseOrderEditSection({
   | "setSidebarTop"
   | "showItemSidebar"
   | "totalQuantity"
-> & { preserveLinkedIdentity?: boolean; allowLinkedProductReplacement?: boolean }) {
+>;
+export function PurchaseOrderEditSection({
+  preserveLinkedIdentity = false,
+  allowLinkedAddition = false,
+  allowLinkedProductReplacement = false,
+  model,
+}: { model: LineEditorModel } & {
+  preserveLinkedIdentity?: boolean;
+  allowLinkedProductReplacement?: boolean;
+  allowLinkedAddition?: boolean;
+}) {
+  const {
+    activeRow,
+    containerRef,
+    filteredStockItems,
+    itemDisplayName,
+    focusIdRef,
+    handleAddItem,
+    handleItemChange,
+    handleRemoveItem,
+    handleSelectItem,
+    highlightedIndex,
+    items,
+    itemsTotal,
+    lineTotals,
+    priceSymbol,
+    searchTerm,
+    setActiveRow,
+    setHighlightedIndex,
+    setSearchTerm,
+    setShowItemSidebar,
+    setSidebarTop,
+    showItemSidebar,
+    totalQuantity,
+  } = model;
   const { t } = useModuleTranslation(purchaseordereditCatalog);
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between">
-        <Label>{t("purchaseorderedit.lineItems")}</Label>
-        {!preserveLinkedIdentity && (
-          <Button size="sm" variant="outline" onClick={handleAddItem} data-testid="button-add-item">
-            <Plus className="h-4 w-4 me-1" />
-            {t("purchaseorderedit.addItem")}
-          </Button>
-        )}
-      </div>
+      <LineItemsHeader
+        showAdd={!preserveLinkedIdentity || (allowLinkedAddition && !items.some((item) => item.id === undefined))}
+        onAdd={handleAddItem}
+      />
 
       <div className="border rounded-md overflow-x-auto">
         <Table mobileLayout="cards">
@@ -196,7 +200,7 @@ export function PurchaseOrderEditSection({
                     aria-label={t("purchaseorderedit.remove")}
                     size="icon"
                     variant="ghost"
-                    disabled={preserveLinkedIdentity}
+                    disabled={preserveLinkedIdentity && item.id !== undefined}
                     onClick={() => handleRemoveItem(index)}
                     data-testid={`button-remove-item-${index}`}
                   >

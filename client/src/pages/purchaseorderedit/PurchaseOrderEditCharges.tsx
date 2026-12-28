@@ -1,43 +1,14 @@
 // Extracted from ./PurchaseOrderEdit.tsx to keep that module under the source-size cap.
-import { Button } from "@/components/ui/button";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { formatNumber } from "@/lib/format";
-import { FreightAccountPicker } from "./components/FreightAccountPicker";
+import { FreightPayerControl } from "./FreightPayerControl";
 import { usePurchaseOrderEditState } from "./usePurchaseOrderEditState";
 import type { LinkedFreightContext } from "./types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { purchaseordereditCatalog } from "@/i18n/catalog/purchaseorderedit";
 
-export function PurchaseOrderEditCharges({
-  linkedMode = false,
-  linkedFreightContext,
-  chargesTotal,
-  discount,
-  documentCharges,
-  freight,
-  freightOwnAccountId,
-  freightPaidBy,
-  freightParentAccountId,
-  fumigation,
-  grandTotal,
-  isFactory,
-  itemsTotal,
-  ledgerAccounts,
-  otherCharges,
-  parentFreightAccounts,
-  priceSymbol,
-  setDiscount,
-  setDocumentCharges,
-  setFreight,
-  setFreightOwnAccountId,
-  setFreightPaidBy,
-  setFreightParentAccountId,
-  setFumigation,
-  setOtherCharges,
-  setSurcharge,
-  surcharge,
-}: Pick<
+type ChargeEditorModel = Pick<
   ReturnType<typeof usePurchaseOrderEditState>,
   | "chargesTotal"
   | "discount"
@@ -64,7 +35,44 @@ export function PurchaseOrderEditCharges({
   | "setOtherCharges"
   | "setSurcharge"
   | "surcharge"
-> & { linkedMode?: boolean; linkedFreightContext?: LinkedFreightContext | null }) {
+>;
+export function PurchaseOrderEditCharges({
+  linkedMode = false,
+  documentOnly = false,
+  linkedFreightContext,
+  model,
+}: { model: ChargeEditorModel } & {
+  linkedMode?: boolean;
+  linkedFreightContext?: LinkedFreightContext | null;
+  documentOnly?: boolean;
+}) {
+  const {
+    chargesTotal,
+    discount,
+    documentCharges,
+    freight,
+    freightOwnAccountId,
+    freightPaidBy,
+    freightParentAccountId,
+    fumigation,
+    grandTotal,
+    isFactory,
+    itemsTotal,
+    ledgerAccounts,
+    otherCharges,
+    parentFreightAccounts,
+    priceSymbol,
+    setDiscount,
+    setDocumentCharges,
+    setFreight,
+    setFreightOwnAccountId,
+    setFreightPaidBy,
+    setFreightParentAccountId,
+    setFumigation,
+    setOtherCharges,
+    setSurcharge,
+    surcharge,
+  } = model;
   const { t, tNode } = useModuleTranslation(purchaseordereditCatalog);
   const renderLinkedFreightContext = () => (
     <p className="text-xs text-muted-foreground">
@@ -88,7 +96,7 @@ export function PurchaseOrderEditCharges({
           <Label htmlFor="freight">{t("purchaseorderedit.freight")}</Label>
           <NumericInput
             id="freight"
-            disabled={linkedMode && !linkedFreightContext?.freightEditable}
+            disabled={documentOnly || (linkedMode && !linkedFreightContext?.freightEditable)}
             step="0.01"
             value={freight}
             onChange={(event) => setFreight(event.target.value)}
@@ -97,101 +105,35 @@ export function PurchaseOrderEditCharges({
           />
           {linkedMode && renderLinkedFreightContext()}
           {!linkedMode && parseFloat(freight) > 0 && (
-            <div className="space-y-1.5">
-              <div className="flex gap-1 flex-wrap">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={freightPaidBy === "supplier" ? "default" : "outline"}
-                  onClick={() => {
-                    setFreightPaidBy("supplier");
-                    setFreightOwnAccountId(null);
-                    setFreightParentAccountId(null);
-                  }}
-                  data-testid="button-freight-by-supplier"
-                >
-                  {t("purchaseorderedit.supplier")}
-                </Button>
-                {isFactory && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={freightPaidBy === "own" ? "default" : "outline"}
-                    onClick={() => {
-                      setFreightPaidBy("own");
-                      setFreightParentAccountId(null);
-                    }}
-                    data-testid="button-freight-by-own"
-                  >
-                    {t("purchaseorderedit.ownAccount")}
-                  </Button>
-                )}
-                {!isFactory && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={freightPaidBy === "parent" ? "default" : "outline"}
-                    onClick={() => {
-                      setFreightPaidBy("parent");
-                      setFreightOwnAccountId(null);
-                    }}
-                    data-testid="button-freight-by-parent"
-                  >
-                    {t("purchaseorderedit.parentCo")}
-                  </Button>
-                )}
-              </div>
-              {freightPaidBy === "own" && (
-                <FreightAccountPicker
-                  value={freightOwnAccountId?.toString() ?? ""}
-                  onValueChange={(value) => setFreightOwnAccountId(value ? parseInt(value) : null)}
-                  accounts={ledgerAccounts ?? []}
-                />
-              )}
-              {freightPaidBy === "parent" && (
-                <FreightAccountPicker
-                  value={freightParentAccountId?.toString() ?? ""}
-                  onValueChange={(value) => setFreightParentAccountId(value ? parseInt(value) : null)}
-                  accounts={parentFreightAccounts ?? []}
-                />
-              )}
-            </div>
+            <FreightPayerControl
+              {...{
+                freightPaidBy,
+                freightOwnAccountId,
+                freightParentAccountId,
+                ledgerAccounts,
+                parentFreightAccounts,
+                isFactory,
+                setFreightPaidBy,
+                setFreightOwnAccountId,
+                setFreightParentAccountId,
+              }}
+            />
           )}
         </div>
-        <ChargeField
-          id="surcharge"
-          label={t("purchaseorderedit.surcharge")}
-          value={surcharge}
-          onChange={setSurcharge}
-          testId="input-surcharge"
-        />
-        <ChargeField
-          id="fumigation"
-          label={t("purchaseorderedit.fumigation")}
-          value={fumigation}
-          onChange={setFumigation}
-          testId="input-fumigation"
-        />
-        <ChargeField
-          id="documentCharges"
-          label={t("purchaseorderedit.documentCharges")}
-          value={documentCharges}
-          onChange={setDocumentCharges}
-          testId="input-document-charges"
-        />
-        <ChargeField
-          id="discount"
-          label={t("purchaseorderedit.discount")}
-          value={discount}
-          onChange={setDiscount}
-          testId="input-discount"
-        />
-        <ChargeField
-          id="otherCharges"
-          label={t("purchaseorderedit.otherCharges")}
-          value={otherCharges}
-          onChange={setOtherCharges}
-          testId="input-other-charges"
+        <OtherChargeFields
+          {...{
+            documentOnly,
+            surcharge,
+            fumigation,
+            documentCharges,
+            discount,
+            otherCharges,
+            setSurcharge,
+            setFumigation,
+            setDocumentCharges,
+            setDiscount,
+            setOtherCharges,
+          }}
         />
       </div>
       <div className="bg-muted/50 rounded-md p-4">
@@ -220,12 +162,14 @@ function ChargeField(props: {
   value: string;
   onChange: (value: string) => void;
   testId: string;
+  disabled?: boolean;
 }) {
   return (
     <div>
       <Label htmlFor={props.id}>{props.label}</Label>
       <NumericInput
         id={props.id}
+        disabled={props.disabled}
         step="0.01"
         value={props.value}
         onChange={(event) => props.onChange(event.target.value)}
@@ -233,5 +177,78 @@ function ChargeField(props: {
         data-testid={props.testId}
       />
     </div>
+  );
+}
+
+type OtherChargeModel = Pick<
+  ReturnType<typeof usePurchaseOrderEditState>,
+  | "surcharge"
+  | "fumigation"
+  | "documentCharges"
+  | "discount"
+  | "otherCharges"
+  | "setSurcharge"
+  | "setFumigation"
+  | "setDocumentCharges"
+  | "setDiscount"
+  | "setOtherCharges"
+> & { documentOnly: boolean };
+function OtherChargeFields({
+  documentOnly,
+  surcharge,
+  fumigation,
+  documentCharges,
+  discount,
+  otherCharges,
+  setSurcharge,
+  setFumigation,
+  setDocumentCharges,
+  setDiscount,
+  setOtherCharges,
+}: OtherChargeModel) {
+  const { t } = useModuleTranslation(purchaseordereditCatalog);
+  return (
+    <>
+      {" "}
+      <ChargeField
+        id="surcharge"
+        disabled={documentOnly}
+        label={t("purchaseorderedit.surcharge")}
+        value={surcharge}
+        onChange={setSurcharge}
+        testId="input-surcharge"
+      />
+      <ChargeField
+        id="fumigation"
+        disabled={documentOnly}
+        label={t("purchaseorderedit.fumigation")}
+        value={fumigation}
+        onChange={setFumigation}
+        testId="input-fumigation"
+      />
+      <ChargeField
+        id="documentCharges"
+        label={t("purchaseorderedit.documentCharges")}
+        value={documentCharges}
+        onChange={setDocumentCharges}
+        testId="input-document-charges"
+      />
+      <ChargeField
+        id="discount"
+        disabled={documentOnly}
+        label={t("purchaseorderedit.discount")}
+        value={discount}
+        onChange={setDiscount}
+        testId="input-discount"
+      />
+      <ChargeField
+        id="otherCharges"
+        disabled={documentOnly}
+        label={t("purchaseorderedit.otherCharges")}
+        value={otherCharges}
+        onChange={setOtherCharges}
+        testId="input-other-charges"
+      />
+    </>
   );
 }

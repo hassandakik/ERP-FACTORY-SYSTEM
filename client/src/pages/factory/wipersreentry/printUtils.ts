@@ -5,7 +5,7 @@ import {
   generateA5LabelsHtml,
   generateCombinedLabelsHtml,
   generateStickerLabelsHtml,
-  prefetchBannersForPrint,
+  withSelectedLabelArtwork,
   type A4DesignColor,
   type LabelData,
 } from "@/lib/labelHtml";
@@ -57,21 +57,27 @@ export function printLabelsInBrowser(
   designColor?: A4DesignColor,
   reviewSticker = false
 ): boolean {
-  prefetchBannersForPrint();
   if (needsFactoryBaleBannerPicker(format, designColor, labels)) return false;
 
   labels = labels.map((label) => ({ ...label }));
-  const sticker = { format: "sticker" as const, render: () => generateStickerLabelsHtml(labels, designColor) };
+  const sticker = {
+    format: "sticker" as const,
+    render: withSelectedLabelArtwork(() => generateStickerLabelsHtml(labels, designColor), labels, designColor),
+  };
   routeBaleLabelJobs(
     format === "sticker"
       ? [sticker]
       : [
           {
             format,
-            render: () =>
-              format === "A5"
-                ? generateA5LabelsHtml(labels, designColor)
-                : generateCombinedLabelsHtml(labels, designColor),
+            render: withSelectedLabelArtwork(
+              () =>
+                format === "A5"
+                  ? generateA5LabelsHtml(labels, designColor)
+                  : generateCombinedLabelsHtml(labels, designColor),
+              labels,
+              designColor
+            ),
           },
           sticker,
         ],
