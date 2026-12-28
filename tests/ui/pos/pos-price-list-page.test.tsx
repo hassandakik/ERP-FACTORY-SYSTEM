@@ -5,6 +5,7 @@
  */
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
+import { defined } from "@shared/defined";
 import POSPriceList from "@/pages/pos/POSPriceList";
 import { renderPage, respond, type RenderPageOptions } from "../pageHarness";
 import { BLUE, MAIN, RED, servePriceList } from "./posPriceListFixtures";
@@ -39,6 +40,16 @@ describe("POS price list page", () => {
     expect(await screen.findByText("Select a location")).toBeInTheDocument();
     expect(await screen.findByTestId(`button-location-${MAIN.id}`)).toBeInTheDocument();
     expect(page.api.callsTo("GET", "/api/pos/price-list")).toHaveLength(0);
+  });
+
+  it("opens every location's prices from the button on the empty page", async () => {
+    const page = openPriceList();
+    const prompt = await screen.findByText("Choose a location to see its prices.");
+    await page.user.click(
+      within(defined(prompt.parentElement, "the prompt")).getByRole("button", { name: "All Locations" })
+    );
+    expect(await screen.findByTestId(`row-price-${BLUE.stockItemId}`)).toBeInTheDocument();
+    expect(screen.queryByText("Select a location")).toBeNull();
   });
 
   it("shows the location's prices, costs and sales history with the item counts", async () => {
