@@ -19,6 +19,7 @@ import { hasLegacyMissingBale } from "../../services/bale-reprint-and-settings/l
 import { getSessionUserId } from "../../lib/requestContext";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import { deleteBaleReferenceEverywhere } from "../../services/bale-reprint-and-settings/deleteBaleReferenceEverywhere";
+import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 
 // Both actions take only the reference number from the path; clients send {}.
 const referenceActionInput = {
@@ -92,7 +93,7 @@ export function registerBaleReferenceLookupRoutes(app: Express) {
     validateRequest(referenceActionInput),
     async (req, res) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) {
           return sendNoCompanySelected(res);
         }
@@ -142,7 +143,7 @@ export function registerBaleReferenceLookupRoutes(app: Express) {
     validateRequest(referenceActionInput),
     async (req, res) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return sendNoCompanySelected(res);
 
         const referenceNumber = decodeURIComponent(req.params.referenceNumber).trim().toUpperCase();

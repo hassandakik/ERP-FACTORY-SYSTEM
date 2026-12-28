@@ -21,6 +21,13 @@ describe("requestCompanyScope", () => {
     expect(() => resolveRequestCompanyId({ session, body: { companyId: 12 } })).toThrow(CompanyIsolationError);
   });
 
+  it("uses the Factory company on Factory addresses only", () => {
+    const both = { ...session, factoryCompanyId: 12 };
+    expect(resolveRequestCompanyId({ session: both, originalUrl: "/api/factory/insurance?x=1" })).toBe(12);
+    expect(resolveRequestCompanyId({ session: both, originalUrl: "/api/properties/contracts" })).toBe(12);
+    expect(resolveRequestCompanyId({ session: both, originalUrl: "/api/accounting-integrity/repair" })).toBe(11);
+  });
+
   it("rejects missing authenticated company context", () => {
     expect(() => resolveSessionCompanyActor({ session: { userId: 7 } })).toThrow(CompanyIsolationError);
   });
