@@ -1,87 +1,85 @@
-import type { ComponentProps, ReactNode } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { expect, it, vi } from "vitest";
-import { FactoryInvoiceLinesTable } from "@/pages/factory/invoice-detail-bilingual/FactoryInvoiceLinesTable";
+/**
+ * Factory invoice lines: the column menus sit in the table header (in a toolbar
+ * on phones), and the total row follows the lines the filters leave on screen.
+ */
+import { screen, within } from "@testing-library/react";
+import { expect, it } from "vitest";
+import { phoneViewport } from "../phoneViewport";
+import type { RenderedPage } from "../pageHarness";
+import { invoice, openDetail } from "./invoices/invoiceDetailPage";
 
-const state = vi.hoisted(() => ({ limit: -1, phone: false }));
-vi.mock("@/components/ui/table", () => ({
-  Table: ({ children }: { children: ReactNode }) => <table>{children}</table>,
-  TableHead: "th",
-  TableRow: "tr",
-  TableCell: "td",
-  TableHeader: "thead",
-  TableBody: "tbody",
-  TableFooter: "tfoot",
-}));
-vi.mock("@/components/ui/card", () => ({ Card: "div" }));
-vi.mock("@/components/ui/numeric-input", () => ({ NumericInput: "input" }));
-vi.mock("lucide-react", () => ({ Pencil: "i" }));
-vi.mock("@/hooks/use-escape-back", () => ({ useEscapeBack: () => undefined }));
-vi.mock("@/hooks/use-erp-phone-layout", () => ({ useErpPhoneLayout: () => state.phone }));
-vi.mock("@/contexts/CompanyContext", () => ({ useCompany: () => ({ selectedCompany: { id: 1 } }) }));
-vi.mock("@/pages/stock-ledger/columnFilterParts", () => ({
-  ColumnFilterToolbar: ({ children }: { children: ReactNode }) => <nav>{children}</nav>,
-}));
-vi.mock("@/lib/format/numbers", () => ({ formatCount: String, formatNumber: String }));
-vi.mock("@/i18n/moduleCatalog", () => ({ useModuleTranslation: () => ({ t: String }) }));
-vi.mock("@/i18n/catalog/factory-sales", () => ({
-  factorySalesCatalog: {},
-  factorySalesText: String,
-  FactorySalesMessage: () => null,
-}));
-vi.mock("@/hooks/useLoadedTableColumnMenus", () => ({
-  defineLoadedTableColumns: (fields: string[], labels: Record<string, string>) => ({ fields, labels }),
-  useLoadedTableColumnMenus: (rows: unknown[]) => ({
-    active: state.limit >= 0,
-    filteredRows: rows.slice(0, state.limit),
-    render: (field: string, surface: string) => (
-      <button>
-        {surface}-{field}
-      </button>
-    ),
-    clear: () => undefined,
-  }),
-}));
+const layout = phoneViewport();
+const COLUMNS = ["article", "name", "quantity", "weightPerBale", "weight"];
 
-function render(limit: number, isAdmin = true, phone = false) {
-  Object.assign(state, { limit, phone });
-  const sortedLines = [
-    { articleCode: "A", baleName: "A", qty: 1, totalWeight: 20, totalPrice: 55 },
-    { articleCode: "B", baleName: "B", qty: 5, totalWeight: 95, totalPrice: 500 },
-  ];
-  const props = {
-    m: { isAdmin, repriceArticleMutation: { isPending: false }, recordChanges: {} },
-    v: { sortedLines, isFinalized: true },
-    order: { companyId: 1, status: "FINALIZED" },
-  } as unknown as ComponentProps<typeof FactoryInvoiceLinesTable>;
-  const html = renderToStaticMarkup(<FactoryInvoiceLinesTable {...props} />);
-  const totals = html
-    .split(/<tfoot[^>]*>/)[1]
-    .split("</tfoot>")[0]
-    .replace(/<[^>]+>/g, " ")
-    .trim()
-    .split(/\s+/);
-  return { html, totals };
+const line = (code: string, qty: number, totalWeight: number, totalPrice: number) => ({
+  articleCode: code,
+  baleName: `Bale ${code}`,
+  qty,
+  weightPerBale: totalWeight / qty,
+  totalWeight,
+  pricePerBale: totalPrice / qty,
+  totalPrice,
+});
+const order = invoice({ lines: [line("A", 1, 20, 55), line("B", 5, 95, 500)] });
+
+/** The filled cells of the total row. */
+async function totals() {
+  const footer = await screen.findByTestId("invoice-line-totals");
+  return within(footer)
+    .getAllByRole("cell")
+    .map((cell) => cell.textContent)
+    .filter(Boolean);
 }
 
-it("puts all five desktop menus in the header and sums invoice lines", () => {
-  const { html, totals } = render(-1);
-  expect(html).not.toContain("<nav");
-  expect(
-    html
-      .split("</thead>")[0]
-      .split("<thead")[1]
-      .match(/desktop-/g)
-  ).toHaveLength(5);
-  expect(totals).toEqual(["factory-sales.total", "6", "115", "555"]);
+/** Shows only the lines with these article codes. */
+async function keepArticles(page: RenderedPage, surface: "desktop" | "mobile", codes: string[]) {
+  await page.user.click(await screen.findByTestId(`factory-invoice-lines-${surface}-article`));
+  const filter = await screen.findByRole("dialog", { name: /column filter/ });
+  await page.user.click(within(filter).getByRole("button", { name: "Deselect all" }));
+  for (const code of codes) await page.user.click(within(filter).getByRole("checkbox", { name: code }));
+  await page.user.click(within(filter).getByRole("button", { name: "Apply" }));
+}
+
+it("puts all five menus in the desktop header and sums the invoice lines", async () => {
+  openDetail({ order });
+
+  expect(await totals()).toEqual(["Total", "6", "115", "555"]);
+  for (const column of COLUMNS) {
+    expect(screen.getByTestId(`factory-invoice-lines-desktop-${column}`).closest("thead")).not.toBeNull();
+  }
+  expect(screen.queryByTestId("factory-invoice-lines-filters")).toBeNull();
 });
-it("totals only matching lines and handles zero results", () => {
-  expect(render(1).totals).toEqual(["factory-sales.total", "1", "20", "55"]);
-  expect(render(0).totals).toEqual(["factory-sales.total", "0", "0", "0"]);
+
+it("totals only the matching lines, and shows zeros when none match", async () => {
+  const page = openDetail({ order });
+
+  await keepArticles(page, "desktop", ["A"]);
+  expect(await totals()).toEqual(["Total", "1", "20", "55"]);
+
+  await keepArticles(page, "desktop", []);
+  expect(await totals()).toEqual(["Total", "0", "0", "0"]);
+  expect(page.writes()).toEqual([]);
 });
-it("keeps phone controls available and hides restricted prices", () => {
-  const { html, totals } = render(1, false, true);
-  expect(html.match(/mobile-/g)).toHaveLength(5);
-  expect(html).not.toContain("desktop-");
-  expect(totals).toEqual(["factory-sales.total", "1", "20"]);
+
+it("keeps the menus available on phones and hides prices from users without full access", async () => {
+  layout.phone = true;
+  const page = openDetail({
+    order,
+    factoryAccess: {
+      fullAccess: false,
+      hasFactoryAccess: true,
+      hiddenCostFields: [],
+      hideAllCosts: false,
+      companyId: 1,
+      pageKeys: [],
+    },
+  });
+
+  const toolbar = await screen.findByTestId("factory-invoice-lines-filters");
+  for (const column of COLUMNS) {
+    expect(within(toolbar).getByTestId(`factory-invoice-lines-mobile-${column}`)).toBeInTheDocument();
+    expect(screen.queryByTestId(`factory-invoice-lines-desktop-${column}`)).toBeNull();
+  }
+  await keepArticles(page, "mobile", ["A"]);
+  expect(await totals()).toEqual(["Total", "1", "20"]);
 });
