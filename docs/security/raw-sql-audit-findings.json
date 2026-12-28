@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 11273,
+    "scannedFiles": 11274,
     "perRoot": {
       "server": 5782,
       "shared": 381,
       "scripts": 433,
       "migrations": 225,
-      "tests": 4449
+      "tests": 4450
     },
     "totalSites": 1701,
     "byCategory": {
@@ -21,11 +21,10 @@
     },
     "byDisposition": {
       "auto-verified": 809,
-      "reviewed": 891,
-      "UNRESOLVED": 1
+      "reviewed": 892
     },
     "userControlledValidated": 2,
-    "unresolved": 1
+    "unresolved": 0
   },
   "findings": [
     {
@@ -6232,26 +6231,34 @@
       "context": "linkedProductionBalesSql",
       "dynamicInputs": [
         {
-          "expression": "date"
+          "expression": "date",
+          "source": "buildProductionDaybookCtes supplies the return value of productionBaleDateSql with the literal b alias.",
+          "validation": "The expression is the fixed COALESCE of the bale stock entry date and created-at date. Request date filters are bound."
         },
         {
-          "expression": "productionBalePriceSql(\"b\", \"p\")"
+          "expression": "productionBalePriceSql(\"b\", \"p\")",
+          "source": "linkedProductionBalesSql passes fixed b and p aliases to productionBalePriceSql.",
+          "validation": "The helper emits a static product price lookup scoped by the bale company and article. Both aliases are literal application identifiers."
         },
         {
-          "expression": "conditions.join(\" AND \")"
+          "expression": "conditions.join(\" AND \")",
+          "source": "buildProductionDaybookCtes builds company, productionBaleEligibleSql and optional production-date range predicates for alias b.",
+          "validation": "Eligibility and effective-date expressions are code-owned and use the fixed b alias. Company and both date bounds are positional binds."
         },
         {
-          "expression": "companyParam"
+          "expression": "companyParam",
+          "source": "factoryDaybookPaginationRoutes binds the Factory-pinned company or active session company once and passes its token into the production builder.",
+          "validation": "The token is produced from values.length. The session company ID itself travels in the separate values array."
         }
       ],
-      "userControlled": "unknown",
-      "validation": null,
+      "userControlled": "indirect-validated",
+      "validation": "The expression is the fixed COALESCE of the bale stock entry date and created-at date. Request date filters are bound. / The helper emits a static product price lookup scoped by the bale company and article. Both aliases are literal application identifiers. / Eligibility and effective-date expressions are code-owned and use the fixed b alias. Company and both date bounds are positional binds. / The token is produced from values.length. The session company ID itself travels in the separate values array.",
       "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "high",
-      "requiredAction": "review or remediate",
-      "reviewStatus": "open",
-      "disposition": "UNRESOLVED",
-      "reason": null
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "The bale and product aliases, the audit-event parsing and the ordering are fixed text. Runtime tenant and date values travel in the bound parameter list."
     },
     {
       "findingId": "RSQL-0268",
