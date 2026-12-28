@@ -6,6 +6,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import type { useStockOTWContentState } from "./useStockOTWContentState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { stockotwCatalog } from "@/i18n/catalog/stockotw";
+import { formatCount } from "@/lib/format";
 import type { GroupedStockItem } from "@/lib/stockOtwWirePayload";
 
 type ContentState = ReturnType<typeof useStockOTWContentState>;
@@ -60,9 +61,7 @@ export function OtwItemSummaryRow({
           </Badge>
         )}
       </TableCell>
-      <TableCell className="text-end font-mono font-semibold">
-        {Math.round(item.totalQuantity).toLocaleString()}
-      </TableCell>
+      <TableCell className="text-end font-mono font-semibold">{formatCount(item.totalQuantity)}</TableCell>
       <TableCell className="text-end text-muted-foreground">
         {tNode("stockotw.containers", { count: Number(item.containerCount), containerCount: item.containerCount })}
       </TableCell>

@@ -165,7 +165,7 @@ function QuantityRows({
           {c.name}
         </>
       ),
-      label: `${c.company ?? ""} ${c.name}`.trim(),
+      label: [c.company, c.name].filter(Boolean).join(" "),
       numeric: true,
       cell: (row: Row) => show(row.quantities.get(c.key)),
     })),
