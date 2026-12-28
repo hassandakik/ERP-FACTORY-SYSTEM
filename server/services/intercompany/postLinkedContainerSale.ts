@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { containerSales, intercompanyAuditEvents } from "@shared/schema";
 import { db, type DbTransaction } from "../../db";
 import { MoneyDecimal } from "../../lib/money";
@@ -13,9 +13,10 @@ import { planLinkedContainerSale } from "./planLinkedContainerSale";
 import { verifyPristineLinkedReceiptStockTx } from "./verifyLinkedReceiptStock";
 import { verifyLinkedReceiptJournalsTx } from "./verifyLinkedReceiptJournals";
 import { assertTradeAccess, rejectEdit, withTradeScope, type EditIdentity, loadTradeTx } from "./tradeSync";
-import { IMPORT_LOCK, type Trade } from "./tradeSyncLoadTradeTx";
+import { type Trade } from "./tradeSyncLoadTradeTx";
 import { requireReceivingPairPermission } from "./receivingAccess";
 import { issueReceiptStockTx } from "./issueReceiptStockTx";
+import { lockCompany } from "../../lib/companyLocks";
 
 export const linkedSaleEventKey = (tradeId: number) => "ic-linked-container-sold:" + tradeId;
 export const LINKED_SALE_EVENT = "intercompany-linked-container-sold";
@@ -78,7 +79,7 @@ const saleFingerprint = (input: LinkedSaleInput) =>
   auditDigest({ ...input, commissionAccountId: input.commissionAccountId ?? null, reason: input.reason?.trim() ?? "" });
 
 async function postSaleTx(tx: DbTransaction, trade: Trade, input: LinkedSaleInput, actor: EditIdentity) {
-  await tx.execute(sql`SELECT pg_advisory_xact_lock(${IMPORT_LOCK},${trade.sourceCompanyId})`);
+  await lockCompany(tx, "linkedTrade", trade.sourceCompanyId);
   const fingerprint = saleFingerprint(input);
   const previous = await existingSaleTx(tx, trade, input, fingerprint);
   if (previous) return previous;

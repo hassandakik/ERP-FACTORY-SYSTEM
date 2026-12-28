@@ -10,7 +10,6 @@ import {
 import { sumMoney, toMoney } from "../../../../lib/money";
 import { hasAnyPhysicalDispatchTx, hasLiveFinancialTripTx } from "../../dispatchTripFinancialGuards";
 import { acquireProformaCapacityTransactionLock } from "../proformaCapacityConcurrency";
-import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../priority-scan-queue/priorityScanQueue";
 import { lockCustomerOrderTx } from "../shared/orderChargeLedger";
 import { ReturnBlocked } from "../../../../routes/factory/customer-orders/bale-scanning/finalized-returns-helpers";
 
@@ -21,6 +20,7 @@ export function refuse(reason: string): never {
 export type Correction = { action: "add" | "remove"; reference: string; unitPrice?: string; expectedQty: number };
 
 import type { DbTransaction } from "../../../../db";
+import { lockCompany } from "../../../../lib/companyLocks";
 async function lockFinalizedInvoiceTx(tx: DbTransaction, cid: number, oid: number) {
   const initial = await lockInitialInvoiceTx(tx, cid, oid);
   const order = await lockCustomerOrderTx(tx, cid, oid);
@@ -157,7 +157,7 @@ export async function lockCorrectionInputsTx(
   return { cid, oid, correction, order, original, bale, locationId: bale.erpLocationId, assignments, lines, existing };
 }
 async function lockInitialInvoiceTx(tx: DbTransaction, cid: number, oid: number) {
-  await tx.execute(sql`SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE}, ${cid})`);
+  await lockCompany(tx, "priorityScan", cid);
   const [initial] = await tx
     .select()
     .from(customerOrders)

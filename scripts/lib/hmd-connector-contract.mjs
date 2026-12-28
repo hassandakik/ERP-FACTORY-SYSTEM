@@ -203,6 +203,47 @@ export function verifyChatAttachmentDelta(review,companyReach,read){
   };
 }
 
+// The route for POS PDFs kept in one server's memory is gone (nothing stored a
+// file there): a reviewed removal chained after the reviews above. Putting back
+// exactly that row must restore the bytes of the newest earlier review of each manifest.
+const POS_TEMP_PDF_ID="GET /api/pos/temp-pdf/:id#1";
+
+export function verifyPosTempPdfRemoval(review,earlier,read){
+  assert.equal(review.enabled,false);
+  assert.ok(earlier.length>0&&earlier.every(older=>older.base===review.base),"Reviewed deltas use different ERP bases");
+  assert.deepEqual(review.removals.map(({id,row})=>[id,row.id]),[[POS_TEMP_PDF_ID,POS_TEMP_PDF_ID]]);
+  const prior=new Map();
+  for(const [file,access] of MANIFESTS){
+    const text=read(file);
+    assert.equal(blob(text),sourceBlob(review,file));
+    const restored=restoreRemovedRoute(text,access,review.removals[0]);
+    const previous=earlier.find(older=>older.sources.some(entry=>entry.path===file));
+    assert.ok(previous,"No earlier review covers "+file);
+    assert.equal(blob(restored),sourceBlob(previous,file));
+    prior.set(file,restored);
+  }
+  return {
+    read:file=>prior.has(file)?prior.get(file):read(file),
+    apply(lock,reconciliation){
+      for(const [file] of MANIFESTS)for(const evidence of [lock,reconciliation])evidence.sources.find(entry=>entry.path===file).blobSha=sourceBlob(review,file);
+      reconciliation.baselineRegistrations-=1;
+      reconciliation.accessRegistrations-=1;
+    },
+  };
+}
+
+function restoreRemovedRoute(text,access,{id,before,row}){
+  const key=value=>access?value:value.slice(0,-2);
+  const lines=text.split("\n");
+  assert.ok(lines.every(line=>manifestRowKey(line.trim(),access)!==key(id)),"Removed route is still registered: "+id);
+  const places=lines.flatMap((line,index)=>manifestRowKey(line.trim(),access)===key(before)?[index]:[]);
+  assert.equal(places.length,1,"Reviewed position not found once: "+before);
+  const entry=access?JSON.stringify(row):JSON.stringify(key(id)+" ["+row.guards+"]");
+  lines.splice(places[0],0,"    "+entry+",");
+  const count=JSON.parse(text).routeCount;
+  return lines.join("\n").replace('"routeCount": '+count+',','"routeCount": '+(count+1)+',');
+}
+
 // Checks every reviewed row change and undoes them; the result must be the bytes of the newest earlier review.
 function undoRuleChanges(review,earlier,read,count,inspect,comparable=row=>row){
   assert.equal(review.enabled,false);

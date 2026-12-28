@@ -22,6 +22,7 @@ import { postErpEntriesTx } from "./erp-voucher-posting/erpVoucherPosting";
 import { applyEmployeeBalanceDeltasTx } from "./employeeBalancePosting";
 import type { VoucherEntryInsertFields, VoucherInsertFields } from "./account/accountingTypes";
 import { refuse, assertStandalone, rateKey, assertTargets } from "./manualVoucherValidation";
+import { lockCompanyShared } from "../../lib/companyLocks";
 
 export const MANAGEMENT_LEDGER_REVERSAL = "ERP_MANAGEMENT_REVERSAL";
 const deps = createDatabasePostingDependencies();
@@ -40,7 +41,7 @@ type ClosedLedgerCorrectionInput = {
 };
 async function lockOriginalVoucher(tx: DbTransaction, companyId: number, voucherId: number) {
   await assertTransactionCompanyScope(tx, companyId);
-  await tx.execute(sql`SELECT pg_advisory_xact_lock_shared(74122,${companyId})`);
+  await lockCompanyShared(tx, "closedPeriod", companyId);
   const [original] = await tx
     .select()
     .from(vouchers)

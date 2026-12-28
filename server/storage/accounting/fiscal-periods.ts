@@ -6,7 +6,6 @@ import Decimal from "decimal.js";
 import { eq, desc, sql } from "drizzle-orm";
 import { db, type DbTransaction } from "../../db";
 import * as schema from "@shared/schema";
-import { CLOSED_PERIOD_LOCK_NAMESPACE } from "../../services/accounting/closedPeriodGuard";
 import { assertTransactionCompanyScope } from "../../services/security/transactionCompanyScope";
 import { classifyAccountType } from "../../services/accounting/account/accountClassification";
 import { writeAuditEvent } from "../../services/audit/auditService";
@@ -20,6 +19,7 @@ import {
   type IncomeExpenseBalanceRow,
 } from "./fiscal-periods-helpers";
 import { insertVoucherEntriesTx } from "../../services/accounting/voucher-entry-writes/voucherEntryWrites";
+import { lockCompany } from "../../lib/companyLocks";
 export { FiscalPeriodCloseError, reopenFiscalPeriod, getFiscalPeriodClosures } from "./fiscal-periods-helpers";
 
 /**
@@ -50,7 +50,7 @@ export async function closeFiscalPeriod(
     // Exclusive per-company lock: voucher writes hold the shared side (see
     // closedPeriodGuard), so no write can land in the period while its
     // balances are being totalled and closed.
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(${CLOSED_PERIOD_LOCK_NAMESPACE}, ${companyId})`);
+    await lockCompany(tx, "closedPeriod", companyId);
     // The policy table is protected by FORCE ROW LEVEL SECURITY; the fiscal
     // writer must set the selected, membership-authorized company on THIS
     // transaction before reading policy, otherwise RLS would return no row

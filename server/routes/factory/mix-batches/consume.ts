@@ -27,6 +27,7 @@ import {
 import { getSessionUserId } from "../../../lib/requestContext";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { sendBoundedList } from "../../../lib/sqlListPage";
+import { lockCompany } from "../../../lib/companyLocks";
 
 export function registerFactoryMixBatchConsumeRoutes(app: Express) {
   app.post(
@@ -52,7 +53,7 @@ export function registerFactoryMixBatchConsumeRoutes(app: Express) {
         const results: ConsumeResult[] = [];
         await db.transaction(async (tx) => {
           // Serialize carry-forward code assignment across consumption requests.
-          await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('factory_mix_batch_sequence'), ${companyId})`);
+          await lockCompany(tx, "mixBatchNumber", companyId);
           // This legacy endpoint has no bale/COGS or linked GL posting for
           // the kg consumed. Under perpetual inventory, an unbalanced WIP
           // reduction is not permitted.

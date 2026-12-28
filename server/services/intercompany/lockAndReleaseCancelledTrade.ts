@@ -9,13 +9,13 @@ import {
   intercompanyTrades,
 } from "@shared/schema";
 import { MoneyDecimal } from "../../lib/money";
-import { INTERCOMPANY_PAYMENT_LOCK_NAMESPACE } from "./payment-core/paymentAllocationCore";
 import { loadTradeTx, rejectEdit, requireUnreceived, type EditIdentity } from "./tradeSync";
 import { cents } from "./payment-core/tradeRevisionMath";
 import { assertHistoricalReceiptAccountingTx } from "./historical-receipt/historicalReceiptAccounting";
 import type { DbTransaction } from "../../db";
 import type { loadCancellableTrade } from "./loadCancellableTrade";
 import { type CancelIntercompanyTradeInput } from "./loadCancellableTrade";
+import { lockCompany } from "../../lib/companyLocks";
 
 function replayedCancellation(
   fresh: typeof intercompanyTrades.$inferSelect,
@@ -50,7 +50,7 @@ export async function lockAndReleaseCancelledTrade(
   historicalCancellationRehearsal = false
 ) {
   // Same source-company lock order as import, edits, shared invoices and Phase 4 cash.
-  await tx.execute(sql`SELECT pg_advisory_xact_lock(${INTERCOMPANY_PAYMENT_LOCK_NAMESPACE}, ${trade.sourceCompanyId})`);
+  await lockCompany(tx, "linkedTrade", trade.sourceCompanyId);
   const [fresh] = await tx
     .select()
     .from(intercompanyTrades)

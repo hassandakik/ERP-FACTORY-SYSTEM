@@ -18,6 +18,7 @@ import { registerV5ContainerAllocationRoutes } from "./registerV5ContainerAlloca
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { releaseAllocationInput } from "../../../services/factory/stock-allocation-v5/v5ContainerPlanAllocationData";
+import { lockCompanyWithClient } from "../../../lib/companyLocks";
 
 export function registerV5ContainerPlanAllocationRoutes(app: Express): void {
   registerV5ContainerAllocationRoutes(app);
@@ -41,7 +42,7 @@ export function registerV5ContainerPlanAllocationRoutes(app: Express): void {
         }
 
         await client.query("BEGIN");
-        await client.query("SELECT pg_advisory_xact_lock($1, $2)", [731206, companyId]);
+        await lockCompanyWithClient(client, "containerPlanAllocations", companyId);
 
         const header = await loadPlanHeader(client, companyId, planId, true);
         if (!header) {

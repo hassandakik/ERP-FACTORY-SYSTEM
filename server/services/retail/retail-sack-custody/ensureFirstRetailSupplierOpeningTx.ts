@@ -7,6 +7,7 @@ import {
   writeRetailInventoryOpeningPlanTx,
 } from "../retailInventoryJournal";
 import { rows } from "../planRetailInventoryOpeningTx";
+import { lockCompany } from "../../../lib/companyLocks";
 
 const manualOpeningRequired = "Apply the Retail inventory accounting opening before importing supplier purchases";
 
@@ -52,7 +53,7 @@ export async function ensureFirstRetailSupplierOpeningTx(
   // This stronger lock serializes the exceptional first receipt with manual
   // opening and other stock writes, without a SHARE-to-write lock upgrade.
   await tx.execute(sql`LOCK TABLE retail_variant_inventory IN SHARE ROW EXCLUSIVE MODE`);
-  await tx.execute(sql`SELECT pg_advisory_xact_lock(${2026_10_174}, ${companyId})`);
+  await lockCompany(tx, "retailInventoryOpening", companyId);
   const concurrent = await retailInventoryOpeningTx(tx, companyId);
   if (concurrent) return String(concurrent.openingDate).slice(0, 10);
 

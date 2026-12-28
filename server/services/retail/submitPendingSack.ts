@@ -11,7 +11,7 @@ import { planSackSubmission } from "./planSackSubmission";
 import { projectSackReceipt, reconcileSackReceipt } from "./retail-sack-custody/retailSackReceiptProjection.mjs";
 import { readSubmittedSack } from "./retail-sack-custody/retailSackBatchModel";
 import type Decimal from "decimal.js";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { companies, locations, retailStockOperations } from "@shared/schema";
 import { db, type DbTransaction } from "../../db";
 import { companyBusinessDate } from "../accounting/companyBusinessDate";
@@ -21,6 +21,7 @@ import { writeRetailSupplierCatalogBatchTx } from "./retail-supplier-catalog-bat
 import { validateSackCatalogTx, validateSackContentMediaTx } from "./retail-sack-custody/validateSackContentsTx";
 import { pendingSackStoredMetadata } from "./retail-sack-custody/retailPendingSackService";
 import { postRetailJournalTx, type RetailJournalActor } from "./retail-sack-custody/retailLedgerPosting";
+import { lockCompany } from "../../lib/companyLocks";
 
 type Submission = {
   tx: DbTransaction;
@@ -34,7 +35,7 @@ type Operation = typeof retailStockOperations.$inferSelect;
 type ReadySubmission = Submission & Awaited<ReturnType<typeof reviewSubmission>>;
 async function lockPendingSack({ tx, companyId, operationId }: Submission) {
   await assertTransactionCompanyScope(tx, companyId);
-  await tx.execute(sql`SELECT pg_advisory_xact_lock(${20261024}, ${companyId})`);
+  await lockCompany(tx, "sackReceipts", companyId);
   const [company] = await tx
     .select()
     .from(companies)

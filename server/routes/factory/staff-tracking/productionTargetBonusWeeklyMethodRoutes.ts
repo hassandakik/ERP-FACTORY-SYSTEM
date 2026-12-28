@@ -18,6 +18,7 @@ import { isBonusCategoryDate } from "@shared/productionTargetBonusCategoryRates"
 import { apiError } from "@shared/i18n/serverMessages";
 import { defined } from "@shared/defined";
 import { sendHttpError } from "../../../lib/httpHandlers";
+import { lockCompany } from "../../../lib/companyLocks";
 
 // The handler keeps its own checks and message; this fixes the shape the
 // weekly method panel sends (effectiveWeek is null when the typed date is invalid).
@@ -151,8 +152,8 @@ export function registerProductionTargetBonusWeeklyMethodRoutes(app: Express): v
       try {
         const saved = await db.transaction(async (tx) => {
           // Order locks consistently with weekly and daily award decisions.
-          await tx.execute(sql`SELECT pg_advisory_xact_lock(84023, ${companyId})`);
-          await tx.execute(sql`SELECT pg_advisory_xact_lock(7643, ${companyId})`);
+          await lockCompany(tx, "productionBonus", companyId);
+          await lockCompany(tx, "weeklyBonusMethod", companyId);
           const existing = resultRows(
             await tx.execute(sql`
             SELECT id, method, effective_week::text AS "effectiveWeek",

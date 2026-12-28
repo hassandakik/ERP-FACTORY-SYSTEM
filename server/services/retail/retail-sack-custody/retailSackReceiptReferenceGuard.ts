@@ -2,11 +2,12 @@ import { retiredFactorySackExclusion } from "./verifiedRetiredFactorySack";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { retailStockOperations } from "@shared/schema";
 import type { DbTransaction } from "../../../db";
+import { lockCompany } from "../../../lib/companyLocks";
 
 /** All supplier receipts and Factory source reservations share this company lock.
  * Acquire it before taking a Factory order/dispatch/financial lock. */
 export async function lockSackReceiptNamespaceTx(tx: DbTransaction, companyId: number) {
-  await tx.execute(sql`SELECT pg_advisory_xact_lock(${20261024}, ${companyId})`);
+  await lockCompany(tx, "sackReceipts", companyId);
 }
 
 /** Match physical references only, never product names or invoice prices.

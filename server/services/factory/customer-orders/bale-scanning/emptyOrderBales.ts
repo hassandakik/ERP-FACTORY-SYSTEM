@@ -1,9 +1,6 @@
 import { db } from "../../../../db";
-import { sql, eq, and, inArray } from "drizzle-orm";
-import {
-  PRIORITY_SCAN_LOCK_NAMESPACE,
-  reactivateAutoCompletedPriorityLoadingsLockedTx,
-} from "../priority-scan-queue/priorityScanQueue";
+import { eq, and, inArray } from "drizzle-orm";
+import { reactivateAutoCompletedPriorityLoadingsLockedTx } from "../priority-scan-queue/priorityScanQueue";
 import { lockCustomerOrderTx } from "../shared/orderChargeLedger";
 import { hasLiveFinancialTripTx } from "../../dispatchTripFinancialGuards";
 import { DispatchReconciliationRefusal } from "./emptyContainerInput";
@@ -12,6 +9,7 @@ import { customerOrderBales, factoryBales, customerOrderBaleRemovals } from "@sh
 import { recalculateOrderTotals } from "../../helpers/factoryRecordHelpers";
 import { reversePriorityAllocationForDeletedBaleTx } from "../priority-auto-allocation/priorityAutoAllocation";
 import { transitionFactoryBalesTx } from "../../factoryStockState";
+import { lockCompany } from "../../../../lib/companyLocks";
 
 interface EmptyOrderBalesInput {
   companyId: number;
@@ -23,7 +21,7 @@ interface EmptyOrderBalesInput {
 
 export function emptyOrderBales({ companyId, orderId, order, userId, username }: EmptyOrderBalesInput) {
   return db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE}, ${companyId})`);
+    await lockCompany(tx, "priorityScan", companyId);
     // Emptied containers would release shipped goods to stock. Serialize
     // with the same parent lock as trip financial posting and reject that.
     await lockCustomerOrderTx(tx, companyId, orderId);

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { checkConnectorContract, verifyAccountTwoFactorDelta, verifyAttendanceDelta, verifyChatAttachmentDelta, verifyCompanyReach, verifyFactoryIntelligenceDelta, verifySignInDelta, verifyPrintSettingsAuthorizationDelta, verifyRouteGuardTightening, verifyShopTillRefusals } from "./lib/hmd-connector-contract.mjs";
+import { checkConnectorContract, verifyAccountTwoFactorDelta, verifyAttendanceDelta, verifyChatAttachmentDelta, verifyCompanyReach, verifyFactoryIntelligenceDelta, verifyPosTempPdfRemoval, verifySignInDelta, verifyPrintSettingsAuthorizationDelta, verifyRouteGuardTightening, verifyShopTillRefusals } from "./lib/hmd-connector-contract.mjs";
 
 const [erp, connector] = process.argv.slice(2);
 assert.ok(erp && connector && process.argv.length === 4, "Usage: node scripts/hmd-connector-contract-check.mjs ERP_DIR CONNECTOR_DIR");
@@ -27,7 +27,9 @@ const tighteningReview = read(connector,"audit/route-guard-tightening.json");
 const beforeTightening = [printSettingsReview,twoFactorReview,signInReview,intelligenceReview,attendance];
 const shopTillReview = read(connector,"audit/shop-till-refusals.json");
 const companyReachReview = read(connector,"audit/company-reach.json");
-const chatAttachment = verifyChatAttachmentDelta(read(connector,"audit/chat-attachment-exclusion.json"),companyReachReview,file=>readFileSync(path.join(erp,file),"utf8"));
+const chatAttachmentReview = read(connector,"audit/chat-attachment-exclusion.json");
+const posTempPdf = verifyPosTempPdfRemoval(read(connector,"audit/pos-temp-pdf-removal.json"),[chatAttachmentReview,printSettingsReview],file=>readFileSync(path.join(erp,file),"utf8"));
+const chatAttachment = verifyChatAttachmentDelta(chatAttachmentReview,companyReachReview,posTempPdf.read);
 const companyReach = verifyCompanyReach(companyReachReview,[shopTillReview,tighteningReview,...beforeTightening],chatAttachment.read);
 const shopTill = verifyShopTillRefusals(shopTillReview,[tighteningReview,...beforeTightening],companyReach.read);
 const tightening = verifyRouteGuardTightening(tighteningReview,beforeTightening,shopTill.read);
@@ -44,6 +46,7 @@ tightening.apply(sourceLock,reconciliation);
 shopTill.apply(sourceLock,reconciliation);
 companyReach.apply(sourceLock,reconciliation);
 chatAttachment.apply(sourceLock,reconciliation);
+posTempPdf.apply(sourceLock,reconciliation);
 const facts = checkConnectorContract({
   pin,
   sourceLock,

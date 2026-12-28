@@ -4,6 +4,7 @@ import { resultRows } from "../../../lib/queryResult";
 import { sqlArray } from "../../../lib/sqlArray";
 import { resolveUnlinkBaleAllocations, type WorkerBaleAllocation } from "@shared/factoryProductionTargetSplit";
 import { parseMembers, type ProductionWorkerLink, type LinkRow } from "./productionWorkerLinksHelpers";
+import { lockCompany } from "../../../lib/companyLocks";
 export {
   indexProductionWorkerLinks,
   type ProductionWorkerLinkMember,
@@ -71,7 +72,7 @@ export async function createProductionWorkerLink(input: {
   return db.transaction(async (tx) => {
     // Serialize link timeline changes per company so concurrent link/unlink
     // requests cannot create overlapping memberships for the same workers.
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(7319, ${input.companyId})`);
+    await lockCompany(tx, "productionWorkerLinks", input.companyId);
 
     const nextConflictResult = await tx.execute(sql`
       SELECT MIN(l.effective_from)::text AS "nextEffectiveFrom"
@@ -162,7 +163,7 @@ export async function unlinkProductionWorkerLink(input: {
   allocations?: WorkerBaleAllocation[];
 }): Promise<boolean> {
   return db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(7319, ${input.companyId})`);
+    await lockCompany(tx, "productionWorkerLinks", input.companyId);
 
     const linkResult = await tx.execute(sql`
       SELECT id, effective_from::text AS "effectiveFrom"

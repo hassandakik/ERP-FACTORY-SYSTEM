@@ -1,11 +1,8 @@
 import { db } from "../../../../db";
-import { sql, and, eq } from "drizzle-orm";
-import {
-  PRIORITY_SCAN_LOCK_NAMESPACE,
-  loadActivePriorityRows,
-  rewriteActivePriorityQueue,
-} from "../priority-scan-queue/priorityScanQueue";
+import { and, eq } from "drizzle-orm";
+import { loadActivePriorityRows, rewriteActivePriorityQueue } from "../priority-scan-queue/priorityScanQueue";
 import { customerOrderPriorityScanConfigs } from "@shared/schema";
+import { lockCompany } from "../../../../lib/companyLocks";
 
 interface DeletePriorityScanConfigInput {
   companyId: number;
@@ -16,7 +13,7 @@ interface DeletePriorityScanConfigInput {
 
 export function deletePriorityScanConfig({ companyId, orderId, actorId, actorName }: DeletePriorityScanConfigInput) {
   return db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE}, ${companyId})`);
+    await lockCompany(tx, "priorityScan", companyId);
 
     const activeRows = await loadActivePriorityRows(tx, companyId);
     const targetWasActive = activeRows.some((row) => row.orderId === orderId);

@@ -1,11 +1,11 @@
 import { db } from "../../../../db";
-import { sql, eq } from "drizzle-orm";
-import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../priority-scan-queue/priorityScanQueue";
+import { eq } from "drizzle-orm";
 import { lockCustomerOrderTx, syncOrderTotalsTx } from "../shared/orderChargeLedger";
 import { customerOrderBales, customerOrderBaleRemovals } from "@shared/schema";
 import { recalculateOrderTotals } from "../../helpers/factoryRecordHelpers";
 import { reversePriorityAllocationForDeletedBaleTx } from "../priority-auto-allocation/priorityAutoAllocation";
 import { transitionFactoryBalesTx } from "../../factoryStockState";
+import { lockCompany } from "../../../../lib/companyLocks";
 
 interface ReturnOrderBaleToStockInput {
   companyId: number;
@@ -27,7 +27,7 @@ export function returnOrderBaleToStock({
   username,
 }: ReturnOrderBaleToStockInput) {
   return db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE}, ${companyId})`);
+    await lockCompany(tx, "priorityScan", companyId);
     // Phase 22 (C), DI7: the order row is locked before it changes.
     await lockCustomerOrderTx(tx, companyId, orderId);
     // 5. Remove from customer_order_bales

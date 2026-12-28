@@ -8,7 +8,6 @@ import {
 import type { DbTransaction } from "../../../db";
 import { MoneyDecimal } from "../../../lib/money";
 import { assertTransactionCompanyScope } from "../../security/transactionCompanyScope";
-import { CLOSED_PERIOD_LOCK_NAMESPACE } from "../../accounting/closedPeriodGuard";
 import { assertHistoricalReceiptAccountingTx } from "../historical-receipt/historicalReceiptAccounting";
 import { applyCostDeltasTx, type EditIdentity, type TradeData, rejectEdit } from "../tradeSync";
 import { cents, lineTotal } from "../payment-core/tradeRevisionMath";
@@ -20,6 +19,7 @@ import {
 } from "../resolveHistoricalArticleCorrection";
 import { defined } from "@shared/defined";
 import type { HistoricalLineAdjustmentInput } from "./historicalLinkedTradeEditRequest";
+import { lockCompany } from "../../../lib/companyLocks";
 
 type LineEdit = HistoricalLineAdjustmentInput["lines"][number];
 type SourceLine = TradeData["source"][number]["lines"][number];
@@ -35,7 +35,7 @@ export async function assertHistoricalAdjustmentOpenTx(
 ) {
   await assertHistoricalReceiptAccountingTx(tx, data, postingDate);
   await assertTransactionCompanyScope(tx, data.trade.sourceCompanyId);
-  await tx.execute(sql`SELECT pg_advisory_xact_lock(${CLOSED_PERIOD_LOCK_NAMESPACE},${data.trade.sourceCompanyId})`);
+  await lockCompany(tx, "closedPeriod", data.trade.sourceCompanyId);
   const [closed] = await tx
     .select({ id: fiscalPeriodClosures.id })
     .from(fiscalPeriodClosures)
