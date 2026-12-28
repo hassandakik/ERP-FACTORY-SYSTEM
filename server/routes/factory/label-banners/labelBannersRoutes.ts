@@ -35,13 +35,12 @@ import {
   isDefaultLabelColor,
   listCompanyLabelColors,
 } from "../../../services/factory/companyLabelColors";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 
 const requireBannerEditor = () => requireRole("Admin", "Developer");
 
 function pinnedCompany(req: Request): number {
-  return (
-    req._activeCompanyPermissionContext?.companyId ?? req.session.factoryCompanyId ?? req.session.currentCompanyId ?? 0
-  );
+  return req._activeCompanyPermissionContext?.companyId ?? resolveActiveCompanyId(req) ?? 0;
 }
 
 const slugParams = z.strictObject({ slug: stringParam });

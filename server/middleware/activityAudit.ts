@@ -1,5 +1,6 @@
 import type { Request } from "express";
 import { logger } from "../lib/logger";
+import { resolveActiveCompanyId } from "../routes/helpers/resolveActiveCompanyId";
 import { logAudit } from "../services/helpers/auditWriteAdapter";
 import { asRecord } from "@shared/typeGuards";
 import { compactStructuredItems, type ActivityAuditMatch } from "./activityAuditHelpers";
@@ -212,13 +213,13 @@ export function writeSuccessfulActivityAudit(req: Request, statusCode: number): 
   if (!match) return;
   const session = req.session;
   const userId = session?.userId || req.user?.id;
-  const companyId = session?.factoryCompanyId || session?.currentCompanyId;
+  const companyId = resolveActiveCompanyId(req);
   if (!userId || !companyId) return;
 
   void logAudit({
     userId,
     username: session?.username || String(userId),
-    companyId: Number(companyId),
+    companyId,
     action: match.action,
     tableName: match.tableName,
     recordId: match.recordId,
