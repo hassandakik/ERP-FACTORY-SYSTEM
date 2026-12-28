@@ -103,10 +103,13 @@ export interface StatCardProps {
   "data-testid"?: string;
 }
 
-/** A short spoken name, only when it covers all the card shows; otherwise the card's own text is its name. */
-function cardName(title: string, value: StatCardProps["value"], extra: ReactNode): string | undefined {
+type CardText = Pick<StatCardProps, "title" | "value" | "unit" | "change" | "hint" | "footer" | "onClick">;
+
+/** A clickable card's short spoken name, only when it covers all the card shows; otherwise its own text names it. */
+function shortCardName({ title, value, unit, change, hint, footer, onClick }: CardText): string | undefined {
   const plainValue = typeof value === "string" || typeof value === "number";
-  return plainValue && !extra ? `${title}: ${value}` : undefined;
+  const showsMore = [unit, change, hint, footer].some(Boolean);
+  return onClick && plainValue && !showsMore ? `${title}: ${value}` : undefined;
 }
 
 /** What makes a card a button: keyboard access, its name, and whether its filter is on. */
@@ -154,7 +157,7 @@ function StatCardComponent({
 }: StatCardProps) {
   const isClickable = !!onClick;
   // The space in the title keeps the shown words matching this name ("Active 0", not "Active0").
-  const spokenName = onClick && cardName(title, value, unit ?? change ?? hint ?? footer);
+  const spokenName = shortCardName({ title, value, unit, change, hint, footer, onClick });
   const ChangeIcon = changeType === "positive" ? ArrowUpRight : changeType === "negative" ? ArrowDownRight : Minus;
   const t = toneStyles[tone];
   const iconNode: ReactNode = !icon
