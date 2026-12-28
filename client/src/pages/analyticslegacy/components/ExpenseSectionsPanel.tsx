@@ -1,5 +1,6 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { useQuery } from "@tanstack/react-query";
+import { LargestAccountsChart } from "./LargestAccountsChart";
 import { AnalyticsNetPositionReconciliation } from "./AnalyticsNetPositionReconciliation";
 import { selectExpensePeriodReport } from "../useAnalyticsLegacyWithExpenseParents";
 import { Card } from "@/components/ui/card";
@@ -37,6 +38,7 @@ export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
 
   return (
     <div className="space-y-4">
+      <LargestExpenses report={report} analytics={analytics} />
       <Card className="p-6">
         <ExpenseHeader activeSection={activeSection} report={report} />
         {loadingPeriodExpenses ? (
@@ -59,6 +61,21 @@ export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
 }
 
 type ExpenseReport = NonNullable<ReturnType<typeof selectExpensePeriodReport>>;
+
+function LargestExpenses({
+  analytics,
+  report,
+}: {
+  analytics: AnalyticsLegacyState;
+  report: ExpenseReport | undefined;
+}) {
+  if (!report || analytics.loadingPeriodExpenses || analytics.periodExpensesError) return null;
+  return (
+    <LargestAccountsChart
+      accounts={report.accounts.map((account) => ({ id: account.id, name: account.name, amount: account.balance }))}
+    />
+  );
+}
 
 function ExpenseHeader({ activeSection, report }: { activeSection: string; report: ExpenseReport | undefined }) {
   const { t } = useModuleTranslation(analyticsCatalog);

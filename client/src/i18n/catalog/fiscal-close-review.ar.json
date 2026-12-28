@@ -51,7 +51,7 @@
   "fiscal-close-review.periodAndRetainedEarnings": "الفترة والأرباح المحتجزة",
   "fiscal-close-review.periodBegins": "بداية الفترة",
   "fiscal-close-review.periodEnds": "نهاية الفترة",
-  "fiscal-close-review.phase15SafetyLock": "قفل أمان المرحلة 15: يبقى مسار ترحيل قيود الإقفال المراجع الجديد معطلًا حتى اعتماد Claude المستقل والاعتماد المالي. الجاهزية والموافقات وحدها لا تفتح ترحيل السندات.",
+  "fiscal-close-review.phase15SafetyLock": "قفل أمان: يبقى ترحيل قيود الإقفال المراجعة متوقفًا حتى يعتمده مراجع مستقل والفريق المالي. الجاهزية والموافقات وحدها لا تفتح الترحيل.",
   "fiscal-close-review.pLHistoricalBase": "عدم تطابق الأساس التاريخي للأرباح والخسائر",
   "fiscal-close-review.policyChange": "POLICY CHANGE",
   "fiscal-close-review.postedSourceLines": "أسطر المصدر المرحّلة",

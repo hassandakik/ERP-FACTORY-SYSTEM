@@ -1,3 +1,5 @@
+import { Gauge, TrendingDown, Trophy, Users } from "lucide-react";
+import { StatCard } from "@/components/StatCard";
 import type { DataTableColumn } from "@/components/ui/data-table";
 import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { type PeriodFilterValue } from "@/components/ui/period-filter";
@@ -190,56 +192,52 @@ export default function FactorySupplierScoreboard() {
       </div>
 
       <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
-        <Card data-testid="card-total-suppliers">
-          <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">{t("factory-suppliers.totalSuppliers")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold" data-testid="text-total-suppliers">
-              {totalSuppliers}
-            </div>
-          </CardContent>
-        </Card>
-        <Card data-testid="card-avg-score">
-          <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">{t("factory-suppliers.avgScore")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold" data-testid="text-avg-score">
-              {avgScore.toFixed(1)}
-            </div>
-          </CardContent>
-        </Card>
-        <Card data-testid="card-best-supplier">
-          <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">{t("factory-suppliers.bestSupplier")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold truncate" data-testid="text-best-supplier">
-              {bestSupplier ? bestSupplier.supplierName : "—"}
-            </div>
-            {bestSupplier && (
-              <p className="text-xs text-muted-foreground" data-testid="text-best-score">
+        <StatCard
+          compact
+          data-testid="card-total-suppliers"
+          icon={Users}
+          tone="primary"
+          title={t("factory-suppliers.totalSuppliers")}
+          value={<span data-testid="text-total-suppliers">{totalSuppliers}</span>}
+        />
+        <StatCard
+          compact
+          data-testid="card-avg-score"
+          icon={Gauge}
+          tone="info"
+          title={t("factory-suppliers.avgScore")}
+          value={<span data-testid="text-avg-score">{avgScore.toFixed(1)}</span>}
+        />
+        <StatCard
+          compact
+          data-testid="card-best-supplier"
+          icon={Trophy}
+          tone="success"
+          title={t("factory-suppliers.bestSupplier")}
+          value={<span data-testid="text-best-supplier">{bestSupplier?.supplierName ?? "—"}</span>}
+          hint={
+            bestSupplier && (
+              <span data-testid="text-best-score">
                 {tNode("factory-suppliers.score2", { score: bestSupplier.score.toFixed(1) })}
-              </p>
-            )}
-          </CardContent>
-        </Card>
-        <Card data-testid="card-worst-supplier">
-          <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">{t("factory-suppliers.worstSupplier")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold truncate" data-testid="text-worst-supplier">
-              {worstSupplier ? worstSupplier.supplierName : "—"}
-            </div>
-            {worstSupplier && (
-              <p className="text-xs text-muted-foreground" data-testid="text-worst-score">
+              </span>
+            )
+          }
+        />
+        <StatCard
+          compact
+          data-testid="card-worst-supplier"
+          icon={TrendingDown}
+          tone="warning"
+          title={t("factory-suppliers.worstSupplier")}
+          value={<span data-testid="text-worst-supplier">{worstSupplier?.supplierName ?? "—"}</span>}
+          hint={
+            worstSupplier && (
+              <span data-testid="text-worst-score">
                 {tNode("factory-suppliers.score2", { score: worstSupplier.score.toFixed(1) })}
-              </p>
-            )}
-          </CardContent>
-        </Card>
+              </span>
+            )
+          }
+        />
       </div>
       <Card>
         <CardHeader>

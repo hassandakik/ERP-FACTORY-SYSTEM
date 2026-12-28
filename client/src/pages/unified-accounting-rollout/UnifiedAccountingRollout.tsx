@@ -142,13 +142,7 @@ export default function UnifiedAccountingRollout() {
     >
       <PageHeader
         title={t("unified-accounting-rollout.unifiedAccountingIntegrationRo")}
-        meta={
-          <>
-            {tNode("unified-accounting-rollout.phase15", {
-              name: selectedCompany?.name ?? t("unified-accounting-rollout.selectedCompany"),
-            })}
-          </>
-        }
+        meta={selectedCompany?.name ?? t("unified-accounting-rollout.selectedCompany")}
         subtitle={t("unified-accounting-rollout.companySpecificReadOnly")}
       />
       <Card>
@@ -173,7 +167,7 @@ export default function UnifiedAccountingRollout() {
               deployedSha: d?.deployedSha ?? t("unified-accounting-rollout.notAvailableSourceSignoff"),
             })}
           </p>
-          <p className="text-xs font-medium text-destructive">
+          <p className="text-xs text-muted-foreground">
             {t("unified-accounting-rollout.uncertifiedSourceImplementatio")}
           </p>
         </CardContent>

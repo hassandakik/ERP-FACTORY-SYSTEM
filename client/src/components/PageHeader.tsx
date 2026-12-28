@@ -84,6 +84,8 @@ export function PageHeader({
   const headerRef = useRef<HTMLElement>(null);
   const [hasNearbyManualBack, setHasNearbyManualBack] = useState(false);
   const { handleBack, available } = useHeaderBack(location, backTarget, onBack);
+  // Inside a hub the hub owns the main heading, so a tab's own header is drawn as a lighter section title.
+  const isSection = useContext(PageHeadingContext) === "h2";
 
   useEffect(() => {
     const header = headerRef.current;
@@ -125,50 +127,6 @@ export function PageHeader({
   // when at least one action is actually visible.
   const hasActions = Children.toArray(children).length > 0;
 
-  const navContent = hasNav ? (
-    <>
-      {hasBack && (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={handleBack}
-          className="gap-1 text-muted-foreground hover:text-foreground"
-          data-testid={backButtonTestId}
-          data-page-back-owner="shared"
-          aria-label={t("shell.back")}
-        >
-          <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
-          <span className="hidden sm:inline">{t("shell.back")}</span>
-        </Button>
-      )}
-
-      {hasCursorNav && (
-        <>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={config.onUp}
-            disabled={!config.canNavigateUp}
-            aria-label={t("shell.previousRecord")}
-            data-testid="button-cursor-up"
-          >
-            <ChevronUp className="h-4 w-4" aria-hidden="true" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={config.onDown}
-            disabled={!config.canNavigateDown}
-            aria-label={t("shell.nextRecord")}
-            data-testid="button-cursor-down"
-          >
-            <ChevronDown className="h-4 w-4" aria-hidden="true" />
-          </Button>
-        </>
-      )}
-    </>
-  ) : null;
-
   // Phone header contract, shared by ERP, Factory, Properties and POS. One grid serves every width:
   //  - phones: a lone Back control sits inline before the title (no separate
   //    navigation row) and actions wrap into shared, evenly filled rows below;
@@ -180,7 +138,10 @@ export function PageHeader({
   return (
     <header
       ref={headerRef}
-      className="mb-3 grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-1 gap-y-2 border-b border-border pb-3 sm:mb-5 sm:grid-cols-[minmax(min(12rem,50%),1fr)_minmax(0,max-content)] sm:gap-x-4 sm:gap-y-3 sm:pb-4"
+      className={cn(
+        "grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-1 gap-y-2 sm:grid-cols-[minmax(min(12rem,50%),1fr)_minmax(0,max-content)] sm:gap-x-4 sm:gap-y-3",
+        isSection ? "mb-3" : "mb-3 border-b border-border pb-3 sm:mb-5 sm:pb-4"
+      )}
       data-testid="page-header"
       data-erp-mobile-header="true"
     >
@@ -192,12 +153,18 @@ export function PageHeader({
           )}
           aria-label={t("shell.pageNavigation")}
         >
-          {navContent}
+          <PageHeaderNav
+            showBack={hasBack}
+            onBack={handleBack}
+            backButtonTestId={backButtonTestId}
+            showCursor={showCursorNavButtons}
+          />
         </nav>
       )}
       <div
         className={cn(
-          "min-w-0 self-center border-s-[3px] border-primary ps-3 sm:col-span-1 sm:col-start-1 sm:self-end",
+          "min-w-0 self-center sm:col-span-1 sm:col-start-1 sm:self-end",
+          !isSection && "border-s-[3px] border-primary ps-3",
           titleRow,
           placement
         )}
@@ -224,14 +191,74 @@ export function PageHeader({
   );
 }
 
+/** The shared Back control and the previous/next record arrows. */
+function PageHeaderNav({
+  showBack,
+  onBack,
+  backButtonTestId,
+  showCursor,
+}: {
+  showBack: boolean;
+  onBack: () => void;
+  backButtonTestId: string;
+  showCursor: boolean;
+}) {
+  const { config } = useCursorNav();
+  const cursor = showCursor ? config : null;
+  const { t } = useModuleTranslation(shellCatalog);
+  return (
+    <>
+      {showBack && (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={onBack}
+          className="gap-1 text-muted-foreground hover:text-foreground"
+          data-testid={backButtonTestId}
+          data-page-back-owner="shared"
+          aria-label={t("shell.back")}
+        >
+          <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
+          <span className="hidden sm:inline">{t("shell.back")}</span>
+        </Button>
+      )}
+
+      {cursor && (
+        <>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={cursor.onUp}
+            disabled={!cursor.canNavigateUp}
+            aria-label={t("shell.previousRecord")}
+            data-testid="button-cursor-up"
+          >
+            <ChevronUp className="h-4 w-4" aria-hidden="true" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={cursor.onDown}
+            disabled={!cursor.canNavigateDown}
+            aria-label={t("shell.nextRecord")}
+            data-testid="button-cursor-down"
+          >
+            <ChevronDown className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        </>
+      )}
+    </>
+  );
+}
+
 function PageTitle({ title, subtitle, meta, icon }: Pick<PageHeaderProps, "title" | "subtitle" | "meta" | "icon">) {
   const Heading = useContext(PageHeadingContext);
   return (
     <>
       <Heading
         className={cn(
-          "flex min-w-0 items-center gap-2 text-lg font-bold tracking-tight",
-          Heading === "h1" ? "sm:text-2xl" : "sm:text-xl"
+          "flex min-w-0 items-center gap-2 tracking-tight",
+          Heading === "h1" ? "text-lg font-bold sm:text-2xl" : "text-base font-semibold sm:text-lg"
         )}
         data-testid="text-page-title"
       >

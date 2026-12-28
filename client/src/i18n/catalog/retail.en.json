@@ -1377,5 +1377,6 @@
   "retail.existingVariantRestock": "Existing variant — restock",
   "retail.direction.cash_in": "cash in",
   "retail.direction.cash_out": "cash out",
-  "retail.direction.either": "either"
+  "retail.direction.either": "either",
+  "retail.retailInventory.inventoryTools": "Inventory tools"
 }

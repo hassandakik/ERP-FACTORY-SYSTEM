@@ -1,5 +1,5 @@
 import { searchAny } from "@shared/searchNormalization";
-import { useState, useEffect } from "react";
+import { useState, useEffect, type ComponentProps } from "react";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useQuery } from "@tanstack/react-query";
 import { useAppMode } from "@/contexts/AppModeContext";
@@ -145,7 +145,11 @@ export default function StockQuery({ directoryOnly = false }: { directoryOnly?: 
   return (
     <div className="flex flex-col gap-4 sm:p-4 md:p-6">
       {/* ── Header + Search ── */}
-      <PageHeader title={t("stock-query.stockQuery")} subtitle={presentation.subtitle} />
+      <PageHeader
+        title={t("stock-query.stockQuery")}
+        subtitle={presentation.subtitle}
+        icon={<Search className="h-5 w-5" />}
+      />
       <ErpListFilters
         search={searchTerm}
         onSearchChange={(value) => {
@@ -155,26 +159,23 @@ export default function StockQuery({ directoryOnly = false }: { directoryOnly?: 
         searchPlaceholder={t("stock-query.searchByCodeOr")}
         searchTestId="input-stock-search"
         searchAutoFocus
-        searchWrapperClassName="sm:max-w-md"
+        actions={
+          <StockResultCount
+            isLoading={isLoading}
+            itemCount={items.length}
+            hasSearch={hasSearch}
+            totalResults={totalResults}
+            debouncedSearch={debouncedSearch}
+          />
+        }
       />
       {!isFactory && (
-        <div
-          className="flex flex-wrap gap-1 rounded-lg border bg-card p-2 md:hidden phone-land:flex"
-          role="toolbar"
-          aria-label={t("stock-query.stockQueryColumnControls")}
-        >
-          {stockQueryDirectoryFields.map((field) => (
-            <StockQueryHeaderFilter
-              key={field}
-              field={field}
-              encoded={headerFilters}
-              setEncoded={setHeaderFilters}
-              companyId={selectedCompany?.id}
-              search={debouncedSearch}
-              surface="toolbar"
-            />
-          ))}
-        </div>
+        <StockQueryColumnToolbar
+          encoded={headerFilters}
+          setEncoded={setHeaderFilters}
+          companyId={selectedCompany?.id}
+          search={debouncedSearch}
+        />
       )}
 
       {!isFactory && headerFilters && (
@@ -183,15 +184,24 @@ export default function StockQuery({ directoryOnly = false }: { directoryOnly?: 
         </Button>
       )}
 
-      <StockResultCount
-        isLoading={isLoading}
-        itemCount={items.length}
-        hasSearch={hasSearch}
-        totalResults={totalResults}
-        debouncedSearch={debouncedSearch}
-      />
       {/* ── Table ── */}
       {isLoading ? <StockQuerySkeleton /> : renderStockQueryResults()}
+    </div>
+  );
+}
+
+/** Phones have no table header, so the column filters sit in a bar above the cards. */
+function StockQueryColumnToolbar(filter: Omit<ComponentProps<typeof StockQueryHeaderFilter>, "field" | "surface">) {
+  const { t } = useModuleTranslation(stockQueryCatalog);
+  return (
+    <div
+      className="flex flex-wrap gap-1 rounded-lg border bg-card p-2 md:hidden phone-land:flex"
+      role="toolbar"
+      aria-label={t("stock-query.stockQueryColumnControls")}
+    >
+      {stockQueryDirectoryFields.map((field) => (
+        <StockQueryHeaderFilter key={field} {...filter} field={field} surface="toolbar" />
+      ))}
     </div>
   );
 }

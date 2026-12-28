@@ -155,7 +155,7 @@ export async function unifiedReleaseReadinessTx(tx: DbTransaction, companyId: nu
   const seen = new Set(active.map((v) => v.review_kind));
   const technical = active.find((x) => x.review_kind === "TECHNICAL");
   const warnings = [
-    "Source code, CI and accounting evidence references must be independently reviewed by Claude and the accounting team; entering a link here does not verify its content.",
+    "Source code, CI and accounting evidence references must be independently reviewed by the technical and accounting teams; entering a link here does not verify its content.",
     "Legacy historical FX compatibility-ready does not establish immutable historical USD rates.",
     "P&L, ERP/Factory inventory and rental sources are provisional until real source reconciliation.",
     "The pilot only enables newly added metadata writes. Realized FX, reviewed fiscal closing and inventory cutover remain separately blocked.",
@@ -173,7 +173,8 @@ export async function unifiedReleaseReadinessTx(tx: DbTransaction, companyId: nu
     notes: v.notes,
     revoked: !!v.revoked_at,
   }));
-  const resolvePilotOperational = () => METADATA_ENTRY_REFERENCES_COMPATIBLE &&
+  const resolvePilotOperational = () =>
+    METADATA_ENTRY_REFERENCES_COMPATIBLE &&
     blockers.length === 0 &&
     policy.releaseMode === "METADATA_PILOT" &&
     !!sha &&
@@ -221,8 +222,7 @@ export async function unifiedReleaseReadinessTx(tx: DbTransaction, companyId: nu
     blockers,
     warnings,
     eligibleForExternalReview: !blockers.length,
-    pilotOperational:
-      resolvePilotOperational(),
+    pilotOperational: resolvePilotOperational(),
     certified: false as const,
     status: "PROVISIONAL_NOT_CERTIFIED" as const,
   };

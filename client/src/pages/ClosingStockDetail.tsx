@@ -211,16 +211,16 @@ function renderPageHeader(
 
 function renderClosingStockDetailDiv() {
   return (
-    <div className="bg-primary text-primary-foreground min-w-[420px]">
+    <div className="border-b bg-muted/60 min-w-[420px]">
       <div className="grid grid-cols-5 p-3 font-semibold text-sm">
         <div className="col-span-2">
           <StockSummaryMessage k="stock.closeDetail.itemName" />
         </div>
-        <div className="col-span-3 text-center border-s border-primary-foreground/30">
+        <div className="col-span-3 text-center border-s border-border">
           <StockSummaryMessage k="stock.closeDetail.closingBalance" />
         </div>
       </div>
-      <div className="grid grid-cols-5 px-3 pb-2 text-xs">
+      <div className="grid grid-cols-5 px-3 pb-2 text-xs text-muted-foreground">
         <div className="col-span-2"></div>
         <div className="text-end">
           <StockSummaryMessage k="stock.closeDetail.quantity" />

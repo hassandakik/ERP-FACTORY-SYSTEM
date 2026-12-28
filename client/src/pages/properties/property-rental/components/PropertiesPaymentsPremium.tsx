@@ -1,4 +1,5 @@
 import { Building2, CalendarDays, CheckCircle2, Coins, ReceiptText, UsersRound } from "lucide-react";
+import { StatCard } from "@/components/StatCard";
 import { SearchField } from "@/components/ui/search-field";
 import { DirectoryChunks } from "@/components/DirectoryChunks";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
@@ -27,34 +28,30 @@ function PaymentsSummaryStats({
 }) {
   const { t } = useModuleTranslation(propertiesCatalog);
   return (
-    <div className="properties-payments-summary" aria-label={t("properties.paymentOverview")}>
-      <div className="properties-payments-stat properties-payments-stat--purple">
-        <div className="properties-payments-stat-icon">
-          <ReceiptText className="h-6 w-6" aria-hidden="true" />
-        </div>
-        <div className="properties-payments-stat-copy">
-          <span>{t("properties.totalPayments")}</span>
-          <strong data-testid="stat-prop-rental-total-payments">{isError ? t("properties.unavailable") : count}</strong>
-        </div>
-      </div>
-      <div className="properties-payments-stat properties-payments-stat--green">
-        <div className="properties-payments-stat-icon">
-          <Coins className="h-6 w-6" aria-hidden="true" />
-        </div>
-        <div className="properties-payments-stat-copy">
-          <span>{amountLabel}</span>
-          <strong data-testid="stat-prop-rental-total-amount">{totalAmount}</strong>
-        </div>
-      </div>
-      <div className="properties-payments-stat properties-payments-stat--blue">
-        <div className="properties-payments-stat-icon">
-          <UsersRound className="h-6 w-6" aria-hidden="true" />
-        </div>
-        <div className="properties-payments-stat-copy">
-          <span>{t("properties.uniqueTenants")}</span>
-          <strong>{isError ? t("properties.unavailable") : uniqueTenants}</strong>
-        </div>
-      </div>
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" role="group" aria-label={t("properties.paymentOverview")}>
+      <StatCard
+        compact
+        title={t("properties.totalPayments")}
+        value={
+          <span data-testid="stat-prop-rental-total-payments">{isError ? t("properties.unavailable") : count}</span>
+        }
+        icon={ReceiptText}
+      />
+      <StatCard
+        compact
+        title={amountLabel}
+        value={<span data-testid="stat-prop-rental-total-amount">{totalAmount}</span>}
+        icon={Coins}
+        tone="success"
+        valueTone="success"
+      />
+      <StatCard
+        compact
+        title={t("properties.uniqueTenants")}
+        value={isError ? t("properties.unavailable") : uniqueTenants}
+        icon={UsersRound}
+        tone="info"
+      />
     </div>
   );
 }

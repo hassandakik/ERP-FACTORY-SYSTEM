@@ -140,6 +140,14 @@ const PROFILES: Record<string, object> = {
   },
 };
 
+type Page = ReturnType<typeof openRawStock>;
+
+/** Every audit action lives in the "Audit tools" menu, which closes after each choice. */
+async function chooseAudit(page: Page, testId: string) {
+  await page.user.click(screen.getByTestId("mix-audit-menu"));
+  await page.user.click(await screen.findByTestId(testId));
+}
+
 function openAudits(handler?: (request: FakeRequest) => object) {
   return openRawStock({
     role: "Developer",
@@ -158,7 +166,7 @@ describe("Mix integrity audits", () => {
   it("are not offered to other roles", async () => {
     openRawStock({ role: "Admin" });
     await screen.findByTestId("row-mix-batch-21");
-    expect(screen.queryByTestId("mix-historical-audit-controls")).toBeNull();
+    expect(screen.queryByTestId("mix-audit-menu")).toBeNull();
     expect(screen.queryByTestId("mix-phase7-monitor-status")).toBeNull();
   });
 
@@ -222,7 +230,7 @@ describe("Mix integrity audits", () => {
   it("runs each read-only audit and summarises its findings", async () => {
     const page = openAudits();
     await screen.findByTestId("row-mix-batch-21");
-    await page.user.click(screen.getByTestId("button-run-mix-historical-audit"));
+    await chooseAudit(page, "button-run-mix-historical-audit");
     const historical = await screen.findByTestId("mix-historical-audit-results");
     expect(historical).toHaveTextContent("38 active · 2 deleted · 120 saved sources");
     expect(historical).toHaveTextContent(
@@ -231,7 +239,7 @@ describe("Mix integrity audits", () => {
     expect(within(historical).getByText("MB-2026-021").parentElement).toHaveTextContent("MB-2026-021 · SOURCE_TOTAL");
     expect(within(historical).queryByText("MB-OLD")).toBeNull();
 
-    await page.user.click(screen.getByTestId("button-audit-mix-raw-provenance"));
+    await chooseAudit(page, "button-audit-mix-raw-provenance");
     const provenance = await screen.findByTestId("mix-phase4-audit-results");
     expect(provenance).toHaveTextContent(
       "Receipt-row overdraws2Overdrawn kg1,250.5Source ownership reviews3Unclassified valued ADDs5"
@@ -240,13 +248,13 @@ describe("Mix integrity audits", () => {
     expect(provenance).toHaveTextContent("Raw stock #8 · Excess 250.5 kg · Supplier shortage review");
     expect(provenance).toHaveTextContent("1 valued ADD requires non-USD FX evidence.");
 
-    await page.user.click(screen.getByTestId("button-audit-mix-bale-gl"));
+    await chooseAudit(page, "button-audit-mix-bale-gl");
     const downstream = await screen.findByTestId("mix-phase5-audit-results");
     expect(downstream).toHaveTextContent("Bales without mix link1,200Bales marked sold2,500Historical recost runs2");
     expect(downstream).toHaveTextContent("MB-2026-021 · 900 kg used · no linked output");
     expect(downstream).toHaveTextContent("A perpetual-inventory cutover is active");
 
-    await page.user.click(screen.getByTestId("button-audit-mix-lifecycle"));
+    await chooseAudit(page, "button-audit-mix-lifecycle");
     const lifecycle = await screen.findByTestId("mix-phase6-audit-results");
     expect(lifecycle).toHaveTextContent("Completed with remaining kg3Total remaining kg412.25");
     expect(lifecycle).toHaveTextContent("MB-2026-022 · total 1,000 kg · used 1,005 kg · OVERUSED");
@@ -262,7 +270,7 @@ describe("Mix integrity audits", () => {
       ["button-audit-mix-bale-gl", "Could not load production/bale/GL reconciliation."],
       ["button-audit-mix-lifecycle", "Cannot load the used-kg and carry-forward reconciliation."],
     ]) {
-      await page.user.click(screen.getByTestId(button));
+      await chooseAudit(page, button);
       expect(await screen.findByText(message)).toBeInTheDocument();
     }
   });
@@ -280,7 +288,7 @@ describe("Mix integrity audits", () => {
       "button-export-mix-adjustments-audit",
     ];
     for (const [index, button] of buttons.entries()) {
-      await page.user.click(screen.getByTestId(button));
+      await chooseAudit(page, button);
       await waitFor(() => expect(mocks.downloadBlob).toHaveBeenCalledTimes(index + 1));
     }
     const csvQueries = page.api
@@ -316,7 +324,7 @@ describe("Mix integrity audits", () => {
       "button-export-mix-lifecycle-audit",
       "button-export-mix-stock-audit",
     ]) {
-      await page.user.click(screen.getByTestId(button));
+      await chooseAudit(page, button);
       await waitFor(() => expect(screen.getAllByText("CSV failed").length).toBeGreaterThan(0));
     }
     expect(mocks.downloadBlob).not.toHaveBeenCalled();

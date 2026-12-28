@@ -26,9 +26,18 @@ type Props = {
   hideSellingPrice?: boolean;
 };
 
+/** Supporting figure: a plain label and number, so the headline cards above keep the attention. */
 function Metric({ label, value }: { label: string; value: string | number }) {
-  return <StatCard compact title={label} value={value} />;
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="text-sm font-semibold tabular-nums wrap-break-word">{value}</dd>
+    </div>
+  );
 }
+
+const FIGURES_CLASS =
+  "grid grid-cols-2 gap-x-4 gap-y-3 rounded-lg border bg-muted/30 p-3 sm:grid-cols-3 lg:grid-cols-5";
 
 export function FactoryRefSacReportPanel(props: Props) {
   const { t } = useModuleTranslation(factoryStockCatalog);
@@ -151,7 +160,7 @@ function renderQueryStatus(
         <RefSacStockReportTable key={"stock:" + params} report={report} />
         {report.salesSummary && (
           <>
-            <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+            <dl className={FIGURES_CLASS}>
               <Metric
                 label={factoryStockText("factory-stock.completedSalesSacks")}
                 value={report.salesSummary.completedCount}
@@ -176,7 +185,7 @@ function renderQueryStatus(
                   value={report.salesSummary.reviewSaleCount ?? 0}
                 />
               )}
-            </div>
+            </dl>
             <p className="text-xs text-muted-foreground">
               <FactoryStockMessage
                 k="factory-stock.salesDatesFilterOriginal"
@@ -196,24 +205,38 @@ function renderQueryStatus(
 }
 
 function MetricSection({ report }: { report: NonNullable<RefSacStockReport | undefined> }) {
+  const { totals } = report;
   return (
-    <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-      <Metric
-        label={factoryStockText("factory-stock.remainingMasterWeight")}
-        value={`${report.totals.remainingKg} kg`}
-      />
-      <Metric label={factoryStockText("factory-stock.availableRefSacs")} value={report.totals.availableCount} />
-      <Metric label={factoryStockText("factory-stock.availableSackWeight")} value={`${report.totals.availableKg} kg`} />
-      <Metric label={factoryStockText("factory-stock.totalPhysicalWeight")} value={`${report.totals.physicalKg} kg`} />
-      <Metric label={factoryStockText("factory-stock.openMasters")} value={report.totals.openMasterCount} />
-      <Metric label={factoryStockText("factory-stock.currentlySoldSacks")} value={report.totals.soldCount} />
-      <Metric label={factoryStockText("factory-stock.currentlySoldWeight")} value={`${report.totals.soldKg} kg`} />
-      {report.priceVisible && (
-        <Metric
-          label={factoryStockText("factory-stock.availableSellingValueUsd")}
-          value={"$" + report.totals.availableSellingUsd}
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
+        <StatCard
+          compact
+          title={factoryStockText("factory-stock.totalPhysicalWeight")}
+          value={`${totals.physicalKg} kg`}
         />
-      )}
+        <StatCard
+          compact
+          title={factoryStockText("factory-stock.remainingMasterWeight")}
+          value={`${totals.remainingKg} kg`}
+        />
+        <StatCard compact title={factoryStockText("factory-stock.availableRefSacs")} value={totals.availableCount} />
+        <StatCard
+          compact
+          title={factoryStockText("factory-stock.availableSackWeight")}
+          value={`${totals.availableKg} kg`}
+        />
+      </div>
+      <dl className={FIGURES_CLASS}>
+        <Metric label={factoryStockText("factory-stock.openMasters")} value={totals.openMasterCount} />
+        <Metric label={factoryStockText("factory-stock.currentlySoldSacks")} value={totals.soldCount} />
+        <Metric label={factoryStockText("factory-stock.currentlySoldWeight")} value={`${totals.soldKg} kg`} />
+        {report.priceVisible && (
+          <Metric
+            label={factoryStockText("factory-stock.availableSellingValueUsd")}
+            value={"$" + totals.availableSellingUsd}
+          />
+        )}
+      </dl>
     </div>
   );
 }

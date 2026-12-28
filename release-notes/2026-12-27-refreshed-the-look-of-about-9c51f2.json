@@ -1,0 +1,7 @@
+{
+  "bump": "minor",
+  "created": "2026-12-27T22:42:43.526Z",
+  "changes": [
+    "Refreshed the look of about 30 pages, including rentals, raw materials, factory overview, sales report, retail inventory, agents, analytics, stock pages, tickets, create invoice and imports. Open items are now found by name instead of ID, and import pages accept a file by drag and drop."
+  ]
+}

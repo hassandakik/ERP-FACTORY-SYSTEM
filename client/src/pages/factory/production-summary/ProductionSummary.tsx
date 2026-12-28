@@ -11,8 +11,7 @@ import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { DataTable } from "@/components/ui/data-table";
 import type { FactoryMixBatch } from "@shared/schema";
 import { ProductionSummaryKpiCards } from "./ProductionSummaryKpiCards";
-import { ProductionSummaryToday } from "./ProductionSummaryToday";
-import { ProductionSummaryWeekMonth } from "./ProductionSummaryWeekMonth";
+import { ProductionSummaryPeriods } from "./ProductionSummaryPeriods";
 import {
   getToday,
   getWeekStart,
@@ -221,13 +220,10 @@ export default function ProductionSummary() {
         rawStockAvailable={rawStockAvailable}
       />
 
-      <ProductionSummaryToday todayCount={todayCount} todayWeight={todayWeight} />
-
-      <ProductionSummaryWeekMonth
-        weekCount={weekCount}
-        weekWeight={weekWeight}
-        monthCount={monthCount}
-        monthWeight={monthWeight}
+      <ProductionSummaryPeriods
+        today={{ bales: todayCount, weightKg: todayWeight }}
+        week={{ bales: weekCount, weightKg: weekWeight }}
+        month={{ bales: monthCount, weightKg: monthWeight }}
       />
 
       <Card>

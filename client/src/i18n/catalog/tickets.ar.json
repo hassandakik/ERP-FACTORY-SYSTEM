@@ -174,5 +174,8 @@
   "tickets.statusOption.seen": "تمت المشاهدة",
   "tickets.statusOption.working": "قيد العمل",
   "tickets.statusOption.finalized": "منتهية",
-  "tickets.statusOption.reopened": "أُعيد فتحها"
+  "tickets.statusOption.reopened": "أُعيد فتحها",
+  "tickets.noTicketsYet": "لا توجد تذاكر بعد",
+  "tickets.tryAnotherSearch": "جرّب بحثًا أو حالة أخرى.",
+  "tickets.tryAgain": "أعد المحاولة"
 }
