@@ -240,7 +240,6 @@
   "factory-payroll.loan": "Loan",
   "factory-payroll.loanDate": "Loan Date",
   "factory-payroll.manualRepaymentLoan": "Manual Repayment (Loan)",
-  "factory-payroll.matchingDeductionsPage": "{count} matching deductions · Page {currentPage} / {pageCount}",
   "factory-payroll.memberDeleted": "Member deleted",
   "factory-payroll.memberSTotal": "{membersCount} member(s) · Total {totalAmount}",
   "factory-payroll.missing": "Missing",

@@ -304,7 +304,7 @@ function renderWorkerReview(recorded: RecordedReview | undefined, worker: Review
 function WorkerSection() {
   const { t } = useModuleTranslation(factoryProductionCatalog);
   return (
-    <thead className="bg-muted/40 text-start">
+    <thead className="bg-muted text-start">
       <tr>
         <th className="px-3 py-2">{t("factory-production.worker")}</th>
         <th className="px-3 py-2 text-end">{t("factory-production.weeklyTarget")}</th>

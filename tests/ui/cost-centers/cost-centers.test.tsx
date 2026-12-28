@@ -201,12 +201,12 @@ describe("a center's activity", () => {
     expect(screen.getByText("Capitalized / inventory")).toBeInTheDocument();
     const voucher = await screen.findByRole("button", { name: "PV-55" });
     expect(screen.getByText(/2026-03-05/)).toHaveTextContent("2026-03-05 · EXPENSE · Automatic");
-    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
     await page.user.click(voucher);
     expect(page.path()).toBe("/voucher-detail/55");
   });
 
-  it("pages through a long history", async () => {
+  it("adds older charges to a long history", async () => {
     const page = await openCenters({
       api: (api) =>
         api.get("/api/cost-centers/1/activity", ({ query }) => ({
@@ -222,9 +222,8 @@ describe("a center's activity", () => {
     await page.user.click(await screen.findByRole("button", { name: "View Warehouse" }));
     expect(await screen.findByRole("button", { name: "Voucher #50" })).toBeInTheDocument();
     expect(screen.getAllByText(/^Date unavailable/)).toHaveLength(50);
-    await page.user.click(screen.getByRole("button", { name: "Next" }));
-    expect(await screen.findByText("No allocated transactions in this date range.")).toBeInTheDocument();
-    await page.user.click(screen.getByRole("button", { name: "Previous" }));
+    await page.user.click(screen.getByRole("button", { name: "Load more" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Load more" })).toBeNull());
     expect(await screen.findByRole("button", { name: "Voucher #50" })).toBeInTheDocument();
   });
 

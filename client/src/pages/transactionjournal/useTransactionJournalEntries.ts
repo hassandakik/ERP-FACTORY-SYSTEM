@@ -10,20 +10,7 @@ import { transactionJournalText } from "@/i18n/catalog/transaction-journal";
 
 export const JOURNAL_PAGE_LIMIT = 50;
 
-export function useTransactionJournalEntries({
-  setFilter,
-  selectedCompany,
-  toast,
-  periodFilter,
-  voucherType,
-  currency,
-  optionalFilter,
-  includeFactory,
-  page,
-  search,
-  selectedCos,
-  headerFilters,
-}: Pick<
+type JournalFilters = Pick<
   ReturnType<typeof useTransactionJournalFilterState>,
   | "setFilter"
   | "selectedCompany"
@@ -34,10 +21,27 @@ export function useTransactionJournalEntries({
   | "optionalFilter"
   | "includeFactory"
   | "page"
+  | "setPage"
   | "search"
   | "selectedCos"
   | "headerFilters"
->) {
+>;
+
+export function useTransactionJournalEntries({
+  setFilter,
+  selectedCompany,
+  toast,
+  periodFilter,
+  voucherType,
+  currency,
+  optionalFilter,
+  includeFactory,
+  page,
+  setPage,
+  search,
+  selectedCos,
+  headerFilters,
+}: JournalFilters) {
   const setPeriodFilter = useCallback(
     (next: PeriodFilterValue | ((current: PeriodFilterValue) => PeriodFilterValue)) => setFilter("periodFilter", next),
     [setFilter]
@@ -124,7 +128,7 @@ export function useTransactionJournalEntries({
   }, [persistHiddenRows]);
 
   // ── Build query string (memoized to avoid spurious refetches) ──
-  const { data, error, isLoading, isFetching, refetch, columnFilters } = useJournalPageQuery(
+  const { data, error, isLoading, isFetching, refetch, pager, columnFilters } = useJournalPageQuery(
     {
       periodFilter,
       voucherType,
@@ -137,7 +141,8 @@ export function useTransactionJournalEntries({
       headerFilters,
       limit: LIMIT,
     },
-    setFilter
+    setFilter,
+    setPage
   );
 
   const { data: voucherTypes } = useQuery<string[]>({
@@ -166,6 +171,7 @@ export function useTransactionJournalEntries({
     isLoading,
     isFetching,
     refetch,
+    pager,
     voucherTypes,
     columnFilters,
   };

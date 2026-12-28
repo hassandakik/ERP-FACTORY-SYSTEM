@@ -5,6 +5,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { getJson, type Location } from "./retailInventoryTypes";
 import { fetchRetailCustomerHistory, searchRetailCustomers, searchRetailSalesHistoryPage } from "@/pages/pos/retailApi";
 import type { RetailCustomerSummary } from "@/pages/pos/retailTypes";
+import { useLoadedPages } from "@/hooks/use-loaded-pages";
 import { usePaginatedFilterState } from "@/hooks/use-paginated-filter-state";
 import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 import { API } from "@/lib/api/endpoints";
@@ -25,7 +26,51 @@ interface AppliedFilters extends Record<string, unknown> {
   customer: RetailCustomerSummary | null;
 }
 
+type SalesPage = Awaited<ReturnType<typeof searchRetailSalesHistoryPage>>;
+type Sale = SalesPage["items"][number];
+const salesOf = (response: SalesPage) => response.items;
+const saleKey = (sale: Sale) => sale.id;
+const mergeSales = (first: SalesPage, items: Sale[]): SalesPage => ({ ...first, items });
+
 const useViewState = scopedHistoryViewState("retail-sales-history");
+
+function useSalesPages(options: {
+  companyKey: number;
+  submittedFilters: SalesHistorySearch | null;
+  customerId: number | undefined;
+  headerFilters: string;
+  page: number;
+  setPage: (page: number) => void;
+  enabled: boolean;
+}) {
+  const { companyKey, submittedFilters, customerId, headerFilters, page, setPage, enabled } = options;
+  return useLoadedPages({
+    page,
+    onPageChange: setPage,
+    scope: JSON.stringify([companyKey, submittedFilters, customerId, headerFilters]),
+    rowsOf: salesOf,
+    rowKey: saleKey,
+    merge: mergeSales,
+    pageQuery: (requestedPage) => ({
+      queryKey: ["retail-history-sales", companyKey, submittedFilters, customerId, headerFilters, requestedPage],
+      queryFn: () =>
+        searchRetailSalesHistoryPage({
+          receipt: submittedFilters?.receipt || undefined,
+          search: submittedFilters?.search || undefined,
+          barcode: submittedFilters?.barcode || undefined,
+          dateFrom: submittedFilters?.dateFrom || undefined,
+          dateTo: submittedFilters?.dateTo || undefined,
+          locationId: submittedFilters?.locationId || undefined,
+          customerId: customerId,
+          headerFilters: headerFilters || undefined,
+          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+          page: requestedPage,
+          pageSize: 25,
+        }),
+      enabled: enabled && (Boolean(submittedFilters) || customerId !== undefined),
+    }),
+  });
+}
 
 export function useRetailSalesHistoryState() {
   const { selectedCompany } = useCompany();
@@ -60,23 +105,14 @@ export function useRetailSalesHistoryState() {
     enabled: retailEnabled && !customer && customerTerm.trim().length > 1,
   });
 
-  const historyQuery = useQuery({
-    queryKey: ["retail-history-sales", companyKey, submittedFilters, customer?.id, headerFilters, page],
-    queryFn: () =>
-      searchRetailSalesHistoryPage({
-        receipt: submittedFilters?.receipt || undefined,
-        search: submittedFilters?.search || undefined,
-        barcode: submittedFilters?.barcode || undefined,
-        dateFrom: submittedFilters?.dateFrom || undefined,
-        dateTo: submittedFilters?.dateTo || undefined,
-        locationId: submittedFilters?.locationId || undefined,
-        customerId: customer?.id,
-        headerFilters: headerFilters || undefined,
-        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
-        page,
-        pageSize: 25,
-      }),
-    enabled: retailEnabled && (Boolean(submittedFilters) || Boolean(customer)),
+  const historyQuery = useSalesPages({
+    companyKey,
+    submittedFilters,
+    customerId: customer?.id,
+    headerFilters,
+    page,
+    setPage,
+    enabled: retailEnabled,
   });
 
   const customerHistoryQuery = useQuery({

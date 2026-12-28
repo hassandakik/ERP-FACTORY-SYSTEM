@@ -3,7 +3,6 @@ import type { DaybookRow, Voucher, ViewVoucherEntry } from "./types";
 import type { ReactNode } from "react";
 
 export interface DaybookTableProps {
-  displayedRows: DaybookRow[];
   visibleRows: DaybookRow[];
   offloadAlphabetical?: boolean;
   viewMode: "detailed" | "condensed";
@@ -30,9 +29,6 @@ export interface DaybookTableProps {
   canEdit: (v: Voucher) => boolean;
   canDelete: () => boolean;
   linkedVoucherIds: ReadonlySet<number>;
-  daybookRowLimit: number;
-  setDaybookRowLimit: (n: number | ((prev: number) => number)) => void;
-  DAYBOOK_PAGE_SIZE: number;
   navigate: (path: string) => void;
   isLoading?: boolean;
   errorMessage?: string | null;

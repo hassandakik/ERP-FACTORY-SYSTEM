@@ -35,6 +35,7 @@ async function renderAgentCardImage(
 ): Promise<Blob> {
   const W = 1060;
   const capture = document.createElement("div");
+  capture.setAttribute("aria-hidden", "true");
   capture.style.cssText =
     `position:fixed;top:-9999px;left:-9999px;width:${W}px;` +
     "background:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;" +

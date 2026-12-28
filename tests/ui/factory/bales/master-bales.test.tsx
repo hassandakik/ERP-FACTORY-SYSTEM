@@ -246,7 +246,7 @@ describe("Master bales", () => {
     expect(screen.getByRole("button", { name: "Add Master Bale" })).toBeInTheDocument();
   });
 
-  it("pages through results and opens the REF SAC panel for a master bale", async () => {
+  it("adds the next results and opens the REF SAC panel for a master bale", async () => {
     const page = open({
       api: (api) =>
         api
@@ -269,7 +269,7 @@ describe("Master bales", () => {
           })),
     });
     await screen.findByText("MB-0001");
-    await page.user.click(screen.getByRole("button", { name: "Next page" }));
+    await page.user.click(screen.getByRole("button", { name: "Load more" }));
     const later = defined(
       (await screen.findByText("MB-0050")).closest("tr"),
       "....findByText('MB-0050')).closest('tr')"

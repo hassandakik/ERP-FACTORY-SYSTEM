@@ -1,3 +1,4 @@
+import { PaginationBar } from "@/components/PaginationBar";
 import type { Dispatch, SetStateAction } from "react";
 import { DataTable } from "@/components/ui/data-table";
 import { useState } from "react";
@@ -176,7 +177,7 @@ export function CentralizedSupplierHistoryPanel({
   );
 }
 
-/** The combined statement, one page of rows at a time. */
+/** The combined statement: the first hundred lines, and more as the reader goes down. */
 function ContinuityStatement({
   continuity,
   fileName,
@@ -198,18 +199,14 @@ function ContinuityStatement({
       >
         <ContinuityTable rows={continuity.rows} pageRows={paging.paginate(continuity.rows)} />
       </div>
+      <PaginationBar
+        page={paging.page}
+        pageSize={paging.pageSize}
+        totalPages={paging.totalPages}
+        total={continuity.rows.length}
+        onPageChange={paging.setPage}
+      />
       <div className="flex min-w-0 flex-wrap gap-2">
-        <Button variant="outline" size="sm" disabled={paging.page === 1} onClick={() => paging.setPage((p) => p - 1)}>
-          {t("suppliers.previous")}
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={paging.page === paging.totalPages}
-          onClick={() => paging.setPage((p) => p + 1)}
-        >
-          {t("suppliers.next")}
-        </Button>
         <Button variant="outline" size="sm" onClick={() => downloadJson(continuity, fileName)}>
           {t("suppliers.downloadReconciledStatement")}
         </Button>
@@ -232,7 +229,7 @@ function ContinuitySummary({ continuity }: { continuity: NonNullable<Response["c
   );
 }
 
-/** One page of the combined statement; its totals cover every page. */
+/** The loaded lines of the combined statement; its totals cover every line. */
 function ContinuityTable({ rows, pageRows }: Record<"rows" | "pageRows", NonNullable<Response["continuity"]>["rows"]>) {
   const { t } = useModuleTranslation(suppliersCatalog);
   return (

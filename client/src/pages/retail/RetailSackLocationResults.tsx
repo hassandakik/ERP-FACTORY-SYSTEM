@@ -1,4 +1,10 @@
-import type { LocationInventoryView, Result, Row } from "./useRetailSackLocationInventory";
+import { PaginationBar } from "@/components/PaginationBar";
+import {
+  LOCATION_PAGE_SIZE,
+  type LocationInventoryView,
+  type Result,
+  type Row,
+} from "./useRetailSackLocationInventory";
 import { RetailReportMetric } from "./RetailReportPresentation";
 import { Badge } from "@/components/ui/badge";
 import { ErrorState, LoadingState } from "@/components/ui/page-state";
@@ -26,35 +32,6 @@ const statusLabel = {
 };
 const pieces = (n: number) => n.toLocaleString();
 const usd = (s: string) => "USD " + s;
-function inventoryPagination(view: LocationInventoryView, data: Result) {
-  const { offset, inventory, setOffset } = view;
-
-  return (
-    <div className="flex flex-wrap items-center gap-3 text-sm">
-      <Button
-        variant="outline"
-        disabled={!offset || inventory.isFetching}
-        onClick={() => setOffset(Math.max(0, offset - 50))}
-      >
-        <RetailMessage k="retail.retailSackLocationResults.previous" />
-      </Button>
-      <span>
-        {data.total ? offset + 1 : 0}
-        <RetailMessage
-          k="retail.retailSackLocationResults.ofRows"
-          params={{ min: Math.min(offset + data.rows.length, data.total), total: data.total.toLocaleString() }}
-        />
-      </span>
-      <Button
-        variant="outline"
-        disabled={data.nextOffset === null || inventory.isFetching}
-        onClick={() => setOffset(data.nextOffset ?? 0)}
-      >
-        <RetailMessage k="retail.retailSackLocationResults.next" />
-      </Button>
-    </div>
-  );
-}
 
 function inventoryColumns(view: LocationInventoryView): DataTableColumnInput<Row>[] {
   const { canOffload, selectedSacks, toggleSack, showSack, supplierName, locationName, setOffloadIds } = view;
@@ -284,7 +261,15 @@ export function InventoryResults({ view }: { view: LocationInventoryView }) {
           rowKey={(r) => r.key}
           emptyMessage={t("retail.noMatchingTrackedSack")}
         />
-        {inventoryPagination(view, data)}
+        <PaginationBar
+          page={view.page}
+          pageSize={LOCATION_PAGE_SIZE}
+          totalPages={Math.ceil(data.total / LOCATION_PAGE_SIZE)}
+          total={data.total}
+          onPageChange={view.setPage}
+          loadMore={inventory.loadMore}
+          noun={t("retail.items")}
+        />
       </>
     )
   );

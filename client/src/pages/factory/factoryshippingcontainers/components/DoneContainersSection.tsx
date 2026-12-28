@@ -1,3 +1,4 @@
+import { PaginationBar, type LoadMoreState } from "@/components/PaginationBar";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import type { DataTableColumn } from "@/components/ui/data-table";
 import { formatTrackingDay } from "@/lib/format/dates";
@@ -16,6 +17,8 @@ import { completedShippingColumns } from "../shippingColumnRules";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog, factoryLoadingText, FactoryLoadingMessage } from "@/i18n/catalog/factory-loading";
 
+const DONE_PAGE_SIZE = 100;
+
 interface DoneContainersSectionProps {
   expanded: boolean;
   onToggleExpanded: () => void;
@@ -26,6 +29,8 @@ interface DoneContainersSectionProps {
   doneTotal: number;
   doneTotalPages: number;
   donePage: number;
+  /** Set when the completed list comes from the server a page at a time. */
+  loadMoreDone?: LoadMoreState;
   onDonePage: (update: (page: number) => number) => void;
   restorePending: boolean;
   onView: (id: number) => void;
@@ -92,9 +97,9 @@ export function DoneContainersSection(props: DoneContainersSectionProps) {
     () => props.onDonePage(() => 1)
   );
   const total = props.completeRows ? rules.filteredRows.length : props.doneTotal;
-  const pages = props.completeRows ? Math.max(1, Math.ceil(total / 100)) : props.doneTotalPages;
+  const pages = props.completeRows ? Math.max(1, Math.ceil(total / DONE_PAGE_SIZE)) : props.doneTotalPages;
   const page = Math.min(props.donePage, Math.max(1, pages));
-  const shown = props.completeRows ? rules.filteredRows.slice((page - 1) * 100, page * 100) : props.done;
+  const shown = props.completeRows ? rules.filteredRows.slice(0, page * DONE_PAGE_SIZE) : props.done;
   function renderCompletedContainers() {
     return (
       props.expanded &&
@@ -159,7 +164,7 @@ export function DoneContainersSection(props: DoneContainersSectionProps) {
               rowProps={(r) => ({ className: "opacity-70", "data-testid": `row-done-${r.id}` })}
             />
           </div>
-          {pages > 1 && <DoneContainersPager page={page} pages={pages} total={total} onDonePage={props.onDonePage} />}
+          <DoneContainersEnd page={page} pages={pages} total={total} list={props} />
         </div>
       ))
     );
@@ -190,41 +195,25 @@ export function DoneContainersSection(props: DoneContainersSectionProps) {
   );
 }
 
-function DoneContainersPager({
+function DoneContainersEnd({
   page,
   pages,
   total,
-  onDonePage,
+  list,
 }: {
   page: number;
   pages: number;
   total: number;
-  onDonePage: DoneContainersSectionProps["onDonePage"];
+  list: Pick<DoneContainersSectionProps, "onDonePage" | "loadMoreDone">;
 }) {
-  const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
   return (
-    <div className="flex items-center justify-between border-t px-4 py-2 text-xs text-muted-foreground">
-      <span>{tNode("factory-loading.pageOfCompletedContainers", { page, pages, total })}</span>
-      <div className="flex gap-2">
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={page <= 1}
-          onClick={() => onDonePage(() => Math.max(1, page - 1))}
-          data-testid="button-done-prev-page"
-        >
-          {t("factory-loading.previous")}
-        </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={page >= pages}
-          onClick={() => onDonePage(() => Math.min(pages, page + 1))}
-          data-testid="button-done-next-page"
-        >
-          {t("factory-loading.next")}
-        </Button>
-      </div>
-    </div>
+    <PaginationBar
+      page={page}
+      pageSize={DONE_PAGE_SIZE}
+      totalPages={pages}
+      total={total}
+      onPageChange={(next) => list.onDonePage(() => next)}
+      loadMore={list.loadMoreDone}
+    />
   );
 }

@@ -110,7 +110,7 @@ function ActivityTable({ view }: { view: FxHistoryView }) {
   return (
     <div className="rounded-md border overflow-x-auto">
       <MobileCardsTable className="w-full text-start text-sm">
-        <thead className="bg-muted/50 text-muted-foreground text-xs">
+        <thead className="bg-muted text-muted-foreground text-xs">
           <tr>
             <th className="px-3 py-2">{uiLabel("date")}</th>
             <th className="px-3 py-2">

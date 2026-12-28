@@ -17,7 +17,6 @@ const rows: DaybookRow[] = [{ _type: "voucher", data: voucher }];
 
 function renderTable(overrides: Partial<React.ComponentProps<typeof DaybookTable>> = {}) {
   const props: React.ComponentProps<typeof DaybookTable> = {
-    displayedRows: rows,
     visibleRows: rows,
     viewMode: "detailed",
     selectedRowId: null,
@@ -42,9 +41,6 @@ function renderTable(overrides: Partial<React.ComponentProps<typeof DaybookTable
     canEdit: () => true,
     canDelete: () => true,
     linkedVoucherIds: new Set<number>(),
-    daybookRowLimit: 200,
-    setDaybookRowLimit: () => undefined,
-    DAYBOOK_PAGE_SIZE: 200,
     navigate: () => undefined,
     ...overrides,
   };
@@ -59,14 +55,13 @@ describe("Daybook transactions table states", () => {
   });
 
   it("shows a skeleton while the page is loading instead of a bare header", () => {
-    renderTable({ displayedRows: [], visibleRows: [], isLoading: true });
+    renderTable({ visibleRows: [], isLoading: true });
     expect(screen.getByTestId("daybook-loading")).toBeTruthy();
     expect(screen.queryByTestId("daybook-empty")).toBeNull();
   });
 
   it("surfaces a failed request rather than looking like an empty day", () => {
     renderTable({
-      displayedRows: [],
       visibleRows: [],
       errorMessage: "No access to this company",
       onRetry: () => undefined,
@@ -76,7 +71,7 @@ describe("Daybook transactions table states", () => {
   });
 
   it("states plainly when the period really has no transactions", () => {
-    renderTable({ displayedRows: [], visibleRows: [] });
+    renderTable({ visibleRows: [] });
     expect(screen.getByTestId("daybook-empty")).toBeTruthy();
   });
 });

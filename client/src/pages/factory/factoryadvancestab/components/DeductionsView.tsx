@@ -1,6 +1,7 @@
 import type { DeductionRecord } from "@/pages/factory/factoryadvancestab/types";
 import type { DataTableColumn } from "@/components/ui/data-table";
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
+import { PaginationBar } from "@/components/PaginationBar";
 import { useClientTablePagination } from "@/hooks/use-client-table-pagination";
 import { ViewUsd } from "@/components/ViewUsd";
 /**
@@ -107,7 +108,6 @@ export function DeductionsView() {
   } = useDeductionsViewState();
 
   const paging = useClientTablePagination(filtered.length, 100, `${filterWorker}|${filterStatus}`);
-  const { page: currentPage, setPage, totalPages: pageCount } = paging;
   if (isError)
     return (
       <div role="alert" className="space-y-2 p-4">
@@ -227,24 +227,14 @@ export function DeductionsView() {
         </CardContent>
       </Card>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-        <span>
-          {tNode("factory-payroll.matchingDeductionsPage", { count: filtered.length, currentPage, pageCount })}
-        </span>
-        <div className="flex gap-2">
-          <Button size="sm" variant="outline" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>
-            {uiLabel("previous")}
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={currentPage >= pageCount}
-            onClick={() => setPage(currentPage + 1)}
-          >
-            {uiLabel("next")}
-          </Button>
-        </div>
-      </div>
+      <PaginationBar
+        page={paging.page}
+        totalPages={paging.totalPages}
+        total={filtered.length}
+        pageSize={paging.pageSize}
+        onPageChange={paging.setPage}
+        noun={t("factory-payroll.deductions")}
+      />
 
       <AddDeductionDialog {...{ addOpen, setAddOpen, form, setForm, workers, createMutation }} />
       <DeleteDeductionDialog {...{ deleteTarget, setDeleteTarget, deleteMutation }} />

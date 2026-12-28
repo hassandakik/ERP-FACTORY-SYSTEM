@@ -139,20 +139,18 @@ describe("Completed shipping containers", () => {
     return page;
   };
 
-  it("pages and filters the whole confirmed history in the browser", async () => {
+  it("shows and filters the whole confirmed history in the browser", async () => {
     const rows = Array.from({ length: 101 }, (_, i) =>
       shippingRow({ ...DONE_ROW, id: 1000 + i, invoiceNumber: `INV-${1000 + i}`, whatsappSentAt: null, doneBy: null })
     );
     const page = await openDone((api) =>
       api.get(LIST, ({ query }) => (query.get("isDone") === "true" ? respond(200, rows, complete(101)) : ACTIVE_ROWS))
     );
-    expect(await screen.findByText("Page 1 of 2 · 101 completed containers")).toBeInTheDocument();
+    expect(await screen.findByText("Showing 1–100 of 101 items")).toBeInTheDocument();
     expect(screen.queryByTestId("row-done-1100")).toBeNull();
-    await page.user.click(screen.getByTestId("button-done-next-page"));
+    await page.user.click(screen.getByRole("button", { name: "Load more" }));
     expect(await screen.findByTestId("row-done-1100")).toBeInTheDocument();
-    await page.user.click(screen.getByTestId("button-done-prev-page"));
-    expect(await screen.findByTestId("row-done-1000")).toBeInTheDocument();
-    await page.user.click(screen.getByTestId("button-done-next-page"));
+    expect(screen.getByTestId("row-done-1000")).toBeInTheDocument();
 
     await page.user.click(screen.getByTestId("shipping-done-desktop-invoice"));
     const filter = await screen.findByRole("dialog", { name: "Invoice # column filter" });

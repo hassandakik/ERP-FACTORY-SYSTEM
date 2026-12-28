@@ -36,8 +36,6 @@ export function useTransactionJournalModel(defaultCompanyId?: number) {
     contextCompanies,
     toast,
     formatCashAmount,
-    page,
-    setPage,
     resetFilters,
     hasActiveFilters,
     periodFilter,
@@ -204,8 +202,7 @@ export function useTransactionJournalModel(defaultCompanyId?: number) {
     summaryByCompany,
     totalVouchers,
     totalPages,
-    page,
-    setPage,
+    pager: journalData.pager,
     limit: LIMIT,
     // row visibility
     hideAmounts,

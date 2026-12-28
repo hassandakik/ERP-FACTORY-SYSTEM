@@ -1,5 +1,4 @@
 import { ErpListTable } from "@/erp-core";
-import { Button } from "@/components/ui/button";
 import { TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useBoundedTableRows } from "@/hooks/useBoundedTableRows";
 import { Voucher } from "./types";
@@ -23,7 +22,6 @@ const MOBILE_LIST_PROPS = {
 } as const;
 
 export function DaybookTable({
-  displayedRows,
   visibleRows,
   offloadAlphabetical = false,
   viewMode,
@@ -50,36 +48,34 @@ export function DaybookTable({
   canEdit: canEditVoucher,
   canDelete: canDeleteVoucher,
   linkedVoucherIds,
-  setDaybookRowLimit,
-  DAYBOOK_PAGE_SIZE,
   navigate,
   isLoading = false,
   errorMessage = null,
   onRetry,
   columnHeaders = { date: null, type: null, description: null, amount: null },
 }: DaybookTableProps) {
-  const { t, tNode } = useModuleTranslation(daybookCatalog);
+  const { t } = useModuleTranslation(daybookCatalog);
   const { allowed: changesAllowed } = useExistingRecordChangeAccess(); // View Only / Create Only
   const canEdit = (v: Voucher) => changesAllowed && canEditVoucher(v);
   const canDelete = () => changesAllowed && canDeleteVoucher();
   const daybookDesktopWindow = useBoundedTableRows({
-    rowCount: displayedRows.length,
+    rowCount: visibleRows.length,
     rowHeight: 52,
     minimumRows: 120,
     overscan: 18,
     enabled: viewMode === "detailed" && expandedVoucherId === null,
   });
   const daybookMobileWindow = useBoundedTableRows({
-    rowCount: displayedRows.length,
+    rowCount: visibleRows.length,
     rowHeight: 86,
     minimumRows: 80,
     overscan: 12,
-    // Windowing needs the list to own its scroll; the phone list scrolls with the page and
-    // renders at most one page (DAYBOOK_PAGE_SIZE) of rows, so it renders them all.
+    // Cards differ too much in height for spacer math, so the phone list renders the rows
+    // loaded so far; more arrive only as the reader scrolls.
     enabled: false,
   });
-  const desktopRows = displayedRows.slice(daybookDesktopWindow.startIndex, daybookDesktopWindow.endIndex);
-  const mobileRows = displayedRows.slice(daybookMobileWindow.startIndex, daybookMobileWindow.endIndex);
+  const desktopRows = visibleRows.slice(daybookDesktopWindow.startIndex, daybookDesktopWindow.endIndex);
+  const mobileRows = visibleRows.slice(daybookMobileWindow.startIndex, daybookMobileWindow.endIndex);
 
   // Loading, failure and empty are three different situations. Rendering a bare
   // header for all three makes a failed request look like a day with no
@@ -158,31 +154,11 @@ export function DaybookTable({
     handleDelete,
   });
 
-  const loadMoreButton = displayedRows.length < visibleRows.length && (
-    <div className="flex justify-center pt-3 pb-1">
-      <Button
-        variant="outline"
-        onClick={() => setDaybookRowLimit((prev) => prev + DAYBOOK_PAGE_SIZE)}
-        data-testid="button-daybook-load-more"
-      >
-        {tNode("daybook.showMore", {
-          min: Math.min(DAYBOOK_PAGE_SIZE, visibleRows.length - displayedRows.length),
-          span: (
-            <span className="ms-2 text-xs text-muted-foreground">
-              {tNode("daybook.of", { count: displayedRows.length, count2: visibleRows.length })}
-            </span>
-          ),
-        })}
-      </Button>
-    </div>
-  );
-
   return (
     <>
       {/* ── Mobile card list (hidden on sm+) ── */}
       <div ref={daybookMobileWindow.scrollRef} {...MOBILE_LIST_PROPS}>
         {mobileItems.length === 0 ? <EmptyState title={t("daybook.noTransactionsFound")} /> : mobileItems}
-        {loadMoreButton}
       </div>
 
       {/* ── Desktop table (hidden below sm) ── */}
@@ -194,7 +170,6 @@ export function DaybookTable({
             {tableRows}
           </TableBody>
         </ErpListTable>
-        {loadMoreButton}
       </div>
     </>
   );

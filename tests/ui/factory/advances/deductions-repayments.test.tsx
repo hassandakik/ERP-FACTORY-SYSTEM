@@ -69,16 +69,14 @@ describe("deductions", () => {
     expect(screen.getByText("No deductions found")).toBeVisible();
   });
 
-  it("pages through more than a hundred, starting over when the filter changes", async () => {
+  it("adds the rest of more than a hundred, starting over when the filter changes", async () => {
     const page = await openDeductions(Array.from({ length: 101 }, (_, index) => deduction(index + 1)));
-    expect(await screen.findByText(/101 matching deductions · Page 1 \/ 2/)).toBeVisible();
-    await page.user.click(screen.getByRole("button", { name: "Next" }));
+    expect(await screen.findByText(/Showing 1–100 of 101 Deductions/)).toBeVisible();
+    await page.user.click(screen.getByRole("button", { name: "Load more" }));
     expect(screen.getByTestId("row-deduction-101")).toBeVisible();
-    await page.user.click(screen.getByRole("button", { name: "Previous" }));
-    expect(screen.queryByTestId("row-deduction-101")).not.toBeInTheDocument();
-    await page.user.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByTestId("row-deduction-1")).toBeVisible();
     await pickOption(page, "select-filter-deduction-worker", "Alice Uwase");
-    expect(await screen.findByText(/Page 1 \/ 2/)).toBeVisible();
+    expect(await screen.findByText(/Showing 1–100 of 101/)).toBeVisible();
   });
 
   it("records a deduction for an active worker", async () => {

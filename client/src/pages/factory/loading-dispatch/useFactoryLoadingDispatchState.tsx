@@ -124,7 +124,7 @@ function TripsTable({
   return (
     <div className="overflow-x-auto rounded-xl border border-border bg-card">
       <MobileCardsTable className="w-full min-w-[620px] text-start text-sm" data-testid="dispatch-trips-table">
-        <thead className="border-b border-border bg-muted/40 text-xs text-muted-foreground">
+        <thead className="border-b border-border bg-muted text-xs text-muted-foreground">
           <tr>
             <th scope="col" className="px-4 py-3 font-medium">
               {t("factory-loading.trip")}

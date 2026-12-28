@@ -1,6 +1,7 @@
+import { PaginationBar } from "@/components/PaginationBar";
+import { useLoadedPages } from "@/hooks/use-loaded-pages";
 import { useEffect, useState } from "react";
 import { useSearch } from "wouter";
-import { useQuery } from "@tanstack/react-query";
 import { ClipboardList } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -15,6 +16,13 @@ import { RetailOnlineOrdersFilters } from "./RetailOnlineOrdersFilters";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
 
+type StaffOrder = StaffOrderPage["orders"][number];
+const ordersOf = (response: StaffOrderPage) => response.orders;
+const orderKey = (order: StaffOrder) => order.id;
+const mergeOrders = (_first: StaffOrderPage, orders: StaffOrder[], last: StaffOrderPage): StaffOrderPage => ({
+  ...last,
+  orders,
+});
 const endpoint = API.retailOnlineOrders.root.path;
 const retailReadPrefixes: readonly string[] = [API.retailReadFamilies.retail.path, "retail-"];
 const fulfillmentReadPrefixes: readonly string[] = [...retailReadPrefixes, API.retailReadFamilies.posRetail.path];
@@ -74,6 +82,37 @@ export function RetailOnlineOrdersButton({ companyId }: { companyId: number }) {
   );
 }
 
+function useStaffOrders(options: {
+  companyId: number;
+  status: StaffOrderQuery["status"];
+  query: string;
+  page: number;
+  setPage: (page: number) => void;
+}) {
+  const { t } = useModuleTranslation(retailCatalog);
+  const { companyId, status, query, page, setPage } = options;
+  return useLoadedPages({
+    page,
+    onPageChange: setPage,
+    scope: JSON.stringify([companyId, status, query]),
+    rowsOf: ordersOf,
+    rowKey: orderKey,
+    merge: mergeOrders,
+    pageQuery: (requestedPage) => ({
+      queryKey: ["retail-online-orders", companyId, status, query, requestedPage],
+      queryFn: ({ signal }) =>
+        apiGetFresh<StaffOrderPage>(endpoint, t("retail.inboxUnavailable"), {
+          query: { status, search: query, page: requestedPage },
+          signal,
+        }),
+      gcTime: 0,
+      staleTime: 0,
+      refetchInterval: 30000,
+      retry: false,
+    }),
+  });
+}
+
 export function RetailOnlineOrdersInbox({
   companyId,
   initialOrder = "",
@@ -81,25 +120,14 @@ export function RetailOnlineOrdersInbox({
   companyId: number;
   initialOrder?: string;
 }) {
-  const { t, tNode } = useModuleTranslation(retailCatalog);
+  const { t } = useModuleTranslation(retailCatalog);
 
   const [status, setStatus] = useState<StaffOrderQuery["status"]>(initialOrder ? "all" : "pending");
   const [query, setQuery] = useState(initialOrder);
   const [page, setPage] = useState(1);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const result = useQuery<StaffOrderPage>({
-    queryKey: ["retail-online-orders", companyId, status, query, page],
-    queryFn: ({ signal }) =>
-      apiGetFresh<StaffOrderPage>(endpoint, t("retail.inboxUnavailable"), {
-        query: { status, search: query, page },
-        signal,
-      }),
-    gcTime: 0,
-    staleTime: 0,
-    refetchInterval: 30000,
-    retry: false,
-  });
+  const result = useStaffOrders({ companyId, status, query, page, setPage });
 
   async function refreshFulfillment() {
     await result.refetch();
@@ -164,19 +192,11 @@ export function RetailOnlineOrdersInbox({
           />
         ))
       )}
-      <div className="flex justify-between items-center gap-2">
-        <Button variant="outline" disabled={page === 1 || result.isFetching} onClick={() => setPage((p) => p - 1)}>
-          {t("retail.orders.previous")}
-        </Button>
-        <span className="text-sm">{tNode("retail.orders.page", { page })}</span>
-        <Button
-          variant="outline"
-          disabled={!result.data?.hasMore || result.isFetching || page >= 10000}
-          onClick={() => setPage((p) => p + 1)}
-        >
-          {t("retail.orders.next")}
-        </Button>
-      </div>
+      <PaginationBar
+        {...result.pager}
+        loadedCount={result.data?.orders.length ?? 0}
+        hasMore={result.data?.hasMore ?? false}
+      />
     </DialogContent>
   );
 }

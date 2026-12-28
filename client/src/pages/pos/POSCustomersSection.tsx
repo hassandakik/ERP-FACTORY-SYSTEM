@@ -34,7 +34,7 @@ export function POSCustomersSection({
   const { t: mt } = useModuleTranslation(posCatalog);
 
   return (
-    <div style={{ position: "fixed", top: "-9999px", left: "-9999px", visibility: "hidden", pointerEvents: "none" }}>
+    <div aria-hidden="true" className="pointer-events-none invisible fixed -left-[9999px] -top-[9999px]">
       <div
         ref={printRef}
         style={{

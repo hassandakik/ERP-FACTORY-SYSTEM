@@ -85,17 +85,17 @@ describe("drilling down", () => {
     await waitFor(() => expect(screen.queryByTestId("intelligence-drill")).not.toBeInTheDocument());
   });
 
-  it("pages, searches and sorts on the server", async () => {
+  it("adds pages, searches and sorts on the server", async () => {
     const page = open();
     await page.user.click(await screen.findByTestId("kpi-all"));
     const sheet = await drill();
-    expect(await within(sheet).findByText("120 records, page 1 of 3")).toBeVisible();
-    await press(page, "Next", sheet);
-    await press(page, "Next", sheet);
+    expect(await within(sheet).findByText("Showing 1–50 of 120 items")).toBeVisible();
+    await press(page, "Load more", sheet);
+    await within(sheet).findByText("Showing 1–100 of 120 items");
+    await press(page, "Load more", sheet);
     expect(await within(sheet).findByText("FB00101")).toBeVisible();
-    expect(within(sheet).getByRole("button", { name: "Next" })).toBeDisabled();
-    await press(page, "Previous", sheet);
-    expect(await within(sheet).findByText("120 records, page 2 of 3")).toBeVisible();
+    expect(within(sheet).getByText("FB00001")).toBeVisible();
+    expect(within(sheet).queryByRole("button", { name: "Load more" })).toBeNull();
     await page.user.type(within(sheet).getByPlaceholderText(/Search barcode/), "shirt");
     await waitFor(() =>
       expect(details(page).at(-1)).toEqual({ period: "today", search: "shirt", page: "1", pageSize: "50" })

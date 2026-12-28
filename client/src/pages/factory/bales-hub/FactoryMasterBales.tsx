@@ -4,6 +4,7 @@ import { MasterBaleInventory } from "./MasterBaleInventory";
 import { MasterBaleEditor, useMasterBaleEditor } from "./MasterBaleEditor";
 import { Button } from "@/components/ui/button";
 import { MasterBaleFilters, useMasterBaleFilters } from "./MasterBaleFilters";
+import { useLoadedPages } from "@/hooks/use-loaded-pages";
 import { PaginationBar } from "@/components/PaginationBar";
 import { ErrorState, LoadingState } from "@/components/ui/page-state";
 import { apiRequest } from "@/lib/queryClient";
@@ -15,7 +16,39 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 
 const endpoint = "/api/factory/master-bales";
-const PAGE_SIZE = 50; // The Master Bale endpoint returns up to 50 rows per page.
+const baleRowsOf = (response: MasterBalePage) => response.rows;
+const baleRowKey = (row: MasterBaleRow) => row.id;
+/** The endpoint sends no total; only the last loaded page knows whether more follow. */
+const mergeBaleRows = (first: MasterBalePage, rows: MasterBaleRow[], last: MasterBalePage): MasterBalePage => ({
+  ...first,
+  rows,
+  hasMore: last.hasMore,
+});
+
+function useMasterBalePages(options: {
+  companyId: number;
+  pageParams: (page: number) => string;
+  page: number;
+  setPage: (page: number) => void;
+  enabled: boolean;
+}) {
+  const { companyId, pageParams, page, setPage, enabled } = options;
+  return useLoadedPages({
+    page,
+    onPageChange: setPage,
+    scope: JSON.stringify([companyId, pageParams(1)]),
+    rowsOf: baleRowsOf,
+    rowKey: baleRowKey,
+    merge: mergeBaleRows,
+    pageQuery: (requestedPage) => ({
+      queryKey: companyQueryKey(endpoint, companyId, pageParams(requestedPage)),
+      queryFn: async (): Promise<MasterBalePage> =>
+        (await apiRequest("GET", endpoint + "?" + pageParams(requestedPage))).json(),
+      enabled,
+    }),
+  });
+}
+
 export default function FactoryMasterBales({ companyId }: { companyId: number }) {
   const { t } = useModuleTranslation(factoryStockCatalog);
   const [selectedMaster, setSelectedMaster] = useState<MasterBaleRow | null>(null);
@@ -25,16 +58,12 @@ export default function FactoryMasterBales({ companyId }: { companyId: number })
   const { search, product, location, from, to } = model;
   const invalidDates = !!from && !!to && from > to;
   const filters = { companyId, search, product, location, from, to };
-  const { query, rules } = useMasterBaleListQuery(endpoint, filters, page, setPage);
+  const { pageParams, rules } = useMasterBaleListQuery(endpoint, filters, setPage);
   const options = useQuery<MasterBaleOptions>({
     queryKey: companyQueryKey(endpoint + "/options", companyId),
     queryFn: async () => (await apiRequest("GET", endpoint + "/options?expectedCompanyId=" + companyId)).json(),
   });
-  const list = useQuery<MasterBalePage>({
-    queryKey: companyQueryKey(endpoint, companyId, query.toString()),
-    queryFn: async () => (await apiRequest("GET", endpoint + "?" + query.toString())).json(),
-    enabled: !invalidDates,
-  });
+  const list = useMasterBalePages({ companyId, pageParams, page, setPage, enabled: !invalidDates });
   const canManage = options.data?.canManage === true;
 
   const { startCreate, startEdit, message, pending, failed, fields } = useMasterBaleEditor(
@@ -71,13 +100,10 @@ export default function FactoryMasterBales({ companyId }: { companyId: number })
           startEdit={startEdit}
         />
         <PaginationBar
-          page={page}
-          pageSize={PAGE_SIZE}
-          pageItemCount={list.data.rows.length}
+          {...list.pager}
+          loadedCount={list.data.rows.length}
           hasMore={list.data.hasMore}
-          isPending={list.isFetching}
           noun={t("factory-stock.masterBales")}
-          onPageChange={setPage}
         />
       </>
     );

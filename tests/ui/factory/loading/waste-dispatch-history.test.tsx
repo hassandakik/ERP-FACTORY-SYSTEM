@@ -154,7 +154,7 @@ describe("waste stock", () => {
     await waitFor(() => expect(screen.queryByTestId("text-selected-count")).not.toBeInTheDocument());
   });
 
-  it("pages through the products and shows amounts in the viewing currency", async () => {
+  it("adds the next products and shows amounts in the viewing currency", async () => {
     const page = openWaste({
       currency: { base: "USD", display: "CFA", rate: 600, selected: "CFA" },
       api: (api) => {
@@ -169,8 +169,9 @@ describe("waste stock", () => {
     await screen.findByText("Wipers");
     await page.user.type(screen.getByTestId("input-scan-ref"), "{Enter}WP-0001{Enter}");
     expect(await screen.findByTestId("text-total-cost")).toHaveTextContent(/12[\s,.\u202f]?300.* write-off/);
-    await page.user.click(screen.getByRole("button", { name: "Next page" }));
+    await page.user.click(screen.getByRole("button", { name: "Load more" }));
     expect(await screen.findByText("Rags")).toBeVisible();
+    expect(screen.getByText("Wipers")).toBeVisible();
   });
 
   it("cancels a disposal, and closes the printout without printing", async () => {

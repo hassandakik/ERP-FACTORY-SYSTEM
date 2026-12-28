@@ -8,7 +8,7 @@ import { formatDate } from "@/lib/format";
  */
 import { Fragment } from "react";
 import { AlertCircle, ChevronRight, Eye, EyeOff, ListFilter, RefreshCw, X } from "lucide-react";
-import { PaginationBar } from "@/components/PaginationBar";
+import { JournalPaginationFooter } from "./JournalPaginationFooter";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -215,22 +215,6 @@ function ListHeader({ model }: { model: TransactionJournalModel }) {
   );
 }
 
-function PaginationFooter({ model }: { model: TransactionJournalModel }) {
-  const { t } = useModuleTranslation(transactionJournalCatalog);
-  return (
-    <PaginationBar
-      page={model.page}
-      totalPages={model.totalPages}
-      total={model.totalVouchers}
-      pageSize={model.limit}
-      onPageChange={(next) => model.setPage(next)}
-      noun={t("transaction-journal.transactions2")}
-      ariaLabel={t("transaction-journal.transactionsPages")}
-      data-testid="journal-pagination"
-    />
-  );
-}
-
 export function JournalVoucherList({ model }: { model: TransactionJournalModel }) {
   const { t } = useModuleTranslation(transactionJournalCatalog);
   if (model.error) {
@@ -263,7 +247,7 @@ export function JournalVoucherList({ model }: { model: TransactionJournalModel }
         <JournalColumnFilters model={model} />
         <DesktopTable model={model} />
         <MobileCards model={model} />
-        <PaginationFooter model={model} />
+        <JournalPaginationFooter model={model} />
       </CardContent>
     </Card>
   );
@@ -272,7 +256,7 @@ export function JournalVoucherList({ model }: { model: TransactionJournalModel }
 function JournalTableHeader({ hideAmounts }: { hideAmounts: boolean }) {
   const { t } = useModuleTranslation(transactionJournalCatalog);
   return (
-    <TableHeader className="bg-slate-100/90 dark:bg-white/[0.055]">
+    <TableHeader className="bg-slate-100 dark:bg-slate-800">
       <TableRow className="border-b border-border dark:border-white/10">
         <TableHead className="w-[110px] text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
           {t("transaction-journal.date")}

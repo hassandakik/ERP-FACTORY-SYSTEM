@@ -100,7 +100,6 @@ export default function FactoryCustomers() {
     setFormData,
     setIsCreateOpen,
     setPage,
-    setPrefs,
     setSearch,
     setShowZeroBalance,
     showActionsColumn,
@@ -227,10 +226,6 @@ export default function FactoryCustomers() {
         pageSize={pageSize}
         onPageChange={setPage}
         noun={t("factory-sales.customers")}
-        onPageSizeChange={(size) => {
-          setPrefs({ pageSize: size });
-          setPage(1);
-        }}
       />
 
       {showDeleted && (

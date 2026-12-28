@@ -100,7 +100,7 @@ describe("Bales history on a company switch", () => {
     await waitFor(() => expect(result.current.balesData?.[0].bale.referenceNumber).toBe("A-REF-1"));
     await waitFor(() => expect(result.current.myAccess?.companyId).toBe(COMPANY_A));
     act(() => result.current.setSelectedIds(new Set([1])));
-    act(() => result.current.setCurrentPage(3));
+    act(() => result.current.balesPager.onPageChange(3));
     expect(result.current.selectedIds.size).toBe(1);
     const listReads = api.callsTo("GET", BALES).length;
 
@@ -108,7 +108,7 @@ describe("Bales history on a company switch", () => {
     // Nothing of company A's stays on screen while B loads: no previous page as placeholder.
     expect(result.current.balesData?.[0]?.bale.referenceNumber).not.toBe("A-REF-1");
     expect(result.current.selectedIds.size).toBe(0);
-    expect(result.current.currentPage).toBe(1);
+    expect(result.current.balesPager.page).toBe(1);
     expect(result.current.myAccess?.companyId).not.toBe(COMPANY_A);
 
     await waitFor(() => expect(result.current.balesData?.[0].bale.referenceNumber).toBe("B-REF-1"));

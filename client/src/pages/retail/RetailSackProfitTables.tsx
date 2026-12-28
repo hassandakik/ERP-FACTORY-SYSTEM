@@ -6,7 +6,6 @@ import type {
   SackProfitMetrics,
   SackProfitRow,
 } from "@shared/retailSackProfitability";
-import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { RetailReportMetric } from "./RetailReportPresentation";
 import { cn } from "@/lib/utils";
@@ -245,39 +244,5 @@ export function ItemProfit({ items, totals }: { items: SackProfitItem[]; totals:
         ),
       }))}
     />
-  );
-}
-
-export function ReportPagination({
-  offset,
-  next,
-  count,
-  total,
-  onPage,
-}: {
-  offset: number;
-  next: number | null;
-  count: number;
-  total: number;
-  onPage: (offset: number) => void;
-}) {
-  const { t, tNode } = useModuleTranslation(retailCatalog);
-
-  return (
-    <div className="flex flex-wrap items-center justify-end gap-3 text-sm">
-      <span className="text-muted-foreground">
-        {tNode("retail.retailSackProfitTables.of", {
-          value: offset + 1,
-          value2: offset + count,
-          reportNumber: reportNumber(total),
-        })}
-      </span>
-      <Button size="sm" variant="outline" disabled={!offset} onClick={() => onPage(Math.max(0, offset - 40))}>
-        {t("retail.retailSackProfitTables.previous")}
-      </Button>
-      <Button size="sm" variant="outline" disabled={next === null} onClick={() => next !== null && onPage(next)}>
-        {t("retail.retailSackProfitTables.next")}
-      </Button>
-    </div>
   );
 }

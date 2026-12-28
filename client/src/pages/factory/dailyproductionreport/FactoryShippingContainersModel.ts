@@ -12,6 +12,8 @@ import { useFactoryShippingContainersData } from "./useFactoryShippingContainers
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
+const SHIPPING_PAGE_SIZE = 50;
+
 export function useFactoryShippingContainersModel() {
   const { t: mt } = useModuleTranslation(factoryProductionCatalog);
   const selectedCompany = useOptionalCompany()?.selectedCompany;
@@ -19,6 +21,7 @@ export function useFactoryShippingContainersModel() {
   const { setPage } = filters;
   const data = useFactoryShippingContainersData({
     donePage: filters.donePage,
+    setDonePage: filters.setDonePage,
     doneExpanded: filters.doneExpanded,
     docsRowId: filters.docsRowId,
     toast: filters.toast,
@@ -103,7 +106,6 @@ export function useFactoryShippingContainersModel() {
       filters.filterStatus,
       filters.filterDocs,
       filters.quickMode,
-      filters.pageSize,
       setPage,
     ]
   );
@@ -131,9 +133,9 @@ export function useFactoryShippingContainersModel() {
   );
   const tableRows = data.activeComplete ? columnRules.filteredRows : filtered;
   const tableRowCount = tableRows.length;
-  const pageCount = Math.max(1, Math.ceil(tableRowCount / filters.pageSize));
+  const pageCount = Math.max(1, Math.ceil(tableRowCount / SHIPPING_PAGE_SIZE));
   const currentPage = Math.min(filters.page, pageCount);
-  const visibleRows = tableRows.slice((currentPage - 1) * filters.pageSize, currentPage * filters.pageSize);
+  const visibleRows = tableRows.slice(0, currentPage * SHIPPING_PAGE_SIZE);
   const hasActiveFilters =
     filters.filterDocs !== "all" || filters.filterStatus !== "all" || filters.quickMode !== "all";
 
@@ -179,8 +181,7 @@ export function useFactoryShippingContainersModel() {
     quickMode: filters.quickMode,
     setQuickMode: filters.setQuickMode,
     setPage,
-    pageSize: filters.pageSize,
-    setPageSize: filters.setPageSize,
+    pageSize: SHIPPING_PAGE_SIZE,
     showFilters: filters.showFilters,
     setShowFilters: filters.setShowFilters,
     docsRowId: filters.docsRowId,
@@ -210,6 +211,7 @@ export function useFactoryShippingContainersModel() {
     completeDoneRows: data.completeDoneRows,
     doneLoading: data.doneLoading,
     doneError: data.doneError,
+    loadMoreDone: data.loadMoreDone,
     columnRules,
     tableRowCount,
     done: data.done,

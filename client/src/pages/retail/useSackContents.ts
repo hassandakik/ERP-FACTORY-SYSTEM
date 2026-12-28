@@ -25,7 +25,6 @@ function useContentsForm() {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [page, setPage] = useState(0);
   const [search, setSearch] = useState("");
   return {
     form,
@@ -44,8 +43,6 @@ function useContentsForm() {
     setError,
     notice,
     setNotice,
-    page,
-    setPage,
     search,
     setSearch,
   };
@@ -95,7 +92,7 @@ function useContentsChange(props: ContentsProps, state: ContentsForm, active: bo
 export function useSackContents(props: ContentsProps) {
   const { companyId, record, disabled, onBusyChange } = props;
   const state = useContentsForm();
-  const { form, edit, editVersion, reading, uploading, search, page, file, setError } = state;
+  const { form, edit, editVersion, reading, uploading, search, file, setError } = state;
   const { selectedCompany } = useCompany();
   const active = selectedCompany?.id === companyId;
   const update = useContentsChange(props, state, active);
@@ -117,7 +114,7 @@ export function useSackContents(props: ContentsProps) {
   const invalid = file?.rows.filter((r) => r.errors.length) ?? [];
   return {
     ...state,
-    ...savedContents(record, search, page),
+    ...savedContents(record, search),
     record,
     editLocked,
     busy,

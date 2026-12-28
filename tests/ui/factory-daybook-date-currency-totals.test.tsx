@@ -52,14 +52,14 @@ function model(rows: CondensedRow[], showAmounts = true, txTypeFilter = ""): Fac
 }
 
 describe("Factory Daybook date currency totals", () => {
-  it("uses every filtered group across pages and keeps currencies separate", async () => {
+  it("uses every filtered group across steps and keeps currencies separate", async () => {
     const user = userEvent.setup();
     const view = render(<FactoryDaybookTable model={model([usd40, eur70, ...fillers, usd60])} />);
     let separator = screen.getByTestId(`row-date-${date}`);
     expect(separator).toHaveTextContent("$100");
     expect(separator).toHaveTextContent("€70EUR");
 
-    await user.click(screen.getByRole("button", { name: "Next page" }));
+    await user.click(screen.getByRole("button", { name: "Load more" }));
     separator = screen.getByTestId(`row-date-${date}`);
     expect(separator).toHaveTextContent("$100");
     expect(separator).toHaveTextContent("€70EUR");

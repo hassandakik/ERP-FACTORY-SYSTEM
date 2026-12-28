@@ -1,4 +1,5 @@
 // Extracted from ./FactoryShippingContainersModel.ts
+import { useLoadedPages } from "@/hooks/use-loaded-pages";
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -24,6 +25,10 @@ interface AuthMe {
 
 type DonePage = { rows: ShippingRow[]; total: number; totalPages: number };
 
+const doneRows = (response: DonePage) => response.rows;
+const doneRowKey = (row: ShippingRow) => row.id;
+const mergeDoneRows = (first: DonePage, rows: ShippingRow[]): DonePage => ({ ...first, rows });
+
 /** One server page of completed rows: the fallback when the complete list cannot be confirmed. */
 async function readShippingDonePage(donePage: number, signal: AbortSignal): Promise<DonePage> {
   const response = await fetch(LIST_KEY + "?isDone=true&page=" + donePage + "&pageSize=100", {
@@ -38,17 +43,26 @@ async function readShippingDonePage(donePage: number, signal: AbortSignal): Prom
   return { rows, total, totalPages };
 }
 
+type ShippingListFilters = Pick<
+  ReturnType<typeof useFactoryShippingContainersFilters>,
+  | "donePage"
+  | "setDonePage"
+  | "doneExpanded"
+  | "docsRowId"
+  | "toast"
+  | "setShippingInvoiceUploadingId"
+  | "shippingInvoiceUploadingId"
+>;
+
 export function useFactoryShippingContainersData({
   donePage,
+  setDonePage,
   doneExpanded,
   docsRowId,
   toast,
   setShippingInvoiceUploadingId,
   shippingInvoiceUploadingId,
-}: Pick<
-  ReturnType<typeof useFactoryShippingContainersFilters>,
-  "donePage" | "doneExpanded" | "docsRowId" | "toast" | "setShippingInvoiceUploadingId" | "shippingInvoiceUploadingId"
->) {
+}: ShippingListFilters) {
   const { t } = useModuleTranslation(factoryProductionCatalog);
   const selectedCompany = useOptionalCompany()?.selectedCompany;
   const { data: me } = useQuery<AuthMe>({ queryKey: [API.auth.me.path] });
@@ -68,11 +82,8 @@ export function useFactoryShippingContainersData({
   const activeError = activeQuery.isError;
   const activeComplete = activeQuery.data?.complete === true && !activeError;
 
-  const { completeDoneRows, done, doneTotal, doneTotalPages, doneLoading, doneError } = useCompletedShippingRows(
-    selectedCompany,
-    donePage,
-    doneExpanded
-  );
+  const { completeDoneRows, done, doneTotal, doneTotalPages, doneLoading, doneError, loadMoreDone } =
+    useCompletedShippingRows(selectedCompany, donePage, setDonePage, doneExpanded);
 
   const { data: trackingData = [] } = useQuery<TrackingRow[]>({
     queryKey: companyQueryKey("/api/factory/invoice-container-tracking", selectedCompany?.id, selectedCompany?.role),
@@ -182,6 +193,7 @@ export function useFactoryShippingContainersData({
     completeDoneRows,
     doneLoading,
     doneError,
+    loadMoreDone,
     done,
     doneTotal,
     doneTotalPages,
@@ -199,6 +211,7 @@ export function useFactoryShippingContainersData({
 function useCompletedShippingRows(
   selectedCompany: NonNullable<ReturnType<typeof useOptionalCompany>>["selectedCompany"] | undefined,
   donePage: number,
+  setDonePage: (page: number) => void,
   doneExpanded: boolean
 ) {
   const completedQuery = useQuery<CompleteOrderList<ShippingRow>>({
@@ -214,22 +227,31 @@ function useCompletedShippingRows(
     data: donePageData,
     isLoading: donePageLoading,
     isError: donePageError,
-  } = useQuery<DonePage>({
-    queryKey: companyQueryKey(LIST_KEY, selectedCompany?.id, "done-page", donePage, selectedCompany?.role),
-    queryFn: ({ signal }) => readShippingDonePage(donePage, signal),
-    enabled: useFallback && Boolean(selectedCompany?.id),
-    placeholderData: () => undefined,
+    loadMore: loadMoreDone,
+  } = useLoadedPages({
+    page: useFallback ? donePage : 1,
+    onPageChange: setDonePage,
+    scope: `${selectedCompany?.id}|${selectedCompany?.role}`,
+    rowsOf: doneRows,
+    rowKey: doneRowKey,
+    merge: mergeDoneRows,
+    pageQuery: (page) => ({
+      queryKey: companyQueryKey(LIST_KEY, selectedCompany?.id, "done-page", page, selectedCompany?.role),
+      queryFn: ({ signal }) => readShippingDonePage(page, signal),
+      enabled: useFallback && Boolean(selectedCompany?.id),
+      placeholderData: () => undefined,
+    }),
   });
   const completeDoneRows = doneComplete ? completedQuery.data?.rows : undefined;
   const done = useMemo(
-    () => completeDoneRows?.slice((donePage - 1) * 100, donePage * 100) ?? donePageData?.rows ?? [],
+    () => completeDoneRows?.slice(0, donePage * 100) ?? donePageData?.rows ?? [],
     [completeDoneRows, donePage, donePageData?.rows]
   );
   const doneTotal = completeDoneRows?.length ?? donePageData?.total ?? 0;
   const doneTotalPages = completeDoneRows ? Math.ceil(completeDoneRows.length / 100) : (donePageData?.totalPages ?? 0);
   const doneLoading = doneExpanded && (completedQuery.isLoading || (useFallback && donePageLoading));
   const doneError = useFallback && donePageError;
-  return { completeDoneRows, done, doneTotal, doneTotalPages, doneLoading, doneError };
+  return { completeDoneRows, done, doneTotal, doneTotalPages, doneLoading, doneError, loadMoreDone };
 }
 
 function createUploadShippingInvoiceRequest({ t }: { t: typeof factoryProductionText }) {

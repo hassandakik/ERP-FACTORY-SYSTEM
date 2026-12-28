@@ -282,24 +282,22 @@ describe("Factory customer orders", () => {
     expect(page.path()).toBe("/factory/sales/invoices/1?from=analytics");
   });
 
-  it("pages, and goes back to the first page when a filter changes", async () => {
+  it("asks for the next page, and for the first one only when a filter changes", async () => {
     const page = await openFactorySales((request: { query: URLSearchParams }) => ({
       ...ORDERS,
       pagination: { ...ORDERS.pagination, page: Number(request.query.get("page")) },
     }));
-    await page.user.click(await screen.findByRole("button", { name: "Next" }));
-    expect(await screen.findByText(/Page 2 of 2/)).toBeInTheDocument();
-    await page.user.click(screen.getByRole("button", { name: "Previous" }));
-    await screen.findByText(/Page 1 of 2/);
-    await page.user.click(screen.getByRole("button", { name: "Next" }));
-    await screen.findByText(/Page 2 of 2/);
+    await page.user.click(await screen.findByRole("button", { name: "Load more" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Load more" })).toBeNull());
     await choose(page, "select-factory-order-destination", "Beira");
     await choose(page, "select-factory-order-status", "Loading");
-    await screen.findByText(/Page 1 of 2/);
+    await screen.findByRole("button", { name: "Load more" });
     const queries = page.api.callsTo("GET", "/api/factory/analytics/customer-orders").map((call) => call.query);
     const beira = queries.find((q) => q.get("destinationExact") === "Beira");
     expect(beira?.get("page")).toBe("1");
     const last = queries[queries.length - 1];
+    // One request for page 2 before the filters changed, none after.
+    expect(queries.filter((q) => q.get("page") === "2")).toHaveLength(1);
     // Another status can have other destinations, so that choice starts over.
     expect([last.get("status"), last.get("destinationExact"), last.get("page")]).toEqual(["LOADING", null, "1"]);
   });

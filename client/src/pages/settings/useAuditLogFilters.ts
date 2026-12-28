@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useAppMode } from "@/contexts/AppModeContext";
+import { useLoadedPages } from "@/hooks/use-loaded-pages";
 import { useDebouncedState } from "@/hooks/use-debounce";
 import { usePaginatedFilterState, type FilterStateAction } from "@/hooks/use-paginated-filter-state";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
@@ -22,6 +23,16 @@ function useAuditLogDetail(companyId: number | null, logId: number | null) {
   });
   return data;
 }
+
+interface AuditLogPage {
+  logs: SettingsAuditLogRow[];
+  total?: number;
+  totalPages?: number;
+  knownModules?: string[];
+}
+const logsOf = (response: AuditLogPage) => response.logs ?? [];
+const logKey = (log: SettingsAuditLogRow) => log.id;
+const mergeLogs = (first: AuditLogPage, logs: SettingsAuditLogRow[]): AuditLogPage => ({ ...first, logs });
 
 export function useAuditLogFilters(defaultActions: Exclude<AuditLogProps["defaultActions"], undefined>) {
   const { selectedCompany, isLoading: isCompanyLoading } = useCompany();
@@ -52,34 +63,35 @@ export function useAuditLogFilters(defaultActions: Exclude<AuditLogProps["defaul
     setSelectedLog(null);
   }, [activeCompanyId, isCompanyLoading]);
 
-  const { data, isLoading, error, refetch, isFetching } = useQuery({
-    queryKey: [
-      "/api/audit-log",
-      activeCompanyId,
-      {
-        action: filterAction === "all" ? "" : filterAction,
-        module: filterModule,
-        search: debouncedSearch,
-        from: filterDateFrom,
-        to: filterDateTo,
-        page,
+  const scope = {
+    action: filterAction === "all" ? "" : filterAction,
+    module: filterModule,
+    search: debouncedSearch,
+    from: filterDateFrom,
+    to: filterDateTo,
+  };
+  const { data, isLoading, error, refetch, isFetching, pager } = useLoadedPages({
+    page,
+    onPageChange: setPage,
+    scope: JSON.stringify([activeCompanyId, scope]),
+    rowsOf: logsOf,
+    rowKey: logKey,
+    merge: mergeLogs,
+    pageQuery: (requestedPage) => ({
+      queryKey: ["/api/audit-log", activeCompanyId, { ...scope, page: requestedPage }],
+      enabled: activeCompanyId !== null && !isCompanyLoading,
+      queryFn: async (): Promise<AuditLogPage> => {
+        const params = new URLSearchParams({
+          ...scope,
+          action: filterAction === "all" ? "all" : filterAction,
+          page: requestedPage.toString(),
+          limit: "50",
+          profile: "summary",
+        });
+        const res = await apiRequest("GET", `/api/audit-log?${params.toString()}`);
+        return res.json();
       },
-    ],
-    enabled: activeCompanyId !== null && !isCompanyLoading,
-    queryFn: async () => {
-      const params = new URLSearchParams({
-        action: filterAction === "all" ? "all" : filterAction,
-        module: filterModule,
-        search: debouncedSearch,
-        from: filterDateFrom,
-        to: filterDateTo,
-        page: page.toString(),
-        limit: "50",
-        profile: "summary",
-      });
-      const res = await apiRequest("GET", `/api/audit-log?${params.toString()}`);
-      return res.json();
-    },
+    }),
   });
 
   const selectedLogDetail = useAuditLogDetail(activeCompanyId, selectedLog?.id ?? null);
@@ -101,8 +113,7 @@ export function useAuditLogFilters(defaultActions: Exclude<AuditLogProps["defaul
     setFilterDateFrom: (next: FilterStateAction<string>) => setFilter("dateFrom", next),
     filterDateTo,
     setFilterDateTo: (next: FilterStateAction<string>) => setFilter("dateTo", next),
-    page,
-    setPage,
+    pager,
     selectedLog,
     setSelectedLog,
     erpPhone,

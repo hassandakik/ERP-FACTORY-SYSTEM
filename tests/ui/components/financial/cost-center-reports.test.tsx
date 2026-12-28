@@ -124,7 +124,7 @@ describe("Reading the report", () => {
 
 describe("Source drill-down", () => {
   const drill = `${BASE}/reports/activity`;
-  it("opens the voucher behind an amount and pages through the sources", async () => {
+  it("opens the voucher behind an amount and adds the older sources", async () => {
     const full = Array.from({ length: 50 }, (_, i) => source(i + 1, { voucherId: 900 + i, voucherNumber: `PV-${i}` }));
     const page = renderReports({
       api: (api) =>
@@ -132,13 +132,11 @@ describe("Source drill-down", () => {
     });
     await page.user.click(await screen.findByRole("button", { name: "Source Drill-down" }));
     await screen.findByRole("button", { name: "PV-3" });
-    expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
-    await page.user.click(screen.getByRole("button", { name: "Next" }));
+    await page.user.click(screen.getByRole("button", { name: "Load more" }));
     expect(await screen.findByText("Allocation #77")).toBeInTheDocument();
     expect(lastQuery(page, drill)).toMatchObject({ limit: "50", offset: "50" });
-    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
-    await page.user.click(screen.getByRole("button", { name: "Previous" }));
-    await page.user.click(await screen.findByRole("button", { name: "PV-3" }));
+    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
+    await page.user.click(screen.getByRole("button", { name: "PV-3" }));
     expect(page.path()).toBe("/voucher-detail/903");
   });
 

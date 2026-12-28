@@ -1,3 +1,4 @@
+import { useCenterActivity } from "./useCenterActivity";
 import { searchAny } from "@shared/searchNormalization";
 // Extracted from ./CostCenters.tsx
 import { useMemo, useState } from "react";
@@ -7,7 +8,7 @@ import { useAppMode } from "@/contexts/AppModeContext";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import { useLocation } from "wouter";
-import type { CostCenter, CostCenterCatalog, CostCenterBalance, CostCenterActivity } from "@/api/costCentersApi";
+import type { CostCenter, CostCenterCatalog, CostCenterBalance } from "@/api/costCentersApi";
 import { readCostCenterApi, writeCostCenterApi } from "@/api/costCentersApi";
 import { emptyForm, detailsFrom, errorMessage, sortCenters, type Form } from "./CostCentersHelpers";
 import { costCentersText as t } from "@/i18n/catalog/cost-centers";
@@ -26,7 +27,6 @@ export function useCostCentersState() {
   const [filter, setFilter] = useState("");
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
-  const [activityOffset, setActivityOffset] = useState(0);
   const [activityFrom, setActivityFrom] = useState("");
   const [activityTo, setActivityTo] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -48,20 +48,7 @@ export function useCostCentersState() {
     queryFn: () => readCostCenterApi<CostCenterBalance>(baseUrl + "/" + selectedId + "/balance"),
     enabled: !!companyId && !!selectedId,
   });
-  const { data: activity, isLoading: loadingActivity } = useQuery<CostCenterActivity>({
-    queryKey: [baseUrl, companyId, selectedId, "activity", activityOffset, activityFrom, activityTo],
-    queryFn: () =>
-      readCostCenterApi<CostCenterActivity>(
-        baseUrl +
-          "/" +
-          selectedId +
-          "/activity?limit=50&offset=" +
-          activityOffset +
-          (activityFrom ? "&fromDate=" + activityFrom : "") +
-          (activityTo ? "&toDate=" + activityTo : "")
-      ),
-    enabled: !!companyId && !!selectedId,
-  });
+  const centerActivity = useCenterActivity({ baseUrl, companyId, selectedId, activityFrom, activityTo });
   const invalidate = async () => {
     await queryClient.invalidateQueries({ queryKey: [baseUrl, companyId] });
   };
@@ -112,8 +99,7 @@ export function useCostCentersState() {
     selectedId,
     setSelectedId,
     editingId,
-    setActivityOffset,
-    activityOffset,
+    ...centerActivity,
     activityFrom,
     setActivityFrom,
     activityTo,
@@ -131,8 +117,6 @@ export function useCostCentersState() {
     selected,
     balance,
     loadingBalance,
-    loadingActivity,
-    activity,
     save,
     archive,
     edit,
