@@ -22,6 +22,7 @@ import {
 import type { DbTransaction } from "../../../db";
 import type { parseStockEntryRequest } from "./parseStockEntryRequest";
 import { factoryBaleReferenceMaxSql } from "../../../lib/factoryBaleReferenceMax";
+import { addFactoryBalesTx } from "../../../services/factory/factory-stock-writes/factoryBaleWrites";
 import { lockCompany } from "../../../lib/companyLocks";
 
 export async function insertStockEntryBalesTx(
@@ -190,7 +191,7 @@ export async function insertStockEntryBalesTx(
     }
   }
   // ── Single bulk INSERT for all bales ──
-  const insertedBales = await tx.insert(factoryBales).values(baleValues).returning();
+  const insertedBales = await addFactoryBalesTx(tx, baleValues);
   return {
     automaticMode,
     mixBatch,

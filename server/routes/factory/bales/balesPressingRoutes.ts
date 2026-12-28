@@ -29,6 +29,7 @@ import {
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { sendBoundedList } from "../../../lib/sqlListPage";
+import { addFactoryBaleTx } from "../../../services/factory/factory-stock-writes/factoryBaleWrites";
 
 function pressingBatchList(scope: SQL | undefined) {
   return {
@@ -156,20 +157,17 @@ export function registerBalesPressingRoutes(app: Express) {
           const bales = [];
           for (let i = 0; i < quantity; i++) {
             const refNum = `REF${String(nextNumber + i).padStart(6, "0")}`;
-            const [bale] = await tx
-              .insert(factoryBales)
-              .values({
-                companyId,
-                pressingBatchId: pressingBatch.id,
-                productId,
-                baleCode: product.code,
-                referenceNumber: refNum,
-                articleCode: product.articleCode,
-                productName: product.name,
-                weightKg: String(weightPerBale),
-                status: "PENDING_PRESSING",
-              })
-              .returning();
+            const bale = await addFactoryBaleTx(tx, {
+              companyId,
+              pressingBatchId: pressingBatch.id,
+              productId,
+              baleCode: product.code,
+              referenceNumber: refNum,
+              articleCode: product.articleCode,
+              productName: product.name,
+              weightKg: String(weightPerBale),
+              status: "PENDING_PRESSING",
+            });
             bales.push(bale);
           }
 

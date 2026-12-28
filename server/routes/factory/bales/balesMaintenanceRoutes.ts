@@ -21,6 +21,8 @@ import { registerBaleWorkerAndWeightRoutes } from "./registerBaleWorkerAndWeight
 import { getSessionUserId } from "../../../lib/requestContext";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { renameBaleProduct } from "../../../services/factory/bales/renameBaleProduct";
+import { addFactoryBaleTx } from "../../../services/factory/factory-stock-writes/factoryBaleWrites";
+import { transitionFactoryBalesTx } from "../../../services/factory/factoryStockState";
 
 export function registerBalesMaintenanceRoutes(app: Express) {
   app.patch(
@@ -112,31 +114,28 @@ export function registerBalesMaintenanceRoutes(app: Express) {
 
           const newRefNum = `REF${String(nextNumber).padStart(6, "0")}`;
 
-          const [newBale] = await tx
-            .insert(factoryBales)
-            .values({
-              companyId: originalBale.companyId,
-              mixBatchId: originalBale.mixBatchId,
-              productId: originalBale.productId,
-              pressingBatchId: originalBale.pressingBatchId,
-              erpLocationId: originalBale.erpLocationId,
-              baleCode: originalBale.baleCode,
-              referenceNumber: newRefNum,
-              articleCode: originalBale.articleCode,
-              productName: originalBale.productName,
-              category: originalBale.category,
-              grade: originalBale.grade,
-              quantity: originalBale.quantity,
-              weightKg: originalBale.weightKg,
-              costPerKg: originalBale.costPerKg,
-              totalCost: originalBale.totalCost,
-              status: "IN_STOCK",
-              finalizedBy: originalBale.finalizedBy,
-              workerName: originalBale.workerName,
-              finalizedAt: originalBale.finalizedAt,
-              stockEntryDate: originalBale.stockEntryDate,
-            })
-            .returning();
+          const newBale = await addFactoryBaleTx(tx, {
+            companyId: originalBale.companyId,
+            mixBatchId: originalBale.mixBatchId,
+            productId: originalBale.productId,
+            pressingBatchId: originalBale.pressingBatchId,
+            erpLocationId: originalBale.erpLocationId,
+            baleCode: originalBale.baleCode,
+            referenceNumber: newRefNum,
+            articleCode: originalBale.articleCode,
+            productName: originalBale.productName,
+            category: originalBale.category,
+            grade: originalBale.grade,
+            quantity: originalBale.quantity,
+            weightKg: originalBale.weightKg,
+            costPerKg: originalBale.costPerKg,
+            totalCost: originalBale.totalCost,
+            status: "IN_STOCK",
+            finalizedBy: originalBale.finalizedBy,
+            workerName: originalBale.workerName,
+            finalizedAt: originalBale.finalizedAt,
+            stockEntryDate: originalBale.stockEntryDate,
+          });
 
           const [productionAttribution] = await tx
             .select()
@@ -160,10 +159,7 @@ export function registerBalesMaintenanceRoutes(app: Express) {
             });
           }
 
-          await tx
-            .update(factoryBales)
-            .set({ status: "REPACKED", updatedAt: new Date() })
-            .where(eq(factoryBales.id, id));
+          await transitionFactoryBalesTx(tx, { companyId, baleIds: [id], toStatus: "REPACKED" });
 
           const repackResult = { originalBale, newBale, newRefNum };
           await logAudit(

@@ -6,13 +6,14 @@ import { logger } from "../../../lib/logger";
 import { db, type DatabaseOrTransaction } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { factoryContainers, factoryRawStock, factoryMixBatches, factoryMixBatchSources } from "@shared/schema";
-import { eq, and, sql, inArray } from "drizzle-orm";
+import { eq, and, sql } from "drizzle-orm";
 import { toMoney } from "../../../lib/money";
 import { registerSupplierAndRawStockImportRoutes } from "./registerSupplierAndRawStockImportRoutes";
 import { registerBaleImportBatchRoutes } from "./registerBaleImportBatchRoutes";
 import { validateRequest } from "../../../lib/validateRequest";
 import { recalcOpeningInput } from "./balesImportRoutesSchemas";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { setFactoryRawStockUsedKg } from "../../../services/factory/factory-stock-writes/factoryRawStockWrites";
 
 /** Opening-balance rows grouped by supplier, in their original order; rows without a supplier are skipped. */
 function groupBySupplier<T extends { supplierId: number | null }>(rows: T[]): Map<number, T[]> {
@@ -56,7 +57,7 @@ export function registerOpeningStockRecalcRoute(app: Express) {
     if (obRawStocks.length === 0) return { suppliersProcessed: 0, totalAllocatedKg: 0, unmatchedKg: 0 };
 
     const obIds = obRawStocks.map((r) => r.id);
-    await executor.update(factoryRawStock).set({ usedKg: "0" }).where(inArray(factoryRawStock.id, obIds));
+    await setFactoryRawStockUsedKg(executor, { companyId, rawStockIds: obIds }, "0");
 
     const consumed = await executor
       .select({
@@ -89,10 +90,7 @@ export function registerOpeningStockRecalcRoute(app: Express) {
         if (remaining <= 0.001) break;
         const cap = toMoney(rec.receivedKg as string).toNumber();
         const deduct = Math.min(remaining, cap);
-        await executor
-          .update(factoryRawStock)
-          .set({ usedKg: String(deduct.toFixed(3)) })
-          .where(eq(factoryRawStock.id, rec.id));
+        await setFactoryRawStockUsedKg(executor, { companyId, rawStockIds: [rec.id] }, deduct.toFixed(3));
         remaining -= deduct;
         totalAllocatedKg += deduct;
       }

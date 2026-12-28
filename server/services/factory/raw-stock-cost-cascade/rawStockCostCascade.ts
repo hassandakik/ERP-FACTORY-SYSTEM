@@ -49,6 +49,7 @@ import {
   type CascadeResult,
   type CascadeContainerParams,
 } from "./rawStockCostCascadeHelpers";
+import { setFactoryRawStockCostTx } from "../factory-stock-writes/factoryRawStockWrites";
 export { recomputeBatchAndCascadeBales, type CascadeResult } from "./rawStockCostCascadeHelpers";
 
 /** Cost recalculation must never mutate inventory or batch quantities. */
@@ -174,7 +175,7 @@ async function cascadeContainerCostChangeInner(
       costPerKgUsd: formatFactoryRate(newCostPerKgUsd),
     };
     assertNoQuantityFields(rawStockCostUpdate, "cascadeContainerCostChange → factoryRawStock");
-    await tx.update(factoryRawStock).set(rawStockCostUpdate).where(eq(factoryRawStock.id, row.id));
+    await setFactoryRawStockCostTx(tx, { companyId, rawStockId: row.id }, rawStockCostUpdate);
   }
 
   const [container] = await tx

@@ -10,8 +10,9 @@
  *   voucher_entries    owned by the posting engine (postBalancedVoucherTx and
  *                      replaceVoucherEntriesTx) and the voucher-entry-writes
  *                      module every other flow writes its lines through
- *   factory_bales      owned by the Factory stock-state service
- *   factory_raw_stock  owned by the Factory stock-state service
+ *   factory_bales      owned by the Factory stock-state service and the named
+ *                      writes in factory-stock-writes beside it
+ *   factory_raw_stock  owned the same way
  *
  * tests/direct-ledger-stock-writers.test.ts holds the reviewed list of the
  * writers that remain; a write site may disappear from it but not be added.
@@ -51,11 +52,20 @@ export const OWNED_TABLES = {
   },
   factory_bales: {
     camel: "factoryBales",
-    owners: ["server/services/factory/factoryStockState.ts"],
+    owners: [
+      "server/services/factory/factoryStockState.ts",
+      "server/services/factory/factory-stock-writes/factoryBaleWrites.ts",
+      "server/services/factory/factory-stock-writes/factoryBaleDetailWrites.ts",
+      "server/services/factory/factory-stock-writes/factoryStockRepairWrites.ts",
+    ],
   },
   factory_raw_stock: {
     camel: "factoryRawStock",
-    owners: ["server/services/factory/factoryStockState.ts"],
+    owners: [
+      "server/services/factory/factoryStockState.ts",
+      "server/services/factory/factory-stock-writes/factoryRawStockWrites.ts",
+      "server/services/factory/factory-stock-writes/factoryStockRepairWrites.ts",
+    ],
   },
 };
 
@@ -91,14 +101,14 @@ function writeIndexes(source, table, camel) {
   return [...drizzle, ...sql].map((match) => match.index);
 }
 
-/** Every direct write site: { table, file, line }. */
-export function findDirectWriters() {
+/** Every direct write site: { table, file, line }. With `includeOwners`, the owning modules' own writes too. */
+export function findDirectWriters({ includeOwners = false } = {}) {
   const sites = [];
   for (const absolute of listServerFiles()) {
     const file = path.relative(projectRoot, absolute).split(path.sep).join("/");
     const source = fs.readFileSync(absolute, "utf8");
     for (const [table, { camel, owners }] of Object.entries(OWNED_TABLES)) {
-      if (owners.includes(file)) continue;
+      if (!includeOwners && owners.includes(file)) continue;
       for (const index of writeIndexes(source, table, camel)) {
         sites.push({ table, file, line: lineOf(source, index) });
       }

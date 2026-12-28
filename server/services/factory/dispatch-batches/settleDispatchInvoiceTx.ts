@@ -1,11 +1,11 @@
 // Extracted from ./invoicing.ts
 import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../../db";
-import { sqlArray } from "../../../lib/sqlArray";
 import { resultRows } from "../../../lib/queryResult";
 import { syncFactoryInvoiceTx } from "../../accounting/perpetualInventory/factoryInvoice";
 import type { DispatchInvoiceBatch } from "./loadDispatchInvoiceBatchTx";
 import type { DispatchInvoiceOrder } from "./insertDispatchInvoiceOrderTx";
+import { transitionFactoryBalesTx } from "../factoryStockState";
 
 /**
  * Steps 10–14 of the generate-invoice transaction, after the order lines and
@@ -21,10 +21,7 @@ export async function settleDispatchInvoiceTx(
     args;
   // 10. Mark all scanned bales as SOLD
   const baleIds = scans.map((s) => Number(s.bale_id));
-  await tx.execute(sql`
-          UPDATE factory_bales SET status = 'SOLD', updated_at = now()
-          WHERE id = ANY(${sqlArray(baleIds)})
-        `);
+  await transitionFactoryBalesTx(tx, { companyId, baleIds, toStatus: "SOLD" });
 
   // 11. Post to customerBalances (one row = one invoice)
   await tx.execute(sql`

@@ -15,6 +15,10 @@ import { pool } from "../../../../db";
 
 import { ADMIN_ROLES } from "../../../../services/factory/raw-stock/recalc/_helpers";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
+import {
+  replayFactoryBaleCost,
+  restoreFactoryRawStockCosts,
+} from "../../../../services/factory/factory-stock-writes/factoryStockRepairWrites";
 
 export function registerRawStockRecalcUndoRoutes(app: Express) {
   // ── Undo log — list recent applies ─────────────────────────────────────────
@@ -134,11 +138,11 @@ export function registerRawStockRecalcUndoRoutes(app: Express) {
             requireRestoredRow(rc, `Undo: container ${c.id} not found or belongs to another company.`);
           }
           for (const rs of lockedSnapshot.rawStockRows) {
-            const { rowCount: rc } = await client.query(
-              `UPDATE factory_raw_stock SET cost_per_kg = $1, cost_per_kg_usd = $2
-               WHERE id = $3 AND company_id = $4`,
-              [rs.costPerKg, rs.costPerKgUsd, rs.id, companyId]
-            );
+            const rc = await restoreFactoryRawStockCosts(client, companyId, {
+              rawStockId: rs.id,
+              costPerKg: rs.costPerKg,
+              costPerKgUsd: rs.costPerKgUsd,
+            });
             requireRestoredRow(rc, `Undo: raw_stock ${rs.id} not found.`);
           }
           for (const src of lockedSnapshot.mixBatchSources) {
@@ -160,11 +164,11 @@ export function registerRawStockRecalcUndoRoutes(app: Express) {
             requireRestoredRow(rc, `Undo: mix_batch ${b.id} not found.`);
           }
           for (const bale of lockedSnapshot.bales) {
-            const { rowCount: rc } = await client.query(
-              `UPDATE factory_bales SET cost_per_kg = $1, total_cost = $2, updated_at = NOW()
-               WHERE id = $3 AND company_id = $4`,
-              [bale.costPerKg, bale.totalCost, bale.id, companyId]
-            );
+            const rc = await replayFactoryBaleCost(client, companyId, {
+              baleId: bale.id,
+              costPerKg: bale.costPerKg,
+              totalCost: bale.totalCost,
+            });
             requireRestoredRow(rc, `Undo: bale ${bale.id} not found.`);
           }
           for (const sup of lockedSnapshot.suppliers) {

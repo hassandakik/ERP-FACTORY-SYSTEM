@@ -11,12 +11,13 @@ import { writeDaybookEntry } from "../../../services/factory/helpers/factoryReco
 import { assertNoBaleOnLiveLoadingTx } from "../../../services/factory/stock/liveLoadingBales";
 import { recordFactoryStockValueEventTx, valuedBalesCostTx } from "../../../services/factory/factoryStockValueEvents";
 import { factoryBaleProducts, factoryBales, stockItems, factoryBaleWasteDispatches } from "@shared/schema";
-import { eq, and, desc, sql, inArray } from "drizzle-orm";
+import { eq, and, desc, inArray } from "drizzle-orm";
 import { sumMoney, toMoney } from "../../../lib/money";
 import { canonicalStockMovementAdapter } from "./registerBaleLedgerRoute";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { setFactoryBaleWasteDispatchTx } from "../../../services/factory/factory-stock-writes/factoryBaleWrites";
 
 // client/src/pages/factory/wastedispatch/useWasteDispatchModel.ts, useWasteDispatchState.ts
 // (also replayed from the legacy offline queue).
@@ -139,9 +140,7 @@ export function registerWasteDispatchSubmitRoute(app: Express) {
 
           for (const bale of balesToDispose) {
             const updateDispatch = async () => {
-              await tx.execute(
-                sql`UPDATE factory_bales SET status = 'DISPATCHED', waste_dispatch_id = ${dispatch.id}, updated_at = ${now} WHERE id = ${bale.id}`
-              );
+              await setFactoryBaleWasteDispatchTx(tx, { companyId, baleId: bale.id }, dispatch.id);
 
               const product = productMap.get(bale.productId as number);
               const itemCode = product?.articleCode || product?.code || bale.articleCode || bale.baleCode;

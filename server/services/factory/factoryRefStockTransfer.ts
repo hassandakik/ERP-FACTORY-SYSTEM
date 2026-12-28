@@ -1,6 +1,6 @@
-import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
-import { auditLog, factoryBales } from "@shared/schema";
+import { auditLog } from "@shared/schema";
 import { type FactoryTransferConfirm, type FactoryTransferReceipt } from "@shared/factoryRefStockTransfer";
 import type { DbTransaction } from "../../db";
 import { HttpError } from "../../lib/httpError";
@@ -28,6 +28,7 @@ import {
   type Actor,
   type StoredRecord,
 } from "./factoryRefStockTransferRecord";
+import { moveFactoryBalesTx } from "./factory-stock-writes/factoryBaleWrites";
 
 const TABLE = "factory_ref_stock_transfer";
 const adapter = createDatabaseStockMovementAdapter();
@@ -195,25 +196,13 @@ export async function postFactoryRefTransfer(
     legs.push({ stockItemId, quantity, value });
   }
 
-  const changed = await tx
-    .update(factoryBales)
-    .set({
-      erpLocationId: actual.destinationLocationId,
-      updatedAt: postedAt,
-    })
-    .where(
-      and(
-        eq(factoryBales.companyId, companyId),
-        eq(factoryBales.erpLocationId, actual.sourceLocationId),
-        eq(factoryBales.status, "IN_STOCK"),
-        isNull(factoryBales.deletedAt),
-        inArray(
-          factoryBales.id,
-          items.map((item) => item.baleId)
-        )
-      )
-    )
-    .returning({ id: factoryBales.id });
+  const changed = await moveFactoryBalesTx(tx, {
+    companyId,
+    baleIds: items.map((item) => item.baleId),
+    fromLocationId: actual.sourceLocationId,
+    toLocationId: actual.destinationLocationId,
+    movedAt: postedAt,
+  });
   if (changed.length !== items.length) throw new HttpError(409, "Stock changed concurrently. No stock was moved.");
   const businessDate = await companyBusinessDate(companyId, tx);
   const record = transferRecord({ number, actual, validation, businessDate, postedAt, actor, reversalOf, items, legs });

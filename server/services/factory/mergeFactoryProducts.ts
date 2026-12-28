@@ -2,6 +2,7 @@ import type { factoryBaleProducts } from "@shared/schema";
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
 import { sqlArray } from "../../lib/sqlArray";
+import { mergeFactoryBaleProductsTx } from "./factory-stock-writes/factoryBaleDetailWrites";
 
 /** Moves every bale, pressing batch and sale line of the source products to the target, then deactivates the sources.
 Returns how many bales moved. */
@@ -15,15 +16,11 @@ export async function mergeFactoryProducts(
   let movedBales = 0;
   await db.transaction(async (tx) => {
     // Update factory_bales: reassign product + fix inline article_code and product_name
-    const updateResult = await tx.execute(sql`
-          UPDATE factory_bales
-          SET product_id = ${targetId},
-              article_code = ${target.articleCode || null},
-              product_name = ${target.name}
-          WHERE product_id = ANY(${sqlArray(sourceIds)})
-            AND company_id = ${companyId}
-        `);
-    movedBales = updateResult.rowCount ?? 0;
+    movedBales = await mergeFactoryBaleProductsTx(tx, {
+      companyId,
+      fromProductIds: sourceIds,
+      to: { id: targetId, articleCode: target.articleCode || null, name: target.name },
+    });
 
     // Update factory_pressing_batches: reassign product
     await tx.execute(sql`

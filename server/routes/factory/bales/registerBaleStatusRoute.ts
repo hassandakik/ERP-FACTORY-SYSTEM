@@ -23,6 +23,7 @@ import {
 import { restoreLegacyDeletedBaleTx } from "../../../services/factory/bales/restoreLegacyDeletedBaleTx";
 import { z } from "zod";
 import { emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
+import { transitionFactoryBalesTx } from "../../../services/factory/factoryStockState";
 
 // parseId and the handler's own status checks stay; this pins the shape sent by
 // the Bales History and barcode lookup screens ({ status }).
@@ -96,11 +97,7 @@ export function registerBaleStatusRoute(app: Express) {
           await assertNotOnFinalizedOrderTx(tx, companyId, status, [id]);
           await assertNoLiveLoadingLinkOutsideLoadingStatusTx(tx, companyId, [id], status);
           if (bale.status === status) return { id, status };
-          const [row] = await tx
-            .update(factoryBales)
-            .set({ status, updatedAt: new Date() })
-            .where(and(eq(factoryBales.id, id), eq(factoryBales.companyId, companyId)))
-            .returning({ id: factoryBales.id, status: factoryBales.status });
+          await transitionFactoryBalesTx(tx, { companyId, baleIds: [id], toStatus: status });
           await writeAuditEvent(
             {
               userId: String(req.session.userId ?? "unknown"),
@@ -114,7 +111,7 @@ export function registerBaleStatusRoute(app: Express) {
             },
             tx
           );
-          return row;
+          return { id, status };
         });
 
         if (!updated) return res.status(404).json({ message: "Bale not found" });

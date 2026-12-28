@@ -196,7 +196,7 @@ describe("receipts and offloads", () => {
       });
       await expectReplies(w, [["post", url, {}, 400, /consumed in mix batch\(es\) MB-1/]]);
       await w.q("DELETE FROM factory_mix_batch_sources WHERE mix_batch_id = $1", [mix_batch_id]);
-      const recover = failStatements(w, /delete from "factory_raw_stock"/i);
+      const recover = failStatements(w, /delete from "?factory_raw_stock/i);
       await expectReplies(w, [["post", url, {}, 500]]);
       recover();
       expect(await s.cost()).toBe(3);

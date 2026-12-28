@@ -8,6 +8,7 @@ import { db } from "../../../db";
 import { writeDaybookEntry } from "../factoryDaybookWriter";
 import { getLockedSupplierRateReadOnly } from "../rawStockLockedRate";
 import { toMoney } from "../../../lib/money";
+import { setFactoryRawStockReceivedKg } from "../factory-stock-writes/factoryRawStockWrites";
 
 /**
  * The continuation-receipt path of POST /api/factory/raw-stock/offload.
@@ -136,10 +137,8 @@ export async function applySubsequentReceipt(
   }
 
   // 1. Update raw-stock receivedKg (cumulative) using locked row id
-  await tx
-    .update(factoryRawStock)
-    .set({ receivedKg: dNewCumulativeKg.toDecimalPlaces(3).toFixed(3) })
-    .where(eq(factoryRawStock.id, lockedRawStock.id));
+  const receivedKg = dNewCumulativeKg.toDecimalPlaces(3).toFixed(3);
+  await setFactoryRawStockReceivedKg(tx, { companyId, rawStockId: lockedRawStock.id }, receivedKg);
   const rawStock: typeof factoryRawStock.$inferSelect = {
     ...lockedRawStock,
     receivedKg: dNewCumulativeKg.toDecimalPlaces(3).toFixed(3),

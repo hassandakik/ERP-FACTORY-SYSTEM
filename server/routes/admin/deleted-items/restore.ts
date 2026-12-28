@@ -16,7 +16,6 @@ import {
   factoryCategories,
   factoryBaleProducts,
   factoryContainers,
-  factoryRawStock,
   factoryRawMaterialAdjustments,
   customerProformas,
   customerOrders,
@@ -36,6 +35,7 @@ import { restoreDeletedVoucher } from "./restoreDeletedVoucher";
 import { restoreDeletedMixBatch } from "./restoreDeletedMixBatch";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { restoreDeletedBale } from "../../../services/admin/deleted-items/restoreDeletedBale";
+import { restoreFactoryRawStockTx } from "../../../services/factory/factory-stock-writes/factoryRawStockWrites";
 
 const restoreInput = {
   // The handler parses the id itself (parseInt + isNaN).
@@ -214,12 +214,8 @@ async function restoreFactoryRecord(type: string, companyId: number, itemId: num
       // Wave 14: a commission held on the row comes back into the ledger
       // (FACTORY-COMM-{container}) in the same transaction.
       await db.transaction(async (tx) => {
-        const [restored] = await tx
-          .update(factoryRawStock)
-          .set({ deletedAt: null })
-          .where(and(eq(factoryRawStock.id, itemId), eq(factoryRawStock.companyId, companyId)))
-          .returning({ containerId: factoryRawStock.containerId, commission: factoryRawStock.commissionAmount });
-        if (restored && !toMoney(restored.commission ?? 0).isZero()) {
+        const restored = await restoreFactoryRawStockTx(tx, { companyId, rawStockId: itemId });
+        if (restored && !toMoney(restored.commissionAmount ?? 0).isZero()) {
           await syncContainerCommissionJournalTx(tx, companyId, restored.containerId);
         }
       });

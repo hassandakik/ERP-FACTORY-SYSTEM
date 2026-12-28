@@ -16,6 +16,7 @@ import {
   assertOne,
   assertSameIds,
 } from "./lockExactHistoricalCostReplayV6Scope";
+import { replayFactoryBaleCost } from "../factory-stock-writes/factoryStockRepairWrites";
 
 export interface ExactReplayCommitContext {
   before: ExactReplaySnapshot;
@@ -155,24 +156,14 @@ export async function applyExactHistoricalCostReplayV6(
           const correction = correctionByBatchId.get(bale.mix_batch_id);
           if (!correction) throw scopeViolation(`missing correction for bale ${bale.id}`);
           const cost = new Decimal(correction.expectedCostPerKg);
-          const update = await client.query(
-            `UPDATE factory_bales
-           SET cost_per_kg = $1,
-               total_cost = $2,
-               updated_at = NOW()
-           WHERE id = $3
-             AND company_id = $4
-             AND mix_batch_id = $5
-             AND deleted_at IS NULL`,
-            [
-              cost.toDecimalPlaces(6).toFixed(6),
-              new Decimal(bale.weight_kg || "0").times(cost).toDecimalPlaces(6).toFixed(6),
-              bale.id,
-              companyId,
-              bale.mix_batch_id,
-            ]
-          );
-          assertOne(update.rowCount, `bale ${bale.id}`);
+          const update = await replayFactoryBaleCost(client, companyId, {
+            baleId: bale.id,
+            mixBatchId: bale.mix_batch_id,
+            costPerKg: cost.toDecimalPlaces(6).toFixed(6),
+            totalCost: new Decimal(bale.weight_kg || "0").times(cost).toDecimalPlaces(6).toFixed(6),
+            activeOnly: true,
+          });
+          assertOne(update, `bale ${bale.id}`);
           result.balesUpdated += 1;
         }
       }

@@ -13,6 +13,7 @@
  */
 import type { Pool } from "pg";
 import { logger } from "../lib/logger";
+import { sellCompletedOrderFactoryBales } from "../services/factory/factory-stock-writes/factoryStockRepairWrites";
 
 export async function repairCompletedOrderBaleStatuses(pool: Pool): Promise<void> {
   const client = await pool.connect();
@@ -22,47 +23,7 @@ export async function repairCompletedOrderBaleStatuses(pool: Pool): Promise<void
     await client.query("SET LOCAL statement_timeout = '90s'");
     // Exclude any bale also assigned to an unfinished order. Such a conflict
     // needs human review rather than guessing which order owns the bale.
-    const repaired = await client.query<{ bale_id: number }>(`
-      WITH candidates AS (
-        SELECT fb.id, fb.company_id, MIN(co.id) AS completed_order_id
-          FROM factory_bales fb
-          JOIN customer_order_bales cob ON cob.bale_id = fb.id
-          JOIN customer_orders co ON co.id = cob.order_id
-         WHERE fb.status = 'IN_STOCK'
-           AND fb.deleted_at IS NULL
-           AND co.company_id = fb.company_id
-           AND co.deleted_at IS NULL
-           AND co.status IN ('FINALIZED', 'DISPATCHED', 'SOLD')
-           AND NOT EXISTS (
-             SELECT 1
-               FROM customer_order_bales open_cob
-               JOIN customer_orders open_order ON open_order.id = open_cob.order_id
-              WHERE open_cob.bale_id = fb.id
-                AND open_order.company_id = fb.company_id
-                AND open_order.deleted_at IS NULL
-                AND open_order.status IN ('DRAFT', 'LOADING', 'PENDING_VERIFICATION', 'VERIFIED')
-           )
-         GROUP BY fb.id, fb.company_id
-      ), changed AS (
-        UPDATE factory_bales fb
-           SET status = 'SOLD', updated_at = NOW()
-          FROM candidates c
-         WHERE fb.id = c.id
-           AND fb.company_id = c.company_id
-           AND fb.status = 'IN_STOCK'
-           AND fb.deleted_at IS NULL
-        RETURNING fb.id, fb.company_id
-      ), logged AS (
-        INSERT INTO factory_bale_order_status_repairs
-          (bale_id, company_id, completed_order_id, old_status, new_status)
-        SELECT changed.id, changed.company_id, candidates.completed_order_id, 'IN_STOCK', 'SOLD'
-          FROM changed
-          JOIN candidates ON candidates.id = changed.id
-        ON CONFLICT (bale_id) DO NOTHING
-        RETURNING bale_id
-      )
-      SELECT bale_id FROM logged
-    `);
+    const repaired = await sellCompletedOrderFactoryBales(client);
     const conflicts = await client.query<{ count: string }>(`
       SELECT COUNT(DISTINCT fb.id)::text AS count
         FROM factory_bales fb
@@ -77,7 +38,7 @@ export async function repairCompletedOrderBaleStatuses(pool: Pool): Promise<void
     await client.query("COMMIT");
     const remaining = Number(conflicts.rows[0]?.count ?? 0);
     logger.info(
-      `[FactoryBaleIntegrity] Restored completed-order status on ${repaired.rowCount ?? 0} bales; remaining conflicts: ${remaining}`
+      `[FactoryBaleIntegrity] Restored completed-order status on ${repaired} bales; remaining conflicts: ${remaining}`
     );
     if (remaining > 0) {
       logger.warn(`[FactoryBaleIntegrity] ${remaining} bales need manual review (conflicting order links)`);

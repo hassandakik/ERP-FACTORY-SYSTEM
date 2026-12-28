@@ -20,6 +20,7 @@ import { baleWriteErrorResponse } from "./baleStatusWriteGuards";
 import { lockPriorityScanQueueTx } from "../../../services/factory/bales/baleStatusWriteGuards";
 import { recordBaleReentry } from "./recordBaleReentry";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { restoreFactoryBaleTx } from "../../../services/factory/factory-stock-writes/factoryBaleWrites";
 
 export function registerBaleRestoreToStockRoute(app: Express) {
   /**
@@ -206,13 +207,7 @@ export function registerBaleRestoreToStockRoute(app: Express) {
           } else {
             await adjustInventory(tx, locationId, original.stockItemId, 1, companyId);
           }
-          const [restored] = await tx
-            .update(factoryBales)
-            .set({ status: "IN_STOCK", deletedAt: null, updatedAt: new Date() })
-            .where(
-              and(eq(factoryBales.id, id), eq(factoryBales.companyId, companyId), eq(factoryBales.status, "DELETED"))
-            )
-            .returning({ id: factoryBales.id, status: factoryBales.status });
+          const restored = await restoreFactoryBaleTx(tx, { companyId, baleId: id }, { onlyIfDeleted: true });
           if (!restored) throw new Error("Bale status changed while restoring; transaction cancelled");
 
           await recordBaleReentry(tx, {
