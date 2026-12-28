@@ -1,6 +1,5 @@
 import { useMemo } from "react";
-import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
-import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import type { ReportContainer } from "../types";
 import type { SupplierGroup } from "./ContainerReportCostSummary";
 import { type analyticsText, analyticsCatalog } from "@/i18n/catalog/analytics";
@@ -94,13 +93,7 @@ export function useContainerCostReportRows({
     () => (supplierIds.length === 0 ? containers : containers.filter((c) => supplierIds.includes(c.supplierId))),
     [containers, supplierIds]
   );
-  const rules = useToolbarColumnRules(
-    toolbarRows,
-    columns,
-    scope,
-    "container-cost-report",
-    t("analytics.containerCostColumnFilters")
-  );
+  const rules = useLoadedTableColumnMenus(toolbarRows, columns, scope, "container-cost-report");
   const visible = rules.filteredRows;
   const supplierGroups = useMemo(() => {
     const getDate = (c: ReportContainer) => (dateCol === "Offload Date" ? c.offloadDate : c.importDate) || "-";
@@ -120,7 +113,11 @@ export function useContainerCostReportRows({
     visible,
     supplierGroups,
     totals,
-    controls: rules.controls,
-    noMatches: rules.noMatches,
+    fields: columns.fields,
+    renderFilter: rules.render,
+    active: rules.active,
+    clear: rules.clear,
+    total: toolbarRows.length,
+    noMatches: rules.active && toolbarRows.length > 0 && visible.length === 0,
   };
 }

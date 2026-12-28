@@ -26,6 +26,7 @@ import { readJnahPendingSupplierOpening } from "../../services/stats/jnahPending
 import { getCompanyBusinessDate } from "../../lib/dateUtils";
 import { getInventoryCutover } from "../../services/accounting/perpetualInventory/cutover";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 
 type BreakdownAccount = { id: number; code: string | null; name: string };
 
@@ -144,7 +145,7 @@ function drillDownHandler(
     try {
       // Factory Analytics must stay on its pinned factory company even when
       // another tab changes the shared ERP currentCompanyId.
-      const companyId = getCompanyId(context, req);
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) {
         return sendNoCompanySelected(res);
       }
@@ -242,10 +243,4 @@ export function registerReportsNetProfitStatementRoutes(app: Express) {
     requireNonPOS,
     drillDownHandler("indirect-expenses", "indirectExpense", "debit", "factory")
   );
-}
-
-function getCompanyId(context: "erp" | "factory", req: Request) {
-  return context === "factory"
-    ? req.session.factoryCompanyId || req.session.currentCompanyId
-    : req.session.currentCompanyId;
 }

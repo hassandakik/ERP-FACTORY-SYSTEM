@@ -1,9 +1,9 @@
 import type { Request } from "express";
 import { getClientDate } from "../../../lib/dateUtils";
 import { toMoney } from "../../../lib/money";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 export function readSettlement(req: Request) {
-  const resolveCompany = () => Number(req.session.factoryCompanyId || req.session.currentCompanyId || 0);
-  const cid = resolveCompany();
+  const cid = Number(resolveActiveCompanyId(req));
   const walletId = Number(req.params.id),
     targetId = Number(req.body?.targetId);
   const paymentVoucher = req.body?.paymentVoucher === true;
