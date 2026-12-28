@@ -147,6 +147,18 @@ describe("handleClientObservability", () => {
     expect((events.recorded[0].message as string).length).toBe(2_000);
   });
 
+  it.each([
+    ["/factory/sales/invoices/77?tab=lines", 9],
+    ["/properties/units", 9],
+    ["/sales/new", 12],
+    ["/factoryish", 12],
+    [undefined, 12],
+  ])("files an error on page %s under the company of that page", (route, companyId) => {
+    const session = { userId: ++nextUser, currentCompanyId: 12, factoryCompanyId: 9 };
+    send(fakeReq({ session, body: { message: "broken", route } }));
+    expect(events.recorded[0]).toMatchObject({ companyId });
+  });
+
   it("drops non-path routes and falls back to the current company or none", () => {
     send(fakeReq({ session: { userId: ++nextUser, currentCompanyId: 4 }, body: { message: "a", route: "http://x" } }));
     expect(events.recorded[0]).toMatchObject({ path: undefined, companyId: 4 });

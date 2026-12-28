@@ -151,7 +151,8 @@ export function handleClientObservability(req: Request, res: Response, requestId
     res.status(400).json({ message: "A non-empty error message is required." });
     return true;
   }
-  const companyId = resolveActiveCompanyId(req);
+  // Every page reports to this one address, so the page it happened on decides the company.
+  const companyId = resolveActiveCompanyId({ path: `/api${route ?? ""}`, session });
   const fingerprint = reportFingerprint([userId, companyId, source, route, message], stack);
   if (isDuplicate(fingerprint)) {
     res.status(202).json({ accepted: false, reason: "duplicate" });
