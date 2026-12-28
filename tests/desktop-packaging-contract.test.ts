@@ -7,7 +7,7 @@
  * preload bridge, or a blank window instead of the offline page.
  */
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { buildSync } from "esbuild";
 import { createRequire } from "node:module";
@@ -67,47 +67,32 @@ describe("desktop installer contents", () => {
   });
 });
 
-/** The paths stage-local-server.mjs copies into the desktop app. */
-function stagedPaths(): string[] {
-  const source = readFileSync(path.join(desktopDir, "scripts/stage-local-server.mjs"), "utf8");
-  const list = /for \(const item of \[([\s\S]*?)\]\)/.exec(source)?.[1] ?? "";
-  return [...list.matchAll(/^\s*"([^"]+)",/gm)].map((match) => String(match[1]));
-}
-
-/** Every repository file the entry files reach through relative imports. */
-function importedFiles(entries: string[]): string[] {
-  const repo = path.resolve(desktopDir, "..");
-  const seen = new Set<string>();
-  const queue = [...entries];
-  for (let file = queue.pop(); file; file = queue.pop()) {
-    if (seen.has(file)) continue;
-    seen.add(file);
-    const source = readFileSync(path.join(repo, file), "utf8");
-    for (const match of source.matchAll(/(?:from\s+|import\s*\(\s*|import\s+)["'](\.[^"']+)["']/g)) {
-      queue.push(path.posix.join(path.posix.dirname(file), String(match[1])));
-    }
-  }
-  return [...seen];
-}
-
 describe("desktop offline copy", () => {
-  it("stages every file the sync agent and the migration runner import", () => {
-    const staged = stagedPaths();
-    expect(staged).toContain("dist");
-    const files = importedFiles(["scripts/pc-sync/local/run-agent.mjs", "scripts/db/migrate.mjs"]);
-    expect(files.length).toBeGreaterThan(10);
-    expect(files.filter((file) => !staged.some((item) => file === item || file.startsWith(`${item}/`)))).toEqual([]);
-  });
-
   it("packages the staged server's node_modules, which electron-builder otherwise leaves out", () => {
-    const source = readFileSync(path.join(desktopDir, "electron-builder.config.js"), "utf8");
-    expect(source).toContain('{ from: "build/erp-server/node_modules", to: "erp-server/node_modules" }');
+    const fixture = mkdtempSync(path.join(tmpdir(), "erp-desktop-config-"));
+    try {
+      for (const file of ["electron-builder.config.js", "package.json"]) {
+        cpSync(path.join(desktopDir, file), path.join(fixture, file));
+      }
+      mkdirSync(path.join(fixture, "build/erp-server"), { recursive: true });
+      const config = require(path.join(fixture, "electron-builder.config.js")) as { extraResources: unknown[] };
+      expect(config.extraResources).toEqual([
+        { from: "build/erp-server", to: "erp-server" },
+        { from: "build/erp-server/node_modules", to: "erp-server/node_modules" },
+      ]);
+    } finally {
+      rmSync(fixture, { recursive: true, force: true });
+    }
   });
 
-  it("creates the PC database as UTF-8 whatever the PC's language settings are", () => {
-    const source = readFileSync(path.join(desktopDir, "offline/localMode.js"), "utf8");
-    expect(source).toContain("'--encoding=UTF8'");
-    expect(source).toContain("initdbFlags: INITDB_FLAGS");
+  it("creates the PC database as UTF-8 and reachable from this PC only", () => {
+    const { databaseOptions } = require(path.join(desktopDir, "offline/databaseOptions.js")) as {
+      databaseOptions: (input: unknown) => { initdbFlags: string[]; postgresFlags: string[]; port: number };
+    };
+    const options = databaseOptions({ databaseDir: "/data", password: "p", port: 55439 });
+    expect(options.initdbFlags).toEqual(expect.arrayContaining(["--encoding=UTF8", "--builtin-locale=C.UTF-8"]));
+    expect(options.postgresFlags).toEqual(["-c", "listen_addresses=127.0.0.1"]);
+    expect(options.port).toBe(55439);
   });
 });
 
@@ -180,32 +165,20 @@ describe("desktop local server staged assets", () => {
         "package-lock.json",
         "server/fonts/loading-report",
         "vendor/secure-deepmerge",
+        "scripts/db",
+        "scripts/pc-sync",
+        "server/schema",
+        "server/edge",
+        "server/lib/databaseSsl.mjs",
+        "server/offline/pcSync/tablePolicy.mjs",
+        "config/pc-sync-table-policy.json",
       ];
       for (const item of paths) {
         mkdirSync(path.dirname(path.join(fixture, item)), { recursive: true });
         cpSync(path.join(repo, item), path.join(fixture, item), { recursive: true });
       }
-      for (const item of [
-        "migrations",
-        "scripts/db",
-        "scripts/pc-sync",
-        "server/schema",
-        "server/edge",
-        "dist",
-        "bin",
-      ]) {
+      for (const item of ["migrations", "dist", "bin"]) {
         mkdirSync(path.join(fixture, item), { recursive: true });
-      }
-      for (const item of [
-        "server/lib/databaseSsl.mjs",
-        "server/offline/pcSync/tablePolicy.mjs",
-        "config/pc-sync-table-policy.json",
-        "server/edge/customerCreateEnvelope.mjs",
-        "server/edge/ensureCloudEventSchema.mjs",
-        "server/edge/pcRecordMap.mjs",
-      ]) {
-        mkdirSync(path.dirname(path.join(fixture, item)), { recursive: true });
-        writeFileSync(path.join(fixture, item), "");
       }
       const renderer = path.join(repo, "server/routes/factory/invoice-loading/reportPdf.ts");
       buildSync({
@@ -243,9 +216,22 @@ describe("desktop local server staged assets", () => {
         stdio: "pipe",
       });
       const staged = path.join(fixture, "desktop", "build", "erp-server");
+      // Bundling follows every import, so a file that was not staged fails here.
+      const bundled = buildSync({
+        entryPoints: ["scripts/pc-sync/local/run-agent.mjs", "scripts/db/migrate.mjs"],
+        absWorkingDir: staged,
+        outdir: "unused",
+        write: false,
+        platform: "node",
+        format: "esm",
+        bundle: true,
+        packages: "external",
+        logLevel: "silent",
+      });
+      expect(bundled.errors).toEqual([]);
       // The patched deepmerge must be files on the user's PC, not npm's link to this machine.
       const patched = path.join(staged, "node_modules/deepmerge/package.json");
-      expect(readFileSync(patched, "utf8")).toContain("@hmd-internal/secure-deepmerge");
+      expect((require(patched) as { name: string }).name).toBe("@hmd-internal/secure-deepmerge");
       rmSync(path.join(staged, "node_modules"), { recursive: true });
       symlinkSync(path.join(repo, "node_modules"), path.join(staged, "node_modules"), "junction");
       const pdf = execFileSync(process.execPath, ["dist/index.js"], { cwd: staged, stdio: "pipe" });

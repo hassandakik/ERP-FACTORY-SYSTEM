@@ -20,6 +20,7 @@ const fs = require('fs');
 const path = require('path');
 const readline = require('readline');
 const { pathToFileURL } = require('url');
+const { databaseOptions } = require('./databaseOptions');
 
 const DEFAULTS = { enabled: false, entries: false, databasePort: 55439, serverPort: 5179 };
 
@@ -56,10 +57,6 @@ function writeEnabled(enabled) {
   }
   fs.writeFileSync(userFile('offline-pc.json'), JSON.stringify({ ...saved, enabled }, null, 2));
 }
-
-// The same text rules on every PC. Without these the database takes the Windows
-// or Mac language settings, and one that is not UTF-8 cannot hold Arabic names.
-const INITDB_FLAGS = ['--encoding=UTF8', '--locale=C', '--locale-provider=builtin', '--builtin-locale=C.UTF-8'];
 
 /** A secret kept encrypted on disk; created on first use. */
 function secret(name, create = () => crypto.randomBytes(32).toString('hex')) {
@@ -168,15 +165,7 @@ function createLocalMode({ cloudUrl, onStatus = () => {} }) {
     const entry = path.join(serverRoot(), 'node_modules', 'embedded-postgres', 'dist', 'index.js');
     const { default: EmbeddedPostgres } = await import(pathToFileURL(entry).href);
     const dataDir = userFile('pc-database');
-    database = new EmbeddedPostgres({
-      databaseDir: dataDir,
-      user: 'postgres',
-      password,
-      port: config.databasePort,
-      persistent: true,
-      initdbFlags: INITDB_FLAGS,
-      postgresFlags: ['-c', 'listen_addresses=127.0.0.1'],
-    });
+    database = new EmbeddedPostgres(databaseOptions({ databaseDir: dataDir, password, port: config.databasePort }));
     if (!fs.existsSync(path.join(dataDir, 'PG_VERSION'))) await database.initialise();
     await database.start();
     const client = database.getPgClient();
