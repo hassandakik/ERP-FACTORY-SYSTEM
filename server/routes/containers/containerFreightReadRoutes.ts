@@ -22,14 +22,10 @@ import { hasIntercompanyTradesTable } from "../../lib/intercompanyTradeAvailabil
 import { registerPurchaseOrderFreightRoutes } from "./registerPurchaseOrderFreightRoutes";
 import { registerContainerPurchaseOrderRoutes } from "./registerContainerPurchaseOrderRoutes";
 import { getSessionUserId } from "../../lib/requestContext";
-import {
-  applyContainerCharges,
-  linkedPoCharges,
-  linkedRowsCoverEveryLine,
-  storedPoCharges,
-} from "./purchaseOrderDetailCharges";
+import { applyContainerCharges, linkedPoCharges, storedPoCharges } from "./purchaseOrderDetailCharges";
 import { readPurchaseOrderEditVersionForClient } from "../../services/accounting/voucher/voucherEditVersion";
 import { linkedEditFreightContext } from "../../services/containers/purchaseOrderLinkedEdit";
+import { buildLinkedPoEditContext } from "./linkedPoEditContext";
 
 export function registerContainerFreightReadRoutes(app: Express) {
   registerPurchaseOrderFreightRoutes(app);
@@ -173,22 +169,17 @@ function registerPurchaseOrderDetailRoutes(app: Express) {
             actorRole: String(req.session.currentRole),
           };
           const freightContext = await linkedEditFreightContext({ trade, po, identity });
-          const resolveTradeIdIdVersion = () => ({
-            tradeId: trade.id,
-            version: trade.version,
-            originKind: trade.originKind,
+          linkedEdit = buildLinkedPoEditContext({
+            trade,
             freightContext,
-            additionalCarrierFreightAllowed:
-              source && trade.originKind === "historical-po" && ["Owner", "Developer"].includes(identity.actorRole),
-            editable:
-              po.companyId === req.session.currentCompanyId &&
-              container?.status === "OTW" &&
-              po.status === "Open" &&
-              trade.receivedId === null &&
-              linkedRowsCoverEveryLine(rows, links.length, localIds.size),
+            source,
             rows,
+            linkCount: links.length,
+            localCount: localIds.size,
+            po,
+            container,
+            identity,
           });
-          linkedEdit = resolveTradeIdIdVersion();
         }
       }
       const buildPoLinkedEditItemsResponse = () => ({
