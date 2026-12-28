@@ -21,7 +21,8 @@ function toolbarFilters(search: string, date: string, status: string, batch: str
   return params.toString();
 }
 
-const balesOf = (response: BalesPage) => response.items;
+/** A reply without a list shows no bales, as the page itself reads it, instead of failing the whole screen. */
+const balesOf = (response: Partial<BalesPage>) => response.items ?? [];
 const baleKey = (row: BaleRow) => row.bale.id;
 const mergeBales = (first: BalesPage, items: BaleRow[]): BalesPage => ({ ...first, items });
 
