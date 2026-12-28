@@ -1,0 +1,40 @@
+# The off-site backup of the live database, as a separate Render cron job. It is
+# not part of the live blueprint and nothing creates it automatically: creating
+# it starts a paid job, so the owner decides. See docs/operations/offsite-backup.md.
+services:
+  - type: cron
+    name: erp-offsite-backup
+    runtime: docker
+    plan: starter
+    region: oregon
+    schedule: "20 1,7,13,19 * * *"
+    autoDeployTrigger: "off"
+    dockerContext: .
+    dockerfilePath: ./deploy/offsite-backup/Dockerfile
+    envVars:
+      - key: LIVE_DATABASE_URL
+        fromDatabase:
+          name: database
+          property: connectionString
+      # The public half of the backup key ("age1..."). The private half never goes to Render.
+      - key: BACKUP_AGE_RECIPIENT
+        sync: false
+      # The storage bucket at the other company, and its access key.
+      - key: BACKUP_BUCKET
+        sync: false
+      - key: RCLONE_CONFIG_OFFSITE_ENDPOINT
+        sync: false
+      - key: RCLONE_CONFIG_OFFSITE_ACCESS_KEY_ID
+        sync: false
+      - key: RCLONE_CONFIG_OFFSITE_SECRET_ACCESS_KEY
+        sync: false
+      - key: RCLONE_CONFIG_OFFSITE_TYPE
+        value: s3
+      - key: RCLONE_CONFIG_OFFSITE_PROVIDER
+        value: Cloudflare
+      # The key is for one bucket only, so it may not look for or create buckets.
+      - key: RCLONE_CONFIG_OFFSITE_NO_CHECK_BUCKET
+        value: "true"
+      # Optional: an address to call after each good backup, so a missed one raises an alarm.
+      - key: BACKUP_HEARTBEAT_URL
+        sync: false

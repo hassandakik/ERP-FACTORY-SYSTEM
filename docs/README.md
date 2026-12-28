@@ -155,6 +155,7 @@ Deploying, configuring, monitoring and recovering production. The factory-LAN an
 | [offline-drills/batch-4-payments-files.md](operations/offline-drills/batch-4-payments-files.md) | Staging drill script for batch 4 (payment edits and deletes, file renames and moves) |
 | [offline-drills/drill-record-template.md](operations/offline-drills/drill-record-template.md) | Template for the signed record of each staging drill |
 | [offline-drills/session-checks.md](operations/offline-drills/session-checks.md) | Checks run in every drill session: read-only laptops, old queues, operator buttons |
+| [offsite-backup.md](operations/offsite-backup.md) | Encrypted database copy outside Render: setup and restore |
 | [production-deployment-checklist.md](operations/production-deployment-checklist.md) | Pre-release checklist |
 | [program-1-incident-response-runbook.md](operations/program-1-incident-response-runbook.md) | Incident response |
 | [remote-support-phase-17-transport-resilience.md](operations/remote-support-phase-17-transport-resilience.md) | Remote-support Phase 17: binary transport with a conditional HTTP polling fallback |
