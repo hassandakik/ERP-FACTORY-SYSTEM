@@ -7,11 +7,11 @@ import { companyClosedThrough } from "../accounting/scheduledPostingScope";
 import { postErpVoucherTx } from "../accounting/erp-voucher-posting/erpVoucherPosting";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import { writeAuditEvent } from "../audit";
+import { verifyAndReconcileZakariaRent } from "./reconcileZakariaRent";
 import { RENT_RECOGNITION_HOLD_PREFIX } from "./rentRecognitionHold";
 import {
   calendarShares,
   bookedRentVoucherNumber,
-  verifyRentSources,
   type RentSource,
   maliBookedSchedule,
   type BookedSource,
@@ -219,7 +219,7 @@ SELECT c.id AS contract,v.id AS voucher,e.id AS entry,k.id AS cash,v.voucher_dat
  AND v.voucher_date BETWEEN '2026-01-01' AND '2026-12-16' ORDER BY v.voucher_date,e.id
     `);
       const sources = raw.rows;
-      verifyRentSources(sources);
+      await verifyAndReconcileZakariaRent(tx, sources, closed, mode);
       const ids = (values: number[]) =>
         sql.join(
           values.map((id) => sql`${id}`),
