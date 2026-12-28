@@ -14,6 +14,8 @@ import { formatNumber } from "@/lib/format/numbers";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
+import { TableTotals } from "@/components/ui/table-totals";
+import { sumRows } from "@/lib/sumRows";
 
 async function copyContainerNumber(
   containerNumber: string | null | undefined,
@@ -126,22 +128,7 @@ export function FactoryOtwTrackingTable({
                     {c.totalKg ? formatNumber(Number(c.totalKg), { maximumFractionDigits: 0 }) : "—"}
                   </TableCell>
                   <TableCell className="py-3">
-                    {delayDays > 0 ? (
-                      <span className="inline-flex items-center gap-1 rounded-lg bg-destructive-soft px-2 py-1 font-semibold text-destructive-soft-foreground">
-                        <Clock className="h-3 w-3" />
-                        {delayDays}d
-                      </span>
-                    ) : c.arrivalDate ? (
-                      <span className="inline-flex items-center gap-1 rounded-lg bg-success-soft px-2 py-1 font-medium text-success-soft-foreground">
-                        <CheckCircle2 className="h-3 w-3" />
-                        {t("factory-production.onTime")}
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 rounded-lg bg-warning-soft px-2 py-1 text-warning-soft-foreground">
-                        <AlertTriangle className="h-3 w-3" />
-                        {t("factory-production.noEta2")}
-                      </span>
-                    )}
+                    <DelayBadge delayDays={delayDays} arrivalDate={c.arrivalDate} />
                   </TableCell>
                   <TableCell className="py-3 text-center" onClick={(e) => e.stopPropagation()}>
                     <Checkbox
@@ -199,6 +186,7 @@ export function FactoryOtwTrackingTable({
               );
             })}
           </TableBody>
+          <OtwWeightTotal m={m} />
         </Table>
       )}
       <div className="flex items-center justify-between gap-3 border-t border-border/60 px-4 py-2.5 text-xs text-muted-foreground">
@@ -260,5 +248,37 @@ function OfActiveContainersSection({ m }: { m: FactoryOtwTrackingTabModel }) {
         count2: m.otwContainers.length,
       })}
     </span>
+  );
+}
+
+function DelayBadge({ delayDays, arrivalDate }: { delayDays: number; arrivalDate: string | null | undefined }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
+  return delayDays > 0 ? (
+    <span className="inline-flex items-center gap-1 rounded-lg bg-destructive-soft px-2 py-1 font-semibold text-destructive-soft-foreground">
+      <Clock className="h-3 w-3" />
+      {delayDays}d
+    </span>
+  ) : arrivalDate ? (
+    <span className="inline-flex items-center gap-1 rounded-lg bg-success-soft px-2 py-1 font-medium text-success-soft-foreground">
+      <CheckCircle2 className="h-3 w-3" />
+      {t("factory-production.onTime")}
+    </span>
+  ) : (
+    <span className="inline-flex items-center gap-1 rounded-lg bg-warning-soft px-2 py-1 text-warning-soft-foreground">
+      <AlertTriangle className="h-3 w-3" />
+      {t("factory-production.noEta2")}
+    </span>
+  );
+}
+
+/** Cost and freight stay out of the total: each container keeps its own currency. */
+function OtwWeightTotal({ m }: { m: FactoryOtwTrackingTabModel }) {
+  const weight = sumRows(m.filtered, (container) => container.totalKg);
+  return (
+    <TableTotals
+      labelSpan={m.detailedView ? 9 : 6}
+      totals={[formatNumber(weight, { maximumFractionDigits: 0 })]}
+      trailing={4}
+    />
   );
 }

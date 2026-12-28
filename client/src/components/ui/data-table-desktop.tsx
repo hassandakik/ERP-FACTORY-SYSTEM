@@ -153,7 +153,7 @@ export function DataTableFooter<Row>({
   return (
     <TableFooter className={cn(sticky && "sticky bottom-0 z-20 bg-muted")}>
       {showColumnFooter ? (
-        <TableRow>
+        <TableRow className="border-t-2 bg-muted font-semibold odd:bg-muted even:bg-muted">
           {columns.map((column) => (
             <TableCell
               key={column.id}

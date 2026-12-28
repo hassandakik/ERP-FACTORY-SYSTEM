@@ -13,6 +13,7 @@ import { useFactoryEmployeeAdvancesTabState } from "./useFactoryEmployeeAdvances
 import { ErrorState } from "@/components/ui/page-state";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryPayrollCatalog, factoryPayrollText } from "@/i18n/catalog/factory-payroll";
+import { sumRows } from "@/lib/sumRows";
 
 type Row = ReturnType<typeof useFactoryEmployeeAdvancesTabState>["advances"][number];
 const columns = defineLoadedTableColumns(
@@ -142,6 +143,7 @@ function employeeAdvanceColumns(
       numeric: true,
       className: "font-mono text-sm",
       cell: (adv) => fmtUsd(adv.amount),
+      total: (rows) => fmtUsd(sumRows(rows, (adv) => adv.amount)),
     },
     {
       id: "remaining",
@@ -154,6 +156,7 @@ function employeeAdvanceColumns(
         ) : (
           <span className="text-warning-soft-foreground">{fmtUsd(adv.remainingBalance)}</span>
         ),
+      total: (rows) => fmtUsd(sumRows(rows, (adv) => (adv.fullyPaid ? 0 : adv.remainingBalance))),
     },
     {
       id: "status",

@@ -1,5 +1,5 @@
 // Extracted from ./CreateMixBatchDialog.tsx
-import { DataTable } from "@/components/ui/data-table";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -8,12 +8,28 @@ import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { formatNumber } from "@/lib/format/numbers";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { mixbatchesCatalog, MixbatchesMessage } from "@/i18n/catalog/mixbatches";
+import { sumRows } from "@/lib/sumRows";
 
 const ACTIONS_HEADING = (
   <span className="sr-only">
     <MixbatchesMessage k="mixbatches.actions" />
   </span>
 );
+
+type SelectedSource = ReturnType<typeof useCreateMixBatchDialogState>["selectedSources"][number];
+
+const WEIGHT_COLUMN: DataTableColumn<SelectedSource> = {
+  id: "weightKg",
+  header: <MixbatchesMessage k="mixbatches.weightKg" />,
+  align: "end",
+  className: "font-mono",
+  cell: (selection) => formatNumber(selection.weightKg, { minimumFractionDigits: 3, maximumFractionDigits: 3 }),
+  total: (rows) =>
+    formatNumber(
+      sumRows(rows, (selection) => selection.weightKg),
+      { minimumFractionDigits: 3, maximumFractionDigits: 3 }
+    ),
+};
 
 export function CreateMixBatchDialogContent({
   handleRemoveSource,
@@ -42,14 +58,7 @@ export function CreateMixBatchDialogContent({
             className: "font-medium",
             cell: (selection) => selection.label,
           },
-          {
-            id: "weightKg",
-            header: t("mixbatches.weightKg"),
-            align: "end",
-            className: "font-mono",
-            cell: (selection) =>
-              formatNumber(selection.weightKg, { minimumFractionDigits: 3, maximumFractionDigits: 3 }),
-          },
+          WEIGHT_COLUMN,
           {
             id: "costPerKg",
             header: t("mixbatches.costPerKg"),
@@ -63,6 +72,12 @@ export function CreateMixBatchDialogContent({
             align: "end",
             className: "font-mono",
             cell: (selection) => formatUsd(selection.totalCost, 0, 2),
+            total: (rows) =>
+              formatUsd(
+                sumRows(rows, (selection) => selection.totalCost),
+                0,
+                2
+              ),
           },
           {
             id: "remove",

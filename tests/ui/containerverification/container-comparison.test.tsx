@@ -24,6 +24,8 @@ describe("comparing a container with its proforma", () => {
     expect(page.api.callsTo("GET", SUMMARY)[0].query.get("proformaId")).toBe("20");
     const totals = screen.getAllByRole("row", { name: /^Total/ }).map((row) => row.textContent);
     expect(totals).toEqual([
+      // The loaded-items list closes with its own quantity total.
+      "Total10",
       "Total (1 items)1013+3",
       "Total (2 items)206-14",
       "Total (1 items)290.000200.00",

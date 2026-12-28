@@ -1,4 +1,4 @@
-import { useCurrencyContext } from "@/contexts/CurrencyContext";
+import { useWorkerSalary, WorkerFigures, WorkersTotalsCard, WorkersTotalsRow } from "./WorkersTotals";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -21,7 +21,7 @@ export function WorkersTable({
   canChangeExistingRecords,
 }: WorkersTableProps) {
   const { t } = useModuleTranslation(payrollCatalog);
-  const { selectedCurrency, formatTransactionAmount } = useCurrencyContext();
+  const showSalary = useWorkerSalary(formatAmount);
   const workersOnly = workers.filter((worker) => worker.employeeType === "Worker");
 
   if (workersOnly.length === 0) {
@@ -42,7 +42,6 @@ export function WorkersTable({
           {workersOnly.map((worker) => {
             const advanceInfo = worker.advanceInfo ?? { total: 0, count: 0 };
             const deductionInfo = worker.deductionInfo ?? { total: 0, count: 0 };
-            const monthlySalary = parseFloat(worker.monthlySalary || "0");
             const isSelected = workerPayments[worker.id]?.selected || false;
             const initials = getEmpInitials(worker.firstName, worker.lastName);
             const avatarColor = getEmpAvatarColor(`${worker.firstName}${worker.lastName}`);
@@ -87,11 +86,7 @@ export function WorkersTable({
                     {renderBadge()}
                   </div>
                 </div>
-                <p className="font-mono text-sm font-medium">
-                  {selectedCurrency === "ZMW" && worker.monthlySalaryZmw != null
-                    ? formatTransactionAmount(worker.monthlySalaryZmw, "ZMW")
-                    : formatAmount(monthlySalary)}
-                </p>
+                <p className="font-mono text-sm font-medium">{showSalary(worker)}</p>
 
                 <p
                   className={cn(
@@ -124,51 +119,17 @@ export function WorkersTable({
             );
           })}
         </div>
+        <WorkersTotalsRow workers={workersOnly} formatAmount={formatAmount} />
       </div>
 
       <div className="divide-y divide-border/70 lg:hidden">
         {workersOnly.map((worker) => {
           const advanceInfo = worker.advanceInfo ?? { total: 0, count: 0 };
           const deductionInfo = worker.deductionInfo ?? { total: 0, count: 0 };
-          const monthlySalary = parseFloat(worker.monthlySalary || "0");
           const isSelected = workerPayments[worker.id]?.selected || false;
           const initials = getEmpInitials(worker.firstName, worker.lastName);
           const avatarColor = getEmpAvatarColor(`${worker.firstName}${worker.lastName}`);
 
-          const renderSalary = () => (
-            <div className="grid grid-cols-1 gap-3 rounded-xl bg-muted/20 p-3 min-[400px]:grid-cols-3">
-              <div>
-                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{t("payroll.salary")}</p>
-                <p className="mt-1 font-mono text-sm font-medium">
-                  {selectedCurrency === "ZMW" && worker.monthlySalaryZmw != null
-                    ? formatTransactionAmount(worker.monthlySalaryZmw, "ZMW")
-                    : formatAmount(monthlySalary)}
-                </p>
-              </div>
-              <div>
-                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{t("payroll.advances")}</p>
-                <p
-                  className={cn(
-                    "mt-1 font-mono text-sm",
-                    advanceInfo.total > 0 ? "text-destructive" : "text-muted-foreground"
-                  )}
-                >
-                  {advanceInfo.total > 0 ? formatAmount(advanceInfo.total) : "—"}
-                </p>
-              </div>
-              <div>
-                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{t("payroll.deductions")}</p>
-                <p
-                  className={cn(
-                    "mt-1 font-mono text-sm",
-                    deductionInfo.total > 0 ? "text-warning-soft-foreground" : "text-muted-foreground"
-                  )}
-                >
-                  {deductionInfo.total > 0 ? formatAmount(deductionInfo.total) : "—"}
-                </p>
-              </div>
-            </div>
-          );
           return (
             <div
               key={worker.id}
@@ -205,7 +166,12 @@ export function WorkersTable({
                   </div>
                 </div>
               </div>
-              {renderSalary()}
+              <WorkerFigures
+                salary={showSalary(worker)}
+                advances={advanceInfo.total}
+                deductions={deductionInfo.total}
+                formatAmount={formatAmount}
+              />
 
               <div className="flex items-center justify-between gap-3">
                 <div>
@@ -226,6 +192,7 @@ export function WorkersTable({
             </div>
           );
         })}
+        <WorkersTotalsCard workers={workersOnly} formatAmount={formatAmount} />
       </div>
     </div>
   );

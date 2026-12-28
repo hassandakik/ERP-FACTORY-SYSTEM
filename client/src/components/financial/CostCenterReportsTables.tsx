@@ -1,5 +1,5 @@
 // Extracted from ./CostCenterReports.tsx
-import { formatFixed } from "@/lib/format";
+import { formatCount, formatFixed } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { CostCenterReportsSection } from "./useCostCenterReportsState";
@@ -15,6 +15,7 @@ import {
 } from "./costCenterReportColumns";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { financialCatalog } from "@/i18n/catalog/financial";
+import { sumRows } from "@/lib/sumRows";
 
 function CentersTable({ summary }: { summary: Summary }) {
   const { t } = useModuleTranslation(financialCatalog);
@@ -48,7 +49,13 @@ function CentersTable({ summary }: { summary: Summary }) {
           usdColumn<Summary["centers"][number]>("budget", t("financial.budgetUsd"), (x) => x.budget),
           usdColumn<Summary["centers"][number]>("variance", t("financial.varianceUsd"), (x) => x.variance),
           usdColumn<Summary["centers"][number]>("inventory", t("financial.inventoryUsd"), (x) => x.inventoryCost),
-          { id: "entries", header: t("financial.entries"), numeric: true, value: (x) => x.entries },
+          {
+            id: "entries",
+            header: t("financial.entries"),
+            numeric: true,
+            value: (x) => x.entries,
+            total: (rows) => formatCount(sumRows(rows, (x) => x.entries)),
+          },
         ]}
         rows={rules.filteredRows}
         rowKey={(x) => x.companyId + ":" + x.costCenterId}
@@ -150,7 +157,13 @@ function AccountsTable({ summary, consolidated }: { summary: Summary; consolidat
           },
           usdColumn<Summary["accounts"][number]>("expense", t("financial.expenseUsd"), (x) => x.expense),
           usdColumn<Summary["accounts"][number]>("inventory", t("financial.inventoryUsd"), (x) => x.inventoryCost),
-          { id: "entries", header: t("financial.entries"), numeric: true, value: (x) => x.entries },
+          {
+            id: "entries",
+            header: t("financial.entries"),
+            numeric: true,
+            value: (x) => x.entries,
+            total: (rows) => formatCount(sumRows(rows, (x) => x.entries)),
+          },
         ]}
         rows={rules.filteredRows}
         rowKey={(x) => x.companyId + ":" + (x.accountId ?? "factory")}
@@ -203,5 +216,6 @@ function usdColumn<Row>(id: string, header: string, read: (row: Row) => Amount):
     className: "font-mono",
     value: read,
     format: (value) => formatFixed(value as Amount),
+    total: (rows) => formatFixed(sumRows(rows, read)),
   };
 }

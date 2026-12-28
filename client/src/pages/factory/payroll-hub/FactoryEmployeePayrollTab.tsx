@@ -9,15 +9,15 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { useFactoryEmployeePayrollTabState } from "./useFactoryEmployeePayrollTabState";
-import { DataTable, type DataTableColumnInput } from "@/components/ui/data-table";
+import { DataTable } from "@/components/ui/data-table";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { FactoryEmployeePayrollTabDialog } from "./FactoryEmployeePayrollTabDialog";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryPayrollCatalog, factoryPayrollText } from "@/i18n/catalog/factory-payroll";
-
-type EmployeeRow = ReturnType<typeof useFactoryEmployeePayrollTabState>["employees"][number];
+import { sumRows } from "@/lib/sumRows";
+import { EmployeeRow, payrollColumns } from "./employeePayrollTableColumns";
 const employeeColumns = defineLoadedTableColumns(
   ["employee", "code", "department"] as const,
   labelSet(
@@ -31,35 +31,6 @@ const employeeColumns = defineLoadedTableColumns(
     department: (r: EmployeeRow) => r.department || factoryPayrollText("factory-payroll.noDepartment"),
   }
 );
-
-function payrollColumns(money: ReturnType<typeof useDisplayUsdFormatter>): DataTableColumnInput<EmployeeRow>[] {
-  return [
-    {
-      id: "employee",
-      header: factoryPayrollText("factory-payroll.employee"),
-      value: (employee) => [employee.firstName, employee.lastName].filter(Boolean).join(" "),
-      phone: "title",
-    },
-    { id: "code", header: factoryPayrollText("factory-payroll.code"), value: (employee) => employee.code || "—" },
-    {
-      id: "department",
-      header: factoryPayrollText("factory-payroll.department"),
-      value: (employee) => employee.department || factoryPayrollText("factory-payroll.noDepartment"),
-    },
-    {
-      id: "salary",
-      header: factoryPayrollText("factory-payroll.monthlySalary"),
-      numeric: true,
-      cell: (employee) => money(employee.monthlySalary),
-    },
-    {
-      id: "balance",
-      header: factoryPayrollText("factory-payroll.balance"),
-      numeric: true,
-      cell: (employee) => money(employee.currentBalance),
-    },
-  ];
-}
 
 function PayrollSummaryBar({
   employeeCount,
@@ -306,6 +277,7 @@ function DepartmentPayrollTable({ employees: emps }: { employees: EmployeeRow[] 
               numeric: true,
               className: "font-mono",
               cell: (emp) => fmt(emp.monthlySalary),
+              total: (rows) => fmt(sumRows(rows, (emp) => emp.monthlySalary)),
             },
             {
               id: "balance",
@@ -314,6 +286,7 @@ function DepartmentPayrollTable({ employees: emps }: { employees: EmployeeRow[] 
               className: (emp) =>
                 `font-mono ${parseFloat(emp.currentBalance) > 0 ? "text-success-soft-foreground" : ""}`,
               cell: (emp) => fmt(emp.currentBalance),
+              total: (rows) => fmt(sumRows(rows, (emp) => emp.currentBalance)),
             },
           ]}
           rows={emps}

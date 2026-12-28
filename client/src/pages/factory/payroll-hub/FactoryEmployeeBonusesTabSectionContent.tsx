@@ -15,6 +15,7 @@ import {
 } from "./useFactoryEmployeeBonusesTabState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryPayrollCatalog, factoryPayrollText, FactoryPayrollMessage } from "@/i18n/catalog/factory-payroll";
+import { sumRows } from "@/lib/sumRows";
 
 const EMPLOYEE_NAME_TO_DATE_COLUMNS: DataTableColumn<BonusRecord>[] = [
   {
@@ -50,6 +51,15 @@ const EMPLOYEE_NAME_TO_DATE_COLUMNS: DataTableColumn<BonusRecord>[] = [
     cell: (b) => dateLabel(bonusDate(b)),
   },
 ];
+
+const AMOUNT_COLUMN: DataTableColumn<BonusRecord> = {
+  id: "amount",
+  header: <FactoryPayrollMessage k="factory-payroll.amount" />,
+  numeric: true,
+  className: "py-3.5 font-mono font-semibold text-success-soft-foreground",
+  cell: (b) => formatFixed(b.amount),
+  total: (rows) => formatFixed(sumRows(rows, (b) => b.amount)),
+};
 
 export function FactoryEmployeeBonusesTabSectionContent({
   recordChanges,
@@ -90,13 +100,7 @@ export function FactoryEmployeeBonusesTabSectionContent({
         <DataTable
           columns={[
             ...EMPLOYEE_NAME_TO_DATE_COLUMNS,
-            Boolean(visibleColumns.amount) && {
-              id: "amount",
-              header: t("factory-payroll.amount"),
-              numeric: true,
-              className: "py-3.5 font-mono font-semibold text-success-soft-foreground",
-              cell: (b) => formatFixed(b.amount),
-            },
+            Boolean(visibleColumns.amount) && AMOUNT_COLUMN,
             Boolean(visibleColumns.notes) && {
               id: "notes",
               header: t("factory-payroll.notes"),

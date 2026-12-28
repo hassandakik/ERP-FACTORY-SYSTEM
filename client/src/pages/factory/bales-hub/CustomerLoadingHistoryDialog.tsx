@@ -8,6 +8,8 @@ import type { CustomerLoadingProduct, HistoryResponse } from "./customerLoadingT
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
+import { TableTotals } from "@/components/ui/table-totals";
+import { sumRows } from "@/lib/sumRows";
 
 interface CustomerLoadingHistoryDialogProps {
   product: CustomerLoadingProduct | null;
@@ -78,6 +80,7 @@ export function CustomerLoadingHistoryDialog({
                   </tr>
                 ))}
               </tbody>
+              <LoadingHistoryTotals history={data.history} />
             </MobileCardsTable>
           ) : (
             <div className="py-10 text-center text-sm text-muted-foreground">
@@ -103,5 +106,21 @@ function DateSection() {
         <th className="px-3 py-2 text-start">{t("factory-stock.status")}</th>
       </tr>
     </thead>
+  );
+}
+
+function LoadingHistoryTotals({ history }: Pick<HistoryResponse, "history">) {
+  return (
+    <TableTotals
+      labelSpan={3}
+      totals={[
+        formatCount(sumRows(history, (row) => row.balesLoaded)),
+        formatQuantity(
+          sumRows(history, (row) => row.kgLoaded),
+          1
+        ),
+      ]}
+      trailing={1}
+    />
   );
 }

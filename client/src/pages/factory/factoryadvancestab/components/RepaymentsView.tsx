@@ -30,6 +30,24 @@ import { repaymentColumns } from "./repaymentColumns";
 import { FilterNoMatchesMessage } from "@/pages/stock-ledger/columnFilterParts";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryPayrollCatalog, factoryPayrollText, FactoryPayrollMessage } from "@/i18n/catalog/factory-payroll";
+import { sumRows } from "@/lib/sumRows";
+
+const dateColumns = (
+  formatDate: ReturnType<typeof useFormatters>["formatDateOrDash"]
+): DataTableColumn<RepaymentRecord>[] => [
+  {
+    id: "loanDate",
+    header: <FactoryPayrollMessage k="factory-payroll.loanDate" />,
+    cellProps: (r) => ({ "data-testid": `text-repayment-loan-date-${r.id}` }),
+    cell: (r) => formatDate(r.advanceDate),
+  },
+  {
+    id: "repaymentDate",
+    header: <FactoryPayrollMessage k="factory-payroll.repaymentDate" />,
+    cellProps: (r) => ({ "data-testid": `text-repayment-date-${r.id}` }),
+    cell: (r) => formatDate(r.repaymentDate),
+  },
+];
 
 const ACTIVE_WORKERS = `${API.factory.workers.path}?active=true`;
 const NO_REPAYMENTS: RepaymentRecord[] = [];
@@ -118,6 +136,7 @@ const AMOUNT_PAID_TO_NOTES_COLUMNS: DataTableColumn<RepaymentRecord>[] = [
     className: "font-mono",
     cellProps: (r) => ({ "data-testid": `text-repayment-amount-${r.id}` }),
     cell: (r) => <ViewUsd value={r.amount} />,
+    total: (rows) => <ViewUsd value={sumRows(rows, (r) => r.amount)} />,
   },
   {
     id: "cashAccount",
@@ -230,23 +249,9 @@ export function RepaymentsView() {
         <CardContent className="p-0">
           <div className="overflow-x-auto">
             <DataTable
-              columns={[
-                WORKER_COLUMN,
-                {
-                  id: "loanDate",
-                  header: t("factory-payroll.loanDate"),
-                  cellProps: (r) => ({ "data-testid": `text-repayment-loan-date-${r.id}` }),
-                  cell: (r) => formatDate(r.advanceDate),
-                },
-                {
-                  id: "repaymentDate",
-                  header: t("factory-payroll.repaymentDate"),
-                  cellProps: (r) => ({ "data-testid": `text-repayment-date-${r.id}` }),
-                  cell: (r) => formatDate(r.repaymentDate),
-                },
-                ...AMOUNT_PAID_TO_NOTES_COLUMNS,
-              ]}
+              columns={[WORKER_COLUMN, ...dateColumns(formatDate), ...AMOUNT_PAID_TO_NOTES_COLUMNS]}
               rows={rules.filteredRows}
+              totalRows={!incomplete ? undefined : null}
               rowKey={(r) => r.id}
               emptyMessage={
                 rules.noMatches ? <FilterNoMatchesMessage /> : factoryPayrollText("factory-payroll.noRepaymentsFound")

@@ -1,61 +1,16 @@
-import { formatDate } from "@/lib/format";
-import type { SupplierLedgerRow } from "@/pages/suppliers/supplierDisplay";
-import type { DataTableColumn } from "@/components/ui/data-table";
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
+import { DATE_TO_TYPE_COLUMNS, debitCreditColumns } from "./supplierLedgerColumns";
 import { useLedgerRules } from "./useLedgerRules";
 // Extracted from ./SupplierDetailDialog.tsx to keep that module under the source-size cap.
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DataTable } from "@/components/ui/data-table";
-
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DollarSign, ExternalLink, EyeOff, FileText } from "lucide-react";
-import { voucherTypePillClass } from "@/lib/statusColors";
 import { useSupplierDetailDialogState, type SupplierDetailTab } from "./useSupplierDetailDialogState";
 import { useSupplierOrderMenus, SupplierOrderTable } from "./SupplierOrderTable";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { suppliersCatalog, SuppliersMessage, suppliersText } from "@/i18n/catalog/suppliers";
-
-type SupplierDetailDialogTabsRow = { txn: SupplierLedgerRow; isPayment: boolean };
-
-const DATE_TO_TYPE_COLUMNS: DataTableColumn<SupplierDetailDialogTabsRow>[] = [
-  {
-    id: "date",
-    header: uiLabel("date"),
-    className: "py-2.5 font-mono text-muted-foreground whitespace-nowrap",
-    cell: ({ txn }) => (txn.date ? formatDate(txn.date) : "-"),
-  },
-  {
-    id: "company",
-    header: uiLabel("company"),
-    className: "py-2.5",
-    cell: ({ txn }) => (
-      <Badge variant="secondary" className="text-xs">
-        {txn.companyName}
-      </Badge>
-    ),
-  },
-  {
-    id: "destination",
-    header: uiLabel("destination"),
-    className: "py-2.5",
-    cell: ({ txn }) => txn.destinationCompanyName || suppliersText("suppliers.unassigned"),
-  },
-  {
-    id: "type",
-    header: uiLabel("type"),
-    className: "py-2.5",
-    cell: ({ txn, isPayment }) => (
-      <Badge
-        variant="secondary"
-        className={`text-xs ${voucherTypePillClass(isPayment ? "Payment" : txn.voucherType, "")}`}
-      >
-        {isPayment ? <SuppliersMessage k="suppliers.payment" /> : txn.voucherType}
-      </Badge>
-    ),
-  },
-];
+import { suppliersCatalog } from "@/i18n/catalog/suppliers";
 
 export function SupplierDetailDialogTabsSection({
   destinationFilter,
@@ -149,20 +104,7 @@ export function SupplierDetailDialogTabsSection({
               );
             },
           },
-          {
-            id: "debit",
-            header: uiLabel("debit"),
-            numeric: true,
-            className: "py-2.5 font-mono",
-            cell: ({ txn }) => (txn.debit > 0 ? formatAmount(txn.debit) : "—"),
-          },
-          {
-            id: "credit",
-            header: uiLabel("credit"),
-            numeric: true,
-            className: "py-2.5 font-mono",
-            cell: ({ txn }) => (txn.credit > 0 ? formatAmount(txn.credit) : "—"),
-          },
+          ...debitCreditColumns(formatAmount),
           {
             id: "all",
             header: destinationFilter === "all" ? t("suppliers.balance") : t("suppliers.net"),
