@@ -155,7 +155,6 @@ export function registerFactoryStockAllocationV5PaginationRoutes(app: Express): 
             WHERE co.company_id = ${companyParam}
               AND co.deleted_at IS NULL
               AND co.status = ANY(${bind(ACTIVE_ORDER_STATUSES)}::text[])
-              AND co.proforma_id_used IS NOT NULL
           ),
           product_rows AS (
             SELECT COALESCE(fbp.article_code, fbp.code) AS article_code,
@@ -179,7 +178,20 @@ export function registerFactoryStockAllocationV5PaginationRoutes(app: Express): 
             WHERE fb.company_id = ${companyParam} AND fb.status = 'IN_STOCK' AND fb.deleted_at IS NULL
             GROUP BY fb.article_code
           ),
-          ${loadingCounts(companyParam)}
+          loaded_per_order AS (
+            SELECT cob.order_id, fb.article_code, COUNT(*)::int AS count,
+                   COUNT(*) FILTER (WHERE fb.status='RESERVED_FOR_ORDER') AS reopened
+            FROM customer_order_bales cob
+            JOIN factory_bales fb ON fb.id = cob.bale_id AND fb.company_id = ${companyParam} AND fb.deleted_at IS NULL
+            JOIN active_orders ao ON ao.id = cob.order_id
+            GROUP BY cob.order_id, fb.article_code
+          ),
+          loading AS (
+            SELECT lpo.article_code, SUM(lpo.count)::int AS count, SUM(lpo.reopened)::int AS reopened
+            FROM loaded_per_order lpo
+            JOIN active_orders ao ON ao.id = lpo.order_id AND ao.status = 'LOADING'
+            GROUP BY lpo.article_code
+          ),
           expected AS (
             SELECT cel.article_code,
                    SUM(GREATEST(cel.expected_qty - COALESCE(lpo.count, 0), 0))::int AS count
@@ -279,22 +291,4 @@ export function registerFactoryStockAllocationV5PaginationRoutes(app: Express): 
       return sendHttpError(res, error);
     }
   });
-}
-
-// Reopened scans remain committed but no longer appear in the IN_STOCK count.
-function loadingCounts(companyParam: string) {
-  return `loaded_per_order AS (
-            SELECT cob.order_id, fb.article_code, COUNT(*)::int AS count,
-                   COUNT(*) FILTER (WHERE fb.status='RESERVED_FOR_ORDER') AS reopened
-            FROM customer_order_bales cob
-            JOIN factory_bales fb ON fb.id = cob.bale_id AND fb.company_id = ${companyParam} AND fb.deleted_at IS NULL
-            JOIN active_orders ao ON ao.id = cob.order_id
-            GROUP BY cob.order_id, fb.article_code
-          ),
-          loading AS (
-            SELECT lpo.article_code, SUM(lpo.count)::int AS count, SUM(lpo.reopened)::int AS reopened
-            FROM loaded_per_order lpo
-            JOIN active_orders ao ON ao.id = lpo.order_id AND ao.status = 'LOADING'
-            GROUP BY lpo.article_code
-          ),`;
 }

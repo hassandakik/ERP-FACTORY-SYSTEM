@@ -60,7 +60,7 @@ async function seedWorld(w: FactoryWorld) {
   ]);
   await w.q(
     `INSERT INTO factory_bale_products (company_id, code, article_code, name, weight_per_bale_kg, category_id) VALUES
-       ($1, 'A1', 'ART-A', 'Alpha Rags', 40, NULL),
+       ($1, 'A1', 'ART-A', 'Alpha Rags', 20.41, NULL),
        ($1, 'W1', 'ART-W', 'Wiper Pack', 0, $2),
        ($1, 'G1', 'ART-G', 'Garbage Mix', NULL, NULL),
        ($1, 'LEGACY', 'ART-L', 'Legacy Coded', 30, NULL)`,
@@ -125,15 +125,15 @@ describe("V5 stock allocation aggregation", () => {
       const byCode = Object.fromEntries(rows.map((r) => [r.articleCode, r]));
       expect(Object.keys(byCode).sort()).toEqual(["ART-A", "ART-G", "ART-L", "ART-P", "ART-W", "LEGACY", "UNKNOWN"]);
 
-      // ART-A: 5 in stock, 1 scanned into LOADING, expected 3 (DRAFT, backfilled) + max(2-1,0) (LOADING).
+      // ART-A: 5 in stock plus 1 reopened scan into LOADING, expected 3 (DRAFT, backfilled) + max(2-1,0) (LOADING).
       // ART-P is backfilled for both the DRAFT and the LOADING container (2 + 2).
       expect(byCode["ART-A"]).toMatchObject({
         productName: "Alpha Rags",
-        stockAvailable: 5,
+        stockAvailable: 6,
         totalLoaded: 1,
         expectedToLoad: 4,
-        freeToPromise: 0,
-        totalKg: 200,
+        freeToPromise: 1,
+        totalKg: 122.46,
         isGarbageOrWipers: false,
       });
       const detail = byCode["ART-A"].proformaDetails[0];
