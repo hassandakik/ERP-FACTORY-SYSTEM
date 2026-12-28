@@ -1,6 +1,7 @@
 // Extracted from ./bandwidthDebug.ts to keep that module under the source-size cap.
 /** Internal bandwidth metrics classification; same thresholds and semantics. */
 import type { Request } from "express";
+import { resolveActiveCompanyId } from "../routes/helpers/resolveActiveCompanyId";
 
 const DEFAULT_THRESHOLD_BYTES = 500 * 1024;
 const DEFAULT_STATIC_THRESHOLD_BYTES = 2 * 1024 * 1024;
@@ -108,12 +109,7 @@ export function isSuspectedLoop(requestCount: number, windowMs: number): boolean
 }
 
 export function requestCompanyContext(req: Request): string | null {
-  const session = (
-    req as Request & {
-      session?: { currentCompanyId?: unknown; factoryCompanyId?: unknown };
-    }
-  ).session;
-  const companyId = session?.factoryCompanyId ?? session?.currentCompanyId;
+  const companyId = resolveActiveCompanyId(req);
   return companyId == null ? null : String(companyId);
 }
 

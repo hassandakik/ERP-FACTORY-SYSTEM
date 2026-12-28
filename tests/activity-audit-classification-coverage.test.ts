@@ -132,12 +132,12 @@ describe("actor resolution and write failures", () => {
     expect(h.logAudit).not.toHaveBeenCalled();
   });
 
-  it("falls back to req.user, the factory company and the user id as username", () => {
+  it("falls back to req.user and the user id as username, and files an ERP action under the ERP company", () => {
     writeSuccessfulActivityAudit(
       req("POST", "/api/pos/sale/1/void", {}, { factoryCompanyId: "12", currentCompanyId: 3 }, { id: "u-9" }),
       204
     );
-    expect(h.logAudit.mock.calls[0][0]).toMatchObject({ userId: "u-9", username: "u-9", companyId: 12 });
+    expect(h.logAudit.mock.calls[0][0]).toMatchObject({ userId: "u-9", username: "u-9", companyId: 3 });
   });
 
   it("works without a session object at all when the user and company are missing", () => {

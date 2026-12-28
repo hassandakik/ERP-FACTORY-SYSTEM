@@ -32,6 +32,23 @@ describe("requestCompanyScope", () => {
     expect(() => resolveSessionCompanyActor({ session: { userId: 7 } })).toThrow(CompanyIsolationError);
   });
 
+  it("treats an empty supplied company as none and refuses an unusable one", () => {
+    expect(resolveRequestCompanyId({ session, body: { companyId: "" } })).toBe(11);
+    for (const companyId of ["abc", 0, -11, 11.5]) {
+      expect(() => resolveRequestCompanyId({ session, body: { companyId } })).toThrow(CompanyIsolationError);
+    }
+  });
+
+  it("accepts number and text user ids and refuses unusable ones", () => {
+    const actorFor = (userId: string | number | null) =>
+      resolveSessionCompanyActor({ session: { userId, currentCompanyId: 11 } });
+    expect(actorFor(7)).toEqual({ userId: 7, role: "", companyId: 11 });
+    expect(actorFor(" 3f1c-user ").userId).toBe("3f1c-user");
+    for (const userId of [0, -7, 7.5, "  ", null]) {
+      expect(() => actorFor(userId)).toThrow(CompanyIsolationError);
+    }
+  });
+
   it("recognizes only company-isolation errors", () => {
     expect(isCompanyIsolationError(new CompanyIsolationError("RESOURCE_COMPANY_INVALID"))).toBe(true);
     expect(isCompanyIsolationError(new Error("other error"))).toBe(false);

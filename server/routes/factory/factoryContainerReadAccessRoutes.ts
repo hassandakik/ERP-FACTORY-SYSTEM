@@ -9,18 +9,7 @@ import { hasIntercompanyTradesTable } from "../../lib/intercompanyTradeAvailabil
 import { containerFreight, containerFreightPayments, containers } from "@shared/schema";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import { loadReadableContainerDocuments } from "../../services/factory/loadReadableContainerDocuments";
-
-/**
- * These endpoints live below /api/factory for historical reasons but are used by
- * the ERP ContainerDetail screen and their tables reference the ERP `containers`
- * table. Prefer the actively selected ERP company; factoryCompanyId can remain
- * populated from a previous factory-mode session and must not override it here.
- */
-function resolveErpContainerCompanyId(req: import("express").Request): number | null {
-  const raw = req.session?.currentCompanyId || req.session?.factoryCompanyId;
-  const companyId = Number(raw);
-  return Number.isInteger(companyId) && companyId > 0 ? companyId : null;
-}
+import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 
 // Match the main ERP container detail: a Properties-owned physical container
 // may be visible in its active linked destination. Keep all document/freight
@@ -37,13 +26,15 @@ async function canReadErpContainer(containerId: number, companyId: number): Prom
 
 /**
  * Registers corrected ERP-container document/freight reads before the legacy
- * docs module. The legacy handlers choose factoryCompanyId first, producing 403
+ * docs module. These addresses live below /api/factory for historical reasons but
+ * serve the ERP ContainerDetail screen, so the shared company choice gives them the
+ * selected ERP company. The legacy handlers choose factoryCompanyId first, producing 403
  * responses when an ERP user has a stale factory company stored in the session.
  */
 export function registerFactoryContainerReadAccessRoutes(app: Express) {
   app.get("/api/factory/containers/:containerId/documents", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = resolveErpContainerCompanyId(req);
+      const companyId = resolveActiveCompanyId(req);
       const containerId = parseId(req.params.containerId);
       if (!companyId) return sendNoCompanySelected(res);
       if (!containerId) return res.status(400).json({ message: "Invalid container ID" });
@@ -59,7 +50,7 @@ export function registerFactoryContainerReadAccessRoutes(app: Express) {
 
   app.get("/api/factory/containers/:containerId/freight", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = resolveErpContainerCompanyId(req);
+      const companyId = resolveActiveCompanyId(req);
       const containerId = parseId(req.params.containerId);
       if (!companyId) return sendNoCompanySelected(res);
       if (!containerId) return res.status(400).json({ message: "Invalid container ID" });
