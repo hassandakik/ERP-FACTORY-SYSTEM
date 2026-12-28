@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import { logger } from "../lib/logger";
 import { recordOperationalEvent } from "../lib/operationalEvents";
+import { resolveActiveCompanyId } from "../routes/helpers/resolveActiveCompanyId";
 
 const ENDPOINT = "/api/auth/observability/client-error";
 const RATE_WINDOW_MS = 60_000;
@@ -145,8 +146,9 @@ export function handleClientObservability(req: Request, res: Response, requestId
     res.status(400).json({ message: "A non-empty error message is required." });
     return true;
   }
-  const companyId = positiveInteger(session?.factoryCompanyId || session?.currentCompanyId);
-  const resolveFingerprint = () => `${userId}|${companyId || "none"}|${source}|${route || "unknown"}|${message}|${stack?.split("\n")[0] || ""}`;
+  const companyId = resolveActiveCompanyId(req);
+  const resolveFingerprint = () =>
+    `${userId}|${companyId || "none"}|${source}|${route || "unknown"}|${message}|${stack?.split("\n")[0] || ""}`;
   const fingerprint = resolveFingerprint();
   if (isDuplicate(fingerprint)) {
     res.status(202).json({ accepted: false, reason: "duplicate" });
