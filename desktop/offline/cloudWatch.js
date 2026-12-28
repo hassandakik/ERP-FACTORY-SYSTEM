@@ -75,8 +75,10 @@ function createCloudWatch({ cloudUrl, localMode, getMainWindow, dialog, probe })
     opened,
     copyReady,
     check,
-    start() {
-      if (localMode.enabled) setInterval(check, CHECK_EVERY_MS).unref?.();
+    start(app) {
+      if (!localMode.enabled) return;
+      app.on('browser-window-created', (_event, window) => window.webContents.on('did-navigate', opened));
+      setInterval(check, CHECK_EVERY_MS);
     },
   };
 }

@@ -102,10 +102,11 @@ function forkAgent(databaseUrl, cloudUrl) {
   return agent;
 }
 
-/** The ERP server on the PC's own database. */
+/** The ERP server on the PC's own database; its errors go to offline-pc.log too. */
 function forkServer(databaseUrl, config) {
   const root = serverRoot();
-  return fork(path.join(root, 'dist', 'index.js'), [], {
+  const log = fs.openSync(userFile('offline-pc.log'), 'a');
+  const server = fork(path.join(root, 'dist', 'index.js'), [], {
     cwd: root,
     execPath: process.execPath,
     env: {
@@ -120,8 +121,10 @@ function forkServer(databaseUrl, config) {
       ENABLE_SCHEDULERS: 'false',
       OFFLINE_PC_SYNC_ENABLED: '0',
     },
-    stdio: 'ignore',
+    stdio: ['ignore', 'ignore', log, 'ipc'],
   });
+  fs.closeSync(log);
+  return server;
 }
 
 /** True once the local server answers; false if it ends first. */
@@ -215,6 +218,8 @@ function createLocalMode({ cloudUrl, onStatus = () => {} }) {
       process.removeListener('exit', endServer);
       server = null;
       ready = false;
+      // The next completed sync clears this and starts it again.
+      if (!stopping) problem = 'PC_LOCAL_SERVER_STOPPED';
     });
     answers(localUrl, child).then((up) => {
       if (!up || server !== child) return;

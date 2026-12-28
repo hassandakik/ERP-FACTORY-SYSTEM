@@ -184,8 +184,6 @@ function createWindow() {
     console.error('Page failed to load:', errorCode, errorDescription);
   });
 
-  mainWindow.webContents.on('did-navigate', cloudWatch.opened);
-
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     let parsed;
     try {
@@ -238,8 +236,8 @@ function buildMenu() {
 app.setName(APP_NAME);
 
 app.whenReady().then(() => {
+  cloudWatch.start(app);
   createWindow();
-  cloudWatch.start();
   localMode.start().catch((error) => console.error('Offline copy failed to start:', error && error.message));
 });
 
