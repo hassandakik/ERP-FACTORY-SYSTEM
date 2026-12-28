@@ -66,7 +66,9 @@ const STATUS_COLUMN: DataTableColumn<PayrollRun> = {
     ),
 };
 
-const amountColumns = (formatAmount: (value: number) => string): DataTableColumn<PayrollRun>[] => [
+type FormatAmount = (value: number) => string;
+
+const amountColumns = (formatAmount: FormatAmount): DataTableColumn<PayrollRun>[] => [
   {
     id: "totalBase",
     header: <PayrollMessage k="payroll.totalBaseLabel" />,

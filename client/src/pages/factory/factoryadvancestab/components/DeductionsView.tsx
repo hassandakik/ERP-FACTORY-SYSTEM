@@ -38,7 +38,9 @@ const WORKER_COLUMN: DataTableColumn<DeductionRecord> = {
   cell: (d) => d.workerName || "\u2014",
 };
 
-const dateColumn = (formatDate: (value: string) => string): DataTableColumn<DeductionRecord> => ({
+type FormatDate = (value: string) => string;
+
+const dateColumn = (formatDate: FormatDate): DataTableColumn<DeductionRecord> => ({
   id: "date",
   header: uiLabel("date"),
   cellProps: (d) => ({ "data-testid": `text-deduction-date-${d.id}` }),

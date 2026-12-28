@@ -45,7 +45,9 @@ export const ORDER_NUMBER_TO_NOTES_COLUMNS: DataTableColumn<CustomerOrder>[] = [
   },
 ];
 
-export const orderDateColumn = (formatDisplayDate: (value: string) => string): DataTableColumn<CustomerOrder> => ({
+type FormatDate = (value: string) => string;
+
+export const orderDateColumn = (formatDisplayDate: FormatDate): DataTableColumn<CustomerOrder> => ({
   id: "date",
   header: uiLabel("date"),
   className: "font-mono text-sm",
