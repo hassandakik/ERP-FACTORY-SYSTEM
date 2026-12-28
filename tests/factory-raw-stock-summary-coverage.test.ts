@@ -98,12 +98,13 @@ describe("raw stock summary", () => {
         categoryName: "Mixed Rags",
         sourceType: "CONTAINER",
         receivedKg: "440.000",
-        usedKg: "30.000",
-        remainingKg: "410.000",
-        freeKg: "410.000",
+        // 20 used from receipts, 10 removed, and 5 in the completed mix that names no container.
+        usedKg: "35.000",
+        remainingKg: "405.000",
+        freeKg: "405.000",
         reservedKg: "15.000",
         costPerKgUsd: "0.500000",
-        valueRemainingUsd: "205.00",
+        valueRemainingUsd: "202.50",
         usedValueUsd: "10.00",
       });
       expect(alpha.lastOffloaded).toMatch(/^2026-02-01/);
