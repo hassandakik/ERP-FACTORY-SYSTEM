@@ -24,6 +24,7 @@ import {
 } from "./stockQueryDirectoryRoutes";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import { sha256Hex } from "../../lib/sha256";
+import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 
 export function registerCommonInventoryPerformanceRoutes(app: Express): void {
   registerStockQueryDirectoryRoutes(app);
@@ -33,7 +34,7 @@ export function registerCommonInventoryPerformanceRoutes(app: Express): void {
     if (!req.query.page) return next();
 
     try {
-      const companyId = req.session.currentCompanyId || req.session.factoryCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return sendNoCompanySelected(res);
 
       const page = parsePage(req.query.page);
@@ -185,7 +186,7 @@ async function readOfflineStockItemPages(req: Request, res: Response) {
     ]);
     if (Object.keys(req.query).some((key) => !allowed.has(key)))
       return res.status(400).json({ message: "Unsupported offline Stock Items scope" });
-    const companyId = req.session.currentCompanyId || req.session.factoryCompanyId;
+    const companyId = resolveActiveCompanyId(req);
     if (!companyId) return sendNoCompanySelected(res);
     const pageSize = Number(req.query.pageSize);
     if (![100, 250].includes(pageSize))
