@@ -175,7 +175,8 @@ describe("factory payroll preview route behavior", () => {
       advanceDeducted: 200,
       net: 283.34,
     });
-    expect(due[92]).toMatchObject({ attendanceRecorded: false, base: 840, transport: 120, net: 960 });
+    // No attendance: 28 of the month's 30 days, for pay and transport alike.
+    expect(due[92]).toMatchObject({ attendanceRecorded: false, base: 840, transport: 112, net: 952 });
     expect(due[93]).toMatchObject({ presentDays: 0.5, pendingDeductions: 10, net: -8.33 });
     for (const row of preview) {
       expect(due[row.id]).toMatchObject({
@@ -312,7 +313,8 @@ describe("factory payroll preview route behavior", () => {
     expect(rows[0].pendingAdvances).toHaveLength(1);
     expect(rows[0].outstandingLoans).toHaveLength(1);
 
-    expect(rows[1]).toMatchObject({ id: 2, base: 300, transport: 45, bonus: 50, net: 395 });
+    // Transport override 45 a month × 15 / 30 days.
+    expect(rows[1]).toMatchObject({ id: 2, base: 300, transport: 22.5, bonus: 50, net: 372.5 });
     expect(rows[2]).toMatchObject({ id: 3, base: 1500, bonus: 50, net: 1550 });
     expect(rows[3]).toMatchObject({ id: 4, base: 1500, bonus: 50, net: 1550 });
   });
@@ -356,8 +358,9 @@ describe("factory payroll preview route behavior", () => {
         id: 9,
         // 900 × 15 / 31 = 435.483… taken at cents.
         base: 435.48,
-        transport: 120,
-        net: 555.48,
+        // 120 × 15 / 31 = 58.064…
+        transport: 58.06,
+        net: 493.54,
         presentDays: 0,
         absentDays: 0,
         totalWorkingDays: 31,
