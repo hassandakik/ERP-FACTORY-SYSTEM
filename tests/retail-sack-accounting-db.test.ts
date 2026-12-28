@@ -5,23 +5,26 @@ import { companyBusinessDate } from "../server/services/accounting/companyBusine
 import { saveSackIntakeDraft, getSackIntake } from "../server/services/retail/retailSackIntakeDraft";
 import { confirmSackIntake } from "../server/services/retail/confirm-sack-intake/confirmSackIntake";
 import { reverseExternalPendingSack } from "../server/services/retail/reverse-external-pending-sack/reverseExternalPendingSack";
+import { postPaymentReceiptVoucherTx } from "../server/services/accounting/payment-receipt-voucher-posting/paymentReceiptVoucherPosting";
 import { readPendingSackControl } from "../server/services/retail/readPendingSackControl";
 
-async function fixture(w: FactoryWorld, cost = "200") {
+async function fixture(w: FactoryWorld, cost = "200", existingSupplier?: number, suffix = "B") {
   await w.q("UPDATE companies SET company_type='retail' WHERE id=$1", [w.companyId]);
-  const supplierId = await w.one(
-    "INSERT INTO suppliers(company_id,code,legal_name,email) VALUES($1,$2,'Test supplier','') RETURNING id",
-    [w.companyId, w.tag + "SUP"]
-  );
+  const supplierId =
+    existingSupplier ??
+    (await w.one(
+      "INSERT INTO suppliers(company_id,code,legal_name,email) VALUES($1,$2,'Test supplier','') RETURNING id",
+      [w.companyId, w.tag + "SUP"]
+    ));
   const actor = { userId: w.userId, username: w.username };
   const date = await db.transaction((tx) => companyBusinessDate(w.companyId, tx));
   const draft = await saveSackIntakeDraft(w.companyId, w.userId, {
     sourceType: "external",
-    idempotencyKey: w.tag + "-accounting",
+    idempotencyKey: w.tag + "-accounting-" + suffix,
     supplierId,
     locationId: w.locationId,
-    sackReference: w.tag + "-B",
-    invoiceReference: w.tag + "-INV",
+    sackReference: w.tag + "-" + suffix,
+    invoiceReference: w.tag + "-INV-" + suffix,
     invoiceDate: date,
     currency: "USD",
     exchangeRate: "1",
@@ -126,5 +129,66 @@ describe("Phase 8 pending accounting reversal", () => {
       expect(await f.balance()).toBe(0);
       expect(await f.stock()).toBe(0);
       expect(await readPendingSackControl(db, w.companyId)).toMatchObject({ pendingSacks: 0, reconciled: true });
+    }));
+});
+
+describe("multiple unopened external sacks for one supplier", () => {
+  it("reverses two selected sacks while preserving another pending receipt and exact supplier credit", () =>
+    withFactoryWorld(async (w) => {
+      const first = await fixture(w, "96");
+      const second = await fixture(w, "96", first.supplierId, "C");
+      const retained = await fixture(w, "96", first.supplierId, "D");
+      expect(await first.balance()).toBe(288);
+      await expect(first.reverse()).resolves.toMatchObject({ status: "reversed", replayed: false });
+      await expect(second.reverse()).resolves.toMatchObject({ status: "reversed", replayed: false });
+      expect(await first.balance()).toBe(96);
+      expect(await getSackIntake(w.companyId, retained.id)).toMatchObject({ status: "pending" });
+      expect(await readPendingSackControl(db, w.companyId)).toMatchObject({
+        pendingSacks: 1,
+        expected: "96.00",
+        ledger: "96.00",
+        difference: "0.00",
+        reconciled: true,
+      });
+      expect(await first.stock()).toBe(0);
+      await expect(second.reverse()).resolves.toMatchObject({ replayed: true });
+      expect(await first.balance()).toBe(96);
+    }));
+
+  it("still refuses a real supplier payment after an earlier sack reversal", () =>
+    withFactoryWorld(async (w) => {
+      const first = await fixture(w, "96");
+      const second = await fixture(w, "96", first.supplierId, "C");
+      await first.reverse();
+      const cash = await w.one(
+        "INSERT INTO ledger_accounts(company_id,code,name,account_type,active) VALUES($1,$2,'Cash','Cash',true) RETURNING id",
+        [w.companyId, w.tag + "CASH"]
+      );
+      await db.transaction(async (tx) =>
+        postPaymentReceiptVoucherTx(tx, {
+          companyId: w.companyId,
+          voucherType: "Payment",
+          voucherDate: await companyBusinessDate(w.companyId, tx),
+          paymentAccountType: "ledger",
+          paymentAccountId: cash,
+          entries: [{ accountType: "supplier", accountId: first.supplierId, amount: "10" }],
+          notes: "Real supplier payment",
+          optional: false,
+          currency: "USD",
+          exchangeRate: null,
+          effectiveDate: null,
+          sourceId: w.tag + "-payment",
+          actor: { userId: w.userId, username: w.username },
+          reason: "Test genuine settlement",
+        })
+      );
+      await expect(second.reverse()).rejects.toThrow(/Supplier settlement requires reconciliation/);
+      expect(await first.balance()).toBe(86);
+      expect(await getSackIntake(w.companyId, second.id)).toMatchObject({ status: "pending" });
+      expect(await readPendingSackControl(db, w.companyId)).toMatchObject({
+        pendingSacks: 1,
+        expected: "96.00",
+        reconciled: true,
+      });
     }));
 });
