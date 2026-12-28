@@ -5,7 +5,6 @@ import type { DbTransaction } from "../../../db";
 import { resultRows } from "../../../lib/queryResult";
 import { assertTransactionCompanyScope } from "../../security/transactionCompanyScope";
 import { writeAuditEvent } from "../../audit";
-import { CLOSED_PERIOD_LOCK_NAMESPACE } from "../closedPeriodGuard";
 import { fiscalReadinessTx } from "./fiscalReviewReadiness";
 import {
   FiscalReviewError,
@@ -16,6 +15,7 @@ import {
   type Row,
   type Signoff,
 } from "./fiscalReviewShared";
+import { lockCompany } from "../../../lib/companyLocks";
 export { recordReviewedFiscalCloseTx } from "./fiscalReviewActionsRecordReviewedFiscalCloseTx";
 
 export async function recordFiscalReviewTx(
@@ -248,7 +248,7 @@ export async function setFiscalReviewPolicyTx(
   const reason = input.reason.trim();
   if (reason.length < 10 || reason.length > 1000)
     throw new FiscalReviewError("FISCAL_POLICY_REASON_REQUIRED", "A 10–1,000 character reason is required", 400);
-  await tx.execute(sql`SELECT pg_advisory_xact_lock(${CLOSED_PERIOD_LOCK_NAMESPACE},${companyId})`);
+  await lockCompany(tx, "closedPeriod", companyId);
   const before = await fiscalReviewPolicyTx(tx, companyId);
   await tx.execute(sql`
  INSERT INTO accounting_fiscal_review_policy(company_id,enforce_reviewed_close,

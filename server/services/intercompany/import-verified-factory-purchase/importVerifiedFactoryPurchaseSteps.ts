@@ -1,4 +1,4 @@
-import { and, eq, inArray, or, like, sql } from "drizzle-orm";
+import { and, eq, inArray, or, like } from "drizzle-orm";
 import {
   accountingPostingRequests,
   companies,
@@ -18,6 +18,7 @@ import type { VerifiedFactoryOriginInput } from "./verifiedFactoryPurchasingOrig
 import { FactoryTripPoReceiptError, type VerifiedFactoryExport } from "../../import/factoryDispatchPoImportReceipt";
 import type { planAtomicFactoryInvoice } from "../../../routes/import/atomicFactoryInvoicePlan";
 import { defined } from "@shared/defined";
+import { lockCompany } from "../../../lib/companyLocks";
 
 export type VerifiedFactoryPurchaseInput = VerifiedFactoryOriginInput & {
   supplierId: number;
@@ -53,7 +54,7 @@ export async function lockVerifiedFactoryPartiesTx(
   if (!company?.active || company.companyType !== "erp" || company.baseCurrency !== "USD")
     return hold("Verified USD ERP company is unavailable");
   // A concurrent inventory-basis activation cannot change the accounting basis during import.
-  await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('gl_inventory_cutover'),${companyId})`);
+  await lockCompany(tx, "inventoryCutover", companyId);
   const [supplier] = await tx
     .select()
     .from(companyScopedSuppliers)

@@ -1,6 +1,6 @@
 // Extracted from ./paymentSync.ts to keep that module under the source-size cap.
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { intercompanyAuditEvents, intercompanyContainerPayments, intercompanyPaymentAllocations } from "@shared/schema";
 import { db, type DbTransaction } from "../../db";
 import { sumMoney } from "../../lib/money";
@@ -8,7 +8,7 @@ import { type ErpVoucherLine, postErpVoucherTx } from "../accounting/erp-voucher
 import { type EditIdentity, rejectEdit, withTradeScope } from "./tradeSync";
 import { cents } from "./payment-core/tradeRevisionMath";
 import type { PaymentCurrency } from "./payment-core/paymentMoney";
-import { INTERCOMPANY_PAYMENT_LOCK_NAMESPACE, paymentAvailableTx } from "./payment-core/paymentAllocationCore";
+import { paymentAvailableTx } from "./payment-core/paymentAllocationCore";
 import { assertPairedPaymentJournalsTx } from "./verifyPairedPaymentJournals";
 import { isHistoricalOtwTradeTx } from "./payment-core/historicalOtwProvenance";
 
@@ -31,6 +31,7 @@ import {
 } from "./accessiblePaymentPair";
 import { defined } from "@shared/defined";
 import { sha256Hex } from "../../lib/sha256";
+import { lockCompany } from "../../lib/companyLocks";
 
 export function paymentLines(
   usd: string,
@@ -80,9 +81,7 @@ export async function confirmMirroredPayment(input: MirroredPaymentInput, actor:
   const pair = await accessiblePaymentPair(input.relationshipId, actor);
   return withTradeScope(actor, [pair.sourceCompanyId, pair.destinationCompanyId], () =>
     db.transaction(async (tx) => {
-      await tx.execute(
-        sql`SELECT pg_advisory_xact_lock(${INTERCOMPANY_PAYMENT_LOCK_NAMESPACE}, ${pair.sourceCompanyId})`
-      );
+      await lockCompany(tx, "linkedTrade", pair.sourceCompanyId);
       const historical = await Promise.all(
         input.allocations.map((choice) => isHistoricalOtwTradeTx(tx, choice.tradeId))
       );
@@ -158,7 +157,7 @@ async function applyMirroredPaymentTx(
   mode: PaymentMode
 ) {
   const { native, rate, base, currency, fingerprint } = reviewed;
-  await tx.execute(sql`SELECT pg_advisory_xact_lock(${INTERCOMPANY_PAYMENT_LOCK_NAMESPACE}, ${pair.sourceCompanyId})`);
+  await lockCompany(tx, "linkedTrade", pair.sourceCompanyId);
   const [duplicate] = await tx
     .select()
     .from(intercompanyContainerPayments)

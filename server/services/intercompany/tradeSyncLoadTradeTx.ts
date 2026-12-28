@@ -1,3 +1,4 @@
+import { COMPANY_LOCKS } from "../../lib/companyLocks";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { activeLinkedReceipt } from "./activeLinkedReceipt";
 // Extracted from ./tradeSync.ts to keep that module under the source-size cap.
@@ -56,7 +57,7 @@ export function rejectEdit(message: string, code = "IC_EDIT_UNSAFE", status = 40
   throw new IntercompanyEditError(code, message, status);
 }
 
-export const IMPORT_LOCK = 741235;
+export const IMPORT_LOCK = COMPANY_LOCKS.linkedTrade;
 
 const REQUEST_KEY = /^[A-Za-z0-9._:-]{8,128}$/;
 

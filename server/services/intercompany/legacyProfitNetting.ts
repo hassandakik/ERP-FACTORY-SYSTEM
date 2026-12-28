@@ -14,7 +14,6 @@ import { intercompanyAuditEvents, intercompanyTradeRevisions, voucherEntries, vo
 import { db } from "../../db";
 import { postErpVoucherTx } from "../accounting/erp-voucher-posting/erpVoucherPosting";
 import { cents } from "./payment-core/tradeRevisionMath";
-import { INTERCOMPANY_PAYMENT_LOCK_NAMESPACE } from "./payment-core/paymentAllocationCore";
 import {
   assertTradeAccess,
   isNettedIntercompanyTradeTx,
@@ -26,6 +25,7 @@ import {
   withTradeScope,
 } from "./tradeSync";
 import { defined } from "@shared/defined";
+import { lockCompany } from "../../lib/companyLocks";
 
 export async function normalizeLegacyIntercompanyProfit(
   input: {
@@ -43,9 +43,7 @@ export async function normalizeLegacyIntercompanyProfit(
   const pair = await assertTradeAccess(input.tradeId, actor);
   return withTradeScope(actor, [pair.sourceCompanyId, pair.destinationCompanyId], () =>
     db.transaction(async (tx) => {
-      await tx.execute(
-        sql`SELECT pg_advisory_xact_lock(${INTERCOMPANY_PAYMENT_LOCK_NAMESPACE}, ${pair.sourceCompanyId})`
-      );
+      await lockCompany(tx, "linkedTrade", pair.sourceCompanyId);
       const data = await loadTradeTx(tx, input.tradeId);
       if (data.trade.version !== input.expectedVersion) rejectEdit("Trade changed; refresh", "IC_NETTING_STALE");
       requireUnreceived(data);

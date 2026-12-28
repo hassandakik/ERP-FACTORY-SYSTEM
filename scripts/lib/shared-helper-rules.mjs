@@ -229,6 +229,15 @@ export const SHARED_HELPER_RULES = [
     use: "pdfBytes, streamPdf, drawCompanyLogo, registerArabicFont and createArabicLayout from server/lib/pdfDocument.ts",
   },
   {
+    id: "company-lock",
+    roots: ["server"],
+    homes: ["server/lib/companyLocks.ts"],
+    // A company lock taken by its number or text, typed out where it is used.
+    pattern:
+      /\bpg_advisory_xact_lock(?:_shared)?\(\s*(?:[\d_]+|\$\{\s*(?:[\d_]+|[A-Z][A-Z\d_]*)\s*\}|hashtext\('[^']+'\))(?:::int(?:eger)?)?\s*,|\bpg_advisory_xact_lock(?:_shared)?\(\$1,\s*\$2\)["'`],\s*\[\s*[\d_]+\s*,/g,
+    use: "lockCompany(tx, name, companyId) from server/lib/companyLocks.ts; add a new lock to its list",
+  },
+  {
     id: "print-document",
     roots: ["client/src"],
     homes: ["client/src/lib/printDocument.ts"],

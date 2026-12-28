@@ -18,6 +18,7 @@ import {
   type RequestSchemas,
 } from "../../../lib/validateRequest";
 import { toOptimizerStock, withCommittedStock } from "./container-plan-optimizer-parts";
+import { lockCompanyWithClient } from "../../../lib/companyLocks";
 
 const numberOrString = z.union([z.number(), z.string()]);
 // parsePriorities skips entries without a positive customerId or finite priority.
@@ -120,7 +121,7 @@ async function applyContainerPlanOptimization(req: Request, res: Response) {
     if (!planId) return res.status(400).json({ message: "Invalid plan id" });
 
     await client.query("BEGIN");
-    await client.query("SELECT pg_advisory_xact_lock($1, $2)", [731204, companyId]);
+    await lockCompanyWithClient(client, "containerPlan", companyId);
 
     const planResult = await client.query<{
       id: number;

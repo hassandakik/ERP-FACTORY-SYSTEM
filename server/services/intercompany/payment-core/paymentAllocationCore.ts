@@ -1,6 +1,7 @@
 /** Signed, append-only PO allocations; no cash or bank movement occurs in this module.
  * Caller holds the source-company advisory lock for the entire transaction.
  */
+import { COMPANY_LOCKS } from "../../../lib/companyLocks";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { intercompanyContainerPayments, intercompanyPaymentAllocations, intercompanyTrades } from "@shared/schema";
 import type { DbTransaction } from "../../../db";
@@ -10,7 +11,7 @@ import { oldestAvailableCredits, pairCreditBalance } from "./paymentMoney";
 import { cents } from "./tradeRevisionMath";
 import { isHistoricalOtwTradeTx } from "./historicalOtwProvenance";
 
-export const INTERCOMPANY_PAYMENT_LOCK_NAMESPACE = 741235;
+export const INTERCOMPANY_PAYMENT_LOCK_NAMESPACE = COMPANY_LOCKS.linkedTrade;
 export async function paymentAvailableTx(tx: DbTransaction, paymentId: number) {
   const [payment] = await tx
     .select()

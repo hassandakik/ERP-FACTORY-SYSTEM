@@ -18,6 +18,7 @@ import {
 } from "./planOpeningInventoryJournal";
 import { defined } from "@shared/defined";
 import { insertVoucherEntriesTx } from "../voucher-entry-writes/voucherEntryWrites";
+import { lockCompany } from "../../../lib/companyLocks";
 export {
   OpeningJournalRefusal,
   factoryGoodsInTransitAtEve,
@@ -169,7 +170,7 @@ export async function applyOpeningInventoryJournal(
     .transaction(
       async (tx) => {
         // Serializes concurrent applies for the company; the primary key refuses a second row.
-        await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('gl_inventory_cutover'), ${companyId})`);
+        await lockCompany(tx, "inventoryCutover", companyId);
         if (await getInventoryCutover(tx, companyId)) {
           throw new OpeningJournalRefusal("ALREADY_APPLIED", "The cut-over is already applied for this company");
         }

@@ -15,7 +15,7 @@ import { sumMoney } from "../../lib/money";
 import { cents } from "./payment-core/tradeRevisionMath";
 import { type EditIdentity, postingDay, rejectEdit, validateRequestKey, withTradeScope } from "./tradeSync";
 import { type PaymentCurrency } from "./payment-core/paymentMoney";
-import { INTERCOMPANY_PAYMENT_LOCK_NAMESPACE, releasePaymentAllocationsTx } from "./payment-core/paymentAllocationCore";
+import { releasePaymentAllocationsTx } from "./payment-core/paymentAllocationCore";
 import { accessiblePaymentPair } from "./accessiblePaymentPair";
 import { assertPairedPaymentJournalsTx } from "./verifyPairedPaymentJournals";
 import { withCommittedHistoricalLifecycleTx } from "./historical-receipt/committedHistoricalLifecycleAuthority";
@@ -27,6 +27,7 @@ import {
   recordPaymentReversalAuditTx,
 } from "./postPaymentReversalVouchersTx";
 import { sha256Hex } from "../../lib/sha256";
+import { lockCompany } from "../../lib/companyLocks";
 export { type MirroredReversalInput } from "./postPaymentReversalVouchersTx";
 export { accessiblePaymentPair } from "./accessiblePaymentPair";
 export type { CashRef, ManualPoChoice, MirroredPaymentInput } from "./accessiblePaymentPair";
@@ -114,7 +115,7 @@ async function reversePaymentTx(
   tx: DbTransaction,
   { input, actor, pair, reversalFingerprint, historical }: PaymentReversalContext
 ) {
-  await tx.execute(sql`SELECT pg_advisory_xact_lock(${INTERCOMPANY_PAYMENT_LOCK_NAMESPACE}, ${pair.sourceCompanyId})`);
+  await lockCompany(tx, "linkedTrade", pair.sourceCompanyId);
   const [payment] = await tx
     .select()
     .from(intercompanyContainerPayments)

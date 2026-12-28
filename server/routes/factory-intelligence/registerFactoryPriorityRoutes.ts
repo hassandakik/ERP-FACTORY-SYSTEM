@@ -8,7 +8,6 @@ import { clearCompanySettingsCacheEverywhere } from "../../services/accounting/i
 import { eq, sql } from "drizzle-orm";
 import { requireRole } from "../../auth";
 import { writeAuditEvent } from "../../services/audit";
-import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
 import { factorySettings } from "@shared/schema";
 import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
@@ -19,6 +18,7 @@ import {
   automaticPriorityModeInput,
   INITIAL_FACTORY_FEATURES,
 } from "../../services/factory-intelligence/factoryPriorityInput";
+import { lockCompany } from "../../lib/companyLocks";
 
 export function registerFactoryPriorityRoutes(app: Express, requireAuth: AuthMiddleware, db: AppDb) {
   app.get("/api/factory/non-bale-priority-items", requireAuth, (req: Request, res: Response) =>
@@ -130,7 +130,7 @@ async function saveNonBalePriorityItems(req: Request, res: Response, db: AppDb) 
     const selectedIds = [...new Set(ids)].sort((a, b) => a - b);
     const colorSlugs = doubleStickerColorSlugs === undefined ? undefined : [...new Set(doubleStickerColorSlugs)];
     const result = await db.transaction(async (tx) => {
-      await tx.execute(sql`SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE},${companyId})`);
+      await lockCompany(tx, "priorityScan", companyId);
       const valid = await tx.execute(
         sql`SELECT id FROM factory_bale_products WHERE company_id=${companyId} AND deleted_at IS NULL AND id = ANY(ARRAY[${sql.join(
           selectedIds.map((id) => sql`${id}`),
@@ -205,7 +205,7 @@ async function saveAutomaticPriorityMode(req: Request, res: Response, db: AppDb)
     const { changed } = await db.transaction(async (tx) => {
       // Serialize flag changes with Priority Scan allocations. Once disabled,
       // no future transaction can start a new automatic allocation.
-      await tx.execute(sql`SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE}, ${companyId})`);
+      await lockCompany(tx, "priorityScan", companyId);
       const [current] = await tx
         .select({
           extraSettings: factorySettings.extraSettings,

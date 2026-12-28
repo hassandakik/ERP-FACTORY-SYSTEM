@@ -16,6 +16,7 @@ import { weeklyBonusReviewSnapshot, weeklyBonusReviewToken } from "../../../serv
 import { apiError } from "@shared/i18n/serverMessages";
 import { defined } from "@shared/defined";
 import { sendHttpError } from "../../../lib/httpHandlers";
+import { lockCompany } from "../../../lib/companyLocks";
 
 // parseDecision keeps its own checks and message; this fixes the shape the
 // weekly preview panel sends.
@@ -128,7 +129,7 @@ export function registerProductionTargetBonusWeeklyReviewRoutes(app: Express): v
       try {
         const result = await db.transaction(async (tx) => {
           // Shared lock with legacy/category approvals and bonus payment claims.
-          await tx.execute(sql`SELECT pg_advisory_xact_lock(84023, ${companyId})`);
+          await lockCompany(tx, "productionBonus", companyId);
           const saved = resultRows(
             await tx.execute(sql`
             SELECT id, status, bonus_amount::text AS amount,
