@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Check, ChevronsUpDown } from "lucide-react";
 import { useCompany } from "@/contexts/CompanyContext";
 import { API } from "@/lib/api/endpoints";
+import { erpEndpoints } from "@/lib/api/erpEndpoints";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -18,7 +19,7 @@ type ContractRow = { id: number; locationGroup: string; unitNumber: string; tena
 export type OpenItemParty = { id: string; name: string; detail: string };
 
 function partyListUrl(domain: Domain, rentalModule: string): string {
-  if (domain === "rentals") return `/api/accounting/rentals/contracts?module=${rentalModule}`;
+  if (domain === "rentals") return erpEndpoints.rentalContractsForOpenItems(rentalModule);
   if (domain === "factory_supplier") return API.factory.suppliers.path;
   if (domain === "supplier") return API.suppliers.list.path;
   return rentalModule === "FACTORY" ? API.factory.customers.path : API.customers.list.path;
