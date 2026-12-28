@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-28T21:08:44.359Z",
+  "changes": [
+    "Factory diagnostic pages, the stock allocation summary and a full month of the Factory Daybook open again when a supplier's raw stock is below zero or there are many bales. Pages opened for another company now say not allowed, and cost repair pages say when a run does not exist."
+  ]
+}

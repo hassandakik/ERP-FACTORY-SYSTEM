@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 11272,
+    "scannedFiles": 11274,
     "perRoot": {
       "server": 5782,
       "shared": 381,
       "scripts": 433,
       "migrations": 225,
-      "tests": 4448
+      "tests": 4450
     },
     "totalSites": 1701,
     "byCategory": {
@@ -6223,9 +6223,9 @@
     },
     {
       "findingId": "RSQL-0267",
-      "id": "7cc355f464de45b9cb54",
+      "id": "ece85ef5db631f1a7ab7",
       "path": "server/routes/factory/pagination/linkedProductionBalesSql.ts",
-      "line": 16,
+      "line": 12,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "linkedProductionBalesSql",
@@ -6258,7 +6258,7 @@
       "requiredAction": "none",
       "reviewStatus": "closed",
       "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "The bale and product aliases, the audit-event lookups (indexed for the table owner, parsed once under row security), the row_security_active check and the ordering are fixed text. Runtime tenant and date values travel in the bound parameter list."
+      "reason": "The bale and product aliases, the audit-event parsing and the ordering are fixed text. Runtime tenant and date values travel in the bound parameter list."
     },
     {
       "findingId": "RSQL-0268",
@@ -11678,7 +11678,7 @@
       "findingId": "RSQL-0500",
       "id": "1823971a269961f526bc",
       "path": "server/services/bilingual-snapshot/factoryBilingualSnapshotService.ts",
-      "line": 240,
+      "line": 241,
       "category": "dynamic-identifier",
       "sink": "drizzle sql.identifier",
       "context": "applyTargets",
@@ -11702,7 +11702,7 @@
       "findingId": "RSQL-0501",
       "id": "8ab25f42b66e6b7a0e6b",
       "path": "server/services/bilingual-snapshot/factoryBilingualSnapshotService.ts",
-      "line": 255,
+      "line": 256,
       "category": "dynamic-identifier",
       "sink": "drizzle sql.identifier",
       "context": "applyTargets",
@@ -11726,7 +11726,7 @@
       "findingId": "RSQL-0502",
       "id": "841cdb31e0643c1c24fc",
       "path": "server/services/bilingual-snapshot/factoryBilingualSnapshotService.ts",
-      "line": 259,
+      "line": 260,
       "category": "dynamic-identifier",
       "sink": "drizzle sql.identifier",
       "context": "applyTargets",
@@ -11750,7 +11750,7 @@
       "findingId": "RSQL-0503",
       "id": "64771beca8b3eebb889c",
       "path": "server/services/bilingual-snapshot/factoryBilingualSnapshotService.ts",
-      "line": 260,
+      "line": 261,
       "category": "dynamic-identifier",
       "sink": "drizzle sql.identifier",
       "context": "applyTargets",

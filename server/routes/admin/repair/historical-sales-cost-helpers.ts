@@ -1,6 +1,7 @@
 // Extracted from ./historical-sales-cost.ts
-import type { Request } from "express";
+import type { Request, Response } from "express";
 import { z } from "zod";
+import { getErrorMessage } from "../../../lib/httpHandlers";
 import { emptyQuery, stringParam, type RequestSchemas } from "../../../lib/validateRequest";
 import { privilegedConcurrencyLimit } from "../../../middleware/privilegedEndpointSecurity";
 
@@ -11,6 +12,14 @@ export const repairConcurrency = privilegedConcurrencyLimit({
 
 export function actor(req: Request): string {
   return String(req.session.username || req.session.userId || "developer");
+}
+
+const NOT_FOUND_CODES = ["HSCR_RUN_NOT_FOUND", "HSCR_PARTIAL_APPLY_NOT_FOUND"];
+
+/** 404 for a repair run, or a partial apply of it, that does not exist; 500 for anything else. */
+export function sendRepairFailure(res: Response, error: unknown) {
+  const code = getErrorMessage(error);
+  return res.status(NOT_FOUND_CODES.includes(code.split(":")[0]) ? 404 : 500).json({ code });
 }
 
 function repairRequestError(code: string): Error {

@@ -8,6 +8,7 @@ import { isExplainedText } from "../server/lib/explainedError";
 import { shouldReleaseAccountingRequestIdentity } from "../client/src/lib/accountingRequestIdentity";
 import { classifyOfflineResponse } from "../client/src/lib/offline/operationContract";
 import { PostingValidationError } from "../server/services/accounting/postingValidationError";
+import { CompanyIsolationError } from "../server/services/security/companyIsolationPolicy";
 import {
   HttpError,
   getErrorMessage,
@@ -106,6 +107,14 @@ describe("translateDatabaseError", () => {
 });
 
 describe("sendHttpError", () => {
+  it("answers not allowed, not a server error, when a request names another company", () => {
+    const json = vi.fn();
+    const status = vi.fn(() => ({ json }));
+    sendHttpError({ status }, new CompanyIsolationError("CROSS_COMPANY_ACCESS_DENIED"));
+    expect(status).toHaveBeenCalledWith(403);
+    expect(json).toHaveBeenCalledWith({ code: "ROLE_FORBIDDEN", message: "Forbidden" });
+  });
+
   function fakeRes() {
     const res = {
       statusCode: 0,
