@@ -24,4 +24,4 @@ SELECT c.oid::regclass::text AS table_name, pg_relation_size(c.oid) AS bytes
           )
      )
    )
- ORDER BY 1;
+ ORDER BY c.oid::regclass::text COLLATE "C";
