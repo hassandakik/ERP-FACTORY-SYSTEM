@@ -1,3 +1,4 @@
+import { bindFrozenHeaders } from "./frozen-table-headers";
 import { bindCappedTableScrollers } from "./workspace-table-scroll";
 import { RetainedWorkspace } from "./retained-workspace";
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
@@ -111,6 +112,8 @@ export function WorkspaceRouteBoundary({
   className,
   fill,
 }: WorkspaceRouteBoundaryProps) {
+  // Every shell renders its pages through here. Dialogs open outside the page, hence the whole body.
+  useEffect(() => bindFrozenHeaders(document.body), []);
   return (
     <RetainedWorkspace>
       <ErrorBoundary resetKey={resetKey}>

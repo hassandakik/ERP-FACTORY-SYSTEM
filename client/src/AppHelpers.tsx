@@ -1,5 +1,4 @@
 // Extracted from ./App.tsx
-import { bindFrozenHeaders } from "@/components/ui/frozen-table-headers";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { LocationProvider } from "@/contexts/LocationContext";
 import { DateFormatProvider } from "@/contexts/DateFormatContext";
@@ -127,7 +126,6 @@ export function CompanyWorkspaceBoundary({
 }) {
   const { selectedCompany, isLoading: companyLoading, isCheckingCompanySession } = useCompany();
   const { t } = useApplicationLanguage();
-  useEffect(() => bindFrozenHeaders(document.body), []);
 
   if (!selectedCompany || (companyLoading && !isCheckingCompanySession)) {
     return <AppLoadingState message={t("company.switching")} />;
