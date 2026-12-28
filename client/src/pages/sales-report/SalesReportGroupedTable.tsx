@@ -31,25 +31,25 @@ export function SalesReportGroupedTable({ sr }: { sr: ReturnType<typeof useSales
       <TableCell className="py-3 text-xs uppercase tracking-wide text-muted-foreground">
         {t("sales-report.total")}
       </TableCell>
-      <TableCell className="py-3 text-end font-mono text-sm hidden sm:table-cell">
+      <TableCell className="py-3 text-end text-sm hidden sm:table-cell">
         {formatQuantity(sr.totals.itemCount, 0)}
       </TableCell>
-      <TableCell className="py-3 text-end font-mono text-sm">{formatQuantity(sr.totals.totalQty, 0)}</TableCell>
-      <TableCell className="py-3 text-end font-mono text-sm">{sr.formatAmount(sr.totals.totalSales)}</TableCell>
-      <TableCell className="py-3 text-end font-mono text-sm hidden sm:table-cell">
+      <TableCell className="py-3 text-end text-sm">{formatQuantity(sr.totals.totalQty, 0)}</TableCell>
+      <TableCell className="py-3 text-end text-sm">{sr.formatAmount(sr.totals.totalSales)}</TableCell>
+      <TableCell className="py-3 text-end text-sm hidden sm:table-cell">
         {sr.formatAmount(sr.totals.totalCost)}
       </TableCell>
       <TableCell
-        className={`py-3 text-end font-mono text-sm hidden sm:table-cell ${sr.totals.costProfit >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
+        className={`py-3 text-end text-sm hidden sm:table-cell ${sr.totals.costProfit >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
       >
         {sr.totals.costProfit < 0 ? "-" : ""}
         {sr.formatAmount(Math.abs(sr.totals.costProfit))}
       </TableCell>
-      <TableCell className="py-3 text-end font-mono text-sm hidden sm:table-cell">
+      <TableCell className="py-3 text-end text-sm hidden sm:table-cell">
         {sr.formatAmount(sr.totals.totalConfiguredCost)}
       </TableCell>
       <TableCell
-        className={`py-3 text-end font-mono text-sm hidden sm:table-cell ${sr.totals.configuredProfit >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
+        className={`py-3 text-end text-sm hidden sm:table-cell ${sr.totals.configuredProfit >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
       >
         {sr.totals.configuredProfit < 0 ? "-" : ""}
         {sr.formatAmount(Math.abs(sr.totals.configuredProfit))}
@@ -59,7 +59,7 @@ export function SalesReportGroupedTable({ sr }: { sr: ReturnType<typeof useSales
   );
   return (
     <div className="space-y-2">
-      {rules.controls}
+      <div className="sales-report-toolbar">{rules.controls}</div>
       <p className="text-xs text-muted-foreground mb-3">
         {tNode("sales-report.salesByClickAny", {
           value: <CodeLabel code={sr.grouping} />,
@@ -68,7 +68,7 @@ export function SalesReportGroupedTable({ sr }: { sr: ReturnType<typeof useSales
             ` ${t("sales-report.rows", { count: sr.filteredGroupedData.length, count2: sr.filteredGroupedData.length })}`,
         })}
       </p>
-      <div className="border rounded-xl overflow-hidden max-sm:overflow-visible max-sm:border-0">
+      <div className="sales-report-table overflow-hidden rounded-2xl bg-card shadow-sm ring-1 ring-border/60 max-sm:overflow-visible max-sm:bg-transparent max-sm:shadow-none max-sm:ring-0">
         <div className="overflow-x-auto">
           <Table mobileLayout="cards">
             {renderTableHeader()}
@@ -148,29 +148,25 @@ export function SalesReportGroupedTable({ sr }: { sr: ReturnType<typeof useSales
                           ) : null}
                         </div>
                       </TableCell>
-                      <TableCell className="py-3 text-end font-mono text-sm hidden sm:table-cell">
+                      <TableCell className="py-3 text-end text-sm hidden sm:table-cell">
                         {formatQuantity(group.itemCount, 0)}
                       </TableCell>
-                      <TableCell className="py-3 text-end font-mono text-sm">
-                        {formatQuantity(group.totalQty, 0)}
-                      </TableCell>
-                      <TableCell className="py-3 text-end font-mono text-sm">
-                        {sr.formatAmount(group.totalSales)}
-                      </TableCell>
-                      <TableCell className="py-3 text-end font-mono text-sm text-muted-foreground hidden sm:table-cell">
+                      <TableCell className="py-3 text-end text-sm">{formatQuantity(group.totalQty, 0)}</TableCell>
+                      <TableCell className="py-3 text-end text-sm">{sr.formatAmount(group.totalSales)}</TableCell>
+                      <TableCell className="py-3 text-end text-sm text-muted-foreground hidden sm:table-cell">
                         {sr.formatAmount(group.totalCost)}
                       </TableCell>
                       <TableCell
-                        className={`py-3 text-end font-mono text-sm font-semibold hidden sm:table-cell ${group.costProfit >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
+                        className={`py-3 text-end text-sm font-semibold hidden sm:table-cell ${group.costProfit >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
                       >
                         {group.costProfit < 0 ? "-" : ""}
                         {sr.formatAmount(Math.abs(group.costProfit))}
                       </TableCell>
-                      <TableCell className="py-3 text-end font-mono text-sm text-muted-foreground hidden sm:table-cell">
+                      <TableCell className="py-3 text-end text-sm text-muted-foreground hidden sm:table-cell">
                         {sr.formatAmount(group.totalConfiguredCost)}
                       </TableCell>
                       <TableCell
-                        className={`py-3 text-end font-mono text-sm font-semibold hidden sm:table-cell ${group.configuredProfit >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
+                        className={`py-3 text-end text-sm font-semibold hidden sm:table-cell ${group.configuredProfit >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
                       >
                         {group.configuredProfit < 0 ? "-" : ""}
                         {sr.formatAmount(Math.abs(group.configuredProfit))}

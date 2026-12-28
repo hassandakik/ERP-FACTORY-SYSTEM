@@ -29,7 +29,10 @@ export default function SalesReport() {
   return (
     <div className="min-w-0">
       {selectedCompany?.companyType !== "retail" && (
-        <nav aria-label={t("sales-report.relatedSalesReports")} className="mb-3 flex flex-wrap items-center gap-2">
+        <nav
+          aria-label={t("sales-report.relatedSalesReports")}
+          className="sales-report-links flex flex-wrap items-center"
+        >
           <Link
             href="/stock-in-sales-report"
             className="inline-flex min-h-10 items-center rounded-lg border bg-card px-3 text-sm font-medium hover:bg-muted"

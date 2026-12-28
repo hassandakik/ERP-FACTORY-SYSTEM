@@ -162,5 +162,6 @@
   "sales-report.voucher": "Pièce",
   "sales-report.yearly": "Annuel",
   "sales-report.avgPriceOf": "Prix moyen {name}",
-  "sales-report.profitOf": "Bénéfice {name}"
+  "sales-report.profitOf": "Bénéfice {name}",
+  "sales-report.marginShare": "Marge de {percent}"
 }
