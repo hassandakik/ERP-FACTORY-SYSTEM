@@ -61,7 +61,7 @@ export function registerOrderUnfinalizeRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const session = req.session;
-        const companyId = session.factoryCompanyId || session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return sendNoCompanySelected(res);
 
         const role = (session.currentRole || session.role || "").toLowerCase();

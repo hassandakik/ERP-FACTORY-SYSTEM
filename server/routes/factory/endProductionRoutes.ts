@@ -18,6 +18,7 @@ import { sendWhatsAppFileByUploadPos } from "../../services/whatsappService";
 import { z } from "zod";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 
 // Both routes read an optional date (falls back to X-Client-Date) and a PDF
 // language from the body or the query string.
@@ -103,7 +104,7 @@ export function registerEndProductionRoutes(app: Express, requireAuth: RequestHa
     requireAuth,
     async (req: import("express").Request, res: import("express").Response) => {
       try {
-        const companyId = req.session?.factoryCompanyId || req.session?.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return sendNoCompanySelected(res);
         const date = (req.query.date as string) || getClientDate(req);
         const [session] = await db
@@ -126,7 +127,7 @@ export function registerEndProductionRoutes(app: Express, requireAuth: RequestHa
     validateRequest(productionDateInput),
     async (req: import("express").Request, res: import("express").Response) => {
       try {
-        const companyId = req.session?.factoryCompanyId || req.session?.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return sendNoCompanySelected(res);
         const language = requestedLanguage(req);
         const date = (req.body?.date as string) || getClientDate(req);
@@ -184,7 +185,7 @@ export function registerEndProductionRoutes(app: Express, requireAuth: RequestHa
     validateRequest(productionDateInput),
     async (req: import("express").Request, res: import("express").Response) => {
       try {
-        const companyId = req.session?.factoryCompanyId || req.session?.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return sendNoCompanySelected(res);
         const language = requestedLanguage(req);
         const date = (req.body?.date as string) || getClientDate(req);
