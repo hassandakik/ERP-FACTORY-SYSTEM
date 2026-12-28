@@ -116,10 +116,10 @@ describe("a lease shared with a tenant company, as the restricted runtime role",
              VALUES ($1, 'PROPERTIES', $2, $3, 2026, $4) RETURNING month`,
             [companyId, lease.contract, lease.unit, month]
           );
-        /** The write must be refused by the policy; the savepoint keeps the test's transaction usable. */
-        const refused = async (write: () => Promise<unknown>) => {
+        /** The write must be refused; the savepoint keeps the test's transaction usable. */
+        const refused = async (write: () => Promise<unknown>, why = /row-level security/) => {
           await w.q("SAVEPOINT refused_write");
-          await expect(write()).rejects.toThrow(/row-level security/);
+          await expect(write()).rejects.toThrow(why);
           await w.q("ROLLBACK TO SAVEPOINT refused_write");
         };
         await w.q("SET LOCAL ROLE erp_app");
@@ -127,12 +127,28 @@ describe("a lease shared with a tenant company, as the restricted runtime role",
         await scopeTo(w, w.companyId);
         expect(await addMonth(lease.landlord, 1)).toEqual([{ month: 1 }]);
         await refused(() => addMonth(lease.stranger, 2));
-        await refused(() =>
-          w.q("UPDATE property_monthly_ledger SET company_id = $1 WHERE contract_id = $2", [
-            lease.stranger,
-            lease.contract,
-          ])
-        );
+        // Its own company would pass the general company policy, so a trigger guards the owner and the lease.
+        const own = await rowInserter(w.one)("property_contracts", {
+          company_id: w.companyId,
+          module: "ERP",
+          unit_id: lease.unit,
+          tenant_name: "Own tenant",
+          start_date: "2026-01-01",
+          rental_amount: 100,
+        });
+        for (const [companyId, contractId] of [
+          [lease.stranger, lease.contract],
+          [w.companyId, lease.contract],
+          [w.companyId, own],
+        ]) {
+          const move = () =>
+            w.q("UPDATE property_monthly_ledger SET company_id = $1, contract_id = $2 WHERE contract_id = $3", [
+              companyId,
+              contractId,
+              lease.contract,
+            ]);
+          await refused(move, /Only the company that owns a rent month/);
+        }
         const remove = () =>
           w.q("DELETE FROM property_monthly_ledger WHERE contract_id = $1 RETURNING id", [lease.contract]);
         expect(await remove()).toEqual([]);
