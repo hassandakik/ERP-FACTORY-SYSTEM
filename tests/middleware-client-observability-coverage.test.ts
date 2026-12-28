@@ -123,7 +123,7 @@ describe("handleClientObservability", () => {
     const longMessage = "m".repeat(5_000);
     const { res } = send(
       fakeReq({
-        session: { userId, factoryCompanyId: 12 },
+        session: { userId, currentCompanyId: 12, factoryCompanyId: 9 },
         headers: { "user-agent": "jest" },
         body: {
           message: longMessage,
