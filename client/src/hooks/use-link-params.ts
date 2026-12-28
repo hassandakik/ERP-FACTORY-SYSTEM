@@ -27,3 +27,8 @@ export function linkedDate(value: string | null): string | null {
   const date = new Date(`${value}T00:00:00Z`);
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value) ? value : null;
 }
+
+/** A record id from a link as a form value, or "" when it is missing or not a plain number. */
+export function linkedId(value: string | null): string {
+  return value !== null && /^\d+$/.test(value) ? value : "";
+}

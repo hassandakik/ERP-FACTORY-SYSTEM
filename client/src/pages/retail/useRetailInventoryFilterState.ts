@@ -1,7 +1,7 @@
 // Extracted from ./useRetailInventoryState.tsx to keep that module under the source-size cap.
 import { useRef, useState } from "react";
 import { useDebouncedState } from "@/hooks/use-debounce";
-import { useLinkParams } from "@/hooks/use-link-params";
+import { linkedId, useLinkParams } from "@/hooks/use-link-params";
 import type { RetailLabelRequestItem } from "./retailLabels";
 import { EMPTY_RECEIPT_FILTERS } from "./RetailReceiptFilterFields";
 import {
@@ -27,7 +27,7 @@ export function useRetailInventoryFilterState() {
   const [search, setSearch] = useState("");
   const [color, setColor] = useState("");
   const [size, setSize] = useState("");
-  const [locationId, setLocationId] = useState(/^\d+$/.test(link.location ?? "") ? (link.location ?? "") : "");
+  const [locationId, setLocationId] = useState(linkedId(link.location));
   const [categoryKey, setCategoryKey] = useState<string | null>(null);
   const [expandedBrandKey, setExpandedBrandKey] = useState<string | null>(null);
   const [stockStatus, setStockStatus] = useState<string>(

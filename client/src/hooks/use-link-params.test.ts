@@ -1,6 +1,6 @@
 import { renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { linkedDate, useLinkParams } from "./use-link-params";
+import { linkedDate, linkedId, useLinkParams } from "./use-link-params";
 
 afterEach(() => window.history.replaceState(null, "", "/"));
 
@@ -21,5 +21,10 @@ describe("useLinkParams", () => {
   it("accepts only real calendar dates", () => {
     expect(linkedDate("2026-06-10")).toBe("2026-06-10");
     for (const bad of [null, "", "2026-02-31", "2026-13-01", "10/06/2026", "today"]) expect(linkedDate(bad)).toBeNull();
+  });
+
+  it("accepts only plain numeric ids", () => {
+    expect(linkedId("42")).toBe("42");
+    for (const bad of [null, "", "4a", "-1", "1 OR 1"]) expect(linkedId(bad)).toBe("");
   });
 });

@@ -37,6 +37,15 @@ describe("Retail inventory filters", () => {
     await expectQuery(page, {});
   });
 
+  it("opens on out-of-stock products from a link, and on its defaults from a link it cannot read", async () => {
+    window.history.replaceState(null, "", "/retail/inventory?stock=out");
+    const linked = openInventory();
+    await expectQuery(linked, { stockStatus: "out" });
+    linked.unmount();
+    window.history.replaceState(null, "", "/retail/inventory?stock=sideways&location=abc");
+    await expectQuery(openInventory(), {});
+  });
+
   it("offers the facet choices and sends each filter to the catalog query", async () => {
     const page = openInventory();
     await findCard("Linen Jacket");
