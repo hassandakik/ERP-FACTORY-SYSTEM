@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-28T09:55:21.038Z",
+  "changes": [
+    "Allow a corrected supplier invoice to add a verified article and update document charges on both linked purchase orders before re-offloading."
+  ]
+}

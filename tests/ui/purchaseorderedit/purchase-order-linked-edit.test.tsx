@@ -56,6 +56,41 @@ describe("an open linked order", () => {
     await waitFor(() => expect(page.path()).toBe("/properties/containers/9"));
   });
 
+  it("appends a verified article and adjusted documents to the original linked order", async () => {
+    const page = await openPurchaseOrder(
+      purchaseOrder({ linkedEdit: linkedEdit({ additionAllowed: true }) }),
+      properties
+    );
+    await page.user.click(screen.getByRole("button", { name: "Add Item" }));
+    await page.user.click(screen.getByTestId("input-item-name-2"));
+    await page.user.type(screen.getByTestId("input-item-name-2"), "hats{Enter}");
+    fill("input-rate-2", "55");
+    fill(screen.getByLabelText("Document Charges"), "5.40");
+    fill(screen.getByLabelText("Adjustment document reference"), "INV-corrected");
+    fill(screen.getByLabelText("Reason / reviewed document evidence"), "Corrected supplier invoice");
+    await page.user.click(screen.getByRole("checkbox", { name: /I reviewed the actual adjustment document/ }));
+    await page.user.click(screen.getByRole("button", { name: "Confirm linked PO changes" }));
+    await waitFor(() =>
+      expect(page.sent("PATCH", TRADE)).toEqual([
+        expect.objectContaining({
+          expectedVersion: 4,
+          addition: {
+            stockItemId: 13,
+            quantity: "1",
+            rate: "55",
+            documentCharges: "5.40",
+            documentReference: "INV-corrected",
+            confirmedSupplierCorrection: true,
+          },
+          lines: expect.arrayContaining([
+            expect.objectContaining({ lineLinkId: 501 }),
+            expect.objectContaining({ lineLinkId: 502 }),
+          ]),
+        }),
+      ])
+    );
+  });
+
   it("repeats a failed save with the same key, and a changed one with a new key", async () => {
     const page = await openPurchaseOrder(purchaseOrder({ linkedEdit: linkedEdit() }), {
       ...properties,

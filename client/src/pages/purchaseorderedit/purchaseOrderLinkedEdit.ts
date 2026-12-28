@@ -187,6 +187,8 @@ export function buildLinkedEditPayload(
 ) {
   const { adjustmentReason, adjustmentReference } = form;
   const historical = linked.originKind === "historical-po";
+  const added = data.items.filter((item) => item.id === undefined);
+  if (added.length) return buildAdditionPayload(data, po, linked, form, added);
   assertProtectedIdentity(data, po, historical);
   assertFreightMigrated(data, po, linked, historical);
   const lines = linkedEditLines(data, po, linked, historical);
@@ -210,4 +212,68 @@ export function buildLinkedEditPayload(
         }
       : {}),
   };
+}
+
+/** The added row is an explicit supplier invoice correction, never a fabricated original row. */
+function buildAdditionPayload(
+  data: PurchaseOrderUpdate,
+  po: PurchaseOrder,
+  linked: LinkedPoEditContext,
+  form: LinkedEditForm,
+  added: LineItem[]
+) {
+  const item = verifiedAdditionItem(added, linked);
+  const originalData = {
+    ...data,
+    items: data.items.filter((row) => row.id !== undefined),
+    documentCharges: po.documentCharges,
+  };
+  assertProtectedIdentity(originalData, po, false);
+  assertAdjustmentEvidence(form);
+  const lines = linkedEditLines(originalData, po, linked, false);
+  assertOriginalRowsUnchanged(lines, po, linked);
+  return {
+    expectedVersion: linked.version,
+    reason: form.adjustmentReason.trim(),
+    lines,
+    addition: {
+      stockItemId: item.stockItemId,
+      quantity: item.quantity,
+      rate: item.rate,
+      documentCharges: data.documentCharges || "0",
+      documentReference: form.adjustmentReference.trim(),
+      confirmedSupplierCorrection: true as const,
+    },
+  };
+}
+
+function verifiedAdditionItem(added: LineItem[], linked: LinkedPoEditContext) {
+  const item = added[0];
+  if (
+    added.length !== 1 ||
+    !linked.additionAllowed ||
+    !linked.editable ||
+    linked.originKind !== "excel" ||
+    !item.stockItemId ||
+    linkedLineAmount(item.quantity, item.rate) === null
+  )
+    throw new Error(purchaseordereditText("purchaseorderedit.selectAVerifiedReplacement"));
+  return { ...item, stockItemId: item.stockItemId };
+}
+function assertOriginalRowsUnchanged(
+  lines: ReturnType<typeof linkedEditLines>,
+  po: PurchaseOrder,
+  linked: LinkedPoEditContext
+) {
+  for (const line of lines) {
+    const row = linked.rows.find((r) => r.lineLinkId === line.lineLinkId);
+    const original = po.items.find((r) => r.id === row?.localLineId);
+    if (
+      !original ||
+      line.replacementStockItemId ||
+      !sameAmount(line.quantity, original.quantity) ||
+      !sameAmount(line.rate, original.rate)
+    )
+      throw new Error(purchaseordereditText("purchaseorderedit.everyOriginalLinkedLine"));
+  }
 }

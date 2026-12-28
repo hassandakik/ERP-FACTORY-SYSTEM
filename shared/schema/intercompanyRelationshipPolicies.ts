@@ -1,6 +1,7 @@
 // Extracted from ./intercompanyTrading.ts to keep that module under the source-size cap.
 import { sql } from "drizzle-orm";
 import {
+  bigint,
   bigserial,
   boolean,
   check,
@@ -221,13 +222,23 @@ export const intercompanyTradeLineLinks = pgTable(
       .references(() => poLineItems.id, { onDelete: "restrict" }),
     originalExcelRow: integer("original_excel_row"),
     originalPoLineId: integer("original_po_line_id"),
+    addedRevisionId: bigint("added_revision_id", { mode: "number" }).references(() => intercompanyTradeRevisions.id, {
+      onDelete: "restrict",
+    }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => ({
     tradeIdx: index("ic_trade_line_trade_idx").on(t.tradeId),
     uniqueRow: uniqueIndex("ic_trade_line_excel_row_unique").on(t.tradeId, t.originalExcelRow),
-    originCheck: check("ic_trade_line_origin_check", sql`(${t.originalExcelRow} is null) <> (${t.originalPoLineId} is null)`),
-    historicalLineCheck: check("ic_trade_line_original_po_check", sql`${t.originalPoLineId} is null or ${t.originalPoLineId} = ${t.destinationLineId}`),
+    originCheck: check(
+      "ic_trade_line_origin_check",
+      sql`num_nonnulls(${t.originalExcelRow}, ${t.originalPoLineId}, ${t.addedRevisionId}) = 1`
+    ),
+    addedRevisionUnique: uniqueIndex("ic_trade_line_added_revision_unique").on(t.addedRevisionId),
+    historicalLineCheck: check(
+      "ic_trade_line_original_po_check",
+      sql`${t.originalPoLineId} is null or ${t.originalPoLineId} = ${t.destinationLineId}`
+    ),
   })
 );
 
