@@ -579,7 +579,6 @@
   "pos.priceListLocations.allLocations": "كل المواقع",
   "pos.priceListLocations.locations": "المواقع",
   "pos.priceListLocations.noLocations": "لا توجد مواقع.",
-  "pos.priceListTable.chooseALocationFromThePanel": "اختر موقعًا من اللوحة الموجودة على اليسار.",
   "pos.priceListTable.clearColumnFilters": "مسح عوامل تصفية الأعمدة",
   "pos.priceListTable.clickAnyPriceToEditIt": "· انقر على أي سعر لتعديله",
   "pos.priceListTable.costPrice": "سعر التكلفة",
@@ -595,7 +594,6 @@
   "pos.priceListTable.sellingPrice": "سعر البيع",
   "pos.priceListTable.showingOfItems": "عرض {count} من {count2} صنف",
   "pos.priceListTable.showingOfToolbarMatchedItemsPrice": "عرض {count} من {count2} صنف مطابق لشريط الأدوات. تحتفظ ملخصات الأسعار والمخزون بنطاقها الأصلي.",
-  "pos.priceListTable.tapALocationAboveToView": "اضغط على موقع أعلاه لعرض الأسعار.",
   "pos.priceListTable.totalQty": "إجمالي الكمية",
   "pos.priceListTable.viewStockMovementHistory": "عرض سجل حركة المخزون",
   "pos.priceListTableParts.base": "الأساس",
@@ -1101,5 +1099,6 @@
   "pos.posTransferOrders.orderCount_one": "طلب واحد",
   "pos.posTransferOrders.orderCount_two": "طلبان",
   "pos.posTransferOrders.orderCount_few": "{count} طلبات",
-  "pos.posTransferOrders.orderCount_other": "{count} طلبًا"
+  "pos.posTransferOrders.orderCount_other": "{count} طلبًا",
+  "pos.priceListTable.chooseALocationToView": "اختر موقعًا لعرض أسعاره."
 }

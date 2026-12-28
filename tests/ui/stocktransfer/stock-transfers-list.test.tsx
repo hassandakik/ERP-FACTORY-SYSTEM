@@ -66,7 +66,7 @@ describe("Stock Transfers list", () => {
     const second = screen.getByTestId("row-transfer-2");
     expect(second).toHaveTextContent("Sugar 1kg +2 more");
     expect(second).toHaveTextContent("Pending");
-    const stat = (label: string) => screen.getByText(label, { selector: "p" }).nextElementSibling;
+    const stat = (label: string) => screen.getByTestId(`text-stat-value-${label.toLowerCase().replace(" ", "-")}`);
     expect(stat("Transfers")).toHaveTextContent("2");
     expect(stat("Total Value")).toHaveTextContent("$ 350");
     expect(stat("Pending")).toHaveTextContent("1");
@@ -122,7 +122,7 @@ describe("Stock Transfers list", () => {
     expect(screen.getByTestId("row-transfer-2")).toBeInTheDocument();
     expect(screen.queryByTestId("card-transfer-1")).toBeNull();
     expect(screen.getByTestId("card-transfer-2")).toBeInTheDocument();
-    const stat = (label: string) => screen.getByText(label, { selector: "p" }).nextElementSibling;
+    const stat = (label: string) => screen.getByTestId(`text-stat-value-${label.toLowerCase().replace(" ", "-")}`);
     expect(stat("Transfers")).toHaveTextContent("2");
     expect(stat("Total Value")).toHaveTextContent("$ 350");
 

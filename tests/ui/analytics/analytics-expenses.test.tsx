@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { screen, within } from "@testing-library/react";
 import { respond } from "../pageHarness";
-import { ACCOUNTS, INDIRECT, openAnalytics, rowText, section } from "./analyticsPage";
+import { accountCell, findAccountCell, ACCOUNTS, INDIRECT, openAnalytics, rowText, section } from "./analyticsPage";
 
 afterEach(() => vi.restoreAllMocks());
 const total = () => screen.getByTestId("analytics-expense-period-total").textContent;
@@ -13,20 +13,20 @@ describe("expense sections", () => {
     const accounts = ACCOUNTS.map((a) => (a.accountId === 51 ? { ...a, accountId: 52, name: "Salary - Ann" } : a));
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     const page = openAnalytics({ api: (api) => api.get("/api/accounts/all", accounts) });
-    await screen.findByText("Buildings");
+    await findAccountCell("Buildings");
     await section(page, "expenses");
-    expect(await screen.findByText("Freight")).toBeInTheDocument();
+    expect(await findAccountCell("Freight")).toBeInTheDocument();
     expect(total()).toBe("$350");
     expect(rowText(/Salary Expense - Workers/)).toBe("Salary Expense - Workers | $80");
     expect(rowText(/Refund/)).toBe("Refund | -$30");
     expect(screen.queryByText("Bonus - Lee")).toBeNull();
-    await page.user.click(screen.getByText("Salary Expense - Workers"));
-    await page.user.click(screen.getByText("Salary - Ann"));
+    await page.user.click(accountCell("Salary Expense - Workers"));
+    await page.user.click(accountCell("Salary - Ann"));
     expect(open).toHaveBeenCalledWith("/ledger-monthly/52", "_blank");
-    await page.user.click(screen.getByText("Freight"));
+    await page.user.click(accountCell("Freight"));
     expect(open).toHaveBeenCalledWith("/ledger-monthly/60", "_blank");
-    await page.user.click(screen.getByText("Salary Expense - Workers"));
-    expect(screen.queryByText("Salary - Ann")).toBeNull();
+    await page.user.click(accountCell("Salary Expense - Workers"));
+    expect(screen.queryByRole("row", { name: /Salary - Ann/ })).toBeNull();
     await section(page, "direct-expenses");
     expect(total()).toBe("$300");
     await section(page, "indirect-expenses");
@@ -184,7 +184,7 @@ describe("net position reconciliation", () => {
   it("is not offered to other roles", async () => {
     const page = openAnalytics({ role: "Admin", company: { companyType: "erp" } });
     await section(page, "expenses");
-    await screen.findByText("Freight");
+    await findAccountCell("Freight");
     expect(page.api.callsTo("GET", "/api/stats/net-profit")).toHaveLength(0);
   });
 });

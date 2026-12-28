@@ -146,3 +146,11 @@ it("reads the later pages again when a new record pushes rows off page 1", async
     ["a", 2],
   ]);
 });
+
+it("reads a reply without its list as no rows", async () => {
+  read.mockResolvedValue({} as Page);
+  const { result } = open();
+  await waitFor(() => expect(result.current.data).toEqual({}));
+  act(() => result.current.setPage(2));
+  await waitFor(() => expect(ids(result.current)).toEqual([]));
+});

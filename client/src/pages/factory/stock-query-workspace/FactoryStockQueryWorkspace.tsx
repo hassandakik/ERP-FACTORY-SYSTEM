@@ -1,5 +1,6 @@
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { PageHeader } from "@/components/PageHeader";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { MobileFilters } from "@/components/ui/mobile-filters";
@@ -173,17 +174,6 @@ export default function FactoryStockQueryWorkspace() {
         </div>
       </section>
 
-      <FactoryRefSacReportPanel
-        source="stock-query"
-        locationId={location}
-        categoryId={category}
-        customerId={customer}
-        from={from}
-        to={to}
-        search={search}
-        container={container}
-      />
-
       {error ? (
         <Card>
           <CardContent className="space-y-3 py-8 text-center text-sm text-destructive">
@@ -226,6 +216,17 @@ export default function FactoryStockQueryWorkspace() {
           filterScope={filterScope}
         />
       )}
+
+      <FactoryRefSacReportPanel
+        source="stock-query"
+        locationId={location}
+        categoryId={category}
+        customerId={customer}
+        from={from}
+        to={to}
+        search={search}
+        container={container}
+      />
     </main>
   );
 }
@@ -259,14 +260,14 @@ function CategorySelect({
 
 function renderStockQueryFactory() {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <PageHeader
-        title={factoryStockText("factory-stock.stockQueryFactory")}
-        subtitle={factoryStockText("factory-stock.ordinaryBaleInventoryAnd")}
-      />
-      <span className="rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-        <FactoryStockMessage k="factory-stock.readOnlyFactory" />
-      </span>
-    </div>
+    <PageHeader
+      title={factoryStockText("factory-stock.stockQueryFactory")}
+      subtitle={factoryStockText("factory-stock.ordinaryBaleInventoryAnd")}
+      meta={
+        <Badge variant="secondary">
+          <FactoryStockMessage k="factory-stock.readOnlyFactory" />
+        </Badge>
+      }
+    />
   );
 }

@@ -4,11 +4,11 @@
  * contract totals keep the full schedule.
  */
 import React from "react";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import AccountingOpenItems from "@/pages/accounting-open-items/AccountingOpenItems";
-import { renderPage } from "../pageHarness";
+import { renderPage, respond } from "../pageHarness";
 
 const SCHEDULE = {
   currency: "USD",
@@ -47,15 +47,30 @@ const SCHEDULE = {
   totals: { expected: "1500.00", paidAgainstDue: "700.00", outstanding: "800.00", advanceForOtherMonths: "0.00" },
 };
 
+const CONTRACT = {
+  id: 12,
+  locationGroup: "Market",
+  unitNumber: "S-04",
+  tenantName: "Corner Bakery",
+  status: "ACTIVE",
+};
+
 describe("open-item rental schedule column filters", () => {
   it("filters due months by status without changing contract totals or offering amounts", async () => {
     const page = renderPage(<AccountingOpenItems />, {
       role: "Developer",
       route: "/properties/accounting/open-items",
-      api: (fake) => fake.get("/api/accounting/open-items/rentals", SCHEDULE),
+      api: (fake) => {
+        fake.get("/api/accounting/open-items/rentals", SCHEDULE);
+        fake.get("/api/accounting/rentals/contracts", { contracts: [CONTRACT] });
+      },
     });
 
-    await page.user.type(screen.getByLabelText("Rental contract ID"), "12");
+    await waitFor(() => expect(screen.getByLabelText("Rental contract")).toBeEnabled());
+    await page.user.click(screen.getByLabelText("Rental contract"));
+    await page.user.type(screen.getByPlaceholderText("Search by name…"), "Corner");
+    await page.user.click(await screen.findByTestId("option-open-item-party-12"));
+    expect(screen.getByLabelText("Rental contract")).toHaveTextContent("Corner Bakery");
     expect(await screen.findByTestId("row-rent-due-2026-01")).toBeInTheDocument();
     expect(screen.queryByTestId("open-items-rental-desktop-expectedAmount")).toBeNull();
     expect(screen.queryByTestId("open-items-rental-desktop-outstandingAmount")).toBeNull();
@@ -73,5 +88,44 @@ describe("open-item rental schedule column filters", () => {
     // Contract totals still describe the whole schedule.
     expect(screen.getByText("1500.00 USD")).toBeInTheDocument();
     expect(page.writes()).toEqual([]);
+  });
+
+  it("opens a contract by its ID when the list leaves it out", async () => {
+    const page = renderPage(<AccountingOpenItems />, {
+      role: "Developer",
+      route: "/properties/accounting/open-items",
+      api: (fake) => {
+        fake.get("/api/accounting/open-items/rentals", SCHEDULE);
+        fake.get("/api/accounting/rentals/contracts", { contracts: [CONTRACT] });
+      },
+    });
+
+    await waitFor(() => expect(screen.getByLabelText("Rental contract")).toBeEnabled());
+    await page.user.click(screen.getByLabelText("Rental contract"));
+    const search = screen.getByPlaceholderText("Search by name…");
+    // A listed contract is offered by name, not a second time by its ID.
+    await page.user.type(search, "12");
+    expect(await screen.findByTestId("option-open-item-party-12")).toBeInTheDocument();
+    expect(screen.queryByTestId("option-open-item-typed-id")).toBeNull();
+    await page.user.clear(search);
+    await page.user.type(search, "734");
+    await page.user.click(await screen.findByText("Open ID 734"));
+    expect(screen.getByLabelText("Rental contract")).toHaveTextContent("#734");
+    expect(await screen.findByTestId("row-rent-due-2026-01")).toBeInTheDocument();
+    expect(page.api.callsTo("GET", "/api/accounting/open-items/rentals")[0].url).toContain("734");
+  });
+
+  it("still takes a typed ID when the contract list cannot be loaded", async () => {
+    const page = renderPage(<AccountingOpenItems />, {
+      role: "Developer",
+      route: "/properties/accounting/open-items",
+      api: (fake) => {
+        fake.get("/api/accounting/open-items/rentals", SCHEDULE);
+        fake.get("/api/accounting/rentals/contracts", respond(400, { message: "Not available" }));
+      },
+    });
+
+    await page.user.type(await screen.findByPlaceholderText("Enter ID"), "12");
+    expect(await screen.findByTestId("row-rent-due-2026-01")).toBeInTheDocument();
   });
 });

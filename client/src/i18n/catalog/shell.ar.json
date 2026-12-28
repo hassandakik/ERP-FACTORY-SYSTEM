@@ -63,7 +63,6 @@
   "shell.daybook": "دفتر اليومية",
   "shell.daybookVoid": "إلغاء من دفتر اليومية",
   "shell.developer": "مطوّر",
-  "shell.didYouForgetTo": "هل نسيت إضافة الصفحة إلى الموجّه؟",
   "shell.displaysMobile": "يعرض شريط التنقل الجانبي على الهاتف.",
   "shell.doNotAccessReview": "ليست لديك صلاحية لمراجعة الطلبات في مساحة العمل هذه.",
   "shell.downloadFailed": "فشل التنزيل ({status})",
@@ -369,5 +368,8 @@
   "shell.notification": "إشعار",
   "shell.staleUpdateTitle": "يلزم تحديث التطبيق",
   "shell.staleUpdateText": "تعذّر على المتصفح تحميل أحدث ملفات التطبيق. تحقق من اتصالك ثم حدّث الصفحة مرة واحدة.",
-  "shell.productsLoadedScroll": "تم تحميل {loadedCount} من {total} منتجًا · مرّر لتحميل المزيد"
+  "shell.productsLoadedScroll": "تم تحميل {loadedCount} من {total} منتجًا · مرّر لتحميل المزيد",
+  "shell.pageMovedOrMistyped": "قد يكون العنوان مكتوبًا بشكل خاطئ أو نُقلت الصفحة. استخدم القائمة أو ارجع إلى الصفحة الرئيسية.",
+  "shell.goToHomePage": "الذهاب إلى الصفحة الرئيسية",
+  "shell.chooseOrDropFile": "اختر ملفًا أو أفلته هنا"
 }

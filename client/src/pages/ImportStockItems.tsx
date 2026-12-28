@@ -1,6 +1,6 @@
+import { FileDropField } from "@/components/ui/file-drop-field";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Upload, Download, CheckCircle2, Barcode, Package, Tag } from "lucide-react";
@@ -112,20 +112,15 @@ function BarcodesTab() {
 
           <div className="space-y-2">
             <Label htmlFor="barcode-file-upload">{t("import-stock-items.selectExcelFile")}</Label>
-            <Input
+            <FileDropField
               id="barcode-file-upload"
               ref={fileInputRef}
-              type="file"
+              selected={file && tNode("import-stock-items.selected", { name: file.name })}
               accept=".xlsx,.xls"
               onChange={voidAsync(handleFileChange)}
               disabled={isProcessing}
               data-testid="input-barcode-file-upload"
             />
-            {file && (
-              <p className="text-sm text-muted-foreground">
-                {tNode("import-stock-items.selected", { name: file.name })}
-              </p>
-            )}
           </div>
 
           {result && <BarcodeImportResultAlert result={result} />}

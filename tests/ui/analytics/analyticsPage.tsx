@@ -1,5 +1,6 @@
 /** Opens the Analytics page (ERP or Factory) with realistic answers for every section. */
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
+import { defined } from "@shared/defined";
 import Analytics from "@/pages/analytics/Analytics";
 import type { FakeApi } from "../fakeApi";
 import { renderPage, type RenderPageOptions } from "../pageHarness";
@@ -90,3 +91,12 @@ export function rowText(name: string | RegExp, scope: HTMLElement = document.bod
     .map((cell) => cell.textContent)
     .join(" | ");
 }
+
+/** An account in the section's table; the Largest accounts bars above it repeat some names. */
+export function accountCell(name: string): HTMLElement {
+  return defined(
+    screen.getAllByText(name).find((element) => element.closest("table")),
+    `${name} in the accounts table`
+  );
+}
+export const findAccountCell = (name: string) => waitFor(() => accountCell(name));

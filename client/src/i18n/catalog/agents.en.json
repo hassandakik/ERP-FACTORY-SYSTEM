@@ -157,5 +157,10 @@
   "agents.useAddAccountTo2": "Use Add Account to select accounts from different companies.",
   "agents.youCannotChangeShared": "You cannot change shared selections.",
   "agents.zeroBalanceAccountsHidden": "Zero-balance accounts hidden",
-  "agents.upTo": "Up to {toDate}"
+  "agents.upTo": "Up to {toDate}",
+  "agents.agentsListed": "Agents listed",
+  "agents.totalDebitBalance": "Total debit balance",
+  "agents.totalCreditBalance": "Total credit balance",
+  "agents.largestBalances": "Largest balances",
+  "agents.balancesAndStatements": "Balances and statements of your agents"
 }

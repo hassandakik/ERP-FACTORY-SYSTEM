@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { FactoryMobileActionBar } from "@/components/ui/factory-mobile";
 import { Badge } from "@/components/ui/badge";
-import { PackageCheck } from "lucide-react";
+import { FileText, PackageCheck } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PageHeader } from "@/components/PageHeader";
 import { useFactoryInvoiceCreateState } from "./useFactoryInvoiceCreateState";
@@ -64,16 +64,7 @@ export default function FactoryInvoiceCreate() {
     <div
       className={`flex h-full flex-col sm:p-4 lg:p-6 ${bales.length > 0 ? "pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:pb-4 lg:pb-6" : ""}`}
     >
-      <div className="flex items-center justify-between gap-4 mb-4">
-        <div>
-          <PageHeader title={t("factory-sales.createInvoice")} subtitle={t("factory-sales.posStyleBaleSales")} />
-        </div>
-        {orderId && (
-          <Badge variant="secondary" data-testid="badge-draft-order">
-            {tNode("factory-sales.draft2", { orderId })}
-          </Badge>
-        )}
-      </div>
+      <InvoiceCreateHeader orderId={orderId} />
 
       <div className="flex flex-col lg:flex-row gap-4 flex-1 min-h-0">
         <FactoryInvoiceCreateContent
@@ -202,5 +193,23 @@ function GrandTotalSection({
         {formatNumber(grandTotal, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
       </span>
     </div>
+  );
+}
+
+function InvoiceCreateHeader({ orderId }: { orderId: ReturnType<typeof useFactoryInvoiceCreateState>["orderId"] }) {
+  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <PageHeader
+      title={t("factory-sales.createInvoice")}
+      subtitle={t("factory-sales.posStyleBaleSales")}
+      icon={<FileText className="h-5 w-5" />}
+      meta={
+        orderId && (
+          <Badge variant="info" data-testid="badge-draft-order">
+            {tNode("factory-sales.draft2", { orderId })}
+          </Badge>
+        )
+      }
+    />
   );
 }

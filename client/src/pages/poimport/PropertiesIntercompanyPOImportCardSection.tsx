@@ -1,4 +1,5 @@
 // Extracted from ./PropertiesIntercompanyPOImport.tsx to keep that module under the source-size cap.
+import { FileDropField } from "@/components/ui/file-drop-field";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -54,11 +55,11 @@ export function PropertiesIntercompanyPOImportCardSection({
       <CardContent className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="properties-po-file">{t("poimport.step1SelectParse")}</Label>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Input
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <FileDropField
               id="properties-po-file"
               key={`${companyId}:${fileInputVersion}`}
-              type="file"
+              selected={file && tNode("poimport.selected", { name: file.name })}
               accept=".xlsx"
               data-testid="input-file-upload"
               disabled={importMutation.isPending}
@@ -80,7 +81,6 @@ export function PropertiesIntercompanyPOImportCardSection({
               )}
             </Button>
           </div>
-          {file && <p className="text-sm text-muted-foreground">{tNode("poimport.selected", { name: file.name })}</p>}
           {setup && setup.destinations.length === 0 && (
             <ErrorText role="alert" className="text-sm text-destructive">
               {copy.noDestinations}

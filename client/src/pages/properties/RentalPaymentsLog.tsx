@@ -1,5 +1,7 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Coins, ReceiptText, UsersRound } from "lucide-react";
+import { StatCard } from "@/components/StatCard";
+import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { DataTableToolbar } from "@/components/DataTableToolbar";
 import { DirectoryChunks } from "@/components/DirectoryChunks";
@@ -32,40 +34,36 @@ function PaymentsLogSummary({
 }) {
   const { t } = useModuleTranslation(propertiesCatalog);
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-xs text-muted-foreground font-normal">{t("properties.totalPayments2")}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="text-2xl font-bold" data-testid={`stat-${testIdPrefix}-total-payments`}>
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <StatCard
+        compact
+        title={t("properties.totalPayments2")}
+        value={
+          <span data-testid={`stat-${testIdPrefix}-total-payments`}>
             {unavailable ? t("properties.unavailable") : count}
-          </div>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-xs text-muted-foreground font-normal">
-            {t("properties.totalPaymentAmount")}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div
-            className="text-2xl font-bold text-success-soft-foreground"
-            data-testid={`stat-${testIdPrefix}-total-amount`}
-          >
+          </span>
+        }
+        icon={ReceiptText}
+      />
+      <StatCard
+        compact
+        title={t("properties.totalPaymentAmount")}
+        value={
+          <span data-testid={`stat-${testIdPrefix}-total-amount`}>
             {unavailable ? t("properties.unavailable") : formatMoneyNumber(total)}
-          </div>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-xs text-muted-foreground font-normal">{t("properties.uniqueTenants2")}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="text-2xl font-bold">{unavailable ? t("properties.unavailable") : uniqueTenants}</div>
-        </CardContent>
-      </Card>
+          </span>
+        }
+        icon={Coins}
+        tone="success"
+        valueTone="success"
+      />
+      <StatCard
+        compact
+        title={t("properties.uniqueTenants2")}
+        value={unavailable ? t("properties.unavailable") : uniqueTenants}
+        icon={UsersRound}
+        tone="info"
+      />
     </div>
   );
 }
@@ -181,7 +179,6 @@ export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props)
         onSearchChange={setSearch}
         searchPlaceholder={t("properties.searchTenantUnitNotes")}
         searchTestId={`input-${testIdPrefix}-payments-search`}
-        className="mb-0"
       />
       {columnRuleControls}
 

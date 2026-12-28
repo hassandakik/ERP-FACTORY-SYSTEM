@@ -579,7 +579,6 @@
   "pos.priceListLocations.allLocations": "All Locations",
   "pos.priceListLocations.locations": "Locations",
   "pos.priceListLocations.noLocations": "No locations.",
-  "pos.priceListTable.chooseALocationFromThePanel": "Choose a location from the panel on the left.",
   "pos.priceListTable.clearColumnFilters": "Clear column filters",
   "pos.priceListTable.clickAnyPriceToEditIt": "· Click any price to edit it",
   "pos.priceListTable.costPrice": "Cost Price",
@@ -595,7 +594,6 @@
   "pos.priceListTable.sellingPrice": "Selling Price",
   "pos.priceListTable.showingOfItems": "Showing {count} of {count2} items",
   "pos.priceListTable.showingOfToolbarMatchedItemsPrice": "Showing {count} of {count2} toolbar-matched items. Price and stock summaries keep their original scope.",
-  "pos.priceListTable.tapALocationAboveToView": "Tap a location above to view prices.",
   "pos.priceListTable.totalQty": "Total Qty",
   "pos.priceListTable.viewStockMovementHistory": "View stock movement history",
   "pos.priceListTableParts.base": "base",
@@ -1101,5 +1099,6 @@
   "pos.posTransferOrders.orderCount_one": "{count} order",
   "pos.posTransferOrders.orderCount_two": "{count} orders",
   "pos.posTransferOrders.orderCount_few": "{count} orders",
-  "pos.posTransferOrders.orderCount_other": "{count} orders"
+  "pos.posTransferOrders.orderCount_other": "{count} orders",
+  "pos.priceListTable.chooseALocationToView": "Choose a location to see its prices."
 }

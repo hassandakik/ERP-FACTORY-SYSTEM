@@ -1,7 +1,7 @@
 // Extracted from ./ImportStockItems.tsx to keep that module under the source-size cap.
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { FileDropField } from "@/components/ui/file-drop-field";
 import { Label } from "@/components/ui/label";
 import { AlertCircle, CheckCircle2, Download, Upload } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -46,19 +46,14 @@ export function NewItemsTab() {
           </Button>
           <div className="space-y-2">
             <Label htmlFor="file-upload">{t("import-stock-items.selectExcelFile")}</Label>
-            <Input
+            <FileDropField
               id="file-upload"
-              type="file"
+              selected={file && tNode("import-stock-items.selected", { name: file.name })}
               accept=".xlsx,.xls"
               onChange={voidAsync(handleFileChange)}
               disabled={isProcessing || importComplete}
               data-testid="input-file-upload"
             />
-            {file && (
-              <p className="text-sm text-muted-foreground">
-                {tNode("import-stock-items.selected", { name: file.name })}
-              </p>
-            )}
           </div>
           {errors.length > 0 && <ValidationErrorsAlert errors={errors} />}
           {importComplete && (

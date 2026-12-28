@@ -1,3 +1,4 @@
+import { FileDropField } from "@/components/ui/file-drop-field";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 /**
  * Upload card for the POS Import page: credit-sale toggle, file picker, sale
@@ -97,18 +98,13 @@ export function PosImportForm({ model }: { model: PosImportModel }) {
         <div className="grid gap-4 md:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="file">{t("pos.posImportForm.excelFile")}</Label>
-            <Input
+            <FileDropField
               id="file"
-              type="file"
+              selected={model.file && tNode("pos.posImportForm.selected", { name: model.file.name })}
               accept=".xlsx,.xls"
               onChange={model.handleFileChange}
               data-testid="input-file"
             />
-            {model.file && (
-              <p className="text-sm text-muted-foreground">
-                {tNode("pos.posImportForm.selected", { name: model.file.name })}
-              </p>
-            )}
           </div>
 
           <div className="space-y-2">

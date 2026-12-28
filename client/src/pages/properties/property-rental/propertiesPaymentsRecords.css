@@ -117,26 +117,8 @@
   .properties-payments-search {
     grid-column: span 2;
   }
-  .properties-payments-summary {
-    gap: 10px;
-  }
-  .properties-payments-stat {
-    padding: 15px;
-    gap: 10px;
-  }
-  .properties-payments-stat-icon {
-    width: 43px;
-    height: 43px;
-    flex-basis: 43px;
-  }
 }
 @media (max-width: 780px) {
-  .properties-payments-summary {
-    grid-template-columns: 1fr 1fr;
-  }
-  .properties-payments-stat--blue {
-    grid-column: span 2;
-  }
   .properties-payments-toolbar {
     grid-template-columns: 1fr 1fr;
   }
@@ -150,16 +132,6 @@
 @media (max-width: 540px) {
   .properties-payments-premium {
     gap: 13px;
-  }
-  .properties-payments-summary {
-    grid-template-columns: 1fr;
-    gap: 9px;
-  }
-  .properties-payments-stat--blue {
-    grid-column: auto;
-  }
-  .properties-payments-stat {
-    min-height: 88px;
   }
   .properties-payments-toolbar {
     gap: 8px;

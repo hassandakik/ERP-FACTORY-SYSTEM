@@ -165,7 +165,7 @@ export function SalesReportFilterControls({
 
       {/* Grouping */}
       <Select value={grouping} onValueChange={(value) => setGrouping(value as GroupingType)}>
-        <SelectTrigger className="w-28 h-9" data-testid="select-grouping">
+        <SelectTrigger className="w-28" data-testid="select-grouping">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -177,7 +177,7 @@ export function SalesReportFilterControls({
 
       {/* Profit filter */}
       <Select value={profitFilter} onValueChange={(value) => setProfitFilter(value as ProfitFilter)}>
-        <SelectTrigger className="w-36 h-9" data-testid="select-profit-filter">
+        <SelectTrigger className="w-36" data-testid="select-profit-filter">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

@@ -237,21 +237,21 @@ function useCarryForwardMutation(
 
 function renderClosingStockSummaryDiv() {
   return (
-    <div className="bg-primary text-primary-foreground">
+    <div className="border-b bg-muted/60">
       <div className="grid grid-cols-2 p-2 text-xs font-semibold sm:grid-cols-4 phone-land:grid-cols-2 sm:p-3 sm:text-sm">
         <div>
           <StockSummaryMessage k="stock.closing.particulars" />
         </div>
-        <div className="hidden border-s border-primary-foreground/30 text-center sm:col-span-3 sm:block">
+        <div className="hidden border-s border-border text-center sm:col-span-3 sm:block">
           <StockSummaryMessage k="stock.closing.closingBalance" />
         </div>
-        <div className="border-s border-primary-foreground/30 ps-2 text-end sm:hidden phone-land:block">
+        <div className="border-s border-border ps-2 text-end sm:hidden phone-land:block">
           <StockSummaryMessage k="stock.closing.quantity" />
         </div>
       </div>
-      <div className="grid grid-cols-2 px-2 pb-2 text-xs sm:grid-cols-4 phone-land:grid-cols-2 sm:px-3">
+      <div className="grid grid-cols-2 px-2 pb-2 text-xs text-muted-foreground sm:grid-cols-4 phone-land:grid-cols-2 sm:px-3">
         <div />
-        <div className="hidden border-s border-primary-foreground/30 ps-2 text-end sm:block">
+        <div className="hidden border-s border-border ps-2 text-end sm:block">
           <StockSummaryMessage k="stock.closing.quantity" />
         </div>
         <div className="hidden text-end sm:block">

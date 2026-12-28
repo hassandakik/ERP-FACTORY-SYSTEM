@@ -6,8 +6,9 @@ import { ErpMobileFilters } from "@/components/ui/erp-mobile-filters";
 
 import { PageHeader } from "@/components/PageHeader";
 import { ErpReportExportMenu, ErpReportPrintFooter } from "@/erp-core";
-import { TrendingUp, TrendingDown } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
+import type { ReactNode } from "react";
+import { Package, ShoppingCart, Tag, TrendingDown, TrendingUp } from "lucide-react";
+import { StatCard } from "@/components/StatCard";
 
 import { SalesReportFilterControls } from "../salesreportlegacy/SalesReportFilterControls";
 import { useSalesReportLegacyModel, type SalesReportLegacyModel } from "./SalesReportLegacyModel";
@@ -15,20 +16,24 @@ import { SalesReportGroupedTable } from "./SalesReportGroupedTable";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { salesReportCatalog } from "@/i18n/catalog/sales-report";
 
-export default function SalesReport() {
+export default function SalesReport({ relatedReports }: { relatedReports?: ReactNode }) {
   const { t } = useModuleTranslation(salesReportCatalog);
   const sr = useSalesReportLegacyModel();
 
   return (
-    <div className="w-full min-w-0 max-w-full space-y-6 p-0 sm:p-6">
+    <div className="w-full min-w-0 max-w-full space-y-4 p-0 sm:p-6">
       {/* Header */}
       <PageHeader
         title={t("sales-report.salesReport")}
         subtitle={t("sales-report.analyzeProfitAndLoss")}
         meta={sr.isMultiCompanyMode ? <span>{t("sales-report.allCompanies")}</span> : undefined}
       >
+        {relatedReports && (
+          <nav aria-label={t("sales-report.relatedSalesReports")} className="flex flex-wrap items-center gap-2">
+            {relatedReports}
+          </nav>
+        )}
         <ErpReportExportMenu
-          size="sm"
           className="gap-2"
           disabled={sr.groupedData.length === 0}
           data-testid="button-export-dropdown"
@@ -51,8 +56,7 @@ export default function SalesReport() {
         />
       </PageHeader>
 
-      {/* Summary Pills */}
-      <SalesReportSummaryPills sr={sr} />
+      <SalesReportTotals sr={sr} />
 
       {/* Unified filter bar (phones: period + search + Filters sheet) */}
       <SalesReportFilterBar sr={sr} />
@@ -66,8 +70,15 @@ export default function SalesReport() {
         fromDate={sr.periodFilter.fromDate}
         toDate={sr.periodFilter.toDate}
       />
-      {/* Print Styles */}
-      <style>{`
+      <SalesReportPrintStyles />
+    </div>
+  );
+}
+
+/** Prints the report alone, without the app around it. */
+function SalesReportPrintStyles() {
+  return (
+    <style>{`
         @media print {
           body * {
             visibility: hidden;
@@ -86,78 +97,82 @@ export default function SalesReport() {
           }
         }
       `}</style>
-    </div>
   );
 }
 
-function ProfitIndicator({ value }: { value: number }) {
-  return value >= 0 ? (
-    <TrendingUp className="h-3.5 w-3.5 text-success-soft-foreground" />
-  ) : (
-    <TrendingDown className="h-3.5 w-3.5 text-destructive-soft-foreground" />
-  );
-}
-
-function signedProfit(value: number, format: (amount: number) => string) {
-  return (value < 0 ? "-" : "") + format(Math.abs(value));
-}
-
-function SalesReportSummaryPills({ sr }: { sr: SalesReportLegacyModel }) {
-  const { t } = useModuleTranslation(salesReportCatalog);
+function ProfitCard({
+  title,
+  testId,
+  amount,
+  formula,
+  sr,
+}: {
+  title: string;
+  testId: string;
+  amount: number;
+  formula?: string;
+  sr: SalesReportLegacyModel;
+}) {
+  const gain = amount >= 0;
+  const tone = gain ? "success" : "destructive";
   return (
-    <div className="flex flex-wrap gap-2">
-      {sr.isLoading ? (
-        <>
-          <Skeleton className="h-9 w-36 rounded-lg" />
-          <Skeleton className="h-9 w-36 rounded-lg" />
-          <Skeleton className="h-9 w-40 rounded-lg" />
-          <Skeleton className="h-9 w-40 rounded-lg" />
-          <Skeleton className="h-9 w-44 rounded-lg" />
-        </>
-      ) : (
-        <>
-          <div className="flex items-center gap-1.5 rounded-lg border bg-muted/40 px-3 py-1.5 text-sm">
-            <TrendingUp className="h-3.5 w-3.5 text-muted-foreground" />
-            <span className="text-muted-foreground text-xs">{t("sales-report.totalSales")}</span>
-            <span className="font-semibold font-mono text-sm" data-testid="text-total-sales">
-              {sr.formatAmount(sr.totals.totalSales)}
-            </span>
-          </div>
-          <div className="flex items-center gap-1.5 rounded-lg border bg-muted/40 px-3 py-1.5 text-sm">
-            <span className="text-muted-foreground text-xs">{t("sales-report.costPrice")}</span>
-            <span className="font-semibold font-mono text-sm" data-testid="text-total-cost">
-              {sr.formatAmount(sr.totals.totalCost)}
-            </span>
-          </div>
-          <div className="flex items-center gap-1.5 rounded-lg border bg-muted/40 px-3 py-1.5 text-sm">
-            <ProfitIndicator value={sr.displayedCostProfit} />
-            <span className="text-muted-foreground text-xs">{t("sales-report.costProfit")}</span>
-            <span
-              className={`font-semibold font-mono text-sm ${sr.displayedCostProfit >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
-              data-testid="text-cost-profit"
-              title={sr.isAllTimeReconciliationView ? sr.cogsReconciliation?.formula : undefined}
-            >
-              {signedProfit(sr.displayedCostProfit, sr.formatAmount)}
-            </span>
-          </div>
-          <div className="flex items-center gap-1.5 rounded-lg border bg-muted/40 px-3 py-1.5 text-sm">
-            <span className="text-muted-foreground text-xs">{t("sales-report.hassanSPrice")}</span>
-            <span className="font-semibold font-mono text-sm" data-testid="text-configured-cost">
-              {sr.formatAmount(sr.totals.totalConfiguredCost)}
-            </span>
-          </div>
-          <div className="flex items-center gap-1.5 rounded-lg border bg-muted/40 px-3 py-1.5 text-sm">
-            <ProfitIndicator value={sr.totals.configuredProfit} />
-            <span className="text-muted-foreground text-xs">{t("sales-report.hassanSProfit")}</span>
-            <span
-              className={`font-semibold font-mono text-sm ${sr.totals.configuredProfit >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
-              data-testid="text-configured-profit"
-            >
-              {signedProfit(sr.totals.configuredProfit, sr.formatAmount)}
-            </span>
-          </div>
-        </>
-      )}
+    <StatCard
+      compact
+      loading={sr.isLoading}
+      title={title}
+      value={
+        <span data-testid={testId} title={formula}>
+          {(gain ? "" : "-") + sr.formatAmount(Math.abs(amount))}
+        </span>
+      }
+      icon={gain ? TrendingUp : TrendingDown}
+      tone={tone}
+      valueTone={tone}
+    />
+  );
+}
+
+function SalesReportTotals({ sr }: { sr: SalesReportLegacyModel }) {
+  const { t } = useModuleTranslation(salesReportCatalog);
+  const { totals, displayedCostProfit, formatAmount, isLoading } = sr;
+  return (
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+      <StatCard
+        compact
+        loading={isLoading}
+        title={t("sales-report.totalSales")}
+        value={<span data-testid="text-total-sales">{formatAmount(totals.totalSales)}</span>}
+        icon={ShoppingCart}
+      />
+      <StatCard
+        compact
+        loading={isLoading}
+        title={t("sales-report.costPrice")}
+        value={<span data-testid="text-total-cost">{formatAmount(totals.totalCost)}</span>}
+        icon={Package}
+        tone="default"
+      />
+      <ProfitCard
+        title={t("sales-report.costProfit")}
+        testId="text-cost-profit"
+        amount={displayedCostProfit}
+        formula={sr.isAllTimeReconciliationView ? sr.cogsReconciliation?.formula : undefined}
+        sr={sr}
+      />
+      <StatCard
+        compact
+        loading={isLoading}
+        title={t("sales-report.hassanSPrice")}
+        value={<span data-testid="text-configured-cost">{formatAmount(totals.totalConfiguredCost)}</span>}
+        icon={Tag}
+        tone="default"
+      />
+      <ProfitCard
+        title={t("sales-report.hassanSProfit")}
+        testId="text-configured-profit"
+        amount={totals.configuredProfit}
+        sr={sr}
+      />
     </div>
   );
 }
@@ -199,7 +214,7 @@ function SalesReportFilterBar({ sr }: { sr: SalesReportLegacyModel }) {
             <SalesReportFilterControls {...sr.salesReportFilterControls} />
           </div>
         ) : (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3">
             {/* Date period */}
             <NavigablePeriodFilter
               scopeKey={JSON.stringify([
@@ -220,8 +235,7 @@ function SalesReportFilterBar({ sr }: { sr: SalesReportLegacyModel }) {
               placeholder={t("sales-report.search")}
               value={sr.searchTerm}
               onValueChange={sr.setSearchTerm}
-              wrapperClassName="w-40"
-              className="h-9"
+              wrapperClassName="min-w-48 flex-1"
               data-testid="input-search"
             />
 
