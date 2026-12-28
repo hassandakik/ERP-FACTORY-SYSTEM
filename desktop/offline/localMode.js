@@ -21,6 +21,7 @@ const path = require('path');
 const readline = require('readline');
 const { pathToFileURL } = require('url');
 const { databaseOptions } = require('./databaseOptions');
+const { stopLeftoverDatabase } = require('./leftoverDatabase');
 
 const DEFAULTS = { enabled: false, entries: false, databasePort: 55439, serverPort: 5179 };
 
@@ -166,6 +167,7 @@ function createLocalMode({ cloudUrl, onStatus = () => {} }) {
     const { default: EmbeddedPostgres } = await import(pathToFileURL(entry).href);
     const dataDir = userFile('pc-database');
     database = new EmbeddedPostgres(databaseOptions({ databaseDir: dataDir, password, port: config.databasePort }));
+    await stopLeftoverDatabase({ dataDir, port: config.databasePort, serverRoot: serverRoot() });
     if (!fs.existsSync(path.join(dataDir, 'PG_VERSION'))) await database.initialise();
     await database.start();
     const client = database.getPgClient();

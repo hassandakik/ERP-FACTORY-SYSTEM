@@ -193,6 +193,8 @@ The plan document lists the phases.
   company the signed-in user may open (`authorized-companies` in the route
   access manifest). It answers 404 unless `OFFLINE_PC_SYNC_ENABLED=1` and 503
   until the feed is installed.
+- Nothing removes old rows from `pc_sync.changes` yet. A save writes about 10 to
+  20 of them (about 20 KB), so watch the database size before a long rollout.
 
 **Initial full copy (Phase A2, switched off).** A new PC first calls
 `GET /api/offline/pc-sync/snapshot/start`, which returns the feed cursor at the
@@ -266,7 +268,10 @@ the app) it starts, all on 127.0.0.1 only: an embedded PostgreSQL in
 which builds the schema from `migrations/` and syncs every minute), and, once
 the first copy is complete, the ERP server in read-only local mode (it binds to
 127.0.0.1 in that mode). The window keeps using the cloud; when the cloud cannot
-be reached it opens the local copy instead of the offline page. The **Offline
+be reached it opens the local copy instead of the offline page. The website's
+saved page can hide a lost connection, so the app also asks the cloud itself: a
+page opened without internet moves to the copy, and a page in use is replaced
+only if the person agrees. The **Offline
 copy** menu has *Status…* (last sync and any failure code; the sync process's own
 messages are in `<userData>/offline-pc.log`), *Connect this PC…* (sign in once; the password is never written
 anywhere except as the local bcrypt hash), *Sync now*, *Open offline copy* and

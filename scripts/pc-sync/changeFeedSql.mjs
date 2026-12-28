@@ -66,6 +66,7 @@ DECLARE
   parent jsonb;
   parent_row jsonb;
   link text;
+  id_match text;
 BEGIN
   IF p_row IS NULL OR p_depth > 8 THEN
     RETURN result;
@@ -75,11 +76,12 @@ BEGIN
     RETURN result;
   END IF;
   IF rule.mode = 'company' THEN
-    IF p_row ? 'company_id' AND jsonb_typeof(p_row->'company_id') = 'number' THEN
+    -- A few factory tables store the company number as text.
+    IF p_row->>'company_id' ~ '^[0-9]{1,9}$' THEN
       result := ARRAY[(p_row->>'company_id')::integer];
     END IF;
   ELSIF rule.mode = 'self' THEN
-    IF jsonb_typeof(p_row->rule.self_column) = 'number' THEN
+    IF p_row->>rule.self_column ~ '^[0-9]{1,9}$' THEN
       result := ARRAY[(p_row->>rule.self_column)::integer];
     END IF;
   ELSIF rule.mode = 'members' THEN
@@ -89,14 +91,23 @@ BEGIN
     result := found_ids;
   ELSIF rule.mode = 'derived' THEN
     FOREACH column_name IN ARRAY rule.company_columns LOOP
-      IF jsonb_typeof(p_row->column_name) = 'number' THEN
+      IF p_row->>column_name ~ '^[0-9]{1,9}$' THEN
         result := result || (p_row->>column_name)::integer;
       END IF;
     END LOOP;
     FOR parent IN SELECT value FROM jsonb_array_elements(rule.parents) LOOP
       link := p_row->>(parent->>'column');
       IF link IS NOT NULL THEN
-        EXECUTE format('SELECT to_jsonb(p) FROM public.%I p WHERE p.id::text = $1', parent->>'table')
+        -- Compared in the id's own type, so the lookup uses the primary key: this
+        -- runs inside every save, and a cast id would read the whole parent table.
+        SELECT CASE WHEN a.atttypid IN ('integer'::regtype, 'bigint'::regtype)
+                    THEN CASE WHEN link ~ '^-?[0-9]{1,18}$' THEN 'p.id = $1::bigint' ELSE 'false' END
+                    WHEN a.atttypid IN ('text'::regtype, 'varchar'::regtype) THEN 'p.id = $1'
+                    ELSE 'p.id::text = $1' END
+          INTO id_match
+          FROM pg_attribute a
+         WHERE a.attrelid = format('public.%I', parent->>'table')::regclass AND a.attname = 'id';
+        EXECUTE format('SELECT to_jsonb(p) FROM public.%I p WHERE %s', parent->>'table', id_match)
           INTO parent_row USING link;
         result := result || pc_sync.row_companies(parent->>'table', parent_row, p_depth + 1);
       END IF;
@@ -281,7 +292,11 @@ BEGIN
     INTO key_list, after_list, key_object
     FROM unnest(rule.key_columns) AS k;
   filter := CASE rule.mode
-    WHEN 'company' THEN 't.company_id = ANY($1)'
+    -- The cast only where the column is text: the others keep using their index.
+    WHEN 'company' THEN CASE
+      WHEN EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = format('public.%I', p_table)::regclass
+                      AND a.attname = 'company_id' AND a.atttypid IN ('text'::regtype, 'varchar'::regtype))
+      THEN 't.company_id = ANY($1::text[])' ELSE 't.company_id = ANY($1)' END
     WHEN 'self' THEN format('t.%I = ANY($1)', rule.self_column)
     WHEN 'members' THEN format(
       'EXISTS (SELECT 1 FROM public.%I m WHERE m.%I::text = t.id::text AND m.company_id = ANY($1))',

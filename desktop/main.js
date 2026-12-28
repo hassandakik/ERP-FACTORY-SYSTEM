@@ -1,5 +1,6 @@
-const { app, BrowserWindow, Menu, shell, dialog, ipcMain } = require('electron');
+const { app, BrowserWindow, Menu, net, shell, dialog, ipcMain } = require('electron');
 const path = require('path');
+const { createCloudWatch } = require('./offline/cloudWatch');
 const { createLocalMode } = require('./offline/localMode');
 const { buildApplicationMenu } = require('./mainMenu');
 
@@ -35,9 +36,18 @@ const localMode = createLocalMode({
   },
 });
 
+const cloudWatch = createCloudWatch({
+  cloudUrl: APP_URL,
+  localMode,
+  getMainWindow: () => mainWindow,
+  dialog,
+  probe: (url) => net.fetch(url, { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(8_000) }),
+});
+
 /** Opened without internet: leave the No Connection page once the copy is up. */
 function leaveOfflinePage() {
   if (mainWindow && mainWindow.webContents.getURL().endsWith('/offline.html')) mainWindow.loadURL(localMode.localUrl);
+  cloudWatch.copyReady();
 }
 
 function updateTitle() {
@@ -174,6 +184,8 @@ function createWindow() {
     console.error('Page failed to load:', errorCode, errorDescription);
   });
 
+  mainWindow.webContents.on('did-navigate', cloudWatch.opened);
+
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     let parsed;
     try {
@@ -227,6 +239,7 @@ app.setName(APP_NAME);
 
 app.whenReady().then(() => {
   createWindow();
+  cloudWatch.start();
   localMode.start().catch((error) => console.error('Offline copy failed to start:', error && error.message));
 });
 

@@ -155,6 +155,74 @@ describe("turning the offline copy on and off", () => {
   });
 });
 
+describe("when the cloud cannot be reached", () => {
+  const { createCloudWatch } = require("../desktop/offline/cloudWatch.js");
+  const cloudUrl = "https://cloud.example";
+  const localUrl = "http://127.0.0.1:5179";
+
+  function watchFixture({ online = false, ready = true, response = 1 } = {}) {
+    const state = { online, ready, url: `${cloudUrl}/sales` };
+    const showMessageBox = vi.fn(async () => ({ response }));
+    const watch = createCloudWatch({
+      cloudUrl,
+      localMode: { enabled: true, localUrl, ready: () => state.ready },
+      getMainWindow: () => ({
+        webContents: { getURL: () => state.url },
+        loadURL: (url: string) => {
+          state.url = url;
+        },
+      }),
+      dialog: { showMessageBox },
+      probe: async () => {
+        if (!state.online) throw new Error("ERR_INTERNET_DISCONNECTED");
+      },
+    });
+    return { state, showMessageBox, watch };
+  }
+
+  it("moves a page opened without internet to the PC's copy, also when the copy is ready later", async () => {
+    const now = watchFixture();
+    await now.watch.opened();
+    expect(now.state.url).toBe(localUrl);
+
+    const later = watchFixture({ ready: false });
+    await later.watch.opened();
+    expect(later.state.url).toBe(`${cloudUrl}/sales`);
+    later.state.ready = true;
+    await later.watch.copyReady();
+    expect(later.state.url).toBe(localUrl);
+  });
+
+  it("stays on the cloud while it answers", async () => {
+    const { state, showMessageBox, watch } = watchFixture({ online: true });
+    await watch.opened();
+    await watch.copyReady();
+    await watch.check();
+    await watch.check();
+    expect(state.url).toBe(`${cloudUrl}/sales`);
+    expect(showMessageBox).not.toHaveBeenCalled();
+  });
+
+  it("asks once per outage before replacing a page in use, and respects the answer", async () => {
+    const stay = watchFixture();
+    for (let i = 0; i < 4; i += 1) await stay.watch.check();
+    expect(stay.showMessageBox).toHaveBeenCalledTimes(1);
+    expect(stay.state.url).toBe(`${cloudUrl}/sales`);
+    stay.state.online = true;
+    await stay.watch.check();
+    stay.state.online = false;
+    await stay.watch.check();
+    await stay.watch.check();
+    expect(stay.showMessageBox).toHaveBeenCalledTimes(2);
+
+    const move = watchFixture({ response: 0 });
+    await move.watch.check();
+    expect(move.state.url).toBe(`${cloudUrl}/sales`);
+    await move.watch.check();
+    expect(move.state.url).toBe(localUrl);
+  });
+});
+
 describe("desktop local server staged assets", () => {
   it("renders a loading report from the staged working directory with packaged fonts", () => {
     const repo = path.resolve(desktopDir, "..");

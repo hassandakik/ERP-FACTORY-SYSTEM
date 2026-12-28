@@ -21,6 +21,7 @@ import {
   makePcLocalReadOnlyGuard,
   pcLocalReadOnly,
 } from "./offline/pcLocal/localReadOnlyGuard";
+import { endWithDesktopApp } from "./offline/pcLocal/pcLocalMode";
 import { readFactoryEdgeConfiguration, shouldStartEdgeBackgroundJobs } from "./edge/edgeRuntimePolicy.mjs";
 import compression from "compression";
 import { importMapScriptSources } from "./security/importMapScriptSource";
@@ -64,6 +65,7 @@ import { runBootHistoricalReconciliation } from "./runBootHistoricalReconciliati
 registerProcessErrorHandlers();
 // A PC's local read-only copy (desktop app only) runs no background jobs.
 applyPcLocalModeEnvironment();
+endWithDesktopApp();
 
 // and causes the browser to think the app was updated, triggering false reload prompts.
 const BUILD_VERSION = process.env.BUILD_VERSION || process.env.RENDER_GIT_COMMIT?.substring(0, 8) || "dev";

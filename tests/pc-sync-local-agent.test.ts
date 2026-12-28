@@ -9,7 +9,8 @@
  * the table, offline sign-in uses only hashes made on this PC, the 24h/2-day
  * freshness rule, and the local server refuses writes.
  */
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { EventEmitter } from "node:events";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import express from "express";
 import bcrypt from "bcryptjs";
@@ -24,11 +25,12 @@ import {
   rememberLocalLogin,
   syncOnce,
 } from "../scripts/pc-sync/local/syncAgent.mjs";
-import { createCloudClient } from "../scripts/pc-sync/local/cloudClient.mjs";
+import { createCloudClient, createPacedReader } from "../scripts/pc-sync/local/cloudClient.mjs";
 import type { AddressInfo } from "node:net";
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import { applyPcLocalModeEnvironment } from "../server/offline/pcLocal/localReadOnlyGuard";
+import { endWithDesktopApp } from "../server/offline/pcLocal/pcLocalMode";
 import { applyMigrations, databaseUrlFor } from "./helpers/migrateDisposableDatabase.mjs";
 import { cleanupTestData, closeTestServer, seedTestData, setupTestApp, type TestContext } from "./setup";
 import { defined } from "@shared/defined";
@@ -292,6 +294,22 @@ describe("PC local copy: cloud connection", () => {
     }
   });
 
+  it("paces the first copy and waits when the cloud says to slow down", async () => {
+    let clock = 0;
+    const waited: number[] = [];
+    const wait = async (ms: number) => {
+      waited.push(ms);
+      clock += ms;
+    };
+    const paced = createPacedReader({ intervalMs: 200, wait, now: () => clock });
+    const answers = [200, 429, 200];
+    const read = async () => ({ status: answers.shift() });
+    expect(await paced(read)).toEqual({ status: 200 });
+    expect(await paced(read)).toEqual({ status: 200 });
+    expect(waited).toEqual([200, 15_000]);
+    expect(await paced(async () => ({ status: 429 }))).toEqual({ status: 429 });
+  });
+
   it("refuses a plain-http cloud address and paths outside the API", () => {
     expect(() => createCloudClient("http://example.com")).toThrow("PC_SYNC_CLOUD_URL_INSECURE");
     const client = createCloudClient("https://example.com", {
@@ -397,6 +415,17 @@ describe("PC local copy: freshness and read-only server", () => {
     const pcEnv: NodeJS.ProcessEnv = { OFFLINE_PC_LOCAL_MODE: "read-only", ENABLE_SCHEDULERS: "true" };
     expect(applyPcLocalModeEnvironment(pcEnv)).toBe(true);
     expect(pcEnv.ENABLE_SCHEDULERS).toBe("false");
+  });
+
+  it("ends the PC's server when the desktop app is gone, and never the cloud's", () => {
+    const start = (env: NodeJS.ProcessEnv) => {
+      const parent = Object.assign(new EventEmitter(), { exit: vi.fn() });
+      endWithDesktopApp(env, parent as unknown as Parameters<typeof endWithDesktopApp>[1]);
+      parent.emit("disconnect");
+      return parent.exit;
+    };
+    expect(start({ OFFLINE_PC_LOCAL_MODE: "entry" })).toHaveBeenCalledWith(0);
+    expect(start({})).not.toHaveBeenCalled();
   });
 
   it("sends the session cookie over the PC's plain-http loopback, and only there", async () => {

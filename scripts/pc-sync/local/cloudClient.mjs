@@ -4,6 +4,30 @@
 
 import { PcSyncAgentError } from "./syncAgent.mjs";
 
+// A first copy is thousands of reads. The cloud allows each person a number of
+// requests per minute (600) and the same person may be working in it, so the
+// copy keeps to about half of that and waits when it is told to slow down.
+const COPY_PATH = "/api/offline/pc-sync/snapshot";
+const COPY_INTERVAL_MS = 200;
+const SLOW_DOWN_WAITS = 5;
+
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Runs `read` at most once per interval, and again after a pause when the answer is 429. */
+export function createPacedReader({ intervalMs = COPY_INTERVAL_MS, wait = pause, now = Date.now } = {}) {
+  let next = 0;
+  return async function paced(read) {
+    for (let waits = 0; ; waits += 1) {
+      const ahead = next - now();
+      if (ahead > 0) await wait(ahead);
+      next = now() + intervalMs;
+      const res = await read();
+      if (res.status !== 429 || waits >= SLOW_DOWN_WAITS) return res;
+      await wait(15_000);
+    }
+  };
+}
+
 /**
  * @param {string} baseUrl e.g. https://www.hmdinternationalgroup.com
  * @param {{ fetch?: typeof fetch, cookie?: string, timeoutMs?: number }} [options]
@@ -14,6 +38,7 @@ export function createCloudClient(baseUrl, { fetch: doFetch = fetch, cookie = ""
     throw new PcSyncAgentError("PC_SYNC_CLOUD_URL_INSECURE");
   }
   let sessionCookie = cookie;
+  const paced = createPacedReader();
 
   async function call(method, path, { query, body, bytes, headers: extra } = {}) {
     if (!path.startsWith("/api/")) throw new PcSyncAgentError("PC_SYNC_CLOUD_PATH_INVALID");
@@ -47,7 +72,8 @@ export function createCloudClient(baseUrl, { fetch: doFetch = fetch, cookie = ""
   }
 
   return {
-    get: (path, query) => call("GET", path, { query }),
+    get: (path, query) =>
+      path === COPY_PATH ? paced(() => call("GET", path, { query })) : call("GET", path, { query }),
     post: (path, body, headers = {}) => call("POST", path, { body: body ?? {}, headers }),
     /** Sends raw bytes (a file) with the given headers. */
     postBytes: (path, bytes, headers) => call("POST", path, { bytes, headers }),

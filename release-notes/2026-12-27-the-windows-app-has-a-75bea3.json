@@ -3,6 +3,8 @@
   "created": "2026-12-27T21:40:17.016Z",
   "changes": [
     "The Windows app has a new menu option, Use this PC offline, that keeps a copy of your companies on the PC while the cloud stays the main copy.",
-    "The installer now includes everything the offline copy needs, and Offline copy, Status shows the last sync and any problem."
+    "The installer now includes everything the offline copy needs, and Offline copy, Status shows the last sync and any problem.",
+    "When the internet drops, the Windows app opens the offline copy on the PC, and asks first if you are in the middle of a page.",
+    "The offline copy starts normally again after the app crashes, and Connect this PC says clearly when offline copies are not available yet."
   ]
 }

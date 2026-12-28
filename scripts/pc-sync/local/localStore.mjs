@@ -231,6 +231,39 @@ BEGIN
 END
 $pc_local$;
 
+-- One page of the full copy: [{key, row}, ...], all rows with the same columns.
+CREATE OR REPLACE FUNCTION pc_local.apply_page(p_table text, p_rows jsonb)
+RETURNS void
+LANGUAGE plpgsql
+AS $pc_local$
+DECLARE
+  rel regclass := to_regclass(format('public.%I', p_table));
+  cols text;
+  picked text;
+  sets text;
+  keys text;
+BEGIN
+  IF rel IS NULL THEN
+    RAISE EXCEPTION 'PC_LOCAL_TABLE_MISSING' USING ERRCODE = '22023', DETAIL = p_table;
+  END IF;
+  SELECT string_agg(format('%I', a.attname), ', ' ORDER BY a.attnum),
+         string_agg(format('r.%I', a.attname), ', ' ORDER BY a.attnum),
+         string_agg(format('%I = EXCLUDED.%I', a.attname, a.attname), ', ' ORDER BY a.attnum)
+    INTO cols, picked, sets
+    FROM pg_attribute a
+   WHERE a.attrelid = rel AND a.attnum > 0 AND NOT a.attisdropped AND a.attgenerated = ''
+     AND (p_rows->0->'row') ? a.attname::text;
+  SELECT string_agg(format('%I', k), ', ') INTO keys FROM jsonb_object_keys(p_rows->0->'key') AS k;
+  IF cols IS NULL OR keys IS NULL THEN
+    RAISE EXCEPTION 'PC_LOCAL_ROW_INVALID' USING ERRCODE = '22023', DETAIL = p_table;
+  END IF;
+  EXECUTE format(
+    'INSERT INTO public.%I (%s) OVERRIDING SYSTEM VALUE SELECT %s FROM jsonb_array_elements($1) AS e(item), jsonb_populate_record(NULL::public.%I, e.item->''row'') AS r ON CONFLICT (%s) DO UPDATE SET %s',
+    p_table, cols, picked, p_table, keys, sets)
+  USING p_rows;
+END
+$pc_local$;
+
 CREATE OR REPLACE FUNCTION pc_local.delete_row(p_table text, p_key jsonb)
 RETURNS void
 LANGUAGE plpgsql
@@ -365,13 +398,10 @@ export async function inApplyTransaction(client, work) {
   }
 }
 
-/** A row from the full copy (seq 0). */
-export async function applyCopiedRow(client, table, key, row) {
-  await client.query("SELECT pc_local.apply_row($1, $2::jsonb, $3::jsonb)", [
-    table,
-    JSON.stringify(key),
-    JSON.stringify(row),
-  ]);
+/** A page of rows from the full copy (seq 0), in one statement. */
+export async function applyCopiedPage(client, table, rows) {
+  if (!rows.length) return;
+  await client.query("SELECT pc_local.apply_page($1, $2::jsonb)", [table, JSON.stringify(rows)]);
 }
 
 /**

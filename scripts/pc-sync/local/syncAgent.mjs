@@ -13,7 +13,7 @@
 
 import bcrypt from "bcryptjs";
 import {
-  applyCopiedRow,
+  applyCopiedPage,
   applyFeedChange,
   inApplyTransaction,
   installLocalWriteCapture,
@@ -65,7 +65,7 @@ async function cloudGet(cloud, path, query) {
  * @param {{ get(path: string, query?: Record<string, unknown>): Promise<{ status: number, body: any }> }} cloud
  * @param {{ pageSize?: number, maxPages?: number }} [options]
  */
-export async function syncOnce(local, cloud, { pageSize, maxPages = 10_000 } = {}) {
+export async function syncOnce(local, cloud, { pageSize = 1000, maxPages = 10_000 } = {}) {
   let pages = 0;
   const report = { copiedRows: 0, appliedChanges: 0, skippedChanges: 0, upToDate: false };
   let state = await readLocalState(local);
@@ -116,7 +116,7 @@ export async function syncOnce(local, cloud, { pageSize, maxPages = 10_000 } = {
           ...(pageSize ? { limit: pageSize } : {}),
         });
         await inApplyTransaction(local, async () => {
-          for (const { key, row } of page.rows) await applyCopiedRow(local, table, key, row);
+          await applyCopiedPage(local, table, page.rows);
           await local.query("UPDATE pc_local.copy_progress SET after = $2, done = $3 WHERE table_name = $1", [
             table,
             page.after,
