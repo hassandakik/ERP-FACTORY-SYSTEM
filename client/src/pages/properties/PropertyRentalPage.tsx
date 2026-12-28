@@ -12,6 +12,7 @@ import { PropertyRentalUnitFiltersBar } from "./PropertyRentalUnitFiltersBar";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState, LoadingState } from "@/components/ui/page-state";
 import { RENTAL_SECTION_DEFINITIONS, rentalUnitSection } from "@/pages/properties/config/rentalSections";
+import "./property-rental/propertiesRentalsPremium.css";
 
 import type { Props } from "./property-rental/types";
 import { ApiBaseCtx } from "./property-rental/shared";
@@ -133,7 +134,10 @@ export default function PropertyRentalPage(props: Props) {
     ));
   return (
     <ApiBaseCtx.Provider value={apiBase}>
-      <div className="space-y-4" data-testid={`page-${testIdPrefix}`}>
+      <div
+        className={isPropertiesRental ? "properties-rentals-premium space-y-4" : "space-y-4"}
+        data-testid={`page-${testIdPrefix}`}
+      >
         {showHistoricalPaid && (
           <PaymentsReconciliation
             payments={historicalPayments}

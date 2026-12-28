@@ -1182,7 +1182,5 @@
   "factory-sales.linkContainersCount_few": "ربط {count} حاويات",
   "factory-sales.closeProformaAction": "إغلاق البروفرما",
   "factory-sales.yesCancelIt": "نعم، ألغِها",
-  "factory-sales.importedProforma": "بروفرما مستوردة",
-  "factory-sales.invoiceDetails": "تفاصيل الفاتورة",
-  "factory-sales.invoiceSummary": "ملخص الفاتورة"
+  "factory-sales.importedProforma": "بروفرما مستوردة"
 }

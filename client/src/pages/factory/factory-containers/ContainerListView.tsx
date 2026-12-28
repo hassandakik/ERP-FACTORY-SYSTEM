@@ -122,6 +122,7 @@ export function ContainerListView({
           filterLabel={t("factory-containers.containerFilters")}
           activeFilterCount={statusFilter !== "all" ? 1 : 0}
           onResetFilters={onResetFilters}
+          className="mb-0"
           filters={
             <Select value={statusFilter} onValueChange={setStatusFilter}>
               <SelectTrigger className="w-40 rounded-lg border-border/70 bg-background/80 shadow-sm" {...STATUS_FILTER}>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, Grid2X2, List, RotateCcw, SlidersHorizontal, X } from "lucide-react";
+import { Grid2X2, List, RotateCcw, SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -21,42 +21,32 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 type State = ReturnType<typeof useRetailInventoryState>;
 type CatalogView = "grid" | "table";
 
-const DESKTOP_FILTERS = 4;
-
 function FilterSelect({
   label,
   value,
   options,
   onChange,
-  className,
 }: {
   label: string;
   value: string;
   options: Option[];
   onChange: (value: string) => void;
-  className?: string;
 }) {
   return (
-    <label className={cn("flex min-w-0 flex-col gap-1 text-xs font-medium text-muted-foreground", className)}>
+    <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-muted-foreground">
       {label}
-      <span className="relative min-w-0">
-        <select
-          className="h-10 w-full min-w-0 appearance-none truncate rounded-lg border border-input bg-background ps-3 pe-9 text-sm text-foreground hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-sm:h-11"
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          aria-label={label}
-        >
-          {options.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-        <ChevronDown
-          className="pointer-events-none absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 opacity-60"
-          aria-hidden="true"
-        />
-      </span>
+      <select
+        className="h-11 w-full min-w-0 rounded-lg border bg-background px-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        aria-label={label}
+      >
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
     </label>
   );
 }
@@ -142,60 +132,6 @@ function ActiveFilterChips({
   );
 }
 
-function FilterFields({
-  state,
-  filters,
-  receiptFilters,
-  open,
-  apply,
-}: {
-  state: State;
-  filters: InventoryFilter[];
-  receiptFilters: NonNullable<State["receiptFilters"]>;
-  open: boolean;
-  apply: (change: () => void) => void;
-}) {
-  const { t } = useModuleTranslation(retailCatalog);
-  // The everyday filters come first; a desktop shows those and keeps the others behind "Filters".
-  const everyday = [filters[0], filters[1], filters[2], filters[5]];
-  const ordered = [...everyday, ...filters.filter((filter) => !everyday.includes(filter))];
-  return (
-    <div className={cn("space-y-3", open ? "block" : "hidden", "lg:block")} data-testid="retail-inventory-filter-panel">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        {ordered.map((filter, index) => (
-          <FilterSelect
-            key={filter.label}
-            className={cn(index >= DESKTOP_FILTERS && (open ? "lg:order-1" : "lg:hidden"))}
-            label={filter.label}
-            value={filter.value}
-            options={filter.options}
-            onChange={(value) => apply(() => filter.change(value))}
-          />
-        ))}
-        <FilterSelect
-          label={t("retail.retailInventoryFilters.sortBy")}
-          value={state.sort}
-          options={sortOptions}
-          onChange={(value) => apply(() => state.setSort(value as RetailCatalogSort))}
-        />
-        <label className={cn("col-span-2 flex min-h-11 items-center gap-2 text-sm", open ? "lg:order-2" : "lg:hidden")}>
-          <Checkbox
-            checked={state.showArchived}
-            onCheckedChange={(value) => apply(() => state.setShowArchived(value === true))}
-          />
-          {t("retail.retailInventoryFilters.showArchivedItems")}
-        </label>
-      </div>
-      <div className={cn(!open && "lg:hidden")}>
-        <RetailReceiptFilterFields
-          value={receiptFilters}
-          onChange={(value) => apply(() => state.setReceiptFilters?.(value))}
-        />
-      </div>
-    </div>
-  );
-}
-
 export function RetailInventoryFilters({
   state,
   view,
@@ -207,7 +143,7 @@ export function RetailInventoryFilters({
 }) {
   const { t } = useModuleTranslation(retailCatalog);
 
-  const [open, setOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
   const apply = (change: () => void) => {
     state.setPage(1);
     change();
@@ -236,9 +172,9 @@ export function RetailInventoryFilters({
         <div className="flex items-center gap-2">
           <Button
             variant="outline"
-            className="flex-1"
-            aria-expanded={open}
-            onClick={() => setOpen((current) => !current)}
+            className="h-11 flex-1 lg:hidden"
+            aria-expanded={mobileOpen}
+            onClick={() => setMobileOpen((open) => !open)}
           >
             <SlidersHorizontal className="me-2 h-4 w-4" /> {t("retail.retailInventoryFilters.filters")}
             {count ? " (" + count + ")" : ""}
@@ -246,7 +182,39 @@ export function RetailInventoryFilters({
           <CatalogViewToggle view={view} onView={onView} />
         </div>
       </div>
-      <FilterFields state={state} filters={filters} receiptFilters={receiptFilters} open={open} apply={apply} />
+      <div
+        className={cn("space-y-3", mobileOpen ? "block" : "hidden", "lg:block")}
+        data-testid="retail-inventory-filter-panel"
+      >
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+          {filters.map((filter) => (
+            <FilterSelect
+              key={filter.label}
+              label={filter.label}
+              value={filter.value}
+              options={filter.options}
+              onChange={(value) => apply(() => filter.change(value))}
+            />
+          ))}
+          <FilterSelect
+            label={t("retail.retailInventoryFilters.sortBy")}
+            value={state.sort}
+            options={sortOptions}
+            onChange={(value) => apply(() => state.setSort(value as RetailCatalogSort))}
+          />
+          <label className="col-span-2 flex min-h-11 items-center gap-2 text-sm">
+            <Checkbox
+              checked={state.showArchived}
+              onCheckedChange={(value) => apply(() => state.setShowArchived(value === true))}
+            />
+            {t("retail.retailInventoryFilters.showArchivedItems")}
+          </label>
+        </div>
+        <RetailReceiptFilterFields
+          value={receiptFilters}
+          onChange={(value) => apply(() => state.setReceiptFilters?.(value))}
+        />
+      </div>
       {hasReceiptFilters && (
         <p className="text-xs text-muted-foreground">
           {t("retail.retailInventoryFilters.showingCurrentStockOfVariantsReceived")}

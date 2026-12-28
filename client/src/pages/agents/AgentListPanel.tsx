@@ -14,24 +14,6 @@ import type { Account } from "./agentStatementMath";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { agentsCatalog } from "@/i18n/catalog/agents";
 
-/** Title of the page: above both panes on a desktop, on top of the list on a phone. */
-export function AgentLedgerHeader({ onOpenAddDialog }: { onOpenAddDialog: () => void }) {
-  const { t } = useModuleTranslation(agentsCatalog);
-  return (
-    <PageHeader
-      title={t("agents.agentListPanel.agentLedger")}
-      subtitle={t("agents.balancesAndStatements")}
-      showBackButton={false}
-      showCursorNavButtons={false}
-    >
-      <Button onClick={onOpenAddDialog} data-testid="button-add-agent">
-        <Plus className="h-4 w-4" aria-hidden="true" />
-        {t("agents.addAccount")}
-      </Button>
-    </PageHeader>
-  );
-}
-
 interface AgentListPanelProps {
   agentAccounts: Account[];
   hasAnyAgents: boolean;
@@ -73,8 +55,13 @@ export function AgentListPanel({
       }
       data-testid="agent-list-panel"
     >
-      <div className="space-y-3 border-b p-3">
-        {phone && <AgentLedgerHeader onOpenAddDialog={onOpenAddDialog} />}
+      <div className="space-y-3 border-b p-4">
+        <PageHeader title={t("agents.agentListPanel.agentLedger")} showBackButton={false} showCursorNavButtons={false}>
+          <Button size="sm" onClick={onOpenAddDialog} data-testid="button-add-agent">
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            {t("agents.addAccount")}
+          </Button>
+        </PageHeader>
         <SearchField
           value={search}
           onValueChange={onSearchChange}

@@ -4,12 +4,10 @@ import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { Scale } from "lucide-react";
-import { EmptyState } from "@/components/ui/page-state";
 import { PageHeader } from "@/components/PageHeader";
-import { OpenItemPartyPicker, useOpenItemParties } from "./OpenItemPartyPicker";
 import { OpenItemsExportMenu } from "./AccountingOpenItemsExportMenu";
 import type { Domain, RentalView, Result } from "./accountingOpenItemsTypes";
 import { useAccountingOpenItemsData } from "./useAccountingOpenItemsData";
@@ -118,7 +116,6 @@ export default function AccountingOpenItems() {
     apply,
     unmatch,
   } = accountingOpenItemsData;
-  const parties = useOpenItemParties(domain, rentalModule);
   const view = query.data;
   const party = view && !isRental(view) ? view : null;
   const rent = view && isRental(view) ? view : null;
@@ -145,7 +142,7 @@ export default function AccountingOpenItems() {
           asOfDate={asOfDate}
           party={party}
           partyLabel={optionsLabel[domain]}
-          partyId={parties.data?.find((option) => option.id === partyId)?.name ?? partyId}
+          partyId={partyId}
           rent={rent}
           rentalModule={rentalModule}
         />
@@ -175,14 +172,17 @@ export default function AccountingOpenItems() {
           </div>
           <div className="space-y-1">
             <Label htmlFor="open-item-party">
-              {domain === "rentals" ? t("accounting-open-items.rentalContract") : t("accounting-open-items.party")}
+              {" "}
+              {domain === "rentals"
+                ? t("accounting-open-items.rentalContractId")
+                : t("accounting-open-items.partyId")}{" "}
             </Label>
-            <OpenItemPartyPicker
+            <NumericInput
               id="open-item-party"
-              domain={domain}
-              parties={parties}
+              min={1}
               value={partyId}
-              onChange={setPartyId}
+              onChange={(e) => setPartyId(e.target.value)}
+              placeholder={t("accounting-open-items.enterId")}
             />
           </div>
           <div className="space-y-1">
@@ -200,7 +200,15 @@ export default function AccountingOpenItems() {
           <RefreshOpenItems ready={ready} query={query} />
         </CardContent>
       </Card>
-      <OpenItemsStatus ready={ready} query={query} />
+      {query.isLoading && ready && (
+        <p className="text-sm text-muted-foreground">{t("accounting-open-items.loadingEntries")}</p>
+      )}
+      {query.isError && (
+        <ErrorText className="text-sm text-destructive" role="alert">
+          {(query.error as Error).message}
+        </ErrorText>
+      )}
+      {!ready && <p className="text-sm text-muted-foreground">{t("accounting-open-items.selectAnAreaAnd")}</p>}
       {rent && (
         <RentalScheduleCard
           rent={rent}
@@ -226,30 +234,6 @@ export default function AccountingOpenItems() {
         />
       )}
     </div>
-  );
-}
-
-/** What the page says while there is nothing to list yet. */
-function OpenItemsStatus({ ready, query }: { ready: boolean; query: UseQueryResult<Result, Error> }) {
-  const { t } = useModuleTranslation(accountingOpenItemsCatalog);
-  return (
-    <>
-      {query.isLoading && ready && (
-        <p className="text-sm text-muted-foreground">{t("accounting-open-items.loadingEntries")}</p>
-      )}
-      {query.isError && (
-        <ErrorText className="text-sm text-destructive" role="alert">
-          {query.error.message}
-        </ErrorText>
-      )}
-      {!ready && (
-        <EmptyState
-          icon={Scale}
-          title={t("accounting-open-items.openItemReconciliation")}
-          description={t("accounting-open-items.selectAnAreaAnd")}
-        />
-      )}
-    </>
   );
 }
 

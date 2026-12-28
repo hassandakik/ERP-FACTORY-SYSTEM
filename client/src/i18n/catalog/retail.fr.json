@@ -1377,6 +1377,5 @@
   "retail.existingVariantRestock": "Variante existante — réapprovisionnement",
   "retail.direction.cash_in": "entrée de caisse",
   "retail.direction.cash_out": "sortie de caisse",
-  "retail.direction.either": "l’un ou l’autre",
-  "retail.retailInventory.inventoryTools": "Outils d’inventaire"
+  "retail.direction.either": "l’un ou l’autre"
 }

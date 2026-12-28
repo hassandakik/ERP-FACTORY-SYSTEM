@@ -20,10 +20,10 @@ export function PriceListSidebar({ model }: { model: PosPriceListModel }) {
 
   const { locations, locationsLoading, selectedLocationId, posUser } = model;
   return (
-    <div className="hidden sm:flex w-56 shrink-0 flex-col self-start max-h-full overflow-hidden rounded-xl border bg-card shadow-xs">
+    <div className="hidden sm:flex w-52 shrink-0 border-e flex-col overflow-hidden bg-sidebar">
       <div className="flex items-center gap-2 px-3 py-3 border-b">
         <MapPin className="w-4 h-4 text-muted-foreground shrink-0" />
-        <span className="text-sm font-semibold">{t("pos.priceListLocations.locations")}</span>
+        <span className="text-sm font-semibold text-sidebar-foreground">{t("pos.priceListLocations.locations")}</span>
         {!locationsLoading && locations.length > 0 && (
           <Badge variant="secondary" className="ms-auto text-xs px-1.5 py-0">
             {locations.length}
@@ -46,10 +46,10 @@ export function PriceListSidebar({ model }: { model: PosPriceListModel }) {
                 data-testid="button-location-all"
                 onClick={() => model.selectLocation(ALL_LOCATIONS_ID)}
                 className={cn(
-                  "w-full text-start px-3 py-2 rounded-md text-sm transition-colors hover-elevate flex items-center gap-2",
+                  "w-full text-start px-3 py-2 rounded-md text-sm transition-colors hover-elevate flex items-center gap-1.5",
                   selectedLocationId === ALL_LOCATIONS_ID
                     ? "bg-primary text-primary-foreground font-medium"
-                    : "text-foreground"
+                    : "text-sidebar-foreground"
                 )}
               >
                 <Layers className="w-3.5 h-3.5 shrink-0" />
@@ -63,7 +63,9 @@ export function PriceListSidebar({ model }: { model: PosPriceListModel }) {
                 onClick={() => model.selectLocation(loc.id)}
                 className={cn(
                   "w-full text-start px-3 py-2 rounded-md text-sm transition-colors hover-elevate flex items-center gap-2",
-                  selectedLocationId === loc.id ? "bg-primary text-primary-foreground font-medium" : "text-foreground"
+                  selectedLocationId === loc.id
+                    ? "bg-primary text-primary-foreground font-medium"
+                    : "bg-sidebar-accent/30 text-sidebar-foreground hover:bg-sidebar-accent/50"
                 )}
               >
                 <MapPin className="w-3.5 h-3.5 shrink-0 opacity-60" />

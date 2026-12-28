@@ -393,6 +393,5 @@
   "property-rental.stmtFor": "عن شهر",
   "property-rental.stmtAmount": "المبلغ",
   "property-rental.stmtUnverified": "عملة غير مؤكدة",
-  "property-rental.noCurrencyRecorded": "غير متحقق منه",
-  "property-rental.credit": "رصيد دائن"
+  "property-rental.noCurrencyRecorded": "غير متحقق منه"
 }

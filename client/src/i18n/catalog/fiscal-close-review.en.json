@@ -51,7 +51,7 @@
   "fiscal-close-review.periodAndRetainedEarnings": "Period and retained earnings",
   "fiscal-close-review.periodBegins": "Period begins",
   "fiscal-close-review.periodEnds": "Period ends",
-  "fiscal-close-review.phase15SafetyLock": "Safety lock: posting reviewed closing entries stays off until an independent reviewer and the finance team certify it. Readiness and approvals alone do not unlock posting.",
+  "fiscal-close-review.phase15SafetyLock": "Phase 15 safety lock: this new reviewed fiscal journal-posting path remains disabled until independent Claude and finance certification. Readiness and approvals alone do not unlock voucher posting.",
   "fiscal-close-review.pLHistoricalBase": "P&L historical-base mismatch",
   "fiscal-close-review.policyChange": "POLICY CHANGE",
   "fiscal-close-review.postedSourceLines": "Posted source lines",

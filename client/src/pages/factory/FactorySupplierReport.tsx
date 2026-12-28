@@ -1,7 +1,7 @@
 import { getErrorDetails } from "@shared/errorUtils";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Filter, Info } from "lucide-react";
+import { FileText, Filter, Package } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
@@ -85,10 +85,9 @@ export default function FactorySupplierReport() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title={t("factory-setup.supplierUsageReport")}
-        subtitle={t("factory-setup.generateSupplierLevelUsage")}
-      />
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <SupplierUsageReportSection />
+      </div>
 
       <Card>
         <CardHeader>
@@ -154,13 +153,6 @@ export default function FactorySupplierReport() {
               />
             </div>
           </div>
-          <div className="mt-5 grid grid-cols-[auto_minmax(0,1fr)] gap-3 border-t pt-4 text-sm text-muted-foreground">
-            <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <div className="space-y-1">
-              <p>{t("factory-setup.thisReportIncludesSupplier")}</p>
-              <p data-testid="text-reports-on-demand">{t("factory-setup.reportsAreGeneratedOn")}</p>
-            </div>
-          </div>
         </CardContent>
       </Card>
 
@@ -172,6 +164,47 @@ export default function FactorySupplierReport() {
           actionLabel={t("factory-setup.tryAgain")}
         />
       )}
+
+      <Card>
+        <CardContent className="pt-6">
+          <div className="flex items-start gap-3">
+            <Package className="h-5 w-5 text-muted-foreground mt-0.5 shrink-0" />
+            <div>
+              <p className="text-sm font-medium">{t("factory-setup.whatThisReportIncludes")}</p>
+              <p className="text-sm text-muted-foreground mt-1">{t("factory-setup.thisReportIncludesSupplier")}</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <FileText className="h-5 w-5" />
+            {t("factory-setup.recentReports")}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="text-center py-8">
+            <FileText className="mx-auto h-10 w-10 text-muted-foreground" />
+            <p className="text-sm text-muted-foreground mt-3" data-testid="text-reports-on-demand">
+              {t("factory-setup.reportsAreGeneratedOn")}
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function SupplierUsageReportSection() {
+  const { t } = useModuleTranslation(factorySetupCatalog);
+  return (
+    <div>
+      <PageHeader
+        title={t("factory-setup.supplierUsageReport")}
+        subtitle={t("factory-setup.generateSupplierLevelUsage")}
+      />
     </div>
   );
 }

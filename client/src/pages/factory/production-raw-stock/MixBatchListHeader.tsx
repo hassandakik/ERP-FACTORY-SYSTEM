@@ -61,47 +61,54 @@ export function MixBatchListHeader({
 }) {
   const { t } = useModuleTranslation(factoryRawCatalog);
   return (
-    <CardHeader className="flex flex-col gap-4 space-y-0 border-b border-border/50 p-4 sm:p-5">
-      <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 space-y-1">
-          <CardTitle className="flex items-center gap-2.5 text-lg font-bold tracking-tight">
-            <Layers className="h-5 w-5 shrink-0 text-muted-foreground" />
-            {t("factory-raw.recentMixBatches")}
-          </CardTitle>
-          <p className="text-xs text-muted-foreground">{t("factory-raw.historicalListOfBlends")}</p>
-        </div>
-        <MixIntegrityAuditControls audits={audits} />
+    <CardHeader className="flex flex-col gap-4 border-b border-border/50 bg-amber-50/55 p-4 dark:bg-amber-500/5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:p-5">
+      <div className="min-w-0 space-y-1">
+        <CardTitle className="flex items-center gap-2.5 text-lg font-bold tracking-tight sm:text-xl">
+          <Layers className="h-5 w-5 shrink-0 text-warning-soft-foreground" />
+          {t("factory-raw.recentMixBatches")}
+        </CardTitle>
+        <p className="text-xs text-muted-foreground">{t("factory-raw.historicalListOfBlends")}</p>
       </div>
 
-      <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-start lg:justify-between">
-        <div className="grid w-full grid-cols-1 gap-2 min-[420px]:grid-cols-[minmax(0,1fr)_auto] sm:w-auto">
-          <BrowseDateNavigation value={mixBatchDate} onChange={setMixBatchDate} scopeKey="mix-batch-report">
-            <input
-              type="date"
-              value={mixBatchDate}
-              onChange={(e) => setMixBatchDate(e.target.value)}
-              className="min-h-11 min-w-0 w-full rounded-lg border border-input bg-background px-3 py-1 text-base font-semibold outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9 sm:w-auto sm:text-sm"
-              {...labelled(t("factory-raw.reportDate"), "input-mix-batch-date")}
-            />
-          </BrowseDateNavigation>
-          <SendMixBatchButton
-            onSend={onSendWhatsApp}
-            sending={isSendingWhatsApp}
-            disabled={isSendingWhatsApp || reportLoading || reportAllocations === null || mixBatchesByDate.length === 0}
+      <div className="grid w-full grid-cols-1 gap-2 rounded-xl border border-border/70 bg-muted/30 p-2 shadow-sm min-[420px]:grid-cols-[minmax(0,1fr)_auto] sm:w-auto sm:p-1.5">
+        <BrowseDateNavigation value={mixBatchDate} onChange={setMixBatchDate} scopeKey="mix-batch-report">
+          <input
+            type="date"
+            value={mixBatchDate}
+            onChange={(e) => setMixBatchDate(e.target.value)}
+            className="min-h-11 min-w-0 w-full rounded-lg border border-input bg-background px-3 py-1 text-base font-semibold outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9 sm:w-auto sm:text-sm"
+            {...labelled(t("factory-raw.reportDate"), "input-mix-batch-date")}
           />
-        </div>
-
-        <MixBatchCostExport
-          exportPeriod={exportPeriod}
-          setExportPeriod={setExportPeriod}
-          exportMonth={exportMonth}
-          setExportMonth={setExportMonth}
-          handleExportExcel={handleExportExcel}
-          isLoading={isLoading}
-          isExportingExcel={isExportingExcel}
-          mixBatches={mixBatches}
-        />
+        </BrowseDateNavigation>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={onSendWhatsApp}
+          disabled={isSendingWhatsApp || reportLoading || reportAllocations === null || mixBatchesByDate.length === 0}
+          data-testid="button-send-mix-batch-whatsapp"
+          className="w-full gap-2 sm:w-auto"
+        >
+          {isSendingWhatsApp ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <MessageCircle className="h-3.5 w-3.5" />
+          )}
+          {t("factory-raw.sendWhatsapp")}
+        </Button>
       </div>
+
+      <MixBatchCostExport
+        exportPeriod={exportPeriod}
+        setExportPeriod={setExportPeriod}
+        exportMonth={exportMonth}
+        setExportMonth={setExportMonth}
+        handleExportExcel={handleExportExcel}
+        isLoading={isLoading}
+        isExportingExcel={isExportingExcel}
+        mixBatches={mixBatches}
+      />
+
+      <MixIntegrityAuditControls audits={audits} />
 
       <MixBatchWhatsAppPreview
         reportRef={mixBatchPrintRef}
@@ -112,29 +119,5 @@ export function MixBatchListHeader({
         allocations={reportAllocations}
       />
     </CardHeader>
-  );
-}
-
-function SendMixBatchButton({
-  onSend,
-  sending,
-  disabled,
-}: {
-  onSend: () => void;
-  sending: boolean;
-  disabled: boolean;
-}) {
-  const { t } = useModuleTranslation(factoryRawCatalog);
-  return (
-    <Button
-      variant="outline"
-      onClick={onSend}
-      disabled={disabled}
-      data-testid="button-send-mix-batch-whatsapp"
-      className="w-full gap-2 sm:w-auto"
-    >
-      {sending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <MessageCircle className="h-3.5 w-3.5" />}
-      {t("factory-raw.sendWhatsapp")}
-    </Button>
   );
 }

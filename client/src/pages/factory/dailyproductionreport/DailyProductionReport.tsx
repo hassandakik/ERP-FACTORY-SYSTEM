@@ -191,7 +191,7 @@ function DailyProductionOverview({
         className={
           activeTab === "shipping"
             ? "shipping-overview-header shrink-0 px-5 pt-5 pb-4"
-            : "shrink-0 px-4 pt-4 [&>header]:mb-0 [&>header]:border-b-0 [&>header]:pb-0"
+            : "shrink-0 border-b px-4 pt-4 pb-3"
         }
       >
         <PageHeader
@@ -226,7 +226,7 @@ function DailyProductionOverview({
           {show("production") && (
             <TabsContent
               value="production"
-              className="mt-0 flex flex-1 flex-col gap-4 overflow-y-auto data-[state=inactive]:hidden"
+              className="mt-0 flex flex-1 flex-col gap-4 overflow-y-auto p-4 data-[state=inactive]:hidden"
             >
               <ProductionTabPanel report={report} />
             </TabsContent>

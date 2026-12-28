@@ -190,6 +190,7 @@ export default function FactoryCustomers() {
         }}
         searchPlaceholder={t("factory-sales.searchByNameCode")}
         searchTestId="input-search-customers"
+        className="mb-0"
         actions={
           <FactoryCustomersSection2
             balanceFilter={balanceFilter}

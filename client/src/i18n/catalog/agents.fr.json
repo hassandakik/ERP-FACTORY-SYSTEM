@@ -157,10 +157,5 @@
   "agents.useAddAccountTo2": "Utilisez Ajouter un compte pour choisir des comptes de différentes sociétés.",
   "agents.youCannotChangeShared": "Vous ne pouvez pas modifier les sélections partagées.",
   "agents.zeroBalanceAccountsHidden": "Comptes à solde nul masqués",
-  "agents.upTo": "Jusqu’au {toDate}",
-  "agents.agentsListed": "Agents affichés",
-  "agents.totalDebitBalance": "Total des soldes débiteurs",
-  "agents.totalCreditBalance": "Total des soldes créditeurs",
-  "agents.largestBalances": "Soldes les plus élevés",
-  "agents.balancesAndStatements": "Soldes et relevés de vos agents"
+  "agents.upTo": "Jusqu’au {toDate}"
 }

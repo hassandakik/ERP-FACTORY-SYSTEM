@@ -1,11 +1,39 @@
-import type { ReactNode } from "react";
-import { Boxes, Coins, Layers, ShieldCheck, UsersRound, Wallet } from "lucide-react";
-import { StatCard, type StatCardProps } from "@/components/StatCard";
+// Extracted from ./PropertyRentalPage.tsx
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Boxes, Coins, ShieldCheck, Layers, Wallet, UsersRound } from "lucide-react";
 import type { Unit } from "@/pages/properties/property-rental/types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { propertyRentalCatalog } from "@/i18n/catalog/property-rental";
+import { propertyRentalCatalog, PropertyRentalMessage } from "@/i18n/catalog/property-rental";
 
-export interface PropertyRentalStatCardsProps {
+/** Title of the unit count. */
+function TotalUnitsHeader({ isPropertiesRental }: { isPropertiesRental: boolean }) {
+  const { t } = useModuleTranslation(propertyRentalCatalog);
+  return (
+    <CardHeader className="px-3 pt-3 pb-1">
+      {isPropertiesRental && (
+        <span className="properties-rentals-stat-icon" aria-hidden="true">
+          <Boxes className="h-[19px] w-[19px]" />
+        </span>
+      )}
+      <CardTitle className="text-[11px] text-muted-foreground font-normal tracking-wide">
+        {t("property-rental.totalUnits")}
+      </CardTitle>
+    </CardHeader>
+  );
+}
+
+export function PropertyRentalStatCards({
+  isPropertiesRental,
+  testIdPrefix,
+  units,
+  summaryMoney,
+  totals,
+  guaranteeValue,
+  paidLabel,
+  summaryPaid,
+  paidValue,
+  usesRentExpensePaidBasis,
+}: {
   isPropertiesRental: boolean;
   testIdPrefix: string;
   units: Unit[];
@@ -22,114 +50,182 @@ export interface PropertyRentalStatCardsProps {
   summaryPaid: number;
   paidValue: string;
   usesRentExpensePaidBasis: boolean;
+}) {
+  const { t } = useModuleTranslation(propertyRentalCatalog);
+  return (
+    <div
+      className={
+        isPropertiesRental
+          ? "properties-rentals-kpis grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6"
+          : "grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2"
+      }
+    >
+      <Card className={isPropertiesRental ? "properties-rentals-stat properties-rentals-stat--units" : undefined}>
+        <TotalUnitsHeader isPropertiesRental={isPropertiesRental} />
+        <CardContent className="px-3 pb-3">
+          <div className="text-lg font-bold" data-testid={`stat-${testIdPrefix}-total-units`}>
+            {units.length}
+          </div>
+        </CardContent>
+      </Card>
+      <Card className={isPropertiesRental ? "properties-rentals-stat properties-rentals-stat--rent" : undefined}>
+        <CardHeader className="px-3 pt-3 pb-1">
+          {isPropertiesRental && (
+            <span className="properties-rentals-stat-icon" aria-hidden="true">
+              <Coins className="h-[19px] w-[19px]" />
+            </span>
+          )}
+          <CardTitle className="text-[11px] text-muted-foreground font-normal tracking-wide">
+            {t("property-rental.rentMonth")}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="px-3 pb-3">
+          <div
+            className="text-lg font-bold text-blue-600 dark:text-blue-400"
+            data-testid={`stat-${testIdPrefix}-monthly-rent`}
+          >
+            {summaryMoney(totals.totalMonthlyRent)}
+          </div>
+          <p className="text-[11px] text-muted-foreground mt-0.5">{t("property-rental.expectedFromActiveLeases")}</p>
+        </CardContent>
+      </Card>
+      <Card className={isPropertiesRental ? "properties-rentals-stat properties-rentals-stat--guarantee" : undefined}>
+        <CardHeader className="px-3 pt-3 pb-1">
+          {isPropertiesRental && (
+            <span className="properties-rentals-stat-icon" aria-hidden="true">
+              <ShieldCheck className="h-[19px] w-[19px]" />
+            </span>
+          )}
+          <CardTitle className="text-[11px] text-muted-foreground font-normal tracking-wide">
+            {isPropertiesRental ? t("property-rental.guaranteeHeld") : t("property-rental.totalGuarantee")}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="px-3 pb-3">
+          <div
+            className={`text-lg font-bold ${isPropertiesRental ? "text-destructive-soft-foreground" : ""}`}
+            data-testid={`stat-${testIdPrefix}-total-guarantee`}
+          >
+            {guaranteeValue}
+          </div>
+        </CardContent>
+      </Card>
+      <RentPaidStat
+        isPropertiesRental={isPropertiesRental}
+        testIdPrefix={testIdPrefix}
+        paidLabel={paidLabel}
+        summaryPaid={summaryPaid}
+        paidValue={paidValue}
+        usesRentExpensePaidBasis={usesRentExpensePaidBasis}
+      />
+      {renderOutstandingRent({ isPropertiesRental, testIdPrefix, summaryMoney, totals })}
+      <Card className={isPropertiesRental ? "properties-rentals-stat properties-rentals-stat--owed" : undefined}>
+        <CardHeader className="px-3 pt-3 pb-1">
+          {isPropertiesRental && (
+            <span className="properties-rentals-stat-icon" aria-hidden="true">
+              <UsersRound className="h-[19px] w-[19px]" />
+            </span>
+          )}
+          <CardTitle className="text-[11px] text-muted-foreground font-normal tracking-wide">
+            {isPropertiesRental ? t("property-rental.owedToTenants") : "CREDIT"}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="px-3 pb-3">
+          <div
+            className={`text-lg font-bold ${isPropertiesRental ? "text-destructive-soft-foreground" : "text-success-soft-foreground"}`}
+            data-testid={`stat-${testIdPrefix}-total-credit`}
+          >
+            {summaryMoney(totals.totalCredit)}
+          </div>
+          <p className="text-[11px] text-muted-foreground mt-0.5">
+            {isPropertiesRental
+              ? t("property-rental.tenantPrepaymentsOverpayments")
+              : t("property-rental.advanceOverpaid")}
+          </p>
+        </CardContent>
+      </Card>
+    </div>
+  );
 }
 
-type RentalStat = Pick<StatCardProps, "title" | "icon" | "tone" | "valueTone" | "hint"> & {
-  id: string;
-  value: ReactNode;
-};
+function RentPaidStat({
+  isPropertiesRental,
+  testIdPrefix,
+  paidLabel,
+  summaryPaid,
+  paidValue,
+  usesRentExpensePaidBasis,
+}: Pick<
+  Parameters<typeof PropertyRentalStatCards>[0],
+  "isPropertiesRental" | "testIdPrefix" | "paidLabel" | "summaryPaid" | "paidValue" | "usesRentExpensePaidBasis"
+>) {
+  const { t } = useModuleTranslation(propertyRentalCatalog);
+  return (
+    <Card className={isPropertiesRental ? "properties-rentals-stat properties-rentals-stat--paid" : undefined}>
+      <CardHeader className="px-3 pt-3 pb-1">
+        {isPropertiesRental && (
+          <span className="properties-rentals-stat-icon" aria-hidden="true">
+            <Layers className="h-[19px] w-[19px]" />
+          </span>
+        )}
+        <CardTitle className="text-[11px] text-muted-foreground font-normal tracking-wide">{paidLabel}</CardTitle>
+      </CardHeader>
+      <CardContent className="px-3 pb-3">
+        <div
+          className={`text-lg font-bold ${summaryPaid > 0 ? "text-success-soft-foreground" : ""}`}
+          data-testid={`stat-${testIdPrefix}-total-paid`}
+        >
+          {paidValue}
+        </div>
+        {usesRentExpensePaidBasis && (
+          <p className="text-[11px] text-muted-foreground mt-0.5">{t("property-rental.recognizedRentLedgerBasis")}</p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
 
-/**
- * The money owed either way. Properties is the landlord, so unpaid rent is money to collect;
- * ERP and Factory read the same totals as rent still outstanding.
- */
-function useBalanceStats({
+function renderOutstandingRent({
   isPropertiesRental,
   testIdPrefix,
   summaryMoney,
   totals,
-}: PropertyRentalStatCardsProps): RentalStat[] {
-  const { t } = useModuleTranslation(propertyRentalCatalog);
-  const owed = summaryMoney(totals.totalOwed);
-  const credit = summaryMoney(totals.totalCredit);
-  if (isPropertiesRental) {
-    return [
-      {
-        id: "total-outstanding",
-        title: t("property-rental.toCollect"),
-        value: owed,
-        icon: Wallet,
-        tone: "success",
-        valueTone: "success",
-        hint: t("property-rental.tenantsOweYou"),
-      },
-      {
-        id: "total-credit",
-        title: t("property-rental.owedToTenants"),
-        value: credit,
-        icon: UsersRound,
-        tone: "destructive",
-        valueTone: "destructive",
-        hint: t("property-rental.tenantPrepaymentsOverpayments"),
-      },
-    ];
-  }
-  return [
-    {
-      id: "total-outstanding",
-      title: t("property-rental.outstanding"),
-      value: owed,
-      icon: Wallet,
-      tone: "destructive",
-      valueTone: "destructive",
-      hint: testIdPrefix === "erp-rental-shops" ? t("property-rental.rentPayable") : t("property-rental.owedByTenants"),
-    },
-    {
-      id: "total-credit",
-      title: t("property-rental.credit"),
-      value: credit,
-      icon: UsersRound,
-      tone: "success",
-      valueTone: "success",
-      hint: t("property-rental.advanceOverpaid"),
-    },
-  ];
-}
-
-/** Summary of the rental units; the same tiles in Properties, ERP and Factory. */
-export function PropertyRentalStatCards(props: PropertyRentalStatCardsProps) {
-  const { t } = useModuleTranslation(propertyRentalCatalog);
-  const { isPropertiesRental, testIdPrefix, units, summaryMoney, totals } = props;
-  const balances = useBalanceStats(props);
-  const stats: RentalStat[] = [
-    { id: "total-units", title: t("property-rental.totalUnits"), value: units.length, icon: Boxes, tone: "default" },
-    {
-      id: "monthly-rent",
-      title: t("property-rental.rentMonth"),
-      value: summaryMoney(totals.totalMonthlyRent),
-      icon: Coins,
-      tone: "primary",
-      hint: t("property-rental.expectedFromActiveLeases"),
-    },
-    {
-      id: "total-guarantee",
-      title: isPropertiesRental ? t("property-rental.guaranteeHeld") : t("property-rental.totalGuarantee"),
-      value: props.guaranteeValue,
-      icon: ShieldCheck,
-      tone: "warning",
-    },
-    {
-      id: "total-paid",
-      title: props.paidLabel,
-      value: props.paidValue,
-      icon: Layers,
-      tone: "success",
-      valueTone: props.summaryPaid > 0 ? "success" : "default",
-      hint: props.usesRentExpensePaidBasis ? t("property-rental.recognizedRentLedgerBasis") : undefined,
-    },
-    ...balances,
-  ];
+}: Pick<
+  Parameters<typeof PropertyRentalStatCards>[0],
+  "isPropertiesRental" | "testIdPrefix" | "summaryMoney" | "totals"
+>) {
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-6">
-      {stats.map(({ id, value, ...stat }) => (
-        <StatCard
-          key={id}
-          compact
-          {...stat}
-          value={<span data-testid={`stat-${testIdPrefix}-${id}`}>{value}</span>}
-          data-testid={`card-${testIdPrefix}-${id}`}
-        />
-      ))}
-    </div>
+    <Card className={isPropertiesRental ? "properties-rentals-stat properties-rentals-stat--collect" : undefined}>
+      <CardHeader className="px-3 pt-3 pb-1">
+        {isPropertiesRental && (
+          <span className="properties-rentals-stat-icon" aria-hidden="true">
+            <Wallet className="h-[19px] w-[19px]" />
+          </span>
+        )}
+        <CardTitle className="text-[11px] text-muted-foreground font-normal tracking-wide">
+          {isPropertiesRental ? (
+            <PropertyRentalMessage k="property-rental.toCollect" />
+          ) : (
+            <PropertyRentalMessage k="property-rental.outstanding" />
+          )}
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="px-3 pb-3">
+        <div
+          className={`text-lg font-bold ${isPropertiesRental ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
+          data-testid={`stat-${testIdPrefix}-total-outstanding`}
+        >
+          {summaryMoney(totals.totalOwed)}
+        </div>
+        <p className="text-[11px] text-muted-foreground mt-0.5">
+          {isPropertiesRental ? (
+            <PropertyRentalMessage k="property-rental.tenantsOweYou" />
+          ) : testIdPrefix === "erp-rental-shops" ? (
+            <PropertyRentalMessage k="property-rental.rentPayable" />
+          ) : (
+            <PropertyRentalMessage k="property-rental.owedByTenants" />
+          )}
+        </p>
+      </CardContent>
+    </Card>
   );
 }
