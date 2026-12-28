@@ -3,7 +3,7 @@ import { getClientDate } from "../../../lib/dateUtils";
 import { toMoney } from "../../../lib/money";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 export function readSettlement(req: Request) {
-  const cid = resolveActiveCompanyId(req) ?? 0;
+  const cid = Number(resolveActiveCompanyId(req));
   const walletId = Number(req.params.id),
     targetId = Number(req.body?.targetId);
   const paymentVoucher = req.body?.paymentVoucher === true;
