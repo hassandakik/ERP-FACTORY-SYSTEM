@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { factoryLocalDate } from "@shared/factoryLocalDate";
 import {
   resolveTrackingAssignment,
@@ -195,7 +196,7 @@ function validateTrackingAction(
   }
 
   const role = req.session.currentRole || req.user?.role;
-  if (page === "production" && role === "Manager" && carriesNote(notesOnly, records)) {
+  if (page === "production" && hasRolePermission(role, "company.manager") && carriesNote(notesOnly, records)) {
     if (!isSingleProductionDay(page, periodType, periodStart, periodEnd) || periodStart !== factoryLocalDate()) {
       return {
         done: true as const,

@@ -1,4 +1,4 @@
-import { LOOKUP_READ_PATHS } from "./api/lookupReads.ts";
+import { CHAT_UNREAD_COUNT_PATH, LOOKUP_READ_PATHS } from "./api/lookupReads.ts";
 
 export async function withReadDeadline<T>(
   url: string,
@@ -24,7 +24,7 @@ export async function withReadDeadline<T>(
       if (!controller.signal.aborted) throw error;
       if (limit === limits.at(-1)) {
         // The badge polls again automatically. Preserve the abort so it cannot raise a page error.
-        if (path === "/api/chat/unread-count") throw controller.signal.reason;
+        if (path === CHAT_UNREAD_COUNT_PATH) throw controller.signal.reason;
         throw new Error(`Request timed out after ${limit / 1000} seconds: GET ${url}`, { cause: error });
       }
     } finally {
