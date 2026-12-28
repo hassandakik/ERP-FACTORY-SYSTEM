@@ -1,3 +1,4 @@
+import { CompanyStockScope } from "./location-inventory/CompanyStockScope";
 // Extracted from ./LocationInventory.tsx
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -36,16 +37,18 @@ export function LocationInventoryAllStockView({
           <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" /> {t("location-inventory.back")}
         </Button>
       </div>
-      <CombinedStockView
-        {...allStock}
-        allLocations={locations}
-        categoriesList={categoriesList}
-        openMovement={(l, n, sId, sName) =>
-          openMovement({ stockItemId: sId, stockItemName: sName, locationId: l, locationName: n })
-        }
-        formatAmount={formatAmount}
-        posUser={posUser}
-      />
+      <CompanyStockScope disabled={!!posUser}>
+        <CombinedStockView
+          {...allStock}
+          allLocations={locations}
+          categoriesList={categoriesList}
+          openMovement={(l, n, sId, sName) =>
+            openMovement({ stockItemId: sId, stockItemName: sName, locationId: l, locationName: n })
+          }
+          formatAmount={formatAmount}
+          posUser={posUser}
+        />
+      </CompanyStockScope>
     </div>
   );
 }
