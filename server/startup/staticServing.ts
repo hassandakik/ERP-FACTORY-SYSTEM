@@ -42,13 +42,10 @@ export function serveProductionStaticAssets(app: Express, distPath: string = bui
   // Serve static assets with cache control
   const staticAssets = express.static(distPath, {
     setHeaders: (res, filePath) => {
-      if (
-        filePath.endsWith("index.html") ||
-        filePath.endsWith("sw.js") ||
-        filePath.endsWith("manifest.json") ||
-        filePath.endsWith("release-history.json")
-      ) {
-        // Never cache index.html, sw.js, manifest or the unhashed release history — must always be fresh
+      if (filePath.endsWith("/asset-manifest.json") || filePath.endsWith("/release-history.json")) {
+        res.setHeader("Cache-Control", "public, no-cache");
+      } else if (filePath.endsWith("index.html") || filePath.endsWith("sw.js") || filePath.endsWith("manifest.json")) {
+        // Never cache index.html, sw.js or the app manifest — must always be fresh
         noStore(res);
       } else {
         // Allow long-term caching for hashed assets

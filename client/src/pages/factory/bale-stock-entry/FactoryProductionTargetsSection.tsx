@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { AuthMe } from "@shared/apiTypes";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { factoryLocalDate } from "@shared/factoryLocalDate";
 import { API } from "@/lib/api/endpoints";
 import { ProductionTargetCategoryRow } from "./ProductionTargetCategoryRow";

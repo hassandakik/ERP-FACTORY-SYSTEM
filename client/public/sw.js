@@ -25,8 +25,9 @@ const APP_SHELL = [
   "/dakzo-icon-512-v2.png",
 ];
 // One cold visit to a large page loads about 270 hashed files; a 200-entry
-// first-in-first-out cap evicted the entry chunk during it.
-const MAX_STATIC_CACHE_ENTRIES = 600;
+// first-in-first-out cap evicted the entry chunk during it. A whole release
+// has roughly 970 chunks, including translations; leave room for reuse across pages.
+const MAX_STATIC_CACHE_ENTRIES = 1200;
 const STATIC_CACHE_TRIM_DELAY_MS = 2000;
 const HASHED_ASSET_RE =
   /^\/assets\/[^/]+-[A-Za-z0-9_-]{6,}\.(?:js|css|woff2?|ttf|png|jpe?g|webp|svg|ico)$/i;
@@ -43,7 +44,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   const navigationPreload = self.registration.navigationPreload?.enable?.() ?? Promise.resolve();
   event.waitUntil(
-    Promise.all([deleteErpCachesExcept(CACHE_VERSION), navigationPreload.catch(() => {})])
+    Promise.all([deleteErpCachesExcept(CACHE_VERSION), removeStoredPrivateArtwork(), navigationPreload.catch(() => {})])
       .then(() => self.clients.claim())
       .then(async () => {
         const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
@@ -82,7 +83,7 @@ self.addEventListener("fetch", (event) => {
 
   if (/^\/api\/retail\/media\/\d+\/?$/.test(url.pathname)) {
     // Private HTTP cache only: never serve a stored photo before server authorization.
-    event.respondWith(revalidateRetailMedia(request));
+    event.respondWith(revalidateHttpAsset(request));
   } else if (url.pathname.startsWith("/api/")) {
     event.respondWith(answerApi(event, url));
   } else if (request.mode === "navigate") {
@@ -91,15 +92,14 @@ self.addEventListener("fetch", (event) => {
   } else if (HASHED_ASSET_RE.test(url.pathname)) {
     event.respondWith(cacheFirstHashedAsset(request, event));
   } else if (url.pathname.startsWith("/labels/")) {
-    // Full-resolution banners are database-backed. Only the new namespace
-    // may use offline image caching; legacy cached bundled artwork is retired.
-    if (/^\/labels\/hmd-[a-z0-9-]+\.jpg$/i.test(url.pathname) && url.searchParams.get("banner") === "v3") {
-      // The server answers banners with a validator: revalidate so an
-      // unchanged 1-2 MB image costs a 304 instead of a full download.
-      event.respondWith(networkFirstAsset(request, "no-cache"));
-    } else {
-      event.respondWith(fetch(request.clone(), { cache: "no-store" }).catch(() => new Response(null, { status: 503 })));
-    }
+    // Private artwork uses the authorized HTTP cache. Never fall back to a
+    // cached banner after logout, company change or loss of connectivity.
+    const versioned = /^\/labels\/hmd-[a-z0-9-]+\.jpg$/i.test(url.pathname) && url.searchParams.get("banner") === "v3";
+    event.respondWith(versioned ? revalidateHttpAsset(request) : fetch(request.clone(), { cache: "no-store" }).catch(() => new Response(null, { status: 503 })));
+  } else if (url.pathname === "/release-history.json" || url.pathname === "/asset-manifest.json") {
+    // The public metadata can be revalidated, but stale deployment metadata
+    // may never be returned before contacting the server.
+    event.respondWith(revalidateHttpAsset(request));
   } else if (
     url.pathname.startsWith("/assets/") ||
     url.pathname.startsWith("/node_modules/.vite/") ||
@@ -116,6 +116,13 @@ async function deleteErpCachesExcept(keepName) {
   await Promise.all(
     keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== keepName && key !== OFFLINE_SHELL_CACHE).map((key) => caches.delete(key))
   );
+}
+
+// Remove formerly cached authenticated artwork without evicting JS/CSS.
+async function removeStoredPrivateArtwork() {
+  const cache = await caches.open(CACHE_VERSION);
+  const keys = await cache.keys();
+  await Promise.all(keys.filter((request) => new URL(request.url).pathname.startsWith("/labels/")).map((request) => cache.delete(request)));
 }
 
 function isIosWebAppRuntime() {
@@ -194,12 +201,12 @@ function rejectHtmlAssetResponse(response) {
   });
 }
 
-async function revalidateRetailMedia(request) {
+async function revalidateHttpAsset(request) {
   try {
     const cache = request.cache === "reload" || request.cache === "no-store" ? request.cache : "no-cache";
     return await fetch(request.clone(), { cache });
   } catch {
-    return new Response("Photo unavailable", {
+    return new Response("Asset unavailable", {
       status: 503,
       headers: { "Content-Type": "text/plain", "Cache-Control": "no-store" },
     });

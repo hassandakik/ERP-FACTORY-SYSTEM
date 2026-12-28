@@ -29,7 +29,7 @@ export type ChristmasModeSetting = {
  * Per-user effective Christmas Mode flag (never exposes who else has access).
  * Every authenticated shell reads this to decide whether effects are visible.
  */
-export function useChristmasMode() {
+export function useChristmasMode(poll = false) {
   const settingQuery = useQuery<ChristmasModeSetting>({
     queryKey: christmasModeQueryKey,
     queryFn: async () => {
@@ -45,7 +45,7 @@ export function useChristmasMode() {
     // everyone else checks rarely (and on focus) instead of twice a minute all
     // year.
     refetchInterval: (query) => {
-      if (typeof document !== "undefined" && document.visibilityState !== "visible") return false;
+      if (!poll || (typeof document !== "undefined" && document.visibilityState !== "visible")) return false;
       const setting = query.state.data;
       return setting?.available || setting?.enabled ? CHRISTMAS_ACTIVE_POLL_MS : CHRISTMAS_IDLE_POLL_MS;
     },

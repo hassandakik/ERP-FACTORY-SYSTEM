@@ -8,6 +8,7 @@ import {
   generateCombinedLabelsHtml,
   generateStickerLabelsHtml,
   type LabelData,
+  withSelectedLabelArtwork,
 } from "@/lib/labelHtml";
 
 /** Prints both sheets of the labels, on the assigned printers or in browser windows. */
@@ -21,8 +22,11 @@ export function printLabelSheets(
   const format = getPaperFormat();
   const paperHtml = format === "A5" ? generateA5LabelsHtml : generateCombinedLabelsHtml;
   const sheets = [
-    { format, render: () => paperHtml(snapshot, designColor) },
-    { format: "sticker" as const, render: () => generateStickerLabelsHtml(snapshot, designColor) },
+    { format, render: withSelectedLabelArtwork(() => paperHtml(snapshot, designColor), snapshot, designColor) },
+    {
+      format: "sticker" as const,
+      render: withSelectedLabelArtwork(() => generateStickerLabelsHtml(snapshot, designColor), snapshot, designColor),
+    },
   ];
   return routeBaleLabelJobs(labels.length ? sheets : [], options);
 }

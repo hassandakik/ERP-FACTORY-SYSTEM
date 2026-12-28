@@ -36,7 +36,11 @@ describe("print artwork warm-up", () => {
     expect(second).toBe(first);
     expect(getDesignBannerUrl("green")).toBe(first);
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock).toHaveBeenCalledWith("/labels/hmd-green.jpg?t=123&banner=v3&c=1", { credentials: "include" });
+    expect(fetchMock).toHaveBeenCalledWith("/labels/hmd-green.jpg?t=123&banner=v3&c=1", {
+      credentials: "include",
+      signal: expect.any(AbortSignal),
+      headers: { Accept: "image/webp,image/png,image/jpeg" },
+    });
     setBannerTimestamps({ green: 124 });
     expect(getDesignBannerUrl("green")).toContain("t=124");
     expect(await prefetchVersionedLabelBanner("green", 123)).toBeUndefined();

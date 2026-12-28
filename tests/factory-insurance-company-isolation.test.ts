@@ -3,6 +3,7 @@ import { resolveRequestCompanyId } from "../server/services/security/requestComp
 
 describe("factory insurance company isolation", () => {
   const request = {
+    originalUrl: "/api/factory/insurance",
     session: { userId: 1, currentRole: "Admin", factoryCompanyId: 10 },
     body: {},
     query: {},

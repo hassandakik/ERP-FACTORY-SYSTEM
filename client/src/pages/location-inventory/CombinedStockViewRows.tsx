@@ -64,12 +64,12 @@ function CombinedStockLocationCell({
   const cellQty = row.qtyByLocationName[loc.name] || 0;
   return (
     <td
-      className="px-4 py-2 text-end font-mono whitespace-nowrap text-muted-foreground hover:text-foreground hover:underline"
-      title={cellQty !== 0 ? t("location-inventory.viewMovementAt", { name: loc.name }) : undefined}
+      className="px-4 py-2 text-end font-mono whitespace-nowrap cursor-pointer text-muted-foreground hover:text-foreground hover:underline"
+      title={t("location-inventory.viewMovementAt", { name: loc.name })}
       {...activationProps(
         (e) => {
           e.stopPropagation();
-          if (cellQty !== 0) openMovement(loc.id, loc.name, row.stockItemId, row.stockItemName);
+          openMovement(loc.id, loc.name, row.stockItemId, row.stockItemName);
         },
         { role: null }
       )}

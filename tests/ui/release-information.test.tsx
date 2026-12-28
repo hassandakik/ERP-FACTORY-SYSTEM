@@ -49,7 +49,7 @@ describe("ERP release information", () => {
     expect(await within(dialog).findByText(current.changes[0])).toBeVisible();
     expect(fetchMock).toHaveBeenCalledWith(
       releaseHistoryUrl(),
-      expect.objectContaining({ credentials: "omit", cache: "no-store" })
+      expect.objectContaining({ credentials: "omit", cache: "no-cache" })
     );
     expect(within(dialog).getByText("Git commit")).toBeVisible();
     expect(within(dialog).getByText("Build time (UTC)")).toBeVisible();
