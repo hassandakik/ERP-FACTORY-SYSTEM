@@ -15997,6 +15997,38 @@
         }
       ],
       "reason": "CREATE/ALTER ROLE accepts no bound parameters, so the password verifier is a literal. The verb is one of two literals and the role name is a module constant. Runs only in the release step (scripts/db/migrate.mjs deploy) before the server starts; no request data reaches it."
+    },
+    {
+      "id": "7a60a5a328d762a9e84f",
+      "path": "scripts/pc-sync/changeFeedSql.mjs",
+      "kind": "plpgsql-execute",
+      "context": "<module>",
+      "classification": "developer-script",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "format('SELECT to_jsonb(p) FROM public.%I p WHERE %s', parent->>'table', id_match) INTO parent_row USING link",
+          "source": "the parent table name comes from the DBA-installed pc_sync.table_policy row; id_match is one of four constants written in this function, chosen by the type of the parent's id column in the catalog",
+          "validation": "the table name goes through format('%I'); no row value enters the text: the linked id is the bound parameter $1, and must be digits before it is cast to bigint"
+        }
+      ],
+      "reason": "Finds the parent row inside the change-feed trigger and first-copy filter. Only a quoted policy table name and a constant comparison are dynamic; the id is bound."
+    },
+    {
+      "id": "7f04350b9d5e3b1d1d9f",
+      "path": "scripts/pc-sync/local/localStore.mjs",
+      "kind": "plpgsql-execute",
+      "context": "<module>",
+      "classification": "developer-script",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "format( 'INSERT INTO public.%I (%s) OVERRIDING SYSTEM VALUE SELECT %s FROM jsonb_array_elements($1) AS e(item), jsonb_populate_record(NULL::public.%I, e.item->''row'') AS r ON CONFLICT (%s) DO UPDATE ",
+          "source": "p_table and the first row's column names come from the cloud's full copy for the signed-in user; the column list is read from this PC's own catalog (pg_attribute) for that table",
+          "validation": "to_regclass(format('public.%I')) must find the table on this PC; only columns that exist in the PC's table are used, each quoted with format('%I'); the page of rows is one bound jsonb parameter cast through jsonb_populate_record"
+        }
+      ],
+      "reason": "Stores one page of the first copy in the PC's own database, the page form of apply_row. Identifiers are catalog-checked and quoted; all row values are bound."
     }
   ]
 }

@@ -430,7 +430,7 @@ describe("PC local copy: freshness and read-only server", () => {
   it("ends the PC's server when the desktop app is gone, and never the cloud's", () => {
     const start = (env: NodeJS.ProcessEnv) => {
       const parent = Object.assign(new EventEmitter(), { exit: vi.fn() });
-      endWithDesktopApp(env, parent as unknown as Parameters<typeof endWithDesktopApp>[1]);
+      endWithDesktopApp(env, parent);
       parent.emit("disconnect");
       return parent.exit;
     };

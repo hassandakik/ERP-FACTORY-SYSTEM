@@ -17,7 +17,7 @@ export function pcLocalMode(env: NodeJS.ProcessEnv = process.env): PcLocalMode {
  */
 export function endWithDesktopApp(
   env: NodeJS.ProcessEnv = process.env,
-  parent: Pick<NodeJS.Process, "once" | "exit"> = process
+  parent: { once(event: "disconnect", listener: () => void): unknown; exit(code: number): unknown } = process
 ): void {
   if (pcLocalMode(env)) parent.once("disconnect", () => parent.exit(0));
 }
