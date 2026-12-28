@@ -10,7 +10,7 @@ import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { buildSync } from "esbuild";
-import { createRequire } from "node:module";
+import { createRequire, isBuiltin } from "node:module";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -78,7 +78,7 @@ describe("desktop offline copy", () => {
       const config = require(path.join(fixture, "electron-builder.config.js")) as { extraResources: unknown[] };
       expect(config.extraResources).toEqual([
         { from: "build/erp-server", to: "erp-server" },
-        { from: "build/erp-server/node_modules", to: "erp-server/node_modules" },
+        expect.objectContaining({ from: "build/erp-server/node_modules", to: "erp-server/node_modules" }),
       ]);
     } finally {
       rmSync(fixture, { recursive: true, force: true });
@@ -151,6 +151,7 @@ describe("turning the offline copy on and off", () => {
       "problem"
     );
     expect(statusText({ problem: () => null, status: () => ({ copyComplete: true }) })).toContain("ready");
+    expect(statusText({ problem: () => "OFFLINE_PC_SYNC_DISABLED", status: () => null })).toContain("does not offer");
   });
 });
 
@@ -181,7 +182,8 @@ describe("desktop local server staged assets", () => {
         mkdirSync(path.join(fixture, item), { recursive: true });
       }
       const renderer = path.join(repo, "server/routes/factory/invoice-loading/reportPdf.ts");
-      buildSync({
+      const built = buildSync({
+        metafile: true,
         stdin: {
           contents: `
             import { renderSessionLoadingReportPdf } from ${JSON.stringify(renderer)};
@@ -202,6 +204,7 @@ describe("desktop local server staged assets", () => {
         bundle: true,
         packages: "external",
       });
+      writeFileSync(path.join(fixture, "dist/server-build-meta.json"), JSON.stringify(built.metafile));
       // The staging script normally provisions npm packages for the target OS.
       // Stub npm so this packaging regression runs offline and tests its real copy allowlist.
       const windows = process.platform === "win32";
@@ -216,8 +219,13 @@ describe("desktop local server staged assets", () => {
         stdio: "pipe",
       });
       const staged = path.join(fixture, "desktop", "build", "erp-server");
+      // Only what the server loads is installed on the PC; screen-building packages are not.
+      const { dependencies } = require(path.join(staged, "package.json")) as { dependencies: Record<string, string> };
+      expect(Object.keys(dependencies)).toContain("pdfkit");
+      expect(Object.keys(dependencies)).not.toContain("react");
       // Bundling follows every import, so a file that was not staged fails here.
       const bundled = buildSync({
+        metafile: true,
         entryPoints: ["scripts/pc-sync/local/run-agent.mjs", "scripts/db/migrate.mjs"],
         absWorkingDir: staged,
         outdir: "unused",
@@ -229,6 +237,10 @@ describe("desktop local server staged assets", () => {
         logLevel: "silent",
       });
       expect(bundled.errors).toEqual([]);
+      const imported = Object.values(bundled.metafile.outputs).flatMap((output) => output.imports);
+      const packages = imported.map((entry) => entry.path).filter((name) => !isBuiltin(name));
+      expect(packages).toContain("pg");
+      expect(packages.filter((name) => !(name in dependencies))).toEqual([]);
       // The patched deepmerge must be files on the user's PC, not npm's link to this machine.
       const patched = path.join(staged, "node_modules/deepmerge/package.json");
       expect((require(patched) as { name: string }).name).toBe("@hmd-internal/secure-deepmerge");

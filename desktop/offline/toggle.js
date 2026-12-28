@@ -45,8 +45,12 @@ async function toggleOfflineUse({ app, dialog, localMode, getMainWindow }) {
   return true;
 }
 
+/** The cloud's answers when PC sync is switched off, or its database part is not installed. */
+const NOT_OFFERED = ['OFFLINE_PC_SYNC_DISABLED', 'OFFLINE_PC_SYNC_NOT_INSTALLED'];
+
 function statusText(localMode) {
   const status = localMode.status();
+  if (NOT_OFFERED.includes(localMode.problem())) return 'Your cloud system does not offer offline copies yet.';
   if (localMode.problem()) return 'The offline copy has a problem.';
   if (!status) return 'The offline copy is being set up. The first start can take a few minutes.';
   if (status.needsLogin) return 'Not connected yet. Choose Offline copy → Connect this PC…';

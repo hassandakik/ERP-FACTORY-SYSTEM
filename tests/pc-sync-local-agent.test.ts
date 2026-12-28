@@ -352,7 +352,7 @@ describe("PC local copy: the agent process the desktop app runs", () => {
       defined(child.stdin, "child.stdin").write(
         `${JSON.stringify({ cmd: "login", username: `${PREFIX}_testuser`, password: "testpassword123" })}\n`
       );
-      expect(await next((e) => e.event === "login")).toMatchObject({ event: "login", ok: true });
+      expect(await next((e) => e.event === "login")).toMatchObject({ event: "login", ok: true, code: null });
       const done = await next((e) => e.event === "status" && e.copyComplete && e.lastSyncAt);
       expect(done.freshness.level).toBe("current");
       expect(raw).not.toContain("testpassword123");

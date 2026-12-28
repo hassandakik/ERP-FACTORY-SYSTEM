@@ -16,7 +16,7 @@ const localMode = createLocalMode({
   cloudUrl: APP_URL,
   onStatus: (event) => {
     if (event.event === 'login' && pendingConnect) {
-      pendingConnect({ ok: event.ok === true });
+      pendingConnect(event);
       pendingConnect = null;
     }
     if (event.event === 'status') updateTitle();
@@ -99,7 +99,7 @@ function openConnectWindow() {
   if (connectWindow) return connectWindow.focus();
   connectWindow = new BrowserWindow({
     width: 420,
-    height: 380,
+    height: 460,
     parent: mainWindow || undefined,
     title: 'Connect this PC',
     backgroundColor: '#0f172a',

@@ -126,7 +126,10 @@ async function main() {
       const connected = await connectCloudAccount(local, cloudUrl, username, password);
       cloud = connected.cloud;
       const reset = connected.copyReset;
-      send({ event: "login", ok: true, copyReset: reset });
+      // Signing in works even where the cloud does not offer PC copies: say so at once.
+      const offered = await cloud.get("/api/offline/pc-sync/snapshot/start").catch(() => null);
+      const code = offered?.status === 200 ? null : offered?.body?.code || "PC_SYNC_CLOUD_REFUSED";
+      send({ event: "login", ok: true, copyReset: reset, code });
       send({ event: "cookie", cookie: cloud.cookie() });
       await syncNow();
     } catch (error) {

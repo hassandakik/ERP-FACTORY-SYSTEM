@@ -33,7 +33,12 @@ module.exports = {
     ? [
         { from: "build/erp-server", to: "erp-server" },
         // electron-builder leaves a copied folder's node_modules out unless it is named itself.
-        { from: "build/erp-server/node_modules", to: "erp-server/node_modules" },
+        {
+          from: "build/erp-server/node_modules",
+          to: "erp-server/node_modules",
+          // Type declarations and source maps are for developers only.
+          filter: ["**/*", "!**/*.d.ts", "!**/*.d.mts", "!**/*.d.cts", "!**/*.map"],
+        },
       ]
     : [],
 
