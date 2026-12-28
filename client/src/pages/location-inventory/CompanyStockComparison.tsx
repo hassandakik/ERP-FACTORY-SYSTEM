@@ -6,6 +6,7 @@ import { useQueries } from "@tanstack/react-query";
 import { searchAny } from "@shared/searchNormalization";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
 import type { Company } from "@/contexts/CompanyContext";
 import { fetchCompanyStock, LOCATION_INVENTORY_PATHS, type StockSlice } from "@/lib/api/locationInventoryReads";
@@ -120,7 +121,6 @@ function QuantityTable({ filtered, visible, complete, resetKey }: QuantityTableP
   return (
     <div className="max-h-[65vh] overflow-auto">
       <QuantityRows rows={paging.paginate(filtered)} visible={visible} complete={complete} />
-      {!filtered.length && <p className="p-4">{t("location-inventory.noItemsMatchThese")}</p>}
       <PaginationBar
         page={paging.page}
         pageSize={paging.pageSize}
@@ -140,45 +140,53 @@ function QuantityRows({
 }: Omit<QuantityTableProps, "filtered" | "resetKey"> & { rows: QuantityTableProps["filtered"] }) {
   const { t } = useModuleTranslation(locationInventoryCatalog);
   const { formatNumber } = useFormatters();
+  type Row = QuantityTableProps["filtered"][number];
+  const show = (value: number | undefined) => formatNumber(value, { maximumFractionDigits: 3, placeholder: "—" });
+  const columns: DataTableColumn<Row>[] = [
+    {
+      id: "item",
+      header: t("location-inventory.itemName"),
+      rowHeader: true,
+      className: "max-w-[46vw] font-medium",
+      cell: (row) => (
+        <>
+          <span className="block text-xs text-muted-foreground">
+            {row.code} {row.unit}
+          </span>
+          {[...row.names].join(" / ")}
+        </>
+      ),
+    },
+    ...visible.map((c) => ({
+      id: c.key,
+      header: (
+        <>
+          <span className="block text-xs text-muted-foreground">{c.company}</span>
+          {c.name}
+        </>
+      ),
+      label: `${c.company ?? ""} ${c.name}`.trim(),
+      numeric: true,
+      cell: (row: Row) => show(row.quantities.get(c.key)),
+    })),
+  ];
+  if (complete) {
+    columns.push({
+      id: "total",
+      header: t("location-inventory.total"),
+      numeric: true,
+      className: "font-semibold",
+      cell: (row) => show(visible.reduce((sum, c) => sum + (row.quantities.get(c.key) ?? 0), 0)),
+    });
+  }
   return (
-    <table className="w-full text-sm tabular-nums">
-      <thead className="sticky top-0 z-10 bg-muted">
-        <tr>
-          <th className="sticky start-0 z-10 bg-muted p-3 text-start">{t("location-inventory.itemName")}</th>
-          {visible.map((c) => (
-            <th key={c.key} className="whitespace-nowrap p-3 text-end">
-              <span className="block text-xs text-muted-foreground">{c.company}</span>
-              {c.name}
-            </th>
-          ))}
-          {complete && <th className="p-3 text-end">{t("location-inventory.total")}</th>}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row) => (
-          <tr key={row.key} className="border-t hover:bg-muted/40">
-            <th className="sticky start-0 max-w-[46vw] bg-background p-3 text-start font-medium">
-              <span className="block text-xs text-muted-foreground">
-                {row.code} {row.unit}
-              </span>
-              {[...row.names].join(" / ")}
-            </th>
-            {visible.map((c) => (
-              <td key={c.key} className="p-3 text-end">
-                {formatNumber(row.quantities.get(c.key), { maximumFractionDigits: 3, placeholder: "—" })}
-              </td>
-            ))}
-            {complete && (
-              <td className="p-3 text-end font-semibold">
-                {formatNumber(
-                  visible.reduce((sum, c) => sum + (row.quantities.get(c.key) ?? 0), 0),
-                  { maximumFractionDigits: 3 }
-                )}
-              </td>
-            )}
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <DataTable
+      columns={columns}
+      rows={rows}
+      rowKey={(row) => row.key}
+      mobileLayout="scroll"
+      stickyFirstColumn
+      emptyMessage={t("location-inventory.noItemsMatchThese")}
+    />
   );
 }
