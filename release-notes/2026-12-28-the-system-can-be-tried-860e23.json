@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-28T10:16:11.523Z",
+  "changes": [
+    "The system can be tried on a temporary private copy of the live data before a risky setting is switched on."
+  ]
+}
