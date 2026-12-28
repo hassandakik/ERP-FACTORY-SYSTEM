@@ -22,11 +22,16 @@ type PoLine = typeof poLineItems.$inferSelect;
 type Physical = { id: number; companyId: number; supplierId: number | null };
 
 export function historicalLineProvenanceInconsistent(links: LineLink[]) {
-  return links.some((l) => l.originalExcelRow !== null || l.originalPoLineId !== l.destinationLineId);
+  return links.some(
+    (l) => l.addedRevisionId !== null || l.originalExcelRow !== null || l.originalPoLineId !== l.destinationLineId
+  );
 }
 
 export function excelLineProvenanceInconsistent(batch: Batch, links: LineLink[]) {
-  return batch.originKind !== "excel" || links.some((l) => l.originalExcelRow === null || l.originalPoLineId !== null);
+  return (
+    batch.originKind !== "excel" ||
+    links.some((l) => (l.originalExcelRow === null && l.addedRevisionId === null) || l.originalPoLineId !== null)
+  );
 }
 
 /** The original supplier liability was transferred through a migration
