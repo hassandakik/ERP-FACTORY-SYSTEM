@@ -7,7 +7,7 @@
  * preload bridge, or a blank window instead of the offline page.
  */
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { buildSync } from "esbuild";
 import { createRequire, isBuiltin } from "node:module";
@@ -161,7 +161,14 @@ describe("working in the offline copy", () => {
         },
       }),
     };
-    runInNewContext(readFileSync(path.join(desktopDir, "preload.js"), "utf8"), page);
+    const preload = buildSync({
+      entryPoints: [path.join(desktopDir, "preload.js")],
+      bundle: true,
+      platform: "node",
+      external: ["electron"],
+      write: false,
+    });
+    runInNewContext(preload.outputFiles[0].text, page);
     return { onLine: page.navigator.onLine, stopped };
   }
 
