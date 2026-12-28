@@ -73,8 +73,10 @@ async function closeApp() {
 
 function serveRelease() {
   const server = createServer((req, res) => {
-    const file = path.join(releaseFolder, path.basename(new URL(req.url, "http://localhost").pathname));
-    if (!existsSync(file)) return res.writeHead(404).end();
+    // The published release keeps older versions, for downloading only the difference.
+    const name = path.basename(new URL(req.url, "http://localhost").pathname);
+    const file = [releaseFolder, path.dirname(olderInstaller)].map((folder) => path.join(folder, name)).find(existsSync);
+    if (!file) return res.writeHead(404).end();
     const size = statSync(file).size;
     const range = /^bytes=(\d+)-(\d+)?$/.exec(req.headers.range ?? "");
     if (!range) {
@@ -105,7 +107,13 @@ try {
 
   startApp();
   await until("the PC database starts", 180, databaseAnswers);
-  await until("the new version is downloaded", 240, () => /New version .* has been downloaded/.test(log("updates.log")));
+  await until("the new version is downloaded", 240, () => {
+    if (/ error Error:/.test(log("updates.log"))) throw new Error("The app refused the new version");
+    return /New version .* has been downloaded/.test(log("updates.log"));
+  });
+  if (log("updates.log").includes("fallback to full download")) throw new Error("The app downloaded everything again");
+  const saved = /Full: .*/.exec(log("updates.log"));
+  if (saved) console.log(`     ${saved[0]}`);
   await closeApp();
   await until("the new version is installed", 240, () => versionOf(exe).startsWith(newVersion));
   await pause(10_000);

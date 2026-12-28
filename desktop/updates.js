@@ -23,7 +23,7 @@ function loadUpdater({ app }) {
     fs.appendFile(`${app.getPath('userData')}${path.sep}updates.log`, line, () => {});
   };
   autoUpdater.logger = { info: log('info'), warn: log('warn'), error: log('error') };
-  autoUpdater.disableDifferentialDownload = false;
+  autoUpdater.disableWebInstaller = true;
   return autoUpdater;
 }
 

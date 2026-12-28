@@ -73,6 +73,9 @@ module.exports = {
       url: "https://github.com/hassandakik/ERP-FACTORY-SYSTEM/releases/download/desktop-updates/",
       useMultipleRangeRequest: false,
     },
+    // The installer is not signed, so an app told to check the publisher would
+    // refuse every update. Remove this once builds are signed.
+    verifyUpdateCodeSignature: false,
     // Copied into latest.yml; the app installs only what fits the cloud's schema.
     releaseInfo: { vendor: { schemaVersion: stagedSchemaVersion() } },
 
