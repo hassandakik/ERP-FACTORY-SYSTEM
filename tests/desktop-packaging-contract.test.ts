@@ -32,7 +32,7 @@ const included = builderConfig.files.filter((entry) => !entry.startsWith("!"));
 const excluded = builderConfig.files.filter((entry) => entry.startsWith("!")).map((entry) => entry.slice(1));
 
 describe("desktop installer contents", () => {
-  it.each(["main.js", "mainMenu.js", "preload.js", "offline.html", "package.json"])(
+  it.each(["main.js", "mainMenu.js", "updates.js", "preload.js", "offline.html", "package.json"])(
     "packages %s, and it exists",
     (file) => {
       expect(included).toContain(file);
@@ -51,12 +51,12 @@ describe("desktop installer contents", () => {
   });
 
   it("keeps build output and build tooling out of the installer", () => {
-    expect(excluded).toEqual(expect.arrayContaining(["node_modules/**/*", "dist/**/*", "scripts/**/*"]));
+    expect(excluded).toEqual(expect.arrayContaining(["dist/**/*", "scripts/**/*"]));
     expect(builderConfig.directories.output).toBe("dist");
   });
 
-  it("needs no runtime dependencies, since node_modules is not packaged", () => {
-    expect(manifest.dependencies).toEqual({});
+  it("packages the updater as its only runtime dependency", () => {
+    expect(Object.keys(manifest.dependencies)).toEqual(["electron-updater"]);
     expect(Object.keys(manifest.devDependencies)).toEqual(expect.arrayContaining(["electron", "electron-builder"]));
   });
 
@@ -80,6 +80,22 @@ describe("desktop offline copy", () => {
         { from: "build/erp-server", to: "erp-server" },
         expect.objectContaining({ from: "build/erp-server/node_modules", to: "erp-server/node_modules" }),
       ]);
+    } finally {
+      rmSync(fixture, { recursive: true, force: true });
+    }
+  });
+
+  it("tells the updater which database schema the version works with", () => {
+    const fixture = mkdtempSync(path.join(tmpdir(), "erp-desktop-schema-"));
+    try {
+      for (const file of ["electron-builder.config.js", "package.json"]) {
+        cpSync(path.join(desktopDir, file), path.join(fixture, file));
+      }
+      const migrations = path.join(fixture, "build/erp-server/migrations");
+      mkdirSync(path.join(migrations, "manifest"), { recursive: true });
+      for (const file of ["0009_old.sql", "0010_new.sql"]) writeFileSync(path.join(migrations, file), "");
+      const config = require(path.join(fixture, "electron-builder.config.js")) as { win: { releaseInfo: unknown } };
+      expect(config.win.releaseInfo).toEqual({ vendor: { schemaVersion: "0010_new" } });
     } finally {
       rmSync(fixture, { recursive: true, force: true });
     }

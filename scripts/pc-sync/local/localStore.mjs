@@ -8,6 +8,8 @@
 // it switches off foreign-key triggers while applying (rows of other companies
 // that a row points to are not on the PC) and lets secret columns be empty.
 
+import { prepareSchemaUpgrade } from "./schemaUpgradeSql.mjs";
+
 const STATIC_SQL = String.raw`
 CREATE SCHEMA IF NOT EXISTS pc_local;
 
@@ -331,6 +333,7 @@ $pc_local$;
  */
 export async function prepareLocalDatabase(client, redact) {
   await client.query(STATIC_SQL);
+  await prepareSchemaUpgrade(client);
   await client.query("SELECT pc_local.allow_empty_secrets($1::jsonb)", [JSON.stringify(redact ?? {})]);
   await client.query("SELECT pc_local.use_local_id_range()");
   // A copy made before entries existed has no write capture yet: install it

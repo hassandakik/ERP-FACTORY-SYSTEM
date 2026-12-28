@@ -1,8 +1,18 @@
 name: Native Builds
 
 on:
-  # Cost control: weekly schedule, desktop release tags and manual dispatch only.
+  # Cost control: weekly schedule, desktop release tags, manual dispatch, and the
+  # changes on main that installed Windows apps need as an automatic update.
   push:
+    branches:
+      - main
+    paths:
+      - migrations/*.sql
+      - desktop/**
+      - "!desktop/print-agent/**"
+      - "!desktop/agent-feed/**"
+      - scripts/pc-sync/**
+      - server/offline/**
     tags:
       - desktop-v*
   schedule:
@@ -20,15 +30,17 @@ on:
           - mobile-shell
           - gradle-wrapper-integrity
           - desktop-release
+          - desktop-update
       version:
-        description: Desktop MSIX version (e.g. 1.2.0); used only by desktop-release
+        description: Desktop version (e.g. 1.2.0); used only by desktop-release
         required: false
         default: "1.0.0"
 
 permissions: {}
 
 concurrency:
-  group: native-builds-${{ github.event_name }}-${{ github.event.schedule || inputs.only || github.sha }}-${{ github.ref }}
+  # Updates from main queue as one: a newer waiting build replaces an older one.
+  group: native-builds-${{ github.event_name }}-${{ github.event.schedule || inputs.only || (github.ref != 'refs/heads/main' && github.sha) || 'update' }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -167,8 +179,8 @@ jobs:
   build-offline-server:
     name: Build the ERP server for the offline copy
     if: |-
-      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/desktop-v'))
-      || (github.event_name == 'workflow_dispatch' && inputs.only == 'desktop-release')
+      (github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/desktop-v') || github.ref == 'refs/heads/main'))
+      || (github.event_name == 'workflow_dispatch' && (inputs.only == 'desktop-release' || inputs.only == 'desktop-update'))
     permissions:
       contents: read
 
@@ -204,13 +216,16 @@ jobs:
     name: Build desktop MSIX
     needs: build-offline-server
     if: |-
-      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/desktop-v'))
-      || (github.event_name == 'workflow_dispatch' && inputs.only == 'desktop-release')
+      (github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/desktop-v') || github.ref == 'refs/heads/main'))
+      || (github.event_name == 'workflow_dispatch' && (inputs.only == 'desktop-release' || inputs.only == 'desktop-update'))
     permissions:
       contents: read
 
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
+    env:
+      # An automatic update: only from main, numbered by this workflow's runs.
+      IS_UPDATE: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.only == 'desktop-update') }}
 
     steps:
       - name: Checkout repository
@@ -233,7 +248,9 @@ jobs:
           # generated shell script body.
           INPUT_VERSION: ${{ github.event.inputs.version }}
         run: |
-          if [ "${GITHUB_EVENT_NAME}" = "push" ]; then
+          if [ "${IS_UPDATE}" = "true" ]; then
+            VERSION="1.1.${GITHUB_RUN_NUMBER}"
+          elif [ "${GITHUB_EVENT_NAME}" = "push" ]; then
             VERSION="${GITHUB_REF#refs/tags/desktop-v}"
           else
             VERSION="${INPUT_VERSION}"
@@ -257,6 +274,7 @@ jobs:
         run: node scripts/generate-icons.js
 
       - name: Build MSIX (unsigned — Partner Center signs on upload)
+        if: env.IS_UPDATE != 'true'
         working-directory: desktop
         env:
           APP_VERSION: ${{ steps.version.outputs.version }}
@@ -265,11 +283,13 @@ jobs:
         run: npm run build:unsigned
 
       - name: List build output
+        if: env.IS_UPDATE != 'true'
         working-directory: desktop
         shell: bash
         run: ls -lh dist/
 
       - name: Upload MSIX artifact
+        if: env.IS_UPDATE != 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: erp-warehouse-msix-${{ steps.version.outputs.version }}
@@ -318,3 +338,86 @@ jobs:
           path: desktop/dist/*.exe
           if-no-files-found: error
           retention-days: 30
+
+      - name: Build an older version to update from
+        working-directory: desktop
+        env:
+          APP_VERSION: "0.9.0"
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+          WIN_CSC_LINK: ""
+        run: npm run build:installer -- --publish never --config.directories.output=dist-older
+
+      - name: Update an installed older version to this one
+        working-directory: desktop
+        shell: bash
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version }}
+        run: node scripts/test-windows-update.mjs dist-older/HMD-ERP-Setup-0.9.0.exe dist "${APP_VERSION}"
+
+      - name: Pass the update to the publishing job
+        if: env.IS_UPDATE == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: desktop-update
+          path: |
+            desktop/dist/HMD-ERP-Setup-*.exe
+            desktop/dist/HMD-ERP-Setup-*.exe.blockmap
+            desktop/dist/latest.yml
+          if-no-files-found: error
+          retention-days: 1
+
+  # The only job here that may write: it offers the tested installer to the
+  # installed apps (desktop/updates.js reads this release).
+  publish-desktop-update:
+    name: Publish the Windows app update
+    needs: build-msix
+    if: |-
+      github.ref == 'refs/heads/main'
+      && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.only == 'desktop-update'))
+    permissions:
+      contents: write
+
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    concurrency:
+      group: publish-desktop-update
+      cancel-in-progress: false
+    steps:
+      - name: Download the tested update
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: desktop-update
+          path: update
+
+      - name: Publish it
+        working-directory: update
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: desktop-updates
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^version: //p' latest.yml)"
+          [[ "$version" =~ ^1\.1\.[0-9]+$ ]]
+          test -f "HMD-ERP-Setup-${version}.exe"
+          if ! gh release view "$TAG" > /dev/null 2>&1; then
+            gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --latest=false \
+              --title "Windows app updates" \
+              --notes "The installed Windows app updates itself from here. New PC: install the newest HMD-ERP-Setup file."
+          fi
+          mkdir published
+          if gh release download "$TAG" --pattern latest.yml --dir published; then
+            current="$(sed -n 's/^version: //p' published/latest.yml)"
+            newest="$(printf '%s\n%s\n' "$current" "$version" | sort -V | tail -1)"
+            if [ "$newest" != "$version" ]; then
+              echo "Version $current is already published; $version is older."
+              exit 0
+            fi
+          fi
+          # The list last: an app never reads about a file that is not there yet.
+          gh release upload "$TAG" --clobber "HMD-ERP-Setup-${version}.exe" "HMD-ERP-Setup-${version}.exe.blockmap"
+          gh release upload "$TAG" --clobber latest.yml
+          # Older versions stay for a while so an app can download only the difference.
+          gh release view "$TAG" --json assets --jq '.assets[].name' | grep -E '^HMD-ERP-Setup-.*\.exe(\.blockmap)?$' \
+            | sort -V | head -n -20 | while read -r name; do gh release delete-asset "$TAG" "$name" --yes; done

@@ -26,7 +26,9 @@
     "publish:print-agent": "node print-agent/publish.cjs",
     "pinned:print-agent": "node print-agent/build-pinned.cjs"
   },
-  "dependencies": {},
+  "dependencies": {
+    "electron-updater": "6.8.11"
+  },
   "devDependencies": {
     "cross-env": "^10.0.0",
     "electron": "^44.9.1",

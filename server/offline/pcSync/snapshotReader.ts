@@ -18,6 +18,8 @@ export const PC_SYNC_SNAPSHOT_PAGE_DEFAULT = 500;
 export interface PcSyncSnapshotStart {
   /** Feed cursor to replay from once every table is loaded. */
   cursor: string;
+  /** Every page read from now on contains all changes below this transaction id. */
+  watermark: string;
   tables: string[];
   schemaVersion: string | null;
 }
@@ -87,6 +89,7 @@ export async function startPcSyncSnapshot(client: Pick<PoolClient, "query">): Pr
   const version = (await client.query("SELECT pc_sync.schema_version() AS version")).rows[0]?.version;
   return {
     cursor: encodePcSyncCursor({ ...PC_SYNC_START, from: watermark }),
+    watermark,
     tables,
     schemaVersion: version == null ? null : String(version),
   };

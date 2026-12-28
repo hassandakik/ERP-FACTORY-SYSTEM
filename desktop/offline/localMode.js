@@ -152,6 +152,12 @@ function ended(child) {
   });
 }
 
+/** Runs `work` the first time; everyone who asks waits for that one run. */
+function once(work) {
+  let running = null;
+  return () => (running = running || work());
+}
+
 function createLocalMode({ cloudUrl, onStatus = () => {} }) {
   const config = readConfig();
   let database = null;
@@ -270,14 +276,14 @@ function createLocalMode({ cloudUrl, onStatus = () => {} }) {
     syncNow() {
       if (agent) agent.stdin.write(`${JSON.stringify({ cmd: 'sync' })}\n`);
     },
-    async stop() {
+    stop: once(async () => {
       stopping = true;
       if (agent) agent.stdin.write(`${JSON.stringify({ cmd: 'stop' })}\n`);
       if (server) server.kill();
       // Both use the database and the server holds a port the next start needs.
       await Promise.all([ended(agent), ended(server)]);
       if (database) await database.stop().catch(() => undefined);
-    },
+    }),
   };
 }
 

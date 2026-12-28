@@ -22,6 +22,7 @@ import {
   readLocalState,
   restoreLocalLogins,
 } from "./localStore.mjs";
+import { continueOnNewSchema, readCopiedFrom, saveShapes } from "./schemaUpgrade.mjs";
 
 export class PcSyncAgentError extends Error {
   /** @param {string} code @param {Record<string, unknown>} [detail] */
@@ -63,7 +64,10 @@ async function cloudGet(cloud, path, query) {
 /** Empties the copy so that the next sync copies everything again. Inside inApplyTransaction. */
 async function clearCopy(local, state) {
   await revertLocalWrites(local);
-  for (const table of state.tables) await local.query("SELECT pc_local.clear_table($1)", [table]);
+  await local.query(
+    "SELECT pc_local.clear_table(t) FROM unnest($1::text[]) AS t WHERE to_regclass(format('public.%I', t)) IS NOT NULL",
+    [state.tables]
+  );
   await local.query("DELETE FROM pc_local.copy_progress");
   await local.query("DELETE FROM pc_local.applied");
   await local.query(
@@ -73,19 +77,27 @@ async function clearCopy(local, state) {
 }
 
 /**
- * Asked every run, not only the first: after a cloud migration the PC must stop
- * rather than apply rows of a schema it does not have. Once the desktop app is
- * updated too, both have the new schema but the copy is from the old one: a
- * migration can change rows and add tables the feed never reported, so it is
- * copied again.
+ * The cloud's tables and schema. Asked every run, not only the first: after a
+ * cloud migration the PC must stop rather than apply rows of a schema it does
+ * not have, until the desktop app is updated too.
  */
-async function copyIsFromOlderSchema(local, cloud, state) {
+async function startOfSameSchema(local, cloud) {
   const start = await cloudGet(cloud, "/api/offline/pc-sync/snapshot/start");
   const mine = await localSchemaVersion(local);
   if (start.schemaVersion !== mine) {
     throw new PcSyncAgentError("PC_LOCAL_SCHEMA_MISMATCH", { cloud: start.schemaVersion, local: mine });
   }
-  return state.schema_version !== mine;
+  return start;
+}
+
+/** One page of the feed; null when the cloud no longer keeps the changes this PC needs. */
+async function readChanges(cloud, query) {
+  try {
+    return await cloudGet(cloud, "/api/offline/pc-sync/changes", query);
+  } catch (error) {
+    if (error?.code === "OFFLINE_PC_SYNC_CURSOR_EXPIRED") return null;
+    throw error;
+  }
 }
 
 /**
@@ -96,18 +108,16 @@ async function copyIsFromOlderSchema(local, cloud, state) {
 export async function syncOnce(local, cloud, { pageSize = 1000, maxPages = 10_000 } = {}) {
   let pages = 0;
   const report = { copiedRows: 0, appliedChanges: 0, skippedChanges: 0, upToDate: false };
+  const start = await startOfSameSchema(local, cloud);
   let state = await readLocalState(local);
-  if (state.cursor && (await copyIsFromOlderSchema(local, cloud, state))) {
-    await inApplyTransaction(local, () => clearCopy(local, state));
+  if (state.cursor && state.schema_version !== start.schemaVersion) {
+    const again = await continueOnNewSchema(local, state, start);
+    if (!again) await inApplyTransaction(local, () => clearCopy(local, state));
     state = await readLocalState(local);
   }
 
-  if (!state.cursor) {
-    const start = await cloudGet(cloud, "/api/offline/pc-sync/snapshot/start");
-    const mine = await localSchemaVersion(local);
-    if (start.schemaVersion !== mine) {
-      throw new PcSyncAgentError("PC_LOCAL_SCHEMA_MISMATCH", { cloud: start.schemaVersion, local: mine });
-    }
+  const fresh = !state.cursor;
+  if (fresh) {
     await inApplyTransaction(local, async () => {
       await local.query(
         "UPDATE pc_local.state SET cursor = $1, schema_version = $2, tables = $3, copy_complete = false, updated_at = now() WHERE id = 1",
@@ -118,11 +128,13 @@ export async function syncOnce(local, cloud, { pageSize = 1000, maxPages = 10_00
         "INSERT INTO pc_local.copy_progress (table_name) SELECT unnest($1::text[])",
         [start.tables]
       );
+      await saveShapes(local, start.tables);
     });
     await installLocalWriteCapture(local, start.tables);
     state = await readLocalState(local);
   }
   const synced = new Set(state.tables);
+  const copiedFrom = await readCopiedFrom(local);
 
   for (;;) {
     // Copy whatever is not copied yet (everything the first time, a truncated table later).
@@ -158,13 +170,16 @@ export async function syncOnce(local, cloud, { pageSize = 1000, maxPages = 10_00
     let cursor = (await readLocalState(local)).cursor;
     while (!recopy) {
       if (pages++ >= maxPages) return report;
-      const page = await cloudGet(cloud, "/api/offline/pc-sync/changes", {
-        cursor,
-        ...(pageSize ? { limit: pageSize } : {}),
-      });
+      const page = await readChanges(cloud, { cursor, ...(pageSize ? { limit: pageSize } : {}) });
+      if (!page) {
+        if (fresh) throw new PcSyncAgentError("OFFLINE_PC_SYNC_CURSOR_EXPIRED", { status: 410 });
+        await inApplyTransaction(local, () => clearCopy(local, state));
+        return syncOnce(local, cloud, { pageSize, maxPages });
+      }
       await inApplyTransaction(local, async () => {
         for (const change of page.changes) {
           if (!synced.has(change.table)) continue;
+          if (copiedFrom.has(change.table) && BigInt(change.txid) < copiedFrom.get(change.table)) continue;
           if (change.op === "T") {
             await local.query("SELECT pc_local.clear_table($1)", [change.table]);
             await local.query(

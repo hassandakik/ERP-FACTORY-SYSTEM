@@ -13,6 +13,7 @@ function buildApplicationMenu({
   localMode,
   openConnectWindow,
   reviewHeldEntries,
+  updates,
   APP_URL,
   ICON_PATH,
 }) {
@@ -30,6 +31,7 @@ function buildApplicationMenu({
           accelerator: 'CmdOrCtrl+Shift+R',
           click: () => getMainWindow() && getMainWindow().webContents.reloadIgnoringCache(),
         },
+        { label: 'Check for updates…', click: () => updates.checkNow() },
         { type: 'separator' },
         {
           label: 'Exit',

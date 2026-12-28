@@ -239,7 +239,48 @@ describe("PC local copy: sync agent", () => {
     expect(after.rows[0].cursor).toBe(before.rows[0].cursor); // nothing applied
   });
 
-  it("copies everything again once the updated app and the cloud have the same schema", async () => {
+  it("after an update copies again only the tables that changed, and follows the feed for the rest", async () => {
+    const unchanged = await local.query("SELECT ctid::text AS place, id FROM vouchers ORDER BY id LIMIT 1");
+    // As if the update had added a column to locations and the table users.
+    await local.query("UPDATE pc_local.table_shapes SET shape = 'before' WHERE table_name = 'locations'");
+    await local.query(
+      "UPDATE pc_local.state SET schema_version = '0000_before', tables = array_remove(tables, 'users')"
+    );
+    const added = await insertVoucher(ctx.companyId);
+
+    const report = await syncOnce(local, cloud);
+
+    const counts =
+      "SELECT (SELECT count(*)::int FROM locations) AS locations, (SELECT count(*)::int FROM users) AS users";
+    const { rows } = await local.query(counts);
+    expect(rows[0].locations).toBeGreaterThan(0);
+    expect(report.copiedRows).toBe(rows[0].locations + rows[0].users);
+    expect((await localVouchers()).map((v) => v.id)).toContain(added);
+    expect((await local.query("SELECT ctid::text AS place, id FROM vouchers ORDER BY id LIMIT 1")).rows).toEqual(
+      unchanged.rows
+    );
+    expect(await localVouchers()).toEqual(await cloudVouchers());
+  });
+
+  it("copies everything again when the cloud no longer keeps the changes it missed", async () => {
+    let refused = false;
+    const cleaned: Cloud = {
+      async get(path, query) {
+        if (!refused && path.endsWith("/changes")) {
+          refused = true;
+          return { status: 410, body: { changes: [], code: "OFFLINE_PC_SYNC_CURSOR_EXPIRED" } };
+        }
+        return cloud.get(path, query);
+      },
+    };
+    const report = await syncOnce(local, cleaned);
+    expect(report.copiedRows).toBeGreaterThan(0);
+    expect(report.upToDate).toBe(true);
+    expect(await localVouchers()).toEqual(await cloudVouchers());
+  });
+
+  it("copies everything again when the copy does not say what its tables looked like", async () => {
+    await local.query("DELETE FROM pc_local.table_shapes");
     await local.query("UPDATE pc_local.state SET schema_version = '0000_before_the_update'");
     const report = await syncOnce(local, cloud);
     expect(report.copiedRows).toBeGreaterThan(0);

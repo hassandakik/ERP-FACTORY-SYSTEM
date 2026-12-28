@@ -11,6 +11,8 @@
 // Excluded tables get no trigger. Nothing here grants the application role
 // any write access to pc_sync; the trigger function runs as its owner.
 
+import { FEED_MAINTENANCE_SQL, renderFeedGrants, renderInstallRecord } from "./changeFeedMaintenanceSql.mjs";
+
 const literal = (value) => `'${String(value).replace(/'/g, "''")}'`;
 
 export const PC_SYNC_TRIGGER = "pc_sync_capture";
@@ -45,8 +47,15 @@ CREATE TABLE IF NOT EXISTS pc_sync.changes (
   shared boolean NOT NULL DEFAULT false,
   changed_at timestamptz NOT NULL DEFAULT clock_timestamp()
 );
-CREATE INDEX IF NOT EXISTS pc_sync_changes_txid_seq_idx ON pc_sync.changes (txid, seq);
-CREATE INDEX IF NOT EXISTS pc_sync_changes_company_ids_idx ON pc_sync.changes USING gin (company_ids);
+-- Checked first: IF NOT EXISTS would still wait for every open save.
+DO $pc_sync$
+BEGIN
+  IF to_regclass('pc_sync.pc_sync_changes_txid_seq_idx') IS NULL THEN
+    CREATE INDEX pc_sync_changes_txid_seq_idx ON pc_sync.changes (txid, seq);
+    CREATE INDEX pc_sync_changes_company_ids_idx ON pc_sync.changes USING gin (company_ids);
+  END IF;
+END
+$pc_sync$;
 REVOKE ALL ON pc_sync.changes FROM PUBLIC;
 REVOKE ALL ON SEQUENCE pc_sync.changes_seq_seq FROM PUBLIC;
 
@@ -235,27 +244,7 @@ AS $pc_sync$
 $pc_sync$;
 REVOKE ALL ON FUNCTION pc_sync.read_changes(text, text, text, bigint, integer[], integer) FROM PUBLIC;
 
--- Initial full copy (Phase A2). The cloud's schema version, so a PC with a
--- different schema refuses to load.
-CREATE OR REPLACE FUNCTION pc_sync.schema_version()
-RETURNS text
-LANGUAGE plpgsql
-STABLE
-SECURITY DEFINER
-SET search_path = pg_catalog, public
-AS $pc_sync$
-DECLARE
-  version text;
-BEGIN
-  IF to_regclass('public.schema_migrations') IS NULL THEN
-    RETURN NULL;
-  END IF;
-  EXECUTE 'SELECT max(id) FROM public.schema_migrations' INTO version;
-  RETURN version;
-END
-$pc_sync$;
-REVOKE ALL ON FUNCTION pc_sync.schema_version() FROM PUBLIC;
-
+-- Initial full copy (Phase A2).
 -- Every synced table, in name order.
 CREATE OR REPLACE FUNCTION pc_sync.snapshot_tables()
 RETURNS SETOF text
@@ -344,37 +333,42 @@ export function renderChangeFeedInstallSql(rules, keys, { grantTo } = {}) {
         key_columns: key,
       };
     });
-  if (grantTo !== undefined && !/^[a-z_][a-z0-9_]*$/.test(grantTo)) {
-    throw new Error(`Unsafe application role name: ${grantTo}`);
-  }
   const lines = [
     "-- Full offline mode (Phase A): cloud change feed.",
     "-- DBA / maintenance-window installation ONLY, generated for one exact schema by",
-    "-- scripts/pc-sync/render-change-feed-sql.mjs. Re-generate and re-run after EVERY schema change.",
+    "-- scripts/pc-sync/render-change-feed-sql.mjs. Later deploys refresh it (refreshChangeFeed.mjs).",
     "-- Never run casually on a live database; review the generated file first.",
     "BEGIN;",
     STATIC_SQL.trim(),
+    FEED_MAINTENANCE_SQL.trim(),
     "",
     "-- One row per synced table, from config/pc-sync-table-policy.json resolved against this schema.",
-    "TRUNCATE pc_sync.table_policy;",
+    "DELETE FROM pc_sync.table_policy;",
     `INSERT INTO pc_sync.table_policy SELECT * FROM jsonb_populate_recordset(NULL::pc_sync.table_policy, ${literal(
       JSON.stringify(policyRows)
     )}::jsonb);`,
     "",
-    "-- A capture trigger on every synced table, and on no other.",
+    "-- A capture trigger on every synced table, and on no other. Tables that already",
+    "-- have it are not touched, so a refresh waits for no save.",
     `DO $pc_sync$
 DECLARE
   relation record;
 BEGIN
   FOR relation IN
-    SELECT c.relname AS tbl
-      FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-     WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p')
+    SELECT c.relname AS tbl, t.tgname AS name
+      FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid JOIN pg_namespace n ON n.oid = c.relnamespace
+     WHERE n.nspname = 'public' AND t.tgname IN ('${PC_SYNC_TRIGGER}', '${PC_SYNC_TRUNCATE_TRIGGER}')
+       AND NOT t.tgisinternal AND t.tgparentid = 0
+       AND NOT EXISTS (SELECT 1 FROM pc_sync.table_policy p WHERE p.table_name = c.relname)
   LOOP
-    EXECUTE format('DROP TRIGGER IF EXISTS ${PC_SYNC_TRIGGER} ON public.%I', relation.tbl);
-    EXECUTE format('DROP TRIGGER IF EXISTS ${PC_SYNC_TRUNCATE_TRIGGER} ON public.%I', relation.tbl);
+    EXECUTE format('DROP TRIGGER IF EXISTS %I ON public.%I', relation.name, relation.tbl);
   END LOOP;
-  FOR relation IN SELECT table_name AS tbl FROM pc_sync.table_policy LOOP
+  FOR relation IN
+    SELECT p.table_name AS tbl FROM pc_sync.table_policy p
+     WHERE NOT EXISTS (SELECT 1 FROM pg_trigger t WHERE t.tgrelid = format('public.%I', p.table_name)::regclass
+                          AND t.tgname = '${PC_SYNC_TRIGGER}')
+     ORDER BY p.table_name
+  LOOP
     EXECUTE format(
       'CREATE TRIGGER ${PC_SYNC_TRIGGER} AFTER INSERT OR UPDATE OR DELETE ON public.%I FOR EACH ROW EXECUTE FUNCTION pc_sync.capture()',
       relation.tbl);
@@ -385,25 +379,9 @@ BEGIN
 END
 $pc_sync$;`,
   ];
-  if (grantTo) {
-    // The application role may only read through these functions.
-    lines.push(
-      "",
-      `DO $pc_sync$
-DECLARE
-  app_role text := ${literal(grantTo)};
-BEGIN
-  EXECUTE format('GRANT USAGE ON SCHEMA pc_sync TO %I', app_role);
-  EXECUTE format('GRANT EXECUTE ON FUNCTION pc_sync.watermark() TO %I', app_role);
-  EXECUTE format('GRANT EXECUTE ON FUNCTION pc_sync.read_changes(text, text, text, bigint, integer[], integer) TO %I', app_role);
-  EXECUTE format('GRANT EXECUTE ON FUNCTION pc_sync.schema_version() TO %I', app_role);
-  EXECUTE format('GRANT EXECUTE ON FUNCTION pc_sync.snapshot_tables() TO %I', app_role);
-  EXECUTE format('GRANT EXECUTE ON FUNCTION pc_sync.snapshot_page(text, integer[], jsonb, integer) TO %I', app_role);
-END
-$pc_sync$;`
-    );
-  }
-  lines.push("COMMIT;", "");
+  // The application role may only read through these functions.
+  if (grantTo) lines.push("", renderFeedGrants(grantTo));
+  lines.push("", renderInstallRecord(lines.join("\n"), grantTo), "COMMIT;", "");
   return lines.join("\n");
 }
 

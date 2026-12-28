@@ -15,32 +15,18 @@
 // Events leave as JSON lines on stdout: status, cookie, login, error. The
 // password never appears in an event or a log line.
 
-import { execFileSync } from "node:child_process";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
 import { loadPcSyncPolicy } from "../../../server/offline/pcSync/tablePolicy.mjs";
 import { createCloudClient } from "./cloudClient.mjs";
 import { connectCloudAccount } from "./connectAccount.mjs";
+import { updateLocalDatabase } from "./localDatabase.mjs";
 import { prepareLocalDatabase, readLocalState } from "./localStore.mjs";
 import { pcSyncFreshness } from "./syncAgent.mjs";
 import { decideUnconfirmed, outboxSummary, resolveConflict, syncCycle } from "./outbox.mjs";
 
 const send = (event) => process.stdout.write(`${JSON.stringify(event)}\n`);
-
-export function buildLocalDatabase(databaseUrl) {
-  const migrate = fileURLToPath(new URL("../../db/migrate.mjs", import.meta.url));
-  execFileSync(process.execPath, [migrate, "apply"], {
-    env: {
-      ...process.env,
-      ELECTRON_RUN_AS_NODE: "1",
-      DATABASE_URL: databaseUrl,
-      PGSSLMODE: "disable",
-      MIGRATION_CONFIRMATION: "APPLY_SCHEMA_MIGRATIONS",
-    },
-    stdio: "pipe",
-  });
-}
 
 /** The duplicate codes of held new customers and suppliers, and the id field of their candidates. */
 const HELD_DUPLICATES = Object.freeze({
@@ -72,11 +58,14 @@ async function main() {
   }
   const interval = Math.max(Number(process.env.PC_SYNC_INTERVAL_MS) || 60_000, 5_000);
 
-  buildLocalDatabase(databaseUrl);
+  await updateLocalDatabase(databaseUrl, cloudUrl);
   const local = new pg.Client({ connectionString: databaseUrl, ssl: false });
   await local.connect();
   await prepareLocalDatabase(local, loadPcSyncPolicy().redact);
   let cloud = createCloudClient(cloudUrl, { cookie: process.env.PC_SYNC_COOKIE || "" });
+
+  /** The cloud's schema when it differs from this app's; the app then waits for its update. */
+  let newerCloudSchema = null;
 
   let busy = Promise.resolve();
   const serial = (work) => (busy = busy.then(work, work));
@@ -87,6 +76,7 @@ async function main() {
       event: "status",
       copyComplete: state.copy_complete,
       lastSyncAt: state.last_sync_at,
+      cloudSchema: newerCloudSchema ?? state.schema_version,
       freshness: pcSyncFreshness(state.last_sync_at),
       outbox: await outboxSummary(local),
       conflicts: (
@@ -112,9 +102,11 @@ async function main() {
     if (!cloud.cookie()) return status({ needsLogin: true });
     try {
       const report = await syncCycle(local, cloud);
+      newerCloudSchema = null;
       await status({ report });
     } catch (error) {
       const code = error?.code || "PC_AGENT_SYNC_FAILED";
+      if (code === "PC_LOCAL_SCHEMA_MISMATCH") newerCloudSchema = error.detail?.cloud ?? null;
       const needsLogin = error?.detail?.status === 401 || code === "PC_SYNC_LOGIN_EXPIRED";
       send({ event: "error", code, needsLogin });
       await status({ needsLogin });

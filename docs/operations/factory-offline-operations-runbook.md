@@ -188,13 +188,19 @@ The plan document lists the phases.
   trigger per synced table that records each insert, update or delete with its
   transaction id and companies, secret columns removed before storage. The
   application role may only call `pc_sync.watermark()` and
-  `pc_sync.read_changes(...)`. Re-generate and re-run after every schema change.
+  the other functions listed in `changeFeedMaintenanceSql.mjs`. After that,
+  every deploy refreshes the installed feed right after its migrations
+  (`refreshChangeFeed.mjs`): new tables get their trigger, existing triggers are
+  not touched. If the refresh fails the deploy continues, the log says so, and
+  every PC waits (its schema check fails) until a later deploy refreshes it.
 - `GET /api/offline/pc-sync/changes?cursor=&limit=` returns pages for every
   company the signed-in user may open (`authorized-companies` in the route
   access manifest). It answers 404 unless `OFFLINE_PC_SYNC_ENABLED=1` and 503
   until the feed is installed.
-- Nothing removes old rows from `pc_sync.changes` yet. A save writes about 10 to
-  20 of them (about 20 KB), so watch the database size before a long rollout.
+- A daily job (02:20 UTC, `changeFeedCleanup.ts`) removes changes older than 7
+  days. A save writes about 10 to 20 rows (about 20 KB), so the list holds about
+  a week of saves. A PC that did not sync for longer gets 410
+  `OFFLINE_PC_SYNC_CURSOR_EXPIRED`, sends its waiting entries and copies again.
 
 **Initial full copy (Phase A2, switched off).** A new PC first calls
 `GET /api/offline/pc-sync/snapshot/start`, which returns the feed cursor at the
@@ -210,6 +216,19 @@ repaired by the applying rule below. The installer adds
 `tests/pc-sync-snapshot.test.ts` (off by default, not installed, company
 isolation, child rows through their parent, no password, paging, refusals, and
 copy + replay ending equal to the cloud while rows change).
+
+**Automatic app updates.** A merge to main that changes migrations, the desktop
+app or the sync code builds a new Windows installer
+(`native-builds.yml`, about 30 minutes), updates an installed older version to it
+on a Windows runner, and only then publishes it in the `desktop-updates` GitHub
+release. The installed app (`desktop/updates.js`) looks there every hour, every 5
+minutes while syncing waits for an update, downloads only the changed parts, and
+installs when the person agrees or closes the app. A version made for another
+database schema than the cloud's waits. `updates.log` in the app's data folder
+says what happened. To stop a bad version, delete `latest.yml` from the release;
+to replace it, merge the fix or run `desktop-update` from main. The update is
+trusted because it comes from this repository over HTTPS with its SHA-512; the
+installer is not signed for Windows.
 
 **Applying rule for every PC.** Changes arrive in transaction order, which is
 not always commit order. The later write to a row always has the higher `seq`
@@ -248,7 +267,10 @@ The copy belongs to the cloud account that connected the PC: connecting a
 different account empties it and copies that account's companies again. Every
 sync checks the schema version again, so after a cloud migration the PC stops
 syncing (`PC_LOCAL_SCHEMA_MISMATCH`) until the desktop app is updated; it then
-sends its waiting entries and copies everything again.
+sends its waiting entries and copies again only the tables that are new or have
+other columns (`schemaUpgrade.mjs`); rows a migration changed are in the feed.
+If a migration cannot run on the PC's partial copy, the copy starts again;
+entries not sent yet are kept.
 `pcSyncFreshness` gives the owner's rule: warning after 24 hours without a
 completed sync, new entries stopped after 2 days (reading always works).
 `createCloudClient` signs in over HTTPS and keeps only the session cookie.

@@ -3,6 +3,7 @@ const path = require('path');
 const { createCloudWatch } = require('./offline/cloudWatch');
 const { createLocalMode } = require('./offline/localMode');
 const { buildApplicationMenu } = require('./mainMenu');
+const { createUpdates, loadUpdater } = require('./updates');
 
 const APP_URL = 'https://www.hmdinternationalgroup.com';
 const APP_NAME = 'ERP Warehouse';
@@ -43,6 +44,8 @@ const cloudWatch = createCloudWatch({
   dialog,
   probe: (url) => net.fetch(url, { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(8_000) }),
 });
+
+const updates = createUpdates({ app, updater: loadUpdater({ app }), localMode, dialog, getMainWindow: () => mainWindow });
 
 /** Opened without internet: leave the No Connection page once the copy is up. */
 function leaveOfflinePage() {
@@ -228,6 +231,7 @@ function buildMenu() {
     localMode,
     openConnectWindow,
     reviewHeldEntries,
+    updates,
     APP_URL,
     ICON_PATH,
   });
@@ -237,6 +241,7 @@ app.setName(APP_NAME);
 
 app.whenReady().then(() => {
   cloudWatch.start(app);
+  updates.start();
   createWindow();
   localMode.start().catch((error) => console.error('Offline copy failed to start:', error && error.message));
 });
