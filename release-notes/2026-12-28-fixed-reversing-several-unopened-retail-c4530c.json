@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-28T07:33:53.238Z",
+  "changes": [
+    "Fixed reversing several unopened retail sacks for the same supplier without treating earlier sack reversals as payments."
+  ]
+}
