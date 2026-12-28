@@ -2,6 +2,6 @@
   "bump": "patch",
   "created": "2026-12-28T17:07:41.927Z",
   "changes": [
-    "The stock comparison across companies, the Stock On The Way item list and the rental cards use the shared number, colour and message rules again."
+    "The stock comparison across companies shows a translated message when it cannot load, instead of an internal code."
   ]
 }

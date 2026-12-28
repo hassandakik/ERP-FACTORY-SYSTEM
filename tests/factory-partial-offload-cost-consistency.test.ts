@@ -209,7 +209,7 @@ describe("partial offload cost consistency", () => {
     const stop = new Error("stop after moving average");
     // The supplier holds 122880 kg at a locked 0.63 USD/kg before this receipt.
     const selects = [[{ id: 7, currentRawMaterialCostPerKgUsd: "0.630000" }]];
-    const remainingReads = [{ rows: [{ kg: "122880" }] }];
+    const stockReads = [{ rows: [{ kg: "122880" }] }];
     const supplierUpdates: Array<Record<string, unknown>> = [];
     const plan: OffloadPlanDouble = {
       request: { companyId: 1, containerId: 1, container: { ...buildContainerRow("21340"), supplierId: 7 } },
@@ -218,7 +218,7 @@ describe("partial offload cost consistency", () => {
     };
     const tx: OffloadTxDouble = {
       select: selectFrom(selects),
-      execute: async () => remainingReads.shift(),
+      execute: async () => stockReads.shift(),
       update: () => ({
         set: (values: Record<string, unknown>) => {
           supplierUpdates.push(values);
@@ -230,7 +230,7 @@ describe("partial offload cost consistency", () => {
     await expect(writeFirstReceiptStockTx(tx as DbTransaction, plan as OffloadTxArgs[1], null)).rejects.toBe(stop);
 
     expect(selects).toHaveLength(0);
-    expect(remainingReads).toHaveLength(0);
+    expect(stockReads).toHaveLength(0);
     const expectedRate = calculateMovingAverageRate({
       existingQuantityKg: 122880,
       existingRatePerKg: 0.63,

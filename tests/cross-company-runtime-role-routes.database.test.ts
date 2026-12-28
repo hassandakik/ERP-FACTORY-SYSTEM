@@ -199,6 +199,148 @@ describe("pages that span companies, as the restricted runtime role", () => {
       expect(await w.q("UPDATE suppliers SET email = 'x' WHERE id = $1 RETURNING id", [used])).toEqual([]);
     }, erp));
 
+  it("lists the parent's suppliers for a company that has none, and a subsidiary's supplier it posted to", () =>
+    withFactoryWorld(async (w) => {
+      const insert = rowInserter(w.one);
+      const parent = await company(w, "P");
+      const subsidiary = await company(w, "S", { parent_company_id: w.companyId });
+      await w.q("UPDATE companies SET parent_company_id = $1 WHERE id = $2", [parent.id, w.companyId]);
+      const supplier = (companyId: number, code: string) =>
+        insert("suppliers", { company_id: companyId, code: `${w.tag}${code}`, legal_name: `Mill ${code}`, email: "" });
+      const inherited = await supplier(parent.id, "PARENT");
+      const posted = await supplier(subsidiary.id, "POSTED");
+      const foreign = await supplier(subsidiary.id, "UNUSED");
+      const voucher = await insert("vouchers", {
+        company_id: w.companyId,
+        voucher_number: `${w.tag}-SUP`,
+        voucher_type: "Journal",
+        voucher_date: "2026-03-01",
+        total_amount: "10",
+      });
+      const line =
+        "INSERT INTO voucher_entries (voucher_id, ledger_account_id, supplier_id, debit_amount, credit_amount)";
+      await w.q(`${line} VALUES ($1, $2, NULL, 10, 0), ($1, NULL, $3, 0, 10)`, [voucher, await cashOf(w), posted]);
+      await asRuntimeRole(w);
+
+      const stats: { id: number }[] = await ok(w, "get", "/api/suppliers/stats");
+      const ids = stats.map((row) => row.id);
+      expect(ids).toEqual(expect.arrayContaining([inherited, posted]));
+      expect(ids).not.toContain(foreign);
+      // The ordinary list stays strict to the open company.
+      expect(await ok(w, "get", "/api/suppliers")).toEqual([]);
+    }, erp));
+
+  it("saves tracking on another of the user's companies' containers, and on nobody else's", () =>
+    withFactoryWorld(async (w) => {
+      const insert = rowInserter(w.one);
+      const mine = await company(w, "M");
+      const foreign = await company(w, "F");
+      await join(w, mine.id);
+      const container = async (companyId: number, code: string) =>
+        insert("containers", {
+          company_id: companyId,
+          container_number: `${w.tag}${code}`,
+          supplier_id: await insert("suppliers", {
+            company_id: companyId,
+            code: `${w.tag}${code}`,
+            legal_name: `Mill ${code}`,
+            email: "",
+          }),
+          import_date: "2026-03-01",
+        });
+      const spContainer = (companyId: number, code: string) =>
+        insert("sp_containers", {
+          company_id: companyId,
+          container_number: `${w.tag}${code}`,
+          invoice_number: `${w.tag}${code}`,
+          invoice_date: "2026-03-01",
+          supplier_name: "Mill",
+          status: "open",
+        });
+      const own = { erp: await container(mine.id, "M"), sp: await spContainer(mine.id, "MS") };
+      const theirs = { erp: await container(foreign.id, "F"), sp: await spContainer(foreign.id, "FS") };
+      await asRuntimeRole(w);
+      const save = (path: string) =>
+        w.agent.patch(path).send({ trackingLocation: "Beira", agent: "NAHLI", dutyFee: "100" });
+
+      for (const path of [`/api/containers/${own.erp}/tracking`, `/api/git/sp-containers/${own.sp}/tracking`]) {
+        const saved = await save(path);
+        expect(saved.status, `${path} ${saved.text}`).toBe(200);
+      }
+      for (const path of [`/api/containers/${theirs.erp}/tracking`, `/api/git/sp-containers/${theirs.sp}/tracking`]) {
+        const refused = await save(path);
+        expect([403, 404], `${path} ${refused.text}`).toContain(refused.status);
+      }
+
+      // The "all companies" views count the other company's two containers, and nobody else's.
+      const summary = await ok(w, "get", "/api/git/summary?allCompanies=true");
+      expect(summary.summary.total).toBe(2);
+      const duty = await ok(w, "get", "/api/git/agent-duty-summary?allCompanies=true");
+      const dutyOf = duty.companies.find((row: { companyId: number }) => row.companyId === mine.id);
+      expect(dutyOf.agents.map((row: { agentName: string }) => row.agentName)).toEqual(["NAHLI"]);
+
+      await w.q("RESET ROLE");
+      expect(await w.q("SELECT tracking_location AS at FROM containers WHERE id = $1", [own.erp])).toEqual([
+        { at: "Beira" },
+      ]);
+      expect(
+        await w.q("SELECT id FROM containers WHERE id = $1 AND tracking_location = 'Beira'", [theirs.erp])
+      ).toEqual([]);
+    }, erp));
+
+  it("opens an employee statement of another of the user's companies, and of nobody else's", () =>
+    withFactoryWorld(async (w) => {
+      const mine = await company(w, "M");
+      const foreign = await company(w, "F");
+      await join(w, mine.id);
+      const employee = (companyId: number, code: string) =>
+        rowInserter(w.one)("employees", {
+          company_id: companyId,
+          code: `${w.tag}${code}`,
+          first_name: "Ana",
+          last_name: code,
+          join_date: "2026-01-01",
+        });
+      const own = await employee(mine.id, "OWN");
+      const theirs = await employee(foreign.id, "THEIRS");
+      await asRuntimeRole(w);
+
+      for (const query of ["", "?page=1&pageSize=25"]) {
+        expect(await ok(w, "get", `/api/accounts/employee/${own}/transactions${query}`)).toBeTruthy();
+        const refused = await w.agent.get(`/api/accounts/employee/${theirs}/transactions${query}`);
+        expect([403, 404], refused.text).toContain(refused.status);
+      }
+    }, erp));
+
+  it("shows the ERP container's arrival on the factory invoice that names it", () =>
+    withFactoryWorld(async (w) => {
+      const insert = rowInserter(w.one);
+      const importer = await company(w, "I");
+      const number = `${w.tag}BOX`;
+      await insert("containers", {
+        company_id: importer.id,
+        container_number: number,
+        supplier_id: await insert("suppliers", {
+          company_id: importer.id,
+          code: `${w.tag}MILL`,
+          legal_name: "Mill",
+          email: "",
+        }),
+        import_date: "2026-03-01",
+        eta: "2026-04-01",
+      });
+      const { orderId } = await loadingWithBales(w, ["10"]);
+      await w.q("SET LOCAL session_replication_role = replica");
+      await w.q("UPDATE customer_orders SET status = 'VERIFIED', container_number = $1 WHERE id = $2", [
+        number,
+        orderId,
+      ]);
+      await w.q("SET LOCAL session_replication_role = origin");
+      await asRuntimeRole(w);
+      const rows: { id: number; eta: string }[] = await ok(w, "get", "/api/factory/invoice-container-tracking");
+      expect(rows.map((row) => [row.id, row.eta])).toEqual([[orderId, "2026-04-01"]]);
+    }));
+
   it("repairs a completed order's bale at start-up, before any company is chosen", () =>
     withFactoryWorld(async (w) => {
       const { bales } = await loadingWithBales(w, ["10"]);

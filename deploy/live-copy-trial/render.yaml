@@ -1,0 +1,36 @@
+# A temporary test system on a private copy of the live data. It is not part of
+# the live blueprint and nothing creates it automatically: creating it starts a
+# paid service, so the owner decides.
+#
+# The database runs inside the service, so suspending the service switches off
+# and removes the copy. Live is only read, once at each start. Message, email
+# and AI credentials are not set or copied, so it cannot message anyone.
+services:
+  - type: web
+    name: erp-live-copy-trial
+    runtime: docker
+    plan: standard
+    region: oregon
+    autoDeployTrigger: "off"
+    dockerContext: .
+    dockerfilePath: ./deploy/live-copy-trial/Dockerfile
+    healthCheckPath: /api/health/ready
+    numInstances: 1
+    envVars:
+      - key: LIVE_DATABASE_URL
+        fromDatabase:
+          name: database
+          property: connectionString
+      # bcrypt hash of the "trial-check" sign-in, entered when the service is created.
+      - key: TRIAL_LOGIN_HASH
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_RESTRICTED_LOGIN
+        value: "1"
+      - key: NODE_OPTIONS
+        value: "--max-old-space-size=1024"
+      - key: PG_POOL_MAX
+        value: "8"

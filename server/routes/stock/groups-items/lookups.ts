@@ -163,7 +163,7 @@ function registerStockItemExportRoutes(app: Express) {
             si.total_sales     AS "amount",
             ROW_NUMBER() OVER (
               PARTITION BY si.stock_item_id
-              ORDER BY v.voucher_date DESC, v.id DESC
+              ORDER BY v.voucher_date DESC, v.id DESC, si.id DESC
             ) AS rn
           FROM sales_items si
           JOIN vouchers v ON si.voucher_id = v.id

@@ -294,7 +294,11 @@ requireText(serviceWorker, "networkOnlyApi(request)", "The service worker must n
 rejectText(serviceWorker, "async function networkFirstApi", "The service worker must not restore API Cache Storage writes.");
 requireText(serviceWorker, "MAX_STATIC_CACHE_ENTRIES = 1200", "Static Cache Storage must remain entry-bounded.");
 requireText(serviceWorker, "putBounded", "Every service-worker static write must enforce the cache bound.");
-requireText(serviceWorker, "versioned ? revalidateHttpAsset(request) : fetch(request.clone(), { cache: \"no-store\" })", "Mutable label banners must be revalidated from the network.");
+requireText(
+  serviceWorker,
+  "respondWith(versioned ? revalidateHttpAsset(request) : fetch(request.clone(), { cache: \"no-store\" })",
+  "Mutable label banners must be revalidated from the network."
+);
 requireText(serviceWorker, 'url.searchParams.get("banner") === "v3"', "Only database-only banner URLs may use the offline cache.");
 
 const distAssets = path.join(root, "dist", "public", "assets");
