@@ -72,6 +72,11 @@ vi.mock("drizzle-orm", () => ({
   isNull: (column: unknown) => ({ isNull: column }),
 }));
 
+// Widening the database scope is tested in cross-company-runtime-role-routes.database.test.ts.
+vi.mock("../server/services/security/userCompanyScope", () => ({
+  runWithUserCompanies: (_userId: string | undefined, work: () => unknown) => work(),
+}));
+
 import { registerAccountTransactionPaginationRoutes } from "../server/routes/account-transaction-pagination";
 
 const previousNodeEnv = process.env.NODE_ENV;
