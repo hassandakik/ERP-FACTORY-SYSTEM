@@ -14,8 +14,12 @@ import {
   parseTargetBonusPaymentCommand,
   TargetBonusPaymentPolicyError,
 } from "../../services/factory/targetBonusPaymentPolicy";
-import { postTargetBonusPayments, reverseTargetBonusPayment } from "../../services/factory/target-bonus-payment/targetBonusPaymentService";
+import {
+  postTargetBonusPayments,
+  reverseTargetBonusPayment,
+} from "../../services/factory/target-bonus-payment/targetBonusPaymentService";
 import { apiError } from "@shared/i18n/serverMessages";
+import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 
 const requireProductionTargets = requireFactoryTabAccess(
   "factory/stock-entry",
@@ -49,10 +53,6 @@ const reverseInput = {
     reason: z.string().nullable().optional(),
   }),
 } satisfies RequestSchemas;
-function company(req: Request): number | null {
-  const id = Number(req.session.factoryCompanyId || req.session.currentCompanyId);
-  return Number.isSafeInteger(id) && id > 0 ? id : null;
-}
 function canPost(req: Request): boolean {
   return ["Admin", "Owner"].includes(String(req.session.currentRole || req.user?.role || ""));
 }
@@ -81,7 +81,7 @@ export function registerFactoryTargetBonusPaymentRoutes(app: Express): void {
     requireProductionTargets,
     async (req: Request, res: Response) => {
       if (!canPost(req)) return res.status(403).json(apiError("ADMIN_OR_OWNER_REQUIRED"));
-      const companyId = company(req);
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json(apiError("FACTORY_COMPANY_REQUIRED"));
       try {
         const accounts = await db.execute(sql`
@@ -106,7 +106,7 @@ export function registerFactoryTargetBonusPaymentRoutes(app: Express): void {
     requireProductionTargets,
     async (req: Request, res: Response) => {
       if (!canPost(req)) return res.status(403).json(apiError("ADMIN_OR_OWNER_REQUIRED"));
-      const companyId = company(req);
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json(apiError("FACTORY_COMPANY_REQUIRED"));
       const start = req.query.start;
       const end = req.query.end;
@@ -156,7 +156,7 @@ export function registerFactoryTargetBonusPaymentRoutes(app: Express): void {
     validateRequest(payInput),
     async (req: Request, res: Response) => {
       if (!canPost(req)) return res.status(403).json({ message: "Admin or Owner approval required" });
-      const companyId = company(req);
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json(apiError("FACTORY_COMPANY_REQUIRED"));
       try {
         const command = parseTargetBonusPaymentCommand(req.body);
@@ -176,7 +176,7 @@ export function registerFactoryTargetBonusPaymentRoutes(app: Express): void {
     validateRequest(reverseInput),
     async (req: Request, res: Response) => {
       if (!canPost(req)) return res.status(403).json(apiError("ADMIN_OR_OWNER_REQUIRED"));
-      const companyId = company(req);
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json(apiError("FACTORY_COMPANY_REQUIRED"));
       const paymentId = validatedInput(req, reverseInput).params.id;
       if (req.body?.confirm !== true) return res.status(400).json({ message: "Review and confirm the reversal" });

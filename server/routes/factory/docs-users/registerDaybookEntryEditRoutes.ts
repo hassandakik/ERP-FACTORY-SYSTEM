@@ -29,7 +29,7 @@ function editAccess(req: Request, res: Response) {
   const rawEntryId = Number(req.params.entryId);
   if (isNaN(rawEntryId)) return void res.status(400).json({ message: "Invalid entry ID" });
   const session = req.session;
-  const companyId = session.factoryCompanyId || session.currentCompanyId;
+  const companyId = resolveActiveCompanyId(req);
   if (!companyId) return void sendNoCompanySelected(res);
   const userId = session.userId ?? null;
   const { reason } = req.body;
