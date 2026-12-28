@@ -1,7 +1,7 @@
 /**
  * ERP Location Inventory → All Items with 1,200 items (performance collision
  * check): header rules run over the complete selected location before the rows
- * are chunked, the chunked renderer stays on for a large match, and the footer
+ * are fully rendered, including large matches, and the footer
  * total and the no-cost workbook cover every matching item in displayed order
  * with signed fractional quantities, mounted or not.
  */
@@ -88,7 +88,7 @@ afterEach(() => {
 });
 
 describe("Location Inventory all items with 1,200 items", () => {
-  it("filters the complete location before chunking and totals and exports every match", async () => {
+  it("filters the complete location before rendering and totals and exports every match", async () => {
     const receive = trackDownload();
     const page = openLocationInventory({
       api: (api) => {
@@ -99,8 +99,8 @@ describe("Location Inventory all items with 1,200 items", () => {
     await openWarehouseGroups(page);
     await page.user.click(screen.getByTestId("button-view-all-items"));
     await screen.findByTestId("row-item-desktop-1");
-    expect(mounted()).toBe(40);
-    expect(screen.getByRole("button", { name: `Show all ${ROWS} rows` })).toBeInTheDocument();
+    expect(mounted()).toBe(ROWS);
+    expect(screen.queryByRole("button", { name: /^(Show all \d+ rows|Show nearby rows)$/ })).toBeNull();
 
     await page.user.click(screen.getByTestId("location-item-column-desktop-category"));
     const filter = within(await screen.findByRole("dialog", { name: "Category column filter" }));
@@ -110,17 +110,17 @@ describe("Location Inventory all items with 1,200 items", () => {
 
     await screen.findByTestId(`row-item-desktop-${ROWS - LATE + 1}`);
     expect(screen.queryByTestId("row-item-desktop-1")).toBeNull();
-    expect(mounted()).toBe(40);
+    expect(mounted()).toBe(LATE);
     const footer = defined(document.querySelector("tfoot"), "the table footer");
     expect(footer).toHaveTextContent("Filtered total");
     expect(footer).toHaveTextContent("25");
 
-    await page.user.click(screen.getByRole("button", { name: `Show all ${LATE} rows` }));
+    expect(screen.queryByRole("button", { name: /^(Show all \d+ rows|Show nearby rows)$/ })).toBeNull();
     expect(mounted()).toBe(LATE);
     expect(screen.getByTestId(`row-item-desktop-${ROWS}`)).toHaveTextContent(`Item ${ROWS}`);
     expect(screen.queryByTestId("row-item-desktop-9999")).toBeNull();
-    await page.user.click(screen.getByRole("button", { name: "Show nearby rows" }));
-    expect(mounted()).toBe(40);
+    expect(screen.queryByRole("button", { name: /^(Show all \d+ rows|Show nearby rows)$/ })).toBeNull();
+    expect(mounted()).toBe(LATE);
 
     await page.user.click(screen.getByTestId("button-export-location-items-no-cost"));
     await page.user.click(await screen.findByRole("menuitem", { name: /Excel/ }));

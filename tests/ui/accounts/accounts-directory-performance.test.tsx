@@ -1,4 +1,3 @@
-import { defined } from "@shared/defined";
 import React from "react";
 import { act, screen, waitFor } from "@testing-library/react";
 import Accounts from "@/pages/accounts/Accounts";
@@ -79,18 +78,14 @@ it("reuses Find Voucher results only for the active company, and never searches 
   expect(page.api.callsTo("GET", "/api/accounts/all")).toHaveLength(1);
 });
 
-it("opens every directory row for native find and print, then restores viewport rendering", async () => {
-  const observers = new Map<Element, IntersectionObserverCallback>();
-  class Observer {
-    constructor(private readonly callback: IntersectionObserverCallback) {}
-    observe(element: Element) {
-      observers.set(element, this.callback);
-    }
+it("renders the full directory immediately and keeps all rows mounted after print", () => {
+  class SilentObserver {
+    observe = vi.fn();
     disconnect = vi.fn();
   }
-  vi.stubGlobal("IntersectionObserver", Observer);
+  vi.stubGlobal("IntersectionObserver", SilentObserver);
   try {
-    const page = renderPage(
+    renderPage(
       <DirectoryChunks
         count={161}
         render={(start, end) =>
@@ -98,24 +93,13 @@ it("opens every directory row for native find and print, then restores viewport 
         }
       />
     );
-    expect(screen.getByText("Account 39")).toBeInTheDocument();
-    expect(screen.queryByText("Account 160")).toBeNull();
-    const last = defined([...observers.entries()].at(-1), "[...observers.entries()].at(-1)");
-    act(() =>
-      last[1](
-        [{ isIntersecting: true, boundingClientRect: { height: 40 } } as IntersectionObserverEntry],
-        {} as IntersectionObserver
-      )
-    );
+    expect(screen.getAllByText(/^Account \d+$/)).toHaveLength(161);
     expect(screen.getByText("Account 160")).toBeVisible();
-    await page.user.click(screen.getByRole("button", { name: "Show all 161 rows" }));
-    expect(screen.getByText("Account 99")).toBeVisible();
-    await page.user.click(screen.getByRole("button", { name: "Show nearby rows" }));
-    expect(screen.queryByText("Account 99")).toBeNull();
+    expect(screen.queryByRole("button", { name: /^(Show all \d+ rows|Show nearby rows)$/ })).toBeNull();
     act(() => window.dispatchEvent(new Event("beforeprint")));
     expect(screen.getAllByText(/^Account \d+$/)).toHaveLength(161);
     act(() => window.dispatchEvent(new Event("afterprint")));
-    expect(screen.queryByText("Account 99")).toBeNull();
+    expect(screen.getAllByText(/^Account \d+$/)).toHaveLength(161);
   } finally {
     vi.unstubAllGlobals();
   }
@@ -123,8 +107,9 @@ it("opens every directory row for native find and print, then restores viewport 
 
 it("rejects a statement page decoded after a company switch", async () => {
   const { fetchAccountStatementChunk } = await import("@/lib/accountStatementContinuousClient");
-  const { activateCompanyCacheScope, beginCompanyCacheTransition, _testOnly_resetCompanyCacheScope } =
-    await import("@/lib/companyCacheScope");
+  const { activateCompanyCacheScope, beginCompanyCacheTransition, _testOnly_resetCompanyCacheScope } = await import(
+    "@/lib/companyCacheScope"
+  );
   let finish: (data: unknown) => void = () => undefined;
   const decoding = new Promise((resolve) => {
     finish = resolve;

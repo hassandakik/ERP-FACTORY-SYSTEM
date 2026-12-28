@@ -1,6 +1,6 @@
 /**
  * Dispatch batch ride scanner and batch detail with a full truck (800 bales):
- * the scanned-bale lists mount in nearby chunks, typing in the scan field or a
+ * the scanned-bale lists mount every live scan, typing in the scan field or a
  * detail-page dialog does not re-render the list, and the totals and proforma
  * progress still cover every live scan, mounted or not.
  */
@@ -128,14 +128,14 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("Dispatch ride scanner with 800 bales", () => {
-  it("mounts nearby rows, keeps scan typing off the list and totals every live scan", async () => {
+  it("mounts all rows, keeps scan typing off the list and totals every live scan", async () => {
     const page = renderPage(<FactoryDispatchBatchScan />, {
       appMode: "factory",
       route: "/factory/dispatch-batches/3/rides/5/scan",
       api,
     });
     await screen.findByTestId("row-scan-1");
-    expect(mountedRows()).toBe(40);
+    expect(mountedRows()).toBe(SCANS);
     expect(screen.getByTestId("text-scan-bale-count")).toHaveTextContent(String(SCANS));
     expect(screen.getByTestId("text-scan-weight")).toHaveTextContent("40,200");
     expect(screen.getByTestId("text-scan-value")).toHaveTextContent("USD 32,000");
@@ -153,7 +153,7 @@ describe("Dispatch ride scanner with 800 bales", () => {
     expect(input).toHaveValue("BL-99999");
     expect(renders.lists - before).toBe(0);
 
-    await page.user.click(screen.getByRole("button", { name: `Show all ${SCANS} rows` }));
+    expect(screen.queryByRole("button", { name: /^(Show all \d+ rows|Show nearby rows)$/ })).toBeNull();
     expect(mountedRows()).toBe(SCANS);
     expect(screen.queryByTestId(`row-scan-${SCANS + 1}`)).toBeNull();
     expect(screen.queryByTestId(`row-scan-${SCANS + 11}`)).toBeNull();
@@ -161,7 +161,7 @@ describe("Dispatch ride scanner with 800 bales", () => {
 });
 
 describe("Dispatch batch detail with 800 bales", () => {
-  it("mounts nearby scan rows and keeps dialog typing off the list", async () => {
+  it("mounts all scan rows and keeps dialog typing off the list", async () => {
     const page = renderPage(<FactoryDispatchBatchDetail />, {
       appMode: "factory",
       route: "/factory/dispatch-batches/3",
@@ -170,7 +170,7 @@ describe("Dispatch batch detail with 800 bales", () => {
     });
     await page.user.click(await screen.findByTestId("button-toggle-bales"));
     await screen.findByTestId("row-scan-1");
-    expect(mountedRows()).toBe(40);
+    expect(mountedRows()).toBe(SCANS + 30);
 
     await page.user.click(screen.getByTestId("button-add-truck-ride"));
     const plate = await screen.findByTestId("input-truck-plate");
@@ -181,7 +181,7 @@ describe("Dispatch batch detail with 800 bales", () => {
     await page.user.keyboard("{Escape}");
 
     // Live scans across both rides: SCANS on ride 1 and 30 on ride 2.
-    await page.user.click(screen.getByRole("button", { name: `Show all ${SCANS + 30} rows` }));
+    expect(screen.queryByRole("button", { name: /^(Show all \d+ rows|Show nearby rows)$/ })).toBeNull();
     expect(mountedRows()).toBe(SCANS + 30);
   });
 });
