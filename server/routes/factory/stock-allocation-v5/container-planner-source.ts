@@ -19,15 +19,16 @@ export async function loadContainerPlannerSource(
        in_stock AS (
          SELECT article_code, COUNT(*)::int AS qty
          FROM factory_bales
-         WHERE company_id = $1 AND status = 'IN_STOCK'
+         WHERE company_id = $1 AND status = 'IN_STOCK' AND deleted_at IS NULL
          GROUP BY article_code
        ),
        loading AS (
-         SELECT fb.article_code, COUNT(*)::int AS qty
+         SELECT fb.article_code, COUNT(*)::int AS qty,
+                COUNT(*) FILTER (WHERE fb.status='RESERVED_FOR_ORDER')::int AS reopened
          FROM customer_order_bales cob
-         JOIN factory_bales fb ON fb.id = cob.bale_id
+         JOIN factory_bales fb ON fb.id = cob.bale_id AND fb.company_id=$1 AND fb.deleted_at IS NULL
          JOIN customer_orders co ON co.id = cob.order_id
-         WHERE co.company_id = $1
+         WHERE co.company_id = $1 AND co.deleted_at IS NULL
            AND co.status = 'LOADING'
            AND co.proforma_id_used IS NOT NULL
          GROUP BY fb.article_code
@@ -35,9 +36,9 @@ export async function loadContainerPlannerSource(
        loaded_by_order AS (
          SELECT cob.order_id, fb.article_code, COUNT(*)::int AS qty
          FROM customer_order_bales cob
-         JOIN factory_bales fb ON fb.id = cob.bale_id
+         JOIN factory_bales fb ON fb.id = cob.bale_id AND fb.company_id=$1 AND fb.deleted_at IS NULL
          JOIN customer_orders co ON co.id = cob.order_id
-         WHERE co.company_id = $1
+         WHERE co.company_id = $1 AND co.deleted_at IS NULL
            AND co.proforma_id_used IS NOT NULL
          GROUP BY cob.order_id, fb.article_code
        ),
@@ -61,7 +62,7 @@ export async function loadContainerPlannerSource(
            ON cel.order_id = co.id
           AND cel.article_code = pe.article_code
           AND cel.company_id = co.company_id
-         WHERE co.company_id = $1
+         WHERE co.company_id = $1 AND co.deleted_at IS NULL
            AND co.status IN ('DRAFT', 'LOADING')
            AND co.proforma_id_used IS NOT NULL
        ),
@@ -103,14 +104,14 @@ export async function loadContainerPlannerSource(
                  LIMIT 1),
                 c.article_code
               ) AS "productName",
-              COALESCE(s.qty, 0)::int AS "stockAvailable",
+              (COALESCE(s.qty, 0)+COALESCE(l.reopened,0))::int AS "stockAvailable",
               COALESCE(e.qty, 0)::int AS "expectedToLoad",
               COALESCE(l.qty, 0)::int AS "totalLoaded",
-              (COALESCE(s.qty, 0) - COALESCE(e.qty, 0) - COALESCE(l.qty, 0))::int AS "freeToPromise",
+              (COALESCE(s.qty, 0) + COALESCE(l.reopened,0) - COALESCE(e.qty, 0) - COALESCE(l.qty, 0))::int AS "freeToPromise",
               (
                 LOWER(COALESCE(p.category_name, '')) LIKE '%wiper%'
                 OR LOWER(COALESCE(p.category_name, '')) LIKE '%garbage%'
-                OR LOWER(COALESCE(p.category_name, '')) LIKE '%rag%'
+                OR LOWER(COALESCE(p.category_name, '')) ~ '(^|[^a-z])rags?([^a-z]|$)'
                 OR LOWER(COALESCE(p.name, '')) LIKE '%wiper%'
                 OR LOWER(COALESCE(p.name, '')) LIKE '%garbage%'
               ) AS "isGarbageOrWipers"
@@ -123,7 +124,11 @@ export async function loadContainerPlannerSource(
     [companyId]
   );
 
-  return result.rows.map((row) => ({
+  return result.rows.map(plannerRow);
+}
+
+function plannerRow(row: Record<string, unknown>): ContainerPlannerSourceRow {
+  return {
     articleCode: String(row.articleCode),
     productName: String(row.productName || row.articleCode),
     stockAvailable: Number(row.stockAvailable || 0),
@@ -131,5 +136,5 @@ export async function loadContainerPlannerSource(
     totalLoaded: Number(row.totalLoaded || 0),
     freeToPromise: Number(row.freeToPromise || 0),
     isGarbageOrWipers: Boolean(row.isGarbageOrWipers),
-  }));
+  };
 }

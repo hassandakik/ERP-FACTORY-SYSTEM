@@ -33,7 +33,6 @@ export async function summarizeProductionValueReport({
     mixSourceRows,
     reportSupplierIds,
     reportSourcesByBatch,
-    reportSupplierRateMap,
     productRows,
     categoryRows,
     wgRows,
@@ -55,6 +54,7 @@ export async function summarizeProductionValueReport({
     weightBeforePeriodKg: beforePeriodSnapshot?.weightKg ?? 0,
     mixedPeriodWeightKg: totalMixWeightDecimal,
     mixedPeriodCost: totalMixCostDecimal,
+    openingRate: beforePeriodSnapshot?.batchRateDecimal,
   });
 
   // Weight Cost includes all material converted during the selected period:
@@ -169,21 +169,15 @@ export async function summarizeProductionValueReport({
         }
 
         const w = toMoney(src.weightKg).toNumber();
-        // Use effective cost: locked rate for direct-supplier sources, stored costPerKg otherwise
-        let cpk: number;
-        if (src.supplierId != null) {
-          cpk = reportSupplierRateMap.get(src.supplierId) ?? toMoney(src.costPerKg).toNumber();
-        } else {
-          cpk = toMoney(src.costPerKg).toNumber();
-        }
+        const sourceCost = recordedSourceCost(src);
 
         const key = `${batchDate}::${supplierName}`;
         const ex = supDayMap.get(key);
         if (ex) {
           ex.totalKg += w;
-          ex.totalCost += w * cpk;
+          ex.totalCost += sourceCost;
         } else {
-          supDayMap.set(key, { date: batchDate, supplierName, totalKg: w, totalCost: w * cpk });
+          supDayMap.set(key, { date: batchDate, supplierName, totalKg: w, totalCost: sourceCost });
         }
       }
     };
@@ -270,3 +264,8 @@ function visibleSupplierBreakdown(hideReportCosts: boolean, supplierMixBreakdown
 }
 
 type SupDay = { date: string; supplierName: string; totalKg: number; totalCost: number };
+
+function recordedSourceCost(src: { totalCost: string | null; weightKg: string; costPerKg: string }) {
+  const stored = toMoney(src.totalCost);
+  return stored.isZero() ? toMoney(src.weightKg).times(toMoney(src.costPerKg)).toNumber() : stored.toNumber();
+}

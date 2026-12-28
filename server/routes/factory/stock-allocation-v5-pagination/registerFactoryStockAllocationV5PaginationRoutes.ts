@@ -165,7 +165,7 @@ export function registerFactoryStockAllocationV5PaginationRoutes(app: Express): 
                    (
                      LOWER(COALESCE(fc.name, '')) LIKE '%wiper%'
                      OR LOWER(COALESCE(fc.name, '')) LIKE '%garbage%'
-                     OR LOWER(COALESCE(fc.name, '')) LIKE '%rag%'
+                     OR LOWER(COALESCE(fc.name, '')) ~ '(^|[^a-z])rags?([^a-z]|$)'
                      OR LOWER(COALESCE(fbp.name, '')) LIKE '%wiper%'
                      OR LOWER(COALESCE(fbp.name, '')) LIKE '%garbage%'
                    ) AS excluded
@@ -176,22 +176,10 @@ export function registerFactoryStockAllocationV5PaginationRoutes(app: Express): 
           stock AS (
             SELECT fb.article_code, COUNT(*)::int AS count
             FROM factory_bales fb
-            WHERE fb.company_id = ${companyParam} AND fb.status = 'IN_STOCK'
+            WHERE fb.company_id = ${companyParam} AND fb.status = 'IN_STOCK' AND fb.deleted_at IS NULL
             GROUP BY fb.article_code
           ),
-          loaded_per_order AS (
-            SELECT cob.order_id, fb.article_code, COUNT(*)::int AS count
-            FROM customer_order_bales cob
-            JOIN factory_bales fb ON fb.id = cob.bale_id
-            JOIN active_orders ao ON ao.id = cob.order_id
-            GROUP BY cob.order_id, fb.article_code
-          ),
-          loading AS (
-            SELECT lpo.article_code, SUM(lpo.count)::int AS count
-            FROM loaded_per_order lpo
-            JOIN active_orders ao ON ao.id = lpo.order_id AND ao.status = 'LOADING'
-            GROUP BY lpo.article_code
-          ),
+          ${loadingCounts(companyParam)}
           expected AS (
             SELECT cel.article_code,
                    SUM(GREATEST(cel.expected_qty - COALESCE(lpo.count, 0), 0))::int AS count
@@ -232,11 +220,11 @@ export function registerFactoryStockAllocationV5PaginationRoutes(app: Express): 
             SELECT ac.article_code,
                    COALESCE(pr.name, pn.product_name, lbn.product_name, ac.article_code) AS product_name,
                    COALESCE(pr.category_name, '') AS category_name,
-                   COALESCE(s.count, 0)::int AS stock_available,
+                   (COALESCE(s.count, 0)+COALESCE(l.reopened,0))::int AS stock_available,
                    COALESCE(l.count, 0)::int AS total_loaded,
                    COALESCE(e.count, 0)::int AS expected_to_load,
-                   (COALESCE(s.count, 0) - COALESCE(e.count, 0) - COALESCE(l.count, 0))::int AS free_to_promise,
-                   ROUND(COALESCE(s.count, 0) * COALESCE(pr.weight_kg, 0))::int AS total_kg,
+                   ((COALESCE(s.count, 0)+COALESCE(l.reopened,0)) - COALESCE(e.count, 0) - COALESCE(l.count, 0))::int AS free_to_promise,
+                   ROUND((COALESCE(s.count, 0)+COALESCE(l.reopened,0)) * COALESCE(pr.weight_kg, 0),2) AS total_kg,
                    COALESCE(pr.excluded, false) AS is_garbage_or_wipers
             FROM all_codes ac
             LEFT JOIN product_rows pr ON pr.article_code = ac.article_code
@@ -261,7 +249,7 @@ export function registerFactoryStockAllocationV5PaginationRoutes(app: Express): 
             COALESCE((SELECT SUM(total_loaded)::int FROM filtered), 0) AS "totalLoaded",
             COALESCE((SELECT SUM(expected_to_load)::int FROM filtered), 0) AS "expectedToLoad",
             COALESCE((SELECT SUM(free_to_promise)::int FROM filtered), 0) AS "freeToPromise",
-            COALESCE((SELECT SUM(total_kg)::int FROM filtered), 0) AS "totalKg",
+            COALESCE((SELECT SUM(total_kg)::float8 FROM filtered), 0) AS "totalKg",
             COALESCE((SELECT COUNT(*)::int FROM filtered WHERE free_to_promise < 0), 0) AS "shortageCount",
             COALESCE(
               (
@@ -291,4 +279,22 @@ export function registerFactoryStockAllocationV5PaginationRoutes(app: Express): 
       return sendHttpError(res, error);
     }
   });
+}
+
+// Reopened scans remain committed but no longer appear in the IN_STOCK count.
+function loadingCounts(companyParam: string) {
+  return `loaded_per_order AS (
+            SELECT cob.order_id, fb.article_code, COUNT(*)::int AS count,
+                   COUNT(*) FILTER (WHERE fb.status='RESERVED_FOR_ORDER') AS reopened
+            FROM customer_order_bales cob
+            JOIN factory_bales fb ON fb.id = cob.bale_id AND fb.company_id = ${companyParam} AND fb.deleted_at IS NULL
+            JOIN active_orders ao ON ao.id = cob.order_id
+            GROUP BY cob.order_id, fb.article_code
+          ),
+          loading AS (
+            SELECT lpo.article_code, SUM(lpo.count)::int AS count, SUM(lpo.reopened)::int AS reopened
+            FROM loaded_per_order lpo
+            JOIN active_orders ao ON ao.id = lpo.order_id AND ao.status = 'LOADING'
+            GROUP BY lpo.article_code
+          ),`;
 }

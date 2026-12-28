@@ -29,7 +29,7 @@ export function alert(context: ReportContext, parts: Omit<OwnerAlert, "date">): 
   return { ...parts, date: context.to };
 }
 
-type People = { present: string; absent: string; workers: string; machines: string; bales: string; kg: string | null };
+type People = { present: string; absent: string; unmarked: string; machines: string; bales: string; kg: string | null };
 
 export async function loadFloor(context: ReportContext) {
   const row = firstRow<People>(
@@ -39,7 +39,9 @@ export async function loadFloor(context: ReportContext) {
                 AND attendance_date = ${context.to}::date AND status IN ('Present', 'Late', 'Half Day')) AS present,
              (SELECT COUNT(DISTINCT worker_id) FROM factory_attendance WHERE company_id = ${context.companyId}
                 AND attendance_date = ${context.to}::date AND status = 'Absent') AS absent,
-             (SELECT COUNT(*) FROM factory_workers WHERE company_id = ${context.companyId} AND active) AS workers,
+             (SELECT COUNT(*) FROM factory_workers w WHERE w.company_id = ${context.companyId} AND w.active
+                AND NOT EXISTS (SELECT 1 FROM factory_attendance a WHERE a.company_id=w.company_id
+                   AND a.worker_id=w.id AND a.attendance_date=${context.to}::date AND a.status IS NOT NULL)) AS unmarked,
              (SELECT COUNT(DISTINCT machine_id) FROM factory_pressing_confirmations WHERE company_id = ${context.companyId}
                 AND voided_at IS NULL AND production_date BETWEEN ${context.from}::date AND ${context.to}::date) AS machines,
              (SELECT COUNT(*) FROM stock) AS bales, (SELECT SUM(kg) FROM stock) AS kg`)
@@ -48,7 +50,7 @@ export async function loadFloor(context: ReportContext) {
     ...row,
     present: Number(row.present),
     absent: Number(row.absent),
-    unmarked: Math.max(0, Number(row.workers) - Number(row.present) - Number(row.absent)),
+    unmarked: Number(row.unmarked),
   };
 }
 

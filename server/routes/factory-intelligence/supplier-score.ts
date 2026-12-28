@@ -8,17 +8,12 @@ import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
-import { eq, and, sql, gte, lte } from "drizzle-orm";
+import { BALE_ELIGIBLE } from "../../services/factory-intelligence/baleSql";
+import { resultRows } from "../../lib/queryResult";
+import { eq, and, sql, gte, lte, isNull, ne } from "drizzle-orm";
 import type { AppDb, AuthMiddleware } from "../shared/routeBoundaryTypes";
 
-import {
-  factoryWasteEntries,
-  factoryBales,
-  factoryContainers,
-  factoryRawStock,
-  factoryMixBatchSources,
-  factorySuppliers,
-} from "@shared/schema";
+import { factoryWasteEntries, factoryContainers, factoryRawStock, factorySuppliers } from "@shared/schema";
 import { plusMoney, toMoney } from "../../lib/money";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
@@ -38,12 +33,22 @@ export function registerFactorySupplierScoreRoutes(app: Express, requireAuth: Au
         .where(
           and(
             eq(factoryRawStock.companyId, companyId),
+            isNull(factoryRawStock.deletedAt),
             sql`DATE(${factoryRawStock.offloadedAt}) >= ${from}`,
             sql`DATE(${factoryRawStock.offloadedAt}) <= ${to}`
           )
         );
 
-      const containers = await db.select().from(factoryContainers).where(eq(factoryContainers.companyId, companyId));
+      const containers = await db
+        .select()
+        .from(factoryContainers)
+        .where(
+          and(
+            eq(factoryContainers.companyId, companyId),
+            isNull(factoryContainers.deletedAt),
+            ne(factoryContainers.status, "DELETED")
+          )
+        );
 
       const containerMap = new Map<number, (typeof containers)[number]>(containers.map((c) => [c.id, c]));
 
@@ -62,9 +67,7 @@ export function registerFactorySupplierScoreRoutes(app: Express, requireAuth: Au
 
       const supplierMap = new Map<number, (typeof suppliers)[number]>(suppliers.map((s) => [s.id, s]));
 
-      const mixSources = await db.select().from(factoryMixBatchSources);
-
-      const allBales = await db.select().from(factoryBales).where(eq(factoryBales.companyId, companyId));
+      const output = await supplierOutput(db, companyId, from, to);
 
       const supplierStats: Record<
         number,
@@ -90,7 +93,7 @@ export function registerFactorySupplierScoreRoutes(app: Express, requireAuth: Au
             totalKg: 0,
             totalCost: 0,
             wasteKg: 0,
-            outputBales: 0,
+            outputBales: output.get(supplierId) ?? 0,
           });
           supplierStats[supplierId] = resolveSupplierIdNameName();
         }
@@ -107,17 +110,6 @@ export function registerFactorySupplierScoreRoutes(app: Express, requireAuth: Au
         }
       }
 
-      for (const suppId of Object.keys(supplierStats).map(Number)) {
-        const supplierContainerIds = containers.filter((c) => c.supplierId === suppId).map((c) => c.id);
-
-        const supplierMixSources = mixSources.filter(
-          (s) => s.containerId !== null && supplierContainerIds.includes(s.containerId)
-        );
-        const mixBatchIds = Array.from(new Set(supplierMixSources.map((s) => s.mixBatchId)));
-        const balesFromSupplier = allBales.filter((b) => b.mixBatchId !== null && mixBatchIds.includes(b.mixBatchId));
-        supplierStats[suppId].outputBales = balesFromSupplier.length;
-      }
-
       const result = Object.values(supplierStats).map((s) => {
         const wastePct = s.totalKg > 0 ? (s.wasteKg / s.totalKg) * 100 : 0;
         const avgCostPerKg = s.totalKg > 0 ? s.totalCost / s.totalKg : 0;
@@ -131,7 +123,7 @@ export function registerFactorySupplierScoreRoutes(app: Express, requireAuth: Au
           wasteKg: Math.round(s.wasteKg * 1000) / 1000,
           wastePct: Math.round(wastePct * 100) / 100,
           avgCostPerKg: Math.round(avgCostPerKg * 10000) / 10000,
-          outputBales: s.outputBales,
+          outputBales: Math.round(s.outputBales * 1000) / 1000,
           score: Math.round(score * 100) / 100,
         };
       });
@@ -147,4 +139,23 @@ export function registerFactorySupplierScoreRoutes(app: Express, requireAuth: Au
   // ───────────────────────────────────────────────
   // 8. Mix Optimizer
   // ───────────────────────────────────────────────
+}
+
+// Fractional bale equivalents keep the sum across suppliers equal to attributed production.
+async function supplierOutput(db: AppDb, companyId: number, from: string, to: string) {
+  const rows = await db.execute(sql`
+ WITH production AS (
+   SELECT b.mix_batch_id, COUNT(*) AS bales FROM factory_bales b
+   WHERE b.company_id=${companyId} AND ${BALE_ELIGIBLE}
+   AND DATE(b.finalized_at) BETWEEN ${from} AND ${to}
+   GROUP BY b.mix_batch_id
+ ), shares AS (
+   SELECT COALESCE(ms.inventory_supplier_id,ms.supplier_id,c.supplier_id) AS supplier,
+          p.bales*ms.weight_kg/NULLIF(SUM(ms.weight_kg) OVER(PARTITION BY ms.mix_batch_id),0) AS output
+   FROM production p JOIN factory_mix_batches mb ON mb.id=p.mix_batch_id
+   JOIN factory_mix_batch_sources ms ON ms.mix_batch_id=mb.id
+   LEFT JOIN factory_containers c ON c.id=ms.container_id AND c.company_id=mb.company_id
+   WHERE mb.company_id=${companyId} AND mb.deleted_at IS NULL
+ ) SELECT supplier,SUM(output) AS bales FROM shares GROUP BY supplier`);
+  return new Map(resultRows<{ supplier: number; bales: string }>(rows).map((row) => [row.supplier, Number(row.bales)]));
 }

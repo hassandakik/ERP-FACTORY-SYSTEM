@@ -7,10 +7,10 @@ export interface MaterialRow {
 }
 
 export interface OptimizeSuggestion {
-  sources: { supplier: string; kgRatio: number }[];
+  sources: { supplier: string; kgRatio: number; kgPerBale?: number }[];
   expectedCostPerBale: number;
   expectedProfit: number;
-  historicalWastePercent: number;
+  historicalWastePercent: number | null;
 }
 
 export interface BaleProduct {
