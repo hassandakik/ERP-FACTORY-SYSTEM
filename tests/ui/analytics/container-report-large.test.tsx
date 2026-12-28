@@ -1,6 +1,6 @@
 /**
  * ERP Analytics → Container Report over a long period: only the layout on
- * screen is mounted, its rows mount in nearby chunks (each row carries a cost
+ * screen is mounted, all its rows are mounted (each row carries a cost
  * breakdown popover), the supplier subtotals and the grand totals still cover
  * every container, and the last container stays reachable.
  */
@@ -93,9 +93,9 @@ async function openContainerReport() {
 }
 
 describe("Analytics container report with 300 containers", () => {
-  it("mounts nearby table rows only and keeps every subtotal and total", async () => {
-    const page = await openContainerReport();
-    expect(mountedContainers()).toBeLessThanOrEqual(40);
+  it("mounts every table row and keeps every subtotal and total", async () => {
+    await openContainerReport();
+    expect(mountedContainers()).toBe(N);
     expect(screen.getAllByText("CNT-001")).toHaveLength(1);
 
     const totals = defined(
@@ -107,7 +107,7 @@ describe("Analytics container report with 300 containers", () => {
     expect(totals).toHaveTextContent(usd(total("totalContainerCost")));
     expect(screen.getByTestId("container-report-cost-summary")).toHaveTextContent(`Total Container Cost (${N})`);
 
-    await page.user.click(screen.getByRole("button", { name: `Show all ${N + SUPPLIERS} rows` }));
+    expect(screen.queryByRole("button", { name: /^(Show all \d+ rows|Show nearby rows)$/ })).toBeNull();
     expect(mountedContainers()).toBe(N);
     const lastRow = defined(screen.getByText(`CNT-${N}`).closest("tr"), "getByText(`CNT-${N}`).closest('tr')");
     expect(within(lastRow).getByText("Supplier 5")).toBeInTheDocument();
@@ -117,16 +117,16 @@ describe("Analytics container report with 300 containers", () => {
       "...r5.length} containers`).closest('tr')"
     );
     expect(subtotal).toHaveTextContent(usd(total("totalContainerCost", supplier5)));
-    await page.user.click(screen.getByRole("button", { name: "Show nearby rows" }));
+    expect(screen.queryByRole("button", { name: /^(Show all \d+ rows|Show nearby rows)$/ })).toBeNull();
   }, 60_000);
 
   it("mounts only the phone cards on a phone", async () => {
     emulateViewport(390);
-    const page = await openContainerReport();
+    await openContainerReport();
     expect(document.querySelector("table [data-rendered]")).toBeNull();
-    expect(mountedContainers()).toBeLessThanOrEqual(40);
-    await page.user.click(screen.getByRole("button", { name: `Show all ${N + 2 * SUPPLIERS} rows` }));
     expect(mountedContainers()).toBe(N);
-    await page.user.click(screen.getByRole("button", { name: "Show nearby rows" }));
+    expect(screen.queryByRole("button", { name: /^(Show all \d+ rows|Show nearby rows)$/ })).toBeNull();
+    expect(mountedContainers()).toBe(N);
+    expect(screen.queryByRole("button", { name: /^(Show all \d+ rows|Show nearby rows)$/ })).toBeNull();
   }, 60_000);
 });

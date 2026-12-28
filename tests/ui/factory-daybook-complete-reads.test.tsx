@@ -152,7 +152,7 @@ class OffscreenIntersectionObserver implements IntersectionObserver {
   }
 }
 
-it("applies a Type rule to all 301 loaded entries, keeps the expanded group chunked and its currency totals separate", async () => {
+it("applies a Type rule to all 301 loaded entries, renders the complete expanded group and its currency totals separate", async () => {
   vi.stubGlobal("IntersectionObserver", OffscreenIntersectionObserver);
   const payments = Array.from({ length: 300 }, (_, i) => ({ ...entry, id: 1000 + i, amountCurrency: "2.5" }));
   const items = [...payments, { ...entry, id: 2000, txType: "RECEIPT", amountCurrency: "9", currencyCode: "EUR" }];
@@ -184,8 +184,8 @@ it("applies a Type rule to all 301 loaded entries, keeps the expanded group chun
 
   await page.user.click(screen.getByTestId(`button-toggle-condensed-${date}-PAYMENT`));
   const expanded = () => document.querySelectorAll('[data-testid^="row-expanded-"]').length;
-  await waitFor(() => expect(expanded()).toBe(40));
-  await page.user.click(screen.getByRole("button", { name: "Show all 300 rows" }));
+  await waitFor(() => expect(expanded()).toBe(300));
+  expect(screen.queryByRole("button", { name: /^(Show all \d+ rows|Show nearby rows)$/ })).toBeNull();
   expect(expanded()).toBe(300);
   expect(screen.getByTestId("row-expanded-1000")).toBeVisible();
   expect(screen.getByTestId("row-expanded-1299")).toBeVisible();

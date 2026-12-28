@@ -1,10 +1,10 @@
 /**
  * Location Inventory with a large location: only the layout on screen is
- * mounted, rows mount in nearby chunks as the page scrolls, the last row stays
+ * mounted, every row is rendered, the last row stays
  * reachable, and Print copies every row (react-to-print clones the table into
  * its own document, so off-screen chunks must be mounted before the copy).
  */
-import { screen,waitFor,within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
 import { openLocations } from "./locationFixtures";
 import { emulateViewport } from "../../viewport";
@@ -94,31 +94,31 @@ afterEach(() => {
 });
 
 describe("Location inventory with 1,200 products", () => {
-  it("mounts the first desktop rows only, reaches the last row and prints every row", async () => {
+  it("mounts every desktop row and prints the complete table", async () => {
     const page = await openLargeLocation();
     await screen.findByTestId("row-product-1000");
-    expect(mounted("row-product-")).toBe(40);
+    expect(mounted("row-product-")).toBe(ROWS);
     expect(mounted("card-product-")).toBe(0);
     // Totals still cover every product, not just the mounted rows.
     expect(document.querySelector("tfoot")).toHaveTextContent(`Total (${ROWS} products)3,600$ 43,200180,000`);
 
     await page.user.click(screen.getByTestId("button-print"));
     await waitFor(() => expect(printJob.rowsCopied).toBe(ROWS));
-    // react-to-print finishes asynchronously; the page then returns to its chunk.
-    await waitFor(() => expect(mounted("row-product-")).toBe(40));
+    // react-to-print finishes asynchronously; all rows remain mounted.
+    await waitFor(() => expect(mounted("row-product-")).toBe(ROWS));
 
-    await page.user.click(screen.getByRole("button", { name: `Show all ${ROWS} rows` }));
+    expect(screen.queryByRole("button", { name: /^(Show all \d+ rows|Show nearby rows)$/ })).toBeNull();
     expect(mounted("row-product-")).toBe(ROWS);
     expect(screen.getByTestId(`row-product-${1000 + ROWS - 1}`)).toHaveTextContent("Product 1199");
-    await page.user.click(screen.getByRole("button", { name: "Show nearby rows" }));
-    expect(mounted("row-product-")).toBe(40);
+    expect(screen.queryByRole("button", { name: /^(Show all \d+ rows|Show nearby rows)$/ })).toBeNull();
+    expect(mounted("row-product-")).toBe(ROWS);
   }, 60_000);
 
   it("mounts only phone cards on a phone and prints the complete table", async () => {
     emulateViewport(390);
     const page = await openLargeLocation();
     await screen.findByTestId("card-product-1000");
-    expect(mounted("card-product-")).toBe(40);
+    expect(mounted("card-product-")).toBe(ROWS);
     expect(mounted("row-product-")).toBe(0);
     expect(screen.getByTestId("text-product-totals")).toHaveTextContent(`Total (${ROWS} products, 3,600 bales)`);
 
@@ -127,11 +127,11 @@ describe("Location inventory with 1,200 products", () => {
     expect(printJob.cardsCopied).toBe(0);
     // Back to the phone cards after printing.
     await waitFor(() => expect(mounted("row-product-")).toBe(0));
-    expect(mounted("card-product-")).toBe(40);
+    expect(mounted("card-product-")).toBe(ROWS);
 
-    await page.user.click(screen.getByRole("button", { name: `Show all ${ROWS} rows` }));
+    expect(screen.queryByRole("button", { name: /^(Show all \d+ rows|Show nearby rows)$/ })).toBeNull();
     expect(screen.getByTestId(`card-product-${1000 + ROWS - 1}`)).toBeInTheDocument();
-    await page.user.click(screen.getByRole("button", { name: "Show nearby rows" }));
+    expect(screen.queryByRole("button", { name: /^(Show all \d+ rows|Show nearby rows)$/ })).toBeNull();
   }, 60_000);
 });
 
@@ -160,28 +160,28 @@ async function keepOnlyLateCategory(page: Awaited<ReturnType<typeof openLateLoca
 }
 
 describe("Location inventory with 1,200 products and a column rule (performance collision)", () => {
-  it("filters the complete location before chunking, totals every match and reaches the last match", async () => {
+  it("filters the complete location before rendering, totals every match and reaches the last match", async () => {
     const page = await openLateLocation();
     await screen.findByTestId("row-product-1000");
-    expect(mounted("row-product-")).toBe(40);
+    expect(mounted("row-product-")).toBe(ROWS);
     await keepOnlyLateCategory(page, "desktop");
 
     await screen.findByTestId("row-product-2000");
     expect(screen.queryByTestId("row-product-1000")).toBeNull();
-    // Still chunked after the rule: 40 of the 200 matching rows are mounted.
-    expect(mounted("row-product-")).toBe(40);
+    // All 200 matching rows are mounted.
+    expect(mounted("row-product-")).toBe(200);
     expect(document.querySelector("tfoot")).toHaveTextContent("Total (200 products)600");
     expect(document.querySelector("tfoot")).toHaveTextContent("2,475");
     expect(screen.getByText("Showing 200 products. Excel exports the full location.")).toBeInTheDocument();
 
-    await page.user.click(screen.getByRole("button", { name: "Show all 200 rows" }));
+    expect(screen.queryByRole("button", { name: /^(Show all \d+ rows|Show nearby rows)$/ })).toBeNull();
     expect(mounted("row-product-")).toBe(200);
     expect(screen.getByTestId(`row-product-${1000 + ROWS - 1}`)).toHaveTextContent("Product 1199");
-    await page.user.click(screen.getByRole("button", { name: "Show nearby rows" }));
-    expect(mounted("row-product-")).toBe(40);
+    expect(screen.queryByRole("button", { name: /^(Show all \d+ rows|Show nearby rows)$/ })).toBeNull();
+    expect(mounted("row-product-")).toBe(200);
   }, 60_000);
 
-  it("applies the same rule on a phone and keeps the cards chunked", async () => {
+  it("applies the same rule on a phone and renders every matching card", async () => {
     emulateViewport(390);
     const page = await openLateLocation();
     await screen.findByTestId("card-product-1000");
@@ -189,12 +189,12 @@ describe("Location inventory with 1,200 products and a column rule (performance 
 
     await screen.findByTestId("card-product-2000");
     expect(screen.queryByTestId("card-product-1000")).toBeNull();
-    expect(mounted("card-product-")).toBe(40);
+    expect(mounted("card-product-")).toBe(200);
     expect(screen.getByTestId("text-product-totals")).toHaveTextContent("Total (200 products, 600 bales)");
     expect(screen.getByTestId("text-product-totals")).toHaveTextContent("2,475");
 
-    await page.user.click(screen.getByRole("button", { name: "Show all 200 rows" }));
+    expect(screen.queryByRole("button", { name: /^(Show all \d+ rows|Show nearby rows)$/ })).toBeNull();
     expect(screen.getByTestId(`card-product-${1000 + ROWS - 1}`)).toBeInTheDocument();
-    await page.user.click(screen.getByRole("button", { name: "Show nearby rows" }));
+    expect(screen.queryByRole("button", { name: /^(Show all \d+ rows|Show nearby rows)$/ })).toBeNull();
   }, 60_000);
 });
