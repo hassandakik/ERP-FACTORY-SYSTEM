@@ -15,8 +15,8 @@ import {
   generateA5LabelsHtml,
   generateCombinedLabelsHtml,
   generateStickerLabelsHtml,
+  withSelectedLabelArtwork,
   type LabelData,
-  prefetchBannersForPrint,
 } from "@/lib/labelHtml";
 import { useLabelDesignColors } from "@/hooks/useLabelDesignColors";
 import { preparePriorityPrintLabels } from "@/lib/priorityPrintPreflight";
@@ -35,6 +35,26 @@ const RELABELED_BALE_QUERIES: RefreshTargets = [
   { queryKey: [API.factory.bales.path], refetchType: "active" },
   { queryKey: ["/api/factory/bales/relabel/sessions"], refetchType: "active" },
 ];
+
+function buildRelabelPrintJobs(
+  printFormats: Set<"A4" | "A5" | "STICKER">,
+  labels: LabelData[],
+  designColor: A4DesignColor
+): LabelPrintJob[] {
+  return Array.from(printFormats, (fmt) => ({
+    format: fmt === "STICKER" ? "sticker" : fmt,
+    render: withSelectedLabelArtwork(
+      () =>
+        fmt === "A4"
+          ? generateCombinedLabelsHtml(labels, designColor)
+          : fmt === "A5"
+            ? generateA5LabelsHtml(labels, designColor)
+            : generateStickerLabelsHtml(labels, designColor),
+      labels,
+      designColor
+    ),
+  }));
+}
 
 export function useFactoryBaleRelabelingState() {
   const { t } = useModuleTranslation(factoryStockCatalog);
@@ -159,16 +179,7 @@ export function useFactoryBaleRelabelingState() {
       return;
     }
 
-    prefetchBannersForPrint();
-    const jobs: LabelPrintJob[] = Array.from(printFormats, (fmt) => ({
-      format: fmt === "STICKER" ? "sticker" : fmt,
-      render: () =>
-        fmt === "A4"
-          ? generateCombinedLabelsHtml(preparedLabels, designColor)
-          : fmt === "A5"
-            ? generateA5LabelsHtml(preparedLabels, designColor)
-            : generateStickerLabelsHtml(preparedLabels, designColor),
-    }));
+    const jobs = buildRelabelPrintJobs(printFormats, preparedLabels, designColor);
     routeBaleLabelJobs(jobs, { toast });
   };
 

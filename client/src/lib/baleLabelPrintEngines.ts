@@ -64,6 +64,8 @@ function qzEngine(assertCompany: () => void): LabelPrintEngine {
     validate: (printers) => validateDualPrinters(printers, true),
     build: async (job) => {
       const { buildBaleLabelPdf, buildNativeStickerZpl } = await loadRenderer();
+      await job.render.prepare?.();
+      assertCurrent();
       const html = job.render();
       if (job.format === "sticker" && nativeSticker) {
         // Conversion failure occurs before any physical submission, so the
@@ -101,7 +103,12 @@ function agentEngine(assertCompany: () => void): LabelPrintEngine {
     assertCurrent,
     printer: (job) => (job.format === "sticker" ? pair?.sticker : pair?.paper) ?? "",
     validate: (printers) => validateAgentPrinters(pair, printers),
-    build: async (job) => (await loadRenderer()).buildBaleLabelRasterPages(job.render(), job.format, assertCurrent),
+    build: async (job) => {
+      const renderer = await loadRenderer();
+      await job.render.prepare?.();
+      assertCurrent();
+      return renderer.buildBaleLabelRasterPages(job.render(), job.format, assertCurrent);
+    },
     submitAll: (requests) =>
       Promise.allSettled(
         requests.map(({ printer, format, pages, beforeSend }) =>

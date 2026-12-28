@@ -219,7 +219,11 @@ function fetchBannerForPrint(slug: string): Promise<string | undefined> {
   if (pending?.scope === scope && pending.url === url) return pending.promise;
   const promise = (async () => {
     try {
-      const response = await fetch(url, { credentials: "include" });
+      const response = await fetch(url, {
+        credentials: "include",
+        signal: AbortSignal.timeout(8000),
+        headers: { Accept: "image/webp,image/png,image/jpeg" },
+      });
       if (!response.ok) return;
       const blob = await response.blob();
       if (!blob.type.startsWith("image/") || blob.size > BANNER_CACHE_MAX_CHARS * 0.75) return;
@@ -252,10 +256,6 @@ function fetchBannerForPrint(slug: string): Promise<string | undefined> {
     if (pendingBannerFetches.get(slug)?.promise === promise) pendingBannerFetches.delete(slug);
   });
   return promise;
-}
-
-export function _prefetchBanner(slug: string): void {
-  void fetchBannerForPrint(slug);
 }
 
 /** Only prefetch a versioned, known uploaded banner in the current company.
@@ -311,18 +311,6 @@ export function setBannerTimestamps(
   // Do NOT eagerly prefetch here — wait until user explicitly requests print.
   for (const slug of Object.keys(_bannerBase64Cache))
     if (missingBanners.has(slug) || (ts[slug] ?? null) !== (previous[slug] ?? null)) delete _bannerBase64Cache[slug];
-}
-
-/**
- * Prefetch all banner images into the base64 cache so the print window
- * can render them instantly without a second network round-trip.
- * Call this when the user opens the print dialog or clicks Print, NOT on page load.
- */
-export function prefetchBannersForPrint(): void {
-  if (typeof window === "undefined") return;
-  resetBannerCacheAfterCompanySwitch();
-  const allSlugs = new Set([...A4_DESIGN_OPTIONS.map((o) => o.value), ...Object.keys(_bannerTimestamps)]);
-  for (const slug of allSlugs) _prefetchBanner(slug);
 }
 
 export function getLabelDesignSlot(slug: string): LabelDesignSlot | undefined {
