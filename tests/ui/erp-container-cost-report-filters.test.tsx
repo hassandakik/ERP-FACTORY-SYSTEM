@@ -5,12 +5,13 @@
  * and totals follow the visible containers, as they follow the supplier picker.
  */
 import React from "react";
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { ContainerCostReport } from "@/pages/analyticslegacy/components/ContainerCostReport";
 import type { ReportContainer } from "@/pages/analyticslegacy/types";
 import { renderPage } from "./pageHarness";
+import { emulateViewport } from "./viewport";
 
 function container(id: number, supplierId: number, supplierName: string, companyName: string, cost: string) {
   return {
@@ -59,8 +60,14 @@ function renderReport(allCompanies = "all", supplierIds: number[] = []) {
   );
 }
 
-async function keepOnly(page: ReturnType<typeof renderPage>, field: string, label: string, value: string) {
-  await page.user.click(screen.getByTestId(`container-cost-report-desktop-${field}`));
+async function keepOnly(
+  page: ReturnType<typeof renderPage>,
+  field: string,
+  label: string,
+  value: string,
+  surface = "desktop"
+) {
+  await page.user.click(screen.getByTestId(`container-cost-report-${surface}-${field}`));
   const picker = await screen.findByRole("dialog", { name: `${label} column filter` });
   await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
   await page.user.click(await within(picker).findByRole("checkbox", { name: value }));
@@ -73,6 +80,11 @@ describe("ERP container cost report column filters", () => {
     expect(await screen.findByText("CONT-2")).toBeInTheDocument();
     for (const field of ["grandTotal", "offloadingCharges", "totalContainerCost", "cost", "amount"]) {
       expect(screen.queryByTestId(`container-cost-report-desktop-${field}`)).toBeNull();
+    }
+    expect(screen.queryByTestId("container-cost-report-filters")).not.toBeInTheDocument();
+    for (const field of ["container", "supplier", "company", "status", "date"]) {
+      expect(screen.getByTestId(`container-cost-report-desktop-${field}`).closest("th")).toBeInTheDocument();
+      expect(screen.queryByTestId(`container-cost-report-mobile-${field}`)).not.toBeInTheDocument();
     }
     expect(screen.getByTestId("container-cost-report-desktop-date")).toHaveTextContent("Offload Date");
     expect(screen.getAllByText("TOTALS (3 containers)").length).toBeGreaterThan(0);
@@ -88,6 +100,38 @@ describe("ERP container cost report column filters", () => {
     // Purchase grand total of the visible containers: 100 + 400.
     expect(within(screen.getByTestId("container-report-cost-summary")).getByText("$500.00")).toBeInTheDocument();
     expect(page.writes()).toEqual([]);
+  });
+
+  it("uses the phone toolbar only on cards and preserves the filter when resized", async () => {
+    const viewport = emulateViewport(390);
+    const page = renderReport();
+    expect(await screen.findByText("CONT-2")).toBeInTheDocument();
+    expect(screen.getByTestId("container-cost-report-filters")).toBeInTheDocument();
+    expect(screen.queryByTestId("container-cost-report-desktop-company")).not.toBeInTheDocument();
+    await keepOnly(page, "company", "Company", "Main Co", "mobile");
+    expect(screen.queryByText("CONT-2")).not.toBeInTheDocument();
+    expect(within(screen.getByTestId("container-report-cost-summary")).getByText("$500.00")).toBeInTheDocument();
+    act(() => viewport.resize(1280));
+    expect(screen.queryByTestId("container-cost-report-filters")).not.toBeInTheDocument();
+    expect(screen.getByTestId("container-cost-report-desktop-company").closest("th")).toBeInTheDocument();
+    expect(screen.queryByText("CONT-2")).not.toBeInTheDocument();
+    await page.user.click(within(screen.getByTestId("container-cost-report-filtered")).getByRole("button"));
+    expect(screen.getByText("CONT-2")).toBeInTheDocument();
+  });
+
+  it("keeps filters and reset available when no containers match", async () => {
+    const page = renderReport();
+    await page.user.click(await screen.findByTestId("container-cost-report-desktop-company"));
+    const picker = await screen.findByRole("dialog", { name: "Company column filter" });
+    await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply" }));
+    expect(screen.getByTestId("container-cost-report-no-matches")).toBeInTheDocument();
+    expect(screen.getByTestId("container-cost-report-filters")).toContainElement(
+      screen.getByTestId("container-cost-report-desktop-company")
+    );
+    await page.user.click(within(screen.getByTestId("container-cost-report-filtered")).getByRole("button"));
+    expect(screen.getByText("CONT-2")).toBeInTheDocument();
+    expect(screen.queryByTestId("container-cost-report-filters")).not.toBeInTheDocument();
   });
 
   it("runs after the supplier picker and offers no Company rule for a single company", async () => {

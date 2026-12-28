@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-28T12:56:55.003Z",
+  "changes": [
+    "Container purchase orders, extra charges and the ERP Container Report now show filters in the column headings without repeating the labels."
+  ]
+}
