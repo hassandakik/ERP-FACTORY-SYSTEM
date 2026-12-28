@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-28T08:07:09.075Z",
+  "changes": [
+    "Keep release history from an older open tab separate from ERP data errors during deployments."
+  ]
+}
