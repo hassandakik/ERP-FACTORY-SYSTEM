@@ -90,6 +90,31 @@ describe("open-item rental schedule column filters", () => {
     expect(page.writes()).toEqual([]);
   });
 
+  it("opens a contract by its ID when the list leaves it out", async () => {
+    const page = renderPage(<AccountingOpenItems />, {
+      role: "Developer",
+      route: "/properties/accounting/open-items",
+      api: (fake) => {
+        fake.get("/api/accounting/open-items/rentals", SCHEDULE);
+        fake.get("/api/accounting/rentals/contracts", { contracts: [CONTRACT] });
+      },
+    });
+
+    await waitFor(() => expect(screen.getByLabelText("Rental contract")).toBeEnabled());
+    await page.user.click(screen.getByLabelText("Rental contract"));
+    const search = screen.getByPlaceholderText("Search by name…");
+    // A listed contract is offered by name, not a second time by its ID.
+    await page.user.type(search, "12");
+    expect(await screen.findByTestId("option-open-item-party-12")).toBeInTheDocument();
+    expect(screen.queryByTestId("option-open-item-typed-id")).toBeNull();
+    await page.user.clear(search);
+    await page.user.type(search, "734");
+    await page.user.click(await screen.findByText("Open ID 734"));
+    expect(screen.getByLabelText("Rental contract")).toHaveTextContent("#734");
+    expect(await screen.findByTestId("row-rent-due-2026-01")).toBeInTheDocument();
+    expect(page.api.callsTo("GET", "/api/accounting/open-items/rentals")[0].url).toContain("734");
+  });
+
   it("still takes a typed ID when the contract list cannot be loaded", async () => {
     const page = renderPage(<AccountingOpenItems />, {
       role: "Developer",

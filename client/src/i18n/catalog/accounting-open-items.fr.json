@@ -17,6 +17,7 @@
   "accounting-open-items.due": "Échéance {dueDate}",
   "accounting-open-items.dueDate": "Date d’échéance",
   "accounting-open-items.dueMonth": "Mois d’échéance",
+  "accounting-open-items.openId": "Ouvrir l’ID {id}",
   "accounting-open-items.enterId": "Saisir l’ID",
   "accounting-open-items.entries": "Écritures",
   "accounting-open-items.entriesMatched": "Écritures rapprochées",

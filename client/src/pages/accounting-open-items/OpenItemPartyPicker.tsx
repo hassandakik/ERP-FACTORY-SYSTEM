@@ -49,7 +49,37 @@ export function useOpenItemParties(domain: Domain, rentalModule: string) {
   });
 }
 
-/** Search a party by name. When its list cannot be loaded, the ID can still be typed. */
+/** The ID typed into the search box, when no listed party has it: lists can leave out older contracts. */
+function unlistedId(search: string, parties: OpenItemParty[]): string | undefined {
+  const typed = /^#?([1-9]\d*)$/.exec(search.trim())?.[1];
+  return parties.some((party) => party.id === typed) ? undefined : typed;
+}
+
+function PartyOption({
+  party,
+  selected,
+  onChoose,
+}: {
+  party: OpenItemParty;
+  selected: boolean;
+  onChoose: (partyId: string) => void;
+}) {
+  return (
+    <CommandItem
+      value={`${party.name} ${party.detail} #${party.id}`}
+      onSelect={() => onChoose(party.id)}
+      data-testid={`option-open-item-party-${party.id}`}
+    >
+      <Check className={cn("me-2 h-4 w-4 shrink-0", selected ? "opacity-100" : "opacity-0")} />
+      <span className="min-w-0">
+        <span className="block truncate">{party.name}</span>
+        {party.detail && <span className="block text-xs text-muted-foreground">{party.detail}</span>}
+      </span>
+    </CommandItem>
+  );
+}
+
+/** Search a party by name, or open one by its ID. When the list cannot be loaded, only the ID is asked for. */
 export function OpenItemPartyPicker({
   id,
   domain,
@@ -63,8 +93,14 @@ export function OpenItemPartyPicker({
   value: string;
   onChange: (partyId: string) => void;
 }) {
-  const { t } = useModuleTranslation(accountingOpenItemsCatalog);
+  const { t, tNode } = useModuleTranslation(accountingOpenItemsCatalog);
   const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const choose = (partyId: string) => {
+    onChange(partyId);
+    setSearch("");
+    setOpen(false);
+  };
   if (parties.isError)
     return (
       <NumericInput
@@ -75,7 +111,9 @@ export function OpenItemPartyPicker({
         placeholder={t("accounting-open-items.enterId")}
       />
     );
-  const chosen = parties.data?.find((party) => party.id === value);
+  const listed = parties.data ?? [];
+  const chosen = listed.find((party) => party.id === value)?.name ?? (value && `#${value}`);
+  const typedId = unlistedId(search, listed);
   const prompt =
     domain === "rentals" ? t("accounting-open-items.chooseContract") : t("accounting-open-items.chooseName");
   return (
@@ -90,33 +128,28 @@ export function OpenItemPartyPicker({
           className="w-full justify-between font-normal"
           data-testid="button-open-item-party"
         >
-          <span className={cn("min-w-0 truncate", !chosen && "text-muted-foreground")}>{chosen?.name ?? prompt}</span>
+          <span className={cn("min-w-0 truncate", !chosen && "text-muted-foreground")}>{chosen || prompt}</span>
           <ChevronsUpDown className="ms-2 h-4 w-4 shrink-0 opacity-50" aria-hidden="true" />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-[calc(100vw-2rem)] p-0 sm:w-[360px]">
         <Command>
-          <CommandInput placeholder={t("accounting-open-items.searchByName")} />
+          <CommandInput
+            placeholder={t("accounting-open-items.searchByName")}
+            value={search}
+            onValueChange={setSearch}
+          />
           <CommandList>
             <CommandEmpty>{t("accounting-open-items.nothingFound")}</CommandEmpty>
             <CommandGroup>
-              {(parties.data ?? []).map((party) => (
-                <CommandItem
-                  key={party.id}
-                  value={`${party.name} ${party.detail} #${party.id}`}
-                  onSelect={() => {
-                    onChange(party.id);
-                    setOpen(false);
-                  }}
-                  data-testid={`option-open-item-party-${party.id}`}
-                >
-                  <Check className={cn("me-2 h-4 w-4 shrink-0", party.id === value ? "opacity-100" : "opacity-0")} />
-                  <span className="min-w-0">
-                    <span className="block truncate">{party.name}</span>
-                    {party.detail && <span className="block text-xs text-muted-foreground">{party.detail}</span>}
-                  </span>
-                </CommandItem>
+              {listed.map((party) => (
+                <PartyOption key={party.id} party={party} selected={party.id === value} onChoose={choose} />
               ))}
+              {typedId && (
+                <CommandItem value={search} onSelect={() => choose(typedId)} data-testid="option-open-item-typed-id">
+                  {tNode("accounting-open-items.openId", { id: typedId })}
+                </CommandItem>
+              )}
             </CommandGroup>
           </CommandList>
         </Command>

@@ -17,6 +17,7 @@
   "accounting-open-items.due": "مستحق في {dueDate}",
   "accounting-open-items.dueDate": "تاريخ الاستحقاق",
   "accounting-open-items.dueMonth": "شهر الاستحقاق",
+  "accounting-open-items.openId": "فتح المعرّف {id}",
   "accounting-open-items.enterId": "أدخل المعرّف",
   "accounting-open-items.entries": "القيود",
   "accounting-open-items.entriesMatched": "القيود المطابقة",

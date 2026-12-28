@@ -17,6 +17,7 @@
   "accounting-open-items.due": "Due {dueDate}",
   "accounting-open-items.dueDate": "Due date",
   "accounting-open-items.dueMonth": "Due month",
+  "accounting-open-items.openId": "Open ID {id}",
   "accounting-open-items.enterId": "Enter ID",
   "accounting-open-items.entries": "Entries",
   "accounting-open-items.entriesMatched": "Entries matched",
