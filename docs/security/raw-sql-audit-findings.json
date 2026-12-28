@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 11252,
+    "scannedFiles": 11258,
     "perRoot": {
-      "server": 5772,
+      "server": 5776,
       "shared": 381,
       "scripts": 433,
-      "migrations": 224,
-      "tests": 4439
+      "migrations": 225,
+      "tests": 4440
     },
     "totalSites": 1704,
     "byCategory": {
@@ -22325,7 +22325,7 @@
       "findingId": "RSQL-1006",
       "id": "4688ee4f05f8c642bf88",
       "path": "shared/schema/intercompanyRelationshipPolicies.ts",
-      "line": 57,
+      "line": 58,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
       "context": "<module>",
@@ -22343,7 +22343,7 @@
       "findingId": "RSQL-1007",
       "id": "acced9e724d415922c97",
       "path": "shared/schema/intercompanyRelationshipPolicies.ts",
-      "line": 60,
+      "line": 61,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
       "context": "<module>",
