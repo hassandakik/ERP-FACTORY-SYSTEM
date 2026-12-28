@@ -4,7 +4,7 @@
  * Props are the parent-scope bindings the block referenced; they were
  * discovered from compiler errors rather than guessed.
  */
-import type { useFactoryProformasModel } from "../../factoryproformas/useFactoryProformasModel";
+import type { useFactoryProformasModel } from "../useFactoryProformasModel";
 import { SearchField } from "@/components/ui/search-field";
 
 type FactoryProformasModel = ReturnType<typeof useFactoryProformasModel>;

@@ -179,6 +179,30 @@ export function verifyCompanyReach(review,earlier,read){
   return ruleChangeEvidence(review,undone,0,read);
 }
 
+// Opening a file sent in staff chat is a reviewed, non-tool exclusion chained
+// after the company reach review: one signed-in route in the access manifest and
+// no other change. Removing exactly that row must restore the company-reach bytes.
+const CHAT_ATTACHMENT_ID="GET /api/chat/attachments/:id#1";
+
+export function verifyChatAttachmentDelta(review,companyReach,read){
+  assert.equal(review.enabled,false);
+  assert.equal(review.base,companyReach.base);
+  assert.deepEqual(review.ids,[CHAT_ATTACHMENT_ID]);
+  assert.deepEqual(review.sources.map(entry=>entry.path),[ACCESS_MANIFEST]);
+  const text=read(ACCESS_MANIFEST);
+  assert.equal(blob(text),review.sources[0].blobSha);
+  const prior=undoRouteDelta(text,true,{additions:review.ids,guardChanges:[]});
+  assert.equal(blob(prior),sourceBlob(companyReach,ACCESS_MANIFEST));
+  return {
+    read:file=>file===ACCESS_MANIFEST?prior:read(file),
+    apply(lock,reconciliation){
+      for(const evidence of [lock,reconciliation])evidence.sources.find(entry=>entry.path===ACCESS_MANIFEST).blobSha=review.sources[0].blobSha;
+      reconciliation.accessRegistrations+=1;
+      reconciliation.reviewedAdditions+=1;
+    },
+  };
+}
+
 // Checks every reviewed row change and undoes them; the result must be the bytes of the newest earlier review.
 function undoRuleChanges(review,earlier,read,count,inspect,comparable=row=>row){
   assert.equal(review.enabled,false);

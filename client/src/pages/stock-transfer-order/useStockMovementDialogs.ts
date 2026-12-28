@@ -6,7 +6,7 @@ import { defined } from "@shared/defined";
 import { getDefaultPeriodValue, type PeriodFilterValue } from "@/components/ui/period-filter";
 import type { useCompany } from "@/contexts/CompanyContext";
 import { API } from "@/lib/api/endpoints";
-import type { Location, StockItemData } from "../stocktransferorder/types";
+import type { Location, StockItemData } from "./types";
 import { stockTransferOrderText } from "@/i18n/catalog/stock-transfer-order";
 
 interface MovementTarget {

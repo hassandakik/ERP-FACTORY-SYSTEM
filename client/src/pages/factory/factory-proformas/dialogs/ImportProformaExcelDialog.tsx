@@ -5,7 +5,7 @@
  * discovered from compiler errors rather than guessed.
  */
 import type { DataTableColumn } from "@/components/ui/data-table";
-import type { useFactoryProformasModel } from "../../factoryproformas/useFactoryProformasModel";
+import type { useFactoryProformasModel } from "../useFactoryProformasModel";
 
 type FactoryProformasModel = ReturnType<typeof useFactoryProformasModel>;
 import { Button } from "@/components/ui/button";
@@ -16,7 +16,7 @@ import { DataTable } from "@/components/ui/data-table";
 import { Download, Upload, AlertCircle } from "lucide-react";
 import { DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import type { Customer } from "../../factoryproformas/types";
+import type { Customer } from "../types";
 import { EXCEL_FILE_INPUT } from "@/pages/factory/shared/proformaA11y";
 import { activationProps } from "@/lib/keyboardActivation";
 import { voidAsync } from "@/lib/voidAsync";

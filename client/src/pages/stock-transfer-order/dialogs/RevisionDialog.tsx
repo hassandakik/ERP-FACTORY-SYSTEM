@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { GitBranch } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { type RevisionChange, RevisionChangeRows } from "@/components/stock-transfer/RevisionChangeRows";
-import type { StockTransferRevision } from "../../stocktransferorder/types";
+import type { StockTransferRevision } from "../types";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
