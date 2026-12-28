@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { shellText } from "@/i18n/catalog/shell";
 import { cn } from "@/lib/utils";
-import { TABLE_CELL_CLASS } from "./table";
+import { TABLE_CELL_CLASS } from "./table-cell-class";
 
 interface TableTotalRowProps {
   /** Columns before the first total; the word "Total" spans them. */
