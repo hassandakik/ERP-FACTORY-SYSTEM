@@ -50,6 +50,8 @@ describe("Factory pending invoices", () => {
     expect(screen.getByTestId("text-proforma-201")).toHaveTextContent("PF-9");
     expect(screen.getByTestId("text-container-202")).toHaveTextContent("TCLU1");
     expect(screen.getByText("Pending Verification")).toBeInTheDocument();
+    // Without proof that every invoice was sent, no total is shown.
+    expect(document.querySelector("tfoot")).toBeNull();
   });
 
   it("switches between finalized and all invoices", async () => {
@@ -72,6 +74,24 @@ describe("Factory pending invoices", () => {
     expect(page.path()).toBe("/factory/sales/pending-invoices/202/verify");
     await page.user.click(screen.getByRole("button", { name: "Review invoice 201" }));
     expect(page.path()).toBe("/factory/sales/pending-invoices/201/verify");
+  });
+
+  it("opens the focused row with Space, and leaves other keys and the row's buttons alone", async () => {
+    const page = openPending();
+    const row = await screen.findByTestId("row-order-202");
+    const start = page.path();
+    row.focus();
+    await page.user.keyboard("a");
+    expect(page.path()).toBe(start);
+    screen.getByRole("button", { name: "Delete invoice 202" }).focus();
+    await page.user.keyboard("{Enter}");
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+    expect(page.path()).toBe(start);
+    await page.user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    row.focus();
+    await page.user.keyboard(" ");
+    expect(page.path()).toBe("/factory/sales/pending-invoices/202/verify");
   });
 
   it("exports Excel and the admin loading-status sheet through the file writer", async () => {
@@ -119,7 +139,7 @@ describe("Factory pending invoices", () => {
     ]);
   });
 
-  it("offers column filters once every status list is confirmed complete", async () => {
+  it("offers column filters and a total bar once every status list is confirmed complete", async () => {
     openPending({
       api: (api) =>
         api.get("/api/factory/customer-orders", ({ query }) => {
@@ -128,6 +148,7 @@ describe("Factory pending invoices", () => {
         }),
     });
     expect(await screen.findByRole("toolbar", { name: /column filters/i })).toBeInTheDocument();
+    expect(document.querySelector("tfoot")).toHaveTextContent("10,000.5");
     expect(screen.getByRole("button", { name: "Delete invoice 202" })).toBeInTheDocument();
   });
 
