@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-28T06:56:09.947Z",
+  "changes": [
+    "Display every loaded matching row automatically throughout the ERP and Factory tables and lists, without Show all or Show nearby controls."
+  ]
+}

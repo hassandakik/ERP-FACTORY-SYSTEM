@@ -80,3 +80,18 @@ test("rental protection identities distinguish both halves and separate source l
   for (const value of numbers) assert.match(value, /^RENT-20261231-[a-f0-9]{20}$/);
   assert.equal(numbers[0], bookedRentVoucherNumber("2026-12-31", keys[0]));
 });
+
+test("Zakaria's reviewed January allocation recognizes the entire original USD payment on January 31", async () => {
+  const { originalZakariaSnapshot } = await import("../server/services/rental/zakariaRentPeriod.ts");
+  const original = { ...sample, contract: 56, start: "2026-12-16", cents: 50571, count: 1 };
+  const corrected = { ...original, start: "2027-01-01" };
+  assert.deepEqual(originalZakariaSnapshot(corrected), original);
+  assert.deepEqual(originalZakariaSnapshot({ ...corrected, contract: 57 }), { ...corrected, contract: 57 });
+  assert.deepEqual(originalZakariaSnapshot({ ...corrected, start: "2027-02-01" }), {
+    ...corrected,
+    start: "2027-02-01",
+  });
+  const [month] = maliBookedSchedule([corrected])[0].months;
+  assert.deepEqual(month, { year: 2027, month: 1, end: "2027-01-31", usd: 50571 });
+  assert.deepEqual(calendarShares(month), [{ date: "2027-01-31", cents: 50571 }]);
+});

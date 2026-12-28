@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-28T06:48:06.300Z",
+  "changes": [
+    "Factory managers can edit Production Targets notes only for today while production is open."
+  ]
+}

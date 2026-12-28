@@ -209,7 +209,7 @@ describe("DataTable on desktop", () => {
   });
 });
 
-describe("DataTable windowing for long lists", () => {
+describe("DataTable full row rendering for long lists", () => {
   // An observer that never reports, as for chunks that are far below the viewport.
   class SilentObserver {
     observe = vi.fn();
@@ -221,7 +221,7 @@ describe("DataTable windowing for long lists", () => {
   }
   const many = (count: number): Item[] =>
     Array.from({ length: count }, (_, i) => ({ id: i + 1, name: `Row ${i + 1}`, qty: i, price: null }));
-  // Data rows only: the "Show all" control and the spacer rows of unmounted chunks are left out.
+  // Count all actual data rows.
   const mountedRows = (table: HTMLElement) =>
     Array.from(table.querySelectorAll("tbody tr:not([aria-hidden])")).filter(
       (row) => !row.querySelector("button[aria-pressed]")
@@ -231,11 +231,10 @@ describe("DataTable windowing for long lists", () => {
     vi.unstubAllGlobals();
   });
 
-  it("mounts only the first chunk of a long table and offers to show everything", () => {
+  it("mounts all rows of a long table immediately", () => {
     vi.stubGlobal("IntersectionObserver", SilentObserver);
     render(<DataTable columns={columns} rows={many(400)} rowKey={(row) => row.id} data-testid="items" />);
-    expect(mountedRows(screen.getByTestId("items"))).toBe(40);
-    fireEvent.click(screen.getByRole("button", { name: "Show all 400 rows" }));
+    expect(screen.queryByRole("button", { name: /^(Show all \d+ rows|Show nearby rows)$/ })).toBeNull();
     expect(mountedRows(screen.getByTestId("items"))).toBe(400);
   });
 

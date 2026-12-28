@@ -1,6 +1,6 @@
 /**
  * Stock Allocation V5 with a long allocation: the desktop table and the phone
- * cards are never both mounted, rows mount in nearby chunks, the last article
+ * cards are never both mounted, all rows are mounted, the last article
  * stays reachable and expandable, and a focused-proforma link keeps every row
  * mounted so it can scroll to its target.
  */
@@ -69,29 +69,29 @@ beforeEach(() => vi.stubGlobal("IntersectionObserver", OffscreenIntersectionObse
 afterEach(() => vi.unstubAllGlobals());
 
 describe("Stock allocation V5 with 300 articles", () => {
-  it("mounts nearby desktop rows only and still expands the last article", async () => {
+  it("mounts every desktop row and still expands the last article", async () => {
     const page = openAllocation({ rows });
     await screen.findByTestId("row-v5-A0000");
-    expect(count("row-v5-")).toBe(40);
+    expect(count("row-v5-")).toBe(COUNT);
     expect(screen.queryByTestId("v5-mobile-list")).toBeNull();
 
-    await page.user.click(screen.getByRole("button", { name: `Show all ${COUNT} rows` }));
+    expect(screen.queryByRole("button", { name: /^(Show all \d+ rows|Show nearby rows)$/ })).toBeNull();
     const lastRow = screen.getByTestId(`row-v5-${last}`);
     await page.user.click(within(lastRow).getByRole("button", { name: "View details" }));
     expect(lastRow.nextElementSibling).toHaveTextContent("PF 2");
     expect(lastRow.nextElementSibling).toHaveTextContent("CT-299");
-    await page.user.click(screen.getByRole("button", { name: "Show nearby rows" }));
+    expect(screen.queryByRole("button", { name: /^(Show all \d+ rows|Show nearby rows)$/ })).toBeNull();
   });
 
   it("mounts only the phone cards on a phone", async () => {
     emulateViewport(390);
-    const page = openAllocation({ rows });
+    openAllocation({ rows });
     await screen.findByTestId("v5-mobile-list");
     expect(count("row-v5-")).toBe(0);
-    expect(count("card-v5-mobile-")).toBe(40);
-    await page.user.click(screen.getByRole("button", { name: `Show all ${COUNT} rows` }));
+    expect(count("card-v5-mobile-")).toBe(COUNT);
+    expect(screen.queryByRole("button", { name: /^(Show all \d+ rows|Show nearby rows)$/ })).toBeNull();
     expect(screen.getByTestId(`card-v5-mobile-${last}`)).toHaveTextContent("Article 0299");
-    await page.user.click(screen.getByRole("button", { name: "Show nearby rows" }));
+    expect(screen.queryByRole("button", { name: /^(Show all \d+ rows|Show nearby rows)$/ })).toBeNull();
   });
 
   it("keeps every row mounted for a focused proforma link", async () => {
