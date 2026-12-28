@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/format";
 import { supplierLabel } from "./stockOtwColumnHeaders";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -61,7 +62,7 @@ export function OtwItemSummaryRow({
         )}
       </TableCell>
       <TableCell className="text-end font-mono font-semibold">
-        {Math.round(item.totalQuantity).toLocaleString()}
+        {formatNumber(item.totalQuantity, { maximumFractionDigits: 0 })}
       </TableCell>
       <TableCell className="text-end text-muted-foreground">
         {tNode("stockotw.containers", { count: Number(item.containerCount), containerCount: item.containerCount })}
