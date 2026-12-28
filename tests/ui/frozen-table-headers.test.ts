@@ -22,6 +22,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   document.body.innerHTML = "";
 });
 
@@ -61,6 +62,29 @@ it("stops underneath page tabs that are pinned at the top", async () => {
   open(`${tabs("static")}<div id="wide" style="overflow-x: auto">${table}</div>`);
   await frame();
   expect(inset("#wide")).toBe("150px");
+});
+
+it("stops following tables that have closed, and follows each open one once", async () => {
+  const observe = vi.fn();
+  const unobserve = vi.fn();
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe = observe;
+      unobserve = unobserve;
+      disconnect = vi.fn();
+    }
+  );
+  const scroller = open(`<div id="dialog">${table}</div>`);
+  const closed = scroller.querySelector("table");
+  await frame();
+  scroller.insertAdjacentHTML("beforeend", table);
+  await frame();
+  expect(observe).toHaveBeenCalledTimes(2);
+  expect(unobserve).not.toHaveBeenCalled();
+  document.getElementById("dialog")?.remove();
+  await frame();
+  expect(unobserve.mock.calls).toEqual([[closed]]);
 });
 
 it("leaves phone cards and report pictures alone", async () => {

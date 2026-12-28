@@ -73,13 +73,29 @@ export function bindFrozenHeaders(root: HTMLElement) {
   let stale = true;
   const tables = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => refresh());
 
+  const watched = new Set<Element>();
+
+  /** Follows the size of the tables on screen, and lets go of the ones that have closed. */
+  const watchSizes = (heads: Iterable<HTMLElement>) => {
+    for (const table of watched) {
+      if (table.isConnected) continue;
+      tables?.unobserve(table);
+      watched.delete(table);
+    }
+    for (const { parentElement: table } of heads) {
+      if (!table || watched.has(table)) continue;
+      watched.add(table);
+      tables?.observe(table);
+    }
+  };
   const collect = () => {
     scrollers = new Map();
-    for (const head of root.querySelectorAll<HTMLElement>(HEADS)) {
+    const heads = root.querySelectorAll<HTMLElement>(HEADS);
+    for (const head of heads) {
       // A hidden table (another breakpoint's layout, a retained page) has no box to measure.
       if (head.getClientRects().length > 0) scrollers.set(head, findScrollers(head));
-      if (head.parentElement) tables?.observe(head.parentElement);
     }
+    watchSizes(heads);
     stale = false;
   };
   const update = () => {

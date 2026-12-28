@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueries, useQuery, type UseQueryOptions, type UseQueryResult } from "@tanstack/react-query";
 import type { ListPager, LoadMoreState } from "@/components/PaginationBar";
 
@@ -60,6 +60,34 @@ function combineLaterPages<TPage>(results: UseQueryResult<TPage, Error>[]) {
   };
 }
 
+/** Which rows page 1 holds, or undefined while it is loading or still shows the previous filters. */
+function firstPageRows<TPage, TRow>(
+  page: TPage | undefined,
+  { rowsOf, rowKey }: Pick<LoadedPagesOptions<TPage, TRow>, "rowsOf" | "rowKey">
+) {
+  return page === undefined ? undefined : JSON.stringify(rowKey ? rowsOf(page).map(rowKey) : rowsOf(page));
+}
+
+/**
+ * A record added or removed on page 1 pushes rows across every later page. Those pages are read
+ * again, or the row that left page 1 would be on none of them.
+ */
+function useRefreshAfterShift(scope: string, firstRows: string | undefined, refetches: UseQueryResult["refetch"][]) {
+  const seen = useRef<{ scope: string; firstRows: string } | null>(null);
+  const latestRefetches = useRef(refetches);
+  useEffect(() => {
+    latestRefetches.current = refetches;
+  }, [refetches]);
+  useEffect(() => {
+    if (firstRows === undefined) return;
+    const before = seen.current;
+    seen.current = { scope, firstRows };
+    if (before?.scope !== scope || before.firstRows === firstRows) return;
+    // A page already on its way, as after a save, is not asked for twice.
+    for (const refetch of latestRefetches.current) void refetch({ cancelRefetch: false });
+  }, [firstRows, scope]);
+}
+
 /**
  * A server-paged list that grows as the reader scrolls: page 1 first, then one more page each time
  * PaginationBar asks. Returns the page 1 query with `data` holding every loaded row, plus `pager`
@@ -81,6 +109,11 @@ export function useLoadedPages<TPage, TRow>(options: LoadedPagesOptions<TPage, T
   });
 
   const firstPage = first.data;
+  const firstRows = useMemo(
+    () => firstPageRows(ready ? firstPage : undefined, { rowsOf, rowKey }),
+    [firstPage, ready, rowKey, rowsOf]
+  );
+  useRefreshAfterShift(options.scope, firstRows, later.refetches);
   const { data, lastPage } = useMemo(() => {
     if (firstPage === undefined) return { data: undefined, lastPage: undefined };
     const pages = arrivedPages(firstPage, later.pages);

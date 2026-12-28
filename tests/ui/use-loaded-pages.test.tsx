@@ -32,8 +32,9 @@ function useList(scope: string) {
   return { ...list, page, setPage };
 }
 
+let client: QueryClient;
 function open() {
-  const client = new QueryClient();
+  client = new QueryClient();
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
@@ -107,4 +108,26 @@ it("keeps the loaded rows when a later page fails, and retries that page alone",
   act(() => result.current.loadMore.retry());
   await waitFor(() => expect(ids(result.current)).toEqual([1, 2, 3]));
   expect(read.mock.calls).toEqual([["a", 2]]);
+});
+
+it("reads the later pages again when a new record pushes rows off page 1", async () => {
+  const { result } = open();
+  await waitFor(() => expect(ids(result.current)).toEqual([1, 2]));
+  act(() => result.current.setPage(2));
+  await waitFor(() => expect(ids(result.current)).toEqual([1, 2, 3, 4]));
+
+  // Nothing new: only the page that was asked for is read.
+  read.mockClear();
+  await act(() => client.refetchQueries({ queryKey: ["list", "a", 1] }));
+  expect(read.mock.calls).toEqual([["a", 1]]);
+
+  // Record 9 arrives on top, so record 2 moves to page 2.
+  read.mockClear();
+  read.mockImplementation(async (_scope, page) => ({ rows: page === 1 ? rows(9, 1) : rows(2, 3), hasMore: true }));
+  await act(() => client.refetchQueries({ queryKey: ["list", "a", 1] }));
+  await waitFor(() => expect(ids(result.current)).toEqual([9, 1, 2, 3]));
+  expect(read.mock.calls).toEqual([
+    ["a", 1],
+    ["a", 2],
+  ]);
 });
