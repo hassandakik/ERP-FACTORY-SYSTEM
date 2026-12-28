@@ -50,10 +50,7 @@ export function RentStat({
         </CardTitle>
       </CardHeader>
       <CardContent className="px-3 pb-3">
-        <div
-          className="text-lg font-bold text-blue-600 dark:text-blue-400"
-          data-testid={`stat-${testIdPrefix}-monthly-rent`}
-        >
+        <div className="text-lg font-bold text-info-soft-foreground" data-testid={`stat-${testIdPrefix}-monthly-rent`}>
           {summaryMoney(totals.totalMonthlyRent)}
         </div>
         <p className="text-[11px] text-muted-foreground mt-0.5">{t("property-rental.expectedFromActiveLeases")}</p>

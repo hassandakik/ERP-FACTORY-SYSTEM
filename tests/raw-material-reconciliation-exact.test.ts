@@ -22,6 +22,8 @@ vi.mock("../server/db", async () => {
   };
   return {
     db: {
+      // No manual adjustments and no mixes without a container.
+      execute: async () => ({ rows: [{ added: "0", consumed: "0" }] }),
       select: (fields?: Record<string, unknown>) => ({
         from: (table: never) => {
           const name = getTableName(table);

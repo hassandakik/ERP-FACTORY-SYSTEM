@@ -135,9 +135,9 @@ describe("net position inventory branches", () => {
         allContainersF: containers as NetPositionInventoryContext["allContainersF"],
       });
 
-      // A: 80 kg x 2.5 = 200; unattached EUR row 10 kg x USD 5 = 50, AUD row unvalued;
+      // A: 80 kg less 5 kg in the completed mix that names no container = 75 kg x 2.5 = 187.5; unattached EUR row 10 kg x USD 5 = 50, AUD row unvalued;
       // B: 150 - 30 - 20 = 100 kg x legacy 1.5 = 150; manual buckets drawn to 0.
-      expect(inventory.rawMaterialStockValue).toBe(400);
+      expect(inventory.rawMaterialStockValue).toBe(387.5);
       // USD 100 + 10 + 5 + 2, EUR 20 x 1.1.
       expect(inventory.stockOtwValue).toBe(139);
       expect(inventory.inventorySellValue).toBe(100);
