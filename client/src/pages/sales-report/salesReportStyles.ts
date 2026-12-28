@@ -16,6 +16,8 @@ export const TOOLBAR_CLASS = [
 
 /** A roomier table without spreadsheet gridlines (phones keep their cards). */
 export const TABLE_CLASS = [
+  "overflow-hidden rounded-2xl bg-card shadow-sm ring-1 ring-border/60",
+  "max-sm:overflow-visible max-sm:bg-transparent max-sm:shadow-none max-sm:ring-0",
   "sm:[&_:is(div,table)]:m-0! sm:[&_:is(div,table)]:rounded-none! sm:[&_:is(div,table)]:border-0!",
   "sm:[&_:is(div,table)]:px-0! sm:[&_:is(div,table)]:shadow-none! sm:[&_tr]:bg-transparent!",
   "sm:[&_:is(th,td)]:border-x-0! sm:[&_:is(th,td)]:border-t-0! sm:[&_:is(th,td)]:border-b! sm:[&_:is(th,td)]:border-border/60!",

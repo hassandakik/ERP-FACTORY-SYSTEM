@@ -10,7 +10,6 @@ import type { useSalesReportLegacyModel } from "./SalesReportLegacyModel";
 import { useMemo } from "react";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { NoMatches } from "@/pages/stock-ledger/columnFilterParts";
-import { cn } from "@/lib/utils";
 import { TABLE_CLASS, TOOLBAR_CLASS } from "./salesReportStyles";
 import { salesReportGroupColumns } from "./salesReportGroupColumns";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -71,10 +70,7 @@ export function SalesReportGroupedTable({ sr }: { sr: ReturnType<typeof useSales
         })}
       </p>
       <div
-        className={cn(
-          "overflow-hidden rounded-2xl bg-card shadow-sm ring-1 ring-border/60 max-sm:overflow-visible max-sm:bg-transparent max-sm:shadow-none max-sm:ring-0",
-          TABLE_CLASS
-        )}
+        className={TABLE_CLASS}
       >
         <div className="overflow-x-auto">
           <Table mobileLayout="cards">
