@@ -14,6 +14,7 @@ import { createServer } from "node:http";
 import net from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import builderConfig from "../electron-builder.config.js";
 
 const [olderInstaller, releaseFolder, newVersion] = process.argv.slice(2);
 const EXE = "HMD ERP + FACTORY SYSTEM.exe";
@@ -103,8 +104,9 @@ try {
   console.log(`     installed version: ${versionOf(exe)}`);
   const feed = path.join(installed, "resources", "app-update.yml");
   const real = readFileSync(feed, "utf8");
-  if (!real.includes("https://github.com/")) throw new Error("The app does not look for updates on GitHub");
-  writeFileSync(feed, real.replace(/https:\/\/github\.com\S+/, `http://127.0.0.1:${server.address().port}/`));
+  const address = /^url: (\S+)$/m.exec(real)?.[1];
+  if (address !== builderConfig.win.publish.url) throw new Error(`The app looks for updates at ${address}`);
+  writeFileSync(feed, real.replace(address, `http://127.0.0.1:${server.address().port}/`));
 
   startApp();
   await until("the PC database starts", 180, databaseAnswers);
