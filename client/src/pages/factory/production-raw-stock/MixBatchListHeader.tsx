@@ -62,24 +62,10 @@ export function MixBatchListHeader({
   const { t } = useModuleTranslation(factoryRawCatalog);
   return (
     <CardHeader className="flex flex-col gap-4 border-b border-border/50 bg-amber-50/55 p-4 dark:bg-amber-500/5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:p-5">
-      <div className="min-w-0 space-y-1">
-        <CardTitle className="flex items-center gap-2.5 text-lg font-bold tracking-tight sm:text-xl">
-          <Layers className="h-5 w-5 shrink-0 text-warning-soft-foreground" />
-          {t("factory-raw.recentMixBatches")}
-        </CardTitle>
-        <p className="text-xs text-muted-foreground">{t("factory-raw.historicalListOfBlends")}</p>
-      </div>
+      <MixBatchHeading />
 
       <div className="grid w-full grid-cols-1 gap-2 rounded-xl border border-border/70 bg-muted/30 p-2 shadow-sm min-[420px]:grid-cols-[minmax(0,1fr)_auto] sm:w-auto sm:p-1.5">
-        <BrowseDateNavigation value={mixBatchDate} onChange={setMixBatchDate} scopeKey="mix-batch-report">
-          <input
-            type="date"
-            value={mixBatchDate}
-            onChange={(e) => setMixBatchDate(e.target.value)}
-            className="min-h-11 min-w-0 w-full rounded-lg border border-input bg-background px-3 py-1 text-base font-semibold outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9 sm:w-auto sm:text-sm"
-            {...labelled(t("factory-raw.reportDate"), "input-mix-batch-date")}
-          />
-        </BrowseDateNavigation>
+        <MixBatchDatePicker mixBatchDate={mixBatchDate} setMixBatchDate={setMixBatchDate} />
         <Button
           variant="outline"
           size="sm"
@@ -119,5 +105,39 @@ export function MixBatchListHeader({
         allocations={reportAllocations}
       />
     </CardHeader>
+  );
+}
+
+function MixBatchHeading() {
+  const { t } = useModuleTranslation(factoryRawCatalog);
+  return (
+    <div className="min-w-0 space-y-1">
+      <CardTitle className="flex items-center gap-2.5 text-lg font-bold tracking-tight sm:text-xl">
+        <Layers className="h-5 w-5 shrink-0 text-warning-soft-foreground" />
+        {t("factory-raw.recentMixBatches")}
+      </CardTitle>
+      <p className="text-xs text-muted-foreground">{t("factory-raw.historicalListOfBlends")}</p>
+    </div>
+  );
+}
+
+function MixBatchDatePicker({
+  mixBatchDate,
+  setMixBatchDate,
+}: {
+  mixBatchDate: string;
+  setMixBatchDate: (date: string) => void;
+}) {
+  const { t } = useModuleTranslation(factoryRawCatalog);
+  return (
+    <BrowseDateNavigation value={mixBatchDate} onChange={setMixBatchDate} scopeKey="mix-batch-report">
+      <input
+        type="date"
+        value={mixBatchDate}
+        onChange={(e) => setMixBatchDate(e.target.value)}
+        className="min-h-11 min-w-0 w-full rounded-lg border border-input bg-background px-3 py-1 text-base font-semibold outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9 sm:w-auto sm:text-sm"
+        {...labelled(t("factory-raw.reportDate"), "input-mix-batch-date")}
+      />
+    </BrowseDateNavigation>
   );
 }

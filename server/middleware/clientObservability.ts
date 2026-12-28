@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import { logger } from "../lib/logger";
 import { recordOperationalEvent } from "../lib/operationalEvents";
+import { resolveActiveCompanyId } from "../routes/helpers/resolveActiveCompanyId";
 
 const ENDPOINT = "/api/auth/observability/client-error";
 const RATE_WINDOW_MS = 60_000;
@@ -29,6 +30,11 @@ function cleanRoute(value: unknown): string | undefined {
   const text = cleanText(value, 500);
   if (!text || !text.startsWith("/")) return undefined;
   return text.split("?")[0].split("#")[0];
+}
+
+/** One user's repeat of the same error shares its fingerprint: the given parts and the first line of the stack. */
+function reportFingerprint(parts: Array<string | number | null | undefined>, stack: string | undefined): string {
+  return [...parts, stack?.split("\n")[0] ?? ""].join("|");
 }
 
 function positiveInteger(value: unknown): number | undefined {
@@ -145,9 +151,9 @@ export function handleClientObservability(req: Request, res: Response, requestId
     res.status(400).json({ message: "A non-empty error message is required." });
     return true;
   }
-  const companyId = positiveInteger(session?.factoryCompanyId || session?.currentCompanyId);
-  const resolveFingerprint = () => `${userId}|${companyId || "none"}|${source}|${route || "unknown"}|${message}|${stack?.split("\n")[0] || ""}`;
-  const fingerprint = resolveFingerprint();
+  // Every page reports to this one address, so the page it happened on decides the company.
+  const companyId = resolveActiveCompanyId({ path: `/api${route ?? ""}`, session });
+  const fingerprint = reportFingerprint([userId, companyId, source, route, message], stack);
   if (isDuplicate(fingerprint)) {
     res.status(202).json({ accepted: false, reason: "duplicate" });
     return true;

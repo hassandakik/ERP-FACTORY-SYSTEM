@@ -30,7 +30,7 @@ export function registerLocationInventoryExcelExportRoute(app: Express) {
 
         const isWiperOrGarbage = (catName: string) => {
           const n = catName.toLowerCase();
-          return n.includes("wiper") || n.includes("garbage") || n.includes("rag");
+          return n.includes("wiper") || n.includes("garbage") || /\brags?\b/.test(n);
         };
 
         const locationInventoryExcelWorkbook = await buildLocationInventoryExcelWorkbook(

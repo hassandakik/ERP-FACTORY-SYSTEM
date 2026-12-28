@@ -135,19 +135,34 @@ export function PropertiesIntercompanyPOImportCardSection({
                 ))}
               </select>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="properties-po-date">{t("poimport.importDate")}</Label>
-              <Input
-                id="properties-po-date"
-                type="date"
-                value={importDate}
-                disabled={importMutation.isPending}
-                onChange={(event) => setImportDate(event.target.value)}
-              />
-            </div>
+            <ImportDateField importDate={importDate} importMutation={importMutation} setImportDate={setImportDate} />
           </div>
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+function ImportDateField({
+  importDate,
+  importMutation,
+  setImportDate,
+}: {
+  importDate: string;
+  importMutation: { isPending: boolean };
+  setImportDate: (value: string) => void;
+}) {
+  const { t } = useModuleTranslation(poimportCatalog);
+  return (
+    <div className="space-y-2">
+      <Label htmlFor="properties-po-date">{t("poimport.importDate")}</Label>
+      <Input
+        id="properties-po-date"
+        type="date"
+        value={importDate}
+        disabled={importMutation.isPending}
+        onChange={(event) => setImportDate(event.target.value)}
+      />
+    </div>
   );
 }

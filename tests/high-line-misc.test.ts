@@ -514,9 +514,16 @@ describe("Phase 33G — bandwidth diagnostics", () => {
     expect(__bandwidthDebugTesting.requestCompanyContext({ session: { currentCompanyId: 7 } } as Request)).toBe("7");
     expect(
       __bandwidthDebugTesting.requestCompanyContext({
+        path: "/api/factory/bales",
         session: { currentCompanyId: 7, factoryCompanyId: 8 },
       } as Request)
     ).toBe("8");
+    expect(
+      __bandwidthDebugTesting.requestCompanyContext({
+        path: "/api/vouchers",
+        session: { currentCompanyId: 7, factoryCompanyId: 8 },
+      } as Request)
+    ).toBe("7");
     expect(
       __bandwidthDebugTesting.requestPageContext({
         get: (name: string) => (name === "x-erp-page" ? "/factory/live" : undefined),

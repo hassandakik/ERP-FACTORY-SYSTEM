@@ -146,7 +146,9 @@ export function computeWorkerPayAmounts(input: WorkerPayInput): WorkerPayAmounts
   let exactTransport: Decimal = new MoneyDecimal(0);
   if (transportMonthly.gt(0)) {
     exactTransport =
-      attendance.length > 0 && monthDays > 0 ? transportMonthly.times(presentDays).div(monthDays) : transportMonthly;
+      attendance.length > 0 && monthDays > 0
+        ? transportMonthly.times(presentDays).div(monthDays)
+        : calendarTransport(transportMonthly, periodStart, periodEnd);
   }
   const transport = exactTransport.toDecimalPlaces(2);
 
@@ -173,4 +175,14 @@ export function computeWorkerPayAmounts(input: WorkerPayInput): WorkerPayAmounts
     presentDays,
     ...(input.machineHours ? { overtimePay, overtimeHours: toMoney(input.machineHours.overtimeMinutes).div(60) } : {}),
   };
+}
+
+// Round cumulative entitlements so adjacent partial runs share the last cent.
+function calendarTransport(monthly: Decimal, start: string, end: string) {
+  const monthStart = start.slice(0, 7) + "-01";
+  const before = monthly
+    .times(Number(start.slice(8, 10)) - 1)
+    .div(daysInMonthOf(start))
+    .toDecimalPlaces(2);
+  return exactMonthlyPay(monthly, monthStart, end).toDecimalPlaces(2).minus(before);
 }

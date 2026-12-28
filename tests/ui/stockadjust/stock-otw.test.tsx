@@ -6,6 +6,7 @@
 import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import { respond } from "../pageHarness";
+import { emulateViewport } from "../viewport";
 import { CONTAINERS_URL, OTW_ITEMS_URL, SP_CONTAINERS_URL, openStockOtw } from "./stockOtwPage";
 
 describe("Stock on the way", () => {
@@ -206,6 +207,8 @@ describe("Stock on the way", () => {
 it("qualifies grouped OTW supplier and cost facets with the resolved grant", async () => {
   const page = openStockOtw();
   await screen.findByTestId("stock-otw-desktop-cost");
+  expect(screen.queryByTestId("stock-otw-filters-toggle")).toBeNull();
+  expect(screen.queryByTestId("stock-otw-filters")).toBeNull();
   for (const [id, label, value] of [
     ["item", "Item Name", "Denim Roll"],
     ["grade", "Grade", "B"],
@@ -215,7 +218,9 @@ it("qualifies grouped OTW supplier and cost facets with the resolved grant", asy
     ["supplier", "Supplier", "Bolt"],
     ["cost", "Total Cost", "400"],
   ]) {
-    await page.user.click(screen.getByTestId("stock-otw-desktop-" + id));
+    const trigger = screen.getByTestId("stock-otw-desktop-" + id);
+    expect(trigger.closest("th")).not.toBeNull();
+    await page.user.click(trigger);
     const menu = await screen.findByRole("dialog", { name: label + " column filter" });
     await page.user.click(within(menu).getByRole("button", { name: "Deselect all" }));
     await page.user.click(await within(menu).findByRole("checkbox", { name: value }));
@@ -228,3 +233,18 @@ it("qualifies grouped OTW supplier and cost facets with the resolved grant", asy
   }
   expect(page.writes()).toEqual([]);
 }, 60000);
+
+it("keeps a single mobile filter strip on landscape phones", async () => {
+  emulateViewport(852, 393);
+  const page = openStockOtw();
+  await screen.findByTestId("stock-otw-mobile-item");
+  expect(screen.queryByTestId("stock-otw-desktop-item")).toBeNull();
+  expect(screen.getAllByTestId("stock-otw-filters")).toHaveLength(1);
+  await page.user.click(screen.getByTestId("stock-otw-mobile-qty"));
+  const menu = await screen.findByRole("dialog", { name: "Quantity column filter" });
+  await page.user.click(within(menu).getByRole("button", { name: "Deselect all" }));
+  await page.user.click(within(menu).getByRole("checkbox", { name: "20" }));
+  await page.user.click(within(menu).getByRole("button", { name: "Apply" }));
+  expect(screen.queryByText("Cotton Bale")).toBeNull();
+  expect(screen.getByTestId("text-summary-quantity")).toHaveTextContent("20");
+});

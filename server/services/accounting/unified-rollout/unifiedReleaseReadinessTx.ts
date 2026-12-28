@@ -173,7 +173,8 @@ export async function unifiedReleaseReadinessTx(tx: DbTransaction, companyId: nu
     notes: v.notes,
     revoked: !!v.revoked_at,
   }));
-  const resolvePilotOperational = () => METADATA_ENTRY_REFERENCES_COMPATIBLE &&
+  const resolvePilotOperational = () =>
+    METADATA_ENTRY_REFERENCES_COMPATIBLE &&
     blockers.length === 0 &&
     policy.releaseMode === "METADATA_PILOT" &&
     !!sha &&
@@ -221,8 +222,7 @@ export async function unifiedReleaseReadinessTx(tx: DbTransaction, companyId: nu
     blockers,
     warnings,
     eligibleForExternalReview: !blockers.length,
-    pilotOperational:
-      resolvePilotOperational(),
+    pilotOperational: resolvePilotOperational(),
     certified: false as const,
     status: "PROVISIONAL_NOT_CERTIFIED" as const,
   };

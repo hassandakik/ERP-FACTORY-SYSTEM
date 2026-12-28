@@ -18,7 +18,7 @@ type Readiness = {
   warning: string;
 };
 export function CostCenterReleaseReadiness({ baseUrl }: { baseUrl: string }) {
-  const { t: mt, tNode: mtNode } = useModuleTranslation(financialCatalog);
+  const { t: mt } = useModuleTranslation(financialCatalog);
   const { selectedCompany } = useCompany();
   const role = selectedCompany?.role || "";
   const canInspect = ["Admin", "Owner", "Developer"].includes(role);
@@ -55,39 +55,48 @@ export function CostCenterReleaseReadiness({ baseUrl }: { baseUrl: string }) {
             {mt("financial.readinessCouldNot")}
           </ErrorText>
         )}
-        {data && (
-          <>
-            <p className="text-xs text-muted-foreground">{data.warning}</p>
-            {!data.structuralReady && (
-              <div className="space-y-1 text-xs">
-                {missingTables.length > 0 && (
-                  <p>
-                    <AlertTriangle className="inline w-3 h-3 me-1" />
-                    Tables/RLS: {missingTables.map((t) => t.name).join(", ")}
-                  </p>
-                )}
-                {data.missingTriggers.length > 0 && (
-                  <p>
-                    {mtNode("financial.triggers", {
-                      missingTriggers: data.missingTriggers.join(", "),
-                    })}
-                  </p>
-                )}
-                {data.missingFunctions.length > 0 && (
-                  <p>
-                    {mtNode("financial.functions", {
-                      missingFunctions: data.missingFunctions.join(", "),
-                    })}
-                  </p>
-                )}
-              </div>
-            )}
-            {data.structuralReady && (
-              <p className="text-xs text-muted-foreground">{mt("financial.structureAloneNot")}</p>
-            )}
-          </>
-        )}
+        {data && <ReadinessDetails data={data} missingTables={missingTables} />}
       </CardContent>
     </Card>
+  );
+}
+
+function ReadinessDetails({
+  data,
+  missingTables,
+}: {
+  data: Readiness;
+  missingTables: { name: string; exists: boolean; rlsEnabled: boolean; forceRls: boolean }[];
+}) {
+  const { tNode: mtNode, t: mt } = useModuleTranslation(financialCatalog);
+  return (
+    <>
+      <p className="text-xs text-muted-foreground">{data.warning}</p>
+      {!data.structuralReady && (
+        <div className="space-y-1 text-xs">
+          {missingTables.length > 0 && (
+            <p>
+              <AlertTriangle className="inline w-3 h-3 me-1" />
+              Tables/RLS: {missingTables.map((t) => t.name).join(", ")}
+            </p>
+          )}
+          {data.missingTriggers.length > 0 && (
+            <p>
+              {mtNode("financial.triggers", {
+                missingTriggers: data.missingTriggers.join(", "),
+              })}
+            </p>
+          )}
+          {data.missingFunctions.length > 0 && (
+            <p>
+              {mtNode("financial.functions", {
+                missingFunctions: data.missingFunctions.join(", "),
+              })}
+            </p>
+          )}
+        </div>
+      )}
+      {data.structuralReady && <p className="text-xs text-muted-foreground">{mt("financial.structureAloneNot")}</p>}
+    </>
   );
 }

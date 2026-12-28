@@ -240,20 +240,7 @@ export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props)
                       ))
                   }
                 />
-                <tfoot className="sticky bottom-0 z-20 border-t-2 bg-muted/30">
-                  <tr>
-                    <td className="px-3 py-2 font-bold" colSpan={3}>
-                      TOTAL
-                    </td>
-                    <td
-                      className="px-3 py-2 text-end tabular-nums font-bold text-success-soft-foreground"
-                      data-testid={`footer-${testIdPrefix}-total-amount`}
-                    >
-                      {formatMoneyNumber(total)}
-                    </td>
-                    <td colSpan={4}></td>
-                  </tr>
-                </tfoot>
+                <PaymentsLogFooter testIdPrefix={testIdPrefix} total={total} />
               </MobileCardsTable>
             )}
           </div>
@@ -288,4 +275,23 @@ function paymentDisplay({
         ? propertiesText("properties.mixedOrUnverifiedCurrencies")
         : formatMoneyDisplay(displayedFigure.amount, { currency: displayedFigure.currency });
   return amountDisplay;
+}
+
+function PaymentsLogFooter({ testIdPrefix, total }: { testIdPrefix: string; total: number }) {
+  return (
+    <tfoot className="sticky bottom-0 z-20 border-t-2 bg-muted/30">
+      <tr>
+        <td className="px-3 py-2 font-bold" colSpan={3}>
+          TOTAL
+        </td>
+        <td
+          className="px-3 py-2 text-end tabular-nums font-bold text-success-soft-foreground"
+          data-testid={`footer-${testIdPrefix}-total-amount`}
+        >
+          {formatMoneyNumber(total)}
+        </td>
+        <td colSpan={4}></td>
+      </tr>
+    </tfoot>
+  );
 }

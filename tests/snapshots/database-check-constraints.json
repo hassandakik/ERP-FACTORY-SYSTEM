@@ -280,7 +280,7 @@
     "intercompany_trade_cancellations.intercompany_trade_cancellations_reason_check": "CHECK ((length(btrim(reason)) >= 3))",
     "intercompany_trade_cancellations.intercompany_trade_cancellations_released_credit_check": "CHECK ((released_credit >= (0)::numeric))",
     "intercompany_trade_line_links.ic_trade_line_not_same": "CHECK ((source_line_id <> destination_line_id))",
-    "intercompany_trade_line_links.ic_trade_line_origin_check": "CHECK (((original_excel_row IS NULL) <> (original_po_line_id IS NULL)))",
+    "intercompany_trade_line_links.ic_trade_line_origin_check": "CHECK ((num_nonnulls(original_excel_row, original_po_line_id, added_revision_id) = 1))",
     "intercompany_trade_line_links.ic_trade_line_original_po_check": "CHECK (((original_po_line_id IS NULL) OR (original_po_line_id = destination_line_id)))",
     "intercompany_trade_revisions.ic_trade_revision_amounts": "CHECK (((amount_before > (0)::numeric) AND (amount_after > (0)::numeric)))",
     "intercompany_trade_revisions.ic_trade_revision_completion": "CHECK ((((state)::text <> 'completed'::text) OR (completed_at IS NOT NULL)))",

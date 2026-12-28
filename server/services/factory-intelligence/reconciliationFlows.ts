@@ -1,4 +1,5 @@
 /** The dated movements and the separately stored balances that the reconciliation compares. */
+import { remainingRawStock } from "../factory/manualRawStock";
 import type Decimal from "decimal.js";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { factoryIntelligenceObservations } from "@shared/schema";
@@ -47,7 +48,7 @@ export async function loadRawFlow(context: ReportContext): Promise<RawFlow> {
         UNION ALL
         SELECT 'introduced', COALESCE(mb.batch_date, mb.created_at::date), ms.weight_kg FROM factory_mix_batch_sources ms
           JOIN factory_mix_batches mb ON mb.id = ms.mix_batch_id AND mb.company_id = ${companyId} AND mb.deleted_at IS NULL
-         WHERE ms.source_batch_id IS NULL AND UPPER(COALESCE(ms.source_type, '')) <> 'BATCH'
+         WHERE (ms.container_id IS NOT NULL OR mb.status IN ('CLOSED','COMPLETED')) AND ms.source_batch_id IS NULL AND UPPER(COALESCE(ms.source_type, '')) <> 'BATCH'
       )
       SELECT kind, COALESCE(SUM(kg) FILTER (WHERE day < ${from}::date), 0) AS before,
              COALESCE(SUM(kg) FILTER (WHERE day BETWEEN ${from}::date AND ${to}::date), 0) AS inside
@@ -69,17 +70,7 @@ export async function loadRawFlow(context: ReportContext): Promise<RawFlow> {
 
 /** Container counters (received less used), plus added material, less mixes that name no container. */
 async function storedRawKg(companyId: number): Promise<Decimal> {
-  const row = firstRow<{ kg: string }>(
-    await db.execute(sql`
-      SELECT (SELECT COALESCE(SUM(received_kg - used_kg), 0) FROM factory_raw_stock WHERE company_id = ${companyId} AND deleted_at IS NULL)
-           + (SELECT COALESCE(SUM(kg), 0) FROM factory_raw_material_adjustments
-               WHERE company_id = ${companyId} AND deleted_at IS NULL AND UPPER(type) = 'ADD')
-           - (SELECT COALESCE(SUM(ms.weight_kg), 0) FROM factory_mix_batch_sources ms
-                JOIN factory_mix_batches mb ON mb.id = ms.mix_batch_id AND mb.company_id = ${companyId} AND mb.deleted_at IS NULL
-               WHERE ms.source_batch_id IS NULL AND UPPER(COALESCE(ms.source_type, '')) <> 'BATCH'
-                 AND NOT EXISTS (SELECT 1 FROM factory_raw_stock rs WHERE rs.company_id = ${companyId}
-                                  AND rs.container_id = ms.container_id AND rs.deleted_at IS NULL)) AS kg`)
-  );
+  const row = firstRow<{ kg: string }>(await db.execute(remainingRawStock(companyId)));
   return dec(row?.kg);
 }
 

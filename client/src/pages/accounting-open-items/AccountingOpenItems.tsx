@@ -151,40 +151,15 @@ export default function AccountingOpenItems() {
         <CardContent className="grid gap-3 pt-5 sm:grid-cols-4">
           <div className="space-y-1">
             <Label htmlFor="open-item-domain">{t("accounting-open-items.area")}</Label>
-            <Select
-              value={domain}
-              onValueChange={(value) => {
-                setDomain(value as Domain);
-                setPartyId("");
-              }}
-            >
-              <SelectTrigger id="open-item-domain" className="h-10 w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {options.map((v) => (
-                  <SelectItem key={v} value={v}>
-                    {optionsLabel[v]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="open-item-party">
-              {" "}
-              {domain === "rentals"
-                ? t("accounting-open-items.rentalContractId")
-                : t("accounting-open-items.partyId")}{" "}
-            </Label>
-            <NumericInput
-              id="open-item-party"
-              min={1}
-              value={partyId}
-              onChange={(e) => setPartyId(e.target.value)}
-              placeholder={t("accounting-open-items.enterId")}
+            <OpenItemsAreaSelect
+              domain={domain}
+              setDomain={setDomain}
+              setPartyId={setPartyId}
+              options={options}
+              optionsLabel={optionsLabel}
             />
           </div>
+          <PartyIdField domain={domain} partyId={partyId} setPartyId={setPartyId} />
           <div className="space-y-1">
             <Label htmlFor="open-item-date">{t("accounting-open-items.asOfDateOptional")}</Label>
             <BrowseDateNavigation
@@ -200,15 +175,7 @@ export default function AccountingOpenItems() {
           <RefreshOpenItems ready={ready} query={query} />
         </CardContent>
       </Card>
-      {query.isLoading && ready && (
-        <p className="text-sm text-muted-foreground">{t("accounting-open-items.loadingEntries")}</p>
-      )}
-      {query.isError && (
-        <ErrorText className="text-sm text-destructive" role="alert">
-          {(query.error as Error).message}
-        </ErrorText>
-      )}
-      {!ready && <p className="text-sm text-muted-foreground">{t("accounting-open-items.selectAnAreaAnd")}</p>}
+      <OpenItemsStatus ready={ready} query={query} />
       {rent && (
         <RentalScheduleCard
           rent={rent}
@@ -250,5 +217,84 @@ function RefreshOpenItems({ ready, query }: { ready: boolean; query: UseQueryRes
         {t("accounting-open-items.refresh")}
       </Button>
     </div>
+  );
+}
+
+function OpenItemsAreaSelect({
+  domain,
+  setDomain,
+  setPartyId,
+  options,
+  optionsLabel,
+}: {
+  domain: Domain;
+  setDomain: (value: Domain) => void;
+  setPartyId: (value: string) => void;
+  options: Domain[];
+  optionsLabel: Record<Domain, string>;
+}) {
+  return (
+    <Select
+      value={domain}
+      onValueChange={(value) => {
+        setDomain(value as Domain);
+        setPartyId("");
+      }}
+    >
+      <SelectTrigger id="open-item-domain" className="h-10 w-full">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((v) => (
+          <SelectItem key={v} value={v}>
+            {optionsLabel[v]}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+function PartyIdField({
+  domain,
+  partyId,
+  setPartyId,
+}: {
+  domain: Domain;
+  partyId: string;
+  setPartyId: (value: string) => void;
+}) {
+  const { t } = useModuleTranslation(accountingOpenItemsCatalog);
+  return (
+    <div className="space-y-1">
+      <Label htmlFor="open-item-party">
+        {" "}
+        {domain === "rentals" ? t("accounting-open-items.rentalContractId") : t("accounting-open-items.partyId")}{" "}
+      </Label>
+      <NumericInput
+        id="open-item-party"
+        min={1}
+        value={partyId}
+        onChange={(e) => setPartyId(e.target.value)}
+        placeholder={t("accounting-open-items.enterId")}
+      />
+    </div>
+  );
+}
+
+function OpenItemsStatus({ ready, query }: { ready: boolean; query: UseQueryResult<Result, Error> }) {
+  const { t } = useModuleTranslation(accountingOpenItemsCatalog);
+  return (
+    <>
+      {query.isLoading && ready && (
+        <p className="text-sm text-muted-foreground">{t("accounting-open-items.loadingEntries")}</p>
+      )}
+      {query.isError && (
+        <ErrorText className="text-sm text-destructive" role="alert">
+          {(query.error as Error).message}
+        </ErrorText>
+      )}
+      {!ready && <p className="text-sm text-muted-foreground">{t("accounting-open-items.selectAnAreaAnd")}</p>}
+    </>
   );
 }
