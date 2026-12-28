@@ -129,7 +129,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("Dispatch ride scanner with 800 bales", () => {
   it("mounts all rows, keeps scan typing off the list and totals every live scan", async () => {
-    const page = renderPage(<FactoryDispatchBatchScan />, {
+    renderPage(<FactoryDispatchBatchScan />, {
       appMode: "factory",
       route: "/factory/dispatch-batches/3/rides/5/scan",
       api,
