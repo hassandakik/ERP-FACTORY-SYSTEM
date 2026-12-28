@@ -189,5 +189,8 @@ function useProductionTableAccess(finalized: boolean, day: string) {
   const { selectedCompany } = useCompany();
   const { data } = useQuery<AuthMe>({ queryKey: [API.auth.me.path], staleTime: 60000 });
   const role = data?.currentRole ?? data?.role;
-  return { selectedCompany, notesLocked: finalized || (hasRolePermission(role, "company.manager") && day !== factoryLocalDate()) };
+  return {
+    selectedCompany,
+    notesLocked: finalized || (hasRolePermission(role, "company.manager") && day !== factoryLocalDate()),
+  };
 }
