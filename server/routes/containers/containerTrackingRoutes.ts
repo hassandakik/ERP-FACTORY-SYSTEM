@@ -11,8 +11,7 @@ import { registerContainerEtaRoutes } from "./registerContainerEtaRoutes";
 import { emptyQuery, idParams, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import { getSessionUserId } from "../../lib/requestContext";
-import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
-import { runWithAddedCompanies } from "../../services/security/addedCompanyScope";
+import { runWithUserCompanies } from "../../services/security/addedCompanyScope";
 
 const updateTrackingInput = {
   params: idParams,
@@ -150,7 +149,7 @@ export function registerContainerTrackingRoutes(app: Express) {
         };
         applyBlDocs();
 
-        const updated = await runWithAddedCompanies(await getAccessibleCompanyIds(getSessionUserId(req)), () =>
+        const updated = await runWithUserCompanies(getSessionUserId(req), () =>
           saveTracking(id, updateData, { companyId, userId: getSessionUserId(req) })
         );
         if (!updated) {

@@ -5,6 +5,7 @@
  * employee, customer) with optional date filtering. Extracted from
  * accountRoutes.ts as a sub-registrar; behaviour is unchanged.
  */
+import { runWithUserCompanies } from "../../services/security/addedCompanyScope";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { toMoney } from "../../lib/money";
@@ -31,7 +32,7 @@ import {
 } from "./accountTransactionRoutesCustomer";
 
 // Get transactions for a specific ledger account with optional date filtering
-export const readAgentLedgerTransactions = async (req: Request, res: Response) => {
+const sendLedgerTransactions = async (req: Request, res: Response) => {
   try {
     const ledgerAccountId = parseInt(req.params.id);
 
@@ -120,6 +121,9 @@ export const readAgentLedgerTransactions = async (req: Request, res: Response) =
     sendHttpError(res, error);
   }
 };
+/** The account may belong to any of the user's companies; `sendLedgerTransactions` checks membership of its own one. */
+export const readAgentLedgerTransactions = (req: Request, res: Response) =>
+  runWithUserCompanies(req.session?.userId, () => sendLedgerTransactions(req, res));
 export function registerAccountTransactionRoutes(app: Express) {
   app.get("/api/accounts/ledger/:id/transactions", requireAuth, (req, res) => readAgentLedgerTransactions(req, res));
   app.get(

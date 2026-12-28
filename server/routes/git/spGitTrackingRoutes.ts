@@ -1,6 +1,5 @@
 /** Tracking edits for SP source containers, never financial lifecycle edits. */
-import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
-import { runWithAddedCompanies } from "../../services/security/addedCompanyScope";
+import { runWithAddedCompanies, runWithUserCompanies } from "../../services/security/addedCompanyScope";
 import type { Express } from "express";
 import { requireAuth, requireRole } from "../../auth";
 import { db } from "../../db";
@@ -115,7 +114,7 @@ export function registerSpGitTrackingRoutes(app: Express): void {
         }
         const userId = String((req.user as { id: unknown }).id);
         const existing = firstRow<{ company_id: number; status: string }>(
-          await runWithAddedCompanies(await getAccessibleCompanyIds(userId), () =>
+          await runWithUserCompanies(userId, () =>
             db.execute(sql`SELECT company_id, status FROM sp_containers WHERE id = ${id} LIMIT 1`)
           )
         );

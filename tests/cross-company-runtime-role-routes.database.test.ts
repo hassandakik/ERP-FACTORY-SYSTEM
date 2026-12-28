@@ -288,6 +288,59 @@ describe("pages that span companies, as the restricted runtime role", () => {
       ).toEqual([]);
     }, erp));
 
+  it("opens an employee statement of another of the user's companies, and of nobody else's", () =>
+    withFactoryWorld(async (w) => {
+      const mine = await company(w, "M");
+      const foreign = await company(w, "F");
+      await join(w, mine.id);
+      const employee = (companyId: number, code: string) =>
+        rowInserter(w.one)("employees", {
+          company_id: companyId,
+          code: `${w.tag}${code}`,
+          first_name: "Ana",
+          last_name: code,
+          join_date: "2026-01-01",
+        });
+      const own = await employee(mine.id, "OWN");
+      const theirs = await employee(foreign.id, "THEIRS");
+      await asRuntimeRole(w);
+
+      for (const query of ["", "?page=1&pageSize=25"]) {
+        expect(await ok(w, "get", `/api/accounts/employee/${own}/transactions${query}`)).toBeTruthy();
+        const refused = await w.agent.get(`/api/accounts/employee/${theirs}/transactions${query}`);
+        expect([403, 404], refused.text).toContain(refused.status);
+      }
+    }, erp));
+
+  it("shows the ERP container's arrival on the factory invoice that names it", () =>
+    withFactoryWorld(async (w) => {
+      const insert = rowInserter(w.one);
+      const importer = await company(w, "I");
+      const number = `${w.tag}BOX`;
+      await insert("containers", {
+        company_id: importer.id,
+        container_number: number,
+        supplier_id: await insert("suppliers", {
+          company_id: importer.id,
+          code: `${w.tag}MILL`,
+          legal_name: "Mill",
+          email: "",
+        }),
+        import_date: "2026-03-01",
+        eta: "2026-04-01",
+      });
+      const { orderId } = await loadingWithBales(w, ["10"]);
+      await w.q("SET LOCAL session_replication_role = replica");
+      await w.q("UPDATE customer_orders SET status = 'VERIFIED', container_number = $1 WHERE id = $2", [
+        number,
+        orderId,
+      ]);
+      await w.q("SET LOCAL session_replication_role = origin");
+      await asRuntimeRole(w);
+      const rows: { id: number; eta: string }[] = await ok(w, "get", "/api/factory/invoice-container-tracking");
+      expect(rows.map((row) => [row.id, row.eta])).toEqual([[orderId, "2026-04-01"]]);
+    }));
+
   it("repairs a completed order's bale at start-up, before any company is chosen", () =>
     withFactoryWorld(async (w) => {
       const { bales } = await loadingWithBales(w, ["10"]);
