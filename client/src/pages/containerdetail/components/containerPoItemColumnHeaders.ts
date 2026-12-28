@@ -14,7 +14,7 @@ const num = (value: string | number | null | undefined) => {
 /*
  * /containers/:id and /properties/containers/:id read /api/containers/:id, which
  * returns every purchase order and line of the container after the company and
- * linked-trade checks. One toolbar covers every PO's lines. Rate and Total are
+ * linked-trade checks. One set of filters covers every PO's lines. Rate and Total are
  * cost columns and are not facets; PO header totals and container totals keep
  * the posted values.
  */
