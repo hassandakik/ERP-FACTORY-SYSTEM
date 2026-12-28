@@ -10,6 +10,7 @@ import { factoryDaybookEntries } from "@shared/schema";
 import { and, eq } from "drizzle-orm";
 import { bonusSource, reverseBonusFromDaybook } from "./daybookEditPolicy";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 
 const deleteEntryInput = {
   params: z.strictObject({ id: stringParam }),
@@ -30,7 +31,7 @@ export function registerDaybookEntryDeleteRoute(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const session = req.session;
-        const companyId = session.factoryCompanyId || session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return sendNoCompanySelected(res);
         const role = (session.currentRole || session.role || "").toLowerCase();
         if (!["admin", "owner", "developer"].includes(role)) {

@@ -2,6 +2,7 @@ import type { Express, NextFunction, Request, Response } from "express";
 import { parseFactoryCatalogLanguage, type FactoryCatalogLanguage } from "@shared/factoryBilingualContract";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { resolveFactoryBilingualSurfacePayload } from "../../../services/factoryBilingualSurfaceResolver";
 
 const LANGUAGE_COOKIE = "factory_catalog_language";
@@ -49,11 +50,6 @@ function requestedLanguage(req: Request): FactoryCatalogLanguage {
     "en"
   );
 }
-function companyId(req: Request): number | null {
-  const session = req.session;
-  const value = Number(session?.factoryCompanyId ?? session?.currentCompanyId);
-  return Number.isSafeInteger(value) && value > 0 ? value : null;
-}
 function isReadSurface(req: Request): boolean {
   if (req.method !== "GET") return false;
   if (req.query.legacy === "1") return false;
@@ -70,7 +66,7 @@ function acceptsJson(res: Response, payload: unknown): boolean {
 }
 function bilingualSurfaceMiddleware(req: Request, res: Response, next: NextFunction): void {
   if (!isReadSurface(req)) return next();
-  const selectedCompanyId = companyId(req);
+  const selectedCompanyId = resolveActiveCompanyId(req);
   if (!selectedCompanyId) return next();
   const language = requestedLanguage(req);
   // Read the mount-relative path now: Express restores req.path to the full URL

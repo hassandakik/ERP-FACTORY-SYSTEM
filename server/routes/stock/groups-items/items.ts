@@ -38,6 +38,7 @@ import { updateNamesByCodeInput, createStockItemInput } from "./itemsHelpers";
 import { getSessionUserId } from "../../../lib/requestContext";
 import { updateStockItemNamesByCode } from "../../../services/stock/groups-items/updateStockItemNamesByCode";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 
 /**
  * No page param: read the page in SQL. A legacy caller (no pagination
@@ -131,7 +132,7 @@ async function sendStockItemHeaderValues(
 
 async function listStockItems(req: Request, res: Response) {
   try {
-    const companyId = req.session.currentCompanyId || req.session.factoryCompanyId;
+    const companyId = resolveActiveCompanyId(req);
     if (!companyId) return sendNoCompanySelected(res);
 
     const { page, pageSize } = req.query;
