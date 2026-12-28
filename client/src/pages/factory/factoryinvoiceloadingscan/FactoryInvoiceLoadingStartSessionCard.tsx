@@ -13,6 +13,8 @@ import { CheckCircle, Play } from "lucide-react";
 import { useFactoryInvoiceLoadingScanState } from "./useFactoryInvoiceLoadingScanState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog, FactoryLoadingMessage } from "@/i18n/catalog/factory-loading";
+import { formatCount } from "@/lib/format";
+import { sumRows } from "@/lib/sumRows";
 
 const ARTICLE_CODE_COLUMN: DataTableColumn<LineSummary> = {
   id: "articleCode",
@@ -28,6 +30,7 @@ const INVOICE_QTY_TO_LOADED_COLUMNS: DataTableColumn<LineSummary>[] = [
     align: "end",
     className: "text-sm",
     cell: (line) => line.invoiceQty,
+    total: (rows) => formatCount(sumRows(rows, (line) => line.invoiceQty)),
   },
   {
     id: "loaded",
@@ -35,6 +38,7 @@ const INVOICE_QTY_TO_LOADED_COLUMNS: DataTableColumn<LineSummary>[] = [
     align: "end",
     className: "text-sm text-success-soft-foreground",
     cell: (line) => line.alreadyLoaded,
+    total: (rows) => formatCount(sumRows(rows, (line) => line.alreadyLoaded)),
   },
 ];
 
@@ -44,6 +48,7 @@ const REMAINING_COLUMN: DataTableColumn<LineSummary> = {
   align: "end",
   className: "text-sm font-bold text-warning-soft-foreground",
   cell: (line) => line.remaining,
+  total: (rows) => formatCount(sumRows(rows, (line) => line.remaining)),
 };
 
 export function FactoryInvoiceLoadingScanCardSection({
@@ -102,6 +107,7 @@ export function FactoryInvoiceLoadingScanCardSection({
                   align: "end",
                   className: "text-sm text-blue-700 dark:text-blue-400",
                   cell: (line) => line.currentSessionLoaded,
+                  total: (rows) => formatCount(sumRows(rows, (line) => line.currentSessionLoaded)),
                 },
                 REMAINING_COLUMN,
               ]}

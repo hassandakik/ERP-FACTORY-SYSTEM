@@ -28,6 +28,24 @@ async function expectQuery(page: RenderedPage, expected: Record<string, string>)
 }
 
 describe("Retail inventory filters", () => {
+  it("opens narrowed by a dashboard link, and Clear all drops it", async () => {
+    window.history.replaceState(null, "", "/retail/inventory?stock=low&location=2");
+    const page = openInventory();
+    await expectQuery(page, { stockStatus: "low", locationId: "2" });
+    expect(window.location.search).toBe("");
+    await page.user.click(screen.getByRole("button", { name: "Clear all" }));
+    await expectQuery(page, {});
+  });
+
+  it("opens on out-of-stock products from a link, and on its defaults from a link it cannot read", async () => {
+    window.history.replaceState(null, "", "/retail/inventory?stock=out");
+    const linked = openInventory();
+    await expectQuery(linked, { stockStatus: "out" });
+    linked.unmount();
+    window.history.replaceState(null, "", "/retail/inventory?stock=sideways&location=abc");
+    await expectQuery(openInventory(), {});
+  });
+
   it("offers the facet choices and sends each filter to the catalog query", async () => {
     const page = openInventory();
     await findCard("Linen Jacket");

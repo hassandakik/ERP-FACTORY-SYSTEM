@@ -12,14 +12,7 @@ import { sendWhatsAppFileToChatIdPos } from "../../../../services/whatsappServic
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { writeDaybookEntry } from "../../../../services/factory/helpers/factoryRecordHelpers";
-import {
-  factoryBales,
-  customerOrders,
-  customerOrderBales,
-  customers,
-  locations,
-  factoryDaybookEntries,
-} from "@shared/schema";
+import { customerOrders, customerOrderBales, customers, locations, factoryDaybookEntries } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { buildOrderExcelBuffer } from "../shared/orderHelpers";
 import { toMoney } from "../../../../lib/money";
@@ -36,6 +29,7 @@ import { voidAsync } from "@shared/voidAsync";
 import { orderAnswer } from "../bookingInfo";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
+import { reopenOrderBalesTx } from "../../../../services/factory/customer-orders/finalize-loading/orderBaleStatuses";
 
 // The pending-invoice page sends { approved: true, notes? }.
 const verifyOrderInput = {
@@ -237,13 +231,7 @@ export function registerOrderVerifyRoutes(app: Express) {
         // V5 orders: revert bales from SOLD → RESERVED_FOR_ORDER so they can be re-scanned or edited.
         // Legacy (non-V5) orders keep bales in RESERVED_FOR_ORDER throughout, so no change needed.
         if (order.proformaIdUsed) {
-          const bales = await db.select().from(customerOrderBales).where(eq(customerOrderBales.orderId, orderId));
-          for (const b of bales) {
-            await db
-              .update(factoryBales)
-              .set({ status: "RESERVED_FOR_ORDER", updatedAt: new Date() })
-              .where(and(eq(factoryBales.id, b.baleId), eq(factoryBales.status, "SOLD")));
-          }
+          await db.transaction((tx) => reopenOrderBalesTx(tx, { companyId, orderId }));
         }
 
         res.json(orderAnswer(req.session, updated));

@@ -22,11 +22,13 @@ import {
 } from "../../../services/factory/mixRawStockQuantityGuard";
 import { requireMixLifecycleAvailable } from "../../../services/factory/mixLifecycle";
 import type { TopUpInput, TopUpSourceRecord } from "./top-upSteps";
+import { changeFactoryRawStockUsedKgTx } from "../../../services/factory/factoryStockState";
 
 /** Supplier sources: locked rate, FIFO draw-down across the supplier's raw-stock rows. */
 /** Oldest containers first, never more than each one still holds; the shortfall is what they could not cover. */
 async function takeFromContainersTx(
   tx: DbTransaction,
+  companyId: number,
   supplierRawStocks: Awaited<ReturnType<typeof getStableSupplierCost>>["rows"],
   weight: Decimal
 ) {
@@ -42,10 +44,7 @@ async function takeFromContainersTx(
     const avail = MoneyDecimal.max(0, toMoney(rs.receivedKg).minus(toMoney(rs.usedKg)));
     if (avail.lessThanOrEqualTo(0)) continue;
     const take = MoneyDecimal.min(shortfall, avail);
-    await tx
-      .update(factoryRawStock)
-      .set({ usedKg: sql`${factoryRawStock.usedKg} + ${take.toFixed()}` })
-      .where(eq(factoryRawStock.id, rs.id));
+    await changeFactoryRawStockUsedKgTx(tx, { companyId, rawStockId: rs.id, deltaKg: take.toFixed() });
     taken.push({ containerId: rs.containerId, kg: take });
     shortfall = shortfall.minus(take);
   }
@@ -116,7 +115,7 @@ export async function topUpSupplierSourcesTx(
       // containers. Unallocated weight must fail the whole transaction:
       // never push excess onto the last container.
       const allocateSources = async () => {
-        const { taken, shortfall } = await takeFromContainersTx(tx, supplierRawStocks, weight);
+        const { taken, shortfall } = await takeFromContainersTx(tx, companyId, supplierRawStocks, weight);
         if (shortfall.gt(0)) {
           const addAllowance = await availableSupplierAddAllowance(
             tx,
@@ -132,10 +131,7 @@ export async function topUpSupplierSourcesTx(
             );
           }
           const last = supplierRawStocks[supplierRawStocks.length - 1];
-          await tx
-            .update(factoryRawStock)
-            .set({ usedKg: sql`${factoryRawStock.usedKg} + ${shortfall.toFixed(3)}` })
-            .where(and(eq(factoryRawStock.id, last.id), eq(factoryRawStock.companyId, companyId)));
+          await changeFactoryRawStockUsedKgTx(tx, { companyId, rawStockId: last.id, deltaKg: shortfall.toFixed(3) });
           if (adjustmentKg.gt(0)) {
             taken.push({ containerId: last.containerId, kg: adjustmentKg, adjustmentBacked: true });
           }
@@ -218,10 +214,7 @@ export async function topUpContainerSourcesTx(
       requestedKg: weight.toFixed(3),
       source: `container #${containerId}`,
     });
-    await tx
-      .update(factoryRawStock)
-      .set({ usedKg: sql`${factoryRawStock.usedKg} + ${weight.toFixed()}` })
-      .where(eq(factoryRawStock.id, rawStockRow.id));
+    await changeFactoryRawStockUsedKgTx(tx, { companyId, rawStockId: rawStockRow.id, deltaKg: weight.toFixed() });
 
     mixCost.add(weight, costUsd, { supplierId: ctnSupplierId2, containerId });
     mixCost.addPriceDifference(weight, costUsd, await containerUsdRate(tx, companyId, containerId));

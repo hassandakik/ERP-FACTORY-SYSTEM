@@ -8,6 +8,7 @@ import { acquireProformaCapacityTransactionLock } from "../proformaCapacityConcu
 import { customerOrderBales, factoryBales, customerOrderBaleRemovals } from "@shared/schema";
 import { recalculateOrderTotals } from "../../helpers/factoryRecordHelpers";
 import { reversePriorityAllocationForDeletedBaleTx } from "../priority-auto-allocation/priorityAutoAllocation";
+import { transitionFactoryBalesTx } from "../../factoryStockState";
 import { lockCompany } from "../../../../lib/companyLocks";
 
 interface EmptyOrderBalesInput {
@@ -55,10 +56,7 @@ export function emptyOrderBales({ companyId, orderId, order, userId, username }:
       .from(factoryBales)
       .where(and(inArray(factoryBales.id, baleIds), eq(factoryBales.companyId, companyId)));
 
-    await tx
-      .update(factoryBales)
-      .set({ status: "IN_STOCK", updatedAt: new Date() })
-      .where(and(inArray(factoryBales.id, baleIds), eq(factoryBales.companyId, companyId)));
+    await transitionFactoryBalesTx(tx, { companyId, baleIds, toStatus: "IN_STOCK" });
 
     if (baleDetails.length > 0) {
       await tx.insert(customerOrderBaleRemovals).values(

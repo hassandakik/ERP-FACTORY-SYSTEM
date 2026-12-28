@@ -3,6 +3,7 @@ import type { DbTransaction } from "../../db";
 import { db } from "../../db";
 import { BaleStatusChangeRefusal } from "../factory/baleStatusPolicy";
 import { writeAuditEvent } from "../audit/auditService";
+import { reinsertPurgedFactoryBaleTx } from "../factory/factory-stock-writes/factoryBaleWrites";
 
 type Snapshot = {
   id: number;
@@ -122,13 +123,7 @@ export async function recoverPurgedBaleRecordTx(
   // Populate the original table row, keeping every surviving historical column.
   // New mandatory columns or invalid foreign keys cause rollback rather than
   // substituting invented data. Do not overwrite any existing ID/reference.
-  const result = await tx.execute<{ id: number; status: string }>(sql`
-    INSERT INTO factory_bales
-    SELECT (jsonb_populate_record(NULL::factory_bales, ${JSON.stringify(b)}::jsonb)).*
-    ON CONFLICT DO NOTHING
-    RETURNING id, status
-  `);
-  const restored = result.rows[0];
+  const restored = await reinsertPurgedFactoryBaleTx(tx, b);
   if (!restored)
     throw new BaleStatusChangeRefusal("The original bale ID or reference is already in use.", [
       { id, from: "DELETED", to: "DELETED" },

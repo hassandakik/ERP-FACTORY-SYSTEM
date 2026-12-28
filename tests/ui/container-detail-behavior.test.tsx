@@ -180,7 +180,9 @@ describe("Wave H populated container-detail behavior", () => {
     expect(screen.getAllByText("Beta Bale").length).toBeGreaterThan(0);
     expect(screen.getByText("Extra Charges")).toBeInTheDocument();
     expect(screen.getByText("Freight")).toBeInTheDocument();
-    expect(screen.getByText("3.5")).toBeInTheDocument();
+    // The container summary and the order's own total bar agree on the quantity.
+    expect(screen.getAllByText("3.5")).toHaveLength(2);
+    expect(document.querySelector("tfoot")).toHaveTextContent("Total3.5$100.00");
   });
 
   it("filters PO lines by column while PO and container totals keep the posted values", async () => {

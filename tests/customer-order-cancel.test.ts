@@ -45,8 +45,16 @@ vi.mock("../server/db", () => {
       Promise.resolve(undefined).then(resolve, reject),
   });
 
+  // The bales are locked in id order before their status moves.
+  const lockedBales = () => ({
+    from: () => ({
+      where: () => ({ orderBy: () => ({ for: async () => harness.baleIds.map((id) => ({ id })) }) }),
+    }),
+  });
+
   const tx = {
-    select: () => {
+    select: (fields: Record<string, unknown>) => {
+      if ("id" in fields) return lockedBales();
       const call = harness.txSelectCall++;
       if (call === 0) return selectChain(harness.baleIds.map((baleId) => ({ baleId })));
       return selectChain([{ legalName: "Test Customer" }]);

@@ -3,6 +3,8 @@ import { TableCell } from "@/components/ui/table";
 import type { PayrollRecord } from "../types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
+import { TableTotals } from "@/components/ui/table-totals";
+import { sumRows } from "@/lib/sumRows";
 
 function days(value: PayrollRecord["presentDays"]) {
   if (value == null) return "—";
@@ -63,3 +65,38 @@ export function BatchPayrollAmounts({
     </>
   );
 }
+
+/** Bonuses, deductions, advances and net pay of the listed payrolls. */
+export function BatchPayrollTotals({ payrolls }: { payrolls: readonly PayrollRecord[] }) {
+  const formatDisplayUsd = useDisplayUsdFormatter();
+  const taken = (amount: number) => (amount > 0 ? `-${formatDisplayUsd(amount, 2)}` : "—");
+  if (payrolls.length === 0) return null;
+  return (
+    <TableTotals
+      labelSpan={4}
+      totals={[
+        formatDisplayUsd(
+          sumRows(payrolls, (payroll) => payroll.productionBonus),
+          2
+        ),
+        formatDisplayUsd(
+          sumRows(payrolls, (payroll) => payroll.otherBonuses),
+          2
+        ),
+        taken(sumRows(payrolls, (payroll) => payroll.deductions)),
+        taken(sumRows(payrolls, (payroll) => payroll.advances)),
+        formatDisplayUsd(
+          sumRows(payrolls, (payroll) => payroll.netSalary),
+          2
+        ),
+      ]}
+      trailing={3}
+    />
+  );
+}
+
+export const hasProductionBonusActivity = (payroll: PayrollRecord, pendingBonus: number) =>
+  Number(payroll.suggestedProductionBonus || 0) > 0 ||
+  Number(payroll.productionBonus || 0) > 0 ||
+  pendingBonus > 0 ||
+  Number(payroll.rejectedProductionBonus || 0) > 0;

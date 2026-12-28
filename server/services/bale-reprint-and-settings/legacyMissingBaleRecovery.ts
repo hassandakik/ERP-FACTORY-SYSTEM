@@ -3,7 +3,7 @@ import Decimal from "decimal.js";
 import { db, type DbTransaction } from "../../db";
 import { BaleStatusChangeRefusal } from "../factory/baleStatusPolicy";
 import { writeAuditEvent } from "../audit/auditService";
-import { factoryBales } from "@shared/schema";
+import { rebuildDeletedFactoryBaleTx } from "../factory/factory-stock-writes/factoryBaleWrites";
 
 type Executor = Pick<DbTransaction, "execute">;
 type Evidence = {
@@ -115,26 +115,21 @@ export async function reconstructLegacyMissingBaleTx(
       "The selected location has no unmatched ERP stock unit for this product. Reconcile its stock balance before recovering."
     );
   const product = result.rows[0];
-  const [row] = await tx
-    .insert(factoryBales)
-    .values({
-      id,
-      companyId,
-      referenceNumber: evidence.reference_number,
-      productId: product.id,
-      baleCode: product.code,
-      articleCode: product.article_code,
-      productName: product.name,
-      weightKg: weight.toFixed(3),
-      costPerKg: total.div(weight).toFixed(7),
-      totalCost: total.toFixed(7),
-      erpLocationId: input.locationId,
-      stockEntryDate: input.stockEntryDate,
-      status: "DELETED",
-      deletedAt: new Date(evidence.deleted_at),
-    })
-    .onConflictDoNothing()
-    .returning({ id: factoryBales.id, status: factoryBales.status });
+  const row = await rebuildDeletedFactoryBaleTx(tx, {
+    id,
+    companyId,
+    referenceNumber: evidence.reference_number,
+    productId: product.id,
+    baleCode: product.code,
+    articleCode: product.article_code,
+    productName: product.name,
+    weightKg: weight.toFixed(3),
+    costPerKg: total.div(weight).toFixed(7),
+    totalCost: total.toFixed(7),
+    erpLocationId: input.locationId,
+    stockEntryDate: input.stockEntryDate,
+    deletedAt: new Date(evidence.deleted_at),
+  });
   if (!row) refuse("The original reference or bale ID is already in use.");
   await writeAuditEvent(
     {

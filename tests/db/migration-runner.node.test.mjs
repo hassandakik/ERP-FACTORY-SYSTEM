@@ -20,6 +20,8 @@ import pg from "pg";
 
 import { SCHEMA_MANIFEST, loadMigrations } from "../../server/schema/migrationRegistry.mjs";
 import { takeCatalogSnapshot } from "../../server/schema/schemaCatalog.mjs";
+import { RESTRICTED_LOGIN, switchToRestrictedLogin } from "../../server/schema/restrictedLogin.mjs";
+import { readRuntimeRolePosture } from "../../server/schema/runtimeRolePosture.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const RUNNER = path.join(ROOT, "scripts/db/migrate.mjs");
@@ -49,12 +51,13 @@ async function createDatabase(prefix = "mig", template = null) {
   return name;
 }
 
-async function dropDatabases() {
-  if (!ADMIN_URL || created.size === 0) return;
+async function dropDatabases(names = [...created]) {
+  if (!ADMIN_URL || names.length === 0) return;
   const admin = new pg.Client({ connectionString: ADMIN_URL });
   await admin.connect();
-  for (const name of created) await admin.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
+  for (const name of names) await admin.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
   await admin.end();
+  for (const name of names) created.delete(name);
 }
 
 async function withClient(name, fn) {
@@ -94,7 +97,7 @@ function fixtureRegistry(files) {
   return dir;
 }
 
-after(dropDatabases);
+after(() => dropDatabases());
 
 // ---------------------------------------------------------------------------
 // PostgreSQL
@@ -739,6 +742,58 @@ describe("deploy release step (npm start)", { skip: pgSkip }, () => {
     });
     assert.equal(result.status, 0, result.out);
     assert.equal(runner(["verify"], { db }).status, 0);
+  });
+
+  it("prepares the restricted login, and the server connects as it", async () => {
+    const db = await createDatabase("deploylogin");
+    // The owner of a hosted database: may create roles, is no superuser.
+    const ownerUrl = new URL(dbUrl(db));
+    ownerUrl.username = "restricted_login_test_owner";
+    ownerUrl.password = "owner-pass/word";
+    await withClient(db, async (c) => {
+      const hadLogin = await c.query("SELECT 1 FROM pg_roles WHERE rolname = $1", [RESTRICTED_LOGIN]);
+      assert.equal(hadLogin.rows.length, 0, "the test server already has the restricted login");
+      await c.query("CREATE ROLE restricted_login_test_owner LOGIN CREATEROLE PASSWORD 'owner-pass/word'");
+      await c.query("GRANT erp_app TO restricted_login_test_owner WITH ADMIN TRUE, INHERIT FALSE, SET FALSE");
+      await c.query("ALTER SCHEMA public OWNER TO restricted_login_test_owner");
+      await c.query(`DO $$ BEGIN
+        EXECUTE format('ALTER DATABASE %I OWNER TO restricted_login_test_owner', current_database());
+      END $$`);
+    });
+    const env = { DATABASE_URL: ownerUrl.toString(), DATABASE_RESTRICTED_LOGIN: "1" };
+    try {
+      for (let start = 0; start < 2; start++) {
+        const result = runner(["deploy"], { env });
+        assert.equal(result.status, 0, result.out);
+        assert.match(result.out, /Restricted database login is ready/);
+        assert.doesNotMatch(result.out, /SCRAM|pass\/word/);
+      }
+      const server = { ...env };
+      switchToRestrictedLogin(server);
+      const client = new pg.Client({ connectionString: server.DATABASE_URL });
+      await client.connect();
+      try {
+        const posture = await readRuntimeRolePosture(client);
+        assert.equal(posture.role, RESTRICTED_LOGIN);
+        assert.equal(posture.restricted, true);
+        await assert.rejects(client.query("SELECT erp_current_company_id()"), { code: "22023" });
+        await assert.rejects(client.query("CREATE TABLE made_at_runtime (id int)"), { code: "42501" });
+        await assert.rejects(client.query("SET ROLE restricted_login_test_owner"), { code: "42501" });
+      } finally {
+        await client.end();
+      }
+      // A login somebody widened is refused, so the previous release keeps serving.
+      await withClient(db, (c) => c.query("ALTER ROLE erp_app_login BYPASSRLS"));
+      const widened = runner(["deploy"], { env });
+      assert.notEqual(widened.status, 0);
+    } finally {
+      await dropDatabases([db]);
+      const admin = new pg.Client({ connectionString: ADMIN_URL });
+      await admin.connect();
+      await admin.query("DROP ROLE IF EXISTS erp_app_login");
+      await admin.query("DROP ROLE IF EXISTS restricted_login_test_owner");
+      await admin.end();
+    }
   });
 
   it("builds an empty database from the migrations", async () => {

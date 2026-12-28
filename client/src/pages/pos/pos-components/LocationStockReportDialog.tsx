@@ -14,6 +14,9 @@ import { Send } from "lucide-react";
 import type { Location, PosStockPrintRow } from "./posTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
+import { TableTotals } from "@/components/ui/table-totals";
+import { formatNumber } from "@/lib/format";
+import { sumRows } from "@/lib/sumRows";
 
 export interface LocationStockReportDialogProps {
   showStockPrompt: boolean;
@@ -56,34 +59,7 @@ export function LocationStockReportDialog({
               {t("pos.locationStockReportDialog.loadingInventory")}
             </div>
           ) : (
-            <MobileCardsTable className="w-full text-sm border-collapse">
-              <thead className="sticky top-0 bg-muted">
-                <tr className="border-b">
-                  <th className="text-start p-2 font-medium">{t("pos.locationStockReportDialog.item")}</th>
-                  <th className="text-end p-2 font-medium">{t("pos.locationStockReportDialog.stock")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {stockInventory.map((item, idx) => (
-                  <tr key={idx} className="border-b last:border-0 hover:bg-muted/30">
-                    <td className="p-2">
-                      <div className="font-medium">{item.stockItemName}</div>
-                      <div className="text-xs text-muted-foreground font-mono">{item.stockItemCode}</div>
-                    </td>
-                    <td className={`p-2 text-end font-mono ${item.stock <= 0 ? "text-destructive" : ""}`}>
-                      {item.stock}
-                    </td>
-                  </tr>
-                ))}
-                {stockInventory.length === 0 && (
-                  <tr>
-                    <td colSpan={2} className="p-8 text-center text-muted-foreground">
-                      {t("pos.locationStockReportDialog.noInventoryItemsFound")}
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </MobileCardsTable>
+            <LocationStockTable stockInventory={stockInventory} />
           )}
         </div>
 
@@ -113,5 +89,44 @@ export function LocationStockReportDialog({
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
+  );
+}
+
+function LocationStockTable({ stockInventory }: Pick<LocationStockReportDialogProps, "stockInventory">) {
+  const { t } = useModuleTranslation(posCatalog);
+  return (
+    <MobileCardsTable className="w-full text-sm border-collapse">
+      <thead className="sticky top-0 bg-muted">
+        <tr className="border-b">
+          <th className="text-start p-2 font-medium">{t("pos.locationStockReportDialog.item")}</th>
+          <th className="text-end p-2 font-medium">{t("pos.locationStockReportDialog.stock")}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {stockInventory.map((item, idx) => (
+          <tr key={idx} className="border-b last:border-0 hover:bg-muted/30">
+            <td className="p-2">
+              <div className="font-medium">{item.stockItemName}</div>
+              <div className="text-xs text-muted-foreground font-mono">{item.stockItemCode}</div>
+            </td>
+            <td className={`p-2 text-end font-mono ${item.stock <= 0 ? "text-destructive" : ""}`}>{item.stock}</td>
+          </tr>
+        ))}
+        {stockInventory.length === 0 && (
+          <tr>
+            <td colSpan={2} className="p-8 text-center text-muted-foreground">
+              {t("pos.locationStockReportDialog.noInventoryItemsFound")}
+            </td>
+          </tr>
+        )}
+      </tbody>
+      {stockInventory.length > 0 && (
+        <TableTotals
+          labelSpan={1}
+          totals={[formatNumber(sumRows(stockInventory, (item) => item.stock))]}
+          cellClassName="p-2"
+        />
+      )}
+    </MobileCardsTable>
   );
 }

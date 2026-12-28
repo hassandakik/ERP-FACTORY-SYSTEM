@@ -18,6 +18,7 @@ import Decimal from "decimal.js";
 import { toMoney } from "../../../../lib/money";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
+import { setFactoryRawStockUsedKg } from "../../../../services/factory/factory-stock-writes/factoryRawStockWrites";
 
 export async function recalculateOpeningBalanceUsedKg(req: Request, res: Response) {
   try {
@@ -193,10 +194,7 @@ export async function recalculateOpeningBalanceUsedKg(req: Request, res: Respons
         const correctedUsedKg = new Decimal(c.correctedUsedKg).toDecimalPlaces(3);
         if (currentUsedKg.equals(correctedUsedKg)) continue;
 
-        await tx
-          .update(factoryRawStock)
-          .set({ usedKg: correctedUsedKg.toFixed(3) })
-          .where(eq(factoryRawStock.id, c.rawStockId));
+        await setFactoryRawStockUsedKg(tx, { companyId, rawStockIds: [c.rawStockId] }, correctedUsedKg.toFixed(3));
 
         appliedChanges.push(c);
         updated++;

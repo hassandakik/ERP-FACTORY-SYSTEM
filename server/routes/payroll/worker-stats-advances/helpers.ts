@@ -13,12 +13,12 @@ export { writeDaybookEntry } from "../../../services/factory/factoryDaybookWrite
 // Monthly payroll uses attendance-based calculation (Present/Late = 1 day, Half Day = 0.5 day)
 // rather than calendar-day proration to match actual work performed.
 
-/** ERP-mode company resolution: the ERP payroll page posts companyId explicitly, and
- *  these endpoints sit outside the factory middleware, so the factory pin is the fallback. */
-export function getErpCompanyId(req: import("express").Request): number | undefined {
+/** ERP-mode company resolution: the ERP payroll page posts companyId explicitly (the access
+ *  boundary refuses one that is not the open company); otherwise the open company is used. */
+export function getErpCompanyId(req: import("express").Request): number | null {
   return req.body?.companyId
     ? parseInt(req.body.companyId)
     : req.query?.companyId
       ? parseInt(req.query.companyId as string)
-      : req.session.currentCompanyId || req.session.factoryCompanyId;
+      : resolveActiveCompanyId(req);
 }

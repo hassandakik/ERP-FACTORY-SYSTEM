@@ -18,6 +18,7 @@ import { MoneyDecimal, parseMoneyInput, toMoney } from "../../../lib/money";
 import { ZERO } from "./rawStockReceiptRoutesTypes";
 import { registerRawStockListRoute } from "./registerRawStockListRoute";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { setFactoryRawStockReceivedKg } from "../../../services/factory/factory-stock-writes/factoryRawStockWrites";
 
 export function registerRawStockReceiptRoutes(app: Express) {
   registerRawStockListRoute(app);
@@ -124,10 +125,7 @@ function registerRawStockReceiptCostRoutes(app: Express) {
             async () => {
               // 1. Update actual rows
               for (const u of updates) {
-                await tx
-                  .update(factoryRawStock)
-                  .set({ receivedKg: u.newReceived.toFixed(3) })
-                  .where(eq(factoryRawStock.id, u.id));
+                await setFactoryRawStockReceivedKg(tx, { companyId, rawStockId: u.id }, u.newReceived.toFixed(3));
               }
 
               // 1b. Record a DEDUCT history entry for the amount taken from container rows

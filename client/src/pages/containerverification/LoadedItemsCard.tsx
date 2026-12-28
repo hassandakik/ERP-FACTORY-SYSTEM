@@ -23,6 +23,9 @@ import { LoadedItemDisplayCells, LoadedItemEditCells } from "./LoadedItemRows";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { containerverificationCatalog } from "@/i18n/catalog/containerverification";
+import { TableTotals } from "@/components/ui/table-totals";
+import { formatCount } from "@/lib/format";
+import { sumRows } from "@/lib/sumRows";
 
 const EMPTY_DRAFT: LoadedItemDraft = {
   barcode: "",
@@ -152,18 +155,24 @@ export function LoadedItemsCard({
                   )}
                 </TableRow>
               ))}
-              {items.length === 0 && !addingItem && (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center text-muted-foreground text-sm py-6">
-                    {t("containerverification.noLoadedItemsAdd")}
-                  </TableCell>
-                </TableRow>
-              )}
+              {items.length === 0 && !addingItem && <NoLoadedItemsRow />}
             </TableBody>
+            <LoadedItemsTotals items={items} />
           </Table>
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+function NoLoadedItemsRow() {
+  const { t } = useModuleTranslation(containerverificationCatalog);
+  return (
+    <TableRow>
+      <TableCell colSpan={6} className="text-center text-muted-foreground text-sm py-6">
+        {t("containerverification.noLoadedItemsAdd")}
+      </TableCell>
+    </TableRow>
   );
 }
 
@@ -181,4 +190,9 @@ function BarcodeTableHeader() {
       </TableRow>
     </TableHeader>
   );
+}
+
+function LoadedItemsTotals({ items }: { items: readonly LoadedItem[] }) {
+  if (items.length === 0) return null;
+  return <TableTotals labelSpan={2} totals={[formatCount(sumRows(items, (item) => item.qty))]} trailing={3} />;
 }

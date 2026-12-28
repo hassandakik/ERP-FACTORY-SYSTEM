@@ -108,7 +108,7 @@ export default function FactoryAttendance() {
             />
 
             {/* Summary Cards */}
-            {workers.length > 0 && <AttendanceSummaryGrid counts={counts} />}
+            {workers.length > 0 && <AttendanceSummaryGrid {...state} />}
 
             {/* Attendance Table */}
             {attendanceFailed && (

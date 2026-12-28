@@ -6,7 +6,6 @@ import {
   customerOrderBaleRemovals,
   customerOrderLines,
   customerOrders,
-  factoryBales,
 } from "@shared/schema";
 import { db } from "../../../../db";
 import { toMoney } from "../../../../lib/money";
@@ -26,6 +25,7 @@ import {
   type Correction,
 } from "../../../../services/factory/customer-orders/bale-scanning/finalized-reference-eligibility";
 import { priceCorrectionTx } from "../../../../services/factory/customer-orders/bale-scanning/finalized-reference-pricing";
+import { transitionFactoryBalesTx } from "../../../../services/factory/factoryStockState";
 /** Amend an ordinary finalized container, never a financially posted dispatch trip.
  * All stock, historical pricing, receivable, daybook, GL and export writes commit together.
  */
@@ -64,7 +64,7 @@ export async function applyFinalizedReferenceCorrection(req: Request) {
         priceUsed: used.toFixed(2),
         scannedBy: actor,
       });
-      await tx.update(factoryBales).set({ status: "SOLD", updatedAt: new Date() }).where(eq(factoryBales.id, bale.id));
+      await transitionFactoryBalesTx(tx, { companyId: cid, baleIds: [bale.id], toStatus: "SOLD" });
     } else {
       if (!existing) refuse("REF no longer belongs to this invoice.");
       await tx.insert(customerOrderBalesHistory).values({
@@ -81,10 +81,7 @@ export async function applyFinalizedReferenceCorrection(req: Request) {
         scannedBy: existing.scannedBy,
       });
       await tx.delete(customerOrderBales).where(eq(customerOrderBales.id, existing.id));
-      await tx
-        .update(factoryBales)
-        .set({ status: "IN_STOCK", updatedAt: new Date() })
-        .where(eq(factoryBales.id, bale.id));
+      await transitionFactoryBalesTx(tx, { companyId: cid, baleIds: [bale.id], toStatus: "IN_STOCK" });
       await tx.insert(customerOrderBaleRemovals).values({
         orderId: oid,
         baleId: bale.id,

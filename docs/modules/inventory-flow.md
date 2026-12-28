@@ -38,6 +38,11 @@ the `inventory` table; the list may only shrink. A balance overwrite that moves 
 `setInventoryValuationTx`, given an `overrideSourceType` unless its own document is the evidence; a POS sale is
 taken back through `restorePosSaleInventoryForReversal`.
 
+The same list covers `factory_bales` and `factory_raw_stock`, where no direct writer remains. A bale's status changes
+through `transitionFactoryBalesTx` and a raw-stock row's consumed kilograms through `changeFactoryRawStockUsedKgTx`,
+both in `server/services/factory/factoryStockState.ts`. Every other write (new rows, corrections, costs, removal,
+repairs) is a named function in `server/services/factory/factory-stock-writes/`.
+
 A few flows write a row from their own recorded balances rather than from a movement. They call a named function in
 `server/services/inventory/inventory-balance-writes/inventoryRowWrites.ts`, and keep their own figures on purpose:
 

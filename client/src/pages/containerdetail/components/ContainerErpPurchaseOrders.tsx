@@ -11,6 +11,7 @@ import { containerPoItemColumns } from "./containerPoItemColumnHeaders";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { containersCatalog, ContainersMessage } from "@/i18n/catalog/containers";
+import { sumRows } from "@/lib/sumRows";
 
 type ErpPurchaseOrder = ContainerErpView["alphabetizedPos"][number];
 
@@ -20,6 +21,15 @@ const ITEM_NAME_COLUMN: DataTableColumn<ErpPurchaseOrder["items"][number]> = {
   className: "font-medium py-2",
   cell: (item) => item.itemName,
 };
+
+const quantityColumn = (fmtQty: ContainerErpView["fmtQty"]): DataTableColumn<ErpPurchaseOrder["items"][number]> => ({
+  id: "qty",
+  header: <ContainersMessage k="containers.qty" />,
+  numeric: true,
+  className: "py-2 text-muted-foreground",
+  cell: (item) => fmtQty(item.quantity),
+  total: (rows) => fmtQty(sumRows(rows, (item) => item.quantity)),
+});
 
 /** One item of a purchase order on a phone. */
 function PurchaseOrderItemCard({
@@ -150,13 +160,7 @@ export function ContainerErpPurchaseOrders({ m, v }: { m: ContainerDetailErpView
                 <DataTable
                   columns={[
                     ITEM_NAME_COLUMN,
-                    {
-                      id: "qty",
-                      header: t("containers.qty"),
-                      numeric: true,
-                      className: "py-2 text-muted-foreground",
-                      cell: (item) => v.fmtQty(item.quantity),
-                    },
+                    quantityColumn(v.fmtQty),
                     {
                       id: "rate",
                       header: t("containers.rate"),
@@ -170,6 +174,7 @@ export function ContainerErpPurchaseOrders({ m, v }: { m: ContainerDetailErpView
                       numeric: true,
                       className: "py-2 font-semibold",
                       cell: (item) => m.formatAmount(item.lineTotal),
+                      total: (rows) => m.formatAmount(sumRows(rows, (item) => item.lineTotal)),
                     },
                   ]}
                   rows={po.items}

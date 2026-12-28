@@ -11,6 +11,7 @@ import { eq, and, sql, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { emptyQuery, type RequestSchemas } from "../../../lib/validateRequest";
 import { relabelRows } from "../../../routes/factory/docs-users/registerBaleRelabelValidateRoute";
+import { relabelFactoryBaleTx } from "../factory-stock-writes/factoryBaleDetailWrites";
 
 export const applyRelabelInput = {
   query: emptyQuery,
@@ -130,10 +131,7 @@ export async function applyRelabelTx(
   });
 
   for (const { oldRef, newRef } of recodeMap) {
-    await tx
-      .update(factoryBales)
-      .set({ referenceNumber: newRef, updatedAt: new Date() })
-      .where(and(eq(factoryBales.companyId, companyId), eq(factoryBales.referenceNumber, oldRef)));
+    await relabelFactoryBaleTx(tx, { companyId, from: oldRef, to: newRef });
 
     // Also update bale_label_prints if the old ref is there
     await tx

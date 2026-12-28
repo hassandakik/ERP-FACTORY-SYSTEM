@@ -24,7 +24,10 @@ vi.mock("../server/deploymentPreflight.mjs", () => {
 });
 vi.mock("../server/schema/startupSchemaGate.mjs", () => {
   steps.push("load schema gate");
-  return { runStartupSchemaGateOnce: async () => void steps.push("run schema gate") };
+  return {
+    runStartupSchemaGateOnce: async () =>
+      void steps.push(`run schema gate as ${new URL(process.env.DATABASE_URL ?? "").username}`),
+  };
 });
 vi.mock("../server/startup/startupDataOperations.mjs", () => {
   steps.push("load data operations");
@@ -66,11 +69,17 @@ describe("startup preload manifest", () => {
   });
 
   it("verifies the schema read-only before any other database work, then runs data operations and runtime patches", async () => {
+    // The restricted login is chosen before the first connection.
+    vi.stubEnv("DATABASE_RESTRICTED_LOGIN", "1");
+    vi.stubEnv("DATABASE_URL", "postgresql://owner:secret@localhost/erp");
+    vi.stubEnv("MIGRATION_DATABASE_URL", "");
+    vi.stubEnv("DATABASE_REQUIRE_RESTRICTED_ROLE", "");
     await import("../server/startupPreload.mjs");
+    vi.unstubAllEnvs();
     expect(steps).toEqual([
       "load preflight",
       "load schema gate",
-      "run schema gate",
+      "run schema gate as erp_app_login",
       "load data operations",
       "run data operations",
       "load fxFetchTimeout",

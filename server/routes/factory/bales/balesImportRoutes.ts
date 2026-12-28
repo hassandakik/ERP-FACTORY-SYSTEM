@@ -16,7 +16,7 @@ import {
   RAW_STOCK_IMPORT_AUDIT,
   sendStockImportRefusal,
 } from "../../../services/factory/stockImportPolicy";
-import { factorySuppliers, factoryContainers, factoryRawStock } from "@shared/schema";
+import { factorySuppliers, factoryContainers } from "@shared/schema";
 import { eq, and, sql, ilike } from "drizzle-orm";
 import { MoneyDecimal, parseMoneyInput } from "../../../lib/money";
 import { registerBaleImportTemplateRoute } from "./registerBaleImportTemplateRoute";
@@ -25,6 +25,7 @@ import { openingRawStockImportInput } from "./balesImportRoutesSchemas";
 import { registerOpeningStockRecalcRoute } from "./registerOpeningStockRecalcRoute";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { nextOpeningNumber, insertOpeningContainerTx } from "../../../services/factory/bales/openingContainers";
+import { addFactoryRawStockTx } from "../../../services/factory/factory-stock-writes/factoryRawStockWrites";
 
 export function registerBalesImportRoutes(app: Express) {
   const openingStockRecalc = registerOpeningStockRecalcRoute(app);
@@ -135,17 +136,14 @@ export function registerBalesImportRoutes(app: Express) {
                     costPerKgUsd,
                   });
 
-                  const [rawStock] = await row
-                    .insert(factoryRawStock)
-                    .values({
-                      companyId,
-                      containerId: container.id,
-                      receivedKg: String(kgVal),
-                      usedKg: "0",
-                      costPerKg: String(rateVal),
-                      costPerKgUsd: String(costPerKgUsd),
-                    })
-                    .returning({ id: factoryRawStock.id });
+                  const rawStock = await addFactoryRawStockTx(row, {
+                    companyId,
+                    containerId: container.id,
+                    receivedKg: String(kgVal),
+                    usedKg: "0",
+                    costPerKg: String(rateVal),
+                    costPerKgUsd: String(costPerKgUsd),
+                  });
 
                   await writeAuditEvent(
                     {

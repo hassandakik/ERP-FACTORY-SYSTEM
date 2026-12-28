@@ -1,5 +1,6 @@
 // Extracted from ./GITContainers.tsx
 import { X } from "lucide-react";
+import { gitCardLabel } from "./GITContainersSummaryCards";
 import type { useGITContainersState } from "./useGITContainersState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { gitContainersCatalog, gitContainersText } from "@/i18n/catalog/git-containers";
@@ -21,6 +22,8 @@ type FilterChipsState = Pick<
   | "etaFilter"
   | "notesFilter"
   | "sortOrder"
+  | "cardFilter"
+  | "setCardFilter"
   | "setCompanyFilter"
   | "setContainerFilters"
   | "setSupplierFilters"
@@ -35,6 +38,14 @@ type FilterChipsState = Pick<
   | "setNotesFilter"
   | "setSortOrder"
 >;
+
+function sortLabel(sortOrder: string) {
+  const value =
+    sortOrder === "ETA_ASC"
+      ? gitContainersText("git-containers.earliestEta")
+      : gitContainersText("git-containers.latestEta");
+  return gitContainersText("git-containers.sort2", { value });
+}
 
 /** The removable "active filter" chips shown under the Containers OTW toolbar. */
 export function buildGITContainersFilterChips(state: FilterChipsState) {
@@ -52,6 +63,8 @@ export function buildGITContainersFilterChips(state: FilterChipsState) {
     etaFilter,
     notesFilter,
     sortOrder,
+    cardFilter,
+    setCardFilter,
     setCompanyFilter,
     setContainerFilters,
     setSupplierFilters,
@@ -71,6 +84,7 @@ export function buildGITContainersFilterChips(state: FilterChipsState) {
   const addChip = (active: boolean, key: string, label: string, clear: () => void) => {
     if (active) activeFilterChips.push({ key, label, clear });
   };
+  if (cardFilter) addChip(true, "card", gitCardLabel(cardFilter), () => setCardFilter(null));
   addChip(
     companyFilter !== "ALL",
     "company",
@@ -121,18 +135,7 @@ export function buildGITContainersFilterChips(state: FilterChipsState) {
     gitContainersText("git-containers.notes2", { notesFilter: String(notesFilter) }),
     () => setNotesFilter("ALL")
   );
-  addChip(
-    sortOrder !== "DEFAULT",
-    "sort",
-    gitContainersText("git-containers.sort2", {
-      value: String(
-        sortOrder === "ETA_ASC"
-          ? gitContainersText("git-containers.earliestEta")
-          : gitContainersText("git-containers.latestEta")
-      ),
-    }),
-    () => setSortOrder("DEFAULT")
-  );
+  addChip(sortOrder !== "DEFAULT", "sort", sortLabel(sortOrder), () => setSortOrder("DEFAULT"));
 
   return activeFilterChips;
 }

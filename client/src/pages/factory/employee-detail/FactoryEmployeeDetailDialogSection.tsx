@@ -5,7 +5,7 @@ import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRule
 // Extracted from ./FactoryEmployeeDetail.tsx to keep that module under the source-size cap.
 import { Building, CreditCard, Phone } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
+import { DataTable } from "@/components/ui/data-table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ReportExportMenu } from "@/components/export/ReportExportMenu";
@@ -20,6 +20,7 @@ import { useFactoryEmployeeDetailState } from "./useFactoryEmployeeDetailState";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStaffCatalog, factoryStaffText } from "@/i18n/catalog/factory-staff";
+import { statementTableColumns } from "./employeeStatementTableColumns";
 
 const day = (v: unknown) => (v ? (v instanceof Date ? v.toISOString() : String(v)).slice(0, 10) : null);
 const statementColumns = defineLoadedTableColumns(
@@ -218,55 +219,6 @@ export function FactoryEmployeeDetailDialogSection({
       />
     </PersonFormDialog>
   );
-}
-
-function statementTableColumns(
-  fmt: ReturnType<typeof useDisplayUsdFormatter>,
-  formatDate: ReturnType<typeof useFactoryEmployeeDetailState>["formatDate"]
-): DataTableColumn<StatementRow>[] {
-  return [
-    {
-      id: "date",
-      header: factoryStaffText("factory-staff.date2"),
-      className: "text-sm",
-      cell: (row) => formatDate(row.voucherDate),
-    },
-    {
-      id: "voucher",
-      header: factoryStaffText("factory-staff.voucher2"),
-      className: "font-mono text-xs text-muted-foreground",
-      cell: (row) => row.voucherNumber,
-    },
-    {
-      id: "description",
-      header: factoryStaffText("factory-staff.description"),
-      className: "text-sm",
-      cellProps: () => ({ dir: "ltr" }),
-      cell: (row) => row.narration || row.description || "—",
-    },
-    {
-      id: "deposit",
-      header: factoryStaffText("factory-staff.deposit"),
-      numeric: true,
-      className: "font-mono text-sm",
-      cell: (row) => (row.credit > 0 ? <span className="text-success-soft-foreground">{fmt(row.credit)}</span> : "—"),
-    },
-    {
-      id: "withdrawal",
-      header: factoryStaffText("factory-staff.withdrawal"),
-      numeric: true,
-      className: "font-mono text-sm",
-      cell: (row) => (row.debit > 0 ? <span className="text-destructive-soft-foreground">{fmt(row.debit)}</span> : "—"),
-    },
-    {
-      id: "balance",
-      header: factoryStaffText("factory-staff.balance"),
-      numeric: true,
-      className: (row) =>
-        `font-mono text-sm font-semibold ${row.balance < 0 ? "text-destructive-soft-foreground" : ""}`,
-      cell: (row) => fmt(row.balance),
-    },
-  ];
 }
 
 function ExcelSection({

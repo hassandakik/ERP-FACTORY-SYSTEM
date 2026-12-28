@@ -1,4 +1,4 @@
-import { formatNumber } from "@/lib/format";
+import { formatNumber, formatCount } from "@/lib/format";
 // Extracted from ./FactoryDispatchBatchDetail.tsx
 import type { DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,7 @@ import type { useFactoryDispatchBatchDetailModel } from "./FactoryDispatchBatchD
 import type { deriveFactoryDispatchBatchDetailView } from "./FactoryDispatchBatchDetailModel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog, FactoryLoadingMessage } from "@/i18n/catalog/factory-loading";
+import { sumRows } from "@/lib/sumRows";
 
 type InvoiceArticleRow = {
   articleCode: string;
@@ -87,6 +88,7 @@ const PROFORMA_ARTICLE_COLUMNS: DataTableColumn<ProformaArticleRow>[] = [
     header: <FactoryLoadingMessage k="factory-loading.target" />,
     align: "end",
     cell: (p) => p.proformaQty,
+    total: (rows) => formatCount(sumRows(rows, (p) => p.proformaQty)),
   },
   {
     id: "scanned",
@@ -97,6 +99,7 @@ const PROFORMA_ARTICLE_COLUMNS: DataTableColumn<ProformaArticleRow>[] = [
         {p.scannedQty}
       </span>
     ),
+    total: (rows) => formatCount(sumRows(rows, (p) => p.scannedQty)),
   },
   {
     id: "remaining",
@@ -111,12 +114,14 @@ const PROFORMA_ARTICLE_COLUMNS: DataTableColumn<ProformaArticleRow>[] = [
         {p.remaining}
       </span>
     ),
+    total: (rows) => formatCount(sumRows(rows, (p) => p.remaining)),
   },
   {
     id: "amount",
     header: <FactoryLoadingMessage k="factory-loading.amount" />,
     align: "end",
     cell: (p) => formatNumber(p.totalAmount),
+    total: (rows) => formatNumber(sumRows(rows, (p) => p.totalAmount)),
   },
 ];
 

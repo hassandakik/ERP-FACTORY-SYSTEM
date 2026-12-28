@@ -1,6 +1,7 @@
 /** Containers OTW: scope, filters, columns, and what each asks the server for. */
 import { describe, expect, it } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
+import { rowsForGitCard } from "@shared/gitContainerCards";
 import { choose, fill } from "../pageControls";
 import type { RenderedPage } from "../pageHarness";
 import { emulateViewport } from "../viewport";
@@ -32,6 +33,61 @@ async function openFilters(page: RenderedPage) {
   await page.user.click(screen.getByRole("button", { name: /^Filters/ }));
   return screen.findByRole("region", { name: "Advanced container filters" });
 }
+
+describe("summary cards", () => {
+  const summary = { total: 5, atSea: 1, atPort: 1, arrived: 1, delayed: 1, overdue: 0 };
+  /** Opens the page over a server that narrows by card and keeps the card totals whole. */
+  async function openCards() {
+    const page = openOtw(FLEET, {
+      api: (api) => api.get(LIST, ({ query }) => list(rowsForGitCard(FLEET, query.get("card")), { summary })),
+    });
+    await openedRow(5);
+    await screen.findByRole("button", { name: /^At Port: / });
+    return page;
+  }
+  const card = (name: RegExp) => screen.getByRole("button", { name });
+  const shows = (...ids: number[]) =>
+    waitFor(() =>
+      expect(
+        screen.getAllByTestId(/^row-container-\d+$/).map((each) => Number(each.dataset.testid?.slice(14)))
+      ).toEqual(expect.arrayContaining(ids))
+    ).then(() => expect(screen.getAllByTestId(/^row-container-\d+$/)).toHaveLength(ids.length));
+
+  it("lists the containers a card counts, one card at a time, and all of them on a second click", async () => {
+    const page = await openCards();
+    await page.user.click(card(/^At Port: /));
+    await asked(page, "card", "atPort");
+    await waitFor(() => expect(screen.queryByTestId("row-container-5")).toBeNull());
+    await shows(2);
+    expect(card(/^At Port: 1/)).toHaveAttribute("aria-pressed", "true");
+    await page.user.click(card(/^Arrived: 1/));
+    await openedRow(4);
+    await shows(4);
+    expect(card(/^At Port: /)).toHaveAttribute("aria-pressed", "false");
+    await page.user.click(card(/^Arrived: /));
+    await openedRow(5);
+    await shows(1, 2, 3, 4, 5);
+    await page.user.click(card(/^Delayed: /));
+    await waitFor(() => expect(screen.queryByTestId("row-container-5")).toBeNull());
+    await page.user.click(card(/^Active: /));
+    await openedRow(5);
+    expect(card(/^Delayed: /)).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("leaves cards with nothing to list, and the money cards, out of it", async () => {
+    await openCards();
+    expect(screen.queryByRole("button", { name: /^Offload Overdue: /i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Container Cost: /i })).toBeNull();
+  });
+
+  it("shows the chosen card as a chip that removes it", async () => {
+    const page = await openCards();
+    await page.user.click(card(/^At Port: /));
+    await page.user.click(await screen.findByRole("button", { name: "Remove At Port filter" }));
+    await openedRow(5);
+    expect(card(/^At Port: /)).toHaveAttribute("aria-pressed", "false");
+  });
+});
 
 describe("filters", () => {
   it("asks the server for each single choice, and a chip removes it", async () => {

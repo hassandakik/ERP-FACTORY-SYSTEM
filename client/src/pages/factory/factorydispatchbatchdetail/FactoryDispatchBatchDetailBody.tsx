@@ -1,4 +1,3 @@
-import { formatCount, formatNumber } from "@/lib/format";
 // Extracted from ./FactoryDispatchBatchDetail.tsx
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,6 +15,8 @@ import type {
 } from "./FactoryDispatchBatchDetailModel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog, FactoryLoadingMessage } from "@/i18n/catalog/factory-loading";
+import { formatCount, formatNumber } from "@/lib/format";
+import { progressTableColumns, rideFigureColumns } from "./dispatchBatchTableColumns";
 
 export function FactoryDispatchBatchDetailBody({
   bd,
@@ -73,46 +74,7 @@ export function FactoryDispatchBatchDetailBody({
                   rowKey={(p) => p.articleCode}
                   rowProps={(p) => ({ "data-testid": `row-progress-${p.articleCode}` })}
                   emptyMessage={t("factory-loading.noRowsMatchThe2")}
-                  columns={[
-                    {
-                      id: "article",
-                      header: t("factory-loading.article"),
-                      phone: "title",
-                      className: "font-mono",
-                      cell: (p) => p.articleCode,
-                    },
-                    { id: "target", header: t("factory-loading.target"), numeric: true, cell: (p) => p.proformaQty },
-                    {
-                      id: "scanned",
-                      header: t("factory-loading.scanned"),
-                      numeric: true,
-                      cell: (p) => (
-                        <span
-                          className={p.scannedQty > p.proformaQty ? "text-warning-soft-foreground font-medium" : ""}
-                        >
-                          {p.scannedQty}
-                        </span>
-                      ),
-                    },
-                    {
-                      id: "remaining",
-                      header: t("factory-loading.rem"),
-                      numeric: true,
-                      cell: (p) => (
-                        <span
-                          className={
-                            p.remaining < 0
-                              ? "text-warning-soft-foreground"
-                              : p.remaining === 0
-                                ? "text-success-soft-foreground"
-                                : ""
-                          }
-                        >
-                          {p.remaining}
-                        </span>
-                      ),
-                    },
-                  ]}
+                  columns={progressTableColumns()}
                 />
               </CardContent>
             </Card>
@@ -152,24 +114,7 @@ export function FactoryDispatchBatchDetailBody({
                       header: t("factory-loading.driver"),
                       cell: (ride) => ride.driverName || <span className="text-muted-foreground">—</span>,
                     },
-                    {
-                      id: "bales",
-                      header: t("factory-loading.bales3"),
-                      numeric: true,
-                      cell: (ride) => formatCount(ride.baleCount),
-                    },
-                    {
-                      id: "weight",
-                      header: t("factory-loading.weight"),
-                      numeric: true,
-                      cell: (ride) => formatNumber(ride.totalWeightKg),
-                    },
-                    {
-                      id: "amount",
-                      header: t("factory-loading.amount"),
-                      numeric: true,
-                      cell: (ride) => formatNumber(ride.totalAmount),
-                    },
+                    ...rideFigureColumns(),
                     {
                       id: "status",
                       header: t("factory-loading.status"),

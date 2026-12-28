@@ -17,6 +17,7 @@ import {
   storedCommission,
   resolveSupplier,
 } from "../../../../services/factory/raw-stock/opening-balance/openingStockCosts";
+import { editOpeningRawStockTx } from "../../../../services/factory/factory-stock-writes/factoryRawStockWrites";
 
 export async function updateOpeningBalanceRawStock(req: Request, res: Response) {
   try {
@@ -181,7 +182,7 @@ export async function updateOpeningBalanceRawStock(req: Request, res: Response) 
       await resolveSupplier(tx, companyId, reqSupplierId, supplierName, containerUpdates);
 
       if (Object.keys(rawUpdates).length > 0) {
-        await tx.update(factoryRawStock).set(rawUpdates).where(eq(factoryRawStock.id, id));
+        await editOpeningRawStockTx(tx, { companyId, rawStockId: id }, rawUpdates);
       }
       if (Object.keys(containerUpdates).length > 0) {
         await tx

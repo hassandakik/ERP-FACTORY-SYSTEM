@@ -1,10 +1,11 @@
 import { DataTable, type DataTableColumnInput } from "@/components/ui/data-table";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
-import { formatNumber } from "@/lib/format/numbers";
+import { formatNumber, formatCount } from "@/lib/format/numbers";
 import type { OrderLine } from "../factoryinvoicedetail/types";
 import type { FactoryInvoiceDetailPageModel, FactoryInvoiceView } from "./FactoryInvoiceDetailPageModel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySalesCatalog, factorySalesText } from "@/i18n/catalog/factory-sales";
+import { sumRows } from "@/lib/sumRows";
 
 const number = (value: number, digits = 2) =>
   formatNumber(value, { minimumFractionDigits: 0, maximumFractionDigits: digits });
@@ -43,7 +44,13 @@ function invoiceColumns(
         </button>
       ),
     },
-    { id: "qty", header: factorySalesText("factory-sales.qty"), numeric: true, value: (line) => line.qty },
+    {
+      id: "qty",
+      header: factorySalesText("factory-sales.qty"),
+      numeric: true,
+      value: (line) => line.qty,
+      total: (rows) => formatCount(sumRows(rows, (line) => line.qty)),
+    },
     {
       id: "weightPerBale",
       header: factorySalesText("factory-sales.weightBale"),
@@ -55,6 +62,7 @@ function invoiceColumns(
       header: factorySalesText("factory-sales.totalWeight"),
       numeric: true,
       cell: (line) => number(Number(line.totalWeight || 0)),
+      total: (rows) => number(sumRows(rows, (line) => line.totalWeight)),
     },
     m.isAdmin && {
       id: "price",
@@ -69,6 +77,11 @@ function invoiceColumns(
       header: factorySalesText("factory-sales.totalPrice"),
       numeric: true,
       cell: (line) => money(line.totalPrice, 2),
+      total: (rows) =>
+        money(
+          sumRows(rows, (line) => line.totalPrice),
+          2
+        ),
     },
   ];
 }

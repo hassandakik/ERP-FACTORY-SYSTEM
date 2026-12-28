@@ -9,6 +9,7 @@ import { logger } from "../lib/logger";
 import { checkAndRecoverDailyExport } from "../services/scheduler";
 import { runWithDatabaseMaintenanceScope } from "../services/security/databaseScopeRuntimeContext";
 import { voidAsync } from "@shared/voidAsync";
+import { markDeletedFactoryBales } from "../services/factory/factory-stock-writes/factoryStockRepairWrites";
 
 let installed = false;
 let hungCleanupInFlight = false;
@@ -99,16 +100,10 @@ export function runPostStartupJobs(): void {
 
   void runWithDatabaseMaintenanceScope("startup:deleted-bale-status", async () => {
     try {
-      const r = await pool.query(`
-      UPDATE factory_bales
-         SET status = 'DELETED', updated_at = NOW()
-       WHERE deleted_at IS NOT NULL
-         AND status != 'DELETED'
-      RETURNING id, reference_number
-    `);
-      if (r.rowCount && r.rowCount > 0) {
-        logger.info(`[BaleStatusFix] Fixed ${r.rowCount} bale(s) with deletedAt set but status != DELETED`, {
-          detail: r.rows.map((x) => x.reference_number).join(", "),
+      const fixed = await markDeletedFactoryBales(pool);
+      if (fixed.length > 0) {
+        logger.info(`[BaleStatusFix] Fixed ${fixed.length} bale(s) with deletedAt set but status != DELETED`, {
+          detail: fixed.join(", "),
         });
       }
     } catch (e: unknown) {

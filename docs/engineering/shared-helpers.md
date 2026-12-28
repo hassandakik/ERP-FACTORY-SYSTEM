@@ -64,6 +64,24 @@ replaces "saved, will sync" with "Save failed", so do not write one. Use plain
 `useMutation` only when a save needs something else, such as an optimistic update,
 an awaited refresh or its own error handling. No check enforces this yet.
 
+### Showing a total bar
+
+A list with amounts, weights or quantities that can be added up ends in a total
+bar. On a `DataTable`, give the column a `total`; the bar then follows the
+filters and becomes a totals card on phones:
+
+```tsx
+{ id: "amount", header: "Amount", numeric: true, cell: (row) => fmt2(row.amount),
+  total: (rows) => fmt2(sumRows(rows, (row) => row.amount)) }
+```
+
+Pass `totalRows` when `rows` is only one page of a longer list, and
+`totalRows={null}` when the server left rows out, so a partial total is never
+shown. A hand-written table uses `TableTotals` from
+`client/src/components/ui/table-totals.tsx`. `sumRows` and `sumRowsByCurrency`
+are in `client/src/lib/sumRows.ts`. Do not add up rates, prices per unit, or
+amounts in different currencies.
+
 These also have one home and are covered by existing checks: API addresses
 (`client/src/lib/api/endpoints.ts`), role checks (`hasRolePermission`), long lists
 (`sendBoundedList`), balances (the balance engine) and Excel exports

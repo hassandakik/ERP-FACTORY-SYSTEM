@@ -7,6 +7,8 @@ import {
   executeRows,
   type RestrictiveReference,
 } from "./dependentDeletedItemPermanentHelpers";
+import { purgeContainerRawStockTx } from "../factory/factory-stock-writes/factoryRawStockWrites";
+import { unlinkFactoryBalesFromMixTx } from "../factory/factory-stock-writes/factoryBaleWrites";
 
 export const PERMANENT_DELETE_PATH = "/api/deleted-items/:type/:id/permanent";
 export const PERMANENT_DELETE_LOCK_NAMESPACE = 20260729;
@@ -101,9 +103,7 @@ async function removeFactoryContainer(tx: Tx, itemId: number, companyId: number,
   );
   await tx.execute(sql`DELETE FROM factory_mix_batch_sources WHERE container_id = ${itemId}`);
   const rawStock = executeRows<Record<string, unknown>>(
-    await tx.execute(
-      sql`DELETE FROM factory_raw_stock WHERE container_id = ${itemId} AND company_id = ${companyId} RETURNING *`
-    )
+    await purgeContainerRawStockTx(tx, { companyId, containerId: itemId })
   );
   await tx.execute(
     sql`DELETE FROM factory_offload_additional_charges WHERE container_id = ${itemId} AND company_id = ${companyId}`
@@ -161,11 +161,7 @@ async function removeMixBatch(tx: Tx, itemId: number, companyId: number, audit: 
     SET mix_batch_id = NULL
     WHERE mix_batch_id = ${itemId} AND company_id = ${companyId}
   `);
-  await tx.execute(sql`
-    UPDATE factory_bales
-    SET mix_batch_id = NULL
-    WHERE mix_batch_id = ${itemId} AND company_id = ${companyId}
-  `);
+  await unlinkFactoryBalesFromMixTx(tx, { companyId, mixBatchId: itemId });
   await tx.execute(sql`
     UPDATE factory_waste_entries
     SET mix_batch_id = NULL

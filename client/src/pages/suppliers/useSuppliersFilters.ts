@@ -1,5 +1,6 @@
 import { usePaginatedFilterState, type FilterStateAction } from "@/hooks/use-paginated-filter-state";
 import type { SupplierDateFilter } from "./ledgerSummaries";
+import type { SupplierBalanceSide } from "./supplierDirectoryRows";
 
 interface SuppliersFilters extends Record<string, unknown> {
   companyFilter: string;
@@ -7,6 +8,7 @@ interface SuppliersFilters extends Record<string, unknown> {
   searchTerm: string;
   dateFilter: SupplierDateFilter;
   hidePayments: boolean;
+  balanceSide: SupplierBalanceSide;
 }
 
 export function useSuppliersFilters(companyId: number | undefined, isProperties = false) {
@@ -17,6 +19,7 @@ export function useSuppliersFilters(companyId: number | undefined, isProperties 
       searchTerm: "",
       dateFilter: "all",
       hidePayments: false,
+      balanceSide: "all",
     }),
     // Properties is on v2 so an open tab does not keep the earlier default of listing settled suppliers.
     storageKey: companyId

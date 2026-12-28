@@ -1,5 +1,5 @@
 // Extracted from ./SpContainerDetailView.tsx
-import { DataTable } from "@/components/ui/data-table";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { ViewUsd, ViewUsdText } from "@/components/ViewUsd";
 import type { SpContainerDetail } from "@/pages/containers/types";
 import { formatNumber } from "@/lib/format/numbers";
@@ -8,7 +8,12 @@ import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { FilterNoMatchesMessage } from "@/pages/stock-ledger/columnFilterParts";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { containerDetailPageCatalog, containerDetailPageText } from "@/i18n/catalog/container-detail-page";
+import {
+  containerDetailPageCatalog,
+  ContainerDetailPageMessage,
+  containerDetailPageText,
+} from "@/i18n/catalog/container-detail-page";
+import { sumRows } from "@/lib/sumRows";
 
 type SpLine = SpContainerDetail["lines"][number];
 
@@ -36,6 +41,19 @@ const spLineColumns = defineLoadedTableColumns(
     },
   }
 );
+
+const QTY_COLUMN: DataTableColumn<SpLine> = {
+  id: "qty",
+  header: <ContainerDetailPageMessage k="container-detail-page.qty" />,
+  align: "end",
+  className: "tabular-nums",
+  cell: (line) => formatNumber(parseFloat(line.qty ?? "0"), { maximumFractionDigits: 3 }),
+  total: (rows) =>
+    formatNumber(
+      sumRows(rows, (line) => line.qty),
+      { maximumFractionDigits: 3 }
+    ),
+};
 
 export function SpContainerDetailItemsTable({
   spc,
@@ -82,13 +100,7 @@ export function SpContainerDetailItemsTable({
               className: (line) => (lineTotal(line) < 0 ? "text-destructive-soft-foreground font-medium" : ""),
               cell: (line) => line.description || line.articleCode,
             },
-            {
-              id: "qty",
-              header: t("container-detail-page.qty"),
-              align: "end",
-              className: "tabular-nums",
-              cell: (line) => formatNumber(parseFloat(line.qty ?? "0"), { maximumFractionDigits: 3 }),
-            },
+            QTY_COLUMN,
             {
               id: "rate",
               header: t("container-detail-page.rate"),
@@ -103,6 +115,7 @@ export function SpContainerDetailItemsTable({
               className: (line) =>
                 "tabular-nums font-semibold " + (lineTotal(line) < 0 ? "text-destructive-soft-foreground" : ""),
               cell: (line) => <ViewUsd value={lineTotal(line)} />,
+              total: (rows) => <ViewUsd value={sumRows(rows, (line) => lineTotal(line))} />,
             },
           ]}
         />

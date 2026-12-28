@@ -19,6 +19,7 @@ import { baleImportInput } from "./stockEntryRoutesSchemas";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { createProductForItemTx } from "../../../services/factory/stockEntryProduct";
 import { validateExistingReferences } from "../../../services/factory/stock/stockEntryReferences";
+import { addFactoryBaleTx } from "../../../services/factory/factory-stock-writes/factoryBaleWrites";
 
 export function registerFactoryStockEntryRoutes(app: Express) {
   registerStockEntryRoute(app);
@@ -130,24 +131,21 @@ function registerBaleStockImportRoute(app: Express) {
                   const refBase = b.refNumber && b.refNumber.trim() ? b.refNumber.trim() : barcode;
                   const refNum = qty === 1 ? refBase : `${refBase}-${i + 1}`;
 
-                  const [bale] = await tx
-                    .insert(factoryBales)
-                    .values({
-                      companyId,
-                      productId: baleProduct.id,
-                      erpLocationId,
-                      baleCode: baleProduct.code,
-                      referenceNumber: refNum,
-                      articleCode: baleProduct.articleCode,
-                      productName: baleProduct.name,
-                      weightKg: weight.toString(),
-                      costPerKg: "0",
-                      totalCost: "0",
-                      status: "IN_STOCK",
-                      finalizedAt: new Date(),
-                      ...(pressedAt && !isNaN(pressedAt.getTime()) ? { pressedAt } : {}),
-                    })
-                    .returning();
+                  const bale = await addFactoryBaleTx(tx, {
+                    companyId,
+                    productId: baleProduct.id,
+                    erpLocationId,
+                    baleCode: baleProduct.code,
+                    referenceNumber: refNum,
+                    articleCode: baleProduct.articleCode,
+                    productName: baleProduct.name,
+                    weightKg: weight.toString(),
+                    costPerKg: "0",
+                    totalCost: "0",
+                    status: "IN_STOCK",
+                    finalizedAt: new Date(),
+                    ...(pressedAt && !isNaN(pressedAt.getTime()) ? { pressedAt } : {}),
+                  });
 
                   createdBales.push(bale);
                   totalWeight = totalWeight.plus(weight);

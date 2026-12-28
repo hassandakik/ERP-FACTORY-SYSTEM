@@ -1,5 +1,4 @@
 // Extracted from ./FactoryInvoiceLoadingScan.tsx
-import type { DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
 import { MobileBarcodeScanner } from "@/components/MobileBarcodeScanner";
 import { FactoryMobileActionBar } from "@/components/ui/factory-mobile";
@@ -18,7 +17,8 @@ import type { CameraScanFeedback } from "@/components/useMobileBarcodeScannerSta
 import type { LoadingSummaryResponse } from "@/pages/factory/factoryinvoiceloadingscan/types";
 import { downloadFactoryPdf } from "../shared/downloadFactoryPdf";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { factoryLoadingCatalog, factoryLoadingText, FactoryLoadingMessage } from "@/i18n/catalog/factory-loading";
+import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
+import { SCANNED_BALE_COLUMNS } from "./components/scannedBaleColumns";
 
 const SCAN_SUBMIT = {
   type: "submit",
@@ -29,34 +29,6 @@ const SCAN_SUBMIT = {
     return factoryLoadingText("factory-loading.scan");
   },
 } as const;
-
-const REFERENCE_TO_WEIGHT_KG_COLUMNS: DataTableColumn<CurrentSessionBale>[] = [
-  {
-    id: "reference",
-    header: <FactoryLoadingMessage k="factory-loading.reference" />,
-    className: "font-mono text-sm",
-    cell: (b) => b.baleReference,
-  },
-  {
-    id: "article",
-    header: <FactoryLoadingMessage k="factory-loading.article" />,
-    className: "text-xs",
-    cell: (b) => b.articleCode || "—",
-  },
-  {
-    id: "product",
-    header: <FactoryLoadingMessage k="factory-loading.product" />,
-    className: "text-xs text-muted-foreground",
-    cell: (b) => b.productName || "—",
-  },
-  {
-    id: "weightKg",
-    header: <FactoryLoadingMessage k="factory-loading.weightKg" />,
-    numeric: true,
-    className: "text-sm font-mono",
-    cell: (b) => parseFloat(b.weightKg || "0").toFixed(3),
-  },
-];
 
 export function FactoryInvoiceLoadingActiveSession({
   currentSession,
@@ -202,7 +174,7 @@ export function FactoryInvoiceLoadingActiveSession({
                   phone: "hidden",
                   cell: (_b, i) => currentBales.length - i,
                 },
-                ...REFERENCE_TO_WEIGHT_KG_COLUMNS,
+                ...SCANNED_BALE_COLUMNS,
                 {
                   id: "actions",
                   header: "",

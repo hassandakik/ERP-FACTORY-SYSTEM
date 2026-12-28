@@ -11,6 +11,7 @@ import { DataTable } from "@/components/ui/data-table";
 import { today, useFactoryWorkerBonusesTabState } from "./useFactoryWorkerBonusesTabState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStaffCatalog, FactoryStaffMessage, factoryStaffText } from "@/i18n/catalog/factory-staff";
+import { sumRows } from "@/lib/sumRows";
 
 const WORKER_TO_NOTES_COLUMNS: DataTableColumn<BonusRecord>[] = [
   {
@@ -31,6 +32,7 @@ const WORKER_TO_NOTES_COLUMNS: DataTableColumn<BonusRecord>[] = [
     numeric: true,
     className: "font-mono",
     cell: (b) => formatFixed(b.amount),
+    total: (rows) => formatFixed(sumRows(rows, (b) => b.amount)),
   },
   {
     id: "status",
