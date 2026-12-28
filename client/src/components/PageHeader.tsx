@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { PageHeaderActions } from "@/components/PageHeaderActions";
 import { PageHeadingContext } from "@/components/pageHeaderLevel";
 import { VisitContext } from "@/lib/workspace-visit";
@@ -121,51 +122,11 @@ export function PageHeader({
   const hasBack = showBackButton && !hasNearbyManualBack && available;
   const hasCursorNav = showCursorNavButtons && !!config;
   const hasNav = hasBack || hasCursorNav;
-  // Permission-gated actions render `false`/`null`; only reserve the action row
-  // when at least one action is actually visible.
-  const hasActions = Children.toArray(children).length > 0;
-
   const navContent = hasNav ? (
     <>
-      {hasBack && (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={handleBack}
-          className="gap-1 text-muted-foreground hover:text-foreground"
-          data-testid={backButtonTestId}
-          data-page-back-owner="shared"
-          aria-label={t("shell.back")}
-        >
-          <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
-          <span className="hidden sm:inline">{t("shell.back")}</span>
-        </Button>
-      )}
+      {hasBack && <BackButton handleBack={handleBack} backButtonTestId={backButtonTestId} />}
 
-      {hasCursorNav && (
-        <>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={config.onUp}
-            disabled={!config.canNavigateUp}
-            aria-label={t("shell.previousRecord")}
-            data-testid="button-cursor-up"
-          >
-            <ChevronUp className="h-4 w-4" aria-hidden="true" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={config.onDown}
-            disabled={!config.canNavigateDown}
-            aria-label={t("shell.nextRecord")}
-            data-testid="button-cursor-down"
-          >
-            <ChevronDown className="h-4 w-4" aria-hidden="true" />
-          </Button>
-        </>
-      )}
+      {hasCursorNav && <CursorNavButtons config={config} />}
     </>
   ) : null;
 
@@ -204,22 +165,7 @@ export function PageHeader({
       >
         <PageTitle title={title} subtitle={subtitle} meta={meta} icon={icon} />
       </div>
-      {hasActions && (
-        <div
-          role="group"
-          aria-label={t("shell.pageActions")}
-          className={cn(
-            "col-span-2 flex min-w-0 flex-wrap items-center gap-2 sm:col-span-1 sm:col-start-2 sm:justify-end sm:self-end",
-            titleRow,
-            // Phone: fill each wrapped row evenly; each action keeps its full label.
-            "*:min-w-0 *:flex-auto sm:*:flex-none",
-            "[&>button]:justify-center *:data-slot:justify-center"
-          )}
-          data-testid="page-header-actions"
-        >
-          <PageHeaderActions actions={Children.toArray(children)} />
-        </div>
-      )}
+      <PageActions titleRow={titleRow}>{children}</PageActions>
     </header>
   );
 }
@@ -269,4 +215,74 @@ function headerLayout(hasNav: boolean, hasCursorNav: boolean) {
       ? "col-span-2 row-start-2"
       : "col-span-2 row-start-1";
   return { inlineNav, titleRow, placement };
+}
+
+function BackButton({ handleBack, backButtonTestId }: { handleBack: () => void; backButtonTestId: string }) {
+  const { t } = useModuleTranslation(shellCatalog);
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      onClick={handleBack}
+      className="gap-1 text-muted-foreground hover:text-foreground"
+      data-testid={backButtonTestId}
+      data-page-back-owner="shared"
+      aria-label={t("shell.back")}
+    >
+      <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
+      <span className="hidden sm:inline">{t("shell.back")}</span>
+    </Button>
+  );
+}
+
+function CursorNavButtons({ config }: { config: NonNullable<ReturnType<typeof useCursorNav>["config"]> }) {
+  const { t } = useModuleTranslation(shellCatalog);
+  return (
+    <>
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={config.onUp}
+        disabled={!config.canNavigateUp}
+        aria-label={t("shell.previousRecord")}
+        data-testid="button-cursor-up"
+      >
+        <ChevronUp className="h-4 w-4" aria-hidden="true" />
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={config.onDown}
+        disabled={!config.canNavigateDown}
+        aria-label={t("shell.nextRecord")}
+        data-testid="button-cursor-down"
+      >
+        <ChevronDown className="h-4 w-4" aria-hidden="true" />
+      </Button>
+    </>
+  );
+}
+
+function PageActions({ titleRow, children }: { titleRow: string; children: ReactNode }) {
+  const { t } = useModuleTranslation(shellCatalog);
+  const actions = Children.toArray(children);
+  // Permission-gated actions render `false`/`null`; only reserve the action row
+  // when at least one action is actually visible.
+  if (actions.length === 0) return null;
+  return (
+    <div
+      role="group"
+      aria-label={t("shell.pageActions")}
+      className={cn(
+        "col-span-2 flex min-w-0 flex-wrap items-center gap-2 sm:col-span-1 sm:col-start-2 sm:justify-end sm:self-end",
+        titleRow,
+        // Phone: fill each wrapped row evenly; each action keeps its full label.
+        "*:min-w-0 *:flex-auto sm:*:flex-none",
+        "[&>button]:justify-center *:data-slot:justify-center"
+      )}
+      data-testid="page-header-actions"
+    >
+      <PageHeaderActions actions={actions} />
+    </div>
+  );
 }

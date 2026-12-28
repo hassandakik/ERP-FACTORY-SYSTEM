@@ -1,14 +1,14 @@
+import { DeletedCustomersHeading } from "./DeletedCustomersHeading";
 import type { UseMutationResult } from "@tanstack/react-query";
 import type { ClientErrorLike } from "@/lib/clientError";
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { Customer } from "@/pages/factory/factorycustomers/types";
 import type { DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DataTable } from "@/components/ui/data-table";
 
-import { Plus, RotateCcw, History, Eye, EyeOff } from "lucide-react";
+import { Plus, RotateCcw, Eye, EyeOff } from "lucide-react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { DataTableToolbar } from "@/components/DataTableToolbar";
@@ -231,15 +231,7 @@ export default function FactoryCustomers() {
 
       {showDeleted && (
         <div className="rounded-xl border overflow-hidden mt-6">
-          <div className="flex items-center gap-2 px-4 py-3 border-b bg-muted/20">
-            <History className="h-4 w-4 text-muted-foreground" />
-            <span className="text-sm font-semibold">{t("factory-sales.deletedCustomers")}</span>
-            {deletedCustomers.length > 0 && (
-              <Badge variant="secondary" className="no-default-hover-elevate no-default-active-elevate text-xs">
-                {deletedCustomers.length}
-              </Badge>
-            )}
-          </div>
+          <DeletedCustomersHeading deletedCustomers={deletedCustomers} />
           {deletedCustomers.length === 0 ? (
             <EmptyState title={t("factory-sales.noDeletedCustomersFound")} className="m-4" />
           ) : (

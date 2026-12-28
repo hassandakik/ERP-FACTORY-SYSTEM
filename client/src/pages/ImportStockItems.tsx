@@ -1,3 +1,4 @@
+import { BarcodeColumnsRow } from "./BarcodeColumnsRow";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -139,12 +140,7 @@ function BarcodesTab() {
             <div className="border rounded-md overflow-auto max-h-96">
               <MobileCardsTable className="w-full">
                 <thead className="sticky top-0 z-30 bg-muted">
-                  <tr className="border-b">
-                    <th className="text-start p-2 text-sm font-medium w-8">#</th>
-                    <th className="text-start p-2 text-sm font-medium">{t("import-stock-items.itemCode")}</th>
-                    <th className="text-start p-2 text-sm font-medium">{t("import-stock-items.barcode")}</th>
-                    <th className="text-start p-2 text-sm font-medium">{t("import-stock-items.status")}</th>
-                  </tr>
+                  <BarcodeColumnsRow />
                 </thead>
                 <tbody>
                   {rows.slice(0, 200).map((row, i) => (

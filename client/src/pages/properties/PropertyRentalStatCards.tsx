@@ -1,26 +1,10 @@
+import { UnitsStat, RentStat, GuaranteeStat, CreditStat } from "./PropertyRentalStatParts";
 // Extracted from ./PropertyRentalPage.tsx
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Boxes, Coins, ShieldCheck, Layers, Wallet, UsersRound } from "lucide-react";
+import { Layers, Wallet } from "lucide-react";
 import type { Unit } from "@/pages/properties/property-rental/types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { propertyRentalCatalog, PropertyRentalMessage } from "@/i18n/catalog/property-rental";
-
-/** Title of the unit count. */
-function TotalUnitsHeader({ isPropertiesRental }: { isPropertiesRental: boolean }) {
-  const { t } = useModuleTranslation(propertyRentalCatalog);
-  return (
-    <CardHeader className="px-3 pt-3 pb-1">
-      {isPropertiesRental && (
-        <span className="properties-rentals-stat-icon" aria-hidden="true">
-          <Boxes className="h-[19px] w-[19px]" />
-        </span>
-      )}
-      <CardTitle className="text-[11px] text-muted-foreground font-normal tracking-wide">
-        {t("property-rental.totalUnits")}
-      </CardTitle>
-    </CardHeader>
-  );
-}
 
 export function PropertyRentalStatCards({
   isPropertiesRental,
@@ -51,7 +35,6 @@ export function PropertyRentalStatCards({
   paidValue: string;
   usesRentExpensePaidBasis: boolean;
 }) {
-  const { t } = useModuleTranslation(propertyRentalCatalog);
   return (
     <div
       className={
@@ -60,55 +43,18 @@ export function PropertyRentalStatCards({
           : "grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2"
       }
     >
-      <Card className={isPropertiesRental ? "properties-rentals-stat properties-rentals-stat--units" : undefined}>
-        <TotalUnitsHeader isPropertiesRental={isPropertiesRental} />
-        <CardContent className="px-3 pb-3">
-          <div className="text-lg font-bold" data-testid={`stat-${testIdPrefix}-total-units`}>
-            {units.length}
-          </div>
-        </CardContent>
-      </Card>
-      <Card className={isPropertiesRental ? "properties-rentals-stat properties-rentals-stat--rent" : undefined}>
-        <CardHeader className="px-3 pt-3 pb-1">
-          {isPropertiesRental && (
-            <span className="properties-rentals-stat-icon" aria-hidden="true">
-              <Coins className="h-[19px] w-[19px]" />
-            </span>
-          )}
-          <CardTitle className="text-[11px] text-muted-foreground font-normal tracking-wide">
-            {t("property-rental.rentMonth")}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="px-3 pb-3">
-          <div
-            className="text-lg font-bold text-blue-600 dark:text-blue-400"
-            data-testid={`stat-${testIdPrefix}-monthly-rent`}
-          >
-            {summaryMoney(totals.totalMonthlyRent)}
-          </div>
-          <p className="text-[11px] text-muted-foreground mt-0.5">{t("property-rental.expectedFromActiveLeases")}</p>
-        </CardContent>
-      </Card>
-      <Card className={isPropertiesRental ? "properties-rentals-stat properties-rentals-stat--guarantee" : undefined}>
-        <CardHeader className="px-3 pt-3 pb-1">
-          {isPropertiesRental && (
-            <span className="properties-rentals-stat-icon" aria-hidden="true">
-              <ShieldCheck className="h-[19px] w-[19px]" />
-            </span>
-          )}
-          <CardTitle className="text-[11px] text-muted-foreground font-normal tracking-wide">
-            {isPropertiesRental ? t("property-rental.guaranteeHeld") : t("property-rental.totalGuarantee")}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="px-3 pb-3">
-          <div
-            className={`text-lg font-bold ${isPropertiesRental ? "text-destructive-soft-foreground" : ""}`}
-            data-testid={`stat-${testIdPrefix}-total-guarantee`}
-          >
-            {guaranteeValue}
-          </div>
-        </CardContent>
-      </Card>
+      <UnitsStat isPropertiesRental={isPropertiesRental} testIdPrefix={testIdPrefix} units={units} />
+      <RentStat
+        isPropertiesRental={isPropertiesRental}
+        testIdPrefix={testIdPrefix}
+        summaryMoney={summaryMoney}
+        totals={totals}
+      />
+      <GuaranteeStat
+        isPropertiesRental={isPropertiesRental}
+        testIdPrefix={testIdPrefix}
+        guaranteeValue={guaranteeValue}
+      />
       <RentPaidStat
         isPropertiesRental={isPropertiesRental}
         testIdPrefix={testIdPrefix}
@@ -118,31 +64,12 @@ export function PropertyRentalStatCards({
         usesRentExpensePaidBasis={usesRentExpensePaidBasis}
       />
       {renderOutstandingRent({ isPropertiesRental, testIdPrefix, summaryMoney, totals })}
-      <Card className={isPropertiesRental ? "properties-rentals-stat properties-rentals-stat--owed" : undefined}>
-        <CardHeader className="px-3 pt-3 pb-1">
-          {isPropertiesRental && (
-            <span className="properties-rentals-stat-icon" aria-hidden="true">
-              <UsersRound className="h-[19px] w-[19px]" />
-            </span>
-          )}
-          <CardTitle className="text-[11px] text-muted-foreground font-normal tracking-wide">
-            {isPropertiesRental ? t("property-rental.owedToTenants") : "CREDIT"}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="px-3 pb-3">
-          <div
-            className={`text-lg font-bold ${isPropertiesRental ? "text-destructive-soft-foreground" : "text-success-soft-foreground"}`}
-            data-testid={`stat-${testIdPrefix}-total-credit`}
-          >
-            {summaryMoney(totals.totalCredit)}
-          </div>
-          <p className="text-[11px] text-muted-foreground mt-0.5">
-            {isPropertiesRental
-              ? t("property-rental.tenantPrepaymentsOverpayments")
-              : t("property-rental.advanceOverpaid")}
-          </p>
-        </CardContent>
-      </Card>
+      <CreditStat
+        isPropertiesRental={isPropertiesRental}
+        testIdPrefix={testIdPrefix}
+        summaryMoney={summaryMoney}
+        totals={totals}
+      />
     </div>
   );
 }

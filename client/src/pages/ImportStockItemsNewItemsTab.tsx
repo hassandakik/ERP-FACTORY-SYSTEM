@@ -81,14 +81,7 @@ export function NewItemsTab() {
           <CardContent>
             <div className="border rounded-md overflow-auto max-h-96">
               <MobileCardsTable className="w-full">
-                <thead className="sticky top-0 z-30 bg-muted">
-                  <tr className="border-b">
-                    <th className="text-start p-2 text-sm font-medium">{t("import-stock-items.code")}</th>
-                    <th className="text-start p-2 text-sm font-medium">{t("import-stock-items.name")}</th>
-                    <th className="text-start p-2 text-sm font-medium">{t("import-stock-items.unit")}</th>
-                    <th className="text-start p-2 text-sm font-medium">{t("import-stock-items.stockGroup")}</th>
-                  </tr>
-                </thead>
+                <NewItemsTableHead />
                 <tbody>
                   {previewData.slice(0, 50).map((item, i) => (
                     <tr key={i} className="border-b last:border-b-0">
@@ -158,5 +151,19 @@ function ValidationErrorsAlert({ errors }: { errors: ReturnType<typeof useNewIte
         </ul>
       </AlertDescription>
     </Alert>
+  );
+}
+
+function NewItemsTableHead() {
+  const { t } = useModuleTranslation(importStockItemsCatalog);
+  return (
+    <thead className="sticky top-0 z-30 bg-muted">
+      <tr className="border-b">
+        <th className="text-start p-2 text-sm font-medium">{t("import-stock-items.code")}</th>
+        <th className="text-start p-2 text-sm font-medium">{t("import-stock-items.name")}</th>
+        <th className="text-start p-2 text-sm font-medium">{t("import-stock-items.unit")}</th>
+        <th className="text-start p-2 text-sm font-medium">{t("import-stock-items.stockGroup")}</th>
+      </tr>
+    </thead>
   );
 }

@@ -134,10 +134,7 @@ export default function PropertyRentalPage(props: Props) {
     ));
   return (
     <ApiBaseCtx.Provider value={apiBase}>
-      <div
-        className={isPropertiesRental ? "properties-rentals-premium space-y-4" : "space-y-4"}
-        data-testid={`page-${testIdPrefix}`}
-      >
+      <div className={pageClassName(isPropertiesRental)} data-testid={`page-${testIdPrefix}`}>
         {showHistoricalPaid && (
           <PaymentsReconciliation
             payments={historicalPayments}
@@ -261,4 +258,8 @@ export default function PropertyRentalPage(props: Props) {
       </div>
     </ApiBaseCtx.Provider>
   );
+}
+
+function pageClassName(isPropertiesRental: boolean) {
+  return isPropertiesRental ? "properties-rentals-premium space-y-4" : "space-y-4";
 }

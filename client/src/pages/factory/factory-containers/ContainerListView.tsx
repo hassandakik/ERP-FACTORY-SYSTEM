@@ -123,22 +123,7 @@ export function ContainerListView({
           activeFilterCount={statusFilter !== "all" ? 1 : 0}
           onResetFilters={onResetFilters}
           className="mb-0"
-          filters={
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-40 rounded-lg border-border/70 bg-background/80 shadow-sm" {...STATUS_FILTER}>
-                <SelectValue placeholder={t("factory-containers.allStatuses")} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t("factory-containers.allStatuses")}</SelectItem>
-                <SelectItem value="PENDING">{uiLabel("pending")}</SelectItem>
-                <SelectItem value="IN_TRANSIT">{t("factory-containers.inTransit")}</SelectItem>
-                <SelectItem value="AVAILABLE">{uiLabel("available")}</SelectItem>
-                <SelectItem value="OFFLOADED">{uiLabel("offloaded")}</SelectItem>
-                <SelectItem value="HAS_WEIGHT">{t("factory-containers.hasWeight")}</SelectItem>
-                <SelectItem value="NO_WEIGHT">{t("factory-containers.noWeight")}</SelectItem>
-              </SelectContent>
-            </Select>
-          }
+          filters={<ContainerStatusSelect statusFilter={statusFilter} setStatusFilter={setStatusFilter} />}
           actions={
             <>
               {hasActiveFilters && (
@@ -234,5 +219,31 @@ function NoMatchingContainersSection({ containers }: { containers: ContainerList
       }
       className="rounded-none border-0"
     />
+  );
+}
+
+function ContainerStatusSelect({
+  statusFilter,
+  setStatusFilter,
+}: {
+  statusFilter: string;
+  setStatusFilter: (v: string) => void;
+}) {
+  const { t } = useModuleTranslation(factoryContainersCatalog);
+  return (
+    <Select value={statusFilter} onValueChange={setStatusFilter}>
+      <SelectTrigger className="w-40 rounded-lg border-border/70 bg-background/80 shadow-sm" {...STATUS_FILTER}>
+        <SelectValue placeholder={t("factory-containers.allStatuses")} />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="all">{t("factory-containers.allStatuses")}</SelectItem>
+        <SelectItem value="PENDING">{uiLabel("pending")}</SelectItem>
+        <SelectItem value="IN_TRANSIT">{t("factory-containers.inTransit")}</SelectItem>
+        <SelectItem value="AVAILABLE">{uiLabel("available")}</SelectItem>
+        <SelectItem value="OFFLOADED">{uiLabel("offloaded")}</SelectItem>
+        <SelectItem value="HAS_WEIGHT">{t("factory-containers.hasWeight")}</SelectItem>
+        <SelectItem value="NO_WEIGHT">{t("factory-containers.noWeight")}</SelectItem>
+      </SelectContent>
+    </Select>
   );
 }
