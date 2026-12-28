@@ -155,7 +155,10 @@ describe("working in the offline copy", () => {
           listener({ stopImmediatePropagation: () => stopped.push(type) }),
       },
       require: () => ({
-        contextBridge: { exposeInMainWorld: () => {}, executeInMainWorld: ({ func }: { func: () => void }) => func() },
+        contextBridge: {
+          exposeInMainWorld: () => undefined,
+          executeInMainWorld: ({ func }: { func: () => void }) => func(),
+        },
       }),
     };
     runInNewContext(readFileSync(path.join(desktopDir, "preload.js"), "utf8"), page);
