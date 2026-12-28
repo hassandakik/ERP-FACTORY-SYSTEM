@@ -17,21 +17,7 @@ export { FactoryMonthlyProductionWorkers } from "./FactoryMonthlyProductionWorke
 export function FactoryMonthlyProductionBales() {
   const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
   const state = useFactoryMonthlyProductionBalesState();
-  const {
-    backToWorkers,
-    changeView,
-    data,
-    dt,
-    enabled,
-    error,
-    isLoading,
-    months,
-    name,
-    page,
-    setPage,
-    totalPages,
-    view,
-  } = state;
+  const { backToWorkers, changeView, data, dt, enabled, error, isLoading, months, name, view } = state;
 
   return (
     <main className="space-y-4 p-3 sm:p-5" data-testid="monthly-production-bales">
@@ -81,11 +67,10 @@ export function FactoryMonthlyProductionBales() {
             {renderProducedBales({ dt, view, data, state })}
             {renderBaleTable({ view, data, state })}
             <PaginationBar
-              page={page}
-              totalPages={totalPages}
+              {...state.pager}
+              totalPages={state.totalPages}
               total={data.totalRows}
               pageSize={data.limit}
-              onPageChange={setPage}
               noun={view === "condensed" ? t("factory-production.dates") : t("factory-production.bales3")}
             />
           </>

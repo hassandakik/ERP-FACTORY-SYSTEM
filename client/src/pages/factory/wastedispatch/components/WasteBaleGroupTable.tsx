@@ -49,8 +49,7 @@ export function WasteBaleGroupTable({ model }: { model: WasteDispatchModel }) {
   const {
     search,
     setSearch,
-    balePage,
-    setBalePage,
+    groupsPager,
     summaryLoading,
     summaryError,
     refetchSummary,
@@ -115,25 +114,22 @@ export function WasteBaleGroupTable({ model }: { model: WasteDispatchModel }) {
           </div>
         ) : (
           <>
-            <div className="overflow-x-auto rounded-xl">
-              <Table mobileLayout="cards" wrapperClassName="rounded-xl border-border" className="text-foreground">
-                <WasteBaleGroupHeader />
-                <TableBody>
-                  {groups.map((group) => (
-                    <WasteBaleGroupRow key={group.productId} group={group} model={model} />
-                  ))}
+            <Table mobileLayout="cards" wrapperClassName="rounded-xl border-border" className="text-foreground">
+              <WasteBaleGroupHeader />
+              <TableBody>
+                {groups.map((group) => (
+                  <WasteBaleGroupRow key={group.productId} group={group} model={model} />
+                ))}
 
-                  <WasteBaleSummaryRow summaryTotals={summaryTotals} totalProducts={summaryPagination.total} />
-                </TableBody>
-              </Table>
-            </div>
+                <WasteBaleSummaryRow summaryTotals={summaryTotals} totalProducts={summaryPagination.total} />
+              </TableBody>
+            </Table>
 
             <PaginationBar
-              page={balePage}
+              {...groupsPager}
               totalPages={summaryPagination.totalPages}
               total={summaryPagination.total}
               pageSize={summaryPagination.limit}
-              onPageChange={setBalePage}
               noun={t("factory-raw.products")}
             />
           </>

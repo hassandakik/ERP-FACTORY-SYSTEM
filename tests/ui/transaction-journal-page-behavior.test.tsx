@@ -307,22 +307,21 @@ describe("transaction journal page behavior", () => {
     expect(screen.getByTestId("button-toggle-factory")).toHaveTextContent("Included");
   });
 
-  it("resets pagination for every filter path and can clear the complete filter set", async () => {
+  it("starts again at the first page for every filter path and can clear the complete filter set", async () => {
     await renderJournal();
 
-    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
-    expect(screen.getByText("Page 2 of 3")).toBeInTheDocument();
-    expect(screen.getByTestId("journal-pagination")).toHaveTextContent("Showing 51–100 of 150 transactions");
+    fireEvent.click(await screen.findByRole("button", { name: "Load more" }));
+    expect(screen.getByTestId("journal-pagination")).toHaveTextContent("Showing 1–100 of 150 transactions");
     fireEvent.click(screen.getByTestId("chip-type-payment"));
-    expect(screen.getByText("Page 1 of 3")).toBeInTheDocument();
+    expect(screen.getByTestId("journal-pagination")).toHaveTextContent("Showing 1–50 of 150 transactions");
 
-    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Load more" }));
     fireEvent.click(screen.getByTestId("checkbox-company-4"));
-    expect(screen.getByText("Page 1 of 3")).toBeInTheDocument();
+    expect(screen.getByTestId("journal-pagination")).toHaveTextContent("Showing 1–50 of 150 transactions");
 
-    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Load more" }));
     fireEvent.change(screen.getByTestId("input-search"), { target: { value: "PAY-101" } });
-    expect(screen.getByText("Page 1 of 3")).toBeInTheDocument();
+    expect(screen.getByTestId("journal-pagination")).toHaveTextContent("Showing 1–50 of 150 transactions");
 
     expect(screen.getByTestId("button-reset-filters")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("button-reset-filters"));

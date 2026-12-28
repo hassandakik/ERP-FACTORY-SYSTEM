@@ -1,6 +1,7 @@
+import { PaginationBar, type ListPager } from "@/components/PaginationBar";
 import { useState } from "react";
 import { Link } from "wouter";
-import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import type { IntelligenceFeatureKey } from "@shared/factoryIntelligence/features";
 import type { IntelligenceReport, ReportKpi, ReportRow, ReportTable } from "@shared/factoryIntelligence/report";
 import { Button } from "@/components/ui/button";
@@ -9,7 +10,6 @@ import { ErrorState } from "@/components/ui/page-state";
 import { SearchField } from "@/components/ui/search-field";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useDebounce } from "@/hooks/use-debounce";
-import { useFormatters } from "@/lib/format";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryCatalog } from "@/i18n/catalog/factory";
 import { DetailExport } from "./DetailExport";
@@ -34,27 +34,8 @@ export function drillFrom(table: ReportTable, row: ReportRow, target: RowTarget,
 const PAGE_SIZE = 50;
 type Base = { feature: IntelligenceFeatureKey; params: QueryParams; choice: ColumnChoice };
 
-function Pager({ page, total, onPage }: { page: number; total: number; onPage: (page: number) => void }) {
-  const { t } = useModuleTranslation(factoryCatalog);
-  const { formatCount } = useFormatters();
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-      <span role="status" className="text-muted-foreground">
-        {t("factory.ownerIntelligence.countRecordsPagePageOfPages", { count: formatCount(total), page, pages })}
-      </span>
-      <span className="flex gap-2">
-        <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>
-          <ChevronLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
-          {t("factory.ownerIntelligence.previous")}
-        </Button>
-        <Button variant="outline" size="sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>
-          {t("factory.ownerIntelligence.next")}
-          <ChevronRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
-        </Button>
-      </span>
-    </div>
-  );
+function RecordsEnd({ pager, total }: { pager: ListPager; total: number }) {
+  return <PaginationBar {...pager} pageSize={PAGE_SIZE} totalPages={Math.ceil(total / PAGE_SIZE)} total={total} />;
 }
 
 function Records({
@@ -76,7 +57,7 @@ function Records({
     ...(settled ? { search: settled } : {}),
     ...(sort ? { sort: sort.columnId, direction: sort.direction } : {}),
   };
-  const query = useDetails(feature, { ...request, page: String(page), pageSize: String(PAGE_SIZE) }, true);
+  const query = useDetails(feature, request, { page, setPage, pageSize: PAGE_SIZE });
   const listId = filters.check ? "records-check" : "records";
   const all = query.data?.columns ?? [];
   const visible = choice.visible(listId, all);
@@ -125,7 +106,7 @@ function Records({
           data-testid="intelligence-records"
         />
       )}
-      <Pager page={page} total={total} onPage={setPage} />
+      <RecordsEnd pager={query.pager} total={total} />
     </div>
   );
 }

@@ -240,7 +240,6 @@
   "factory-payroll.loan": "Prêt",
   "factory-payroll.loanDate": "Date du prêt",
   "factory-payroll.manualRepaymentLoan": "Remboursement manuel (prêt)",
-  "factory-payroll.matchingDeductionsPage": "{count} retenues correspondantes · Page {currentPage} / {pageCount}",
   "factory-payroll.memberDeleted": "Membre supprimé",
   "factory-payroll.memberSTotal": "{membersCount} membre(s) · Total {totalAmount}",
   "factory-payroll.missing": "Manquant",

@@ -92,7 +92,7 @@ type ExpandedEntryOptions = {
   hideAmounts: {
     daybookDesktopWindow: ReturnType<typeof useBoundedTableRows>;
     hideAmounts: DaybookTableProps["hideAmounts"];
-    desktopRows: DaybookTableProps["displayedRows"];
+    desktopRows: DaybookTableProps["visibleRows"];
     offloadAlphabetical: Exclude<DaybookTableProps["offloadAlphabetical"], undefined>;
     visibleRows: DaybookTableProps["visibleRows"];
     formatDisplayDate: DaybookTableProps["formatDisplayDate"];
@@ -120,7 +120,7 @@ type ExpandedEntryOptions = {
   expandedLoading: {
     daybookDesktopWindow: ReturnType<typeof useBoundedTableRows>;
     hideAmounts: DaybookTableProps["hideAmounts"];
-    desktopRows: DaybookTableProps["displayedRows"];
+    desktopRows: DaybookTableProps["visibleRows"];
     offloadAlphabetical: Exclude<DaybookTableProps["offloadAlphabetical"], undefined>;
     visibleRows: DaybookTableProps["visibleRows"];
     formatDisplayDate: DaybookTableProps["formatDisplayDate"];
@@ -148,7 +148,7 @@ type ExpandedEntryOptions = {
   expandedEntries: {
     daybookDesktopWindow: ReturnType<typeof useBoundedTableRows>;
     hideAmounts: DaybookTableProps["hideAmounts"];
-    desktopRows: DaybookTableProps["displayedRows"];
+    desktopRows: DaybookTableProps["visibleRows"];
     offloadAlphabetical: Exclude<DaybookTableProps["offloadAlphabetical"], undefined>;
     visibleRows: DaybookTableProps["visibleRows"];
     formatDisplayDate: DaybookTableProps["formatDisplayDate"];
@@ -176,7 +176,7 @@ type ExpandedEntryOptions = {
   formatTransactionAmount: {
     daybookDesktopWindow: ReturnType<typeof useBoundedTableRows>;
     hideAmounts: DaybookTableProps["hideAmounts"];
-    desktopRows: DaybookTableProps["displayedRows"];
+    desktopRows: DaybookTableProps["visibleRows"];
     offloadAlphabetical: Exclude<DaybookTableProps["offloadAlphabetical"], undefined>;
     visibleRows: DaybookTableProps["visibleRows"];
     formatDisplayDate: DaybookTableProps["formatDisplayDate"];
@@ -204,7 +204,7 @@ type ExpandedEntryOptions = {
   formatAmount: {
     daybookDesktopWindow: ReturnType<typeof useBoundedTableRows>;
     hideAmounts: DaybookTableProps["hideAmounts"];
-    desktopRows: DaybookTableProps["displayedRows"];
+    desktopRows: DaybookTableProps["visibleRows"];
     offloadAlphabetical: Exclude<DaybookTableProps["offloadAlphabetical"], undefined>;
     visibleRows: DaybookTableProps["visibleRows"];
     formatDisplayDate: DaybookTableProps["formatDisplayDate"];

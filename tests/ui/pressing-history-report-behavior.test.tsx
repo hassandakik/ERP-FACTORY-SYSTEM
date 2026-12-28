@@ -264,9 +264,9 @@ describe("Pressing history report", () => {
     h.completeRows = 60;
     mount();
     fireEvent.click(await screen.findByRole("button", { name: /Scanned Items/ }));
-    expect(await screen.findByText(/60 groups · Page 1 \/ 2/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    expect(await screen.findByText(/60 groups · Page 2 \/ 2/)).toBeInTheDocument();
+    expect(await screen.findByText(/Showing 1–50 of 60 groups/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+    expect(await screen.findByText(/Showing 1–60 of 60 groups/)).toBeInTheDocument();
 
     fireEvent.click(within(await screen.findByRole("table")).getByRole("button", { name: "Filter Product" }));
     fireEvent.click(await screen.findByRole("button", { name: "Z to A" }));
@@ -275,21 +275,21 @@ describe("Pressing history report", () => {
         requests.some((url) => url.searchParams.get("history") === "complete" && url.searchParams.get("headerFilters"))
       ).toBe(true)
     );
-    expect(await screen.findByText(/60 groups · Page 1 \/ 2/)).toBeInTheDocument();
+    expect(await screen.findByText(/Showing 1–50 of 60 groups/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Clear column filters" }));
     await waitFor(() => expect(screen.queryByRole("button", { name: "Clear column filters" })).not.toBeInTheDocument());
   });
 
-  it("moves back to the last page when the complete history shrinks under it", async () => {
+  it("shows what is left when the complete history shrinks", async () => {
     server(true);
     h.completeRows = 60;
     mount();
     fireEvent.click(await screen.findByRole("button", { name: /Scanned Items/ }));
-    fireEvent.click(await screen.findByRole("button", { name: "Next" }));
-    expect(await screen.findByText(/60 groups · Page 2 \/ 2/)).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "Load more" }));
+    expect(await screen.findByText(/Showing 1–60 of 60 groups/)).toBeInTheDocument();
     h.completeRows = 10;
     await queryClient.invalidateQueries();
-    expect(await screen.findByText(/10 groups · Page 1 \/ 1/)).toBeInTheDocument();
+    await waitFor(() => expect(within(screen.getByRole("table")).getAllByRole("row")).toHaveLength(11));
   });
 
   it("still loads the report when its filter options cannot be read", async () => {

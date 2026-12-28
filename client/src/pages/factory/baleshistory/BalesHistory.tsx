@@ -1,3 +1,4 @@
+import { PaginationBar } from "@/components/PaginationBar";
 import { useMemo } from "react";
 import { Package, Lock } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
@@ -24,7 +25,6 @@ import { BalesHistorySection, BalesHistoryRemovalAuthFields } from "./BalesHisto
 import { BalesHistoryBulkActions } from "./BalesHistoryBulkActions";
 import { BalesHistoryTable } from "./BalesHistoryTable";
 import { BalesHistoryColumnFilters } from "./BalesHistoryColumnFilters";
-import { BalesHistoryPagination } from "./BalesHistoryPagination";
 import type { BaleRow } from "./useBalesHistoryModelTypes";
 import { API } from "@/lib/api/endpoints";
 import { BaleResults } from "./BaleResults";
@@ -51,7 +51,7 @@ export default function BalesHistory(props: EmbeddablePageProps) {
     bulkUpdateStatus,
     canChangeExistingRecords,
     columnRules,
-    currentPage,
+    balesPager,
     dateFilter,
     downloadExport,
     editingNameId,
@@ -80,7 +80,6 @@ export default function BalesHistory(props: EmbeddablePageProps) {
     serverTotalPages,
     setAuthError,
     setBulkStatus,
-    setCurrentPage,
     setDateFilter,
     setDeleteConfirm,
     setEditingNameId,
@@ -195,11 +194,12 @@ export default function BalesHistory(props: EmbeddablePageProps) {
         </BaleResults>
 
         {/* ── Pagination ── */}
-        <BalesHistoryPagination
-          page={currentPage}
-          pages={serverTotalPages}
+        <PaginationBar
+          {...balesPager}
+          pageSize={100}
+          totalPages={serverTotalPages}
           total={serverTotal}
-          setPage={setCurrentPage}
+          noun={t("factory-stock.bales")}
         />
       </div>
 

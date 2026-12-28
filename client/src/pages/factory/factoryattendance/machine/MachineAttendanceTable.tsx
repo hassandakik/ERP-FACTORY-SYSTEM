@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { PaginationBar } from "@/components/PaginationBar";
 import { useClientTablePagination } from "@/hooks/use-client-table-pagination";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -134,7 +135,7 @@ export function MachineAttendanceTable({ rows, from, to, selected, onSelect, dis
   const columns = useAttendanceColumns({ selected, onSelect, disabled }, (row) =>
     setDetail(detail === row.id ? null : row.id)
   );
-  const { page, setPage, totalPages: pageCount, paginate } = useClientTablePagination(rows.length, PAGE_SIZE);
+  const paging = useClientTablePagination(rows.length, PAGE_SIZE);
   const detailRow = rows.find((row) => row.id === detail);
   return (
     <div className="space-y-3">
@@ -160,21 +161,19 @@ export function MachineAttendanceTable({ rows, from, to, selected, onSelect, dis
       </div>
       <DataTable
         columns={columns}
-        rows={paginate(rows)}
+        rows={paging.paginate(rows)}
         rowKey={(row) => row.id}
-        maxHeight="65vh"
         emptyMessage={t("factory.machineAttendanceTable.noScheduledPersonnelMatchTheseFilters")}
         aria-label={t("factory.machineAttendanceTable.factoryMachineAttendance")}
       />
-      <div className="flex items-center gap-2 text-sm">
-        <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-          {t("factory.machineAttendanceTable.previous")}
-        </Button>
-        <span>{t("factory.machineAttendanceTable.pageOfDays", { value: page, pageCount, count: rows.length })}</span>
-        <Button size="sm" variant="outline" disabled={page >= pageCount} onClick={() => setPage(page + 1)}>
-          {t("factory.machineAttendanceTable.next")}
-        </Button>
-      </div>
+      <PaginationBar
+        page={paging.page}
+        totalPages={paging.totalPages}
+        total={rows.length}
+        pageSize={PAGE_SIZE}
+        onPageChange={paging.setPage}
+        noun={t("factory.ownerIntelligence.days")}
+      />
       {detailRow && <MachineScanDetail row={detailRow} onClose={() => setDetail(null)} />}
     </div>
   );

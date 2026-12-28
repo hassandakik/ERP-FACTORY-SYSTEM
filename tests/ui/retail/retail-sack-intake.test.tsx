@@ -73,14 +73,17 @@ describe("drafting an external sack", () => {
 });
 
 describe("saved sacks", () => {
-  it("pages through the ledger and offers a retry when it cannot be read", async () => {
+  it("adds older sacks to the ledger and offers a retry when it cannot be read", async () => {
     let broken = true;
     const page = await openSacks([], {
       api: (api) => {
         api.get(SACKS, ({ query }) => {
           if (broken) return respond(500, { message: "boom" });
           return query.get("offset") === "30"
-            ? { rows: [sack({ sackReference: "SECOND", supplierId: 9, locationId: 9 })], nextOffset: null }
+            ? {
+                rows: [sack({ operationId: 9, sackReference: "SECOND", supplierId: 9, locationId: 9 })],
+                nextOffset: null,
+              }
             : { rows: [sack({ sackReference: "FIRST" })], nextOffset: 30 };
         });
       },
@@ -89,12 +92,11 @@ describe("saved sacks", () => {
     broken = false;
     await page.user.click(retry);
     await screen.findByRole("button", { name: "FIRST" });
-    await page.user.click(screen.getByRole("button", { name: "Next" }));
+    await page.user.click(screen.getByRole("button", { name: "Load more" }));
     const second = await screen.findByRole("button", { name: "SECOND" });
     // Names the lists no longer hold are shown by number.
     expect(second.closest("tr")).toHaveTextContent("Supplier #9Location #9");
-    await page.user.click(screen.getByRole("button", { name: "Previous" }));
-    expect(await screen.findByRole("button", { name: "FIRST" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "FIRST" })).toBeInTheDocument();
   });
 
   it("says so when a sack can no longer be opened", async () => {

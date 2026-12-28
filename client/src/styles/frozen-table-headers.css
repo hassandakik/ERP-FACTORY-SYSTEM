@@ -1,0 +1,23 @@
+/* Column headers stay in view while the rows scroll, for every table in the app.
+   components/ui/frozen-table-headers.ts supplies the offset for tables inside a sideways
+   scroller or a clipped card. Two kinds of table are left alone: phone card tables, which hide
+   their header, and reports drawn off screen to be sent as a picture. Those are aria-hidden; so is
+   the page behind an open dialog, which data-aria-hidden tells apart. */
+@layer theme, base, components, utilities;
+
+@layer base {
+  @media screen {
+    /* Zero specificity: a table that styles its own header keeps its colors and stacking. */
+    :where(table:not([data-mobile-cards="true"], [aria-hidden="true"]:not([data-aria-hidden]) *) > thead) {
+      position: sticky;
+      z-index: 20;
+      background-color: hsl(var(--muted));
+    }
+  }
+}
+
+@media screen {
+  table:not([data-mobile-cards="true"], [aria-hidden="true"]:not([data-aria-hidden]) *) > thead {
+    top: var(--frozen-header-offset, 0px);
+  }
+}

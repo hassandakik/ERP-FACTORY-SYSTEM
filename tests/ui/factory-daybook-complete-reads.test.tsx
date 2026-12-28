@@ -73,7 +73,7 @@ it("keeps transaction and type queries idle when access is limited to activity",
   expect(page.api.callsTo("GET", "/api/factory/daybook")).toEqual([]);
 });
 
-it("shows full date subtotals in each currency on both sides of the 100-group page boundary", async () => {
+it("shows full date subtotals in each currency before and after the 100-group step", async () => {
   sessionStorage.setItem(
     "factory-daybook-ui-state",
     JSON.stringify({
@@ -105,8 +105,8 @@ it("shows full date subtotals in each currency on both sides of the 100-group pa
   expect(screen.queryByTestId(`row-condensed-${date}-RECEIPT`)).toBeNull();
   expect(totals().getByText("$17")).toBeVisible();
   expect(totals().getByText("€9")).toBeVisible();
-  await page.user.click(screen.getByRole("button", { name: "Next page" }));
-  expect(screen.queryByTestId(`row-condensed-${date}-JOURNAL`)).toBeNull();
+  await page.user.click(screen.getByRole("button", { name: "Load more" }));
+  expect(screen.getByTestId(`row-condensed-${date}-JOURNAL`)).toBeVisible();
   expect(screen.getByTestId(`row-condensed-${date}-RECEIPT`)).toBeVisible();
   expect(totals().getByText("$17")).toBeVisible();
   expect(totals().getByText("€9")).toBeVisible();

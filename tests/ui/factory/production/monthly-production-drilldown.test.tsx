@@ -137,7 +137,7 @@ describe("Produced bales for one worker", () => {
     expect(screen.getByText("Total produced bales").nextSibling).toHaveTextContent("30");
   });
 
-  it("switches to individual bales and pages through them", async () => {
+  it("switches to individual bales and adds the next ones", async () => {
     const page = openBales();
     await screen.findByTestId("bales-condensed-table");
     await page.user.click(screen.getByTestId("bales-view-detailed"));
@@ -149,7 +149,7 @@ describe("Produced bales for one worker", () => {
     expect(page.api.callsTo("GET", "/api/factory/monthly-production-matrix/bales")[1].query.get("view")).toBe(
       "detailed"
     );
-    await page.user.click(screen.getByRole("button", { name: /next/i }));
+    await page.user.click(screen.getByRole("button", { name: "Load more" }));
     await waitFor(() =>
       expect(page.api.callsTo("GET", "/api/factory/monthly-production-matrix/bales").at(-1)?.query.get("page")).toBe(
         "2"

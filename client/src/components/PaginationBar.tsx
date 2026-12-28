@@ -1,138 +1,115 @@
+import { useRef } from "react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useLoadOnApproach } from "@/hooks/use-load-on-approach";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { panelsCatalog } from "@/i18n/catalog/panels";
 
+/** Progress of the step being fetched; lists that already hold every row leave it out. */
+export interface LoadMoreState {
+  isPending: boolean;
+  isError: boolean;
+  retry: () => void;
+}
+
 interface PaginationBarBaseProps {
-  /** One-based current page. */
+  /** How many steps are on screen, counting from 1. */
   page: number;
-  pageSize: number;
+  /** Asked for the next step as the end of the list nears, or when the reader presses the button. */
   onPageChange: (page: number) => void;
-  onPageSizeChange?: (size: number) => void;
-  pageSizeOptions?: readonly number[];
+  loadMore?: LoadMoreState;
   noun?: string;
   ariaLabel?: string;
   "data-testid"?: string;
 }
 
+/** What a server-paged list hands to its bar in one go (from `useLoadedPages`). */
+export type ListPager = Pick<PaginationBarBaseProps, "page" | "onPageChange" | "loadMore">;
+
 export type PaginationBarProps = PaginationBarBaseProps &
   (
-    | { total: number; totalPages: number; pageItemCount?: never; hasMore?: never; isPending?: never }
-    | { total?: never; totalPages?: never; pageItemCount: number; hasMore: boolean; isPending?: boolean }
+    | { pageSize: number; total: number; totalPages: number; loadedCount?: never; hasMore?: never }
+    | { pageSize?: never; total?: never; totalPages?: never; loadedCount: number; hasMore: boolean }
   );
 
-export function PaginationBar({
-  page,
-  totalPages,
-  total,
-  pageItemCount,
-  hasMore,
-  isPending,
-  pageSize,
-  onPageChange,
-  onPageSizeChange,
-  pageSizeOptions = [10, 20, 25, 50, 100],
-  noun = "items",
-  ariaLabel,
-  "data-testid": testId = "pagination-bar",
-}: PaginationBarProps) {
-  const { t, tNode } = useModuleTranslation(panelsCatalog);
-  const pages = totalPages === undefined ? undefined : Math.max(1, totalPages);
-  const safePage = Math.min(Math.max(1, page), pages ?? Infinity);
-  const offset = (safePage - 1) * pageSize;
-  const count = total === undefined ? pageItemCount : Math.min(total - offset, pageSize);
-  const canGoNext = pages === undefined ? hasMore : safePage < pages;
-  // Consumers render their own empty-result row; a 0–0 summary would only add noise.
-  if (total !== undefined && total <= 0) return null;
-  if (pages === 1 && !onPageSizeChange) return null;
+/** Rows on screen, and whether more can be brought in. */
+function listProgress(props: PaginationBarProps) {
+  if (props.total === undefined) return { shown: props.loadedCount, more: props.hasMore };
+  return { shown: Math.min(props.total, props.page * props.pageSize), more: props.page < props.totalPages };
+}
 
-  const sizes = [...new Set([...pageSizeOptions, pageSize])]
-    .filter((size) => Number.isInteger(size) && size > 0)
-    .sort((a, b) => a - b);
-  const renderSelectTrigger = () => (
+const IDLE: LoadMoreState = { isPending: false, isError: false, retry: () => undefined };
+
+/** The end of a long list: says how much is on screen and brings in the rest while scrolling. */
+export function PaginationBar(props: PaginationBarProps) {
+  const { page, total, onPageChange, loadMore = IDLE, "data-testid": testId = "pagination-bar" } = props;
+  const { t } = useModuleTranslation(panelsCatalog);
+  const { noun = t("panels.items"), ariaLabel = t("panels.loadMoreOf", { noun }) } = props;
+  const marker = useRef<HTMLElement>(null);
+  const { shown, more } = listProgress(props);
+  const loadNext = () => onPageChange(page + 1);
+  useLoadOnApproach(marker, { step: page, enabled: more && !loadMore.isPending && !loadMore.isError, load: loadNext });
+  // Consumers render their own empty-result row, and a list that fits in one step needs no summary.
+  if (shown <= 0 || (page <= 1 && !more)) return null;
+
+  return (
     <nav
-      aria-label={ariaLabel ?? t("panels.paginationFor", { noun })}
+      ref={marker}
+      aria-label={ariaLabel}
       className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-t px-2 py-3"
       data-testid={testId}
     >
       <p className="text-sm text-muted-foreground" aria-live="polite">
-        {count > 0 && (
-          <>
-            {tNode("panels.showing", {
-              value: (offset + 1).toLocaleString(),
-              value2: (offset + count).toLocaleString(),
-              value3: total !== undefined && ` ${t("panels.of", { total: total.toLocaleString() })}`,
-              noun,
-            })}
-          </>
-        )}
+        <LoadedSummary shown={shown} total={total} noun={noun} />
       </p>
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
-        {onPageSizeChange && (
-          <RowsPerPageSelect pageSize={pageSize} onPageSizeChange={onPageSizeChange} sizes={sizes} />
-        )}
-        {pages !== 1 && (
-          <>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="min-h-11 sm:min-h-8"
-              disabled={safePage <= 1 || isPending}
-              aria-label={t("panels.previousPage")}
-              onClick={() => onPageChange(safePage - 1)}
-            >
-              {t("panels.previous")}
-            </Button>
-            <span className="min-w-20 text-center text-sm tabular-nums">
-              {tNode("panels.page", { safePage, value: pages !== undefined && ` ${t("panels.of2", { pages })}` })}
-            </span>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="min-h-11 sm:min-h-8"
-              disabled={!canGoNext || isPending}
-              aria-label={t("panels.nextPage")}
-              onClick={() => onPageChange(safePage + 1)}
-            >
-              {t("panels.next")}
-            </Button>
-          </>
-        )}
-      </div>
+      <NextStep loadMore={loadMore} more={more} loadNext={loadNext} />
     </nav>
   );
-  return renderSelectTrigger();
 }
 
-function RowsPerPageSelect({
-  pageSize,
-  onPageSizeChange,
-  sizes,
-}: {
-  pageSize: number;
-  onPageSizeChange: (size: number) => void;
-  sizes: number[];
-}) {
+function NextStep({ loadMore, more, loadNext }: { loadMore: LoadMoreState; more: boolean; loadNext: () => void }) {
   const { t } = useModuleTranslation(panelsCatalog);
+  if (loadMore.isError) {
+    return (
+      <div className="flex min-w-0 flex-wrap items-center gap-2" role="alert">
+        <span className="text-sm text-destructive">{t("panels.couldNotLoadMore")}</span>
+        <Button type="button" variant="outline" size="sm" className="min-h-11 sm:min-h-8" onClick={loadMore.retry}>
+          {t("panels.retry")}
+        </Button>
+      </div>
+    );
+  }
+  if (loadMore.isPending) {
+    return (
+      <Button type="button" variant="outline" size="sm" className="min-h-11 sm:min-h-8" disabled>
+        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+        {t("panels.loading")}
+      </Button>
+    );
+  }
+  if (!more) return null;
   return (
-    <div className="flex items-center gap-2">
-      <span className="text-xs text-muted-foreground" aria-hidden="true">
-        {t("panels.rows")}
-      </span>
-      <Select value={String(pageSize)} onValueChange={(value) => onPageSizeChange(Number(value))}>
-        <SelectTrigger className="h-9 w-20" aria-label={t("panels.rowsPerPage")}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {sizes.map((size) => (
-            <SelectItem key={size} value={String(size)}>
-              {size}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
+    <Button type="button" variant="outline" size="sm" className="min-h-11 sm:min-h-8" onClick={loadNext}>
+      {t("panels.loadMore")}
+    </Button>
   );
+}
+
+function LoadedSummary({ shown, total, noun }: { shown: number; total: number | undefined; noun: string }) {
+  const { tNode } = useModuleTranslation(panelsCatalog);
+  return (
+    <>
+      {tNode("panels.showing", {
+        value: "1",
+        value2: shown.toLocaleString(),
+        value3: total !== undefined && <TotalOf total={total} />,
+        noun,
+      })}
+    </>
+  );
+}
+
+function TotalOf({ total }: { total: number }) {
+  const { t } = useModuleTranslation(panelsCatalog);
+  return <> {t("panels.of", { total: total.toLocaleString() })}</>;
 }

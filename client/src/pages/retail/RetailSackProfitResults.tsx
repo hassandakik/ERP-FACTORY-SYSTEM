@@ -1,15 +1,9 @@
+import { PaginationBar } from "@/components/PaginationBar";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import type { SackProfitMetrics, SackProfitReport } from "@shared/retailSackProfitability";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { Button } from "@/components/ui/button";
-import {
-  GroupComparison,
-  ItemProfit,
-  ProfitSummary,
-  ReportPagination,
-  SackComparison,
-  reportNumber,
-} from "./RetailSackProfitTables";
+import { GroupComparison, ItemProfit, ProfitSummary, SackComparison, reportNumber } from "./RetailSackProfitTables";
 import { profitGroupLabel, profitGroups, profitPageSize, type ProfitReportView } from "./useRetailSackProfitReport";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
@@ -116,16 +110,19 @@ function ComparisonTable({ view, data }: ResultsProps) {
 }
 
 function ResultPagination({ view, data }: ResultsProps) {
+  const { t } = useModuleTranslation(retailCatalog);
   const detail = Boolean(view.scope.sackId);
   const total = detail ? data.itemTotal : data.total;
   if (total <= profitPageSize || (!detail && view.group !== "Sacks")) return null;
   return (
-    <ReportPagination
-      offset={view.offset}
-      count={detail ? data.items.length : data.rows.length}
+    <PaginationBar
+      page={view.page}
+      pageSize={profitPageSize}
+      totalPages={Math.ceil(total / profitPageSize)}
       total={total}
-      next={detail ? data.nextItemOffset : data.nextOffset}
-      onPage={view.onPage}
+      onPageChange={view.setPage}
+      loadMore={view.report.loadMore}
+      noun={detail ? t("retail.items") : t("retail.sacks")}
     />
   );
 }

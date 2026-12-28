@@ -55,8 +55,8 @@ export function StockItemsViewErpListTableSection({
   companyId,
 }: StockItemsListProps & { companyId: number | undefined }) {
   const { t } = useModuleTranslation(stockItemsCatalog);
-  const { displayItems, totalItems, totalPages, aliasMap } = page;
-  const { currentPage, setCurrentPage, debouncedSearch } = filters;
+  const { displayItems, totalItems, totalPages, pager, aliasMap } = page;
+  const { debouncedSearch } = filters;
   const { openDetails: handleStockItemClick, openEdit: handleEditClick } = rowActions;
   const recordChangeReason = recordChanges.reason ?? undefined;
   const { selectedIds, allPageSelected, selectAll: handleSelectAll, selectItem: handleSelectItem } = selection;
@@ -192,11 +192,10 @@ export function StockItemsViewErpListTableSection({
       </ErpListTable>
       <div className="hidden md:block phone-land:hidden">
         <PaginationBar
-          page={currentPage}
+          {...pager}
           totalPages={totalPages}
           total={totalItems}
           pageSize={PAGE_SIZE}
-          onPageChange={setCurrentPage}
           noun={t("stock-items.items")}
           data-testid="stock-items-pagination-list"
         />

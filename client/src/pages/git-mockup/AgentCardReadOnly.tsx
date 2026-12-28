@@ -72,7 +72,7 @@ export function AgentCardReadOnly({ agent }: { agent: AgentDutySummary }) {
       <div className="mx-3 mb-3 overflow-x-auto rounded-xl border border-border/70 dark:border-violet-500/20">
         <StockReportColumnControls menus={menus} allSurfaces note={gitMockupText("git-mockup.filterNote")} />
         <MobileCardsTable className="w-full text-xs text-start">
-          <thead className="bg-muted text-foreground dark:bg-violet-950/60 dark:text-violet-100">
+          <thead className="bg-muted text-foreground dark:bg-violet-950 dark:text-violet-100">
             <tr>
               <th className="p-2">{t("git-mockup.container")}</th>
               <th className="p-2">{t("git-mockup.supplier")}</th>

@@ -119,19 +119,18 @@ function useSackReceiptAccess(companyId: number, access: Access, detail: Queries
 }
 export function useSackManagement(companyId: number, access: Access) {
   const [selected, setSelected] = useState<number | null>(null);
-  const [offset, setOffset] = useState(0);
   const [error, setError] = useState("");
   const [contentsBusy, setContentsBusy] = useState(false);
   const [offloadSack, setOffloadSack] = useState<number | null>(null);
   const active = access.intake;
 
-  const queries = useSackIntakeQueries(companyId, active, offset, selected);
+  const queries = useSackIntakeQueries(companyId, active, selected);
   const permissions = useSackReceiptAccess(companyId, access, queries.detail);
   const draft = useSackDraft(
     companyId,
     active,
     (id) => {
-      setOffset(0);
+      queries.setPage(1);
       setSelected(id);
     },
     setError
@@ -163,8 +162,6 @@ export function useSackManagement(companyId: number, access: Access) {
     active,
     selected,
     setSelected,
-    offset,
-    setOffset,
     error,
     contentsBusy,
     setContentsBusy,

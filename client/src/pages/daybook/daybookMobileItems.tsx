@@ -42,7 +42,7 @@ export function buildDaybookMobileItems({
   handleDelete,
 }: {
   daybookMobileWindow: ReturnType<typeof useBoundedTableRows>;
-  mobileRows: DaybookTableProps["displayedRows"];
+  mobileRows: DaybookTableProps["visibleRows"];
   offloadAlphabetical: Exclude<DaybookTableProps["offloadAlphabetical"], undefined>;
   visibleRows: DaybookTableProps["visibleRows"];
   formatDisplayDate: DaybookTableProps["formatDisplayDate"];

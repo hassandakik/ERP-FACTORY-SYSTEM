@@ -137,14 +137,10 @@ export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
           footer={
             m.viewMode === "detailed" ? (
               <PaginationBar
-                page={m.voucherPageResponse?.page ?? m.voucherPage}
+                {...m.pager}
                 totalPages={m.voucherPageResponse?.totalPages ?? 0}
                 total={m.voucherPageResponse?.total ?? 0}
                 pageSize={m.voucherPageResponse?.pageSize ?? m.VOUCHER_PAGE_SIZE}
-                onPageChange={(nextPage) => {
-                  m.setVoucherPage(nextPage);
-                  m.setDaybookRowLimit(m.DAYBOOK_PAGE_SIZE);
-                }}
                 noun={t("daybook.transactions")}
               />
             ) : (
@@ -155,7 +151,6 @@ export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
           }
         >
           <DaybookTable
-            displayedRows={m.displayedRows}
             visibleRows={m.visibleRows}
             offloadAlphabetical={m.filters.voucherType === "Offload"}
             viewMode={m.viewMode}
@@ -185,9 +180,6 @@ export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
             canEdit={m.canEdit}
             canDelete={m.canDelete}
             linkedVoucherIds={m.linkedVoucherIds}
-            daybookRowLimit={m.daybookRowLimit}
-            setDaybookRowLimit={m.setDaybookRowLimit}
-            DAYBOOK_PAGE_SIZE={m.DAYBOOK_PAGE_SIZE}
             navigate={m.navigate}
             isLoading={m.isLoading}
             errorMessage={m.daybookErrorMessage}

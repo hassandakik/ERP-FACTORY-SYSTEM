@@ -1,3 +1,4 @@
+import { PaginationBar } from "@/components/PaginationBar";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -40,33 +41,23 @@ function CatalogBulkActions({ state, selectionDisabled }: { state: State; select
   );
 }
 
-function CatalogPager({ state, page, totalPages }: { state: State; page: number; totalPages: number }) {
+function CatalogEnd({ state }: { state: State }) {
   const { t } = useModuleTranslation(retailCatalog);
+  if (!state.catalogPage) return null;
+  const { pageSize, totalPages, total } = state.catalogPage;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
-      <span className="text-xs text-muted-foreground">
-        {totalPages ? t("retail.pageOf", { page, totalPages }) : t("retail.noPages")}
-      </span>
-      <div className="flex gap-2">
-        <Button variant="outline" disabled={state.catalogPending || page <= 1} onClick={() => state.setPage(page - 1)}>
-          {t("retail.retailInventoryCatalog.previous")}
-        </Button>
-        <Button
-          variant="outline"
-          disabled={state.catalogPending || page >= totalPages}
-          onClick={() => state.setPage(page + 1)}
-        >
-          {t("retail.retailInventoryCatalog.next")}
-        </Button>
-      </div>
-    </div>
+    <PaginationBar
+      {...state.catalogPager}
+      pageSize={pageSize}
+      totalPages={totalPages}
+      total={total}
+      noun={t("retail.items")}
+    />
   );
 }
 
 export function RetailInventoryCatalog({ state, view }: { state: State; view: "grid" | "table" }) {
   const { t } = useModuleTranslation(retailCatalog);
-  const page = state.catalogPage?.page ?? state.page;
-  const totalPages = state.catalogPage?.totalPages ?? 0;
   const selectionDisabled =
     state.catalogPending || state.catalogFailed || state.bulkSelecting || !state.products.length;
   const renderCatalogTable = () =>
@@ -137,7 +128,7 @@ export function RetailInventoryCatalog({ state, view }: { state: State; view: "g
         </p>
       )}
       {renderCatalogTable()}
-      <CatalogPager state={state} page={page} totalPages={totalPages} />
+      <CatalogEnd state={state} />
     </section>
   );
 }

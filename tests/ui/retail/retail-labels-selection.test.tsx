@@ -114,7 +114,7 @@ describe("Retail inventory label selection", () => {
     await waitFor(() => expect(screen.queryByText(/Selected for labels/)).toBeNull());
   });
 
-  it("selects the current page, then every matching variant across all catalog pages", async () => {
+  it("selects the loaded products, then every matching variant across all catalog pages", async () => {
     const pageTwo = product({ id: 20, name: "Wool Scarf", variants: [stocked(301, "Grey", "One", [[MAIN, 4]])] });
     const page = openInventory({
       products: (query) =>
@@ -125,7 +125,7 @@ describe("Retail inventory label selection", () => {
         }),
     });
     await findCard("Linen Jacket");
-    await page.user.click(screen.getByRole("button", { name: "Select current page" }));
+    await page.user.click(screen.getByRole("button", { name: "Select loaded products" }));
     expect(await screen.findByText("Selected for labels: 3")).toBeTruthy();
     await page.user.click(screen.getByRole("button", { name: "Select all matching" }));
     expect(await screen.findByText("Selected for labels: 4")).toBeTruthy();

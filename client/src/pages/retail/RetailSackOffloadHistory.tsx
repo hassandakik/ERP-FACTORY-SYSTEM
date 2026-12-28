@@ -1,12 +1,18 @@
+import { PaginationBar } from "@/components/PaginationBar";
+import { useLoadedPages } from "@/hooks/use-loaded-pages";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { getJson, type Location } from "./retailInventoryTypes";
 import type { Event } from "./retailSackOffloadSelection";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
+const PAGE_SIZE = 30;
+type HistoryPage = { rows: Event[]; nextOffset: number | null };
+const eventsOf = (response: HistoryPage) => response.rows;
+const eventKey = (event: Event) => event.operationId;
+const mergeEvents = (_first: HistoryPage, rows: Event[], last: HistoryPage): HistoryPage => ({ ...last, rows });
+
 export function OffloadHistory({
   companyId,
   sackId,
@@ -20,17 +26,25 @@ export function OffloadHistory({
 }) {
   const { t } = useModuleTranslation(retailCatalog);
 
-  const [offset, setOffset] = useState(0);
-  const history = useQuery<{ rows: Event[]; nextOffset: number | null }>({
-    queryKey: ["retail-sack-offload-history", companyId, sackId, offset],
-    queryFn: ({ signal }) =>
-      getJson(
-        `/api/retail/sack-intake/${sackId}/offloads?` +
-          new URLSearchParams({ companyId: String(companyId), offset: String(offset), limit: "30" }),
-        signal
-      ),
-    enabled: active,
-    retry: false,
+  const [page, setPage] = useState(1);
+  const history = useLoadedPages({
+    page,
+    onPageChange: setPage,
+    scope: `${companyId}|${sackId}`,
+    rowsOf: eventsOf,
+    rowKey: eventKey,
+    merge: mergeEvents,
+    pageQuery: (requestedPage) => {
+      const offset = (requestedPage - 1) * PAGE_SIZE;
+      const params = { companyId: String(companyId), offset: String(offset), limit: String(PAGE_SIZE) };
+      return {
+        queryKey: ["retail-sack-offload-history", companyId, sackId, offset],
+        queryFn: ({ signal }): Promise<HistoryPage> =>
+          getJson(`/api/retail/sack-intake/${sackId}/offloads?${new URLSearchParams(params)}`, signal),
+        enabled: active,
+        retry: false,
+      };
+    },
   });
   const name = (id: number) => locations.find((l) => l.id === id)?.name ?? `Location #${id}`;
   return (
@@ -45,19 +59,13 @@ export function OffloadHistory({
       ) : (
         <>
           <MovementTable rows={history.data?.rows ?? []} name={name} />
-          <div className="flex gap-2">
-            <Button size="sm" variant="outline" disabled={!offset} onClick={() => setOffset(Math.max(0, offset - 30))}>
-              {t("retail.retailSackOffloadHistory.previous")}
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={history.data?.nextOffset == null}
-              onClick={() => setOffset(history.data?.nextOffset ?? 0)}
-            >
-              {t("retail.retailSackOffloadHistory.next")}
-            </Button>
-          </div>
+          <PaginationBar
+            page={page}
+            loadedCount={history.data?.rows.length ?? 0}
+            hasMore={history.data?.nextOffset != null}
+            onPageChange={setPage}
+            loadMore={history.loadMore}
+          />
         </>
       )}
     </section>

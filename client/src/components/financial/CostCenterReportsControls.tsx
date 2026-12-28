@@ -44,7 +44,7 @@ type FilterProps = Pick<
   | "setCenterFilter"
   | "setConsolidated"
   | "setFrom"
-  | "setOffset"
+  | "setActivityPage"
   | "setTo"
   | "setTreatment"
   | "to"
@@ -157,7 +157,7 @@ export function CostCenterReportsFilters({
   setCenterFilter,
   setConsolidated,
   setFrom,
-  setOffset,
+  setActivityPage,
   setTo,
   setTreatment,
   to,
@@ -175,7 +175,7 @@ export function CostCenterReportsFilters({
         setTreatment("ALL");
         setAccountFilter("all");
         setConsolidated(false);
-        setOffset(0);
+        setActivityPage(1);
       }}
       data-testid="cost-center-report-filters"
     >
@@ -220,7 +220,7 @@ export function CostCenterReportsFilters({
             setAccountFilter={setAccountFilter}
             setCenterFilter={setCenterFilter}
             setConsolidated={setConsolidated}
-            setOffset={setOffset}
+            setActivityPage={setActivityPage}
           />
         )}
       </div>
@@ -322,8 +322,8 @@ function CompanyScopeSelect({
   setAccountFilter,
   setCenterFilter,
   setConsolidated,
-  setOffset,
-}: Pick<FilterProps, "consolidated" | "setAccountFilter" | "setCenterFilter" | "setConsolidated" | "setOffset">) {
+  setActivityPage,
+}: Pick<FilterProps, "consolidated" | "setAccountFilter" | "setCenterFilter" | "setConsolidated" | "setActivityPage">) {
   const { t } = useModuleTranslation(financialCatalog);
   return (
     <div className="space-y-1">
@@ -334,7 +334,7 @@ function CompanyScopeSelect({
           setConsolidated(v === "consolidated");
           setCenterFilter("all");
           setAccountFilter("all");
-          setOffset(0);
+          setActivityPage(1);
         }}
       >
         <SelectTrigger id="cc-report-scope" aria-label={t("financial.companyScope")}>

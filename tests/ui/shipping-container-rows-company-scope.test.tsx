@@ -89,6 +89,7 @@ describe("shipping-container rows per company", () => {
       () =>
         useFactoryShippingContainersData({
           donePage: 1,
+          setDonePage: vi.fn(),
           doneExpanded: false,
           docsRowId: null,
           toast: vi.fn(),

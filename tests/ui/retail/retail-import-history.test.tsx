@@ -81,7 +81,7 @@ function historyQueries(page: RenderedPage) {
 }
 
 describe("Retail supplier import — history", () => {
-  it("lists receipts with units and payable, and pages through them", async () => {
+  it("lists receipts with units and payable, and adds the older ones", async () => {
     const page = openImport({
       api: (api) =>
         api.get(HISTORY, ({ query }) =>
@@ -91,14 +91,11 @@ describe("Retail supplier import — history", () => {
     const dialog = await openHistory(page);
     const row = await within(dialog).findByRole("row", { name: /Atlas Fashion SARL/ });
     expect(row).toHaveTextContent("27/11/2026SACK-ID-000031Blue sackAtlas Fashion SARLDowntown Store1,200$1,250.5View");
-    expect(within(dialog).getByText("Showing 1–1 of matching records (more available)")).toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: "Previous" })).toBeDisabled();
+    expect(within(dialog).getByText("Showing 1–1 items")).toBeInTheDocument();
 
-    await page.user.click(within(dialog).getByRole("button", { name: "Next" }));
-    expect(await within(dialog).findByText("No supplier imports match this search.")).toBeInTheDocument();
-    expect(within(dialog).getByText("Showing 0–25 of matching records")).toBeInTheDocument();
-    await page.user.click(within(dialog).getByRole("button", { name: "Previous" }));
-    await within(dialog).findByRole("row", { name: /Atlas Fashion SARL/ });
+    await page.user.click(within(dialog).getByRole("button", { name: "Load more" }));
+    await waitFor(() => expect(within(dialog).queryByRole("button", { name: "Load more" })).toBeNull());
+    expect(within(dialog).getByRole("row", { name: /Atlas Fashion SARL/ })).toBeInTheDocument();
     expect(historyQueries(page)).toEqual([
       { limit: "25", offset: "0", query: "" },
       { limit: "25", offset: "25", query: "" },
