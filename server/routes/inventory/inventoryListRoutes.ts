@@ -1,3 +1,4 @@
+import { sendCompanyStock } from "./companyStock";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 
@@ -42,6 +43,7 @@ export function registerInventoryListRoutes(app: Express) {
       // permissions are both enforced. The company-wide list is not safe for POS.
       if (hasRolePermission(req.user?.role, "pos.terminal")) return res.status(403).json(apiError("ROLE_FORBIDDEN"));
 
+      if (req.query.profile === "company-stock") return await sendCompanyStock(req, res);
       const companyId = getActiveInventoryCompanyId(req);
       const filters = parseInventoryListFilters(req);
       return res.json(await getInventoryPage(companyId, filters));
