@@ -79,6 +79,19 @@ function PartyOption({
   );
 }
 
+function PartyIdInput({ id, value, onChange }: { id: string; value: string; onChange: (partyId: string) => void }) {
+  const { t } = useModuleTranslation(accountingOpenItemsCatalog);
+  return (
+    <NumericInput
+      id={id}
+      min={1}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={t("accounting-open-items.enterId")}
+    />
+  );
+}
+
 /** Search a party by name, or open one by its ID. When the list cannot be loaded, only the ID is asked for. */
 export function OpenItemPartyPicker({
   id,
@@ -101,16 +114,7 @@ export function OpenItemPartyPicker({
     setSearch("");
     setOpen(false);
   };
-  if (parties.isError)
-    return (
-      <NumericInput
-        id={id}
-        min={1}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={t("accounting-open-items.enterId")}
-      />
-    );
+  if (parties.isError) return <PartyIdInput id={id} value={value} onChange={onChange} />;
   const listed = parties.data ?? [];
   const chosen = listed.find((party) => party.id === value)?.name ?? (value && `#${value}`);
   const typedId = unlistedId(search, listed);
