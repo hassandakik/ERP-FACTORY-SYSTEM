@@ -3,6 +3,6 @@
   "created": "2026-12-28T10:16:11.523Z",
   "changes": [
     "The system can be tried on a temporary private copy of the live data before a risky setting is switched on.",
-    "The Suppliers page keeps showing a parent company's suppliers, and a bale barcode lookup keeps finding factory products while another company is open, when the stricter database sign-in is on."
+    "The Suppliers page keeps showing a parent company's suppliers when the stricter database sign-in is on."
   ]
 }
