@@ -1,5 +1,5 @@
 // Extracted from ./StockOTW.tsx to keep that module under the source-size cap.
-import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
+import { ErrorState, LoadingState } from "@/components/ui/page-state";
 import { Button } from "@/components/ui/button";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { Layers, Package, Ship } from "lucide-react";
@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/PageHeader";
 import CombinedInventory from "@/pages/stockotw/CombinedInventory";
 import { useStockOTWContentState } from "./useStockOTWContentState";
 import { StockOTWContentSection } from "./StockOTWContentSection";
-import { StockOTWContentContent } from "./StockOTWContentContent";
+import { StockOtwResults } from "./StockOtwResults";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { stockotwCatalog, StockotwMessage } from "@/i18n/catalog/stockotw";
@@ -30,17 +30,14 @@ function BackToStockOtwButton({ onClick }: { onClick: () => void }) {
 
 export function StockOTWContent(props: { showCombined: boolean; onToggleCombined: () => void }) {
   const { t } = useModuleTranslation(stockotwCatalog);
+  const state = useStockOTWContentState(props);
   const {
     categoryOptions,
     clearFilters,
     columnFiltersReady,
     columnCostFieldsAllowed,
-    columnFilterScope,
-    columnRules,
     containerGrandTotal,
     containersFailed,
-    displayTotal,
-    expandedItems,
     exportToExcel,
     filteredItems,
     formatAmount,
@@ -68,44 +65,12 @@ export function StockOTWContent(props: { showCombined: boolean; onToggleCombined
     spContainersFailed,
     stockItems,
     supplierOptions,
-    toggleItemExpanded,
-    totalQuantity,
-    uniqueItemCount,
-  } = useStockOTWContentState(props);
+  } = state;
 
   if (showCombined) {
     return <CombinedInventory headerActions={<BackToStockOtwButton onClick={onToggleCombined} />} />;
   }
 
-  const renderStockOTWContentContent = () =>
-    filteredItems.length === 0
-      ? hasLoadedSources &&
-        !hasErrors && (
-          <EmptyState
-            icon={Ship}
-            title={
-              stockItems.length === 0
-                ? t("stockotw.noStockOnThe")
-                : columnRules.noMatches
-                  ? t("stockotw.noItemsMatchThe")
-                  : t("stockotw.noItemsMatchYour2")
-            }
-          />
-        )
-      : hasLoadedSources && (
-          <StockOTWContentContent
-            columnFiltersReady={columnFiltersReady}
-            columnCostFieldsAllowed={columnCostFieldsAllowed}
-            columnFilterScope={columnFilterScope}
-            displayTotal={displayTotal}
-            expandedItems={expandedItems}
-            filteredItems={filteredItems}
-            formatAmount={formatAmount}
-            toggleItemExpanded={toggleItemExpanded}
-            totalQuantity={totalQuantity}
-            uniqueItemCount={uniqueItemCount}
-          />
-        );
   return (
     <div className="space-y-4 sm:space-y-6">
       <PageHeader title={t("stockotw.stockOnTheWay")} subtitle={t("stockotw.allStockItemsFrom")}>
@@ -184,9 +149,7 @@ export function StockOTWContent(props: { showCombined: boolean; onToggleCombined
         />
       )}
 
-      {columnRules.controls}
-      {/* Content */}
-      {renderStockOTWContentContent()}
+      <StockOtwResults state={state} />
     </div>
   );
 }

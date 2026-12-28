@@ -1,5 +1,5 @@
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
-import { ColumnFilterToolbar, FilteredNote } from "./columnFilterParts";
+import { ColumnFilterToolbar, FilteredNote, MobileFilters } from "./columnFilterParts";
 
 /**
  * Loaded-row header rules rendered as one toolbar above a table or card list.
@@ -17,6 +17,15 @@ export function useToolbarColumnRules<Row, Field extends string>(
   onChange?: () => void
 ) {
   const rules = useLoadedTableColumnMenus(rows, columns, scope, prefix, onChange);
+  const filterNote =
+    rules.active && rows.length > 0 ? (
+      <FilteredNote
+        shown={rules.filteredRows.length}
+        total={rows.length}
+        clear={rules.clear}
+        testId={`${prefix}-filtered`}
+      />
+    ) : null;
   const controls =
     rows.length > 0 ? (
       <>
@@ -25,15 +34,23 @@ export function useToolbarColumnRules<Row, Field extends string>(
             <span key={field}>{rules.render(field, "desktop")}</span>
           ))}
         </ColumnFilterToolbar>
-        {rules.active && (
-          <FilteredNote
-            shown={rules.filteredRows.length}
-            total={rows.length}
-            clear={rules.clear}
-            testId={`${prefix}-filtered`}
-          />
-        )}
+        {filterNote}
       </>
     ) : null;
-  return { ...rules, controls, noMatches: rules.active && rows.length > 0 && rules.filteredRows.length === 0 };
+  const cardControls =
+    rows.length > 0 ? (
+      <>
+        <MobileFilters testId={`${prefix}-filters`} className="flex">
+          {columns.fields.map((field) => rules.render(field, "mobile"))}
+        </MobileFilters>
+        {filterNote}
+      </>
+    ) : null;
+  return {
+    ...rules,
+    controls,
+    cardControls,
+    filterNote,
+    noMatches: rules.active && rows.length > 0 && rules.filteredRows.length === 0,
+  };
 }

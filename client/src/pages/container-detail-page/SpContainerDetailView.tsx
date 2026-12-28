@@ -1,9 +1,8 @@
-import { DataTable } from "@/components/ui/data-table";
 import type { SpContainerDetail } from "@/pages/containers/types";
 import { ErrorState } from "@/components/ui/page-state";
 import { FreshStartPoEditor } from "./FreshStartPoEditor";
 import { FRESH_START_OTW_SOURCE_NAME } from "@shared/goldenCoastOtwSource";
-import { StockReportColumnControls, useStockReportColumnMenus } from "@/pages/stock-ledger/stockReportColumnMenus";
+import { SpInvoiceChargeTable } from "./SpInvoiceChargeTable";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 // Extracted from ./ContainerDetailPage.tsx to keep that module under the source-size cap.
 import { queryClient } from "@/lib/queryClient";
@@ -14,7 +13,7 @@ import { exportFileName } from "@/lib/exportFile";
 import { buildSpPricedContainerWorkbook } from "./spPricedContainerWorkbook";
 import { spContainerInvoiceChargeLines } from "@shared/spContainerInvoiceCharges";
 import ContainerDetailERP from "./ContainerDetail";
-import { fmt2, useSpContainerDetailViewState } from "./useSpContainerDetailViewState";
+import { useSpContainerDetailViewState } from "./useSpContainerDetailViewState";
 import { SpContainerDetailViewDialogSection } from "./SpContainerDetailViewDialogSection";
 import { SpContainerDetailHeader } from "./SpContainerDetailHeader";
 import { SpContainerDetailSummaryCards } from "./SpContainerDetailSummaryCards";
@@ -236,56 +235,6 @@ function OffloadSummaryCard({ spc, offloadDate }: { spc: SpContainerDetail; offl
       </CardHeader>
       <SpContainerOffloadChargesTable spc={spc} />
     </Card>
-  );
-}
-
-function SpInvoiceChargeTable({
-  invoiceCharges,
-  chargesTotal,
-  scope,
-}: {
-  invoiceCharges: ReturnType<typeof spContainerInvoiceChargeLines>;
-  chargesTotal: number;
-  scope: string;
-}) {
-  const { t } = useModuleTranslation(containerDetailPageCatalog);
-  const menus = useStockReportColumnMenus(
-    invoiceCharges,
-    [
-      { id: "type", label: t("container-detail-page.miscType"), kind: "text", value: (row) => row.description },
-      { id: "amount", label: t("container-detail-page.amount"), kind: "number", value: (row) => row.amountUsd },
-    ],
-    scope,
-    "sp-extra-charges"
-  );
-  return (
-    <div className="rounded-lg border bg-card overflow-hidden">
-      <div className="bg-muted/40 px-4 py-3 text-sm font-semibold">{t("container-detail-page.extraCharges")}</div>
-      <StockReportColumnControls menus={menus} allSurfaces />
-      <DataTable
-        footerWhenEmpty
-        rows={menus.filteredRows}
-        rowKey={(charge) => charge.kind}
-        emptyMessage={t("container-detail-page.noMatchingCharges")}
-        columns={[
-          {
-            id: "miscType",
-            header: t("container-detail-page.miscType"),
-            cell: (charge) => charge.description,
-            footer: t("container-detail-page.totalCharges"),
-          },
-          {
-            id: "amount",
-            header: t("container-detail-page.amount"),
-            align: "end",
-            className: "tabular-nums",
-            cell: (charge) => fmt2(charge.amountUsd),
-            footer: fmt2(chargesTotal),
-            footerClassName: "tabular-nums",
-          },
-        ]}
-      />
-    </div>
   );
 }
 

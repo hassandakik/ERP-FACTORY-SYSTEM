@@ -1,4 +1,6 @@
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
+import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
+import type { ReactNode } from "react";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import type { GroupedStockItem } from "@/lib/stockOtwWirePayload";
 import type { ControlledLoadedColumnRules } from "@/hooks/useLoadedTableColumnMenus";
@@ -13,17 +15,23 @@ import { stockotwCatalog } from "@/i18n/catalog/stockotw";
 
 type ContainerRow = GroupedStockItem["containers"][number];
 
-function ContainerTableHead({ costFieldsAllowed }: { costFieldsAllowed: boolean }) {
+function ContainerTableHead({
+  costFieldsAllowed,
+  renderFilter,
+}: {
+  costFieldsAllowed: boolean;
+  renderFilter?: (field: string, surface: "desktop" | "mobile") => ReactNode;
+}) {
   return (
     <thead>
       <tr>
-        <th>{uiLabel("container")}</th>
-        <th className="text-end">{uiLabel("quantity")}</th>
-        <th>{uiLabel("supplier")}</th>
+        <th>{renderFilter?.("container", "desktop") ?? uiLabel("container")}</th>
+        <th className="text-end">{renderFilter?.("qty", "desktop") ?? uiLabel("quantity")}</th>
+        <th>{renderFilter?.("supplier", "desktop") ?? uiLabel("supplier")}</th>
         {costFieldsAllowed && (
           <>
-            <th className="text-end">{uiLabel("rate")}</th>
-            <th className="text-end">{uiLabel("totalCost")}</th>
+            <th className="text-end">{renderFilter?.("rate", "desktop") ?? uiLabel("rate")}</th>
+            <th className="text-end">{renderFilter?.("cost", "desktop") ?? uiLabel("totalCost")}</th>
           </>
         )}
       </tr>
@@ -94,13 +102,19 @@ export function OtwContainerDetails({
     undefined,
     controlledRules
   );
+  const isPhone = useErpPhoneLayout();
   const visible = ready ? menus.filteredRows : item.containers;
   const indexes = new Map(item.containers.map((row, index) => [row, index]));
   return (
     <div className="min-w-0 space-y-1">
-      {ready && <StockReportColumnControls menus={menus} allSurfaces note={t("stockotw.containerFiltersAffectThis")} />}
+      {ready && (
+        <StockReportColumnControls menus={menus} phoneBreakpoint="sm" note={t("stockotw.containerFiltersAffectThis")} />
+      )}
       <MobileCardsTable className="w-full text-xs">
-        <ContainerTableHead costFieldsAllowed={costFieldsAllowed} />
+        <ContainerTableHead
+          costFieldsAllowed={costFieldsAllowed}
+          renderFilter={ready && !isPhone ? menus.render : undefined}
+        />
         <tbody>
           {!visible.length && (
             <tr>

@@ -234,7 +234,7 @@ function ProformaLineFilterControls({
   const { t } = useModuleTranslation(supplierProformasCatalog);
   if (editing)
     return <p className="pb-2 text-xs text-muted-foreground">{t("supplier-proformas.allLinesAreVisible")}</p>;
-  return <StockReportColumnControls menus={menus} />;
+  return <StockReportColumnControls menus={menus} phoneBreakpoint="sm" />;
 }
 
 function ProformaLinesEmptyRow({ show, filtered }: { show: boolean; filtered: boolean }) {

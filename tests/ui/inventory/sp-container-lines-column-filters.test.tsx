@@ -26,6 +26,9 @@ it("filters lines by quantity and keeps the invoice total", async () => {
     company: { id: 4, name: "SP Co", companyType: "supplier_partner" },
   });
   expect(screen.queryByTestId("sp-container-lines-desktop-rate")).toBeNull();
+  expect(screen.queryByTestId("sp-container-lines-filters-toggle")).toBeNull();
+  expect(screen.getByTestId("sp-container-lines-desktop-item").closest("th")).toBeInTheDocument();
+  expect(screen.getByTestId("sp-container-lines-desktop-qty").closest("th")).toBeInTheDocument();
   // The invoice header and the total bar agree until a rule hides lines.
   const totalBar = () => within(document.querySelector("tfoot") as HTMLElement);
   expect(screen.getAllByText(/370\.00/)).toHaveLength(2);

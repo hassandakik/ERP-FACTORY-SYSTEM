@@ -70,7 +70,11 @@ function ContainerReportFilterControls({
   return (
     <>
       {(cardLayout || report.noMatches) && report.total > 0 && (
-        <ColumnFilterToolbar testId="container-cost-report-filters" label={t("analytics.containerCostColumnFilters")}>
+        <ColumnFilterToolbar
+          compact={false}
+          testId="container-cost-report-filters"
+          label={t("analytics.containerCostColumnFilters")}
+        >
           {report.fields.map((field) => (
             <span key={field}>{report.renderFilter(field, cardLayout ? "mobile" : "desktop")}</span>
           ))}

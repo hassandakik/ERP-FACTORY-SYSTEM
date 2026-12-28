@@ -216,7 +216,7 @@ export default function StockInSalesReportDetail() {
             </span>
           </div>
           {adjustmentsComplete ? (
-            <StockReportColumnControls menus={adjustmentMenus} />
+            <StockReportColumnControls menus={adjustmentMenus} phoneBreakpoint="sm" />
           ) : (
             !m.isLoading && (
               <p className="text-xs text-muted-foreground">{t("stock-in-sales-report.columnFiltersRequireThe")}</p>

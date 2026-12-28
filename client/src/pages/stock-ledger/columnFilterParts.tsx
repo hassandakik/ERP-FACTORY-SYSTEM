@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ChevronDown, Filter } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
@@ -70,22 +71,40 @@ export function NoMatches({ colSpan }: { colSpan: number }) {
 }
 
 /**
- * One filter toolbar for grid-style reports whose coloured header cannot host a
- * menu. It is the only control set on every screen size, so phone and desktop
- * always apply the same rules.
+ * Reports with a separate filter toolbar use one disclosure instead of repeating
+ * the table's column names. Card and empty-result layouts can show the controls
+ * immediately when there are no visible column headings.
  */
 export function ColumnFilterToolbar({
   testId,
   label,
   children,
+  compact = true,
 }: {
-  testId: string;
+  testId?: string;
   label: string;
   children: ReactNode;
+  compact?: boolean;
 }) {
-  return (
+  const { t } = useModuleTranslation(stockLedgerCatalog);
+  const toolbar = (
     <div className="mb-2 flex flex-wrap gap-1" role="toolbar" aria-label={label} data-testid={testId}>
       {children}
     </div>
+  );
+  if (!compact) return toolbar;
+  return (
+    <details className="group mb-2">
+      <summary
+        aria-label={label}
+        data-testid={testId ? `${testId}-toggle` : undefined}
+        className="inline-flex cursor-pointer list-none items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-medium hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden"
+      >
+        <Filter className="h-4 w-4" aria-hidden="true" />
+        {t("stock-ledger.columnFilterParts.columnFilters")}
+        <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden="true" />
+      </summary>
+      <div className="mt-2">{toolbar}</div>
+    </details>
   );
 }

@@ -1,4 +1,8 @@
 {
+  "location-inventory.companyOnly": "Cette société uniquement",
+  "location-inventory.companyChoose": "Choisir les sociétés",
+  "location-inventory.companyAll": "Toutes les sociétés ERP",
+  "location-inventory.companyUnavailable": "Stock indisponible pour {names}. Les quantités cumulées sont masquées.",
   "location-inventory.activeSchedule": "Planification active :",
   "location-inventory.addItemsInInventory": "Ajouter des articles au stock",
   "location-inventory.addItemsWhoseCurrent": "Ajouter les articles dont la quantité actuelle est nulle.",

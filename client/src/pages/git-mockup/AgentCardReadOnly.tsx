@@ -3,6 +3,7 @@ import type { AgentDutySummary } from "./types";
 import { ViewUsd, ViewUsdText } from "@/components/ViewUsd";
 import { fmtD } from "./helpers";
 import { Building2 } from "lucide-react";
+import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { gitMockupCatalog, gitMockupText } from "@/i18n/catalog/git-mockup";
@@ -70,18 +71,9 @@ export function AgentCardReadOnly({ agent }: { agent: AgentDutySummary }) {
         </div>
       </div>
       <div className="mx-3 mb-3 overflow-x-auto rounded-xl border border-border/70 dark:border-violet-500/20">
-        <StockReportColumnControls menus={menus} allSurfaces note={gitMockupText("git-mockup.filterNote")} />
+        <StockReportColumnControls menus={menus} phoneBreakpoint="sm" note={gitMockupText("git-mockup.filterNote")} />
         <MobileCardsTable className="w-full text-xs text-start">
-          <thead className="bg-muted text-foreground dark:bg-violet-950 dark:text-violet-100">
-            <tr>
-              <th className="p-2">{t("git-mockup.container")}</th>
-              <th className="p-2">{t("git-mockup.supplier")}</th>
-              <th className="p-2">{t("git-mockup.offloadDate")}</th>
-              <th className="p-2">{t("git-mockup.transporter")}</th>
-              <th className="p-2 text-end">{t("git-mockup.duty")}</th>
-              <th className="p-2 text-end">{t("git-mockup.remaining")}</th>
-            </tr>
-          </thead>
+          <AgentContainerHeader menus={menus} />
           <tbody>
             {menus.filteredRows.map((r) => (
               <tr key={r.id} className="border-t">
@@ -138,5 +130,22 @@ function useAgentRowMenus<Row extends AgentRow>(rows: Row[], agent: AgentDutySum
     ],
     JSON.stringify([agent.agentName, agent.ledgerAccountId]),
     "agent-read-only"
+  );
+}
+
+function AgentContainerHeader({ menus }: { menus: ReturnType<typeof useAgentRowMenus> }) {
+  const { t } = useModuleTranslation(gitMockupCatalog);
+  const isPhone = useErpPhoneLayout();
+  return (
+    <thead className="bg-muted text-foreground dark:bg-violet-950 dark:text-violet-100">
+      <tr>
+        <th className="p-2">{isPhone ? t("git-mockup.container") : menus.render("container", "desktop")}</th>
+        <th className="p-2">{isPhone ? t("git-mockup.supplier") : menus.render("supplier", "desktop")}</th>
+        <th className="p-2">{isPhone ? t("git-mockup.offloadDate") : menus.render("offloadDate", "desktop")}</th>
+        <th className="p-2">{isPhone ? t("git-mockup.transporter") : menus.render("transporter", "desktop")}</th>
+        <th className="p-2 text-end">{t("git-mockup.duty")}</th>
+        <th className="p-2 text-end">{t("git-mockup.remaining")}</th>
+      </tr>
+    </thead>
   );
 }

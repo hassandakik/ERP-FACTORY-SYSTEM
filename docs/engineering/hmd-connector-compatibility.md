@@ -79,3 +79,11 @@ check removes exactly this row and requires the previously reviewed manifest byt
 route and its store are gone. No connector operation used it. The connector records the removal in
 `audit/pos-temp-pdf-removal.json` and this repository pins that commit. The check puts exactly this route back and
 requires the previously reviewed bytes of both route manifests.
+
+### Location inventory company comparison (2026-12-28)
+
+Non-tool exclusion. The interactive company selector uses an opt-in, quantity-only
+profile on the existing inventory read. Its secondary company must independently
+pass membership, ERP type, inventory permission and location checks. The connector
+does not request this profile or accept a comparison target. No connector tool,
+route registration, page grant, default inventory response or write operation changes.

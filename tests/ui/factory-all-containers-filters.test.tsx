@@ -43,6 +43,10 @@ describe("All Factory Containers column filters", () => {
     });
     await screen.findByTestId("factory-report-container-1");
     expect(screen.queryByTestId("factory-all-containers-desktop-goodsValue")).toBeNull();
+    expect(screen.queryByTestId("factory-all-containers-filters-toggle")).toBeNull();
+    for (const field of ["container", "supplier", "status", "totalKg"]) {
+      expect(screen.getByTestId(`factory-all-containers-desktop-${field}`).closest("th")).toBeInTheDocument();
+    }
     expect(screen.getByText("3 of 3 containers")).toBeInTheDocument();
 
     await page.user.click(screen.getByTestId("factory-all-containers-desktop-status"));

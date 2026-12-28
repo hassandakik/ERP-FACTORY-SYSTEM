@@ -39,7 +39,7 @@ export function SpContainerPrepaidChargesCard({ spc }: { spc: SpContainerDetail 
         <CardTitle className="text-sm">{t("container-detail-page.prepaidCharges")}</CardTitle>
       </CardHeader>
       <CardContent className="p-0">
-        <StockReportColumnControls menus={menus} allSurfaces />
+        <StockReportColumnControls menus={menus} phoneBreakpoint="sm" />
         <DataTable
           rows={menus.filteredRows}
           rowKey={(charge) => charge.id}
@@ -48,18 +48,21 @@ export function SpContainerPrepaidChargesCard({ spc }: { spc: SpContainerDetail 
             {
               id: "type",
               header: t("container-detail-page.type"),
+              headerMenu: menus.render("type", "desktop"),
               className: "text-sm capitalize",
               cell: (charge) => codeLabel(charge.chargeType),
             },
             {
               id: "description",
               header: t("container-detail-page.description"),
+              headerMenu: menus.render("description", "desktop"),
               className: "text-sm text-muted-foreground",
               cell: (charge) => charge.notes || charge.agentName || "—",
             },
             {
               id: "amount",
               header: t("container-detail-page.amount"),
+              headerMenu: menus.render("amount", "desktop"),
               align: "end",
               className: "text-sm tabular-nums font-medium",
               cell: (charge) => fmt2(charge.amountPaidUsd),
@@ -68,6 +71,7 @@ export function SpContainerPrepaidChargesCard({ spc }: { spc: SpContainerDetail 
             {
               id: "date",
               header: t("container-detail-page.date"),
+              headerMenu: menus.render("date", "desktop"),
               className: "text-sm text-muted-foreground",
               cell: (charge) => charge.prepaidDate ?? "—",
             },
