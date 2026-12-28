@@ -66,7 +66,7 @@ export async function ensureAllocationLedgerRows(
       INSERT INTO property_monthly_ledger (
         company_id, module, contract_id, unit_id, year, month, expected_amount, paid_amount
       ) VALUES (
-        ${contractCompanyId}, ${mod}, ${contract.id}, ${contract.unitId},
+        ${contractCompanyId}, ${contract.module ?? mod}, ${contract.id}, ${contract.unitId},
         ${alloc.year}, ${alloc.month}, ${expectedForAlloc}, 0
       )
       ON CONFLICT (contract_id, year, month)

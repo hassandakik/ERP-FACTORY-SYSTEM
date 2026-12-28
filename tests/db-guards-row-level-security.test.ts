@@ -25,13 +25,18 @@ const READ_AND_APPEND_ONLY = new Set(["factory_row_history"]);
 
 /**
  * Rules added beside a table's company rule (0122): each lets a company read a row
- * that its own records name, or save tracking on a container it bought. Name every
- * addition here, with what it allows (r = read, w = update).
+ * that its own records name, save tracking on a container it bought, or keep the
+ * months of a lease it rents (0126). Name every addition here, with what it allows
+ * (a = add, r = read, w = update).
  */
 const NAMED_ROW_POLICIES: Record<string, string[]> = {
   containers: ["containers_linked_buyer_read_policy:r", "containers_linked_buyer_update_policy:w"],
   locations: ["locations_bonus_rate_read_policy:r"],
-  property_monthly_ledger: ["property_monthly_ledger_shared_lease_read_policy:r"],
+  property_monthly_ledger: [
+    "property_monthly_ledger_shared_lease_insert_policy:a",
+    "property_monthly_ledger_shared_lease_read_policy:r",
+    "property_monthly_ledger_shared_lease_update_policy:w",
+  ],
   property_payments: ["property_payments_shared_lease_read_policy:r"],
   property_units: ["property_units_shared_lease_read_policy:r"],
   suppliers: ["suppliers_named_on_order_read_policy:r"],

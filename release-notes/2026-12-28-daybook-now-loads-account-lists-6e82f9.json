@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-28T08:53:16.261Z",
+  "changes": [
+    "Daybook now loads account lists only when an open voucher needs a missing name, avoiding unnecessary timeouts while browsing transactions."
+  ]
+}

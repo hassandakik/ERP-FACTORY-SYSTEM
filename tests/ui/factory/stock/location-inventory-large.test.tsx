@@ -104,9 +104,9 @@ describe("Location inventory with 1,200 products", () => {
 
     await page.user.click(screen.getByTestId("button-print"));
     await waitFor(() => expect(printJob.rowsCopied).toBe(ROWS));
-    // react-to-print finishes asynchronously and then closes its print frame; all rows remain mounted.
+    // react-to-print finishes asynchronously and then removes its print frame; all rows remain mounted.
     await waitFor(() => expect(document.getElementById("printWindow")).toBeNull());
-    expect(mounted("row-product-")).toBe(ROWS);
+    await waitFor(() => expect(mounted("row-product-")).toBe(ROWS));
 
     expect(screen.queryByRole("button", { name: /^(Show all \d+ rows|Show nearby rows)$/ })).toBeNull();
     expect(mounted("row-product-")).toBe(ROWS);
