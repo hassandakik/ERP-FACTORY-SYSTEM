@@ -97,8 +97,39 @@ export interface StatCardProps {
   footer?: ReactNode;
   loading?: boolean;
   onClick?: () => void;
+  /** For a card that filters: whether its filter is on. Marks the card and tells screen readers. */
+  selected?: boolean;
   className?: string;
   "data-testid"?: string;
+}
+
+type CardText = Pick<StatCardProps, "title" | "value" | "unit" | "change" | "hint" | "footer" | "onClick">;
+
+/** A clickable card's short spoken name, only when it covers all the card shows; otherwise its own text names it. */
+function shortCardName({ title, value, unit, change, hint, footer, onClick }: CardText): string | undefined {
+  const plainValue = typeof value === "string" || typeof value === "number";
+  const showsMore = [unit, change, hint, footer].some(Boolean);
+  return onClick && plainValue && !showsMore ? `${title}: ${value}` : undefined;
+}
+
+/** What makes a card a button: keyboard access, its name, and whether its filter is on. */
+function clickableCardProps(
+  name: string | undefined,
+  onClick: StatCardProps["onClick"],
+  selected: StatCardProps["selected"]
+) {
+  if (!onClick) return undefined;
+  return {
+    tabIndex: 0,
+    "aria-pressed": selected,
+    "aria-label": name,
+    onClick,
+    onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      onClick();
+    },
+  };
 }
 
 /**
@@ -120,10 +151,13 @@ function StatCardComponent({
   footer,
   loading,
   onClick,
+  selected,
   className,
   "data-testid": testId,
 }: StatCardProps) {
   const isClickable = !!onClick;
+  // The space in the title keeps the shown words matching this name ("Active 0", not "Active0").
+  const spokenName = shortCardName({ title, value, unit, change, hint, footer, onClick });
   const ChangeIcon = changeType === "positive" ? ArrowUpRight : changeType === "negative" ? ArrowDownRight : Minus;
   const t = toneStyles[tone];
   const iconNode: ReactNode = !icon
@@ -139,49 +173,44 @@ function StatCardComponent({
     .replace(/\s+/g, "-")
     .replace(/[^a-z0-9-]/g, "");
 
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (!onClick || (event.key !== "Enter" && event.key !== " ")) return;
-    event.preventDefault();
-    onClick();
-  };
-  const renderSkeleton = () => <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <span className="min-w-0 wrap-break-word text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-            {title}
-          </span>
-          {loading ? (
-            <Skeleton className="h-7 w-24 max-w-full" />
-          ) : (
-            <span
-              className={cn(
-                "min-w-0 wrap-break-word font-semibold leading-tight tracking-tight tabular-nums",
-                compact ? "text-lg sm:text-xl" : "text-xl min-[360px]:text-2xl sm:text-3xl",
-                valueToneStyles[valueTone]
-              )}
-              data-testid={`text-stat-value-${slug}`}
-            >
-              {value}
-              {unit ? <span className="ms-1 text-xs font-normal text-muted-foreground">{unit}</span> : null}
-            </span>
+  const renderSkeleton = () => (
+    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+      <span className="min-w-0 wrap-break-word text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+        {title}
+        {spokenName && " "}
+      </span>
+      {loading ? (
+        <Skeleton className="h-7 w-24 max-w-full" />
+      ) : (
+        <span
+          className={cn(
+            "min-w-0 wrap-break-word font-semibold leading-tight tracking-tight tabular-nums",
+            compact ? "text-lg sm:text-xl" : "text-xl min-[360px]:text-2xl sm:text-3xl",
+            valueToneStyles[valueTone]
           )}
-          {buildLoading(loading, change, changeType, slug, ChangeIcon)}
-          {!loading && hint && <span className="min-w-0 wrap-break-word text-xs text-muted-foreground">{hint}</span>}
-          {!loading && footer ? <div className="mt-1 min-w-0 border-t pt-2 text-xs">{footer}</div> : null}
-        </div>;
+          data-testid={`text-stat-value-${slug}`}
+        >
+          {value}
+          {unit ? <span className="ms-1 text-xs font-normal text-muted-foreground">{unit}</span> : null}
+        </span>
+      )}
+      {buildLoading(loading, change, changeType, slug, ChangeIcon)}
+      {!loading && hint && <span className="min-w-0 wrap-break-word text-xs text-muted-foreground">{hint}</span>}
+      {!loading && footer ? <div className="mt-1 min-w-0 border-t pt-2 text-xs">{footer}</div> : null}
+    </div>
+  );
   return (
     <Card
       className={cn(
         "min-w-0 max-w-full",
         compact ? "p-3" : "p-3 sm:p-5",
-        isClickable && "cursor-pointer hover-elevate active-elevate-2",
+        isClickable &&
+          "cursor-pointer hover-elevate active-elevate-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        selected && "border-primary ring-2 ring-primary",
         className
       )}
       role={isClickable ? "button" : undefined}
-      tabIndex={isClickable ? 0 : undefined}
-      aria-label={
-        isClickable ? `${title}: ${typeof value === "string" || typeof value === "number" ? value : ""}` : undefined
-      }
-      onClick={onClick}
-      onKeyDown={handleKeyDown}
+      {...clickableCardProps(spokenName, onClick, selected)}
       data-responsive-stat-card="true"
       data-testid={testId ?? `card-stat-${slug}`}
     >

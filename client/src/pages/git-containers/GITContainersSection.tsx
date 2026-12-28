@@ -2,21 +2,9 @@
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  AlertTriangle,
-  Building2,
-  CheckCircle2,
-  Clock,
-  DollarSign,
-  Globe,
-  Package,
-  Ship,
-  SlidersHorizontal,
-  Truck,
-} from "lucide-react";
+import { Building2, Globe, SlidersHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { OTW_COLS } from "./gitContainerTypes";
-import { SummaryCard } from "./InlineCells";
 import { useGITContainersState } from "./useGITContainersState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { gitContainersCatalog } from "@/i18n/catalog/git-containers";
@@ -58,125 +46,6 @@ export function GITContainersPopoverSection({
         </div>
       </PopoverContent>
     </Popover>
-  );
-}
-
-/** How many containers are at sea. */
-function AtSeaCard({ atSea }: { atSea: number }) {
-  const { t } = useModuleTranslation(gitContainersCatalog);
-  return (
-    <SummaryCard
-      label={t("git-containers.atSeaOtw")}
-      value={atSea}
-      icon={<Ship className="h-4 w-4 text-blue-600" />}
-      accent="bg-blue-100 dark:bg-blue-900/30"
-    />
-  );
-}
-
-export function GITContainersSection({
-  arrived,
-  atPort,
-  atSea,
-  data,
-  delayed,
-  filteredContainers,
-  inTransit,
-  leftDar,
-  offloadOverdue,
-  totalCost,
-  totalTransport,
-  totalDuty,
-}: Pick<
-  ReturnType<typeof useGITContainersState>,
-  | "arrived"
-  | "atPort"
-  | "atSea"
-  | "data"
-  | "delayed"
-  | "filteredContainers"
-  | "inTransit"
-  | "leftDar"
-  | "offloadOverdue"
-  | "totalCost"
-  | "totalTransport"
-  | "totalDuty"
->) {
-  const { t } = useModuleTranslation(gitContainersCatalog);
-  return (
-    <div className="grid shrink-0 grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3 xl:grid-cols-5">
-      <SummaryCard
-        label={t("git-containers.active2")}
-        value={data?.summary?.total ?? data?.total ?? filteredContainers.length}
-        icon={<Package className="h-4 w-4 text-primary" />}
-        accent="bg-primary/10"
-      />
-      {atSea > 0 && <AtSeaCard atSea={atSea} />}
-      {atPort > 0 && (
-        <SummaryCard
-          label={t("git-containers.atPort")}
-          value={atPort}
-          icon={<Package className="h-4 w-4 text-warning-soft-foreground" />}
-          accent="bg-warning-soft"
-        />
-      )}
-      {leftDar > 0 && (
-        <SummaryCard
-          label={t("git-containers.leftDar")}
-          value={leftDar}
-          icon={<Truck className="h-4 w-4 text-violet-600" />}
-          accent="bg-violet-100 dark:bg-violet-900/30"
-        />
-      )}
-      {inTransit > 0 && (
-        <SummaryCard
-          label={t("git-containers.inTransit")}
-          value={inTransit}
-          icon={<Truck className="h-4 w-4 text-indigo-600" />}
-          accent="bg-indigo-100 dark:bg-indigo-900/30"
-        />
-      )}
-      {arrived > 0 && (
-        <SummaryCard
-          label={t("git-containers.arrived")}
-          value={arrived}
-          icon={<CheckCircle2 className="h-4 w-4 text-success-soft-foreground" />}
-          accent="bg-success-soft"
-        />
-      )}
-      {delayed > 0 && (
-        <SummaryCard
-          label={t("git-containers.delayed")}
-          value={delayed}
-          icon={<Clock className="h-4 w-4 text-destructive-soft-foreground" />}
-          accent="bg-destructive-soft"
-        />
-      )}
-      {offloadOverdue > 0 && (
-        <SummaryCard
-          label={t("git-containers.offloadOverdue")}
-          value={offloadOverdue}
-          icon={<AlertTriangle className="h-4 w-4 text-destructive-soft-foreground" />}
-          accent="bg-destructive-soft"
-        />
-      )}
-      <SummaryCard
-        label={t("git-containers.containerCost")}
-        value={totalCost}
-        icon={<DollarSign className="h-4 w-4 text-success-soft-foreground" />}
-        accent="bg-success-soft"
-      />
-      <SummaryCard
-        label={t("git-containers.transport")}
-        value={totalTransport}
-        icon={<Truck className="h-4 w-4 text-muted-foreground" />}
-      />
-      <SummaryCard
-        label={t("git-containers.duty2")}
-        value={totalDuty}
-        icon={<DollarSign className="h-4 w-4 text-muted-foreground" />}
-      />
-    </div>
   );
 }
 

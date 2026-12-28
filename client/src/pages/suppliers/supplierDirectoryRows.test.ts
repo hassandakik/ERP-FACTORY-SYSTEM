@@ -30,6 +30,14 @@ describe("supplier directory rows", () => {
     expect(found.hiddenZeroCount).toBe(0);
   });
 
+  it("lists one side of the balance, without counting the rest as hidden zeros", () => {
+    const weOwe = visibleSuppliers(suppliers, { search: "", hideZero: true, side: "weOwe" });
+    expect(names(weOwe)).toEqual(["Zed"]);
+    expect(weOwe.hiddenZeroCount).toBe(0);
+    expect(names(visibleSuppliers(suppliers, { search: "", hideZero: false, side: "owedToUs" }))).toEqual(["Acme"]);
+    expect(names(visibleSuppliers(suppliers, { search: "zed", hideZero: true, side: "owedToUs" }))).toEqual([]);
+  });
+
   it("keeps what we owe apart from what is owed to us", () => {
     expect(supplierBalanceSides(suppliers.slice(0, 3))).toEqual({ weOwe: 375, owedToUs: 20, net: 355 });
     expect(supplierBalanceSides([])).toEqual({ weOwe: 0, owedToUs: 0, net: 0 });

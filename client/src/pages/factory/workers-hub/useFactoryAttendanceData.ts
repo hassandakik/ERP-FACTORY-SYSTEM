@@ -32,6 +32,7 @@ import {
   attendanceToday,
   canSkipAttendanceApproval,
 } from "../factoryattendance/attendanceEditPolicy";
+import { useAttendanceDay } from "../factoryattendance/useAttendanceDay";
 import type { AttendanceWhatsappSettings } from "./factoryAttendanceTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
@@ -57,7 +58,7 @@ export function useFactoryAttendanceData() {
   };
 
   // ── Daily attendance state ────────────────────────────────────
-  const [selectedDate, setSelectedDate] = useState<string>(attendanceToday);
+  const [selectedDate, setSelectedDate] = useAttendanceDay();
   const { approvalDialog, pendingApprovalRecords, requestApproval, closeApproval } =
     useAttendanceApproval<AttendanceBulkRecord>();
   // Shift is no longer user-selectable on this screen. Keep an empty value for existing save/export payloads.

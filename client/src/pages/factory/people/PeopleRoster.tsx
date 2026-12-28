@@ -5,6 +5,7 @@
  * its own API, permission checks and payroll figures.
  */
 import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
 import { Pencil, SlidersHorizontal, UserCheck, UserX, Users } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -32,6 +33,50 @@ export function matchesPeopleStatus(filter: string, active: boolean): boolean {
   return filter === "All" || (filter === "Active" && active) || (filter === "Inactive" && !active);
 }
 
+const KPI_TILE_CLASS = "min-w-0 rounded-xl border border-border/70 bg-card p-3 shadow-sm sm:p-3.5";
+
+function PeopleKpiTile({ card }: { card: PeopleKpiCard }) {
+  const { label, value, icon: Icon, emphasis, onSelect, selected } = card;
+  const testId = `people-kpi-${label.toLowerCase().replace(/\s+/g, "-")}`;
+  const content = (
+    <span className="flex min-w-0 items-start gap-2.5">
+      <span className="shrink-0 rounded-lg bg-primary/10 p-2 text-primary">
+        <Icon className="h-4 w-4" aria-hidden="true" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-xs text-muted-foreground">{label}</span>
+        <span
+          className={`block truncate pt-1 text-lg font-bold tracking-tight tabular-nums ${emphasis ? "text-primary" : "text-foreground"}`}
+          title={value}
+        >
+          {value}
+        </span>
+      </span>
+    </span>
+  );
+  if (!onSelect)
+    return (
+      <div className={KPI_TILE_CLASS} data-testid={testId}>
+        {content}
+      </div>
+    );
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onSelect}
+      className={cn(
+        KPI_TILE_CLASS,
+        "text-start hover-elevate active-elevate-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        selected && "border-primary ring-2 ring-primary"
+      )}
+      data-testid={testId}
+    >
+      {content}
+    </button>
+  );
+}
+
 export function PeopleKpiCards({
   cards,
   loading,
@@ -47,28 +92,7 @@ export function PeopleKpiCards({
     <div className={`grid grid-cols-2 gap-3 ${columns}`} data-testid={testId}>
       {loading
         ? cards.map((card) => <Skeleton key={card.label} className="h-[76px] rounded-xl" />)
-        : cards.map(({ label, value, icon: Icon, emphasis }) => (
-            <div
-              key={label}
-              className="min-w-0 rounded-xl border border-border/70 bg-card p-3 shadow-sm sm:p-3.5"
-              data-testid={`people-kpi-${label.toLowerCase().replace(/\s+/g, "-")}`}
-            >
-              <div className="flex min-w-0 items-start gap-2.5">
-                <div className="shrink-0 rounded-lg bg-primary/10 p-2 text-primary">
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <span className="block text-xs text-muted-foreground">{label}</span>
-                  <span
-                    className={`block truncate pt-1 text-lg font-bold tracking-tight tabular-nums ${emphasis ? "text-primary" : "text-foreground"}`}
-                    title={value}
-                  >
-                    {value}
-                  </span>
-                </div>
-              </div>
-            </div>
-          ))}
+        : cards.map((card) => <PeopleKpiTile key={card.label} card={card} />)}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { useSaveAction } from "@/hooks/use-save-action";
-import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
+import { useInvoiceStatusFilter, useInvoiceView as useView } from "./useInvoiceView";
 // Extracted from ./FactoryInvoices.tsx to keep that module under the source-size cap.
 import { getErrorDetails } from "@shared/errorUtils";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -14,7 +14,7 @@ import { getApiRequest } from "@/lib/factoryApi";
 import { useLocation } from "wouter";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { invalidateCustomerBalances, keyStartsWith, queryClient } from "@/lib/queryClient";
-import type { Customer, CustomerOrder, StatusFilter } from "./types";
+import type { Customer, CustomerOrder } from "./types";
 import type { AuthMe, FactoryMyAccess } from "@shared/apiTypes";
 import type { EditableShippingField, InvoiceColumnKey } from "./InvoiceOrderRow";
 import { downloadFromUrl } from "@/lib/exportFile";
@@ -23,7 +23,6 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySalesCatalog, factorySalesText } from "@/i18n/catalog/factory-sales";
 import { saveErrorToast } from "@/lib/saveErrorToast";
 
-const useView = scopedHistoryViewState("factory-invoices");
 // All permitted invoice columns are visible unless the user chooses to hide them.
 const INVOICE_OPTIONAL_COLUMNS: { key: InvoiceColumnKey; label: string }[] = [
   {
@@ -137,7 +136,7 @@ export function useFactoryInvoicesData() {
   const { formatDisplayDate } = useDateFormat();
   const appMode = useAppMode();
   const modeApiRequest = getApiRequest(appMode);
-  const [statusFilter, setStatusFilter] = useView<StatusFilter>("statusFilter", "LOADING");
+  const [statusFilter, setStatusFilter] = useInvoiceStatusFilter();
   const [customerFilter, setCustomerFilter] = useView<string>("customerFilter", "all");
   const [searchTerm, setSearchTerm] = useView("searchTerm", "");
   const [showMoreFilters, setShowMoreFilters] = useView("showMoreFilters", false);

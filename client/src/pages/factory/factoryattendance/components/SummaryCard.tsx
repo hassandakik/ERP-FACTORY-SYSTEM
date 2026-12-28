@@ -9,6 +9,8 @@ export function SummaryCard({
   value,
   color,
   testId,
+  onClick,
+  selected,
 }: {
   icon: React.ReactNode;
   label: string;
@@ -17,6 +19,9 @@ export function SummaryCard({
   testId: string;
   /** Kept for callers; every card now uses the shared look. */
   modern?: boolean;
+  /** Lists only the workers the card counts. */
+  onClick?: () => void;
+  selected?: boolean;
 }) {
   const tone = statToneFromClass(color);
   return (
@@ -27,6 +32,8 @@ export function SummaryCard({
       icon={icon}
       tone={tone}
       valueTone={statValueToneFor(tone)}
+      onClick={onClick}
+      selected={selected}
     />
   );
 }
