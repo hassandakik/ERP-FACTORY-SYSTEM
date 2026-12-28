@@ -242,15 +242,19 @@ describe("purgeOldSoftDeletes", () => {
         `INSERT INTO locations(company_id,code,name,deleted_at) VALUES($1,$2,'Closed',${OLD}) RETURNING id`,
         [w.companyId, `${w.tag}-CLOSED`]
       );
-      await client.query(
-        "INSERT INTO vouchers(company_id,voucher_number,voucher_type,voucher_date,total_amount,currency,location_id) VALUES($1,$2,'Journal','2026-01-01',0,'USD',$3)",
-        [w.companyId, `${w.tag}-V`, blocked]
-      );
       const group = await id(
         client,
         `INSERT INTO stock_groups(company_id,code,name,deleted_at) VALUES($1,$2,'Old group',${OLD}) RETURNING id`,
         [w.companyId, `${w.tag}-G`]
       );
+      // Rows in use are left out beforehand, so only a refusal the purge cannot foresee gets here.
+      const send = client.query.bind(client) as (...args: unknown[]) => Promise<unknown>;
+      vi.spyOn(client, "query").mockImplementation(((...args: unknown[]) =>
+        String(args[0]).includes("DELETE FROM locations t")
+          ? Promise.reject(
+              Object.assign(new Error("refused"), { code: "23503", table: "vouchers", constraint: "refused_fkey" })
+            )
+          : send(...args)) as typeof client.query);
 
       await purgeOldSoftDeletes();
 
