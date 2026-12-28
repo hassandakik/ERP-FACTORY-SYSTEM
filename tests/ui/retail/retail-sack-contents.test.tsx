@@ -146,17 +146,16 @@ describe("sack contents by hand", () => {
     ]);
   });
 
-  it("searches and pages through a full sack", async () => {
+  it("searches a full sack and adds the rest of it", async () => {
     const contents = Array.from({ length: 51 }, (_, index) =>
       item(index + 1, index === 50 ? { color: "Crimson" } : {})
     );
     const page = await openContents(sack({ contents }));
     await screen.findByText("Shirt 1");
     expect(screen.queryByText("Shirt 51")).toBeNull();
-    await page.user.click(screen.getAllByRole("button", { name: "Next" })[1]);
+    await page.user.click(screen.getByRole("button", { name: "Load more" }));
     expect(await screen.findByText("Shirt 51")).toBeInTheDocument();
-    await page.user.click(screen.getAllByRole("button", { name: "Previous" })[1]);
-    expect(await screen.findByText("Shirt 1")).toBeInTheDocument();
+    expect(screen.getByText("Shirt 1")).toBeInTheDocument();
     await page.user.type(screen.getByPlaceholderText("Search saved items"), "crimson");
     expect(await screen.findByText("Shirt 51")).toBeInTheDocument();
     expect(screen.queryByText("Shirt 1")).toBeNull();
@@ -270,7 +269,7 @@ describe("submitting a counted sack", () => {
     ]);
   });
 
-  it("pages through a long allocation, and shows a refused submission", async () => {
+  it("adds the rest of a long allocation, and shows a refused submission", async () => {
     const page = await openContents(pending(), {
       api: (api) => {
         api.get(ALLOCATION, plan(51));
@@ -280,11 +279,10 @@ describe("submitting a counted sack", () => {
     await review(page);
     // A line the saved contents no longer hold is named by its row.
     expect(await screen.findByText("Row #50")).toBeInTheDocument();
-    await page.user.click(screen.getAllByRole("button", { name: "Next" })[2]);
+    expect(screen.queryByText("Row #51")).toBeNull();
+    await page.user.click(screen.getByRole("button", { name: "Load more" }));
     expect(await screen.findByText("Row #51")).toBeInTheDocument();
-    expect(screen.getByText("Page 2 of 2")).toBeInTheDocument();
-    await page.user.click(screen.getAllByRole("button", { name: "Previous" })[2]);
-    expect(await screen.findByText("Row #50")).toBeInTheDocument();
+    expect(screen.getByText("Row #50")).toBeInTheDocument();
     await page.user.click(screen.getByRole("button", { name: "Submit sack" }));
     await answer(page, "Submit this counted sack to receiving inventory?", "Submit sack");
     expect(await screen.findByText(/Allocation changed/)).toBeInTheDocument();

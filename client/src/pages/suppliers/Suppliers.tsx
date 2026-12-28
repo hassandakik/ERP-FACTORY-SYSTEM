@@ -4,12 +4,13 @@ import { ErpListFilters, erpCanDenialMessage as canDenialMessage } from "@/erp-c
 import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Eye, EyeOff, Search, Truck, Plus } from "lucide-react";
+import { Eye, EyeOff, Search, Truck } from "lucide-react";
 import { type SupplierDateFilter } from "./ledgerSummaries";
 import { SupplierDetailDialog } from "./SupplierDetailDialog";
 import { SuppliersSection, useSuppliersState } from "./useSuppliersState";
 import { SuppliersContent } from "./SuppliersContent";
 import { supplierDirectoryColumns } from "./supplierColumns";
+import { AddSupplierButton } from "./AddSupplierButton";
 import { ZeroBalanceNotice } from "./ZeroBalanceNotice";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { voidAsync } from "@/lib/voidAsync";
@@ -18,10 +19,10 @@ import { suppliersCatalog } from "@/i18n/catalog/suppliers";
 
 export default function Suppliers({ embedded = false }: { embedded?: boolean } = {}) {
   const { t } = useModuleTranslation(suppliersCatalog);
+  const state = useSuppliersState();
   const {
     refetch,
     isError,
-    summary,
     companies,
     companyFilter,
     dateFilter,
@@ -60,7 +61,7 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
     suppliers,
     tradingCopy,
     unifiedLedger,
-  } = useSuppliersState();
+  } = state;
   const supplierRules = useToolbarColumnRules(
     sortedSuppliers,
     supplierDirectoryColumns,
@@ -72,16 +73,12 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
 
   const headerActions = (
     <>
-      {isProperties && ["Owner", "Developer", "Admin", "Create Only"].includes(selectedCompany?.role || "") && (
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => navigate("/properties/master-data?entity=supplier")}
-          data-testid="button-properties-add-supplier"
-        >
-          <Plus className="h-4 w-4 me-2" /> {tradingCopy.addSupplier}
-        </Button>
-      )}
+      <AddSupplierButton
+        label={tradingCopy.addSupplier}
+        propertiesRole={isProperties ? (selectedCompany?.role ?? "") : null}
+        navigate={navigate}
+        onCreated={() => void refetch()}
+      />
       <RowsExportMenu
         title={t("suppliers.suppliers")}
         rows={shownSuppliers}
@@ -115,7 +112,7 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
       <EmptyState
         icon={Truck}
         title={t("suppliers.noSuppliersFound")}
-        description={isProperties ? t("suppliers.useAddSupplierAbove") : t("suppliers.createSuppliersInThe")}
+        description={t("suppliers.useAddSupplierAbove")}
         className="py-16"
       />
     ) : hiddenZeroCount === suppliers.length ? (
@@ -143,7 +140,7 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
       )}
 
       {/* Stat cards */}
-      <SuppliersSection summary={summary} formatAmount={formatAmount} isLoading={isLoading} />
+      <SuppliersSection state={state} />
 
       <ErpListFilters
         search={searchTerm}

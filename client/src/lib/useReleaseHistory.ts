@@ -11,9 +11,13 @@ export function useReleaseHistory(enabled = true) {
     queryKey: ["release-history", build.version, build.commit],
     queryFn: ({ signal }) => fetchReleaseHistory(signal, build),
     enabled,
+    // Release metadata is informational and can legitimately differ during a
+    // deployment when an older tab remains open. The release dialog handles
+    // errors locally; never report them as failed ERP business data.
+    meta: { silent: true },
     staleTime: build.syncing ? 0 : Infinity,
     gcTime: Infinity,
-    refetchInterval: (query) => build.syncing && query.state.data?.[0].syncing !== false ? RETRY_MS : false,
+    refetchInterval: (query) => (build.syncing && query.state.data?.[0].syncing !== false ? RETRY_MS : false),
     refetchIntervalInBackground: !!build.syncing,
     retry: 1,
   });

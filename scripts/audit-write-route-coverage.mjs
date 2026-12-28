@@ -127,6 +127,9 @@ const INVENTORY_SERVICE_WRITE_CALL =
 // much as when the statement was its own.
 const SHARED_VOUCHER_LINE_WRITER = /from "[^"]*\/voucherEntry(?:Repair)?Writes"/;
 const SHARED_INVENTORY_ROW_WRITER = /from "[^"]*\/inventoryRowWrites"/;
+// Bales and raw stock are written only through the Factory stock functions.
+const SHARED_FACTORY_STOCK_WRITER =
+  /from "[^"]*\/(?:factoryStockState|orderBaleStatuses|factory-stock-writes\/(factoryRawStock)?\w+)"/;
 
 /** Ways this codebase writes: drizzle builders and raw SQL alike. */
 function writesSensitiveTable(source) {
@@ -148,6 +151,8 @@ function writesSensitiveTable(source) {
   if (INVENTORY_SERVICE_WRITE_CALL.test(source)) return "inventory";
   if (SHARED_VOUCHER_LINE_WRITER.test(source)) return "voucher_entries";
   if (SHARED_INVENTORY_ROW_WRITER.test(source)) return "inventory";
+  const factoryStock = SHARED_FACTORY_STOCK_WRITER.exec(source);
+  if (factoryStock) return factoryStock[1] ? "factory_raw_stock" : "factory_bales";
   return null;
 }
 

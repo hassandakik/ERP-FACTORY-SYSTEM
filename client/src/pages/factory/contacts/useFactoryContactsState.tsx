@@ -79,7 +79,7 @@ export function useFactoryContactsState() {
   const { selectedCompany } = useCompany();
   const { prefs, setPrefs } = useTablePrefs("factory-contacts", { companyId: selectedCompany?.id });
 
-  const pageSize = prefs.pageSize ?? 25;
+  const pageSize = 50;
   const visibility = prefs.columns ?? {};
   const show = (key: string) => visibility[key] !== false;
 

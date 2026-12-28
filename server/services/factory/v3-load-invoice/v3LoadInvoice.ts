@@ -59,6 +59,7 @@ import {
   type LoadBaleRow,
 } from "./v3LoadInvoiceHelpers";
 import { defined } from "@shared/defined";
+import { transitionFactoryBalesTx } from "../factoryStockState";
 export {
   V3_LOAD_NOT_LOADING_MESSAGE,
   V3_LOAD_PROFORMA_MISSING_MESSAGE,
@@ -230,10 +231,7 @@ export async function finalizeV3LoadTx(
   await recalculateOrderTotals(tx, order.id);
 
   const baleIds = bales.map((bale) => Number(bale.bale_id));
-  await tx.execute(sql`
-    UPDATE factory_bales SET status = 'SOLD', updated_at = now()
-     WHERE company_id = ${companyId} AND id = ANY(${`{${baleIds.join(",")}}`}::int[])
-  `);
+  await transitionFactoryBalesTx(tx, { companyId, baleIds, toStatus: "SOLD" });
   const [totals] = await tx
     .select({ grandTotal: customerOrders.grandTotal })
     .from(customerOrders)

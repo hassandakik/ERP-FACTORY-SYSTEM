@@ -8,6 +8,7 @@ import { postErpVoucherTx } from "../../accounting/erp-voucher-posting/erpVouche
 import { writeDaybookEntry } from "../factoryDaybookWriter";
 import { logAudit } from "../../helpers/auditHelpers";
 import { exactBonusCents, isRealBonusDate, TargetBonusPaymentPolicyError } from "../targetBonusPaymentPolicy";
+import { lockCompany } from "../../../lib/companyLocks";
 
 export type TargetBonusPaymentActor = {
   userId: string;
@@ -125,7 +126,7 @@ export async function reverseTargetBonusPayment(
   if (!isRealBonusDate(reversalDate)) throw new HttpError(400, "Choose a valid reversal date");
   if (typeof reason !== "string" || !reason.trim()) throw new HttpError(400, "A reversal explanation is required");
   return db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(84023, ${companyId})`);
+    await lockCompany(tx, "productionBonus", companyId);
     const row = first(
       await tx.execute(sql`
       SELECT id, review_id AS "reviewId", bonus_amount::text AS amount, worker_id AS "workerId",

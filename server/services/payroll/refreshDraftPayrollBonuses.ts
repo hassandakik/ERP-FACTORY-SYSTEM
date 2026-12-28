@@ -4,6 +4,7 @@ import {
   attachProductionBonusesToPayroll,
   syncProductionBonusProposalsForPeriod,
 } from "./productionBonusPayrollService";
+import { lockCompany } from "../../lib/companyLocks";
 
 interface DraftPayrollPeriod {
   id: number;
@@ -37,7 +38,7 @@ export async function refreshDraftPayrollBonuses(
   const candidateIds = candidateRows.rows.map((row) => row.id);
   await executor.transaction(async (tx) => {
     // Bonus decisions and direct target payouts acquire this company lock before locking payroll rows.
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(84023, ${companyId})`);
+    await lockCompany(tx, "productionBonus", companyId);
     const locked = await tx.execute<{ id: number }>(sql`
       SELECT id FROM factory_payrolls WHERE company_id = ${companyId} AND status = 'DRAFT'
         AND id = ANY(${sql.param(candidateIds)}::int[]) ORDER BY id FOR UPDATE

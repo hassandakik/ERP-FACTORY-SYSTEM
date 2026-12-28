@@ -1,6 +1,7 @@
 import type { DeductionRecord } from "@/pages/factory/factoryadvancestab/types";
 import type { DataTableColumn } from "@/components/ui/data-table";
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
+import { PaginationBar } from "@/components/PaginationBar";
 import { useClientTablePagination } from "@/hooks/use-client-table-pagination";
 import { ViewUsd } from "@/components/ViewUsd";
 /**
@@ -28,6 +29,7 @@ import { useDeductionsViewState } from "./useDeductionsViewState";
 import { type DeductionState, AddDeductionDialog } from "./DeductionFormFields";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryPayrollCatalog, FactoryPayrollMessage, factoryPayrollText } from "@/i18n/catalog/factory-payroll";
+import { sumRows } from "@/lib/sumRows";
 
 const WORKER_COLUMN: DataTableColumn<DeductionRecord> = {
   id: "worker",
@@ -36,6 +38,15 @@ const WORKER_COLUMN: DataTableColumn<DeductionRecord> = {
   cellProps: (d) => ({ "data-testid": `text-deduction-worker-${d.id}` }),
   cell: (d) => d.workerName || "\u2014",
 };
+
+type FormatDate = (value: string) => string;
+
+const dateColumn = (formatDate: FormatDate): DataTableColumn<DeductionRecord> => ({
+  id: "date",
+  header: uiLabel("date"),
+  cellProps: (d) => ({ "data-testid": `text-deduction-date-${d.id}` }),
+  cell: (d) => formatDate(d.deductionDate),
+});
 
 const REASON_TO_STATUS_COLUMNS: DataTableColumn<DeductionRecord>[] = [
   {
@@ -52,6 +63,7 @@ const REASON_TO_STATUS_COLUMNS: DataTableColumn<DeductionRecord>[] = [
     className: "font-mono text-destructive",
     cellProps: (d) => ({ "data-testid": `text-deduction-amount-${d.id}` }),
     cell: (d) => <ViewUsd value={d.amount} />,
+    total: (rows) => <ViewUsd value={sumRows(rows, (d) => d.amount)} />,
   },
   {
     id: "status",
@@ -96,7 +108,6 @@ export function DeductionsView() {
   } = useDeductionsViewState();
 
   const paging = useClientTablePagination(filtered.length, 100, `${filterWorker}|${filterStatus}`);
-  const { page: currentPage, setPage, totalPages: pageCount } = paging;
   if (isError)
     return (
       <div role="alert" className="space-y-2 p-4">
@@ -184,12 +195,7 @@ export function DeductionsView() {
             <DataTable
               columns={[
                 WORKER_COLUMN,
-                {
-                  id: "date",
-                  header: uiLabel("date"),
-                  cellProps: (d) => ({ "data-testid": `text-deduction-date-${d.id}` }),
-                  cell: (d) => formatDate(d.deductionDate),
-                },
+                dateColumn(formatDate),
                 ...REASON_TO_STATUS_COLUMNS,
                 {
                   id: "actions",
@@ -210,6 +216,7 @@ export function DeductionsView() {
                 },
               ]}
               rows={paging.paginate(filtered)}
+              totalRows={filtered}
               rowKey={(d) => d.id}
               loading={isLoading}
               loadingMessage={factoryPayrollText("factory-payroll.loading2")}
@@ -220,24 +227,14 @@ export function DeductionsView() {
         </CardContent>
       </Card>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-        <span>
-          {tNode("factory-payroll.matchingDeductionsPage", { count: filtered.length, currentPage, pageCount })}
-        </span>
-        <div className="flex gap-2">
-          <Button size="sm" variant="outline" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>
-            {uiLabel("previous")}
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={currentPage >= pageCount}
-            onClick={() => setPage(currentPage + 1)}
-          >
-            {uiLabel("next")}
-          </Button>
-        </div>
-      </div>
+      <PaginationBar
+        page={paging.page}
+        totalPages={paging.totalPages}
+        total={filtered.length}
+        pageSize={paging.pageSize}
+        onPageChange={paging.setPage}
+        noun={t("factory-payroll.deductions")}
+      />
 
       <AddDeductionDialog {...{ addOpen, setAddOpen, form, setForm, workers, createMutation }} />
       <DeleteDeductionDialog {...{ deleteTarget, setDeleteTarget, deleteMutation }} />

@@ -17,6 +17,7 @@ import { DataTable } from "@/components/ui/data-table";
 import { useLinkedTradesEditorContentState } from "./useLinkedTradesEditorContentState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { intercompanyCatalog, intercompanyText } from "@/i18n/catalog/intercompany";
+import { sumRows } from "@/lib/sumRows";
 
 type LinkedTradesEditorContentRow = { line: TradeLine; edited: EditableLine | undefined };
 
@@ -91,6 +92,7 @@ function linkedTradesEditorContentCardSectionColumns({
       numeric: true,
       cellProps: ({ line }) => ({ title: formatUsd(line.lineTotal || 0) }),
       cell: ({ line }) => viewAmount(line.lineTotal || 0),
+      total: (rows) => viewAmount(sumRows(rows, ({ line }) => line.lineTotal)),
     },
   ];
 }

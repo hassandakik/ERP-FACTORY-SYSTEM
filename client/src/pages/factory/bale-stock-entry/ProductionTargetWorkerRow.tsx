@@ -16,8 +16,9 @@ import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 type ProductionTargetWorkerRowProps = Pick<
   ReturnType<typeof useFactoryProductionTargetsState>,
-  "finalized" | "periodType" | "referenceDate" | "tr"
+  "periodType" | "referenceDate" | "tr"
 > & {
+  notesLocked: boolean;
   row: ProductionRow;
   isAbsent: boolean;
   members: { personId: number; name: string; code: string | null; status: TrackingStatus; active: boolean }[];
@@ -67,7 +68,7 @@ export function ProductionTargetWorkerRow({
   selectedCompany,
   referenceDate,
   notes,
-  finalized,
+  notesLocked,
   comparisonTarget,
   periodType,
   tr,
@@ -102,7 +103,7 @@ export function ProductionTargetWorkerRow({
             personIds={members.map((member) => member.personId)}
             name={members.map((member) => member.name).join(" / ")}
             value={productionNotes(row, notes)}
-            locked={finalized}
+            locked={notesLocked}
           />
         </TableCell>
       )}

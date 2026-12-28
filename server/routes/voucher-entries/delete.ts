@@ -27,7 +27,6 @@ import { storage } from "../../storage";
 import { requireAuth, requireRole } from "../../auth";
 import { voucherMutationBlockReason } from "../../lib/migratedVoucherGuard";
 import { recalculateIntercompanyForDate } from "../../services/helpers/intercompanyHelpers";
-import { sql } from "drizzle-orm";
 import { assertPcLocalCaptured, pcLocalEntryMode } from "../../offline/pcLocal/pcCapture";
 import { type DeleteVoucherInput } from "./deleteSoftDeleteInterCompanyCounterpartTx";
 import { z } from "zod";
@@ -35,6 +34,7 @@ import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchema
 import { getSessionUserId } from "../../lib/requestContext";
 import { deleteVoucherTx } from "../../services/voucher-entries/deleteVoucherTx";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { lockCompanyShared } from "../../lib/companyLocks";
 export {
   softDeleteInterCompanyCounterpartTx,
   type DeleteVoucherInput,
@@ -96,7 +96,7 @@ async function closedSaleCorrectionTx(
   p: { req: Request; companyId: number; voucher: DeletedVoucher; isSale: boolean; offline: boolean }
 ) {
   const { req, companyId, voucher } = p;
-  await tx.execute(sql`SELECT pg_advisory_xact_lock_shared(74122,${companyId})`);
+  await lockCompanyShared(tx, "closedPeriod", companyId);
   const closed = await companyClosedThroughTx(tx, companyId);
   if (!p.isSale || voucher.optional || !isDatedInClosedPeriod(voucher, closed)) return null;
   if (p.offline)

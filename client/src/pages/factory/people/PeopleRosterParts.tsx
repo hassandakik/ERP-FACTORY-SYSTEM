@@ -19,6 +19,22 @@ export interface PeopleKpiCard {
   icon: ElementType;
   /** Highlights the card that carries the main amount. */
   emphasis?: boolean;
+  /** Makes the card a button that filters the list. */
+  onSelect?: () => void;
+  /** Whether the card's filter is on. */
+  selected?: boolean;
+}
+
+/** Turns a status count into a card that lists those people; clicking it again lists everyone. */
+export function peopleStatusCard(
+  status: PeopleStatusFilter,
+  current: string,
+  onStatusChange: (status: PeopleStatusFilter) => void
+): Pick<PeopleKpiCard, "onSelect" | "selected"> {
+  // Total is how the filter is cleared, so it is never marked as one.
+  if (status === "All") return { onSelect: () => onStatusChange("All") };
+  const selected = current === status;
+  return { selected, onSelect: () => onStatusChange(selected ? "All" : status) };
 }
 
 export interface PeopleRosterToolbarProps {

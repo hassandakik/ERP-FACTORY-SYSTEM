@@ -131,7 +131,7 @@ export function LedgerViewSection({
 function MonthSection() {
   const { t } = useModuleTranslation(propertiesCatalog);
   return (
-    <thead className="bg-muted/50 text-xs uppercase">
+    <thead className="bg-muted text-xs uppercase">
       <tr>
         <th className="text-start px-3 py-2">{t("properties.month")}</th>
         <th className="text-end px-3 py-2">{t("properties.expected")}</th>

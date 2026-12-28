@@ -6,6 +6,8 @@ import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRule
 import type { Detail } from "./useUnifiedRentalAccountingStateTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { unifiedRentalCatalog, unifiedRentalText } from "@/i18n/catalog/unified-rental";
+import { formatFixed } from "@/lib/format";
+import { sumRows } from "@/lib/sumRows";
 
 type Period = Detail["periods"][number];
 
@@ -81,13 +83,26 @@ type VoucherLink = (id: number) => string;
 function periodTableColumns(voucherLink: VoucherLink): PeriodColumn[] {
   return [
     { id: "due", header: unifiedRentalText("unified-rental.due"), phone: "title", cell: (p) => p.dueDate },
-    { id: "expected", header: unifiedRentalText("unified-rental.expected"), numeric: true, cell: (p) => p.expected },
-    { id: "paid", header: unifiedRentalText("unified-rental.paid"), numeric: true, cell: (p) => p.paid },
+    {
+      id: "expected",
+      header: unifiedRentalText("unified-rental.expected"),
+      numeric: true,
+      cell: (p) => p.expected,
+      total: (rows) => formatFixed(sumRows(rows, (p) => p.expected)),
+    },
+    {
+      id: "paid",
+      header: unifiedRentalText("unified-rental.paid"),
+      numeric: true,
+      cell: (p) => p.paid,
+      total: (rows) => formatFixed(sumRows(rows, (p) => p.paid)),
+    },
     {
       id: "outstanding",
       header: unifiedRentalText("unified-rental.outstanding"),
       numeric: true,
       cell: (p) => p.outstanding,
+      total: (rows) => formatFixed(sumRows(rows, (p) => p.outstanding)),
     },
     {
       id: "accrual",

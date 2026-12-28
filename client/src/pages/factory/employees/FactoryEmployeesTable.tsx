@@ -20,6 +20,8 @@ import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStaffCatalog, factoryStaffText } from "@/i18n/catalog/factory-staff";
+import { TableTotals } from "@/components/ui/table-totals";
+import { sumRows } from "@/lib/sumRows";
 
 // The legacy response is bounded; only enable this allowlist when the server says no rows were omitted.
 const employeeColumns = defineLoadedTableColumns(
@@ -82,36 +84,7 @@ export function FactoryEmployeesTable({
   );
   const shown = canFilter ? rules.filteredRows : filtered;
   function renderDirectoryRows() {
-    if (isLoading)
-      return [...Array(6)].map((_, i) => (
-        <TableRow key={i}>
-          <TableCell className="ps-3 pe-1">
-            <Skeleton className="mx-auto h-4 w-5" />
-          </TableCell>
-          <TableCell>
-            <div className="flex items-center gap-3">
-              <Skeleton className="h-8 w-8 rounded-full" />
-              <Skeleton className="h-4 w-36" />
-            </div>
-          </TableCell>
-          <TableCell>
-            <Skeleton className="h-4 w-20" />
-          </TableCell>
-          <TableCell>
-            <Skeleton className="h-4 w-20" />
-          </TableCell>
-          <TableCell>
-            <Skeleton className="ms-auto h-4 w-20" />
-          </TableCell>
-          <TableCell>
-            <Skeleton className="ms-auto h-4 w-20" />
-          </TableCell>
-          <TableCell>
-            <Skeleton className="h-5 w-16 rounded-full" />
-          </TableCell>
-          <TableCell></TableCell>
-        </TableRow>
-      ));
+    if (isLoading) return <DirectorySkeletonRows />;
     if (isError && !employeesData)
       return (
         <TableRow>
@@ -159,9 +132,58 @@ export function FactoryEmployeesTable({
         <Table mobileLayout="cards" wrapperClassName="overflow-visible" className="w-full md:min-w-[52rem]">
           <EmployeeTableHeader />
           <TableBody>{renderDirectoryRows()}</TableBody>
+          <EmployeeTotals employees={rules.filteredRows} />
         </Table>
       </div>
     </>
+  );
+}
+
+function DirectorySkeletonRows() {
+  return [...Array(6)].map((_, i) => (
+    <TableRow key={i}>
+      <TableCell className="ps-3 pe-1">
+        <Skeleton className="mx-auto h-4 w-5" />
+      </TableCell>
+      <TableCell>
+        <div className="flex items-center gap-3">
+          <Skeleton className="h-8 w-8 rounded-full" />
+          <Skeleton className="h-4 w-36" />
+        </div>
+      </TableCell>
+      <TableCell>
+        <Skeleton className="h-4 w-20" />
+      </TableCell>
+      <TableCell>
+        <Skeleton className="h-4 w-20" />
+      </TableCell>
+      <TableCell>
+        <Skeleton className="ms-auto h-4 w-20" />
+      </TableCell>
+      <TableCell>
+        <Skeleton className="ms-auto h-4 w-20" />
+      </TableCell>
+      <TableCell>
+        <Skeleton className="h-5 w-16 rounded-full" />
+      </TableCell>
+      <TableCell></TableCell>
+    </TableRow>
+  ));
+}
+
+/** An incomplete directory passes no rows here, so it never shows a partial total. */
+function EmployeeTotals({ employees }: { employees: readonly Employee[] }) {
+  const fmt = useDisplayUsdFormatter();
+  if (employees.length === 0) return null;
+  return (
+    <TableTotals
+      labelSpan={4}
+      totals={[
+        fmt(sumRows(employees, (employee) => employee.monthlySalary)),
+        fmt(sumRows(employees, (employee) => employee.currentBalance)),
+      ]}
+      trailing={2}
+    />
   );
 }
 

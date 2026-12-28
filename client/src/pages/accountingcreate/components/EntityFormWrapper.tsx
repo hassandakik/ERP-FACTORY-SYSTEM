@@ -14,7 +14,7 @@ import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import { useCompany } from "@/contexts/CompanyContext";
-import type { AccountingFormValues, EntityType } from "../types";
+import type { AccountingFormValues, CreatedMasterRecord, EntityType } from "../types";
 import { buildMasterDataCreatePayload, entityConfig, getDefaultValues } from "../utils";
 import { LocationForm } from "./LocationForm";
 import { LedgerAccountForm } from "./LedgerAccountForm";
@@ -25,6 +25,7 @@ import { StockItemForm } from "./StockItemForm";
 import { accountingcreateText as t, accountingcreateCatalog } from "@/i18n/catalog/accountingcreate";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { isHandledGlobally } from "@/lib/saveErrorToast";
+import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 
 /** Says why the record was not created, unless the app already told the user. */
 function reportCreateFailure(toast: ReturnType<typeof useToast>["toast"], error: ClientErrorLike) {
@@ -36,14 +37,18 @@ export // Wrapper component to properly recreate form when entity changes
 function EntityFormWrapper({
   entityType,
   config,
+  onSaved,
 }: {
   entityType: EntityType;
   config: (typeof entityConfig)[EntityType];
+  /** Called with the stored record, or with null when the save was queued offline. */
+  onSaved?: (record: CreatedMasterRecord | null) => void;
 }) {
   const { t: mt } = useModuleTranslation(accountingcreateCatalog);
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const appMode = useAppMode();
+  const access = useExistingRecordChangeAccess();
   const modeApiRequest = getApiRequest(appMode);
 
   const defaultValues = getDefaultValues(entityType);
@@ -57,6 +62,9 @@ function EntityFormWrapper({
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async (data: AccountingFormValues) => {
       if (!selectedCompany?.id) throw new Error(mt("accountingcreate.noCompanySelected"));
+      if (!access.canCreate("POST", config.endpoint)) {
+        throw new Error(access.reason ?? mt("accountingcreate.failedCreateRecord"));
+      }
       const payload = buildMasterDataCreatePayload(entityType, data, selectedCompany.id);
       const res = await modeApiRequest("POST", config.endpoint, payload);
       return await res.json();
@@ -70,24 +78,15 @@ function EntityFormWrapper({
         duration: 3500,
         className: "max-w-sm rounded-xl border-primary/20 px-4 py-3 pe-8 shadow-lg",
       });
+      // Matches every list of this endpoint, whichever company its key names.
       void queryClient.invalidateQueries({ queryKey: [config.endpoint] });
-
-      // invalidate by the companyId that the backend actually stored
-      if (data?.companyId != null) {
-        void queryClient.invalidateQueries({
-          queryKey: [config.endpoint, data.companyId],
-        });
-      } else if (selectedCompany?.id != null) {
-        void queryClient.invalidateQueries({
-          queryKey: [config.endpoint, selectedCompany.id],
-        });
-      }
-
       form.reset(getDefaultValues(entityType));
+      onSaved?.(data);
     },
     onError: (error: ClientErrorLike) => {
       if ((error as { name?: string }).name === "OfflineQueued") {
         form.reset(getDefaultValues(entityType));
+        onSaved?.(null);
         return;
       }
       reportCreateFailure(toast, error);

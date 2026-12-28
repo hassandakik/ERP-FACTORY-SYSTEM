@@ -1,7 +1,7 @@
 /**
  * Retail catalog with a delayed filtered request. While a same-company column
  * rule is loading, the company's previous rows stay on screen read-only:
- * selection, bulk selection, label reprint and paging are disabled until the
+ * selection, bulk selection, label reprint and loading more are disabled until the
  * filtered page arrives. A company switch while that request is pending drops
  * the old company's rows, totals, facets and bulk selection at once, and the
  * old company's late answer is never shown.
@@ -146,16 +146,15 @@ describe("Retail catalog delayed filtered request", () => {
     expect(screen.getAllByTestId("retail-catalog-item")).toHaveLength(2);
     expect(results()).toHaveAttribute("aria-busy", "true");
     expect(screen.getByText("Updating…")).toBeInTheDocument();
-    // ...but nothing on them can be selected, bulk-selected, reprinted or paged.
+    // ...but nothing on them can be selected, bulk-selected, reprinted or extended.
     expect(screen.getByText("Bulk actions · 0 selected")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Select current page" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Select loaded products" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Select all matching" })).toBeDisabled();
     for (const name of ["Linen Jacket", "Cotton Tee"]) {
       expect(screen.getByLabelText(`Select variants of ${name}`)).toBeDisabled();
     }
     for (const reprint of screen.getAllByRole("button", { name: "Reprint label" })) expect(reprint).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
 
     await act(async () => page.gates.filteredA.release());
     await waitFor(() => expect(screen.getAllByTestId("retail-catalog-item")).toHaveLength(1));
@@ -163,7 +162,7 @@ describe("Retail catalog delayed filtered request", () => {
     expect(screen.queryByTitle("Cotton Tee")).toBeNull();
     expect(results()).toHaveAttribute("aria-busy", "false");
     expect(screen.getByLabelText("Select variants of Linen Jacket")).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Select current page" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Select loaded products" })).toBeEnabled();
   }, 30000);
 
   it("clears the old company's rows, totals, facets and bulk actions on a switch and ignores its late answer", async () => {
@@ -188,7 +187,7 @@ describe("Retail catalog delayed filtered request", () => {
     expect(screen.queryByText("2 products found")).toBeNull();
     expect(colorOptions()).not.toContain("Black");
     expect(screen.getByText("Bulk actions · 0 selected")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Select current page" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Select loaded products" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Select all matching" })).toBeDisabled();
 
     // Company B's own catalog, totals and facets load, with A's column rule dropped.

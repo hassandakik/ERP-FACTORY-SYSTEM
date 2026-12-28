@@ -1,6 +1,7 @@
 // Extracted from ./useBalesHistoryUiState.ts
+import { useLoadedPages } from "@/hooks/use-loaded-pages";
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
 import { useDebounce } from "@/hooks/use-debounce";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { getQueryFn } from "@/lib/queryClient";
@@ -20,14 +21,18 @@ function toolbarFilters(search: string, date: string, status: string, batch: str
   return params.toString();
 }
 
-function usePageQuery(companyId: number | undefined | null, filters: string, page: number, headerQuery = "") {
+const balesOf = (response: BalesPage) => response.items;
+const baleKey = (row: BaleRow) => row.bale.id;
+const mergeBales = (first: BalesPage, items: BaleRow[]): BalesPage => ({ ...first, items });
+
+function balesPageQuery(companyId: number | undefined | null, filters: string, page: number, headerQuery = "") {
   const params = new URLSearchParams(filters);
   params.set("lite", "1");
   params.set("page", String(page));
   params.set("limit", "100");
   if (headerQuery) params.set("headerFilters", headerQuery);
   const url = `${endpoint}?${params}`;
-  const query = useQuery({
+  const options: UseQueryOptions<BalesPage, Error, BalesPage, readonly unknown[]> = {
     queryKey: companyQueryKey(endpoint, companyId, filters, page, ...(headerQuery ? [headerQuery] : [])),
     queryFn: (context) => getQueryFn<BalesPage>({ on401: "throw" })({ ...context, queryKey: [url] }),
     enabled: Boolean(companyId),
@@ -35,8 +40,8 @@ function usePageQuery(companyId: number | undefined | null, filters: string, pag
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
     refetchOnMount: true,
-  });
-  return { url, data: query.data, isLoading: query.isLoading };
+  };
+  return { url, options };
 }
 
 /** Rules belong to one company and toolbar result (`scope`); changing either starts with none. */
@@ -65,7 +70,7 @@ function columnRulesOf(state: ServerHeaderState, list: BalesPage | undefined, ov
 }
 
 /**
- * Bales History reads one server page of 100 bales. Column rules travel as
+ * Bales History reads 100 bales at a time and adds the next 100 as the reader scrolls. Column rules travel as
  * `headerFilters` and are applied by the server before its count and page;
  * they belong to one company and toolbar result and reset when either changes.
  * While rules are active the overview cards keep the unfiltered first page.
@@ -82,13 +87,21 @@ export function useBalesHistoryPage(
   const scope = `${companyId}|${filters}`;
   const rules = useScopedRules(scope);
   const { currentPage, setCurrentPage } = usePaging(`${scope}|${rules.query}`);
-  const list = usePageQuery(companyId, filters, currentPage, rules.query);
-  const overview = usePageQuery(companyId, filters, rules.query ? 1 : currentPage);
+  const pageQuery = (page: number) => balesPageQuery(companyId, filters, page, rules.query);
+  const list = useLoadedPages({
+    page: currentPage,
+    onPageChange: setCurrentPage,
+    scope: `${scope}|${rules.query}`,
+    rowsOf: balesOf,
+    rowKey: baleKey,
+    merge: mergeBales,
+    pageQuery: (page) => pageQuery(page).options,
+  });
+  const overview = useQuery(balesPageQuery(companyId, filters, 1).options);
   return {
     balesResponse: list.data,
     isLoading: list.isLoading,
-    currentPage,
-    setCurrentPage,
-    columnRules: columnRulesOf({ ...rules, queryUrl: list.url }, list.data, overview.data?.items),
+    balesPager: list.pager,
+    columnRules: columnRulesOf({ ...rules, queryUrl: pageQuery(1).url }, list.data, overview.data?.items),
   };
 }

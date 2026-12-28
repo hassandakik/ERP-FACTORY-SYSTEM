@@ -14,6 +14,7 @@ import {
   loadProducedByWorker,
 } from "../../../services/factory/staff-tracking/factoryStaffTrackingQueries";
 import type { validateStaffTrackingBulkRequest } from "./validateStaffTrackingBulkRequest";
+import { lockCompany } from "../../../lib/companyLocks";
 
 /** The validated bulk request. */
 export type StaffTrackingBulk = Extract<Awaited<ReturnType<typeof validateStaffTrackingBulkRequest>>, { done: false }>;
@@ -121,12 +122,12 @@ async function assertProductionDayOpen(tx: DbTransaction, bulk: StaffTrackingBul
     // Serialize closing the production day with bonus approval/payment
     // (84023). An in-flight live bonus decision cannot race the immutable
     // finalized source at the same company.
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(84023, ${companyId})`);
+    await lockCompany(tx, "productionBonus", companyId);
   }
   if (finalize || bulk.notesOnly) {
     // Recheck inside the serialized close transaction, not just before
     // calculating the daily matrix; conflicting closes must roll back.
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(7643, ${companyId})`);
+    await lockCompany(tx, "weeklyBonusMethod", companyId);
     const locked = resultRows(
       await tx.execute(sql`
             SELECT 1 FROM factory_staff_tracking_period_closures

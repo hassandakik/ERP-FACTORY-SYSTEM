@@ -1,0 +1,7 @@
+{
+  "bump": "minor",
+  "created": "2026-12-27T22:53:45.367Z",
+  "changes": [
+    "Every table now keeps its column headings in view while you scroll, on every page and in dialogs. Long lists run the full length of the page instead of sitting in a short box or being split into numbered pages: more rows load by themselves as you scroll down, one page at a time, so nothing extra is downloaded until you reach it."
+  ]
+}

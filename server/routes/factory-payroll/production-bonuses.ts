@@ -20,6 +20,7 @@ import {
 } from "../../services/payroll/productionBonusPayrollService";
 import { getSessionUserId } from "../../lib/requestContext";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { lockCompany } from "../../lib/companyLocks";
 
 /**
  * Raw projections behind the production-bonus decision flow. `bonuses` and
@@ -115,7 +116,7 @@ export function registerFactoryProductionBonusRoutes(app: Express, requireAuth: 
         const decidedBy = req.session?.userId ? String(req.session.userId) : null;
 
         const result = await db.transaction(async (tx: DbTransaction) => {
-          await tx.execute(sql`SELECT pg_advisory_xact_lock(84023, ${companyId})`);
+          await lockCompany(tx, "productionBonus", companyId);
           const payrollResult = await tx.execute<RawQueryRow<PayrollLockRow>>(sql`
           SELECT id, company_id AS "companyId", worker_id AS "workerId",
                  period_start::text AS "periodStart", period_end::text AS "periodEnd", status

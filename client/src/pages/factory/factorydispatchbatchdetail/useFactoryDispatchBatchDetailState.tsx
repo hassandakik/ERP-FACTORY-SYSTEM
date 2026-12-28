@@ -2,7 +2,7 @@ import { formatQuantity, formatNumber } from "@/lib/format";
 import { labelSet } from "@/i18n/labelSet";
 // Extracted from ./FactoryDispatchBatchDetail.tsx to keep that module under the source-size cap.
 import { memo, useMemo } from "react";
-import { DataTable } from "@/components/ui/data-table";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 
 import { EmptyState } from "@/components/ui/page-state";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -16,7 +16,8 @@ import {
 export { useFactoryDispatchBatchDetailState } from "./FactoryDispatchBatchDetailStateAndAddRideDialog";
 import { FactoryDispatchReopenRideDialog } from "./FactoryDispatchReopenRideDialog";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
+import { factoryLoadingCatalog, FactoryLoadingMessage, factoryLoadingText } from "@/i18n/catalog/factory-loading";
+import { sumRows } from "@/lib/sumRows";
 
 const scanColumns = defineLoadedTableColumns(
   ["ride", "reference", "article", "product", "weight"] as const,
@@ -40,6 +41,19 @@ const scanColumns = defineLoadedTableColumns(
       row.weightKg != null && Number.isFinite(Number(row.weightKg)) ? String(Number(row.weightKg)) : null,
   }
 );
+
+const WEIGHT_COLUMN: DataTableColumn<AuditScan> = {
+  id: "weightKg",
+  header: <FactoryLoadingMessage k="factory-loading.weightKg" />,
+  numeric: true,
+  className: "text-xs font-mono",
+  cell: (s) => formatQuantity(s.weightKg, 3),
+  total: (rows) =>
+    formatQuantity(
+      sumRows(rows, (s) => s.weightKg),
+      3
+    ),
+};
 
 /**
  * Memoised on the audit response, so typing in the page's dialogs (Add Truck
@@ -96,19 +110,14 @@ export const FactoryDispatchBatchDetailSection = memo(function FactoryDispatchBa
                 className: "text-xs text-muted-foreground",
                 cell: (s) => s.productName || "—",
               },
-              {
-                id: "weightKg",
-                header: t("factory-loading.weightKg"),
-                numeric: true,
-                className: "text-xs font-mono",
-                cell: (s) => formatQuantity(s.weightKg, 3),
-              },
+              WEIGHT_COLUMN,
               {
                 id: "amount",
                 header: t("factory-loading.amount"),
                 numeric: true,
                 className: "text-xs font-mono",
                 cell: (s) => formatNumber(s.amount),
+                total: (rows) => formatNumber(sumRows(rows, (s) => s.amount)),
               },
             ]}
             rows={rules.filteredRows}

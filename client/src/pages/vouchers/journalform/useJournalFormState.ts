@@ -9,6 +9,7 @@ import { useFormDraft } from "@/hooks/useFormDraft";
 import type { JournalFormData, JournalFormProps } from "./types";
 import { journalFormSchema } from "./utils";
 import { draftData, draftWithCurrency, voucherMoney } from "../voucherMoney";
+import { useJournalBalances } from "./useJournalBalances";
 import { useJournalFormSetup } from "./useJournalFormSetup";
 
 export function isOfflineQueued(error: unknown): boolean {
@@ -209,7 +210,7 @@ export function useJournalFormState(props: JournalFormProps) {
     setLocation,
     setTransactionRate,
     setWaPendingPrompt,
-    sidebarAccounts,
+    journalBalances: useJournalBalances({ sidebarAccounts, journalEntries, money, voucherToEdit }),
     suppliers,
     suppliersFetched,
     toast,

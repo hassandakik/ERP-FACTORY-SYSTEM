@@ -1,5 +1,4 @@
 import type { BaleItem } from "@/pages/factory/bale-product-history/types";
-import type { DataTableColumn } from "@/components/ui/data-table";
 import { formatQuantity } from "@/lib/format";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { Package, Pencil } from "lucide-react";
@@ -7,10 +6,10 @@ import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { baleHistoryExportColumns } from "./baleHistoryExport";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { DataTable } from "@/components/ui/data-table";
-
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { BALE_CODE_COLUMN, CorrectWeightButton } from "./FactoryBaleProductMonthDetailContent";
 import { BaleHistoryStatusBadge } from "./BaleHistoryStatusBadge";
 
 import { BaleWeightEditDialog } from "@/components/BaleWeightEditDialog";
@@ -18,14 +17,7 @@ import { useFactoryBaleProductAllMonthsState } from "./useFactoryBaleProductAllM
 import { ALL_STATUS_FILTER } from "./historyA11y";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog, FactoryProductionMessage } from "@/i18n/catalog/factory-production";
-
-const BALE_CODE_COLUMN: DataTableColumn<BaleItem> = {
-  id: "baleCode",
-  header: <FactoryProductionMessage k="factory-production.baleCode2" />,
-  className: "font-medium font-mono",
-  cellProps: (bale) => ({ "data-testid": `text-bale-code-${bale.id}` }),
-  cell: (bale) => bale.baleCode,
-};
+import { sumRows } from "@/lib/sumRows";
 
 const STATUS_COLUMN: DataTableColumn<BaleItem> = {
   id: "status",
@@ -150,23 +142,11 @@ export function FactoryBaleProductAllMonths() {
                     <span className="inline-flex items-center gap-1.5 group">
                       {formatQuantity(Number(bale.weightKg))}
                       {recordChanges.allowed && (
-                        <button
-                          className="opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity p-0.5 rounded-sm hover:bg-muted"
-                          onClick={() =>
-                            setWeightEditBale({
-                              id: bale.id,
-                              referenceNumber: bale.referenceNumber,
-                              weightKg: bale.weightKg,
-                            })
-                          }
-                          title={t("factory-production.correctWeight")}
-                          data-testid={`button-edit-weight-${bale.id}`}
-                        >
-                          <Pencil className="h-3 w-3 text-muted-foreground" />
-                        </button>
+                        <CorrectWeightButton setWeightEditBale={setWeightEditBale} bale={bale} />
                       )}
                     </span>
                   ),
+                  total: (rows) => formatQuantity(sumRows(rows, (bale) => bale.weightKg)),
                 },
                 !hiddenCost.includes("bale_history_total_cost") && {
                   id: "sellPrice",

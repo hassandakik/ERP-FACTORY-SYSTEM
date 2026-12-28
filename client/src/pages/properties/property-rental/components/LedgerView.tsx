@@ -9,6 +9,7 @@ import { billingDayLabel } from "../utils";
 import { useRentalDisplayMoney } from "../rentalDisplayCurrency";
 import { useLedgerViewState } from "./useLedgerViewState";
 import { LedgerViewSection } from "./LedgerViewSection";
+import { RentalPaymentTableHead, RentalPaymentTotals } from "./RentalPaymentTableParts";
 import { RentalPaymentAmountCell } from "./RentalPaymentAmountCell";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { voidAsync } from "@/lib/voidAsync";
@@ -126,14 +127,7 @@ function LedgerView(props: {
             className="w-full text-xs mt-2"
             {...paymentCards.tableProps}
           >
-            <thead>
-              <tr className="text-muted-foreground">
-                <th className="text-start px-2 py-1">{t("properties.date")}</th>
-                <th className="text-start px-2 py-1">{t("properties.for")}</th>
-                <th className="text-end px-2 py-1">{t("properties.amount")}</th>
-                <th className="text-start px-2 py-1">{t("properties.notes")}</th>
-              </tr>
-            </thead>
+            <RentalPaymentTableHead dateLabel={t("properties.date")} />
             <tbody>
               {postedPayments.map((p) => (
                 <tr key={p.id} className="border-t" data-testid={`row-rent-payment-${p.id}`}>
@@ -148,6 +142,7 @@ function LedgerView(props: {
                 </tr>
               ))}
             </tbody>
+            <RentalPaymentTotals payments={postedPayments} />
           </MobileCardsTable>
         </details>
       )}
@@ -171,14 +166,7 @@ function LedgerView(props: {
             className="w-full text-xs"
             {...scheduledCards.tableProps}
           >
-            <thead>
-              <tr className="text-muted-foreground">
-                <th className="text-start px-2 py-1">{t("properties.dueDate")}</th>
-                <th className="text-start px-2 py-1">{t("properties.for")}</th>
-                <th className="text-end px-2 py-1">{t("properties.amount")}</th>
-                <th className="text-start px-2 py-1">{t("properties.notes")}</th>
-              </tr>
-            </thead>
+            <RentalPaymentTableHead dateLabel={t("properties.dueDate")} />
             <tbody>
               {scheduledPayments.map((p) => (
                 <tr
@@ -197,6 +185,7 @@ function LedgerView(props: {
                 </tr>
               ))}
             </tbody>
+            <RentalPaymentTotals payments={scheduledPayments} />
           </MobileCardsTable>
         </details>
       )}
@@ -216,14 +205,7 @@ function LedgerView(props: {
             {tNode("properties.theseEntriesReflect", { strong: <strong>{t("properties.not")}</strong> })}
           </p>
           <MobileCardsTable data-mobile-card-density="compact" className="w-full text-xs">
-            <thead>
-              <tr className="text-muted-foreground">
-                <th className="text-start px-2 py-1">{t("properties.date")}</th>
-                <th className="text-start px-2 py-1">{t("properties.for")}</th>
-                <th className="text-end px-2 py-1">{t("properties.amount")}</th>
-                <th className="text-start px-2 py-1">{t("properties.notes")}</th>
-              </tr>
-            </thead>
+            <RentalPaymentTableHead dateLabel={t("properties.date")} />
             <tbody>
               {guaranteePayments.map((p) => (
                 <tr
@@ -242,6 +224,7 @@ function LedgerView(props: {
                 </tr>
               ))}
             </tbody>
+            <RentalPaymentTotals payments={guaranteePayments} />
           </MobileCardsTable>
         </details>
       )}

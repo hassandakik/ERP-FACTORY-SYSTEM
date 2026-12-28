@@ -6,7 +6,7 @@ const HEADING = "px-3 text-xs font-semibold text-muted-foreground uppercase trac
 export function JournalEntriesTableHead() {
   const { t } = useModuleTranslation(vouchersCatalog);
   return (
-    <thead className="bg-muted/40">
+    <thead className="bg-muted">
       <tr className="h-9">
         <th className={`text-start ${HEADING} w-[10%]`}>DR/CR</th>
         <th className={`text-start ${HEADING} w-[35%]`}>{t("vouchers.account")}</th>

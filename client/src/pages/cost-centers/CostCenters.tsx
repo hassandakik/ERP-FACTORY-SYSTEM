@@ -37,8 +37,8 @@ export default function CostCenters() {
     selectedId,
     setSelectedId,
     editingId,
-    setActivityOffset,
-    activityOffset,
+    activityPager,
+    hasMoreActivity,
     activityFrom,
     setActivityFrom,
     activityTo,
@@ -131,7 +131,6 @@ export default function CostCenters() {
                   className="text-start flex-1 min-w-0 flex items-center gap-2"
                   onClick={() => {
                     setSelectedId(center.id);
-                    setActivityOffset(0);
                   }}
                   aria-label={t("cost-centers.viewName", { name: center.name })}
                 >
@@ -159,7 +158,8 @@ export default function CostCenters() {
         <CostCentersCard
           activity={activity}
           activityFrom={activityFrom}
-          activityOffset={activityOffset}
+          activityPager={activityPager}
+          hasMoreActivity={hasMoreActivity}
           activityTo={activityTo}
           balance={balance}
           isFactory={isFactory}
@@ -168,7 +168,6 @@ export default function CostCenters() {
           navigate={navigate}
           selected={selected}
           setActivityFrom={setActivityFrom}
-          setActivityOffset={setActivityOffset}
           setActivityTo={setActivityTo}
         />
       </div>

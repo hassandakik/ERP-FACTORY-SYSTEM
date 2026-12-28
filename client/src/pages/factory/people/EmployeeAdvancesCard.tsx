@@ -20,6 +20,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStaffCatalog, factoryStaffText, FactoryStaffMessage } from "@/i18n/catalog/factory-staff";
+import { sumRows } from "@/lib/sumRows";
 
 interface EmployeeAdvanceRow {
   id: number;
@@ -97,6 +98,7 @@ function employeeAdvancesCardColumns({
       numeric: true,
       className: "font-mono text-sm",
       cell: (adv) => formatAmount(adv.amount),
+      total: (rows) => formatAmount(String(sumRows(rows, (adv) => adv.amount))),
     },
     {
       id: "remaining",
@@ -104,6 +106,7 @@ function employeeAdvancesCardColumns({
       numeric: true,
       className: "font-mono text-sm",
       cell: (adv) => formatAmount(adv.remainingBalance),
+      total: (rows) => formatAmount(String(sumRows(rows, (adv) => adv.remainingBalance))),
     },
     ...STATUS_TO_NOTES_COLUMNS,
   ];

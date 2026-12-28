@@ -76,7 +76,7 @@ describe("REF stock transfer files", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("The spreadsheet must be under 10 MB.");
   });
 
-  it("pages through lost bales and exports the page on screen", async () => {
+  it("adds older lost bales and exports every loaded one", async () => {
     const files = captureDownloads();
     const page = open((api) =>
       api.get(`${BASE}/lost`, ({ query }) =>
@@ -90,16 +90,16 @@ describe("REF stock transfer files", () => {
       "href",
       "/factory/barcode-lookup?ref=REF31"
     );
-    expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
-    await page.user.click(screen.getByRole("button", { name: "Next" }));
+    await page.user.click(screen.getByRole("button", { name: "Load more" }));
     expect(await screen.findByRole("link", { name: "REF32" })).toBeInTheDocument();
     expect(screen.getByText("Unknown")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
-    await page.user.click(screen.getByRole("button", { name: "Export this page" }));
+    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
+    await page.user.click(screen.getByRole("button", { name: "Export loaded bales" }));
     await waitFor(() => expect(files).toHaveLength(1));
-    expect(files[0].name).toBe("Lost-bales-page-2.xlsx");
-    expect((await workbookRows(files[0]))[1].slice(0, 3)).toEqual(["REF32", "A1", "Shirts"]);
-    await page.user.click(screen.getByRole("button", { name: "Previous" }));
+    expect(files[0].name).toBe("Lost-bales.xlsx");
+    const rows = await workbookRows(files[0]);
+    expect(rows.slice(1).map((row) => row[0])).toEqual(["REF31", "REF32"]);
+    expect(rows[2].slice(0, 3)).toEqual(["REF32", "A1", "Shirts"]);
     expect(await screen.findByRole("link", { name: "REF31" })).toBeInTheDocument();
   });
 
@@ -110,7 +110,7 @@ describe("REF stock transfer files", () => {
     const retry = await screen.findByRole("button", { name: "Retry lost list" });
     answer = { rows: [], nextAfterId: null };
     await page.user.click(retry);
-    expect(await screen.findByText("No lost bales on this page.")).toBeInTheDocument();
+    expect(await screen.findByText("No lost bales.")).toBeInTheDocument();
   });
 
   it("switches the voucher page to stock transfer only for users who may transfer", async () => {

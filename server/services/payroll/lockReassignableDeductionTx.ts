@@ -5,6 +5,7 @@ import type { DbTransaction } from "../../db";
 import { toMoney } from "../../lib/money";
 import { sourceRefuse, type SourceActor } from "../accounting/managementSourceRevisions";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
+import { lockCompanyShared } from "../../lib/companyLocks";
 
 export type ReassignInput = {
   companyId: number;
@@ -21,7 +22,7 @@ export async function beginReassignmentTx(tx: DbTransaction, input: ReassignInpu
     sourceRefuse("An authorized administrator must reassign deductions.");
   if (!reason || reason.length > 1000) sourceRefuse("A reason is required.");
   await assertTransactionCompanyScope(tx, companyId);
-  await tx.execute(sql`SELECT pg_advisory_xact_lock_shared(74122,${companyId})`);
+  await lockCompanyShared(tx, "closedPeriod", companyId);
   await tx.execute(
     sql`SELECT pg_advisory_xact_lock(hashtext(${"advance-reassign:" + companyId + ":" + input.deductionId}))`
   );

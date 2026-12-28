@@ -25,7 +25,7 @@ import { writeAuditEvent } from "../../../services/audit/auditService";
 import { assertStockImportAllowedTx, sendStockImportRefusal } from "../../../services/factory/stockImportPolicy";
 import { toMoney } from "../../../lib/money";
 import { writeDaybookEntry } from "../../../services/factory/helpers/factoryRecordHelpers";
-import { factoryBaleProducts, factoryBales, factoryBaleSequences, factoryBaleImportBatches } from "@shared/schema";
+import { factoryBaleProducts, factoryBaleSequences, factoryBaleImportBatches } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
@@ -35,6 +35,7 @@ import { adminOrOwner } from "./productImportRoutesAdminOrOwner";
 import { registerProductExcelImportRoute } from "./registerProductExcelImportRoute";
 import { registerBaleImportValidationRoute } from "./registerBaleImportValidationRoute";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { addFactoryBaleTx } from "../../../services/factory/factory-stock-writes/factoryBaleWrites";
 
 // The settings screen posts the file and an optional locationId form field.
 const baleImportExcelInput = {
@@ -180,7 +181,7 @@ function registerBaleExcelImportRoute(app: Express) {
           for (const group of rowGroups) {
             for (let i = 0; i < group.qty; i++) {
               const refNum = `REF${String(nextNumber + baleIndex).padStart(6, "0")}`;
-              await tx.insert(factoryBales).values({
+              await addFactoryBaleTx(tx, {
                 companyId,
                 mixBatchId: null,
                 productId: group.product.id,

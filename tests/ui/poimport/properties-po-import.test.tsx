@@ -103,7 +103,9 @@ describe("importing for the group", () => {
     const first = screen.getByTestId("po-container-BOX-1");
     // An unnamed line falls back to its barcode; zero charges are not listed.
     expect(within(first).getByRole("cell", { name: "998" })).toBeInTheDocument();
-    expect(within(first).getByRole("cell", { name: "1,200" })).toBeInTheDocument();
+    // The total bar repeats the quantity of the container's only line.
+    expect(within(first).getAllByRole("cell", { name: "1,200" })).toHaveLength(2);
+    expect(first.querySelector("tfoot")).toHaveTextContent("1,200");
     expect(within(first).getByText("Discount").parentElement).toHaveTextContent("-$10");
     expect(within(first).queryByText("Fumigation")).toBeNull();
     expect(within(screen.getByTestId("po-container-BOX-2")).getByText("Charges").parentElement).toHaveTextContent(

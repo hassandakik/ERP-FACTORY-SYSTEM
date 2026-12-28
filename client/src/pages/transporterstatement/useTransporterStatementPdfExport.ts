@@ -113,7 +113,7 @@ export function useTransporterStatementPdfExport({
       <td style="${td()}"></td><td style="${td()}"></td>
     </tr>`;
     const W = 1060;
-    const el = document.createElement("div");
+    const el = Object.assign(document.createElement("div"), { ariaHidden: "true" });
     el.style.cssText =
       `position:fixed;top:-9999px;left:-9999px;width:${W}px;` +
       "background:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;" +

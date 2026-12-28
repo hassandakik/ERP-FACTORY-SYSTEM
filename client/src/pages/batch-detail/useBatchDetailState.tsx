@@ -16,6 +16,7 @@ import { apiGet } from "@/lib/api/request";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { batchDetailCatalog, batchDetailText } from "@/i18n/catalog/batch-detail";
+import { sumRows } from "@/lib/sumRows";
 
 interface BatchBaleRow {
   bale: {
@@ -180,6 +181,7 @@ export function BatchDetailCardSources({ sources }: Pick<ReturnType<typeof useBa
                   align: "end",
                   className: "font-mono",
                   cell: (source) => formatNumber(parseFloat(source.weightKg)),
+                  total: (rows) => formatNumber(sumRows(rows, (source) => source.weightKg)),
                 },
                 {
                   id: "costPerKg",
@@ -194,6 +196,11 @@ export function BatchDetailCardSources({ sources }: Pick<ReturnType<typeof useBa
                   align: "end",
                   className: "font-mono",
                   cell: (source) => displayAmount(source.totalCost, 2),
+                  total: (rows) =>
+                    displayAmount(
+                      sumRows(rows, (source) => source.totalCost),
+                      2
+                    ),
                 },
               ]}
             />

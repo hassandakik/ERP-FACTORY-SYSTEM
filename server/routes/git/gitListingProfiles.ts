@@ -1,3 +1,4 @@
+import { rowsForGitCard } from "@shared/gitContainerCards";
 import { searchAny } from "@shared/searchNormalization";
 import type { EnrichedContainer } from "../../lib/gitHelpers";
 import { toMoney } from "../../lib/money";
@@ -16,6 +17,8 @@ export interface GitListingQuery extends Record<string, string | string[] | unde
   locations?: string;
   docs?: string;
   delayedState?: string;
+  /** The summary card the user clicked; see shared/gitContainerCards.ts. */
+  card?: string;
   freight?: string;
   etaDates?: string;
   includeNoEta?: string;
@@ -178,13 +181,13 @@ const amount = (value: string | null | undefined) => toMoney(value).toNumber();
 export function buildGitTableSummary(rows: EnrichedContainer[]): GitListingSummary {
   return {
     total: rows.length,
-    atSea: rows.filter((row) => row.status === "OTW" || row.status === "Sea").length,
-    atPort: rows.filter((row) => row.status === "At Port").length,
-    leftDar: rows.filter((row) => row.status === "Left Dar").length,
-    inTransit: rows.filter((row) => row.status === "At Border" || row.status === "In Transit").length,
-    arrived: rows.filter((row) => row.status === "Arrived").length,
-    delayed: rows.filter((row) => row.daysDelayed !== null && row.daysDelayed > 0).length,
-    overdue: rows.filter((row) => row.isOverdue).length,
+    atSea: rowsForGitCard(rows, "atSea").length,
+    atPort: rowsForGitCard(rows, "atPort").length,
+    leftDar: rowsForGitCard(rows, "leftDar").length,
+    inTransit: rowsForGitCard(rows, "inTransit").length,
+    arrived: rowsForGitCard(rows, "arrived").length,
+    delayed: rowsForGitCard(rows, "delayed").length,
+    overdue: rowsForGitCard(rows, "overdue").length,
     totalCost: rows.reduce((sum, row) => sum + amount(row.grandTotal), 0),
     totalTransport: rows.reduce((sum, row) => sum + amount(row.transportFee), 0),
     totalDuty: rows.reduce((sum, row) => sum + amount(row.dutyFee), 0),

@@ -122,4 +122,23 @@ describe("GIT continuous listing route", () => {
     expect(harness.fetchActiveContainers).toHaveBeenCalledTimes(1);
     expect(harness.loadCompanyNames).toHaveBeenCalledTimes(1);
   });
+
+  it("lists one card's containers, page by page, while the cards keep counting them all", async () => {
+    const answer = async (query: Record<string, string>) => {
+      const res = { status: vi.fn(), json: vi.fn(), setHeader: vi.fn() };
+      res.status.mockReturnValue(res);
+      await defined(harness.handlers.get("/api/git/containers"), "/api/git/containers handler")(
+        {
+          user: { id: "user-7", role: "Admin" },
+          session: { currentRole: "Admin", currentCompanyId: 4 },
+          query: { continuous: "1", limit: "1", profile: "compact", ...query },
+          path: "/api/git/containers",
+        },
+        res
+      );
+      return res.json.mock.calls[0][0];
+    };
+    expect(await answer({ card: "atSea" })).toMatchObject({ total: 2, summary: { totalCost: 30 } });
+    expect(await answer({ card: "arrived" })).toMatchObject({ total: 0, containers: [], summary: { totalCost: 30 } });
+  });
 });

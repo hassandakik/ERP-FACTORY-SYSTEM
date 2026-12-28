@@ -10,6 +10,7 @@ import { formatNumber } from "@/lib/format";
 import { StatCard } from "@/components/StatCard";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { itemMarketAnalysisCatalog, itemMarketAnalysisText } from "@/i18n/catalog/item-market-analysis";
+import { sumRows } from "@/lib/sumRows";
 
 export interface MarketRow {
   companyId: number;
@@ -233,6 +234,7 @@ function ItemPriceTable({
           align: "end",
           className: "tabular-nums",
           cell: (priceRow) => formatNumber(priceRow.quantity),
+          total: (rows) => formatNumber(sumRows(rows, (priceRow) => priceRow.quantity)),
         },
         {
           id: "revenue",
@@ -240,6 +242,7 @@ function ItemPriceTable({
           align: "end",
           className: "tabular-nums",
           cell: (priceRow) => formatAmount(priceRow.revenue),
+          total: (rows) => formatAmount(sumRows(rows, (priceRow) => priceRow.revenue)),
         },
         {
           id: "profit",
@@ -248,6 +251,7 @@ function ItemPriceTable({
           className: (priceRow) =>
             `font-medium tabular-nums ${priceRow.profit < 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground"}`,
           cell: (priceRow) => formatAmount(priceRow.profit),
+          total: (rows) => formatAmount(sumRows(rows, (priceRow) => priceRow.profit)),
         },
         {
           id: "transactions",
@@ -255,6 +259,7 @@ function ItemPriceTable({
           align: "end",
           className: "tabular-nums",
           cell: (priceRow) => formatNumber(priceRow.transactionCount),
+          total: (rows) => formatNumber(sumRows(rows, (priceRow) => priceRow.transactionCount)),
         },
       ]}
     />

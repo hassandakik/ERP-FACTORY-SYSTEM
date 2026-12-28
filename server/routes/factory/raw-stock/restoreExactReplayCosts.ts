@@ -5,6 +5,10 @@ import {
   type ReplayQueryExecutor,
   type ReplayWriteScope,
 } from "../../../services/factory/historicalCostReplay";
+import {
+  replayFactoryBaleCost,
+  replayFactoryRawStockUsdCost,
+} from "../../../services/factory/factory-stock-writes/factoryStockRepairWrites";
 
 export const ADMIN_ROLES = ["Admin", "Developer"] as const;
 
@@ -152,13 +156,12 @@ export async function restoreExactReplayCosts(
     assertOne(result.rowCount, `container ${row.id}`);
   }
   for (const row of snapshot.rawStockRows) {
-    const result = await executor.query(
-      `UPDATE factory_raw_stock
-       SET cost_per_kg_usd = $1
-       WHERE id = $2 AND company_id = $3 AND container_id = $4`,
-      [row.costPerKgUsd, row.id, companyId, row.containerId]
-    );
-    assertOne(result.rowCount, `raw-stock ${row.id}`);
+    const result = await replayFactoryRawStockUsdCost(executor, companyId, {
+      rawStockId: row.id,
+      containerId: row.containerId,
+      costPerKgUsd: row.costPerKgUsd,
+    });
+    assertOne(result, `raw-stock ${row.id}`);
   }
   for (const row of snapshot.mixBatchSources) {
     const result = await executor.query(
@@ -186,15 +189,13 @@ export async function restoreExactReplayCosts(
     assertOne(result.rowCount, `batch ${row.id}`);
   }
   for (const row of snapshot.bales) {
-    const result = await executor.query(
-      `UPDATE factory_bales
-       SET cost_per_kg = $1,
-           total_cost = $2,
-           updated_at = NOW()
-       WHERE id = $3 AND company_id = $4 AND mix_batch_id IS NOT DISTINCT FROM $5`,
-      [row.costPerKg, row.totalCost, row.id, companyId, row.mixBatchId]
-    );
-    assertOne(result.rowCount, `bale ${row.id}`);
+    const result = await replayFactoryBaleCost(executor, companyId, {
+      baleId: row.id,
+      mixBatchId: row.mixBatchId,
+      costPerKg: row.costPerKg,
+      totalCost: row.totalCost,
+    });
+    assertOne(result, `bale ${row.id}`);
   }
   for (const row of snapshot.suppliers) {
     const result = await executor.query(

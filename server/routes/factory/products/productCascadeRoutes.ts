@@ -14,10 +14,7 @@ import { findProductCodeConflicts } from "../../../services/factory/products/pro
 import { productWriteFailure } from "../../../services/factory/products/productWriteHelpers";
 import { logger } from "../../../lib/logger";
 import { db, type DatabaseOrTransaction } from "../../../db";
-import {
-  editableProductBalesScope,
-  syncLinkedBaleProductName,
-} from "../../../services/factory/products/syncLinkedBaleProductName";
+import { syncLinkedBaleProductName } from "../../../services/factory/products/syncLinkedBaleProductName";
 import { requireAuth } from "../../../auth";
 import { factoryBaleProducts, factoryBales } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
@@ -25,6 +22,7 @@ import { toMoney } from "../../../lib/money";
 import { validateRequest } from "../../../lib/validateRequest";
 import { cascadeUpdateInput } from "../../../services/factory/products/factoryProductSchemas";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { correctProductFactoryBales } from "../../../services/factory/factory-stock-writes/factoryBaleDetailWrites";
 
 export function registerFactoryProductCascadeRoutes(app: Express) {
   app.post(
@@ -243,12 +241,7 @@ export function registerFactoryProductCascadeRoutes(app: Express) {
 
           let balesUpdated = 0;
           if (Object.keys(baleUpdate).length > 0) {
-            baleUpdate.updatedAt = new Date();
-            const result = await writer
-              .update(factoryBales)
-              .set(baleUpdate)
-              .where(editableProductBalesScope(id, companyId));
-            balesUpdated = result.rowCount ?? 0;
+            balesUpdated = await correctProductFactoryBales(writer, { companyId, productId: id }, baleUpdate);
           }
 
           return { product: updatedProduct, balesUpdated };

@@ -128,48 +128,47 @@ function salesReport(count: number, priceVisible: boolean): RefSacStockReport {
   };
 }
 
-describe("lists split into pages on the screen", () => {
+describe("lists that show more as the reader goes down", () => {
   beforeEach(() => setInterfaceLanguage("en"));
 
-  it("pages a sack's items by 50, returns to page 1 on a search and never shows an empty page", () => {
+  it("adds a sack's items 50 at a time and starts again on a search", () => {
     const { rerender } = render(<Offload count={120} />);
     expect(shown()).toEqual(["Item-001", "Item-050", 50]);
-    expect(screen.getByRole("button", { name: /previous/i })).toBeDisabled();
-    press(/next/i);
-    press(/next/i);
-    expect(shown()).toEqual(["Item-101", "Item-120", 20]);
-    expect(screen.getByRole("button", { name: /next/i })).toBeDisabled();
+    press(/load more/i);
+    expect(shown()).toEqual(["Item-001", "Item-100", 100]);
+    press(/load more/i);
+    expect(shown()).toEqual(["Item-001", "Item-120", 120]);
+    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
     rerender(<Offload count={60} />);
-    expect(shown()).toEqual(["Item-051", "Item-060", 10]);
+    expect(shown()).toEqual(["Item-001", "Item-060", 60]);
     fireEvent.change(screen.getAllByRole("textbox")[0], { target: { value: "item-0" } });
     expect(shown()).toEqual(["Item-001", "Item-050", 50]);
   });
 
-  it("pages worker deductions by 100", () => {
+  it("adds worker deductions 100 at a time", () => {
     const { rerender } = render(<Deductions count={150} />, { wrapper: Queries });
     expect(shown()).toEqual(["Item-001", "Item-100", 100]);
-    press(/next/i);
-    expect(shown()).toEqual(["Item-101", "Item-150", 50]);
+    press(/load more/i);
+    expect(shown()).toEqual(["Item-001", "Item-150", 150]);
     rerender(<Deductions count={40} />);
     expect(shown()).toEqual(["Item-001", "Item-040", 40]);
   });
 
-  it("pages Ref-Sac sales by 50", () => {
+  it("adds Ref-Sac sales 50 at a time", () => {
     render(<RefSacSalesReportTable report={salesReport(70, false)} />, { wrapper: Queries });
     expect(shown()).toEqual(["Item-001", "Item-050", 50]);
     const bar = within(screen.getByTestId("pagination-bar"));
-    fireEvent.click(bar.getByRole("button", { name: /next/i }));
-    expect(shown()).toEqual(["Item-051", "Item-070", 20]);
-    fireEvent.click(bar.getByRole("button", { name: /previous/i }));
-    expect(shown()).toEqual(["Item-001", "Item-050", 50]);
+    fireEvent.click(bar.getByRole("button", { name: /load more/i }));
+    expect(shown()).toEqual(["Item-001", "Item-070", 70]);
   });
 
-  it("starts again at page 1 when the filters change, and again when they change back", () => {
+  it("starts again at the first step when the filters change, and again when they change back", () => {
     const { result, rerender } = renderHook(({ filters }) => useClientTablePagination(300, 100, filters), {
       initialProps: { filters: "a" },
     });
     act(() => result.current.setPage((page) => page + 2));
-    expect(result.current).toMatchObject({ page: 3, offset: 200 });
+    expect(result.current.page).toBe(3);
+    expect(result.current.paginate(names(300))).toHaveLength(300);
     rerender({ filters: "b" });
     expect(result.current.page).toBe(1);
     rerender({ filters: "a" });

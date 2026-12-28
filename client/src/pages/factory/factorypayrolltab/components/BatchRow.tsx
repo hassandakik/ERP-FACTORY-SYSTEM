@@ -3,9 +3,7 @@ import { labelSet } from "@/i18n/labelSet";
 import { useCompany } from "@/contexts/CompanyContext";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
-/**
- * BatchRow — payroll batch and worker rows.
- */
+/** BatchRow — payroll batch and worker rows. */
 import { useState } from "react";
 import { CalendarDays, ChevronDown, ChevronRight, Trash2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -20,7 +18,7 @@ import { ProductionBonusDecisionPanel } from "../../factorypayroll/ProductionBon
 import type { BatchRowProps, PayrollRecord } from "../types";
 import { STATUS_CONFIG } from "../utils";
 import { ViewUsd } from "@/components/ViewUsd";
-import { BatchPayrollAmounts } from "./BatchPayrollAmounts";
+import { BatchPayrollAmounts, BatchPayrollTotals, hasProductionBonusActivity } from "./BatchPayrollAmounts";
 import { BatchRowActions } from "./BatchRowActions";
 import { activationProps } from "@/lib/keyboardActivation";
 import { voidAsync } from "@/lib/voidAsync";
@@ -184,11 +182,6 @@ export function BatchRow({
                   const cfg = STATUS_CONFIG[payroll.status] || STATUS_CONFIG.DRAFT;
                   const pendingBonus = pendingProductionBonus(payroll);
                   const canPay = recordChanges.allowed && payroll.status !== "PAID" && pendingBonus <= 0;
-                  const hasProductionBonusActivity =
-                    Number(payroll.suggestedProductionBonus || 0) > 0 ||
-                    Number(payroll.productionBonus || 0) > 0 ||
-                    pendingBonus > 0 ||
-                    Number(payroll.rejectedProductionBonus || 0) > 0;
                   return (
                     <TableRow
                       key={payroll.id}
@@ -227,7 +220,7 @@ export function BatchRow({
                         {formatDate(payroll.paidAt, { placeholder: "—" })}
                       </TableCell>
                       <BatchRowActions
-                        hasProductionBonusActivity={hasProductionBonusActivity}
+                        hasProductionBonusActivity={hasProductionBonusActivity(payroll, pendingBonus)}
                         payroll={payroll}
                         setBonusPayrollId={setBonusPayrollId}
                         pendingBonus={pendingBonus}
@@ -248,6 +241,7 @@ export function BatchRow({
                 })
               }
             />
+            <BatchPayrollTotals payrolls={visibleRecords} />
           </Table>
         </div>
       )}

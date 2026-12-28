@@ -39,7 +39,7 @@ describe("Retail inventory list", () => {
     );
     expect(await findCard("Linen Jacket")).toBeTruthy();
     expect(screen.queryByTitle("Cotton Tee")).toBeNull();
-    expect(screen.getByText("Page 1 of 2")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Load more" })).toBeTruthy();
     expect(screen.getByText("Bulk actions · 0 selected")).toBeTruthy();
   });
 
@@ -65,7 +65,7 @@ describe("Retail inventory list", () => {
     expect(tee.getByText("In stock")).toBeTruthy();
     expect(tee.getByText("City Mall")).toBeTruthy();
     expect(screen.getByText("2 products found")).toBeTruthy();
-    expect(screen.getByText("Page 1 of 1")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
   });
 
   it("totals only the chosen location's stock once a location card is picked", async () => {
@@ -115,9 +115,9 @@ describe("Retail inventory list", () => {
     expect(await screen.findByText("Loading products")).toBeTruthy();
     release();
     expect(await screen.findByText("No matching products")).toBeTruthy();
-    expect(screen.getByText("No pages")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
     expect(screen.getByText("0 products found")).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Select current page" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Select loaded products" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("reports a failed product and summary load, and Retry fetches them again", async () => {

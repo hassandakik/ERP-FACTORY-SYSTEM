@@ -40,6 +40,15 @@ const openWaste = ({ api, ...options }: RenderPageOptions = {}) =>
 const fill = (testId: string, value: string) => fireEvent.change(screen.getByTestId(testId), { target: { value } });
 
 describe("factory waste", () => {
+  it("opens on the day a dashboard link names", async () => {
+    window.history.replaceState(null, "", "/factory/intelligence/production-hub?section=waste&date=2026-06-10");
+    const page = openWaste();
+    await screen.findByTestId("row-waste-1");
+    expect(page.api.callsTo("GET", WASTE)[0]?.query.toString()).toBe("from=2026-06-10&to=2026-06-10");
+    expect(window.location.search).toBe("?section=waste");
+    window.history.replaceState(null, "", "/");
+  });
+
   it("lists the last thirty days and adds the kilos up", async () => {
     const page = openWaste();
     await screen.findByTestId("row-waste-1");

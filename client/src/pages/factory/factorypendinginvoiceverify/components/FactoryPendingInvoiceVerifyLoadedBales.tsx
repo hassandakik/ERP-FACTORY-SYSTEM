@@ -1,4 +1,4 @@
-import { formatNumber } from "@/lib/format";
+import { formatNumber, formatCount } from "@/lib/format";
 import type { DataTableColumn } from "@/components/ui/data-table";
 import type { LoadedGroup } from "../types";
 // Extracted from ./FactoryPendingInvoiceVerifyDetailCard.tsx
@@ -8,6 +8,7 @@ import type { VerificationSummary } from "@/pages/factory/factorypendinginvoicev
 import { type Model } from "./FactoryPendingInvoiceVerifyComparisonSection";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySalesCatalog, FactorySalesMessage, factorySalesText } from "@/i18n/catalog/factory-sales";
+import { sumRows } from "@/lib/sumRows";
 
 type PendingInvoiceVerifyLoadedBalesRow = { group: LoadedGroup; unitRate: number; displayTotal: number };
 
@@ -31,6 +32,7 @@ const ARTICLE_TO_WEIGHT_KG_COLUMNS: DataTableColumn<PendingInvoiceVerifyLoadedBa
     numeric: true,
     className: "font-mono",
     cell: ({ group }) => group.qty,
+    total: (rows) => formatCount(sumRows(rows, ({ group }) => group.qty)),
   },
   {
     id: "weightKg",
@@ -38,8 +40,18 @@ const ARTICLE_TO_WEIGHT_KG_COLUMNS: DataTableColumn<PendingInvoiceVerifyLoadedBa
     numeric: true,
     className: "font-mono",
     cell: ({ group }) => formatNumber(group.totalWeight || 0),
+    total: (rows) => formatNumber(sumRows(rows, ({ group }) => group.totalWeight)),
   },
 ];
+
+const TOTAL_PRICE_COLUMN: DataTableColumn<PendingInvoiceVerifyLoadedBalesRow> = {
+  id: "totalPrice",
+  header: <FactorySalesMessage k="factory-sales.totalPrice" />,
+  numeric: true,
+  className: "font-mono font-semibold",
+  cell: ({ displayTotal }) => formatNumber(displayTotal),
+  total: (rows) => formatNumber(sumRows(rows, ({ displayTotal }) => displayTotal)),
+};
 
 export function FactoryPendingInvoiceVerifyLoadedBales({
   verification,
@@ -69,13 +81,7 @@ export function FactoryPendingInvoiceVerifyLoadedBales({
               className: "font-mono",
               cell: ({ unitRate }) => formatNumber(unitRate),
             },
-            isAdminOrOwner && {
-              id: "totalPrice",
-              header: t("factory-sales.totalPrice"),
-              numeric: true,
-              className: "font-mono font-semibold",
-              cell: ({ displayTotal }) => formatNumber(displayTotal),
-            },
+            isAdminOrOwner && TOTAL_PRICE_COLUMN,
             {
               id: "stock",
               header: t("factory-sales.stock"),

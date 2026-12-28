@@ -1,4 +1,5 @@
 import { SettledBadge } from "./SettledBadge";
+import { PaginationBar } from "@/components/PaginationBar";
 import { useClientTablePagination } from "@/hooks/use-client-table-pagination";
 // Extracted from ./AdvancesTabDialogSection.tsx
 import { confirmAction } from "@/components/ConfirmHost";
@@ -10,6 +11,7 @@ import { useAdvancesTabState } from "./useAdvancesTabState";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { payrollCatalog, payrollText } from "@/i18n/catalog/payroll";
+import { sumRows } from "@/lib/sumRows";
 
 export function AdvancesTabTabsContentSection({
   deductionsLoading,
@@ -55,57 +57,23 @@ export function AdvancesTabTabsContentSection({
               recordChanges,
             })}
             rows={paging.paginate(workerDeductions)}
+            totalRows={workerDeductions}
             rowKey={(deduction) => deduction.id}
             emptyMessage={t("payroll.noWorkerDeductions")}
           />
         </div>
       )}
       {!deductionsLoading && (
-        <DeductionPager
+        <PaginationBar
+          page={paging.page}
+          totalPages={paging.totalPages}
           total={workerDeductions.length}
-          activeDeductionPage={paging.page}
-          deductionPages={paging.totalPages}
-          setDeductionPage={paging.setPage}
+          pageSize={paging.pageSize}
+          onPageChange={paging.setPage}
+          noun={t("payroll.deductions")}
         />
       )}
     </TabsContent>
-  );
-}
-
-function DeductionPager({
-  total,
-  activeDeductionPage,
-  deductionPages,
-  setDeductionPage,
-}: {
-  total: number;
-  activeDeductionPage: number;
-  deductionPages: number;
-  setDeductionPage: (page: number) => void;
-}) {
-  const { t, tNode } = useModuleTranslation(payrollCatalog);
-  return (
-    <div className="flex flex-wrap justify-between items-center gap-2 text-xs text-muted-foreground">
-      <span>{tNode("payroll.deductionsPage", { total, activeDeductionPage, deductionPages })}</span>
-      <div className="flex gap-2">
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={activeDeductionPage <= 1}
-          onClick={() => setDeductionPage(activeDeductionPage - 1)}
-        >
-          {t("payroll.previous")}
-        </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={activeDeductionPage >= deductionPages}
-          onClick={() => setDeductionPage(activeDeductionPage + 1)}
-        >
-          {t("payroll.next")}
-        </Button>
-      </div>
-    </div>
   );
 }
 
@@ -144,6 +112,7 @@ function workerDeductionColumns(ctx: DeductionRowContext): DataTableColumn<Worke
       numeric: true,
       className: "font-mono font-bold text-destructive-soft-foreground",
       cell: (d) => formatAmount(parseFloat(d.amount || "0")),
+      total: (rows) => formatAmount(sumRows(rows, (d) => d.amount)),
     },
     {
       id: "status",

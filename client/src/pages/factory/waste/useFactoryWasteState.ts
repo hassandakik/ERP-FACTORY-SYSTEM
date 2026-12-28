@@ -4,6 +4,7 @@ import { useState } from "react";
 import { type PeriodFilterValue } from "@/components/ui/period-filter";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useQuery } from "@tanstack/react-query";
+import { linkedDate, useLinkParams } from "@/hooks/use-link-params";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
@@ -19,7 +20,9 @@ export function useFactoryWasteState() {
   const { formatDisplayDate } = useDateFormat();
   const recordChanges = useExistingRecordChangeAccess();
   const canAddWaste = recordChanges.canCreate("POST", "/api/factory/waste");
+  const linkedDay = linkedDate(useLinkParams(["date"]).date);
   const [period, setPeriod] = useState<PeriodFilterValue>(() => {
+    if (linkedDay) return { fromDate: linkedDay, toDate: linkedDay, preset: "custom" };
     const { from, to } = getDefaultDateRange();
     return { fromDate: from, toDate: to, preset: "custom" };
   });

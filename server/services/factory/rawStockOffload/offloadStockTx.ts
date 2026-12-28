@@ -7,7 +7,6 @@ import {
   factoryContainers,
   factoryMixBatchSources,
   factoryOffloadAdditionalCharges,
-  factoryRawStock,
 } from "@shared/schema";
 
 import type { DbTransaction } from "../../../db";
@@ -18,6 +17,7 @@ import { firstReceiptContainerUpdate } from "./offloadContainerUpdate";
 import { requestNumber } from "./offloadRequest";
 import type { OffloadPlan, OffloadStockResult } from "./offloadTypes";
 import { applySubsequentReceipt } from "./subsequentReceipt";
+import { addFactoryRawStockTx } from "../factory-stock-writes/factoryRawStockWrites";
 
 export type OffloadAdditionalChargeRow = typeof factoryOffloadAdditionalCharges.$inferSelect;
 
@@ -171,16 +171,13 @@ export async function writeFirstReceiptStockTx(
   if (commInsertValues) {
     [commission] = await tx.insert(factoryContainerCommissions).values(commInsertValues).returning();
   }
-  const [rawStock] = await tx
-    .insert(factoryRawStock)
-    .values({
-      companyId,
-      containerId,
-      receivedKg: dReceivedKg.toDecimalPlaces(3).toFixed(3),
-      costPerKg: dInclusiveCostPerKg.toDecimalPlaces(6).toFixed(6),
-      costPerKgUsd: dCostPerKgUsd.toDecimalPlaces(6).toFixed(6),
-    })
-    .returning();
+  const rawStock = await addFactoryRawStockTx(tx, {
+    companyId,
+    containerId,
+    receivedKg: dReceivedKg.toDecimalPlaces(3).toFixed(3),
+    costPerKg: dInclusiveCostPerKg.toDecimalPlaces(6).toFixed(6),
+    costPerKgUsd: dCostPerKgUsd.toDecimalPlaces(6).toFixed(6),
+  });
   const receiptId = await insertFirstReceiptTx(tx, plan, userId);
   await insertFirstReceiptMixBatchSourcesTx(tx, plan, lockedRate);
 

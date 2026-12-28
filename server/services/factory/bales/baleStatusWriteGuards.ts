@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { customerOrderBales, customerOrders, factoryBales } from "@shared/schema";
 import type { DbTransaction } from "../../../db";
 import { writeAuditEvent } from "../../audit/auditService";
@@ -12,7 +12,7 @@ import {
   deletePhysicalFactoryBalesTx,
   PhysicalBaleDeletionError,
 } from "../../../routes/factory/stock/physicalBaleDeletion";
-import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../customer-orders/priority-scan-queue/priorityScanQueue";
+import { lockCompany } from "../../../lib/companyLocks";
 
 /** The status vocabulary the routes accept (an unknown status is 400). */
 export const ALLOWED = KNOWN_BALE_STATUSES;
@@ -84,7 +84,7 @@ export async function assertNoLiveLoadingLinkOutsideLoadingStatusTx(
 
 /** The company's Priority Scan queue lock (main #2134): bale writers serialise with loading scans. */
 export const lockPriorityScanQueueTx = (tx: DbTransaction, companyId: number) =>
-  tx.execute(sql`SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE}, ${companyId})`);
+  lockCompany(tx, "priorityScan", companyId);
 export async function deletePreStockBalesAsActorTx(
   tx: DbTransaction,
   companyId: number,

@@ -53,3 +53,18 @@ test("reports retain a single five-minute attempt", async (t) => {
   await assert.rejects(result, /300 seconds/);
   assert.equal(read.mock.callCount(), 1);
 });
+
+test("a stalled chat badge cancels quietly after retry and can refresh again", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const url = "/api/chat/unread-count?companyId=7";
+  const read = t.mock.fn(stall);
+  const result = withReadDeadline(url, undefined, read);
+  t.mock.timers.tick(12_000);
+  await new Promise((resolve) => setImmediate(resolve));
+  t.mock.timers.tick(30_000);
+  await assert.rejects(result, { name: "AbortError" });
+  assert.equal(read.mock.callCount(), 2);
+  assert.deepEqual(await withReadDeadline(url, undefined, async () => ({ count: 4 })), { count: 4 });
+  const denied = new Error("403");
+  await assert.rejects(withReadDeadline(url, undefined, async () => Promise.reject(denied)), denied);
+});

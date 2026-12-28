@@ -17,6 +17,7 @@ import {
   factoryProductionText,
   FactoryProductionMessage,
 } from "@/i18n/catalog/factory-production";
+import { sumRows } from "@/lib/sumRows";
 
 type DailyScanState = ReturnType<typeof useDailyScanState>;
 type UnscannedBale = DailyScanState["unscanned"][number];
@@ -65,6 +66,7 @@ function baleColumns<Row extends Bale>(muted: boolean): DataTableColumn<Row>[] {
       align: "end",
       className: cn("font-mono text-sm", tone),
       cell: (b) => (b.weight_kg ? formatNumber(parseFloat(b.weight_kg)) : dash),
+      total: (rows) => formatNumber(sumRows(rows, (b) => b.weight_kg)),
     },
     {
       id: "produced",

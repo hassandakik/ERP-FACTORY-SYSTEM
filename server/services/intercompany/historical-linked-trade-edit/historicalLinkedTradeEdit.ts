@@ -26,7 +26,6 @@ import {
   rejectEdit,
   validateRequestKey,
 } from "../tradeSync";
-import { IMPORT_LOCK } from "../tradeSyncLoadTradeTx";
 import { cents, fullPoCost } from "../payment-core/tradeRevisionMath";
 import { releaseEditOverallocationTx } from "../payment-core/paymentAllocationCore";
 import { companyBusinessDate } from "../../accounting/companyBusinessDate";
@@ -47,6 +46,7 @@ import {
   replayedHistoricalEdit,
   type HistoricalLineAdjustmentInput,
 } from "./historicalLinkedTradeEditRequest";
+import { lockCompany } from "../../../lib/companyLocks";
 
 export type { HistoricalLineAdjustmentInput };
 
@@ -133,7 +133,7 @@ export async function rehearseHistoricalLinkedTradeEditTx(
     documentEvidence = input.documentEvidence.trim();
   assertFreightPayerChange(input.freightPayerChange);
   const fingerprint = historicalEditFingerprint(input, reference, documentEvidence);
-  await tx.execute(sql`SELECT pg_advisory_xact_lock(${IMPORT_LOCK},${trade.sourceCompanyId})`);
+  await lockCompany(tx, "linkedTrade", trade.sourceCompanyId);
   const [duplicate] = await tx
     .select()
     .from(intercompanyTradeRevisions)

@@ -1,3 +1,4 @@
+import { useLoadedPages } from "@/hooks/use-loaded-pages";
 import { useCan } from "@/hooks/useCan";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -67,6 +68,14 @@ export type Result = {
   };
   facets: Record<"category" | "brand" | "size" | "color", string[]>;
 };
+export const LOCATION_PAGE_SIZE = 50;
+const resultRows = (result: Result) => result.rows;
+const resultRowKey = (row: Row) => row.key;
+const mergeResultRows = (first: Result, rows: Row[], last: Result): Result => ({
+  ...first,
+  rows,
+  nextOffset: last.nextOffset,
+});
 type SackOption = { id: number; reference: string; code: string; supplierId: number };
 export const url = "/api/retail/sack-location-inventory";
 const defaults = (locationId = "", reference = ""): Filters => ({
@@ -99,22 +108,13 @@ export function useLocationInventory({
   const { intake: active, offload: canOffload } = useSackOperatorAccess(companyId);
   const excelAccess = useCan("retail.stock_items", "export", { featureKey: "exp_excel", legacyAllowed: active });
   const form = useLocationFilters(initialLocation, initialReference);
-  const { draft, filters, offset, optionSearch, optionOffset } = form;
+  const { draft, filters } = form;
   const [selectedSacks, setSelectedSacks] = useState<number[]>([]);
   const [offloadIds, setOffloadIds] = useState<number[]>([]);
   const applied = new URLSearchParams({ companyId: String(companyId) });
   for (const [k, v] of Object.entries(filters)) if (v.trim()) applied.set(k, v.trim());
-  const parameters = new URLSearchParams(applied);
-  parameters.set("offset", String(offset));
-  parameters.set("limit", "50");
   const draftIds = draft.sackIds ? draft.sackIds.split(",") : draft.sackId ? [draft.sackId] : [];
-  const { inventory, suppliers, options } = useInventoryQueries(
-    companyId,
-    active,
-    parameters,
-    optionSearch,
-    optionOffset
-  );
+  const { inventory, suppliers, options } = useInventoryQueries(companyId, active, applied, form);
   const locationName = (id: number) =>
     locations.find((l) => l.id === id)?.name ?? retailText("retail.historicalLocation", { id });
   const supplierName = (id: number) => {
@@ -163,16 +163,29 @@ export type LocationInventoryView = ReturnType<typeof useLocationInventory>;
 function useInventoryQueries(
   companyId: number,
   active: boolean,
-  parameters: URLSearchParams,
-  optionSearch: string,
-  optionOffset: number
+  applied: URLSearchParams,
+  form: ReturnType<typeof useLocationFilters>
 ) {
-  const inventory = useQuery<Result>({
-    queryKey: ["retail-sack-location-inventory", companyId, parameters.toString()],
-    queryFn: ({ signal }) => getJson(url + "?" + parameters.toString(), signal),
-    enabled: active,
-    retry: false,
-    staleTime: 0,
+  const { page, setPage, optionSearch, optionOffset } = form;
+  const inventory = useLoadedPages({
+    page,
+    onPageChange: setPage,
+    scope: applied.toString(),
+    rowsOf: resultRows,
+    rowKey: resultRowKey,
+    merge: mergeResultRows,
+    pageQuery: (requestedPage) => {
+      const parameters = new URLSearchParams(applied);
+      parameters.set("offset", String((requestedPage - 1) * LOCATION_PAGE_SIZE));
+      parameters.set("limit", String(LOCATION_PAGE_SIZE));
+      return {
+        queryKey: ["retail-sack-location-inventory", companyId, parameters.toString()],
+        queryFn: ({ signal }): Promise<Result> => getJson(url + "?" + parameters.toString(), signal),
+        enabled: active,
+        retry: false,
+        staleTime: 0,
+      };
+    },
   });
   const options = useQuery<{ rows: SackOption[]; nextOffset: number | null }>({
     queryKey: ["retail-sack-location-options", companyId, optionSearch, optionOffset],
@@ -204,7 +217,7 @@ function useLocationFilters(initialLocation: string, initialReference: string) {
   const [sackLabels, setSackLabels] = useState<Record<string, string>>({});
   const [draft, setDraft] = useState(() => defaults(initialLocation, initialReference));
   const [filters, setFilters] = useState(() => defaults(initialLocation, initialReference));
-  const [offset, setOffset] = useState(0);
+  const [page, setPage] = useState(1);
   const [optionSearch, setOptionSearch] = useState("");
   const [optionOffset, setOptionOffset] = useState(0);
   const set = (patch: Partial<Filters>) => setDraft((previous) => ({ ...previous, ...patch }));
@@ -216,8 +229,8 @@ function useLocationFilters(initialLocation: string, initialReference: string) {
     setDraft,
     filters,
     setFilters,
-    offset,
-    setOffset,
+    page,
+    setPage,
     optionSearch,
     setOptionSearch,
     optionOffset,
@@ -227,10 +240,10 @@ function useLocationFilters(initialLocation: string, initialReference: string) {
 }
 
 function filterActions(form: ReturnType<typeof useLocationFilters>, resetSelection: () => void) {
-  const { draft, filters, setOffset, setFilters, setDraft } = form;
+  const { draft, filters, setPage, setFilters, setDraft } = form;
   function applyFilters(next: Filters) {
     resetSelection();
-    setOffset(0);
+    setPage(1);
     setFilters(next);
   }
   function replaceFilters(next: Filters) {

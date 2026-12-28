@@ -128,12 +128,12 @@ describe("Pending loadings mount on a long page", () => {
   beforeEach(() => vi.stubGlobal("IntersectionObserver", OffscreenIntersectionObserver));
   afterEach(() => vi.unstubAllGlobals());
 
-  it("mounts only the nearby customer groups, whole, and Show all mounts every card", async () => {
-    const page = openPending();
+  it("mounts every customer group and card immediately", async () => {
+    openPending();
     await screen.findAllByTestId(/^card-load-/);
     const cards = () => document.querySelectorAll('[data-testid^="card-load-"]');
-    expect(cards().length).toBeLessThan(COUNT);
-    expect(renders.cards).toBeLessThan(COUNT);
+    expect(cards()).toHaveLength(COUNT);
+    expect(renders.cards).toBeGreaterThanOrEqual(COUNT);
     // Each mounted customer group shows all ten of its loadings.
     const groups = document.querySelectorAll('[data-testid^="card-group-"]');
     expect(groups.length).toBeGreaterThan(0);
@@ -142,7 +142,7 @@ describe("Pending loadings mount on a long page", () => {
     const totalBales = loads.reduce((s, l) => s + l.totalQtyBales, 0);
     expect(screen.getByText(totalBales.toLocaleString("en-US"))).toBeInTheDocument();
 
-    await page.user.click(screen.getByRole("button", { name: /^Show all \d+ rows$/ }));
+    expect(screen.queryByRole("button", { name: /^(Show all \d+ rows|Show nearby rows)$/ })).toBeNull();
     expect(cards()).toHaveLength(COUNT);
   });
 });

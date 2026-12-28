@@ -10,6 +10,7 @@ import {
   planRetailInventoryOpeningTx,
   retailInventoryOpeningVoucherNumber,
 } from "./planRetailInventoryOpeningTx";
+import { lockCompany } from "../../lib/companyLocks";
 
 /**
  * Applies the reviewed plan in one transaction: the Retail stock rows are
@@ -23,7 +24,7 @@ export async function applyRetailInventoryOpening(
 ) {
   return db.transaction(async (tx) => {
     await tx.execute(sql`LOCK TABLE retail_variant_inventory IN SHARE MODE`);
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(${2026_10_174}, ${companyId})`);
+    await lockCompany(tx, "retailInventoryOpening", companyId);
     const plan = await planRetailInventoryOpeningTx(tx, companyId, input.openingDate);
     if (plan.blockers.length) throw new RetailInventoryOpeningRefusal(plan.blockers[0]);
     if (plan.planHash !== input.planHash)

@@ -2,6 +2,7 @@ import Decimal from "decimal.js";
 import type { PoolClient } from "pg";
 import type { FactoryBinding } from "hmd-system-connector/factory";
 import { digest, exact, factoryAdmin, lookup, mutation, one, scoped } from "./moduleSupport";
+import { addPendingPressingBales } from "../factory/factory-stock-writes/factoryStockRepairWrites";
 
 type Day = { date: string };
 async function session(db: PoolClient, c: number, { date }: Day) {
@@ -157,11 +158,13 @@ const labels = mutation("bale_batch_create", factoryAdmin, async (db, c, r: Batc
         "insert into factory_pressing_batches(company_id,product_id,expected_count,status) values($1,$2,$3,'PENDING') returning id",
         [c, r.productId, r.quantity]
       );
-      await db.query(
-        `insert into factory_bales(company_id,pressing_batch_id,product_id,bale_code,reference_number,article_code,product_name,weight_kg,status)
- select $1,$2,$3,$4,ref,$5,$6,$7,'PENDING_PRESSING' from unnest($8::text[]) as ref`,
-        [c, id, r.productId, product.code, product.article_code, product.name, weightPerBaleKg, referenceNumbers]
-      );
+      const pressed = { ...product, id: r.productId };
+      await addPendingPressingBales(db, c, {
+        batchId: id,
+        product: pressed,
+        weightKg: weightPerBaleKg,
+        referenceNumbers,
+      });
       const after = await pressing(db, c, { pressingBatchId: id });
       if (
         after.pendingBales.length !== r.quantity ||

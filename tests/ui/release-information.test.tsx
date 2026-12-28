@@ -1,13 +1,18 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ReleaseInformation } from "@/components/sidebar/ReleaseInformation";
 import { readTestReleaseHistory } from "../../scripts/lib/testReleaseHistory.mjs";
 import { fetchReleaseHistory, readReleaseBuild, releaseHistoryUrl } from "@/lib/releaseBuild";
+import { createQueryErrorSurface } from "@/lib/queryErrorSurface";
 import { resetInterfaceLanguage, setInterfaceLanguage } from "@/i18n/interfaceLanguageStore";
 
-function renderWithQueryClient() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function renderWithQueryClient(onNotice = vi.fn()) {
+  const surface = createQueryErrorSurface({ notify: onNotice, schedule: (fn) => setTimeout(fn, 0) });
+  const client = new QueryClient({
+    queryCache: new QueryCache({ onError: (error, query) => surface.report(error, query) }),
+    defaultOptions: { queries: { retry: false, retryDelay: 0 } },
+  });
   return render(
     <QueryClientProvider client={client}>
       <ReleaseInformation />
@@ -116,6 +121,49 @@ describe("ERP release information", () => {
       const trigger = screen.getByTestId("button-release-information");
       expect(trigger).toHaveTextContent("v3.56.5 · Syncing");
       expect(trigger).toHaveAccessibleName("v3.56.5 · Syncing, release history");
+    } finally {
+      meta.remove();
+    }
+  });
+
+  it("keeps a deploy transition out of the global business-data warning and reports it in release information", async () => {
+    const meta = document.createElement("meta");
+    meta.name = "dakzo-release";
+    const installed = "b".repeat(40);
+    const next = "c".repeat(40);
+    meta.content = JSON.stringify({
+      version: "3.56.5",
+      commit: installed,
+      syncing: true,
+      historyCommit: "a".repeat(40),
+    });
+    document.head.appendChild(meta);
+    try {
+      fetchMock.mockImplementation(
+        async () =>
+          new Response(
+            JSON.stringify([
+              {
+                version: "3.56.7",
+                date: "2026-12-28",
+                changes: ["New deployment notes"],
+                buildCommit: next,
+                installedCommit: next,
+                syncing: false,
+              },
+            ])
+          )
+      );
+      const notify = vi.fn();
+      renderWithQueryClient(notify);
+      const trigger = screen.getByTestId("button-release-information");
+      await waitFor(() => expect(trigger).toHaveTextContent("v3.56.5 · Reload"));
+      fireEvent.click(trigger);
+      const dialog = screen.getByRole("dialog");
+      expect(await within(dialog).findByText(/release history belongs to a different build/i)).toBeVisible();
+      expect(within(dialog).queryByText("New deployment notes")).not.toBeInTheDocument();
+      expect(within(dialog).queryByText(/release history is syncing/i)).not.toBeInTheDocument();
+      expect(notify).not.toHaveBeenCalled();
     } finally {
       meta.remove();
     }

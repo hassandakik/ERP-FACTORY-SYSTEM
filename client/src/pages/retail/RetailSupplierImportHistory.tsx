@@ -1,3 +1,5 @@
+import { PaginationBar } from "@/components/PaginationBar";
+import { useLoadedPages } from "@/hooks/use-loaded-pages";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { RetailReceiptViewingAmount } from "./RetailReceiptViewingAmount";
@@ -25,6 +27,46 @@ export type {
   RetailSupplierPurchaseDetail,
 } from "./RetailSupplierImportHistoryTypes";
 
+type Receipt = RetailSupplierHistoryPage["rows"][number];
+const limit = 25;
+const receiptsOf = (response: RetailSupplierHistoryPage) => response.rows;
+const receiptKey = (receipt: Receipt) => receipt.operationId;
+const mergeReceipts = (
+  _first: RetailSupplierHistoryPage,
+  rows: Receipt[],
+  last: RetailSupplierHistoryPage
+): RetailSupplierHistoryPage => ({ ...last, rows });
+
+function useReceiptPages(options: {
+  companyId: number;
+  query: string;
+  receiptFilters: typeof EMPTY_RECEIPT_FILTERS;
+  page: number;
+  setPage: (page: number) => void;
+  enabled: boolean;
+}) {
+  const { companyId, query, receiptFilters, page, setPage, enabled } = options;
+  return useLoadedPages({
+    page,
+    onPageChange: setPage,
+    scope: JSON.stringify([companyId, query, receiptFilters]),
+    rowsOf: receiptsOf,
+    rowKey: receiptKey,
+    merge: mergeReceipts,
+    pageQuery: (requestedPage) => {
+      const offset = (requestedPage - 1) * limit;
+      const params = new URLSearchParams({ limit: String(limit), offset: String(offset), query: query.trim() });
+      return {
+        queryKey: ["retail-supplier-import-history", companyId, query, offset, receiptFilters],
+        queryFn: (): Promise<RetailSupplierHistoryPage> =>
+          getJson(`/api/retail/supplier-import/history?${appendReceiptFilters(params, receiptFilters)}`),
+        enabled,
+        retry: false,
+      };
+    },
+  });
+}
+
 export function RetailSupplierImportHistory({
   open,
   onOpenChange,
@@ -42,17 +84,15 @@ export function RetailSupplierImportHistory({
   const { formatDisplayDate } = useDateFormat();
   const [query, setQuery] = useState("");
   const [receiptFilters, setReceiptFilters] = useState(EMPTY_RECEIPT_FILTERS);
-  const [offset, setOffset] = useState(0);
+  const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const limit = 25;
-  const { data, isLoading, isError, refetch, isFetching } = useQuery<RetailSupplierHistoryPage>({
-    queryKey: ["retail-supplier-import-history", companyId, query, offset, receiptFilters],
-    queryFn: () =>
-      getJson(
-        `/api/retail/supplier-import/history?${appendReceiptFilters(new URLSearchParams({ limit: String(limit), offset: String(offset), query: query.trim() }), receiptFilters)}`
-      ),
+  const { data, isLoading, isError, refetch, isFetching, pager } = useReceiptPages({
+    companyId,
+    query,
+    receiptFilters,
+    page,
+    setPage,
     enabled: open && companyId > 0,
-    retry: false,
   });
   const {
     data: receipt,
@@ -88,7 +128,7 @@ export function RetailSupplierImportHistory({
           <DialogTitle>{t("retail.retailSupplierImportHistory.sacksSupplierStockReceipts")}</DialogTitle>
         </DialogHeader>
         <div className="flex flex-wrap items-center gap-2">
-          <ImportHistorySearch query={query} setQuery={setQuery} setOffset={setOffset} setSelectedId={setSelectedId} />
+          <ImportHistorySearch query={query} setQuery={setQuery} setPage={setPage} setSelectedId={setSelectedId} />
           <Button type="button" variant="outline" size="sm" disabled={isFetching} onClick={() => void refetch()}>
             <RefreshCw className="me-2 h-4 w-4" />
             {t("retail.retailSupplierImportHistory.refresh")}
@@ -98,7 +138,7 @@ export function RetailSupplierImportHistory({
           value={receiptFilters}
           onChange={(value) => {
             setReceiptFilters(value);
-            setOffset(0);
+            setPage(1);
             setSelectedId(null);
           }}
         />
@@ -117,7 +157,6 @@ export function RetailSupplierImportHistory({
             <DataTable
               className="text-xs"
               minimumWidth="640px"
-              maxHeight="16rem"
               columns={[
                 {
                   id: "received",
@@ -174,7 +213,7 @@ export function RetailSupplierImportHistory({
               rowKey={(entry) => entry.operationId}
               emptyMessage={t("retail.noSupplierImportsMatch")}
             />
-            <ReceiptHistoryPagination {...{ data, offset, limit, setOffset, setSelectedId }} />
+            <PaginationBar {...pager} loadedCount={data.rows.length} hasMore={data.nextOffset !== null} />
           </div>
         )}
 
@@ -200,12 +239,12 @@ export function RetailSupplierImportHistory({
 function ImportHistorySearch({
   query,
   setQuery,
-  setOffset,
+  setPage,
   setSelectedId,
 }: {
   query: string;
   setQuery: Dispatch<SetStateAction<string>>;
-  setOffset: Dispatch<SetStateAction<number>>;
+  setPage: Dispatch<SetStateAction<number>>;
   setSelectedId: Dispatch<SetStateAction<number | null>>;
 }) {
   const { t } = useModuleTranslation(retailCatalog);
@@ -216,7 +255,7 @@ function ImportHistorySearch({
       placeholder={t("retail.retailSupplierImportHistory.findSackCodeSackReferenceOr")}
       onValueChange={(value) => {
         setQuery(value);
-        setOffset(0);
+        setPage(1);
         setSelectedId(null);
       }}
     />
@@ -230,57 +269,6 @@ function CloseHistoryButton({ onOpenChange }: { onOpenChange: (open: boolean) =>
       <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
         {t("retail.retailSupplierImportHistory.closeHistory")}
       </Button>
-    </div>
-  );
-}
-
-function ReceiptHistoryPagination({
-  data,
-  offset,
-  limit,
-  setOffset,
-  setSelectedId,
-}: {
-  data: RetailSupplierHistoryPage;
-  offset: number;
-  limit: number;
-  setOffset: (offset: number) => void;
-  setSelectedId: (id: number | null) => void;
-}) {
-  const { t, tNode } = useModuleTranslation(retailCatalog);
-  return (
-    <div className="flex items-center justify-between">
-      <span className="text-xs text-muted-foreground">
-        {t("retail.retailSupplierImportHistory.showing")} {data.rows.length ? offset + 1 : 0}
-        {tNode("retail.retailSupplierImportHistory.ofMatchingRecords", { value: offset + data.rows.length })}
-        {data.nextOffset !== null ? ` ${t("retail.moreAvailable")}` : ""}
-      </span>
-      <div className="flex gap-2">
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={offset === 0}
-          onClick={() => {
-            setOffset(Math.max(0, offset - limit));
-            setSelectedId(null);
-          }}
-        >
-          {t("retail.retailSupplierImportHistory.previous")}
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={data.nextOffset === null}
-          onClick={() => {
-            setOffset(data.nextOffset ?? offset);
-            setSelectedId(null);
-          }}
-        >
-          {t("retail.retailSupplierImportHistory.next")}
-        </Button>
-      </div>
     </div>
   );
 }

@@ -15,6 +15,7 @@ import type { useFactoryWorkerDetailViewTabs } from "./useFactoryWorkerDetailVie
 import type { FactoryWorkerDetailModelProps } from "./FactoryWorkerDetailView";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStaffCatalog, factoryStaffText, FactoryStaffMessage } from "@/i18n/catalog/factory-staff";
+import { sumRows } from "@/lib/sumRows";
 
 type AdvanceRow = NonNullable<FactoryWorkerDetailModelProps["model"]["workerAdvances"]>[number];
 const day = (v: unknown) => (v ? (v instanceof Date ? v.toISOString() : String(v)).slice(0, 10) : null);
@@ -100,6 +101,7 @@ function workerAdvancesHistoryTabColumns({
       numeric: true,
       className: "font-mono text-sm",
       cell: (adv) => fmtNum(adv.amount),
+      total: (rows) => fmtNum(sumRows(rows, (adv) => adv.amount)),
     },
     {
       id: "remaining",
@@ -107,6 +109,7 @@ function workerAdvancesHistoryTabColumns({
       numeric: true,
       className: "font-mono text-sm",
       cell: (adv) => fmtNum(adv.remainingBalance),
+      total: (rows) => fmtNum(sumRows(rows, (adv) => adv.remainingBalance)),
     },
     ...TYPE_TO_NOTES_COLUMNS,
   ];

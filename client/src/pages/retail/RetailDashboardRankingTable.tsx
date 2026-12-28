@@ -91,13 +91,15 @@ export function SummaryCard({
   value,
   subtitle,
   icon,
+  onClick,
 }: {
   title: string;
   value: string;
   subtitle?: string;
   icon: ReactNode;
+  onClick?: () => void;
 }) {
-  return <StatCard title={title} value={value} hint={subtitle} icon={icon} />;
+  return <StatCard title={title} value={value} hint={subtitle} icon={icon} onClick={onClick} />;
 }
 
 export function RankingTable({

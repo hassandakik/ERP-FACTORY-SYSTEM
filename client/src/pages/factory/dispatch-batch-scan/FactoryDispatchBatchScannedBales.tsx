@@ -9,6 +9,7 @@ import { ScanLine, Trash2 } from "lucide-react";
 import type { AuditScan } from "./useFactoryDispatchBatchScanStateTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog, factoryLoadingText, FactoryLoadingMessage } from "@/i18n/catalog/factory-loading";
+import { sumRows } from "@/lib/sumRows";
 
 type ScannedBalesProps = {
   canScan: boolean;
@@ -44,6 +45,7 @@ function scannedBaleColumns(
       header: factoryLoadingText("factory-loading.weightKg"),
       align: "end",
       cell: (sc) => formatNumber(sc.weightKg),
+      total: (rows) => formatNumber(sumRows(rows, (sc) => sc.weightKg)),
     },
     {
       id: "price",
@@ -57,6 +59,7 @@ function scannedBaleColumns(
       align: "end",
       className: "font-medium",
       cell: (sc) => formatNumber(sc.amount),
+      total: (rows) => formatNumber(sumRows(rows, (sc) => sc.amount)),
     },
     canScan && {
       id: "actions",

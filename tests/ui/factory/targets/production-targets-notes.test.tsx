@@ -17,7 +17,7 @@ const noteBox = (name: string) => screen.getByRole("textbox", { name: `Notes for
 
 describe("Production Targets — daily notes", () => {
   it("saves only the note of that worker and day, and shows it", async () => {
-    const page = mountTargets({ api: (api) => api.post(BULK, { success: true }) });
+    const page = mountTargets({ role: "Manager", api: (api) => api.post(BULK, { success: true }) });
     await ready();
     await page.user.click(editNote("Ali"));
     await page.user.type(noteBox("Ali"), "Press repaired");

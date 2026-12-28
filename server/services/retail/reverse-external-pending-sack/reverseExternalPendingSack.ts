@@ -1,4 +1,5 @@
 import { isBookedFactoryDraft } from "./isBookedFactoryDraft";
+import { verifySupplierSettlement } from "./supplierSettlementEvidence";
 /**
  * Cancel an external supplier sack using immutable reversals. Submitted
  * sacks can be cancelled while all pieces are on hand, with explicit
@@ -9,7 +10,6 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { companies, locations, retailStockOperations, voucherEntries } from "@shared/schema";
 import { db, type DbTransaction } from "../../../db";
 import { MoneyDecimal } from "../../../lib/money";
-import { resultRows } from "../../../lib/queryResult";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import { assertTransactionCompanyScope } from "../../security/transactionCompanyScope";
 import { lockSackReceiptNamespaceTx } from "../retail-sack-custody/retailSackReceiptReferenceGuard";
@@ -143,27 +143,6 @@ async function reversalDate({ tx, companyId, meta }: ReversalReceipt) {
   if (closedThrough && today <= closedThrough) throw new Error("Current accounting period is closed");
   if (today < meta.invoiceDate) throw Error("Reversal cannot precede the original receipt");
   return today;
-}
-
-async function verifySupplierSettlement({ tx, companyId, meta, verifiedFactory }: ReversalReceipt) {
-  if (meta.voucherId) {
-    const allowed = verifiedFactory?.allowedDebitVoucherIds ?? [];
-    if (allowed.some((id) => !Number.isSafeInteger(id) || id < 1)) throw Error("Invalid settlement voucher identity");
-    const excluded = allowed.length
-      ? sql`AND v.id NOT IN (${sql.join(
-          allowed.map((id) => sql`${id}`),
-          sql`, `
-        )})`
-      : sql``;
-    const [settlement] = resultRows(
-      await tx.execute(sql`
-        SELECT 1 AS found FROM voucher_entries ve JOIN vouchers v ON v.id=ve.voucher_id
-        WHERE v.company_id=${companyId} AND ve.company_id=${companyId} AND ve.supplier_id=${meta.supplierId}
-          AND v.deleted_at IS NULL AND COALESCE(v.optional,FALSE)=FALSE AND COALESCE(ve.debit_amount,0)>0 ${excluded} LIMIT 1
-      `)
-    );
-    if (settlement) throw Error("Supplier settlement requires reconciliation before sack reversal");
-  }
 }
 
 async function readOriginalJournal({ tx, companyId, sackId }: ReversalReceipt, voucherId: number) {

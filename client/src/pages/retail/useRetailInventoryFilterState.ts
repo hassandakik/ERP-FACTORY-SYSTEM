@@ -1,6 +1,7 @@
 // Extracted from ./useRetailInventoryState.tsx to keep that module under the source-size cap.
 import { useRef, useState } from "react";
 import { useDebouncedState } from "@/hooks/use-debounce";
+import { linkedId, useLinkParams } from "@/hooks/use-link-params";
 import type { RetailLabelRequestItem } from "./retailLabels";
 import { EMPTY_RECEIPT_FILTERS } from "./RetailReceiptFilterFields";
 import {
@@ -13,6 +14,8 @@ import {
 
 /** Editor, filter and paging state of the retail inventory workspace. */
 export function useRetailInventoryFilterState() {
+  // The Low stock and Out of stock dashboard cards open this list already narrowed.
+  const link = useLinkParams(["stock", "location"]);
   const [editorOpen, setEditorOpen] = useState(false);
   const [supplierImportOpen, setSupplierImportOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<RetailProduct | null>(null);
@@ -24,10 +27,12 @@ export function useRetailInventoryFilterState() {
   const [search, setSearch] = useState("");
   const [color, setColor] = useState("");
   const [size, setSize] = useState("");
-  const [locationId, setLocationId] = useState("");
+  const [locationId, setLocationId] = useState(linkedId(link.location));
   const [categoryKey, setCategoryKey] = useState<string | null>(null);
   const [expandedBrandKey, setExpandedBrandKey] = useState<string | null>(null);
-  const [stockStatus, setStockStatus] = useState<string>(DEFAULT_RETAIL_STOCK_STATUS);
+  const [stockStatus, setStockStatus] = useState<string>(
+    link.stock === "low" || link.stock === "out" ? link.stock : DEFAULT_RETAIL_STOCK_STATUS
+  );
   const [page, setPage] = useState(1);
   const [debouncedSearch, setDebouncedSearch] = useDebouncedState(search.trim(), 250);
   const [showArchived, setShowArchived] = useState(false);

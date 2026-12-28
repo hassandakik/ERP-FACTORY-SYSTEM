@@ -1,9 +1,10 @@
 import { db } from "../../../db";
 import { withFactoryValuationEventTx } from "../factoryStockValueEvents";
 import { toMoney } from "../../../lib/money";
-import { factoryRawStock, factoryRawMaterialAdjustments } from "@shared/schema";
+import { factoryRawMaterialAdjustments } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { ZERO } from "../../../routes/factory/raw-stock/registerRawStockAdjustmentReadRoutes";
+import { setFactoryRawStockReceivedKg } from "../factory-stock-writes/factoryRawStockWrites";
 
 interface DeleteRawStockAdjustmentInput {
   companyId: number;
@@ -25,10 +26,11 @@ export function deleteRawStockAdjustment({ companyId, id, adj, stockRows }: Dele
           if (remaining.lte("0.001")) break;
           const received = toMoney(row.receivedKg);
           // Add back all remaining to this row (newest first)
-          await tx
-            .update(factoryRawStock)
-            .set({ receivedKg: received.plus(remaining).toFixed(3) })
-            .where(eq(factoryRawStock.id, row.id));
+          await setFactoryRawStockReceivedKg(
+            tx,
+            { companyId, rawStockId: row.id },
+            received.plus(remaining).toFixed(3)
+          );
           remaining = ZERO;
         }
         // Hard-delete the DEDUCT record

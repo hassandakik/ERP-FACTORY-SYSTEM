@@ -1,8 +1,5 @@
 /**
- * Rental Payments Log with a long payment history: rows mount in nearby chunks
- * instead of all at once, the search narrows the list without waiting on every
- * row, and the totals, the last payment and the Excel export still cover every
- * payment that matches, mounted or not.
+ * Rental Payments Log with a long payment history: every matching payment is rendered and included in totals and exports.
  */
 import { defined } from "@shared/defined";
 import React from "react";
@@ -85,19 +82,19 @@ async function exportRows(page: ReturnType<typeof openPayments>, prefix: string)
 const money = (n: number) => n.toLocaleString("en-US");
 
 describe("Rental payments log with 1,500 payments", () => {
-  it("mounts nearby rows, totals every payment and exports them all (Properties)", async () => {
+  it("mounts every row, totals every payment and exports them all (Properties)", async () => {
     const page = openPayments();
     await screen.findByTestId("row-payment-1");
-    expect(rowsMounted()).toBe(40);
+    expect(rowsMounted()).toBe(COUNT);
     expect(screen.getByTestId("stat-prop-rental-total-payments")).toHaveTextContent(String(COUNT));
 
     await exportRows(page, "prop-rental");
     await waitFor(() => expect(exported.rows).toHaveLength(COUNT));
 
-    await page.user.click(screen.getByRole("button", { name: `Show all ${COUNT} rows` }));
+    expect(screen.queryByRole("button", { name: /^(Show all \d+ rows|Show nearby rows)$/ })).toBeNull();
     expect(rowsMounted()).toBe(COUNT);
     expect(screen.getByTestId(`row-payment-${COUNT}`)).toHaveTextContent("Tenant 59");
-    await page.user.click(screen.getByRole("button", { name: "Show nearby rows" }));
+    expect(screen.queryByRole("button", { name: /^(Show all \d+ rows|Show nearby rows)$/ })).toBeNull();
   }, 60_000);
 
   it("narrows to a tenant and keeps the total and export to the matching payments", async () => {
@@ -116,17 +113,17 @@ describe("Rental payments log with 1,500 payments", () => {
     await waitFor(() => expect(exported.rows).toHaveLength(matching.length));
   }, 60_000);
 
-  it("chunks the ERP payments log the same way and its footer totals every payment", async () => {
+  it("renders the complete ERP payments log and its footer totals every payment", async () => {
     const page = renderPage(<ErpRentalPayments />, {
       api: (api) => api.get("/api/erp/rental/payments", payments),
     });
     await screen.findByTestId("row-payment-1");
-    expect(rowsMounted()).toBe(40);
+    expect(rowsMounted()).toBe(COUNT);
     expect(screen.getByTestId("footer-erp-rental-total-amount")).toHaveTextContent(money(sum(payments)));
     await exportRows(page, "erp-rental");
     await waitFor(() => expect(exported.rows).toHaveLength(COUNT));
-    await page.user.click(screen.getByRole("button", { name: `Show all ${COUNT} rows` }));
+    expect(screen.queryByRole("button", { name: /^(Show all \d+ rows|Show nearby rows)$/ })).toBeNull();
     expect(screen.getByTestId(`row-payment-${COUNT}`)).toBeInTheDocument();
-    await page.user.click(screen.getByRole("button", { name: "Show nearby rows" }));
+    expect(screen.queryByRole("button", { name: /^(Show all \d+ rows|Show nearby rows)$/ })).toBeNull();
   }, 60_000);
 });

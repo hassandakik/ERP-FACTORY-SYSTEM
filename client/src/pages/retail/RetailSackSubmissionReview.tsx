@@ -1,3 +1,5 @@
+import { useClientTablePagination } from "@/hooks/use-client-table-pagination";
+import { PaginationBar } from "@/components/PaginationBar";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { useSackReviewApproval } from "./useSackReviewGuard";
 import { useState } from "react";
@@ -45,7 +47,7 @@ export function RetailSackSubmissionReview(props: SubmissionProps) {
 
   const { record, canPost } = props;
   const view = useSubmission(props);
-  const { open, setOpen, error, setPage, preview, busy } = view;
+  const { open, setOpen, error, preview, busy } = view;
   return (
     <section className="space-y-3 rounded-lg border p-4">
       <h4 className="font-semibold">{t("retail.retailSackSubmissionReview.reviewCostAllocationAndSubmitSack")}</h4>
@@ -57,7 +59,6 @@ export function RetailSackSubmissionReview(props: SubmissionProps) {
         disabled={busy || !record.contents?.length}
         onClick={() => {
           setOpen(true);
-          setPage(0);
           if (open) void preview.refetch();
         }}
       >
@@ -89,7 +90,6 @@ function useSubmission({ companyId, record, canPost, disabled, onBusyChange }: S
   const active = selectedCompany?.id === companyId;
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
-  const [page, setPage] = useState(0);
   const base = `/api/retail/sack-intake/${record.operationId}`;
   const preview = useQuery<Plan>({
     queryKey: ["retail-sack-allocation", companyId, record.operationId, record.version],
@@ -141,23 +141,13 @@ function useSubmission({ companyId, record, canPost, disabled, onBusyChange }: S
     disabled || preview.isFetching
   );
   const busy = disabled || submit.isPending || !active;
-  const pageIndex = allocationPage(page, plan);
-  return { open, setOpen, error, setPage, preview, submit, plan, reviewIsCurrent, busy, pageIndex };
+  return { open, setOpen, error, preview, submit, plan, reviewIsCurrent, busy };
 }
 
-function AllocationBreakdown({
-  record,
-  plan,
-  pageIndex,
-  setPage,
-}: {
-  record: SackContentsRecord;
-  plan: Plan;
-  pageIndex: number;
-  setPage: (n: number) => void;
-}) {
-  const { t, tNode } = useModuleTranslation(retailCatalog);
+function AllocationBreakdown({ record, plan }: { record: SackContentsRecord; plan: Plan }) {
+  const { t } = useModuleTranslation(retailCatalog);
 
+  const paging = useClientTablePagination(plan.allocation.lines.length, 50);
   const names = new Map((record.contents ?? []).map((row) => [row.rowNumber, row.name]));
   return (
     <>
@@ -191,31 +181,20 @@ function AllocationBreakdown({
           { id: "extra", header: t("retail.extraMicroUnits"), cell: (line) => line.higherCostQuantity },
           { id: "total", header: t("retail.exactLineCost"), cell: (line) => line.totalCost },
         ]}
-        rows={plan.allocation.lines.slice(pageIndex * 50, pageIndex * 50 + 50)}
+        rows={paging.paginate(plan.allocation.lines)}
         rowKey={(line) => line.rowNumber}
       />
       <p className="text-xs text-muted-foreground">
         {t("retail.retailSackSubmissionReview.eachExtraMicroUnitAddsUsd")}
       </p>
-      <div className="flex items-center gap-2">
-        <Button variant="outline" size="sm" disabled={!pageIndex} onClick={() => setPage(pageIndex - 1)}>
-          {t("retail.retailSackSubmissionReview.previous")}
-        </Button>
-        <span className="text-sm">
-          {tNode("retail.retailSackSubmissionReview.pageOf", {
-            value: pageIndex + 1,
-            max: Math.max(1, Math.ceil(plan.itemRows / 50)),
-          })}
-        </span>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={(pageIndex + 1) * 50 >= plan.itemRows}
-          onClick={() => setPage(pageIndex + 1)}
-        >
-          {t("retail.retailSackSubmissionReview.next")}
-        </Button>
-      </div>
+      <PaginationBar
+        page={paging.page}
+        pageSize={paging.pageSize}
+        totalPages={paging.totalPages}
+        total={plan.allocation.lines.length}
+        onPageChange={paging.setPage}
+        noun={t("retail.items")}
+      />
     </>
   );
 }
@@ -223,11 +202,11 @@ function AllocationBreakdown({
 function ReviewedAllocation({ props, view }: { props: SubmissionProps; view: ReturnType<typeof useSubmission> }) {
   const { t } = useModuleTranslation(retailCatalog);
   const { canPost, record } = props;
-  const { open, plan, pageIndex, setPage, busy, preview, submit, reviewIsCurrent } = view;
+  const { open, plan, busy, preview, submit, reviewIsCurrent } = view;
   if (!open || !plan) return null;
   return (
     <>
-      <AllocationBreakdown record={record} plan={plan} pageIndex={pageIndex} setPage={setPage} />
+      <AllocationBreakdown record={record} plan={plan} />
       {canPost && (
         <Button
           disabled={busy || !record.submissionAvailable || plan.version !== record.version || preview.isFetching}
@@ -252,8 +231,4 @@ function ReviewedAllocation({ props, view }: { props: SubmissionProps; view: Ret
       )}
     </>
   );
-}
-
-function allocationPage(page: number, plan: Plan | undefined) {
-  return Math.min(page, Math.max(0, Math.ceil((plan?.allocation.lines.length ?? 0) / 50) - 1));
 }

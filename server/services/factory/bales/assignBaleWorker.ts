@@ -1,6 +1,7 @@
 import { db } from "../../../db";
-import { factoryBales, factoryBaleProductionAttributions } from "@shared/schema";
+import { factoryBaleProductionAttributions } from "@shared/schema";
 import { and, eq } from "drizzle-orm";
+import { correctFactoryBaleTx } from "../factory-stock-writes/factoryBaleDetailWrites";
 
 interface AssignBaleWorkerInput {
   numericWorkerId: number;
@@ -11,11 +12,11 @@ interface AssignBaleWorkerInput {
 
 export function assignBaleWorker({ numericWorkerId, worker, id, companyId }: AssignBaleWorkerInput) {
   return db.transaction(async (tx: Parameters<Parameters<typeof db.transaction>[0]>[0]) => {
-    const [updatedBale] = await tx
-      .update(factoryBales)
-      .set({ finalizedBy: numericWorkerId, workerName: worker.fullName, updatedAt: new Date() })
-      .where(and(eq(factoryBales.id, id), eq(factoryBales.companyId, companyId)))
-      .returning();
+    const updatedBale = await correctFactoryBaleTx(
+      tx,
+      { companyId, baleId: id },
+      { finalizedBy: numericWorkerId, workerName: worker.fullName }
+    );
     if (!updatedBale) return null;
 
     // A worker-only correction must not silently move production between

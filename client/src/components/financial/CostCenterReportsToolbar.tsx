@@ -8,10 +8,13 @@ import { financialCatalog } from "@/i18n/catalog/financial";
 export function CostCenterReportsToolbar({
   download,
   exporting,
-  setOffset,
+  setActivityPage,
   setView,
   view,
-}: Pick<ReturnType<typeof useCostCenterReportsState>, "download" | "exporting" | "setOffset" | "setView" | "view">) {
+}: Pick<
+  ReturnType<typeof useCostCenterReportsState>,
+  "download" | "exporting" | "setActivityPage" | "setView" | "view"
+>) {
   const { t } = useModuleTranslation(financialCatalog);
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -23,7 +26,7 @@ export function CostCenterReportsToolbar({
             variant={view === tab ? "default" : "outline"}
             onClick={() => {
               setView(tab);
-              setOffset(0);
+              setActivityPage(1);
             }}
           >
             {tab === "centers"

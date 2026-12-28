@@ -18,6 +18,7 @@ import {
   lockApprovedReviewTx,
   prepareBonusComparison,
 } from "../../../services/factory/staff-tracking/productionBonusCheckout";
+import { lockCompany } from "../../../lib/companyLocks";
 
 export function registerProductionBonusCheckoutPayRoute(app: Express) {
   app.post(
@@ -55,7 +56,7 @@ export function registerProductionBonusCheckoutPayRoute(app: Express) {
         };
         const rosterDate = resolveRosterDate();
         const result = await db.transaction(async (tx) => {
-          await tx.execute(sql`SELECT pg_advisory_xact_lock(84023,${id})`);
+          await lockCompany(tx, "productionBonus", id);
           const quotes = await calculateOffers(tx, id, firstDate, lastDate, method, rosterDate);
           const quotedByDay = new Map(quotes.map((quote) => [quote.date + ":" + quote.workerId, quote]));
           for (const selection of command.selections) {

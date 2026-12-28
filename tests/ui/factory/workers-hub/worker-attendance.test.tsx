@@ -60,6 +60,31 @@ const names = () => screen.queryAllByTestId(/^text-worker-name-\d+$/).map((cell)
 beforeEach(() => window.history.replaceState(null, "", "/factory/workers"));
 
 describe("one day", () => {
+  it("lists the workers behind the card that was clicked, and everyone on a second click", async () => {
+    const page = open();
+    await screen.findByTestId("stat-absent");
+    await waitFor(() => expect(names().length).toBeGreaterThan(1));
+    const everyone = names();
+    const absent = screen.getByRole("button", { name: /^Absent/ });
+    await page.user.click(absent);
+    await waitFor(() => expect(names()).toEqual([expect.stringContaining("Bruno Keza")]));
+    expect(absent).toHaveAttribute("aria-pressed", "true");
+    await page.user.click(absent);
+    await waitFor(() => expect(names()).toEqual(everyone));
+    await page.user.click(screen.getByRole("button", { name: /^Other/ }));
+    await waitFor(() => expect(names()).toEqual([expect.stringContaining("Alice Uwase")]));
+    await page.user.click(screen.getByRole("button", { name: /^Total/ }));
+    await waitFor(() => expect(names()).toEqual(everyone));
+  });
+
+  it("opens on the day in the link, and forgets it afterwards", async () => {
+    window.history.replaceState(null, "", "/factory/payroll-hub?section=workers&tab=attendance&date=2026-06-10");
+    const page = open();
+    await screen.findByTestId("stat-absent");
+    expect(page.api.callsTo("GET", DAY)[0]?.query.get("date")).toBe("2026-06-10");
+    expect(window.location.search).toBe("?section=workers&tab=attendance");
+  });
+
   it("lists active workers by code and saves what was marked", async () => {
     const page = open({ api: (api) => api.post(BULK, respond(500, { message: "Busy" })) });
     await screen.findByTestId("select-status-1");

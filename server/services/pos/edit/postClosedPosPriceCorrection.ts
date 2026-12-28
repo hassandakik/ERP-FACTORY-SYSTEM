@@ -21,6 +21,7 @@ import { valueClosedSaleChanges, type ValuedClosedLine } from "./closedPosSaleSt
 import { postClosedSaleLegs, resolveClosedSalePayment, samePayment } from "./closedPosSalePosting";
 import type { UpdatePosSaleParams, PosSaleUpdateResponseBody, VoucherRow } from "./posEditSaleTypes";
 import type { PosLineTarget } from "../saleAccountingLines";
+import { lockCompanyShared } from "../../../lib/companyLocks";
 
 function refuse(message: string, code = "CLOSED_POS_CORRECTION_REFUSED"): never {
   throw new VoucherCorrectionError(409, code, message);
@@ -51,7 +52,7 @@ async function lockEligibleOriginal(tx: DbTransaction, params: UpdatePosSalePara
       "Only authorized administrators can correct closed sales"
     );
   await assertTransactionCompanyScope(tx, companyId);
-  await tx.execute(sql`SELECT pg_advisory_xact_lock_shared(74122,${companyId})`);
+  await lockCompanyShared(tx, "closedPeriod", companyId);
   const [company] = await tx
     .select({ type: companies.companyType, currency: companies.baseCurrency })
     .from(companies)

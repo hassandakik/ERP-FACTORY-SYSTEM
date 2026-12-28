@@ -1,3 +1,4 @@
+import { useCostCenterActivity } from "./useCostCenterActivity";
 import { errorToast } from "@/lib/errorToast";
 // Extracted from ./CostCenterReports.tsx to keep that module under the source-size cap.
 import { formatFixed } from "@/lib/format";
@@ -50,7 +51,6 @@ export function useCostCenterReportsState({ baseUrl, centers }: { baseUrl: strin
   const [treatment, setTreatment] = useState("ALL");
   const [consolidated, setConsolidated] = useState(false);
   const [view, setView] = useState<"centers" | "departments" | "accounts" | "months" | "activity">("centers");
-  const [offset, setOffset] = useState(0);
   const [exporting, setExporting] = useState<string | null>(null);
   const [budgetCenter, setBudgetCenter] = useState("");
   const [budgetMonth, setBudgetMonth] = useState(() => dateStart().slice(0, 7));
@@ -64,13 +64,6 @@ export function useCostCenterReportsState({ baseUrl, centers }: { baseUrl: strin
     return p.toString();
   }, [from, to, treatment, centerFilter, accountFilter]);
   const summaryUrl = baseUrl + (consolidated ? "/reports/consolidated" : "/reports/summary") + "?" + params;
-  const activityUrl =
-    baseUrl +
-    (consolidated ? "/reports/consolidated/activity" : "/reports/activity") +
-    "?" +
-    params +
-    "&limit=50&offset=" +
-    offset;
   const queryActive = !!companyId && from.length === 10 && to.length === 10 && from <= to;
   const {
     data: summary,
@@ -84,15 +77,12 @@ export function useCostCenterReportsState({ baseUrl, centers }: { baseUrl: strin
     enabled: queryActive,
     staleTime: 30000,
   });
-  const {
-    data: activity,
-    isLoading: activityLoading,
-    error: activityError,
-  } = useQuery<{ activity: Activity[] }>({
-    queryKey: [baseUrl, companyId, "phase6", "activity", consolidated, params, offset],
-    queryFn: () => readCostCenterApi<{ activity: Activity[] }>(activityUrl),
+  const { activity, activityLoading, activityError, activityPager, setActivityPage } = useCostCenterActivity({
+    baseUrl,
+    companyId,
+    consolidated,
+    params,
     enabled: queryActive && view === "activity",
-    staleTime: 30000,
   });
   const { data: accounts } = useQuery<{ accounts: ExpenseAccount[] }>({
     queryKey: [baseUrl, companyId, "automation", "accounts"],
@@ -141,7 +131,7 @@ export function useCostCenterReportsState({ baseUrl, centers }: { baseUrl: strin
   });
   function changeFilter(set: (v: string) => void, v: string) {
     set(v);
-    setOffset(0);
+    setActivityPage(1);
   }
   async function download(format: "xlsx" | "pdf" | "csv", detail = false) {
     setExporting(format);
@@ -197,7 +187,7 @@ export function useCostCenterReportsState({ baseUrl, centers }: { baseUrl: strin
     isError,
     isLoading,
     navigateTo,
-    offset,
+    activityPager,
     queryActive,
     refetch,
     setAccountFilter,
@@ -209,7 +199,7 @@ export function useCostCenterReportsState({ baseUrl, centers }: { baseUrl: strin
     setCenterFilter,
     setConsolidated,
     setFrom,
-    setOffset,
+    setActivityPage,
     setTo,
     setTreatment,
     setView,

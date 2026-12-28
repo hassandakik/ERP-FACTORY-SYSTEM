@@ -20,6 +20,7 @@ import {
   type RequestSchemas,
 } from "../../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { lockCompanyWithClient } from "../../../lib/companyLocks";
 
 export const containerParams = z.strictObject({ planId: stringParam, containerId: stringParam });
 
@@ -61,7 +62,7 @@ export function registerV5ContainerBaleRemovalRoutes(app: Express) {
         }
 
         await client.query("BEGIN");
-        await client.query("SELECT pg_advisory_xact_lock($1, $2)", [731205, companyId]);
+        await lockCompanyWithClient(client, "containerPlanBales", companyId);
 
         const header = await loadPlanHeader(client, companyId, planId, true);
         if (!header) {

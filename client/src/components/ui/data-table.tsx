@@ -9,9 +9,11 @@ import { DirectoryChunks } from "@/components/DirectoryChunks";
 import { DataTableCards } from "./data-table-cards";
 import { DataTableDesktopRow, DataTableFooter, DataTableStateBody, HeaderCell } from "./data-table-desktop";
 import {
+  hasComputedTotals,
   nextSort,
   sortRows,
   visibleColumns,
+  withComputedTotals,
   type DataTableColumn,
   type DataTableColumnInput,
   type DataTableRowProps,
@@ -57,18 +59,15 @@ export interface DataTableProps<Row> {
   headerRows?: React.ReactNode;
   /** Custom footer rows on desktop; column `footer`s are the portable way to show totals. */
   footerRows?: React.ReactNode;
-  /** Keeps the totals in view at the bottom of the scroll area. */
+  /** Rows the column `total`s cover when `rows` is one page of them; `null` hides totals of an incomplete list. */
+  totalRows?: readonly NoInfer<Row>[] | null;
+  /** Keeps the totals in view at the bottom of the scroll area. On by default for column `total`s. */
   stickyFooter?: boolean;
   /** Shows the column totals even when no row is listed (totals that ignore the filters). */
   footerWhenEmpty?: boolean;
-  /** Renders large row sets in viewport-sized chunks on desktop (see DirectoryChunks). Same as `virtualize`. */
+  /** Groups large desktop tables into multiple row bodies. Same as `virtualize`. */
   chunked?: boolean;
-  /**
-   * Windowed rendering on desktop: only the row chunks near the viewport are mounted (DirectoryChunks:
-   * native page or table scrolling, variable row heights, a "Show all rows" switch, print renders
-   * everything). Left unset it switches on by itself above VIRTUALIZE_ABOVE_ROWS rows when no
-   * column merges cells across rows; `false` keeps every row mounted.
-   */
+  /** Legacy option controlling row grouping. Every supplied row is always mounted. */
   virtualize?: boolean;
   /** `"cards"` (default) restacks rows as cards on phones; `"scroll"` keeps a sideways-scrolling table. */
   mobileLayout?: "cards" | "scroll";
@@ -88,7 +87,7 @@ export interface DataTableProps<Row> {
 const DEFAULT_LOADING = "Loading…";
 const defaultError = () => shellText("shell.couldNotLoadTheData");
 const defaultEmpty = () => shellText("shell.noRecordsFound");
-/** Row count above which a DataTable windows its rows unless the page says `virtualize={false}`. */
+/** Row count above which a DataTable groups its rows unless the page says `virtualize={false}`. */
 export const VIRTUALIZE_ABOVE_ROWS = 300;
 
 function stateContent(props: {
@@ -147,7 +146,7 @@ function useDataTableSort<Row>(
   return { sort, onSort, orderedRows };
 }
 
-/** Whether the desktop table windows its rows (see `virtualize`). */
+/** Whether the desktop table groups its rows (see `virtualize`). */
 function isWindowed<Row>(props: DataTableProps<Row>, columns: DataTableColumn<Row>[], rowCount: number): boolean {
   // A merged cell cannot span two chunk <tbody>s, so tables with rowSpan columns only window on request.
   return (
@@ -163,14 +162,21 @@ function isWindowed<Row>(props: DataTableProps<Row>, columns: DataTableColumn<Ro
  */
 export function DataTable<Row>(props: DataTableProps<Row>) {
   const { rowKey, mobileLayout = "cards", renderRowDetail } = props;
-  const columns = visibleColumns(props.columns);
+  const plainColumns = visibleColumns(props.columns);
+  const isPhone = useErpPhoneLayout();
+  const asCards = isPhone && mobileLayout === "cards";
+  const computed = props.totalRows !== null && hasComputedTotals(plainColumns);
+  const totalLabel = computed ? shellText("shell.total") : undefined;
+  // Phone cards name the totals above the list of amounts instead of inside a column.
+  const columns = computed
+    ? withComputedTotals(plainColumns, props.totalRows ?? props.rows, asCards ? undefined : totalLabel)
+    : plainColumns;
   const { sort, onSort, orderedRows } = useDataTableSort(props, columns);
   const handlers = buildRowHandlers(props);
   const state = stateContent(props);
-  const isPhone = useErpPhoneLayout();
   const showTotals = !state || (Boolean(props.footerWhenEmpty) && isEmptyList(props));
 
-  if (isPhone && mobileLayout === "cards") {
+  if (asCards) {
     return (
       <DataTableCards
         columns={columns}
@@ -179,6 +185,7 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
         handlers={handlers}
         state={state}
         showTotals={showTotals}
+        totalsHeading={totalLabel}
         testId={props["data-testid"]}
         ariaLabel={props["aria-label"]}
         className={props.cardsClassName}
@@ -279,7 +286,7 @@ function DataTableDesktop<Row>({
           columns={columns}
           showColumnFooter={hasColumnFooter && showTotals}
           footerRows={footerRows}
-          sticky={props.stickyFooter}
+          sticky={props.stickyFooter ?? hasComputedTotals(columns)}
         />
       ) : null}
     </Table>

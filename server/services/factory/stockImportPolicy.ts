@@ -25,6 +25,7 @@ import { HttpError } from "../../lib/httpHandlers";
 import { toMoney } from "../../lib/money";
 import { companyBusinessDate } from "../accounting/companyBusinessDate";
 import { getInventoryCutover } from "../accounting/perpetualInventory/cutover";
+import { lockCompany } from "../../lib/companyLocks";
 
 export const FACTORY_STOCK_IMPORT_AFTER_CUTOVER = "FACTORY_STOCK_IMPORT_AFTER_CUTOVER" as const;
 export const FACTORY_STOCK_ENTRY_BEFORE_CUTOVER = "FACTORY_STOCK_ENTRY_BEFORE_CUTOVER" as const;
@@ -65,7 +66,7 @@ export class FactoryStockEntryBeforeCutoverError extends HttpError {
  * the other (phase 19 C).
  */
 export async function lockInventoryCutoverTx(executor: DatabaseOrTransaction, companyId: number): Promise<void> {
-  await executor.execute(sql`SELECT pg_advisory_xact_lock(hashtext('gl_inventory_cutover'), ${companyId})`);
+  await lockCompany(executor, "inventoryCutover", companyId);
 }
 
 /**

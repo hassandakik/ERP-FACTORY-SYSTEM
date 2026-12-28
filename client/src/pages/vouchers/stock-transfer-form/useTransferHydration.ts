@@ -3,6 +3,7 @@ import type { UseFormReturn } from "react-hook-form";
 import { parseDateLocal } from "@/components/vouchers/PrintTemplate";
 import { rememberHydratedVoucherVersion, sharedEditVersion } from "@/lib/voucherEditVersion";
 import type { StockTransferFormData } from "../stocktransferform/types";
+import { savedSourceLocation, savedStockItem } from "../savedStockLine";
 import { emptyTransferLine } from "./transferFormValues";
 import type { StockTransferLineItem } from "./transferFormTypes";
 import type { useStockTransferFormQueries } from "./useStockTransferFormQueries";
@@ -11,17 +12,12 @@ type TransferSource = ReturnType<typeof useStockTransferFormQueries>;
 
 function toFormEntry(
   item: StockTransferLineItem,
-  locations: TransferSource["locations"],
-  stockItems: TransferSource["stockItems"]
+  { locations, stockItems, voucherToEdit }: Pick<TransferSource, "locations" | "stockItems" | "voucherToEdit">
 ) {
-  const sourceLocation = locations.find((l) => l.id === item.sourceLocationId);
-  const stockItem = stockItems.find((s) => s.id === item.stockItemId);
+  const voucherLines: StockTransferLineItem[] | undefined = voucherToEdit?.transferData?.items;
   return {
-    sourceLocationId: item.sourceLocationId || 0,
-    sourceLocationName: sourceLocation?.name || "",
-    stockItemId: item.stockItemId || 0,
-    stockItemCode: stockItem?.code || "",
-    stockItemName: stockItem?.name || "",
+    ...savedSourceLocation(item, locations, voucherLines),
+    ...savedStockItem(item, stockItems, voucherLines),
     quantity: item.quantity || "0",
     rate: item.rate || "0",
   };
@@ -54,7 +50,7 @@ export function useTransferHydration(
     if (matchesStockTransferEditItems()) {
       if (hydratedVoucherIdRef.current === voucherIdToEdit) return;
       const formEntries = (stockTransferToEdit.items as StockTransferLineItem[]).map((item) =>
-        toFormEntry(item, locations, stockItems)
+        toFormEntry(item, { locations, stockItems, voucherToEdit })
       );
       stockTransferForm.reset({
         voucherDate: voucherToEdit ? parseDateLocal(voucherToEdit.voucherDate) : new Date(),

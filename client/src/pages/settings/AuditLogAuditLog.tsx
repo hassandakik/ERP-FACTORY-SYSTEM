@@ -62,8 +62,7 @@ export function AuditLog({
     setFilterDateFrom,
     filterDateTo,
     setFilterDateTo,
-    page,
-    setPage,
+    pager,
     selectedLog,
     setSelectedLog,
     erpPhone,
@@ -186,11 +185,6 @@ export function AuditLog({
                 : t("settings-edit-log.activities", {
                     count: Number(total),
                     total: String(total.toLocaleString()),
-                    value: String(
-                      totalPages > 1
-                        ? ` ${t("settings-edit-log.pageOf", { page: String(page), totalPages: String(totalPages) })}`
-                        : ""
-                    ),
                   })}
             </span>
           )}
@@ -207,11 +201,10 @@ export function AuditLog({
       )}
       {!activityLoading && !error && (
         <PaginationBar
-          page={page}
+          {...pager}
           totalPages={totalPages}
           total={total ?? 0}
           pageSize={50}
-          onPageChange={setPage}
           noun={t("settings-edit-log.items2")}
         />
       )}

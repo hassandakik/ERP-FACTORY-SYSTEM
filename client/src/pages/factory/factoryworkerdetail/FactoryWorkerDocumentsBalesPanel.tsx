@@ -1,13 +1,11 @@
 import type { Dispatch, SetStateAction } from "react";
 import { labelSet } from "@/i18n/labelSet";
-import { formatUsdOrZero } from "@/lib/moneyDisplay";
 import { useCompany } from "@/contexts/CompanyContext";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { Upload, Package, FileText, FileImage, File, Trash2, Eye, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { EmptyState } from "@/components/ui/page-state";
 import { TabsContent } from "@/components/ui/tabs";
@@ -19,6 +17,7 @@ import type { useFactoryWorkerDetailModel } from "./useFactoryWorkerDetailModel"
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStaffCatalog, factoryStaffText, FactoryStaffMessage } from "@/i18n/catalog/factory-staff";
+import { workerBaleTableColumns } from "./workerBaleTableColumns";
 
 interface FactoryWorkerDetailModelProps {
   model: ReturnType<typeof useFactoryWorkerDetailModel>;
@@ -84,53 +83,7 @@ export function FactoryWorkerDocumentsBalesPanel({ model }: FactoryWorkerDetailM
         {rules.noMatches && <p className="p-3 text-sm text-muted-foreground">{t("factory-staff.noBalesMatchThe")}</p>}
         {!rules.noMatches && (
           <DataTable
-            columns={[
-              {
-                id: "code",
-                header: t("factory-staff.baleCode"),
-                className: "font-medium text-sm",
-                cellProps: (bale) => ({ "data-testid": `text-bale-code-${bale.id}` }),
-                cell: (bale) => bale.baleCode,
-              },
-              {
-                id: "product",
-                header: t("factory-staff.product"),
-                className: "text-sm",
-                cell: (bale) => bale.productName || "—",
-              },
-              {
-                id: "weight",
-                header: t("factory-staff.weightKg"),
-                numeric: true,
-                className: "font-mono text-sm",
-                cell: (bale) => parseFloat(bale.weightKg).toFixed(3),
-              },
-              {
-                id: "cost",
-                header: t("factory-staff.cost"),
-                numeric: true,
-                className: "font-mono text-sm",
-                cell: (bale) => formatUsdOrZero(bale.totalCost),
-              },
-              {
-                id: "status",
-                header: t("factory-staff.status"),
-                cell: (bale) => (
-                  <Badge
-                    variant={bale.status === "FINALIZED" || bale.status === "IN_STOCK" ? "default" : "secondary"}
-                    className="text-xs"
-                  >
-                    {bale.status}
-                  </Badge>
-                ),
-              },
-              {
-                id: "date",
-                header: t("factory-staff.date2"),
-                className: "text-sm whitespace-nowrap",
-                cell: (bale) => formatDate(bale.finalizedAt),
-              },
-            ]}
+            columns={workerBaleTableColumns(formatDate)}
             rows={rules.filteredRows}
             rowKey={(bale) => bale.id}
             rowProps={(bale) => ({ "data-testid": `row-bale-${bale.id}` })}

@@ -28,6 +28,24 @@ async function expectQuery(page: RenderedPage, expected: Record<string, string>)
 }
 
 describe("Retail inventory filters", () => {
+  it("opens narrowed by a dashboard link, and Clear all drops it", async () => {
+    window.history.replaceState(null, "", "/retail/inventory?stock=low&location=2");
+    const page = openInventory();
+    await expectQuery(page, { stockStatus: "low", locationId: "2" });
+    expect(window.location.search).toBe("");
+    await page.user.click(screen.getByRole("button", { name: "Clear all" }));
+    await expectQuery(page, {});
+  });
+
+  it("opens on out-of-stock products from a link, and on its defaults from a link it cannot read", async () => {
+    window.history.replaceState(null, "", "/retail/inventory?stock=out");
+    const linked = openInventory();
+    await expectQuery(linked, { stockStatus: "out" });
+    linked.unmount();
+    window.history.replaceState(null, "", "/retail/inventory?stock=sideways&location=abc");
+    await expectQuery(openInventory(), {});
+  });
+
   it("offers the facet choices and sends each filter to the catalog query", async () => {
     const page = openInventory();
     await findCard("Linen Jacket");
@@ -136,7 +154,7 @@ describe("Retail inventory filters", () => {
     expect(optionLabels("Color")).toEqual(["All colors", "White"]);
   });
 
-  it("pages through the catalog and resets to page 1 when a filter changes", async () => {
+  it("adds the next products and starts again when a filter changes", async () => {
     const page = openInventory({
       products: (query) =>
         catalogPage(query.get("page") === "2" ? [TEE] : [JACKET], {
@@ -146,19 +164,14 @@ describe("Retail inventory filters", () => {
         }),
     });
     await findCard("Linen Jacket");
-    expect(screen.getByText("Page 1 of 2")).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Previous" }) as HTMLButtonElement).disabled).toBe(true);
-    await page.user.click(screen.getByRole("button", { name: "Next" }));
+    await page.user.click(screen.getByRole("button", { name: "Load more" }));
     expect(await findCard("Cotton Tee")).toBeTruthy();
-    expect(screen.getByText("Page 2 of 2")).toBeTruthy();
+    expect(await findCard("Linen Jacket")).toBeTruthy();
     expect(lastCatalogQuery(page).page).toBe("2");
     expect(screen.getByText("61 products found")).toBeTruthy();
-    await page.user.click(screen.getByRole("button", { name: "Previous" }));
-    expect(await findCard("Linen Jacket")).toBeTruthy();
-    await page.user.click(screen.getByRole("button", { name: "Next" }));
-    await findCard("Cotton Tee");
     await page.user.selectOptions(screen.getByLabelText("Size"), "S");
     await expectQuery(page, { size: "S" });
+    expect(lastCatalogQuery(page).page).toBe("1");
   });
 
   it("lists products in a table with units, prices and locations", async () => {

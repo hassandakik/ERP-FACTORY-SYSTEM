@@ -1,3 +1,5 @@
+import { useClientTablePagination } from "@/hooks/use-client-table-pagination";
+import { PaginationBar } from "@/components/PaginationBar";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { DataTable } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
@@ -108,9 +110,10 @@ function PreviewRows({ file }: { file: NonNullable<SackContentsView["file"]> }) 
   );
 }
 export function SavedContents({ view }: { view: SackContentsView }) {
-  const { t, tNode } = useModuleTranslation(retailCatalog);
+  const { t } = useModuleTranslation(retailCatalog);
 
-  const { search, setSearch, setPage, filtered, pageIndex } = view;
+  const { search, setSearch, filtered } = view;
+  const paging = useClientTablePagination(filtered.length, 50, search);
   return (
     <div className="space-y-2">
       <h5 className="font-medium">{t("retail.retailSackContentsPreview.savedItems")}</h5>
@@ -119,7 +122,6 @@ export function SavedContents({ view }: { view: SackContentsView }) {
         value={search}
         onChange={(e) => {
           setSearch(e.target.value);
-          setPage(0);
         }}
       />
       <DataTable
@@ -148,29 +150,18 @@ export function SavedContents({ view }: { view: SackContentsView }) {
             cell: (r) => <SavedRowActions view={view} r={r} />,
           },
         ]}
-        rows={filtered.slice(pageIndex * 50, pageIndex * 50 + 50)}
+        rows={paging.paginate(filtered)}
         rowKey={(r) => r.rowNumber}
         emptyMessage={t("retail.noMatchingItems")}
       />
-      <div className="flex items-center gap-2 text-sm">
-        <Button size="sm" variant="outline" disabled={pageIndex === 0} onClick={() => setPage(pageIndex - 1)}>
-          {t("retail.retailSackContentsPreview.previous")}
-        </Button>
-        <span>
-          {tNode("retail.retailSackContentsPreview.pageOf", {
-            value: pageIndex + 1,
-            max: Math.max(1, Math.ceil(filtered.length / 50)),
-          })}
-        </span>
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={(pageIndex + 1) * 50 >= filtered.length}
-          onClick={() => setPage(pageIndex + 1)}
-        >
-          {t("retail.retailSackContentsPreview.next")}
-        </Button>
-      </div>
+      <PaginationBar
+        page={paging.page}
+        pageSize={paging.pageSize}
+        totalPages={paging.totalPages}
+        total={filtered.length}
+        onPageChange={paging.setPage}
+        noun={t("retail.items")}
+      />
     </div>
   );
 }

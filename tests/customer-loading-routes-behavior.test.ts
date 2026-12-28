@@ -6,6 +6,7 @@ type Settle = (resolve: (value: unknown[]) => unknown, reject: (reason: unknown)
 interface SelectBuilder {
   from: Mock<() => SelectBuilder>;
   where: Mock<() => SelectBuilder>;
+  orderBy: Mock<() => SelectBuilder>;
   for: Mock<() => SelectBuilder>;
   limit: Mock<() => Promise<unknown[]>>;
   then: Settle;
@@ -36,6 +37,7 @@ const harness = vi.hoisted(() => {
     const builder: SelectBuilder = {
       from: vi.fn(() => builder),
       where: vi.fn(() => builder),
+      orderBy: vi.fn(() => builder),
       for: vi.fn(() => builder),
       limit: vi.fn(() => Promise.resolve(result)),
       then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) =>
@@ -79,6 +81,7 @@ vi.mock("../server/lib/queryResult", () => ({
   resultRows: (value: unknown) => (value as { rows?: unknown[] } | null | undefined)?.rows ?? [],
 }));
 vi.mock("drizzle-orm", () => ({
+  asc: (column: unknown) => ({ type: "asc", column }),
   eq: (column: unknown, value: unknown) => ({ type: "eq", column, value }),
   and: (...conditions: unknown[]) => ({ type: "and", conditions }),
   ne: (column: unknown, value: unknown) => ({ type: "ne", column, value }),
@@ -381,7 +384,7 @@ describe("customer loading intelligence route", () => {
     const setup = (
       overrides: {
         order?: Omit<typeof order, "proformaIdUsed"> & { proformaIdUsed: number | null; loadingFinalizedAt?: Date };
-        bales?: unknown[];
+        bales?: (typeof bale)[];
         proforma?: unknown;
         lines?: unknown[];
         relatedOrders?: unknown[];
@@ -398,6 +401,7 @@ describe("customer loading intelligence route", () => {
         overrides.lines ?? [line],
         overrides.relatedOrders ?? [{ id: 10, status: "LOADING" }],
         overrides.relatedBales ?? [bale],
+        (overrides.bales ?? [bale]).map(({ baleId }) => ({ id: baleId })), // locked for their status move
         [{ legalName: "Customer A" }]
       );
       harness.mutationResults.push(

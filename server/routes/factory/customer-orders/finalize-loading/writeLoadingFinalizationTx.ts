@@ -7,14 +7,14 @@ import {
   customerOrders,
   customerProformas,
   customers,
-  factoryBales,
   factoryDaybookEntries,
 } from "@shared/schema";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { plusMoney, toMoney } from "../../../../lib/money";
 import { parseFinalizeLoadingRequest } from "./parseFinalizeLoadingRequest";
 import type { DbTransaction } from "../../../../db";
 import type { prepareLoadingFinalizationTx } from "./prepareLoadingFinalizationTx";
+import { transitionFactoryBalesTx } from "../../../../services/factory/factoryStockState";
 
 export async function writeLoadingFinalizationTx(
   {
@@ -119,10 +119,7 @@ export async function writeLoadingFinalizationTx(
       ...new Set(bales.map((b) => Number(b.baleId)).filter((id: number) => Number.isSafeInteger(id) && id > 0)),
     ];
     if (baleIds.length > 0) {
-      await tx
-        .update(factoryBales)
-        .set({ status: "SOLD", updatedAt: now })
-        .where(and(eq(factoryBales.companyId, companyId), inArray(factoryBales.id, baleIds)));
+      await transitionFactoryBalesTx(tx, { companyId, baleIds, toStatus: "SOLD" });
     }
   }
 

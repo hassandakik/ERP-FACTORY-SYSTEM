@@ -14,7 +14,8 @@ import { ContainerTable } from "./ContainerTable";
 import { countGitContainerFilters } from "./FilterBar";
 import { ImportResultBanner } from "./ImportResultBanner";
 import { useGITContainersState } from "./useGITContainersState";
-import { GITContainersSection, GITContainersSection2 } from "./GITContainersSection";
+import { GITContainersSection2 } from "./GITContainersSection";
+import { GITContainersSummaryCards } from "./GITContainersSummaryCards";
 import { GITContainersActiveFilterChips, buildGITContainersFilterChips } from "./GITContainersFilterChips";
 import { GITContainersFilterPanels } from "./GITContainersFilterPanels";
 import { GITContainersToolbar } from "./GITContainersToolbar";
@@ -30,20 +31,15 @@ export default function GITContainers(props: { embedded?: boolean }) {
     agentFilters,
     allCompanies,
     allContainers,
-    arrived,
-    atPort,
-    atSea,
     colVis,
     headerFilter: { headerFilterQuery, setHeaderFilterQuery, headerScope, headerQueryUrl },
     canExportCompleteRows,
     companyFilter,
     containerFilters,
     data,
-    delayed,
     delayedFilter,
     docsFilter,
-    drawerContainer,
-    drawerOpen,
+    drawer,
     embedded,
     error,
     etaFilter,
@@ -52,32 +48,24 @@ export default function GITContainers(props: { embedded?: boolean }) {
     freightFilter,
     importMutation,
     importResult,
-    inTransit,
     isAllowed,
     isError,
     isLoading,
     isProperties,
     isViewOnly,
-    leftDar,
     locationFilters,
     notesFilter,
-    offloadOverdue,
-    openDrawer,
     printRef,
     refetch,
     restrictedToCurrentCompany,
     setAllCompanies,
     setCompanyFilter,
-    setDrawerOpen,
     setImportResult,
     setShowFilters,
     setWaSending,
     sortOrder,
     supplierFilters,
     toast,
-    totalCost,
-    totalTransport,
-    totalDuty,
     transporterFilters,
     truckFilters,
     undoImportMutation,
@@ -170,20 +158,7 @@ export default function GITContainers(props: { embedded?: boolean }) {
         />
 
         {/* ── Summary Cards ── (narrow phones: two columns; landscape keeps the wrapping row) */}
-        <GITContainersSection
-          arrived={arrived}
-          atPort={atPort}
-          atSea={atSea}
-          data={data}
-          delayed={delayed}
-          filteredContainers={filteredContainers}
-          inTransit={inTransit}
-          leftDar={leftDar}
-          offloadOverdue={offloadOverdue}
-          totalCost={totalCost}
-          totalTransport={totalTransport}
-          totalDuty={totalDuty}
-        />
+        <GITContainersSummaryCards state={state} />
 
         {/* ── Search + Filters Toggle ── (narrow phones: search row, then paired controls) */}
         <GITContainersToolbar state={state} gitFilterCount={gitFilterCount} sendToWhatsApp={sendToWhatsApp} />
@@ -234,7 +209,7 @@ export default function GITContainers(props: { embedded?: boolean }) {
             sessionCompanyId={sessionCompanyId}
             readOnly={isReadOnly()}
             propertiesMode={isProperties}
-            onOpenDrawer={voidAsync(openDrawer)}
+            onOpenDrawer={voidAsync(drawer.openDrawer)}
             renderColumnHeader={(field) => headerMenu(field, "desktop")}
             printRef={printRef}
           />
@@ -242,9 +217,9 @@ export default function GITContainers(props: { embedded?: boolean }) {
       </div>
 
       <ContainerDrawer
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
-        container={drawerContainer}
+        open={drawer.drawerOpen}
+        onClose={() => drawer.setDrawerOpen(false)}
+        container={drawer.drawerContainer}
         sessionCompanyId={sessionCompanyId}
         readOnly={isReadOnly()}
       />
@@ -278,5 +253,6 @@ function clearGITFilters(state: ReturnType<typeof useGITContainersState>) {
   state.setNotesFilter("ALL");
   state.setSortOrder("DEFAULT");
   state.setSearch("");
+  state.setCardFilter(null);
   state.headerFilter.setHeaderFilterQuery(null);
 }

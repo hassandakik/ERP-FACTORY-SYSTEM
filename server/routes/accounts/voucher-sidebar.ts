@@ -7,19 +7,15 @@
 import type { Express } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { requireAuth } from "../../auth";
-import { sumMoney, toMoney } from "../../lib/money";
-import { createVoucherSidebarCache } from "./createVoucherSidebarCache";
+import { roundCents, toMoney } from "../../lib/money";
 import { loadVoucherSidebarSources } from "./loadVoucherSidebarSources";
 import { selectVoucherSidebarAccounts } from "./selectVoucherSidebarAccounts";
 import { foldVoucherSidebarBalances } from "./foldVoucherSidebarBalances";
 
 export function registerAccountVoucherSidebarRoutes(app: Express) {
-  const voucherSidebarCacheResult = createVoucherSidebarCache();
-  const { _vsBCache } = voucherSidebarCacheResult;
-
   app.get("/api/accounts/voucher-sidebar", requireAuth, async (req, res) => {
     try {
-      const voucherSidebarSourcesResult = await loadVoucherSidebarSources({ _vsBCache }, req, res);
+      const voucherSidebarSourcesResult = await loadVoucherSidebarSources(req, res);
       if (voucherSidebarSourcesResult.done) return voucherSidebarSourcesResult.value;
       const {
         companyId,
@@ -32,8 +28,7 @@ export function registerAccountVoucherSidebarRoutes(app: Express) {
         customersWithBalances,
         allSuppliers,
         fSuppliers,
-        fContainers,
-        fPayments,
+        factorySupplierBalances,
         movementRows,
         ledgerMovementRows,
       } = voucherSidebarSourcesResult;
@@ -54,7 +49,6 @@ export function registerAccountVoucherSidebarRoutes(app: Express) {
         assetBalances,
         supplierBalances,
         employeeBalances,
-        factorySupplierBalances,
         calculateSignedBalance,
       } = voucherSidebarBalancesResult;
 
@@ -82,23 +76,19 @@ export function registerAccountVoucherSidebarRoutes(app: Express) {
           const movements = employeeBalances.get(employee.id) || NO_MOVEMENT;
           const openingBalance = toMoney(employee.openingBalance);
           const openingBalanceSide = employeeOpeningSides.get(employee.id) ?? "Cr";
-          // Employee accounts are liability (Cr-normal): credits increase balance, debits decrease it.
-          // Positive netBalance = Cr (we owe them, the normal state). The opening
-          // follows employees.opening_balance_side (null → Cr).
-          // This matches the payroll page's currentBalance convention.
-          const netBalance = (openingBalanceSide === "Dr" ? openingBalance.negated() : openingBalance)
-            .plus(movements.credits)
-            .minus(movements.debits);
-          const balanceSide = netBalance.greaterThanOrEqualTo(0) ? "Cr" : "Dr";
+          // Debit positive like every other account here: an employee we owe is negative.
+          // The opening follows employees.opening_balance_side (null → Cr).
+          const netBalance = (openingBalanceSide === "Dr" ? openingBalance : openingBalance.negated())
+            .plus(movements.debits)
+            .minus(movements.credits);
 
           return {
-            id: `employee-${employee.id}`,
+            id: employee.id,
             accountId: employee.id,
             type: "employee",
             code: employee.code,
             name: `${employee.firstName} ${employee.lastName}`,
-            balance: netBalance.abs().toFixed(2),
-            balanceSide,
+            balance: roundCents(netBalance),
             openingBalance: openingBalance.toNumber(),
             openingBalanceSide,
             active: employee.active,
@@ -172,66 +162,16 @@ export function registerAccountVoucherSidebarRoutes(app: Express) {
               balance,
             };
           }),
-        // Factory Suppliers — only included for factory companies
-        // Balance computed from factory tables (containers + payments) for accuracy,
-        // matching the computeStats formula: includes freight, voucher payments, broker aggregation.
-        ...fSuppliers.map((supplier) => {
-          const openingBalance = toMoney(supplier.openingBalance);
-
-          // Collect all supplier IDs to aggregate (the supplier itself + any children brokered through it)
-          const linkedChildIds = fSuppliers.filter((s) => s.parentId === supplier.id).map((s) => s.id);
-          const aggregateIds = [supplier.id, ...linkedChildIds];
-
-          // Container value: sum((actualReceivedKg || totalKg) * ratePerKg + freight) * fxRateToUsd
-          const supplierContainers = fContainers.filter(
-            (c) => c.supplierId != null && aggregateIds.includes(c.supplierId)
-          );
-          const containerValueUsd = sumMoney(
-            supplierContainers.map((c) => {
-              const kg = toMoney(c.actualReceivedKg || c.totalKg);
-              const fx = toMoney(c.fxRateToUsd || "1");
-              return kg.times(toMoney(c.ratePerKg)).plus(toMoney(c.freight)).times(fx);
-            })
-          );
-
-          // Commission owed to this supplier as broker (exclude containers where they're also the main supplier)
-          const brokerContainers = fContainers.filter(
-            (c) =>
-              c.commissionSupplierId === supplier.id &&
-              (c.supplierId == null || !aggregateIds.includes(c.supplierId)) &&
-              toMoney(c.commissionAmount).greaterThan(0)
-          );
-          const commissionValueUsd = sumMoney(
-            brokerContainers.map((c) => {
-              const commAmt = toMoney(c.commissionAmount);
-              const commCurr = c.commissionCurrencyCode || c.currencyCode || "USD";
-              return commCurr === "USD" ? commAmt : commAmt.times(toMoney(c.fxRateToUsd || "1"));
-            })
-          );
-
-          // Total paid via factorySupplierPayments (in USD) — aggregated across all linked IDs
-          const supplierPayments = fPayments.filter((p) => aggregateIds.includes(p.supplierId));
-          const totalPaidUsd = sumMoney(supplierPayments.map((p) => p.amountUsd));
-
-          // Total paid via non-FACTORY-PAY-* ERP voucher entries (aggregated across linked IDs)
-          const voucherPaidUsd = sumMoney(aggregateIds.map((sid) => factorySupplierBalances.get(sid)));
-
-          // Outstanding balance (positive = we owe them). Negate for sidebar convention (negative = payable/red)
-          const outstandingUsd = openingBalance
-            .plus(containerValueUsd)
-            .plus(commissionValueUsd)
-            .minus(totalPaidUsd)
-            .minus(voucherPaidUsd);
-          const balance = outstandingUsd.negated().toNumber();
-
-          return {
-            id: supplier.id,
-            type: "factorySupplier",
-            name: supplier.name,
-            code: String(supplier.id),
-            balance,
-          };
-        }),
+        // Factory Suppliers — only included for factory companies. The balance is the
+        // ledger's (debit positive), the same figure as the supplier's own page, so a
+        // journal line on the supplier moves it by exactly the line's amount.
+        ...fSuppliers.map((supplier) => ({
+          id: supplier.id,
+          type: "factorySupplier",
+          name: supplier.name,
+          code: String(supplier.id),
+          balance: factorySupplierBalances.get(supplier.id) ?? 0,
+        })),
         // Fixed Assets
         ...assets.map((asset) => {
           const movements = assetBalances.get(asset.id) || NO_MOVEMENT;
@@ -252,13 +192,6 @@ export function registerAccountVoucherSidebarRoutes(app: Express) {
         }),
       ];
 
-      _vsBCache.set(companyId, { data: accounts, expiresAt: Date.now() + 30_000 });
-      if (_vsBCache.size > 100) {
-        const now = Date.now();
-        for (const [k, v] of _vsBCache) {
-          if (now >= v.expiresAt) _vsBCache.delete(k);
-        }
-      }
       res.json(accounts);
     } catch (error: unknown) {
       sendHttpError(res, error);

@@ -11,7 +11,7 @@ interface DaybookVoucherStub {
   id: number;
 }
 interface DaybookTableStubProps {
-  displayedRows: Array<{ _type: string; data: DaybookVoucherStub }>;
+  visibleRows: Array<{ _type: string; data: DaybookVoucherStub }>;
   viewMode: string;
   handleView: (voucher: DaybookVoucherStub) => void;
   handleEdit: (voucher: DaybookVoucherStub) => void;
@@ -103,6 +103,7 @@ vi.mock("@tanstack/react-query", () => ({
       refetch: harness.refetch,
     };
   },
+  useQueries: ({ combine }: { combine: (results: unknown[]) => unknown }) => combine([]),
   useMutation: (config: MutationConfigStub) => {
     const execute = async (value: unknown) => {
       const result = await config.mutationFn(value);
@@ -187,6 +188,7 @@ vi.mock("@/pages/daybook/state", () => ({
 vi.mock("@/pages/daybook/usePaginatedDaybookVouchers", () => ({
   usePaginatedDaybookVouchers: () => ({
     vouchers: harness.vouchers,
+    rows: harness.vouchers.map((data) => ({ _type: "voucher", data })),
     response: harness.paginatedResponse,
     isLoading: false,
     isError: false,
@@ -266,12 +268,12 @@ vi.mock("@/pages/daybook/DaybookFilters", async () => {
   };
 });
 vi.mock("@/pages/daybook/DaybookTable", () => ({
-  DaybookTable: ({ displayedRows, viewMode, handleView, handleEdit, handleDelete }: DaybookTableStubProps) => (
+  DaybookTable: ({ visibleRows, viewMode, handleView, handleEdit, handleDelete }: DaybookTableStubProps) => (
     <div data-testid="daybook-table">
       <span>
-        {viewMode}:{displayedRows.length}
+        {viewMode}:{visibleRows.length}
       </span>
-      {displayedRows
+      {visibleRows
         .filter((r) => r._type === "voucher")
         .map((r) => (
           <div key={r.data.id}>

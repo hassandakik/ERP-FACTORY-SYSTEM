@@ -148,6 +148,18 @@ describe("Retail dashboard — figures", () => {
     expect(page.api.callsTo("GET", DASHBOARD_URL)).toEqual([]);
   });
 
+  it("opens the low or out-of-stock products of the chosen location from their cards", async () => {
+    const page = openDashboard();
+    await screen.findByText("12,345.60");
+    expect(tile("Gross profit")).not.toHaveAttribute("role");
+    await page.user.click(tile("Low stock"));
+    expect(page.path()).toBe("/retail/inventory?stock=low");
+    await page.user.click(screen.getAllByRole("combobox", { name: "Location" })[0]);
+    await page.user.click(await screen.findByRole("option", { name: "Downtown Store" }));
+    await page.user.click(tile("Out of stock"));
+    expect(page.path()).toBe("/retail/inventory?stock=out&location=4");
+  });
+
   it("goes to the inventory workspace from the header and the retail switcher", async () => {
     const page = openDashboard();
     await screen.findByText("12,345.60");

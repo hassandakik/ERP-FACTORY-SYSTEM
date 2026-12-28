@@ -1,8 +1,9 @@
 import { db } from "../../../db";
-import { factoryBales, factoryMixBatches } from "@shared/schema";
-import { inArray, and, eq, sql } from "drizzle-orm";
+import { factoryMixBatches } from "@shared/schema";
+import { eq, sql } from "drizzle-orm";
 import { mixCostForPressing, baleCostFromMix, FACTORY_COST_SCALE } from "../bale-cost-basis/baleCostBasis";
 import type { Decimal } from "decimal.js";
+import { linkFactoryBalesToMixTx, setFactoryBaleCostTx } from "../factory-stock-writes/factoryBaleWrites";
 
 interface AssignBalesToMixBatchInput {
   mixBatchId: number;
@@ -51,7 +52,7 @@ export function assignBalesToMixBatch({
   clientDate,
 }: AssignBalesToMixBatchInput) {
   return db.transaction(async (tx) => {
-    await tx.update(factoryBales).set({ mixBatchId, updatedAt: now }).where(inArray(factoryBales.id, baleIds));
+    await linkFactoryBalesToMixTx(tx, { companyId, baleIds, mixBatchId });
 
     // Wave 11: a bale from a mix costs weight × the mix's USD cost per kg, so
     // the mix weight this relieves is the bale value. Unsold bales take it;
@@ -64,13 +65,14 @@ export function assignBalesToMixBatch({
           continue;
         }
         const cost = baleCostFromMix(bale.weightKg, mixCost);
-        await tx
-          .update(factoryBales)
-          .set({
+        await setFactoryBaleCostTx(
+          tx,
+          { companyId, baleId: bale.id },
+          {
             costPerKg: cost.costPerKg.toFixed(FACTORY_COST_SCALE),
             totalCost: cost.totalCost.toFixed(FACTORY_COST_SCALE),
-          })
-          .where(and(eq(factoryBales.id, bale.id), eq(factoryBales.companyId, companyId)));
+          }
+        );
       }
     }
 

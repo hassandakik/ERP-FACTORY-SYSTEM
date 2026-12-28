@@ -71,7 +71,6 @@ function CondensedTable(
   const rows = props.visibleRows ?? ROWS;
   return (
     <DaybookTable
-      displayedRows={rows}
       visibleRows={rows}
       viewMode="condensed"
       selectedRowId={null}
@@ -96,9 +95,6 @@ function CondensedTable(
       canEdit={() => true}
       canDelete={() => true}
       linkedVoucherIds={new Set()}
-      daybookRowLimit={200}
-      setDaybookRowLimit={() => undefined}
-      DAYBOOK_PAGE_SIZE={200}
       navigate={props.navigate ?? (() => undefined)}
       {...props}
     />

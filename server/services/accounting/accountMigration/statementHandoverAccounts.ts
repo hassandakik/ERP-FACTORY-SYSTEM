@@ -5,13 +5,14 @@ import type { DbTransaction } from "../../../db";
 import { assertTransactionCompanyScope } from "../../security/transactionCompanyScope";
 import { currencyTotals } from "./statementHandoverPlan";
 import { previewStatementHandoverTx } from "./statementHandoverPreview";
+import { lockCompany } from "../../../lib/companyLocks";
 
 export const STATEMENT_HANDOVER_ACTION = "ACCOUNT_STATEMENT_HANDOVER";
 export type StatementHandoverActor = { userId: string; username: string };
 
 export async function lockPair(tx: DbTransaction, a: number, b: number) {
   for (const id of [a, b].sort((x, y) => x - y)) {
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('account-migration'), ${id})`);
+    await lockCompany(tx, "accountMigration", id);
   }
 }
 

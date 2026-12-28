@@ -21,6 +21,7 @@ import {
   type RequestSchemas,
 } from "../../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { setFactoryBaleWasteDispatchTx } from "../../../services/factory/factory-stock-writes/factoryBaleWrites";
 
 const deleteWasteDispatchInput = {
   params: stringIdParams,
@@ -75,9 +76,7 @@ function registerWasteDispatchRoutes(app: Express) {
 
           // 1. Restore each bale to IN_STOCK and clear waste_dispatch_id
           for (const bale of bales) {
-            await tx.execute(
-              sql`UPDATE factory_bales SET status = 'IN_STOCK', waste_dispatch_id = NULL, updated_at = ${now} WHERE id = ${bale.id}`
-            );
+            await setFactoryBaleWasteDispatchTx(tx, { companyId, baleId: Number(bale.id) }, null);
 
             // 2. Reverse the ERP stock adjustment (+1 per bale)
             if (bale.articleCode && bale.erpLocationId) {

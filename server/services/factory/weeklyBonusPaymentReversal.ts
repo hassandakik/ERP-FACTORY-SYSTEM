@@ -12,6 +12,7 @@ import { logAudit } from "../helpers/auditHelpers";
 import type { TargetBonusPaymentActor } from "./target-bonus-payment/targetBonusPaymentService";
 import { isRealBonusDate } from "./targetBonusPaymentPolicy";
 import { conflict, firstRow, validId } from "./weeklyBonusPaymentChecks";
+import { lockCompany } from "../../lib/companyLocks";
 
 async function lockedPaymentTx(tx: DbTransaction, companyId: number, paymentId: number) {
   return firstRow(
@@ -82,7 +83,7 @@ export async function reverseWeeklyBonusPayment(
     throw new HttpError(400, "Reversal reason is required (up to 400 characters)");
   if (!actor.userId) throw new HttpError(401, "Signed-in approver required");
   return db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(84023, ${companyId})`);
+    await lockCompany(tx, "productionBonus", companyId);
     const row = await lockedPaymentTx(tx, companyId, paymentId);
     if (!row) throw new HttpError(404, "Weekly payment not found for this company");
     if (row.status === "REVERSED")

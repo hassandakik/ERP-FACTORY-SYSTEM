@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-28T07:45:41.077Z",
+  "changes": [
+    "Correct Zakaria’s Mali house rent to January 2027 while preserving the original prepaid rent, payment and guarantee."
+  ]
+}

@@ -29,6 +29,7 @@ import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 import { apiError } from "@shared/i18n/serverMessages";
 import { upsertCompanySettingsInput } from "./upsertCompanySettingsInput";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { lockCompany } from "../../lib/companyLocks";
 
 // The reprint screens send { baleId } as a number; the handler Number()-s it
 // and keeps its own positive-integer check.
@@ -79,13 +80,11 @@ export function registerBaleReprintAndSettingsRoutes(app: Express) {
 
         const { prepareAutomaticPriorityPrintBatchTx } =
           await import("../../services/factory/customer-orders/priority-auto-allocation/priorityAutoAllocation");
-        const { PRIORITY_SCAN_LOCK_NAMESPACE } =
-          await import("../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue");
         const priorityAllocation = await db.transaction(async (tx) => {
           // Resolve under the bale company's queue lock, in the same transaction
           // as the reprint audit. Already assigned bales return their original
           // snapshot; an unassigned bale may enter Priority Scan only while ON.
-          await tx.execute(sql`SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE}, ${bale.companyId})`);
+          await lockCompany(tx, "priorityScan", bale.companyId);
           const [prepared] = await prepareAutomaticPriorityPrintBatchTx(
             tx,
             bale.companyId,

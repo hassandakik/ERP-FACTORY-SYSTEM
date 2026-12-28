@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-28T08:36:49.275Z",
+  "changes": [
+    "A slow unread message count no longer shows a page loading error while you work."
+  ]
+}

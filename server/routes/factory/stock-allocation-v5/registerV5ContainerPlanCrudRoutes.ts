@@ -18,6 +18,7 @@ import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { registerV5ContainerPlanUpdateRoutes } from "./registerV5ContainerPlanUpdateRoutes";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { lockCompanyWithClient } from "../../../lib/companyLocks";
 
 const numberOrString = z.union([z.number(), z.string()]);
 
@@ -104,7 +105,7 @@ export function registerV5ContainerPlanCrudRoutes(app: Express) {
         const planName = requestedName || defaultPlanName();
 
         await client.query("BEGIN");
-        await client.query("SELECT pg_advisory_xact_lock($1, $2)", [731204, companyId]);
+        await lockCompanyWithClient(client, "containerPlan", companyId);
 
         if (clientRequestId) {
           const existing = await client.query(

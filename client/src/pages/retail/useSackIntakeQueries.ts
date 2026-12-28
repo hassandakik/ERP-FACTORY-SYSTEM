@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { useLoadedPages } from "@/hooks/use-loaded-pages";
 import { useQuery } from "@tanstack/react-query";
 import { getJson, type Location } from "./retailInventoryTypes";
 import type { SupplierOption } from "./retailSupplierImportTypes";
@@ -49,11 +51,29 @@ type Reservation = {
 };
 export const base = "/api/retail/sack-intake";
 
-export function useSackIntakeQueries(companyId: number, active: boolean, offset: number, selected: number | null) {
-  const list = useQuery<{ rows: Intake[]; nextOffset: number | null }>({
-    queryKey: ["retail-sack-intakes", companyId, offset],
-    queryFn: () => getJson(`${base}?limit=30&offset=${offset}`),
-    enabled: active,
+export const SAVED_SACKS_PAGE_SIZE = 30;
+type IntakePage = { rows: Intake[]; nextOffset: number | null };
+const intakesOf = (response: IntakePage) => response.rows;
+const intakeKey = (intake: Intake) => intake.operationId;
+const mergeIntakes = (_first: IntakePage, rows: Intake[], last: IntakePage): IntakePage => ({ ...last, rows });
+
+export function useSackIntakeQueries(companyId: number, active: boolean, selected: number | null) {
+  const [page, setPage] = useState(1);
+  const list = useLoadedPages({
+    page,
+    onPageChange: setPage,
+    scope: String(companyId),
+    rowsOf: intakesOf,
+    rowKey: intakeKey,
+    merge: mergeIntakes,
+    pageQuery: (requestedPage) => {
+      const offset = (requestedPage - 1) * SAVED_SACKS_PAGE_SIZE;
+      return {
+        queryKey: ["retail-sack-intakes", companyId, offset],
+        queryFn: (): Promise<IntakePage> => getJson(`${base}?limit=${SAVED_SACKS_PAGE_SIZE}&offset=${offset}`),
+        enabled: active,
+      };
+    },
   });
   const reservations = useQuery<Reservation[]>({
     queryKey: ["retail-sack-reservations", companyId],
@@ -81,5 +101,5 @@ export function useSackIntakeQueries(companyId: number, active: boolean, offset:
   };
   const locationName = (id: number) => locations.data?.find((l) => l.id === id)?.name || `Location #${id}`;
 
-  return { list, reservations, suppliers, locations, detail, supplierName, locationName };
+  return { page, setPage, list, reservations, suppliers, locations, detail, supplierName, locationName };
 }

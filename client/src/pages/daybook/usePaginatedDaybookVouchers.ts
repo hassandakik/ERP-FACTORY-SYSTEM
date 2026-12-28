@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useLoadedPages } from "@/hooks/use-loaded-pages";
 import { useDebounce } from "@/hooks/use-debounce";
 import {
   canonicalApiUrl,
@@ -30,7 +30,9 @@ interface UsePaginatedDaybookVouchersOptions {
   fromDate: string;
   toDate: string;
   filters: DaybookFilterState;
+  /** Pages loaded so far. */
   page: number;
+  onPageChange: (page: number) => void;
   pageSize: number;
   headerFilters?: string;
   hideHistoricalOtw?: boolean;
@@ -52,13 +54,39 @@ export interface PaginatedVoucherResponse {
   };
 }
 
+type DaybookResponse = PaginatedVoucherResponse | Voucher[];
+const rowsOf = (response: DaybookResponse): DaybookRow[] =>
+  Array.isArray(response) ? response.map((data) => ({ _type: "voucher" as const, data })) : (response.items ?? []);
+const rowKey = (row: DaybookRow) => `${row._type}-${row.data.id}`;
+const vouchersIn = (rows: DaybookRow[]) => rows.flatMap((row) => (row._type === "voucher" ? [row.data] : []));
+const mergeRows = (first: DaybookResponse, items: DaybookRow[], last: DaybookResponse): DaybookResponse =>
+  Array.isArray(first)
+    ? vouchersIn(items)
+    : { ...first, items, data: vouchersIn(items), hasMore: !Array.isArray(last) && last.hasMore };
+
+async function readDaybookPage(url: string, signal: AbortSignal): Promise<DaybookResponse> {
+  const response = await fetch(url, { credentials: "include", signal });
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({ message: daybookText("daybook.failedToLoadVouchers") }));
+    throw new Error(body.message || daybookText("daybook.failedToLoadVouchers"));
+  }
+  const payload = await response.json();
+  if (!Array.isArray(payload.items)) throw new Error(daybookText("daybook.invalidDaybookResponse"));
+  return {
+    ...payload,
+    data: vouchersIn(payload.items as DaybookRow[]),
+    pageSize: payload.limit,
+    hasMore: payload.hasNextPage,
+  };
+}
+
 export function usePaginatedDaybookVouchers(options: UsePaginatedDaybookVouchersOptions) {
   const debouncedSearch = useDebounce(options.filters.searchQuery, 250);
   const queryParams = useMemo<QueryParams>(
     () => ({
       profile: "page",
       retailTransfers: options.retail ? "1" : undefined,
-      page: options.page,
+      page: 1,
       pageSize: options.pageSize,
       startDate: options.fromDate,
       endDate: options.toDate,
@@ -77,7 +105,6 @@ export function usePaginatedDaybookVouchers(options: UsePaginatedDaybookVouchers
     }),
     [
       options.retail,
-      options.page,
       options.pageSize,
       options.fromDate,
       options.toDate,
@@ -95,26 +122,23 @@ export function usePaginatedDaybookVouchers(options: UsePaginatedDaybookVouchers
   const endpoint = API.daybook.root.path;
   const queryUrl = useMemo(() => canonicalApiUrl(endpoint, queryParams), [endpoint, queryParams]);
 
-  const query = useQuery<PaginatedVoucherResponse | Voucher[]>({
-    queryKey: paginatedCompanyDataKey(queryUrl, options.companyId, options.page, options.pageSize, "daybook-vouchers"),
-    queryFn: async ({ signal }) => {
-      const response = await fetch(queryUrl, { credentials: "include", signal });
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({ message: daybookText("daybook.failedToLoadVouchers") }));
-        throw new Error(body.message || daybookText("daybook.failedToLoadVouchers"));
-      }
-      const payload = await response.json();
-      if (!Array.isArray(payload.items)) throw new Error(daybookText("daybook.invalidDaybookResponse"));
+  const query = useLoadedPages<DaybookResponse, DaybookRow>({
+    page: options.page,
+    onPageChange: options.onPageChange,
+    scope: JSON.stringify([options.companyId, queryUrl]),
+    rowsOf,
+    rowKey,
+    merge: mergeRows,
+    pageQuery: (page) => {
+      const pageUrl = canonicalApiUrl(endpoint, { ...queryParams, page });
       return {
-        ...payload,
-        data: (payload.items as DaybookRow[]).flatMap((row) => (row._type === "voucher" ? [row.data] : [])),
-        pageSize: payload.limit,
-        hasMore: payload.hasNextPage,
+        queryKey: paginatedCompanyDataKey(pageUrl, options.companyId, page, options.pageSize, "daybook-vouchers"),
+        queryFn: ({ signal }) => readDaybookPage(pageUrl, signal),
+        enabled: !!options.companyId,
+        ...frontendQueryPolicies.operational,
+        placeholderData: (previous) => previous,
       };
     },
-    enabled: !!options.companyId,
-    ...frontendQueryPolicies.operational,
-    placeholderData: (previous) => previous,
   });
 
   // The endpoint answers with a paginated envelope, but a plain array is still a
@@ -125,7 +149,6 @@ export function usePaginatedDaybookVouchers(options: UsePaginatedDaybookVouchers
       const total = query.data.length;
       return {
         data: query.data,
-        page: options.page,
         pageSize: options.pageSize,
         total,
         totalPages: total ? Math.ceil(total / options.pageSize) : 0,
@@ -134,13 +157,12 @@ export function usePaginatedDaybookVouchers(options: UsePaginatedDaybookVouchers
     }
     return {
       data: query.data?.data ?? [],
-      page: query.data?.page ?? options.page,
       pageSize: query.data?.pageSize ?? options.pageSize,
       total: query.data?.total ?? 0,
       totalPages: query.data?.totalPages ?? 0,
       hasMore: query.data?.hasMore ?? false,
     };
-  }, [query.data, options.page, options.pageSize]);
+  }, [query.data, options.pageSize]);
 
   const loadAllVouchers = async (): Promise<Voucher[]> => {
     // A filtered export must be drawn from the same SQL predicate as Daybook's
@@ -160,7 +182,7 @@ export function usePaginatedDaybookVouchers(options: UsePaginatedDaybookVouchers
         const response = await apiRequest("GET", url);
         const batch = (await response.json()) as { items: (Voucher | DaybookRow)[]; totalPages: number };
         if (!Array.isArray(batch.items)) throw new Error(daybookText("daybook.invalidVoucherExportResult"));
-        items.push(...(batch.items as DaybookRow[]).flatMap((row) => (row._type === "voucher" ? [row.data] : [])));
+        items.push(...vouchersIn(batch.items as DaybookRow[]));
         if (pageNumber >= batch.totalPages) return items;
       }
       throw new Error(daybookText("daybook.tooManyMatchingVouchers"));

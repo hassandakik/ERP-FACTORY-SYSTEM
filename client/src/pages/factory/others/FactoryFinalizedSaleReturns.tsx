@@ -3,6 +3,7 @@ import { formatFixed, formatDateTime } from "@/lib/format";
 import { voidAsync } from "@shared/voidAsync";
 import { renderInvoiceSearch } from "./renderInvoiceSearch";
 import { useMemo, useRef, useState } from "react";
+import { PaginationBar } from "@/components/PaginationBar";
 import { useClientTablePagination } from "@/hooks/use-client-table-pagination";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import FinalizedSaleReturnImport from "./FinalizedSaleReturnImport";
@@ -22,7 +23,6 @@ export default function FactoryFinalizedSaleReturns() {
   const { detail } = model;
 
   const { historySearch, setHistorySearch, filteredHistory, paging } = useReturnHistory(model);
-  const { page: currentHistoryPage, setPage: setHistoryPage, totalPages: historyPages } = paging;
   return (
     <div className="space-y-5" data-testid="finalized-sale-returns">
       <div>
@@ -142,39 +142,11 @@ export default function FactoryFinalizedSaleReturns() {
         <Input
           aria-label={t("factory-setup.searchReturnHistory")}
           value={historySearch}
-          onChange={(e) => {
-            setHistorySearch(e.target.value);
-            setHistoryPage(1);
-          }}
+          onChange={(e) => setHistorySearch(e.target.value)}
           placeholder={t("factory-setup.searchAllReturnHistory")}
         />
         {model.historyQuery.isError && <RetryNote model={model} />}
         {model.historyQuery.isFetching && <p role="status">{t("factory-setup.loadingCompleteReturnHistory")}</p>}
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span>
-            {tNode("factory-setup.matchingGroupsPage", {
-              count: filteredHistory.length,
-              currentHistoryPage,
-              historyPages,
-            })}
-          </span>
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={currentHistoryPage <= 1}
-            onClick={() => setHistoryPage(currentHistoryPage - 1)}
-          >
-            {t("factory-setup.previous")}
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={currentHistoryPage >= historyPages}
-            onClick={() => setHistoryPage(currentHistoryPage + 1)}
-          >
-            {t("factory-setup.next")}
-          </Button>
-        </div>
         <div className="overflow-x-auto rounded border">
           <MobileCardsTable className="w-full min-w-[780px] text-start text-sm">
             <thead>
@@ -216,6 +188,13 @@ export default function FactoryFinalizedSaleReturns() {
             </tbody>
           </MobileCardsTable>
         </div>
+        <PaginationBar
+          page={paging.page}
+          totalPages={paging.totalPages}
+          total={filteredHistory.length}
+          pageSize={paging.pageSize}
+          onPageChange={paging.setPage}
+        />
       </div>
     </div>
   );
@@ -281,6 +260,6 @@ function useReturnHistory(model: ReturnType<typeof useFactoryFinalizedSaleReturn
       ),
     [model.history, historySearch]
   );
-  const paging = useClientTablePagination(filteredHistory.length, 100);
+  const paging = useClientTablePagination(filteredHistory.length, 100, historySearch);
   return { historySearch, setHistorySearch, filteredHistory, paging };
 }

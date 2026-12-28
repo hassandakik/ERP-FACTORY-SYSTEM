@@ -9,6 +9,7 @@ import { writeAuditEvent } from "../audit";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { CanonicalErpPosition } from "../../helpers/readCanonicalErpNetPosition";
 import { sha256Hex } from "../../lib/sha256";
+import { lockCompanyWithClient } from "../../lib/companyLocks";
 
 function canonical(value: unknown): unknown {
   if (Array.isArray(value))
@@ -98,7 +99,7 @@ async function withPinnedManagementLock<T>(companyId: number, work: () => Promis
   try {
     await client.query("BEGIN");
     await client.query("SELECT set_config('app.current_company_id',$1,true)", [String(companyId)]);
-    await client.query("SELECT pg_advisory_xact_lock(74122,$1)", [companyId]);
+    await lockCompanyWithClient(client, "closedPeriod", companyId);
     const result = await runWithPinnedDbClient(client, work);
     await client.query("COMMIT");
     return result;

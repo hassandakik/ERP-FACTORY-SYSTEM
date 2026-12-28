@@ -7,6 +7,7 @@ import { CardContent } from "@/components/ui/card";
 import type { SpContainerDetail } from "@/pages/containers/types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { containerDetailPageCatalog } from "@/i18n/catalog/container-detail-page";
+import { sumRows } from "@/lib/sumRows";
 
 export function SpContainerOffloadChargesTable({ spc }: { spc: SpContainerDetail }) {
   const { t } = useModuleTranslation(containerDetailPageCatalog);
@@ -58,6 +59,7 @@ export function SpContainerOffloadChargesTable({ spc }: { spc: SpContainerDetail
               align: "end",
               className: "text-sm tabular-nums font-medium",
               cell: (charge) => fmt2(charge.amountUsd),
+              total: (rows) => fmt2(sumRows(rows, (charge) => charge.amountUsd)),
             },
           ]}
         />

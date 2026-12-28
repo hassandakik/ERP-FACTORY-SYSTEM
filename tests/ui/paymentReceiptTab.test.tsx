@@ -285,7 +285,7 @@ describe("PaymentReceiptTab — receipt, edit and pending states", () => {
 
   it("offers Update in edit mode and says so while it is pending", async () => {
     const { rerender } = renderWithProviders(
-      <Harness paymentAccountId={13} entries={[LINE]} extra={{ isEditMode: true, originalTotal: 40 }} />
+      <Harness paymentAccountId={13} entries={[LINE]} extra={{ isEditMode: true, postedEffect: () => -40 }} />
     );
     expect(await screen.findByTestId("button-save-voucher")).toHaveTextContent("Update Voucher");
     expect(screen.getByTestId("text-total-amount")).toHaveTextContent("$ 100");
@@ -293,7 +293,7 @@ describe("PaymentReceiptTab — receipt, edit and pending states", () => {
       <Harness
         paymentAccountId={13}
         entries={[LINE]}
-        extra={{ isEditMode: true, originalTotal: 40, isPending: true }}
+        extra={{ isEditMode: true, postedEffect: () => -40, isPending: true }}
       />
     );
     expect(screen.getByTestId("button-save-voucher")).toHaveTextContent("Updating…");

@@ -1,6 +1,6 @@
 // Extracted from ./registerBaleReimportRoute.ts
 import { plusMoney } from "../../../lib/money";
-import { factoryBaleProducts, factoryBales } from "@shared/schema";
+import { factoryBaleProducts } from "@shared/schema";
 import type {
   BaleImportRow,
   ImportedBaleBatch,
@@ -10,6 +10,7 @@ import type {
   ReimportBaleRow,
   ReimportTx,
 } from "../../../services/factory/bales/baleReimportTypes";
+import { addFactoryBaleTx } from "../../../services/factory/factory-stock-writes/factoryBaleWrites";
 
 /** Creates the bales of the sheet (and any product the sheet names for the first time). */
 export async function createReimportedBalesTx(
@@ -71,28 +72,25 @@ export async function createReimportedBalesTx(
     const originalStatus = row.status || "IN_STOCK";
 
     const insertBale = () =>
-      tx
-        .insert(factoryBales)
-        .values({
-          companyId,
-          productId: product.id,
-          erpLocationId: row.erpLocationId,
-          baleCode: row.baleCode || product.code,
-          referenceNumber: row.referenceNumber,
-          articleCode: row.articleCode || product.articleCode,
-          productName: row.productName,
-          category: row.category || null,
-          grade: row.grade || null,
-          weightKg: row.weightKg,
-          costPerKg: row.costPerKg,
-          totalCost: row.totalCost,
-          status: originalStatus,
-          mixBatchId: row.mixBatchId != null && costedMixIds.has(row.mixBatchId) ? row.mixBatchId : null,
-          finalizedAt,
-          importBatchId: batch.id,
-        })
-        .returning();
-    const [bale] = await insertBale();
+      addFactoryBaleTx(tx, {
+        companyId,
+        productId: product.id,
+        erpLocationId: row.erpLocationId,
+        baleCode: row.baleCode || product.code,
+        referenceNumber: row.referenceNumber,
+        articleCode: row.articleCode || product.articleCode,
+        productName: row.productName,
+        category: row.category || null,
+        grade: row.grade || null,
+        weightKg: row.weightKg,
+        costPerKg: row.costPerKg,
+        totalCost: row.totalCost,
+        status: originalStatus,
+        mixBatchId: row.mixBatchId != null && costedMixIds.has(row.mixBatchId) ? row.mixBatchId : null,
+        finalizedAt,
+        importBatchId: batch.id,
+      });
+    const bale = await insertBale();
 
     createdBales.push({ ...bale, _product: product });
     totalWeight = plusMoney(totalWeight, row.weightKg);

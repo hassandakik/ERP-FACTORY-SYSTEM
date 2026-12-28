@@ -8,10 +8,10 @@ import { conversation, detail, openTickets, ticket } from "./ticketData";
 const png = () => new File(["photo"], "photo.png", { type: "image/png" });
 
 describe("the ticket list", () => {
-  it("searches, filters and pages", async () => {
+  it("searches, filters and adds older tickets", async () => {
     const page = await openTickets();
     expect(await screen.findByRole("button", { name: /TK-0007/ })).toHaveTextContent(/Assigned: amina • ERP/);
-    await page.user.click(screen.getByRole("button", { name: "Next" }));
+    await page.user.click(screen.getByRole("button", { name: "Load more" }));
     const lastQuery = () => page.api.callsTo("GET", "/api/tickets").at(-1)?.query.toString();
     await waitFor(() => expect(lastQuery()).toBe("page=2"));
     await choose(page, screen.getByRole("combobox", { name: "Filter status" }), "Working on it");

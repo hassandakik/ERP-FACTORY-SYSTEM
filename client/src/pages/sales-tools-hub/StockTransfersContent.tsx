@@ -11,6 +11,9 @@ import { activationProps } from "@/lib/keyboardActivation";
 import { StopRowActivation } from "@/components/StopRowActivation";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { salesToolsHubCatalog } from "@/i18n/catalog/sales-tools-hub";
+import { TableTotals } from "@/components/ui/table-totals";
+import { sumRows } from "@/lib/sumRows";
+import { shellText } from "@/i18n/catalog/shell";
 
 export function StockTransfersContent({
   filtered,
@@ -33,6 +36,7 @@ export function StockTransfersContent({
   | "startEdit"
 >) {
   const { t: mt, tNode: mtNode } = useModuleTranslation(salesToolsHubCatalog);
+  const total = formatAmount(sumRows(filtered, (transfer) => transfer.totalAmount));
   function renderActions(t: (typeof filtered)[number]) {
     return (
       <>
@@ -70,18 +74,7 @@ export function StockTransfersContent({
             companyId={selectedCompany?.id}
             scrollLabel={mt("sales-tools-hub.stockTransferHistory")}
           >
-            <TableHeader>
-              <TableRow className="bg-muted/40 hover:bg-muted/40">
-                {!hideVoucherNotes && <TableHead className="text-xs whitespace-nowrap">{uiLabel("voucher")}</TableHead>}
-                <TableHead className="text-xs whitespace-nowrap">{uiLabel("date")}</TableHead>
-                <TableHead className="text-xs whitespace-nowrap">{uiLabel("route")}</TableHead>
-                <TableHead className="text-xs whitespace-nowrap">{uiLabel("items")}</TableHead>
-                <TableHead className="text-xs whitespace-nowrap text-end">{uiLabel("total")}</TableHead>
-                <TableHead className="text-xs whitespace-nowrap">{uiLabel("status")}</TableHead>
-                {!hideVoucherNotes && <TableHead className="text-xs whitespace-nowrap">{uiLabel("notes")}</TableHead>}
-                <TableHead className="text-xs whitespace-nowrap text-end">{uiLabel("actions")}</TableHead>
-              </TableRow>
-            </TableHeader>
+            <TransfersTableHeader hideVoucherNotes={hideVoucherNotes} />
             <TableBody>
               {filtered.map((t) => (
                 <TableRow
@@ -168,6 +161,7 @@ export function StockTransfersContent({
                 </TableRow>
               ))}
             </TableBody>
+            <TableTotals labelSpan={hideVoucherNotes ? 3 : 4} totals={[total]} trailing={hideVoucherNotes ? 2 : 3} />
           </ErpListTable>
         </div>
       </div>
@@ -217,8 +211,29 @@ export function StockTransfersContent({
             </div>
           );
         })}
+        <div className="flex justify-between rounded-xl border bg-muted p-3 text-sm font-semibold" data-table-totals="">
+          <span>{shellText("shell.total")}</span>
+          <span className="tabular-nums">{total}</span>
+        </div>
       </div>
     </>
+  );
+}
+
+function TransfersTableHeader({ hideVoucherNotes }: { hideVoucherNotes: boolean }) {
+  return (
+    <TableHeader>
+      <TableRow className="bg-muted/40 hover:bg-muted/40">
+        {!hideVoucherNotes && <TableHead className="text-xs whitespace-nowrap">{uiLabel("voucher")}</TableHead>}
+        <TableHead className="text-xs whitespace-nowrap">{uiLabel("date")}</TableHead>
+        <TableHead className="text-xs whitespace-nowrap">{uiLabel("route")}</TableHead>
+        <TableHead className="text-xs whitespace-nowrap">{uiLabel("items")}</TableHead>
+        <TableHead className="text-xs whitespace-nowrap text-end">{uiLabel("total")}</TableHead>
+        <TableHead className="text-xs whitespace-nowrap">{uiLabel("status")}</TableHead>
+        {!hideVoucherNotes && <TableHead className="text-xs whitespace-nowrap">{uiLabel("notes")}</TableHead>}
+        <TableHead className="text-xs whitespace-nowrap text-end">{uiLabel("actions")}</TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }
 

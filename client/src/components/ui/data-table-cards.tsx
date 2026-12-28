@@ -20,6 +20,8 @@ interface DataTableCardsProps<Row> {
   state: React.ReactNode;
   /** Totals show with the rows, and beside an empty list when the table asks for it. */
   showTotals: boolean;
+  /** Names the totals card when the table worked the totals out itself. */
+  totalsHeading?: React.ReactNode;
   testId?: string;
   ariaLabel?: string;
   className?: string;
@@ -55,9 +57,10 @@ function CardValue<Row>({ column, row, index }: { column: DataTableColumn<Row>; 
 }
 
 /** The column footers as one labelled totals card. */
-function CardTotals<Row>({ totals }: { totals: DataTableColumn<Row>[] }) {
+function CardTotals<Row>({ totals, heading }: { totals: DataTableColumn<Row>[]; heading?: React.ReactNode }) {
   return (
     <div className="min-w-0 rounded-lg border bg-muted/40 p-3" data-data-table-totals="">
+      {heading ? <p className="mb-2 text-sm font-semibold">{heading}</p> : null}
       <dl className="grid min-w-0 grid-cols-2 gap-x-4 gap-y-2">
         {totals.map((column) => (
           <div key={column.id} className="min-w-0">
@@ -68,6 +71,22 @@ function CardTotals<Row>({ totals }: { totals: DataTableColumn<Row>[] }) {
           </div>
         ))}
       </dl>
+    </div>
+  );
+}
+
+function CardActions<Row>({ actions, row, index }: { actions: DataTableColumn<Row>[]; row: Row; index: number }) {
+  if (actions.length === 0) return null;
+  return (
+    <div
+      className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t pt-2"
+      data-card-actions=""
+      onClick={(event) => event.stopPropagation()}
+      onKeyDown={(event) => event.stopPropagation()}
+    >
+      {actions.map((column) => (
+        <CardValue key={column.id} column={column} row={row} index={index} />
+      ))}
     </div>
   );
 }
@@ -83,6 +102,7 @@ export function DataTableCards<Row>({
   handlers,
   state,
   showTotals,
+  totalsHeading,
   testId,
   ariaLabel,
   className,
@@ -98,7 +118,7 @@ export function DataTableCards<Row>({
           <div className="rounded-lg border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
             {state}
           </div>
-          {showTotals && totals.length > 0 ? <CardTotals totals={totals} /> : null}
+          {showTotals && totals.length > 0 ? <CardTotals totals={totals} heading={totalsHeading} /> : null}
         </div>
       ) : (
         <ul role="list" aria-label={ariaLabel} data-testid={testId} className="grid min-w-0 gap-3">
@@ -154,24 +174,13 @@ export function DataTableCards<Row>({
                   </dl>
                 ) : null}
                 {renderRowDetail ? renderRowDetail(row, index) : null}
-                {actions.length > 0 ? (
-                  <div
-                    className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t pt-2"
-                    data-card-actions=""
-                    onClick={(event) => event.stopPropagation()}
-                    onKeyDown={(event) => event.stopPropagation()}
-                  >
-                    {actions.map((column) => (
-                      <CardValue key={column.id} column={column} row={row} index={index} />
-                    ))}
-                  </div>
-                ) : null}
+                <CardActions actions={actions} row={row} index={index} />
               </li>
             );
           })}
           {totals.length > 0 ? (
             <li className="min-w-0">
-              <CardTotals totals={totals} />
+              <CardTotals totals={totals} heading={totalsHeading} />
             </li>
           ) : null}
         </ul>

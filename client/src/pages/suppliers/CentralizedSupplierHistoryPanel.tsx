@@ -1,3 +1,4 @@
+import { PaginationBar } from "@/components/PaginationBar";
 import type { Dispatch, SetStateAction } from "react";
 import { DataTable } from "@/components/ui/data-table";
 import { useState } from "react";
@@ -5,6 +6,7 @@ import { OriginalSupplierArchive } from "./OriginalSupplierArchive";
 import { useQuery } from "@tanstack/react-query";
 import { ErrorState, LoadingState, EmptyState } from "@/components/ui/page-state";
 import { Button } from "@/components/ui/button";
+import { useClientTablePagination } from "@/hooks/use-client-table-pagination";
 import { useCompany } from "@/contexts/CompanyContext";
 import { getAppDate } from "@/lib/queryClient";
 import { apiGet } from "@/lib/api/request";
@@ -12,6 +14,8 @@ import { downloadJson } from "@/lib/downloadBlob";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { suppliersCatalog, suppliersText } from "@/i18n/catalog/suppliers";
+import { formatFixed } from "@/lib/format";
+import { sumRows } from "@/lib/sumRows";
 
 export type History = {
   historyDigest: string;
@@ -107,7 +111,6 @@ export function CentralizedSupplierHistoryPanel({
   const { t, tNode } = useModuleTranslation(suppliersCatalog);
   const { selectedCompany } = useCompany();
   const [open, setOpen] = useState(false);
-  const [page, setPage] = useState(0);
   const asOf = getAppDate();
   const companyId = selectedCompany?.id ?? 0;
   const enabled =
@@ -160,73 +163,10 @@ export function CentralizedSupplierHistoryPanel({
             </p>
           )}
           {history.data?.continuity && (
-            <div className="min-w-0 space-y-3 rounded-lg border p-3">
-              <h4 className="text-sm font-semibold">{t("suppliers.combinedSupplierStatementHisto")}</h4>
-              <ContinuitySummary continuity={history.data.continuity} />
-              <div
-                className="max-h-80 min-w-0 overflow-auto"
-                role="region"
-                aria-label={t("suppliers.combinedSupplierStatement")}
-                tabIndex={0}
-              >
-                <DataTable
-                  columns={[
-                    { id: "date", header: t("suppliers.date"), value: (row) => row.bookedDate },
-                    {
-                      id: "origin",
-                      header: t("suppliers.originCompany"),
-                      cell: (row) => (
-                        <>
-                          {row.origin === "original-history" ? t("suppliers.original") : t("suppliers.properties")} #
-                          {row.companyId}
-                        </>
-                      ),
-                    },
-                    { id: "voucher", header: t("suppliers.voucher"), value: (row) => row.voucherNumber },
-                    {
-                      id: "narration",
-                      header: t("suppliers.narration"),
-                      value: (row) => row.narration ?? row.description,
-                      phone: "wide",
-                      className: "whitespace-normal [overflow-wrap:anywhere]",
-                    },
-                    { id: "debit", header: t("suppliers.debit"), value: (row) => row.debitUsd, numeric: true },
-                    { id: "credit", header: t("suppliers.credit"), value: (row) => row.creditUsd, numeric: true },
-                    {
-                      id: "running",
-                      header: t("suppliers.runningBalance"),
-                      value: (row) => row.runningBalance,
-                      numeric: true,
-                      className: "font-semibold",
-                    },
-                  ]}
-                  rows={history.data.continuity.rows.slice(page * 100, (page + 1) * 100)}
-                  rowKey={(row) => row.entryId}
-                />
-              </div>
-              <div className="flex min-w-0 flex-wrap gap-2">
-                <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
-                  {t("suppliers.previous")}
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={(page + 1) * 100 >= history.data.continuity.rows.length}
-                  onClick={() => setPage((p) => p + 1)}
-                >
-                  {t("suppliers.next")}
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() =>
-                    downloadJson(history.data?.continuity, `supplier-continuity-${supplierId}-${asOf}.json`)
-                  }
-                >
-                  {t("suppliers.downloadReconciledStatement")}
-                </Button>
-              </div>
-            </div>
+            <ContinuityStatement
+              continuity={history.data.continuity}
+              fileName={`supplier-continuity-${supplierId}-${asOf}.json`}
+            />
           )}
           {history.data?.histories.map((entry) => (
             <OriginalSupplierArchive key={entry.history.sourceSupplierId} {...entry} />
@@ -234,6 +174,44 @@ export function CentralizedSupplierHistoryPanel({
         </>
       )}
     </section>
+  );
+}
+
+/** The combined statement: the first hundred lines, and more as the reader goes down. */
+function ContinuityStatement({
+  continuity,
+  fileName,
+}: {
+  continuity: NonNullable<Response["continuity"]>;
+  fileName: string;
+}) {
+  const { t } = useModuleTranslation(suppliersCatalog);
+  const paging = useClientTablePagination(continuity.rows.length, 100);
+  return (
+    <div className="min-w-0 space-y-3 rounded-lg border p-3">
+      <h4 className="text-sm font-semibold">{t("suppliers.combinedSupplierStatementHisto")}</h4>
+      <ContinuitySummary continuity={continuity} />
+      <div
+        className="max-h-80 min-w-0 overflow-auto"
+        role="region"
+        aria-label={t("suppliers.combinedSupplierStatement")}
+        tabIndex={0}
+      >
+        <ContinuityTable rows={continuity.rows} pageRows={paging.paginate(continuity.rows)} />
+      </div>
+      <PaginationBar
+        page={paging.page}
+        pageSize={paging.pageSize}
+        totalPages={paging.totalPages}
+        total={continuity.rows.length}
+        onPageChange={paging.setPage}
+      />
+      <div className="flex min-w-0 flex-wrap gap-2">
+        <Button variant="outline" size="sm" onClick={() => downloadJson(continuity, fileName)}>
+          {t("suppliers.downloadReconciledStatement")}
+        </Button>
+      </div>
+    </div>
   );
 }
 
@@ -248,5 +226,58 @@ function ContinuitySummary({ continuity }: { continuity: NonNullable<Response["c
         count: continuity.bridgeRows.length,
       })}
     </p>
+  );
+}
+
+/** The loaded lines of the combined statement; its totals cover every line. */
+function ContinuityTable({ rows, pageRows }: Record<"rows" | "pageRows", NonNullable<Response["continuity"]>["rows"]>) {
+  const { t } = useModuleTranslation(suppliersCatalog);
+  return (
+    <DataTable
+      columns={[
+        { id: "date", header: t("suppliers.date"), value: (row) => row.bookedDate },
+        {
+          id: "origin",
+          header: t("suppliers.originCompany"),
+          cell: (row) => (
+            <>
+              {row.origin === "original-history" ? t("suppliers.original") : t("suppliers.properties")} #{row.companyId}
+            </>
+          ),
+        },
+        { id: "voucher", header: t("suppliers.voucher"), value: (row) => row.voucherNumber },
+        {
+          id: "narration",
+          header: t("suppliers.narration"),
+          value: (row) => row.narration ?? row.description,
+          phone: "wide",
+          className: "whitespace-normal [overflow-wrap:anywhere]",
+        },
+        {
+          id: "debit",
+          header: t("suppliers.debit"),
+          value: (row) => row.debitUsd,
+          total: (all) => formatFixed(sumRows(all, (row) => row.debitUsd)),
+          numeric: true,
+        },
+        {
+          id: "credit",
+          header: t("suppliers.credit"),
+          value: (row) => row.creditUsd,
+          total: (all) => formatFixed(sumRows(all, (row) => row.creditUsd)),
+          numeric: true,
+        },
+        {
+          id: "running",
+          header: t("suppliers.runningBalance"),
+          value: (row) => row.runningBalance,
+          numeric: true,
+          className: "font-semibold",
+        },
+      ]}
+      totalRows={rows}
+      rows={pageRows}
+      rowKey={(row) => row.entryId}
+    />
   );
 }

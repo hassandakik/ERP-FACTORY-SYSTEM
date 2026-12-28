@@ -1,3 +1,4 @@
+import { PaginationBar } from "@/components/PaginationBar";
 import { ErrorText } from "@/components/error-help/ErrorText";
 // Extracted from ./PressingHistoryReport.tsx to keep that module under the source-size cap.
 import { LayoutList, List, ShieldCheck } from "lucide-react";
@@ -124,6 +125,25 @@ const condensedColumns = (menu: ColumnMenu): DataTableColumn<PressingRows["conde
   },
 ];
 
+function LoadedScans({
+  filters,
+  pageCount,
+  report,
+  setFilters,
+}: Pick<ReturnType<typeof usePressingHistoryReportState>, "filters" | "pageCount" | "report" | "setFilters">) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <PaginationBar
+      page={filters.page}
+      pageSize={filters.limit}
+      totalPages={pageCount}
+      total={report.data?.total ?? 0}
+      onPageChange={(page) => setFilters((current) => ({ ...current, page }))}
+      noun={filters.mode === "condensed" ? t("factory-production.groups") : t("factory-production.scans")}
+    />
+  );
+}
+
 export function PressingHistoryReportSection({
   canCorrect,
   companyId,
@@ -158,7 +178,7 @@ export function PressingHistoryReportSection({
   | "update"
   | "userId"
 >) {
-  const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const menu = (field: PressingHistoryField, surface = "desktop") => (
     <PressingHistoryColumnFilter
       key={field}
@@ -229,34 +249,7 @@ export function PressingHistoryReportSection({
           }
         />
       )}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-        <span>
-          {tNode("factory-production.page", {
-            countText: countText(report.data?.total),
-            value: filters.mode === "condensed" ? t("factory-production.groups") : t("factory-production.scans"),
-            page: filters.page,
-            pageCount,
-          })}
-        </span>
-        <div className="flex gap-2">
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={filters.page <= 1}
-            onClick={() => setFilters((current) => ({ ...current, page: current.page - 1 }))}
-          >
-            {t("factory-production.previous")}
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={filters.page >= pageCount}
-            onClick={() => setFilters((current) => ({ ...current, page: current.page + 1 }))}
-          >
-            {t("factory-production.next")}
-          </Button>
-        </div>
-      </div>
+      <LoadedScans filters={filters} pageCount={pageCount} report={report} setFilters={setFilters} />
       {canCorrect && !simpleMode && (
         <div className="border-t pt-2">
           <Button size="sm" variant="ghost" onClick={() => setShowCorrections((value) => !value)}>

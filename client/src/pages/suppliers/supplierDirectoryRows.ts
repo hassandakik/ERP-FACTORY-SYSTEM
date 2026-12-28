@@ -6,6 +6,14 @@ export function isZeroBalance(balance: number | string | null | undefined): bool
   return balance != null && Math.round(Math.abs(Number(balance)) * 100) === 0;
 }
 
+/** Which side of the balance the list is narrowed to, chosen on the We Owe and Owed to Us cards. */
+export type SupplierBalanceSide = "all" | "weOwe" | "owedToUs";
+
+function isOnSide(balance: number, side: SupplierBalanceSide): boolean {
+  if (side === "all") return true;
+  return !isZeroBalance(balance) && (side === "weOwe" ? Number(balance) > 0 : Number(balance) < 0);
+}
+
 /**
  * The suppliers to list, by name. Searching looks through every supplier, so a
  * new one without a balance is still found; hiddenZeroCount is how many the
@@ -13,10 +21,11 @@ export function isZeroBalance(balance: number | string | null | undefined): bool
  */
 export function visibleSuppliers<T extends { legalName: string; balance: number }>(
   suppliers: T[],
-  { search, hideZero }: { search: string; hideZero: boolean }
+  { search, hideZero, side = "all" }: { search: string; hideZero: boolean; side?: SupplierBalanceSide }
 ): { rows: T[]; hiddenZeroCount: number } {
   const query = search.trim();
-  const matches = query ? suppliers.filter((supplier) => searchIncludes(supplier.legalName, query)) : suppliers;
+  const onSide = suppliers.filter((supplier) => isOnSide(supplier.balance, side));
+  const matches = query ? onSide.filter((supplier) => searchIncludes(supplier.legalName, query)) : onSide;
   const rows = hideZero && !query ? matches.filter((supplier) => !isZeroBalance(supplier.balance)) : [...matches];
   return {
     rows: rows.sort((a, b) => a.legalName.localeCompare(b.legalName)),

@@ -101,7 +101,7 @@ describe("Retail sales history — search", () => {
     expect(searches(page).length).toBeGreaterThanOrEqual(2);
   });
 
-  it("pages through the complete authorized result set", async () => {
+  it("adds each page of the complete authorized result set", async () => {
     const page = openHistory({
       api: (api) =>
         api.get(SEARCH_URL, ({ query }) =>
@@ -112,8 +112,9 @@ describe("Retail sales history — search", () => {
     });
     await page.user.click(await screen.findByTestId("retail-history-search"));
     expect(await screen.findByText("Sale #1001")).toBeInTheDocument();
-    await page.user.click(screen.getByRole("button", { name: "Next page" }));
+    await page.user.click(screen.getByRole("button", { name: "Load more" }));
     expect(await screen.findByText("Sale #1002")).toBeInTheDocument();
+    expect(screen.getByText("Sale #1001")).toBeInTheDocument();
     expect(searches(page).at(-1)).toMatchObject({ page: "2", pageSize: "25" });
   });
 

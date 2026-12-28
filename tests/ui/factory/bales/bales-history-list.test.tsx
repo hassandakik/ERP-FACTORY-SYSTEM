@@ -83,21 +83,18 @@ describe("Bales history list", () => {
     expect(screen.getByTestId("input-date-filter")).toHaveValue(yesterday);
   });
 
-  it("pages through the server's results", async () => {
+  it("adds the server's next page below the loaded bales", async () => {
     const page = openHistory({
       api: (api) =>
         api.get(BALES, ({ query }) =>
           pageOf(query.get("page") === "2" ? [rows[1]] : [rows[0]], { total: 150, totalPages: 2 })
         ),
     });
-    expect(await screen.findByText(/Page 1 of 2/)).toHaveTextContent("Page 1 of 2 — 150 bales total");
-    expect(screen.getByRole("button", { name: "Prev" })).toBeDisabled();
-    await page.user.click(screen.getByRole("button", { name: "Next" }));
-    expect(await screen.findByText(/Page 2 of 2/)).toBeInTheDocument();
+    expect(await screen.findByText(/Showing 1–100 of 150/)).toBeInTheDocument();
+    await page.user.click(screen.getByRole("button", { name: "Load more" }));
+    expect(await screen.findByText(/Showing 1–150 of 150/)).toBeInTheDocument();
     await waitFor(() => expect(lastQuery(page).page).toBe("2"));
-    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
-    await page.user.click(screen.getByRole("button", { name: "Prev" }));
-    expect(await screen.findByText(/Page 1 of 2/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Load more" })).toBeNull());
   });
 
   it("shows the empty state with a search hint", async () => {
