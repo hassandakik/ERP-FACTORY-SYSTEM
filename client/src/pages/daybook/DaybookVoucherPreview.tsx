@@ -14,7 +14,7 @@ import { isGoldenCoastProgrammeVoucher, isVoucherMutationBlocked } from "@/lib/m
 import { openDaybookVoucherEditor } from "./useDaybookIntercompany";
 import { useDaybookVoucherDetails } from "./useDaybookVoucherDetails";
 import { VoucherDetailsDialog } from "./VoucherDetailsDialog";
-import type { BankAccount, DaybookPurchaseOrderData, DaybookUser, Employee, LedgerAccount, Voucher } from "./types";
+import type { DaybookPurchaseOrderData, DaybookUser, Voucher } from "./types";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { daybookCatalog } from "@/i18n/catalog/daybook";
@@ -62,21 +62,6 @@ function ActiveVoucherPreview({ target, onClose }: { target: DaybookVoucherTarge
     ...frontendQueryPolicies.live,
   });
   const selectedVoucher = !isError && header?.companyId === target.companyId && header.id === target.id ? header : null;
-  const { data: ledgerAccounts = [] } = useQuery<LedgerAccount[]>({
-    queryKey: companyDataKey(API.ledgerAccounts.list.path, target.companyId),
-    enabled: !!selectedVoucher,
-    ...frontendQueryPolicies.reference,
-  });
-  const { data: bankAccounts = [] } = useQuery<BankAccount[]>({
-    queryKey: companyDataKey(API.bankAccounts.list.path, target.companyId),
-    enabled: !!selectedVoucher,
-    ...frontendQueryPolicies.reference,
-  });
-  const { data: employees = [] } = useQuery<Employee[]>({
-    queryKey: companyDataKey(API.employees.list.path, target.companyId),
-    enabled: !!selectedVoucher,
-    ...frontendQueryPolicies.reference,
-  });
   const [viewOpen, setViewOpen] = useState(true);
   const [selectedDialogRow, setSelectedDialogRow] = useState<number | null>(null);
   const [viewProfitFilter, setViewProfitFilter] = useState<"all" | "gain" | "loss" | "even">("all");
@@ -151,9 +136,6 @@ function ActiveVoucherPreview({ target, onClose }: { target: DaybookVoucherTarge
       viewProfitFilter={viewProfitFilter}
       setViewProfitFilter={setViewProfitFilter}
       user={user}
-      employees={employees}
-      ledgerAccounts={ledgerAccounts}
-      bankAccounts={bankAccounts}
       canEdit={(v) =>
         !!role &&
         recordChanges.allowed &&

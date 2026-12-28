@@ -58,9 +58,6 @@ export function useDaybookFiltersModel({ user }: { user: { user: { user?: Dayboo
     setExpandedCondensedGroups,
     headerFilterQuery,
     setHeaderFilterQuery,
-    ledgerAccounts,
-    bankAccounts,
-    employees,
     purchaseOrderData,
     setPurchaseOrderData,
     poSupplierBalance,
@@ -81,6 +78,9 @@ export function useDaybookFiltersModel({ user }: { user: { user: { user?: Dayboo
     setSelectedDialogRow,
   });
   const {
+    ledgerAccounts,
+    bankAccounts,
+    employees,
     refreshBalances,
     viewEntriesLoading,
     viewVoucherEntries,

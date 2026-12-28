@@ -40,6 +40,18 @@ describe("Daybook page", () => {
     expect(screen.getByRole("button", { name: /Add Voucher/ })).toBeInTheDocument();
   });
 
+  it("lists Properties vouchers without loading account directories", async () => {
+    const view = renderPage(<Daybook user={ADMIN} />, {
+      route: "/properties/daybook",
+      company: { companyType: "properties" },
+      api: daybookApi(page(ROWS)),
+    });
+    await screen.findAllByText("Payment desc 1");
+    for (const path of ["/api/ledger-accounts", "/api/bank-accounts", "/api/employees"]) {
+      expect(view.api.callsTo("GET", path)).toEqual([]);
+    }
+  });
+
   it("says so when the period has no transactions", async () => {
     open(daybookApi(page([])));
     expect(await screen.findByText("No transactions found for the selected period and filters.")).toBeInTheDocument();
