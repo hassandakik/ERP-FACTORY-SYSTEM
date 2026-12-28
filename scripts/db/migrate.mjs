@@ -55,6 +55,7 @@ import {
 } from "../../server/schema/migrationRegistry.mjs";
 import { compareSnapshots, summariseComparison, takeCatalogSnapshot } from "../../server/schema/schemaCatalog.mjs";
 import { verifyDatabaseSchema } from "../../server/schema/verifyDatabaseSchema.mjs";
+import { ensureRestrictedLogin, restrictedLoginRequested } from "../../server/schema/restrictedLogin.mjs";
 import { adoptionDataChecks, planAdoption } from "./lib/schemaDdl.mjs";
 
 const LOCK_KEY = 748_392_107;
@@ -488,9 +489,20 @@ async function cmdDeploy() {
     }
     process.env.MIGRATION_CONFIRMATION = APPLY_CONFIRMATION;
     await cmdApply();
+    if (restrictedLoginRequested()) await cmdRestrictedLogin();
   } finally {
     if (previous === undefined) delete process.env.MIGRATION_CONFIRMATION;
     else process.env.MIGRATION_CONFIRMATION = previous;
+  }
+}
+
+async function cmdRestrictedLogin() {
+  const client = await connect();
+  try {
+    await withLock(client, () => ensureRestrictedLogin(client, connectionString()));
+    log("Restricted database login is ready.");
+  } finally {
+    await client.end();
   }
 }
 
