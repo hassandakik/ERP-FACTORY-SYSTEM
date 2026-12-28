@@ -128,15 +128,17 @@ describe("resolveGitCompanyScope", () => {
     ).resolves.toEqual(forbidden);
   });
 
-  it("retains the narrow RLS scope for single-company reads", () => {
+  it("retains the narrow RLS scope for single-company reads, and gives the group view its companies", async () => {
+    const scopeInside = async () => getDatabaseScopeRuntimeContext();
     const group = createTenantDatabaseScope(1, [2, 3], "authorized-companies");
-    runWithDatabaseScopeRuntimeContext(group, () => {
-      expect(withGitContainerReadScope({ mode: "single", companyId: 1 }, getDatabaseScopeRuntimeContext)).toEqual(
+    await runWithDatabaseScopeRuntimeContext(group, async () => {
+      expect(await withGitContainerReadScope({ mode: "single", companyId: 1 }, scopeInside)).toEqual(
         createTenantDatabaseScope(1)
       );
-      expect(withGitContainerReadScope({ mode: "all", companyIds: [1, 2, 3] }, getDatabaseScopeRuntimeContext)).toEqual(
-        group
-      );
+      expect(await withGitContainerReadScope({ mode: "all", companyIds: [1, 2, 3] }, scopeInside)).toEqual(group);
+    });
+    await runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(1), async () => {
+      expect(await withGitContainerReadScope({ mode: "all", companyIds: [1, 2, 3] }, scopeInside)).toEqual(group);
     });
   });
 

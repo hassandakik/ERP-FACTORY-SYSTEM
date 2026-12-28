@@ -230,6 +230,64 @@ describe("pages that span companies, as the restricted runtime role", () => {
       expect(await ok(w, "get", "/api/suppliers")).toEqual([]);
     }, erp));
 
+  it("saves tracking on another of the user's companies' containers, and on nobody else's", () =>
+    withFactoryWorld(async (w) => {
+      const insert = rowInserter(w.one);
+      const mine = await company(w, "M");
+      const foreign = await company(w, "F");
+      await join(w, mine.id);
+      const container = async (companyId: number, code: string) =>
+        insert("containers", {
+          company_id: companyId,
+          container_number: `${w.tag}${code}`,
+          supplier_id: await insert("suppliers", {
+            company_id: companyId,
+            code: `${w.tag}${code}`,
+            legal_name: `Mill ${code}`,
+            email: "",
+          }),
+          import_date: "2026-03-01",
+        });
+      const spContainer = (companyId: number, code: string) =>
+        insert("sp_containers", {
+          company_id: companyId,
+          container_number: `${w.tag}${code}`,
+          invoice_number: `${w.tag}${code}`,
+          invoice_date: "2026-03-01",
+          supplier_name: "Mill",
+          status: "open",
+        });
+      const own = { erp: await container(mine.id, "M"), sp: await spContainer(mine.id, "MS") };
+      const theirs = { erp: await container(foreign.id, "F"), sp: await spContainer(foreign.id, "FS") };
+      await asRuntimeRole(w);
+      const save = (path: string) =>
+        w.agent.patch(path).send({ trackingLocation: "Beira", agent: "NAHLI", dutyFee: "100" });
+
+      for (const path of [`/api/containers/${own.erp}/tracking`, `/api/git/sp-containers/${own.sp}/tracking`]) {
+        const saved = await save(path);
+        expect(saved.status, `${path} ${saved.text}`).toBe(200);
+      }
+      for (const path of [`/api/containers/${theirs.erp}/tracking`, `/api/git/sp-containers/${theirs.sp}/tracking`]) {
+        const refused = await save(path);
+        expect([403, 404], `${path} ${refused.text}`).toContain(refused.status);
+      }
+
+      // The "all companies" views count the other company's two containers, and nobody else's.
+      const summary = await ok(w, "get", "/api/git/summary?allCompanies=true");
+      expect(summary.summary.total).toBe(2);
+      const duty = await ok(w, "get", "/api/git/agent-duty-summary?allCompanies=true");
+      const dutyOf = duty.companies.find((row: { companyId: number }) => row.companyId === mine.id);
+      expect(dutyOf.agents.map((row: { agentName: string }) => row.agentName)).toEqual(["NAHLI"]);
+
+      await w.q("RESET ROLE");
+      expect(await w.q("SELECT tracking_location AS at FROM containers WHERE id = $1", [own.erp])).toEqual([
+        { at: "Beira" },
+      ]);
+      expect(
+        await w.q("SELECT id FROM containers WHERE id = $1 AND tracking_location = 'Beira'", [theirs.erp])
+      ).toEqual([]);
+    }, erp));
+
   it("repairs a completed order's bale at start-up, before any company is chosen", () =>
     withFactoryWorld(async (w) => {
       const { bales } = await loadingWithBales(w, ["10"]);

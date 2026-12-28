@@ -1,4 +1,5 @@
 // Extracted from ./gitReportRoutes.ts
+import { withGitContainerReadScope } from "../../lib/gitHelpersHelpers";
 import type { Express, Request, Response } from "express";
 import { logger } from "../../lib/logger";
 import { requireAuth, requireRole } from "../../auth";
@@ -59,7 +60,9 @@ export function registerGitSummaryRoutes(
 
         const companyIds = scope.mode === "all" ? scope.companyIds : [scope.companyId];
 
-        const [raw, nameMap] = await Promise.all([fetchActiveContainers(companyIds), loadCompanyNames(companyIds)]);
+        const [raw, nameMap] = await withGitContainerReadScope(scope, () =>
+          Promise.all([fetchActiveContainers(companyIds), loadCompanyNames(companyIds)])
+        );
 
         const enriched = enrichContainers(raw, nameMap);
         const filtered = applyGitFilters(enriched, req.query as GitFilterQuery);

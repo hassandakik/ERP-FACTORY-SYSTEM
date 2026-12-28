@@ -5,7 +5,7 @@ import type { CreateSupplierInput } from "../../storage/suppliers";
 
 import { db, type DatabaseOrTransaction } from "../../db";
 import { storage } from "../../storage";
-import { readSuppliersOwnedBy } from "./supplierReadScope";
+import { runWithAddedCompanies } from "../security/addedCompanyScope";
 import { higherPriorityTargetsAbsent } from "../accounting/balances/partyLineRules";
 
 export const supplierRepository = {
@@ -35,7 +35,7 @@ export const supplierRepository = {
     const ids = rows.rows.map((row) => Number(row.supplier_id));
     if (ids.length === 0) return [];
     const owners = (await storage.getAllCompanies()).map((company) => company.id);
-    return readSuppliersOwnedBy(owners, () =>
+    return runWithAddedCompanies(owners, () =>
       db
         .select()
         .from(companyScopedSuppliers)
