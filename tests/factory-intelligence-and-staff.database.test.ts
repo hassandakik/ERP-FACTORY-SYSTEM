@@ -46,7 +46,7 @@ describe("production indicators", () => {
         ["3", "05", null],
       ])
         await w.q(
-          `INSERT INTO factory_bales (company_id, reference_number, finalized_at, finalized_by, weight_kg, mix_batch_id) VALUES ($1, $2, $3, $4, 30, $5)`,
+          `INSERT INTO factory_bales (company_id, reference_number, finalized_at, finalized_by, weight_kg, mix_batch_id, status) VALUES ($1, $2, $3, $4, 30, $5, 'IN_STOCK')`,
           [w.companyId, `${w.tag}-K${ref}`, `2026-05-${day} 12:00`, by, mix]
         );
       await w.q(
