@@ -53,7 +53,8 @@ it("shows the seller that its container was received, and compares it with the b
 
     const as = <T>(companyId: number, work: () => Promise<T>) =>
       runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(companyId), work);
-    for (const list of [getAllContainers, getActiveContainers]) {
+    const lists: ((companyId: number) => Promise<object[]>)[] = [getAllContainers, getActiveContainers];
+    for (const list of lists) {
       const rows = await as(w.sourceCompanyId, () => list(w.sourceCompanyId));
       expect(rows).toContainEqual(
         expect.objectContaining({ id: trade.containerId, status: "OFFLOADED", offloadDate: "2026-06-20" })

@@ -15,6 +15,7 @@ USER postgres
 ENV HOME=/srv/trial
 # Render passes the service's variables as build arguments: set TRIAL_REF to try a branch before it is merged.
 ARG TRIAL_REF=main
+# Render reuses this step while TRIAL_REF stays the same: to get newer commits, deploy with a cleared build cache.
 RUN git clone --branch "$TRIAL_REF" https://github.com/hassandakik/ERP-FACTORY-SYSTEM.git /app
 WORKDIR /app
 RUN npm ci --include=dev --no-audit

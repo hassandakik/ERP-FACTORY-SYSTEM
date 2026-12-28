@@ -11,7 +11,7 @@ import { registerContainerEtaRoutes } from "./registerContainerEtaRoutes";
 import { emptyQuery, idParams, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import { getSessionUserId } from "../../lib/requestContext";
-import { runWithUserCompanies } from "../../services/security/addedCompanyScope";
+import { runWithUserCompanies } from "../../services/security/userCompanyScope";
 
 const updateTrackingInput = {
   params: idParams,

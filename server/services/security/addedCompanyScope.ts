@@ -1,7 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { intercompanyTrades } from "@shared/schema";
 import { db } from "../../db";
-import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 import {
   createTenantDatabaseScope,
   getDatabaseScopeRuntimeContext,
@@ -27,15 +26,6 @@ export function runWithAddedCompanies<T>(companyIds: Iterable<number>, work: () 
     createTenantDatabaseScope(scope.companyId, [...already, ...companyIds], "authorized-companies"),
     run
   );
-}
-
-/**
- * `runWithAddedCompanies` over every company the user belongs to, for a page
- * that opens their records in any of them. Nothing is added without a user.
- */
-export async function runWithUserCompanies<T>(userId: string | undefined, work: () => PromiseLike<T>): Promise<T> {
-  if (!userId || getDatabaseScopeRuntimeContext()?.kind !== "tenant") return await work();
-  return runWithAddedCompanies(await getAccessibleCompanyIds(userId), work);
 }
 
 /** `runWithAddedCompanies` over the companies that `sellerCompanyId` sold these physical containers to. */

@@ -1,5 +1,6 @@
 /** Tracking edits for SP source containers, never financial lifecycle edits. */
-import { runWithAddedCompanies, runWithUserCompanies } from "../../services/security/addedCompanyScope";
+import { runWithAddedCompanies } from "../../services/security/addedCompanyScope";
+import { runWithUserCompanies } from "../../services/security/userCompanyScope";
 import type { Express } from "express";
 import { requireAuth, requireRole } from "../../auth";
 import { db } from "../../db";

@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 11261,
+    "scannedFiles": 11272,
     "perRoot": {
-      "server": 5777,
+      "server": 5782,
       "shared": 381,
       "scripts": 433,
       "migrations": 225,
-      "tests": 4442
+      "tests": 4448
     },
     "totalSites": 1701,
     "byCategory": {
@@ -33917,7 +33917,7 @@
       "findingId": "RSQL-1533",
       "id": "7b980b80cc8b43dfbb0b",
       "path": "tests/production-value-report-and-bale-removal.database.test.ts",
-      "line": 100,
+      "line": 104,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "<module>",
@@ -33941,7 +33941,7 @@
       "findingId": "RSQL-1534",
       "id": "e36486dd199ca2c98618",
       "path": "tests/production-value-report-and-bale-removal.database.test.ts",
-      "line": 102,
+      "line": 106,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "<module>",
@@ -33970,7 +33970,7 @@
       "findingId": "RSQL-1535",
       "id": "9f917efc36a2b5cde691",
       "path": "tests/production-value-report-and-bale-removal.database.test.ts",
-      "line": 103,
+      "line": 107,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "<module>",
@@ -33994,7 +33994,7 @@
       "findingId": "RSQL-1536",
       "id": "eeb1bf1a43c1b36db027",
       "path": "tests/production-value-report-and-bale-removal.database.test.ts",
-      "line": 104,
+      "line": 108,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "<module>",

@@ -1,5 +1,5 @@
 // Extracted from ./accountTransactionRoutes.ts
-import { runWithUserCompanies } from "../../services/security/addedCompanyScope";
+import { runWithUserCompanies } from "../../services/security/userCompanyScope";
 import type { Request, Response } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { toMoney } from "../../lib/money";

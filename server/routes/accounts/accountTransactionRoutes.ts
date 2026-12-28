@@ -5,7 +5,7 @@
  * employee, customer) with optional date filtering. Extracted from
  * accountRoutes.ts as a sub-registrar; behaviour is unchanged.
  */
-import { runWithUserCompanies } from "../../services/security/addedCompanyScope";
+import { runWithUserCompanies } from "../../services/security/userCompanyScope";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { toMoney } from "../../lib/money";
