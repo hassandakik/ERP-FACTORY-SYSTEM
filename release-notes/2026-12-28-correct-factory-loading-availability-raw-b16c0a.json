@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-28T13:47:46.280Z",
+  "changes": [
+    "Correct factory loading availability, raw material balances, historical production costs, payroll transport, supplier and waste reporting, mix estimates and owner dashboard totals."
+  ]
+}

@@ -183,7 +183,7 @@ export async function loadV5StockAllocation(req: Request, res: Response) {
 
       const productName = productNamesMap[articleCode] || articleCode;
       const weightKg = weightMap.get(articleCode) ?? 0;
-      const totalKg = Math.round(stockAvailable * weightKg);
+      const totalKg = Number((stockAvailable * weightKg).toFixed(2));
       const isGarbageOrWipers = excludedCodes.has(articleCode);
       const categoryName = categoryMap.get(articleCode) ?? "";
       return {

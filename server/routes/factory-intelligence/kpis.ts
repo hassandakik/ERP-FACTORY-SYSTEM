@@ -10,7 +10,8 @@ import type { Express, Request, Response, RequestHandler } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { plusMoney, toMoney } from "../../lib/money";
-import { eq, and, sql, gte, lte } from "drizzle-orm";
+import { PRODUCTION_EXCLUDED_STATUSES } from "../../services/factory/productionBaleScope";
+import { eq, and, sql, gte, lte, isNull, notInArray, inArray } from "drizzle-orm";
 
 import {
   factoryWasteEntries,
@@ -51,7 +52,8 @@ function summarizeDailyKpis(bales: FactoryBale[], wasteEntries: (typeof factoryW
 function summarizeMixKpi(
   mix: typeof factoryMixBatches.$inferSelect,
   sources: (typeof factoryMixBatchSources.$inferSelect)[],
-  bales: FactoryBale[]
+  bales: FactoryBale[],
+  wasteKg: number
 ) {
   const mixSources = sources.filter((s) => s.mixBatchId === mix.id);
   const totalInputKg = mixSources.reduce((s: number, src) => plusMoney(s, src.weightKg), 0);
@@ -60,7 +62,6 @@ function summarizeMixKpi(
   const outputBalesCount = mixBales.length;
   const totalOutputKg = mixBales.reduce((s: number, b) => plusMoney(s, b.weightKg), 0);
 
-  const wasteKg = toMoney(totalInputKg).minus(totalOutputKg).toNumber();
   const wastePct = totalInputKg > 0 ? (wasteKg / totalInputKg) * 100 : 0;
 
   return {
@@ -71,6 +72,7 @@ function summarizeMixKpi(
     outputBalesCount,
     totalOutputKg,
     wasteKg,
+    unaccountedKg: toMoney(totalInputKg).minus(totalOutputKg).minus(wasteKg).toNumber(),
     wastePct: Math.round(wastePct * 100) / 100,
   };
 }
@@ -91,6 +93,8 @@ export function registerFactoryKpiRoutes(app: Express, requireAuth: RequestHandl
         .where(
           and(
             eq(factoryBales.companyId, companyId),
+            isNull(factoryBales.deletedAt),
+            notInArray(factoryBales.status, [...PRODUCTION_EXCLUDED_STATUSES]),
             sql`DATE(${factoryBales.finalizedAt}) >= ${from}`,
             sql`DATE(${factoryBales.finalizedAt}) <= ${to}`
           )
@@ -131,6 +135,8 @@ export function registerFactoryKpiRoutes(app: Express, requireAuth: RequestHandl
         .where(
           and(
             eq(factoryBales.companyId, companyId),
+            isNull(factoryBales.deletedAt),
+            notInArray(factoryBales.status, [...PRODUCTION_EXCLUDED_STATUSES]),
             sql`DATE(${factoryBales.finalizedAt}) >= ${from}`,
             sql`DATE(${factoryBales.finalizedAt}) <= ${to}`
           )
@@ -176,45 +182,7 @@ export function registerFactoryKpiRoutes(app: Express, requireAuth: RequestHandl
       const to = req.query.to as string;
       if (!from || !to) return res.status(400).json({ message: "from and to dates are required" });
 
-      const mixes = await db
-        .select()
-        .from(factoryMixBatches)
-        .where(
-          and(
-            eq(factoryMixBatches.companyId, companyId),
-            sql`DATE(${factoryMixBatches.createdAt}) >= ${from}`,
-            sql`DATE(${factoryMixBatches.createdAt}) <= ${to}`
-          )
-        );
-
-      const mixIds = mixes.map((m) => m.id);
-      if (mixIds.length === 0) return res.json([]);
-
-      const sources = await db
-        .select()
-        .from(factoryMixBatchSources)
-        .where(
-          sql`${factoryMixBatchSources.mixBatchId} IN (${sql.join(
-            mixIds.map((id: number) => sql`${id}`),
-            sql`, `
-          )})`
-        );
-
-      const bales = await db
-        .select()
-        .from(factoryBales)
-        .where(
-          and(
-            eq(factoryBales.companyId, companyId),
-            sql`${factoryBales.mixBatchId} IN (${sql.join(
-              mixIds.map((id: number) => sql`${id}`),
-              sql`, `
-            )})`
-          )
-        );
-
-      const result = mixes.map((mix) => summarizeMixKpi(mix, sources, bales));
-
+      const result = await mixMetrics(db, companyId, from, to);
       result.sort((a: { wastePct: number }, b: { wastePct: number }) => a.wastePct - b.wastePct);
       res.json(result);
     } catch (error: unknown) {
@@ -226,4 +194,44 @@ export function registerFactoryKpiRoutes(app: Express, requireAuth: RequestHandl
   // ───────────────────────────────────────────────
   // 5. Profitability
   // ───────────────────────────────────────────────
+}
+
+async function mixMetrics(db: Database, companyId: number, from: string, to: string) {
+  const mixes = await db
+    .select()
+    .from(factoryMixBatches)
+    .where(
+      and(
+        eq(factoryMixBatches.companyId, companyId),
+        isNull(factoryMixBatches.deletedAt),
+        sql`DATE(${factoryMixBatches.createdAt}) >= ${from}`,
+        sql`DATE(${factoryMixBatches.createdAt}) <= ${to}`
+      )
+    );
+
+  const mixIds = mixes.map((m) => m.id);
+  if (mixIds.length === 0) return [];
+
+  const sources = await db
+    .select()
+    .from(factoryMixBatchSources)
+    .where(inArray(factoryMixBatchSources.mixBatchId, mixIds));
+  const bales = await db
+    .select()
+    .from(factoryBales)
+    .where(
+      and(
+        eq(factoryBales.companyId, companyId),
+        isNull(factoryBales.deletedAt),
+        notInArray(factoryBales.status, [...PRODUCTION_EXCLUDED_STATUSES]),
+        inArray(factoryBales.mixBatchId, mixIds)
+      )
+    );
+  const recorded = await db
+    .select({ id: factoryWasteEntries.mixBatchId, kg: sql<string>`SUM(${factoryWasteEntries.kgWaste})` })
+    .from(factoryWasteEntries)
+    .where(and(eq(factoryWasteEntries.companyId, companyId), inArray(factoryWasteEntries.mixBatchId, mixIds)))
+    .groupBy(factoryWasteEntries.mixBatchId);
+  const waste = new Map(recorded.map((row) => [row.id, toMoney(row.kg).toNumber()]));
+  return mixes.map((mix) => summarizeMixKpi(mix, sources, bales, waste.get(mix.id) ?? 0));
 }

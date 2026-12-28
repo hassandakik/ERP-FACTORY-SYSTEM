@@ -130,7 +130,7 @@ export async function productionValueReportStep({ req, res }: { req: Request; re
   // ── Helper: detect wipers/garbage by category name ──
   function isWiperOrGarbage(catName: string): boolean {
     const lower = (catName || "").toLowerCase();
-    return lower.includes("wiper") || lower.includes("garbage") || lower.includes("rag");
+    return lower.includes("wiper") || lower.includes("garbage") || /\brags?\b/.test(lower);
   }
 
   // ── Aggregate by article code (regular bales only) ──

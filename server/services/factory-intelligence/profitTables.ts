@@ -172,6 +172,8 @@ export async function supplierFacts(companyId: number, batches: ProductionFact[]
       totals.set(supplier, {
         ...sum,
         bales: sum.bales + dec(batch.bales).times(share).toNumber(),
+        unpricedBales: sum.unpricedBales + dec(batch.unpricedBales).times(share).toNumber(),
+        unpricedKg: sum.unpricedKg.plus(batch.unpricedKg.times(share)),
         kg: sum.kg.plus(batch.kg.times(share)),
         value: sumKnown([sum.value, batch.value?.times(share) ?? null]),
         baleCost: sumKnown([sum.baleCost, batch.baleCost?.times(share) ?? null]),
