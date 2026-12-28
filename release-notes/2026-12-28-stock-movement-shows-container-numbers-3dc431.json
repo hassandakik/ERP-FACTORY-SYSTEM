@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-28T13:14:03.541Z",
+  "changes": [
+    "Stock Movement shows container numbers for intercompany holds and cancels matching same-day holds and restores."
+  ]
+}
