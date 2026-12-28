@@ -1,4 +1,8 @@
 {
+  "location-inventory.companyOnly": "هذه الشركة فقط",
+  "location-inventory.companyChoose": "اختيار الشركات",
+  "location-inventory.companyAll": "كل شركات ERP",
+  "location-inventory.companyUnavailable": "تعذّر تحميل مخزون {names}. تم إخفاء إجمالي الكميات.",
   "location-inventory.activeSchedule": "الجدولة النشطة:",
   "location-inventory.addItemsInInventory": "إضافة أصناف إلى المخزون",
   "location-inventory.addItemsWhoseCurrent": "أضف الأصناف التي كميتها الحالية صفر.",

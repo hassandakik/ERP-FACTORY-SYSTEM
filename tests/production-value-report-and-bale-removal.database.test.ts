@@ -19,7 +19,11 @@ describe("raw material by supplier in the production value report", () => {
     await withFactoryWorld(async (w) => {
       const insert = rowInserter(w.one);
       const company_id = w.companyId;
-      const mill = await insert("factory_suppliers", { company_id, name: "Mill" });
+      const mill = await insert("factory_suppliers", {
+        company_id,
+        name: "Mill",
+        current_raw_material_cost_per_kg_usd: "9.50",
+      });
       const yard = await insert("factory_suppliers", { company_id, name: "Yard House" });
       const owned = await insert("factory_containers", { company_id, container_number: "C-1", supplier_id: yard });
       const batch = (batch_date: string, batch_code: string) =>
@@ -47,7 +51,7 @@ describe("raw material by supplier in the production value report", () => {
       await source(second, "4", "3", { container_id: owned });
       const report = await ok(w, "get", `${REPORT}?from=2026-05-04&to=2026-05-05`);
       expect(report.supplierMixBreakdown).toEqual([
-        expect.objectContaining({ date: "2026-05-04", supplierName: "Mill", totalKg: 15 }),
+        expect.objectContaining({ date: "2026-05-04", supplierName: "Mill", totalKg: 15, totalCost: 30 }),
         { date: "2026-05-04", supplierName: "Yard House", totalKg: 20, totalCost: 20 },
         { date: "2026-05-05", supplierName: "Yard House", totalKg: 4, totalCost: 12 },
       ]);

@@ -1,3 +1,4 @@
+import { StockLocationField, OrderDateField, labelFor } from "./InvoiceSetupFields";
 // Extracted from ./FactoryInvoiceCreate.tsx to keep that module under the source-size cap.
 import { Button } from "@/components/ui/button";
 import { MobileBarcodeScanner } from "@/components/MobileBarcodeScanner";
@@ -5,15 +6,13 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { MapPin, PackageCheck, RefreshCw, ScanLine } from "lucide-react";
+import { PackageCheck, RefreshCw, ScanLine } from "lucide-react";
 import { useFactoryInvoiceCreateState } from "./useFactoryInvoiceCreateState";
 import { FactoryInvoiceCreateSectionCard } from "./FactoryInvoiceCreateSectionCard";
 import { formatNumber } from "@/lib/format/numbers";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
-const labelFor = (htmlFor: string) => ({ htmlFor, className: "text-sm font-medium mb-1 block" });
-const DATE_INPUT = { id: "invoice-create-date", type: "date" } as const;
 const SCAN_INPUT = { id: "invoice-create-scan", "data-testid": "input-scan-code" } as const;
 
 export function FactoryInvoiceCreateSection({
@@ -153,15 +152,7 @@ export function FactoryInvoiceCreateSection({
           </Select>
         </div>
 
-        <div>
-          <label {...labelFor("invoice-create-date")}>{t("factory-sales.date")}</label>
-          <Input
-            {...DATE_INPUT}
-            value={orderDate}
-            onChange={(e) => handleDateChange(e.target.value)}
-            data-testid="input-order-date"
-          />
-        </div>
+        <OrderDateField orderDate={orderDate} onChange={handleDateChange} />
 
         {activeProforma && (
           <div className="flex items-center gap-2">
@@ -184,24 +175,11 @@ export function FactoryInvoiceCreateSection({
           </p>
         )}
 
-        <div>
-          <label htmlFor="invoice-create-location" className="text-sm font-medium mb-1 block">
-            <MapPin className="inline h-3 w-3 me-1" />
-            {t("factory-sales.pickingLocation")}
-          </label>
-          <Select value={selectedLocationId} onValueChange={setSelectedLocationId}>
-            <SelectTrigger id="invoice-create-location" data-testid="select-location">
-              <SelectValue placeholder={t("factory-sales.selectLocation")} />
-            </SelectTrigger>
-            <SelectContent>
-              {locations.map((loc) => (
-                <SelectItem key={loc.id} value={loc.id.toString()} data-testid={`select-location-option-${loc.id}`}>
-                  {loc.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        <StockLocationField
+          selectedLocationId={selectedLocationId}
+          setSelectedLocationId={setSelectedLocationId}
+          locations={locations}
+        />
         {renderMobileBarcodeScanner()}
       </Card>
 

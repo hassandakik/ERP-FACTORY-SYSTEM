@@ -87,3 +87,35 @@ export async function fetchAllLocationInventory<T>(): Promise<T[]> {
   );
   return [...data, ...remaining.flat()];
 }
+
+export interface StockSlice {
+  companyId: number;
+  columns: { id: number; name: string }[];
+  rows: {
+    locationId: number;
+    itemId: number;
+    name: string;
+    code: string | null;
+    unit: string | null;
+    quantity: string;
+  }[];
+}
+
+export async function fetchCompanyStock(companyId: number, signal: AbortSignal) {
+  const stock: StockSlice = { companyId, columns: [], rows: [] };
+  let after = 0;
+  for (;;) {
+    const query = new URLSearchParams({ profile: "company-stock", targetCompanyId: String(companyId) });
+    if (after) query.set("after", String(after));
+    const response = await fetch(PATHS.inventory + "?" + query, { signal, cache: "no-store", credentials: "include" });
+    await throwIfResNotOk(response);
+    const page: StockSlice & { next: number | null } = await response.json();
+    if (page.companyId !== companyId || !Array.isArray(page.rows) || !Array.isArray(page.columns))
+      throw new Error("INVALID_STOCK_SCOPE");
+    stock.columns.push(...page.columns);
+    stock.rows.push(...page.rows);
+    if (page.next === null) return stock;
+    if (!Number.isSafeInteger(page.next) || page.next <= after) throw new Error("INVALID_STOCK_CURSOR");
+    after = page.next;
+  }
+}

@@ -229,7 +229,7 @@ describe("Wave H populated container-detail behavior", () => {
     ]) {
       expect(screen.getByTestId(id).closest("th")).toBeInTheDocument();
     }
-    expect(screen.getByTestId("container-po-items-filters")).toHaveClass("md:hidden");
+    expect(screen.getByTestId("container-po-items-filters")).toHaveClass("md:hidden", "phone-land:flex");
     expect(screen.getByTestId("erp-extra-charges-filters")).toHaveClass("sm:hidden");
     await userEvent.click(screen.getByTestId("container-po-items-desktop-item"));
     const filter = await screen.findByRole("dialog", { name: "Item Name column filter" });

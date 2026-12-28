@@ -205,7 +205,7 @@ export function useFactoryAllContainersReportState() {
     suppliers,
     statuses,
     visible,
-    columnRuleControls: rules.controls,
+    columnRules: rules,
     totals,
     groups,
   };

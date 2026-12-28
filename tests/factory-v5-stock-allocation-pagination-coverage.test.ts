@@ -30,7 +30,7 @@ async function seed(w: FactoryWorld) {
   ]);
   await w.q(
     `INSERT INTO factory_bale_products (company_id, code, article_code, name, weight_per_bale_kg, category_id) VALUES
-       ($1, 'A1', 'ART-A', 'Alpha Rags', 40, NULL),
+       ($1, 'A1', 'ART-A', 'Alpha Rags', 20.41, NULL),
        ($1, 'W1', 'ART-W', 'Wiper Pack', 10, $2),
        ($1, 'Z1', 'ART-Z', 'Zero Stock', 10, NULL)`,
     [w.companyId, wipers]
@@ -84,10 +84,10 @@ describe("V5 stock allocation pagination", () => {
       expect(first.headers["x-total-pages"]).toBe("2");
       expect(codes(first)).toEqual(["ART-A", "ART-P"]);
       const alpha = first.body.rows[0];
-      expect(alpha).toMatchObject({ productName: "Alpha Rags", stockAvailable: 4, totalLoaded: 1, totalKg: 160 });
+      expect(alpha).toMatchObject({ productName: "Alpha Rags", stockAvailable: 5, totalLoaded: 1, totalKg: 102.05 });
       // The backfill wrote the DRAFT and LOADING containers' expected lines.
       expect(alpha.expectedToLoad).toBe(6 + 5);
-      expect(alpha.freeToPromise).toBe(4 - 11 - 1);
+      expect(alpha.freeToPromise).toBe(5 - 11 - 1);
       const containers = alpha.proformaDetails[0].containers;
       expect(alpha.proformaDetails[0]).toMatchObject({ proformaName: "Spring PF", customerName: "Allocation Buyer" });
       expect(containers.map((c: { containerName: string }) => c.containerName)).toEqual([
@@ -95,7 +95,7 @@ describe("V5 stock allocation pagination", () => {
         "MSCU0000001",
       ]);
       expect(containers[1]).toMatchObject({ expectedQty: 6, loadedQty: 1, remainingQty: 5 });
-      expect(first.body.totals).toMatchObject({ stockAvailable: 5, shortageCount: 2 });
+      expect(first.body.totals).toMatchObject({ stockAvailable: 6, shortageCount: 2, totalKg: 112.05 });
 
       const second = await page(w, { pageSize: "2", offset: "2" });
       expect(second.body).toMatchObject({ page: 2, hasNextPage: false, hasPreviousPage: true });

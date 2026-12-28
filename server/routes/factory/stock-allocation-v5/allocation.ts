@@ -156,7 +156,7 @@ function filterV5StockAllocationRows(
     totalLoaded: filtered.reduce((s, r) => s + r.totalLoaded, 0),
     expectedToLoad: filtered.reduce((s, r) => s + r.expectedToLoad, 0),
     freeToPromise: filtered.reduce((s, r) => s + r.freeToPromise, 0),
-    totalKg: filtered.reduce((s, r) => s + r.totalKg, 0),
+    totalKg: Number(filtered.reduce((s, r) => s + r.totalKg, 0).toFixed(2)),
     shortageCount: filtered.filter((r) => r.freeToPromise < 0).length,
   };
 

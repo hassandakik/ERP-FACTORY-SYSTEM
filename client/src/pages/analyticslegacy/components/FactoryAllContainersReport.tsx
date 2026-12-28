@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { factoryReportStatus } from "./factoryContainerReportStatus";
 import { useFactoryAllContainersReportState, number, goodsAmount } from "./useFactoryAllContainersReportState";
+import { useCardLayout } from "@/hooks/use-card-layout";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { analyticsCatalog } from "@/i18n/catalog/analytics";
 
@@ -77,10 +78,11 @@ export function FactoryAllContainersReport() {
     suppliers,
     statuses,
     visible,
-    columnRuleControls,
+    columnRules,
     totals,
     groups,
   } = useFactoryAllContainersReportState();
+  const cardLayout = useCardLayout();
 
   return (
     <Card className="p-4 md:p-6" data-testid="factory-all-containers-report">
@@ -140,7 +142,7 @@ export function FactoryAllContainersReport() {
           data-testid="factory-container-search"
         />
       </div>
-      {columnRuleControls}
+      {cardLayout ? columnRules.cardControls : visible.length ? columnRules.filterNote : columnRules.controls}
       <ContainerReportTotals count={visible.length} totals={totals} />
       {totals.estimatedCount > 0 && (
         <p className="mb-4 text-xs text-muted-foreground">{t("analytics.someGoodsValues")}</p>
@@ -160,17 +162,9 @@ export function FactoryAllContainersReport() {
         <p className="py-12 text-center text-sm text-muted-foreground">{t("analytics.noContainersMatchSelected")}</p>
       ) : (
         <>
-          <div className="hidden overflow-x-auto md:block">
-            <Table mobileLayout="cards">
-              <TableHeader className="sticky top-0 z-10 bg-background">
-                <TableRow>
-                  <TableHead>{t("analytics.container")}</TableHead>
-                  <TableHead>{t("analytics.supplier")}</TableHead>
-                  <TableHead>{t("analytics.status")}</TableHead>
-                  <TableHead className="text-end">{t("analytics.totalKg")}</TableHead>
-                  <TableHead className="text-end">{t("analytics.goodsValue")}</TableHead>
-                </TableRow>
-              </TableHeader>
+          <div className="hidden overflow-x-auto md:block phone-land:hidden">
+            <Table mobileLayout="scroll">
+              <FactoryContainerReportHeader renderFilter={columnRules.render} />
               {groups.map(([key, group]) => (
                 <TableBody key={key}>
                   {group.rows.map((container) => {
@@ -204,7 +198,7 @@ export function FactoryAllContainersReport() {
               ))}
             </Table>
           </div>
-          <div className="space-y-2 md:hidden">
+          <div className="space-y-2 md:hidden phone-land:block">
             {visible.map((container) => {
               const amount = goodsAmount(container);
               return (
@@ -235,5 +229,24 @@ export function FactoryAllContainersReport() {
         </>
       )}
     </Card>
+  );
+}
+
+function FactoryContainerReportHeader({
+  renderFilter,
+}: {
+  renderFilter: ReturnType<typeof useFactoryAllContainersReportState>["columnRules"]["render"];
+}) {
+  const { t } = useModuleTranslation(analyticsCatalog);
+  return (
+    <TableHeader className="sticky top-0 z-10 bg-background">
+      <TableRow>
+        <TableHead>{renderFilter("container", "desktop")}</TableHead>
+        <TableHead>{renderFilter("supplier", "desktop")}</TableHead>
+        <TableHead>{renderFilter("status", "desktop")}</TableHead>
+        <TableHead className="text-end">{renderFilter("totalKg", "desktop")}</TableHead>
+        <TableHead className="text-end">{t("analytics.goodsValue")}</TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }

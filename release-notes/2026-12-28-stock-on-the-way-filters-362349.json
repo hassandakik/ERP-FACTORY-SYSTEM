@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-28T13:56:47.569Z",
+  "changes": [
+    "Stock On The Way filters now appear in their own table column headings, with grade, category and container-count columns and mobile filter access."
+  ]
+}

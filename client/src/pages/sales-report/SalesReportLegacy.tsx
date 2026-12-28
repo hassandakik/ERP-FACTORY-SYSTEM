@@ -67,25 +67,7 @@ export default function SalesReport() {
         toDate={sr.periodFilter.toDate}
       />
       {/* Print Styles */}
-      <style>{`
-        @media print {
-          body * {
-            visibility: hidden;
-          }
-          .container * {
-            visibility: visible;
-          }
-          .container {
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 100%;
-          }
-          button {
-            display: none !important;
-          }
-        }
-      `}</style>
+      <SalesReportPrintStyles />
     </div>
   );
 }
@@ -167,19 +149,7 @@ function SalesReportFilterBar({ sr }: { sr: SalesReportLegacyModel }) {
   return (
     <ErpMobileFilters
       label={t("sales-report.salesReportFilters")}
-      primary={
-        <NavigablePeriodFilter
-          scopeKey={JSON.stringify([
-            "sales-report",
-            sr.selectedCompany?.id,
-            sr.isMultiCompanyMode,
-            sr.selectedCompanies,
-          ])}
-          value={sr.periodFilter}
-          onChange={sr.setPeriodFilter}
-          data-testid="period-filter-sales-report"
-        />
-      }
+      primary={<SalesReportPeriodFilter sr={sr} />}
       quick={
         <SearchField
           placeholder={t("sales-report.search")}
@@ -201,17 +171,7 @@ function SalesReportFilterBar({ sr }: { sr: SalesReportLegacyModel }) {
         ) : (
           <div className="flex flex-wrap items-center gap-2">
             {/* Date period */}
-            <NavigablePeriodFilter
-              scopeKey={JSON.stringify([
-                "sales-report",
-                sr.selectedCompany?.id,
-                sr.isMultiCompanyMode,
-                sr.selectedCompanies,
-              ])}
-              value={sr.periodFilter}
-              onChange={sr.setPeriodFilter}
-              data-testid="period-filter-sales-report"
-            />
+            <SalesReportPeriodFilter sr={sr} />
 
             <SalesReportFilterControls {...sr.salesReportFilterControls} showSeparator />
 
@@ -238,5 +198,40 @@ function SalesReportFilterBar({ sr }: { sr: SalesReportLegacyModel }) {
         )
       }
     </ErpMobileFilters>
+  );
+}
+
+function SalesReportPrintStyles() {
+  return (
+    <style>{`
+        @media print {
+          body * {
+            visibility: hidden;
+          }
+          .container * {
+            visibility: visible;
+          }
+          .container {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+          }
+          button {
+            display: none !important;
+          }
+        }
+      `}</style>
+  );
+}
+
+function SalesReportPeriodFilter({ sr }: { sr: SalesReportLegacyModel }) {
+  return (
+    <NavigablePeriodFilter
+      scopeKey={JSON.stringify(["sales-report", sr.selectedCompany?.id, sr.isMultiCompanyMode, sr.selectedCompanies])}
+      value={sr.periodFilter}
+      onChange={sr.setPeriodFilter}
+      data-testid="period-filter-sales-report"
+    />
   );
 }

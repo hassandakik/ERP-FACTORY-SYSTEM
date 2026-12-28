@@ -23,6 +23,60 @@ type MovementScope = {
   toDateExclusive: boolean;
 };
 
+const receiptEvidence = sql`
+    -- A same-day permanent void is a reporting no-op only when the exact
+    -- dated receipt and all its hold/restore entries net to zero. A plain
+    -- suspension has no void event, and a repost owns a different receipt ID.
+    canceled_receipt_evidence AS (
+      SELECT e.source_id, e.location_id, e.movement_date
+        FROM dated_evidence e
+        JOIN intercompany_destination_receipts r ON e.source_id = r.id::text
+          AND r.destination_company_id = e.company_id AND r.location_id = e.location_id
+          AND r.accounting_basis = 'historical-periodic'
+        JOIN intercompany_audit_events a ON a.event_key = 'ic-linked-receipt-reversed:' || r.id
+          AND a.event_type = 'intercompany-linked-receipt-reversed'
+          AND a.relationship_id = r.relationship_id
+          AND a.payload->>'mode' = 'periodic-same-day-void'
+          AND a.payload->>'postingDate' = e.movement_date::text
+       WHERE e.source_type IN ('intercompany-receipt-settlement', 'linked-periodic-original',
+                               'intercompany-periodic-stock-hold', 'intercompany-periodic-stock-hold-restore')
+       GROUP BY e.source_id, e.location_id, e.movement_date
+      HAVING COUNT(*) FILTER (WHERE e.source_type IN ('intercompany-receipt-settlement', 'linked-periodic-original')
+                              AND e.quantity_delta > 0) = 1
+         AND BOOL_OR(e.source_type = 'intercompany-periodic-stock-hold' AND e.quantity_delta < 0)
+         AND SUM(e.quantity_delta) = 0 AND SUM(e.value_delta) = 0
+    ),
+    -- Restores can use the same source type as holds. Match by signed
+    -- quantity and exact value within this item, location, receipt and day.
+    report_evidence AS (
+      SELECT e.movement_date, e.source_number, e.source_type, e.quantity_delta, e.value_delta,
+             r.id AS receipt_id, r.relationship_id, r.destination_company_id,
+             r.id IS NOT NULL AND e.source_type IN
+               ('intercompany-periodic-stock-hold', 'intercompany-periodic-stock-hold-restore') AS is_hold
+        FROM dated_evidence e
+        LEFT JOIN intercompany_destination_receipts r
+          ON e.source_type IN ('intercompany-receipt-settlement', 'linked-periodic-original',
+                               'intercompany-periodic-stock-hold', 'intercompany-periodic-stock-hold-restore')
+          AND r.id::text = e.source_id AND r.destination_company_id = e.company_id AND r.location_id = e.location_id
+        LEFT JOIN canceled_receipt_evidence c
+          ON c.source_id = e.source_id AND c.location_id = e.location_id AND c.movement_date = e.movement_date
+          AND r.id IS NOT NULL
+       WHERE c.source_id IS NULL
+    ),
+    visible_evidence AS (
+      SELECT movement_date, source_number, source_type, quantity_delta, value_delta,
+             receipt_id, relationship_id, destination_company_id
+        FROM report_evidence WHERE NOT is_hold
+      UNION ALL
+      SELECT movement_date, MIN(source_number), NULL, SUM(quantity_delta), SUM(value_delta),
+             receipt_id, relationship_id, destination_company_id
+        FROM report_evidence WHERE is_hold
+       GROUP BY receipt_id, relationship_id, destination_company_id, movement_date,
+                ABS(quantity_delta), CASE WHEN quantity_delta < 0 THEN -value_delta ELSE value_delta END
+      HAVING SUM(quantity_delta) <> 0 OR SUM(value_delta) <> 0
+    )
+`;
+
 export async function readPostedStockMovements(
   scope: MovementScope,
   executor: DatabaseOrTransaction = db
@@ -47,28 +101,7 @@ export async function readPostedStockMovements(
          AND (p.since IS NULL OR e.movement_date >= p.since)
          AND (p.until IS NULL OR CASE WHEN p.exclusive THEN e.movement_date < p.until ELSE e.movement_date <= p.until END)
     ),
-    -- A same-day permanent void is a reporting no-op only when the exact
-    -- dated receipt and all its hold/restore entries net to zero. A plain
-    -- suspension has no void event, and a repost owns a different receipt ID.
-    canceled_receipt_evidence AS (
-      SELECT e.source_id, e.location_id, e.movement_date
-        FROM dated_evidence e
-        JOIN intercompany_destination_receipts r ON e.source_id = r.id::text
-          AND r.destination_company_id = e.company_id AND r.location_id = e.location_id
-          AND r.accounting_basis = 'historical-periodic'
-        JOIN intercompany_audit_events a ON a.event_key = 'ic-linked-receipt-reversed:' || r.id
-          AND a.event_type = 'intercompany-linked-receipt-reversed'
-          AND a.relationship_id = r.relationship_id
-          AND a.payload->>'mode' = 'periodic-same-day-void'
-          AND a.payload->>'postingDate' = e.movement_date::text
-       WHERE e.source_type IN ('intercompany-receipt-settlement', 'linked-periodic-original',
-                               'intercompany-periodic-stock-hold', 'intercompany-periodic-stock-hold-restore')
-       GROUP BY e.source_id, e.location_id, e.movement_date
-      HAVING COUNT(*) FILTER (WHERE e.source_type IN ('intercompany-receipt-settlement', 'linked-periodic-original')
-                              AND e.quantity_delta > 0) = 1
-         AND BOOL_OR(e.source_type = 'intercompany-periodic-stock-hold' AND e.quantity_delta < 0)
-         AND SUM(e.quantity_delta) = 0 AND SUM(e.value_delta) = 0
-    ),
+    ${receiptEvidence},
     lines(day, container_number, reference, kind, voucher_id, po_id, qty, cost, selling) AS (
       SELECT v.movement_day, NULL::text, v.voucher_number, COALESCE(v.voucher_type, 'Sales'), v.id, NULL::int,
              -i.quantity, -SIGN(i.quantity) * ABS(COALESCE(i.value_moved, i.total_cost, i.quantity * i.cost_price, 0)),
@@ -113,21 +146,13 @@ export async function readPostedStockMovements(
        WHERE i.stock_item_id = p.item AND (source.id IS NULL) <> (target.id IS NULL)
       UNION ALL
       SELECT e.movement_date, NULLIF(TRIM(a.source_reference), ''), e.source_number,
-             CASE WHEN r.id IS NOT NULL THEN 'Container Offload' ELSE e.source_type END, NULL::int, NULL::int,
+             CASE WHEN e.receipt_id IS NOT NULL THEN 'Container Offload' ELSE e.source_type END, NULL::int, NULL::int,
              COALESCE(e.quantity_delta, 0), e.value_delta, NULL::numeric
-        FROM dated_evidence e
-        LEFT JOIN intercompany_destination_receipts r
-          ON e.source_type IN ('intercompany-receipt-settlement', 'linked-periodic-original')
-          AND r.id::text = e.source_id AND r.destination_company_id = e.company_id AND r.location_id = e.location_id
+        FROM visible_evidence e
         LEFT JOIN intercompany_audit_events a
-          ON a.event_key = 'ic-destination-stock-received:' || r.id
-          AND a.event_type = 'intercompany-destination-stock-received' AND a.relationship_id = r.relationship_id
-          AND a.payload->>'destinationCompanyId' = r.destination_company_id::text
-        LEFT JOIN canceled_receipt_evidence c
-          ON c.source_id = e.source_id AND c.location_id = e.location_id AND c.movement_date = e.movement_date
-          AND e.source_type IN ('intercompany-receipt-settlement', 'linked-periodic-original',
-                                'intercompany-periodic-stock-hold', 'intercompany-periodic-stock-hold-restore')
-       WHERE c.source_id IS NULL
+          ON a.event_key = 'ic-destination-stock-received:' || e.receipt_id
+          AND a.event_type = 'intercompany-destination-stock-received' AND a.relationship_id = e.relationship_id
+          AND a.payload->>'destinationCompanyId' = e.destination_company_id::text
     )
     SELECT day::text, COALESCE(container_number, reference) AS reference, kind, voucher_id, po_id, qty::text, cost::text, selling::text
       FROM lines, p

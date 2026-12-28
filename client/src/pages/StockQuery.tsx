@@ -1,3 +1,4 @@
+import type { Company } from "@/contexts/CompanyContext";
 import { searchAny } from "@shared/searchNormalization";
 import { useState, useEffect } from "react";
 import { useDebounce } from "@/hooks/use-debounce";
@@ -158,23 +159,12 @@ export default function StockQuery({ directoryOnly = false }: { directoryOnly?: 
         searchWrapperClassName="sm:max-w-md"
       />
       {!isFactory && (
-        <div
-          className="flex flex-wrap gap-1 rounded-lg border bg-card p-2 md:hidden phone-land:flex"
-          role="toolbar"
-          aria-label={t("stock-query.stockQueryColumnControls")}
-        >
-          {stockQueryDirectoryFields.map((field) => (
-            <StockQueryHeaderFilter
-              key={field}
-              field={field}
-              encoded={headerFilters}
-              setEncoded={setHeaderFilters}
-              companyId={selectedCompany?.id}
-              search={debouncedSearch}
-              surface="toolbar"
-            />
-          ))}
-        </div>
+        <StockQueryHeaderFilters
+          headerFilters={headerFilters}
+          setHeaderFilters={setHeaderFilters}
+          selectedCompany={selectedCompany}
+          debouncedSearch={debouncedSearch}
+        />
       )}
 
       {!isFactory && headerFilters && (
@@ -261,5 +251,38 @@ function StockResultCount({
             })}
       </p>
     )
+  );
+}
+
+function StockQueryHeaderFilters({
+  headerFilters,
+  setHeaderFilters,
+  selectedCompany,
+  debouncedSearch,
+}: {
+  headerFilters: string;
+  setHeaderFilters: (value: string) => void;
+  selectedCompany: Company | null;
+  debouncedSearch: string;
+}) {
+  const { t } = useModuleTranslation(stockQueryCatalog);
+  return (
+    <div
+      className="flex flex-wrap gap-1 rounded-lg border bg-card p-2 md:hidden phone-land:flex"
+      role="toolbar"
+      aria-label={t("stock-query.stockQueryColumnControls")}
+    >
+      {stockQueryDirectoryFields.map((field) => (
+        <StockQueryHeaderFilter
+          key={field}
+          field={field}
+          encoded={headerFilters}
+          setEncoded={setHeaderFilters}
+          companyId={selectedCompany?.id}
+          search={debouncedSearch}
+          surface="toolbar"
+        />
+      ))}
+    </div>
   );
 }

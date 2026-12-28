@@ -1,3 +1,4 @@
+import type { POImportContainer } from "./poImportShared";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 // Extracted from ./POImport.tsx to keep that module under the source-size cap.
 import { Button } from "@/components/ui/button";
@@ -175,22 +176,7 @@ export function ErpPOImportCardSection({
             {selectedContainer &&
               (/^FD-/i.test(selectedContainer.containerNumber) ||
                 selectedContainer.items.some((i) => /^FDPO-/i.test(i.poNumber))) && (
-                <div
-                  className="rounded-lg border border-blue-300 bg-blue-50/70 p-4 text-sm dark:border-blue-800 dark:bg-blue-950/20"
-                  data-testid="factory-trip-po-import-notice"
-                >
-                  <p className="font-semibold">{t("poimport.factoryDispatchManualTruck")}</p>
-                  <p className="mt-1">
-                    {t("poimport.thisExcelFileRepresents")}{" "}
-                    {selectedContainer.supplierCode ? (
-                      <strong className="font-mono">{selectedContainer.supplierCode}</strong>
-                    ) : (
-                      t("poimport.shownInTheFile")
-                    )}{" "}
-                    {t("poimport.andValidateEveryArticle")}
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground">{t("poimport.erpArticlesAreMatched")}</p>
-                </div>
+                <SelectedContainerNotice selectedContainer={selectedContainer} />
               )}
             <Label>{t("poimport.step2ConfigureImport")}</Label>
             {renderSupplierCombobox()}
@@ -271,5 +257,27 @@ function renderZmwOptions(isNativeZmw: boolean, rateLoading: boolean, lockedRate
         </p>
       </div>
     )
+  );
+}
+
+function SelectedContainerNotice({ selectedContainer }: { selectedContainer: POImportContainer }) {
+  const { t } = useModuleTranslation(poimportCatalog);
+  return (
+    <div
+      className="rounded-lg border border-blue-300 bg-blue-50/70 p-4 text-sm dark:border-blue-800 dark:bg-blue-950/20"
+      data-testid="factory-trip-po-import-notice"
+    >
+      <p className="font-semibold">{t("poimport.factoryDispatchManualTruck")}</p>
+      <p className="mt-1">
+        {t("poimport.thisExcelFileRepresents")}{" "}
+        {selectedContainer.supplierCode ? (
+          <strong className="font-mono">{selectedContainer.supplierCode}</strong>
+        ) : (
+          t("poimport.shownInTheFile")
+        )}{" "}
+        {t("poimport.andValidateEveryArticle")}
+      </p>
+      <p className="mt-1 text-xs text-muted-foreground">{t("poimport.erpArticlesAreMatched")}</p>
+    </div>
   );
 }

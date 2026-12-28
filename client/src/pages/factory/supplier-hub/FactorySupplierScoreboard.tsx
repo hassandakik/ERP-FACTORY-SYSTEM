@@ -190,16 +190,7 @@ export default function FactorySupplierScoreboard() {
       </div>
 
       <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
-        <Card data-testid="card-total-suppliers">
-          <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">{t("factory-suppliers.totalSuppliers")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold" data-testid="text-total-suppliers">
-              {totalSuppliers}
-            </div>
-          </CardContent>
-        </Card>
+        <TotalSuppliersCard totalSuppliers={totalSuppliers} />
         <Card data-testid="card-avg-score">
           <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">{t("factory-suppliers.avgScore")}</CardTitle>
@@ -248,5 +239,21 @@ export default function FactorySupplierScoreboard() {
         <CardContent>{renderLoadingState()}</CardContent>
       </Card>
     </div>
+  );
+}
+
+function TotalSuppliersCard({ totalSuppliers }: { totalSuppliers: number }) {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
+  return (
+    <Card data-testid="card-total-suppliers">
+      <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
+        <CardTitle className="text-sm font-medium">{t("factory-suppliers.totalSuppliers")}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="text-2xl font-bold" data-testid="text-total-suppliers">
+          {totalSuppliers}
+        </div>
+      </CardContent>
+    </Card>
   );
 }
