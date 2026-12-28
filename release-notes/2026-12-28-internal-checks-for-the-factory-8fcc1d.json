@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-28T12:14:11.089Z",
+  "changes": [
+    "Internal checks for the Factory invoice line totals now test the real invoice page."
+  ]
+}

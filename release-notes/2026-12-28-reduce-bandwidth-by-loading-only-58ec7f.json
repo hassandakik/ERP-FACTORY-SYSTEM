@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-28T11:09:52.372Z",
+  "changes": [
+    "Reduce bandwidth by loading only selected print artwork, reusing authorized cached images, lossless image compression, fewer duplicate background requests, and conditional release metadata downloads."
+  ]
+}

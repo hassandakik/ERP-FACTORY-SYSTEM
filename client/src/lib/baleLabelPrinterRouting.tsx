@@ -170,7 +170,7 @@ export function routeBaleLabelJobs(jobs: LabelPrintJob[], options: PrintOptions 
   // Reuse the exact HTML rendered for the attempted job, including its per-bale copy count.
   jobs = jobs.map((job) => {
     let html: string | undefined;
-    return { ...job, render: () => (html ??= job.render()) };
+    return { ...job, render: Object.assign(() => (html ??= job.render()), { prepare: job.render.prepare }) };
   });
   if (options.reviewSticker || (!isDualPrinterMode() && !isHmdAgentMode())) {
     fallback(jobs, options.preOpened, options.reviewSticker ? jobs.filter((job) => job.format === "sticker") : []);

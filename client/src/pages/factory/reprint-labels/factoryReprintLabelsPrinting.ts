@@ -7,7 +7,7 @@ import type { getApiRequest } from "@/lib/factoryApi";
 import { isZebraMode, printRawZpl } from "@/lib/zebraPrint";
 import { buildZplBatch } from "@/lib/zplBuilder";
 import { getPaperFormat } from "@/components/LabelPrintSettings";
-import { type A4DesignColor, type LabelData, prefetchBannersForPrint } from "@/lib/labelHtml";
+import { type A4DesignColor, type LabelData } from "@/lib/labelHtml";
 import { printLabelSheets } from "@/lib/labelPrintWindows";
 import type { useToast } from "@/hooks/use-toast";
 import { factoryStockText } from "@/i18n/catalog/factory-stock";
@@ -84,7 +84,6 @@ export function createOpenBrowserPrint(
 ): (labels: LabelData[], designColor?: A4DesignColor) => void {
   return (entries, designColor) => {
     const labels = withGermanGoodsBaleBrand(entries, companyName);
-    prefetchBannersForPrint();
     const fmt = getPaperFormat();
     if (needsFactoryBaleBannerPicker(fmt, designColor, labels)) {
       askForDesign(labels);
