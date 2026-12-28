@@ -170,13 +170,14 @@ export async function buildFactoryBilingualSnapshotPlan(
     const finalized = configFragment(item.finalizedExpression ?? "false");
     const query = sql`
       SELECT
-        COUNT(*) FILTER (WHERE NULLIF(BTRIM(${arColumn}), '') IS NULL)::int AS missing,
-        COUNT(*) FILTER (WHERE NULLIF(BTRIM(${arColumn}), '') IS NULL AND r.id IS NOT NULL AND NULLIF(BTRIM(r.name_ar), '') IS NOT NULL)::int AS resolvable,
-        COUNT(*) FILTER (WHERE NULLIF(BTRIM(${arColumn}), '') IS NULL AND (r.id IS NULL OR NULLIF(BTRIM(r.name_ar), '') IS NULL))::int AS orphaned,
-        COUNT(*) FILTER (WHERE NULLIF(BTRIM(${arColumn}), '') IS NULL AND (${finalized}))::int AS finalized
+        COUNT(*)::int AS missing,
+        COUNT(*) FILTER (WHERE r.id IS NOT NULL AND NULLIF(BTRIM(r.name_ar), '') IS NOT NULL)::int AS resolvable,
+        COUNT(*) FILTER (WHERE r.id IS NULL OR NULLIF(BTRIM(r.name_ar), '') IS NULL)::int AS orphaned,
+        COUNT(*) FILTER (WHERE ${finalized})::int AS finalized
       FROM ${sql.identifier(table)} t
       LEFT JOIN LATERAL (${configFragment(resolverSql(item))}) r ON true
       WHERE (${configFragment(item.companyExpression)})=${requirePositiveId(companyId, "companyId")}
+        AND NULLIF(BTRIM(${arColumn}), '') IS NULL
     `;
     const result = await executor.execute(query);
     const row = (result.rows[0] ?? {}) as Record<string, number>;

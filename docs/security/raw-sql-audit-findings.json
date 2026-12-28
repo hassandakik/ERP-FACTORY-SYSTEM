@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 11272,
+    "scannedFiles": 11273,
     "perRoot": {
       "server": 5782,
       "shared": 381,
       "scripts": 433,
       "migrations": 225,
-      "tests": 4448
+      "tests": 4449
     },
     "totalSites": 1701,
     "byCategory": {
@@ -21,10 +21,11 @@
     },
     "byDisposition": {
       "auto-verified": 809,
-      "reviewed": 892
+      "reviewed": 891,
+      "UNRESOLVED": 1
     },
     "userControlledValidated": 2,
-    "unresolved": 0
+    "unresolved": 1
   },
   "findings": [
     {
@@ -6223,42 +6224,34 @@
     },
     {
       "findingId": "RSQL-0267",
-      "id": "7cc355f464de45b9cb54",
+      "id": "ece85ef5db631f1a7ab7",
       "path": "server/routes/factory/pagination/linkedProductionBalesSql.ts",
-      "line": 16,
+      "line": 12,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "linkedProductionBalesSql",
       "dynamicInputs": [
         {
-          "expression": "date",
-          "source": "buildProductionDaybookCtes supplies the return value of productionBaleDateSql with the literal b alias.",
-          "validation": "The expression is the fixed COALESCE of the bale stock entry date and created-at date. Request date filters are bound."
+          "expression": "date"
         },
         {
-          "expression": "productionBalePriceSql(\"b\", \"p\")",
-          "source": "linkedProductionBalesSql passes fixed b and p aliases to productionBalePriceSql.",
-          "validation": "The helper emits a static product price lookup scoped by the bale company and article. Both aliases are literal application identifiers."
+          "expression": "productionBalePriceSql(\"b\", \"p\")"
         },
         {
-          "expression": "conditions.join(\" AND \")",
-          "source": "buildProductionDaybookCtes builds company, productionBaleEligibleSql and optional production-date range predicates for alias b.",
-          "validation": "Eligibility and effective-date expressions are code-owned and use the fixed b alias. Company and both date bounds are positional binds."
+          "expression": "conditions.join(\" AND \")"
         },
         {
-          "expression": "companyParam",
-          "source": "factoryDaybookPaginationRoutes binds the Factory-pinned company or active session company once and passes its token into the production builder.",
-          "validation": "The token is produced from values.length. The session company ID itself travels in the separate values array."
+          "expression": "companyParam"
         }
       ],
-      "userControlled": "indirect-validated",
-      "validation": "The expression is the fixed COALESCE of the bale stock entry date and created-at date. Request date filters are bound. / The helper emits a static product price lookup scoped by the bale company and article. Both aliases are literal application identifiers. / Eligibility and effective-date expressions are code-owned and use the fixed b alias. Company and both date bounds are positional binds. / The token is produced from values.length. The session company ID itself travels in the separate values array.",
+      "userControlled": "unknown",
+      "validation": null,
       "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "The bale and product aliases, the audit-event lookups (indexed for the table owner, parsed once under row security), the row_security_active check and the ordering are fixed text. Runtime tenant and date values travel in the bound parameter list."
+      "risk": "high",
+      "requiredAction": "review or remediate",
+      "reviewStatus": "open",
+      "disposition": "UNRESOLVED",
+      "reason": null
     },
     {
       "findingId": "RSQL-0268",
@@ -11678,7 +11671,7 @@
       "findingId": "RSQL-0500",
       "id": "1823971a269961f526bc",
       "path": "server/services/bilingual-snapshot/factoryBilingualSnapshotService.ts",
-      "line": 240,
+      "line": 241,
       "category": "dynamic-identifier",
       "sink": "drizzle sql.identifier",
       "context": "applyTargets",
@@ -11702,7 +11695,7 @@
       "findingId": "RSQL-0501",
       "id": "8ab25f42b66e6b7a0e6b",
       "path": "server/services/bilingual-snapshot/factoryBilingualSnapshotService.ts",
-      "line": 255,
+      "line": 256,
       "category": "dynamic-identifier",
       "sink": "drizzle sql.identifier",
       "context": "applyTargets",
@@ -11726,7 +11719,7 @@
       "findingId": "RSQL-0502",
       "id": "841cdb31e0643c1c24fc",
       "path": "server/services/bilingual-snapshot/factoryBilingualSnapshotService.ts",
-      "line": 259,
+      "line": 260,
       "category": "dynamic-identifier",
       "sink": "drizzle sql.identifier",
       "context": "applyTargets",
@@ -11750,7 +11743,7 @@
       "findingId": "RSQL-0503",
       "id": "64771beca8b3eebb889c",
       "path": "server/services/bilingual-snapshot/factoryBilingualSnapshotService.ts",
-      "line": 260,
+      "line": 261,
       "category": "dynamic-identifier",
       "sink": "drizzle sql.identifier",
       "context": "applyTargets",
