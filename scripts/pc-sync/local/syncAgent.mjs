@@ -60,6 +60,34 @@ async function cloudGet(cloud, path, query) {
   return res.body;
 }
 
+/** Empties the copy so that the next sync copies everything again. Inside inApplyTransaction. */
+async function clearCopy(local, state) {
+  await revertLocalWrites(local);
+  for (const table of state.tables) await local.query("SELECT pc_local.clear_table($1)", [table]);
+  await local.query("DELETE FROM pc_local.copy_progress");
+  await local.query("DELETE FROM pc_local.applied");
+  await local.query(
+    `UPDATE pc_local.state SET cursor = NULL, schema_version = NULL, tables = '{}', copy_complete = false,
+            last_sync_at = NULL WHERE id = 1`
+  );
+}
+
+/**
+ * Asked every run, not only the first: after a cloud migration the PC must stop
+ * rather than apply rows of a schema it does not have. Once the desktop app is
+ * updated too, both have the new schema but the copy is from the old one: a
+ * migration can change rows and add tables the feed never reported, so it is
+ * copied again.
+ */
+async function copyIsFromOlderSchema(local, cloud, state) {
+  const start = await cloudGet(cloud, "/api/offline/pc-sync/snapshot/start");
+  const mine = await localSchemaVersion(local);
+  if (start.schemaVersion !== mine) {
+    throw new PcSyncAgentError("PC_LOCAL_SCHEMA_MISMATCH", { cloud: start.schemaVersion, local: mine });
+  }
+  return state.schema_version !== mine;
+}
+
 /**
  * @param {{ query: Function }} local a client of the PC's local database
  * @param {{ get(path: string, query?: Record<string, unknown>): Promise<{ status: number, body: any }> }} cloud
@@ -69,6 +97,10 @@ export async function syncOnce(local, cloud, { pageSize = 1000, maxPages = 10_00
   let pages = 0;
   const report = { copiedRows: 0, appliedChanges: 0, skippedChanges: 0, upToDate: false };
   let state = await readLocalState(local);
+  if (state.cursor && (await copyIsFromOlderSchema(local, cloud, state))) {
+    await inApplyTransaction(local, () => clearCopy(local, state));
+    state = await readLocalState(local);
+  }
 
   if (!state.cursor) {
     const start = await cloudGet(cloud, "/api/offline/pc-sync/snapshot/start");
@@ -89,15 +121,6 @@ export async function syncOnce(local, cloud, { pageSize = 1000, maxPages = 10_00
     });
     await installLocalWriteCapture(local, start.tables);
     state = await readLocalState(local);
-  }
-  else {
-    // Every run, not only the first: after a cloud migration the PC must stop
-    // (and be updated) rather than apply rows of a schema it does not have.
-    const start = await cloudGet(cloud, "/api/offline/pc-sync/snapshot/start");
-    const mine = await localSchemaVersion(local);
-    if (start.schemaVersion !== state.schema_version || start.schemaVersion !== mine) {
-      throw new PcSyncAgentError("PC_LOCAL_SCHEMA_MISMATCH", { cloud: start.schemaVersion, local: mine });
-    }
   }
   const synced = new Set(state.tables);
 
@@ -210,14 +233,7 @@ export async function bindCloudAccount(local, userId) {
   }
   await inApplyTransaction(local, async () => {
     if (reset) {
-      await revertLocalWrites(local);
-      for (const table of state.tables) await local.query("SELECT pc_local.clear_table($1)", [table]);
-      await local.query("DELETE FROM pc_local.copy_progress");
-      await local.query("DELETE FROM pc_local.applied");
-      await local.query(
-        `UPDATE pc_local.state SET cursor = NULL, schema_version = NULL, tables = '{}', copy_complete = false,
-                last_sync_at = NULL WHERE id = 1`
-      );
+      await clearCopy(local, state);
     }
     await local.query("UPDATE pc_local.state SET cloud_user_id = $1, updated_at = now() WHERE id = 1", [userId]);
   });

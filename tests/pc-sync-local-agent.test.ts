@@ -239,6 +239,16 @@ describe("PC local copy: sync agent", () => {
     expect(after.rows[0].cursor).toBe(before.rows[0].cursor); // nothing applied
   });
 
+  it("copies everything again once the updated app and the cloud have the same schema", async () => {
+    await local.query("UPDATE pc_local.state SET schema_version = '0000_before_the_update'");
+    const report = await syncOnce(local, cloud);
+    expect(report.copiedRows).toBeGreaterThan(0);
+    const { rows } = await local.query("SELECT copy_complete, schema_version FROM pc_local.state");
+    expect(rows[0].copy_complete).toBe(true);
+    expect(rows[0].schema_version).not.toBe("0000_before_the_update");
+    expect((await syncOnce(local, cloud)).copiedRows).toBe(0);
+  });
+
   it("lets only someone who signed in on this PC sign in offline, and keeps that hash across syncs", async () => {
     await rememberLocalLogin(local, ctx.userId, "testpassword123");
     await pool.query("UPDATE users SET active = true WHERE id = $1", [ctx.userId]);

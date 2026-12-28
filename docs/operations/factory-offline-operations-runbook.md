@@ -247,7 +247,8 @@ cloud keeps working offline on that PC until the next online sign-in there.
 The copy belongs to the cloud account that connected the PC: connecting a
 different account empties it and copies that account's companies again. Every
 sync checks the schema version again, so after a cloud migration the PC stops
-syncing (`PC_LOCAL_SCHEMA_MISMATCH`) until the desktop app is updated.
+syncing (`PC_LOCAL_SCHEMA_MISMATCH`) until the desktop app is updated; it then
+sends its waiting entries and copies everything again.
 `pcSyncFreshness` gives the owner's rule: warning after 24 hours without a
 completed sync, new entries stopped after 2 days (reading always works).
 `createCloudClient` signs in over HTTPS and keeps only the session cookie.
