@@ -66,7 +66,7 @@ and [`0069_runtime_app_role.sql`](../../migrations/0069_runtime_app_role.sql).
   `USAGE, SELECT, UPDATE` on every sequence, the same as default privileges for
   objects later migrations create, and read-only access to `schema_migrations`. It
   owns nothing and cannot run DDL. If the migration user lacks `CREATEROLE`, the
-  migration skips the role with a NOTICE instead of failing the deploy (see step 2).
+  migration skips the role with a NOTICE instead of failing the deploy.
 - `scripts/db/migrate.mjs` connects with `MIGRATION_DATABASE_URL` when it is set,
   else `DATABASE_URL` (unchanged behaviour). `npm start` runs `migrate.mjs deploy`
   first, so the release step migrates as the owner while the server uses
@@ -76,68 +76,57 @@ and [`0069_runtime_app_role.sql`](../../migrations/0069_runtime_app_role.sql).
   `DATABASE_REQUIRE_RESTRICTED_ROLE=1` an unrestricted role (superuser, BYPASSRLS
   or owning tables) refuses to start.
 
-Nothing changes in production until the steps below are done: after deploying this
-release the startup log shows a WARN that the runtime role is not restricted.
+Until the setting below is on, the startup log shows a WARN that the runtime role is not restricted.
 
-## Production switch (owner applies; nothing in render.yaml was changed)
+## Switching a server to the restricted login
 
-1. **Deploy the release** as usual. The release step applies 0068 and 0069 as the
-   current owner (`erp_user`). Check the deploy log for
-   `erp_app role not created: ... lacks CREATEROLE`.
-2. **If erp_app was not created**, a database administrator runs, as a role with
-   `CREATEROLE`, then re-runs 0069's grants as the owner:
-   ```sql
-   CREATE ROLE erp_app NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
-   -- as the owner (erp_user):
-   GRANT CONNECT ON DATABASE erp_db_qscj_64lv_e7rz_8744_2lm3 TO erp_app;
-   GRANT USAGE ON SCHEMA public TO erp_app;
-   GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO erp_app;
-   GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO erp_app;
-   ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO erp_app;
-   ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO erp_app;
-   REVOKE INSERT, UPDATE, DELETE ON public.schema_migrations FROM erp_app;
-   ```
-3. **Create the login user** (password generated into the secret manager, never in
-   source control or chat):
-   ```sql
-   CREATE ROLE erp_app_login LOGIN PASSWORD '<generated>' IN ROLE erp_app
-     NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOREPLICATION INHERIT;
-   ```
-4. **Rehearse on staging first** (required: this is where unscoped code paths show
-   up). Restore a recent production backup to a staging database, run the release
-   there with `MIGRATION_DATABASE_URL` = owner URL, `DATABASE_URL` = `erp_app_login`
-   URL and schedulers enabled. Exercise login and company switching, every module,
-   POS, intercompany trades and payments, consolidated and scheduled reports,
-   WhatsApp workers, exports and the startup repairs. Search the logs for
-   `app.current_company_id is required` (22023), `row-level security` (42501) and
-   `permission denied`. Each hit is a code path that reads or writes a newly covered
-   table without a scope: wrap it in the request's tenant scope, an
-   "authorized-companies" scope, or `runWithDatabaseMaintenanceScope` for system
-   work. Also check that multi-company screens (Developer views, group reports)
-   still list every company they should: a read that filters `company_id IN (...)`
-   under an "active-company" scope now returns only the active company.
-   Rehearsed locally in December 2026 on synthetic rows: the server start, all 18 timed jobs and the test suites that
-   drive the pages. A restored backup has not been rehearsed.
-5. **Switch production.** In the Render service environment:
-   - add `MIGRATION_DATABASE_URL` with the current owner connection string (the value
-     `DATABASE_URL` has today; in render.yaml that is
-     `fromDatabase: { name: database, property: connectionString }`);
-   - change `DATABASE_URL` to the `erp_app_login` connection string (same host,
-     port, database and SSL settings; a secret, `sync: false` in render.yaml).
-   Restart. The startup log must show
-   `"Database runtime role is restricted; company-scope row security applies"`
-   with `"role":"erp_app_login","restricted":true`.
-6. **After a quiet soak**, set `DATABASE_REQUIRE_RESTRICTED_ROLE=1` so that an
-   accidental return to the owner URL refuses to start.
-7. **Rollback** at any point: set `DATABASE_URL` back to the owner connection string
-   and restart. The ENABLE'd policies become inert again for the owner; no schema
-   change is needed.
+One setting does it. `DATABASE_URL` stays the owner's connection string.
+
+1. Set `DATABASE_RESTRICTED_LOGIN=1` on the service and restart it.
+   - The release step (`migrate.mjs deploy`) runs as the owner. After the migrations it creates or refreshes the login
+     `erp_app_login`, a member of `erp_app` ([`restrictedLogin.mjs`](../../server/schema/restrictedLogin.mjs)).
+   - The server then replaces its own `DATABASE_URL` with that login before it opens a connection, and refuses to
+     start unless the role is restricted (`DATABASE_REQUIRE_RESTRICTED_ROLE`).
+   - The password is derived from the owner's password. It is stored nowhere, an old and a new instance agree on it
+     during a deploy, and it changes when the owner's password changes.
+2. The startup log must show `Database runtime role is restricted; company-scope row security applies` with
+   `"role":"erp_app_login","restricted":true`.
+3. **Way back**, at any point: remove the setting (or set it to `0`) and restart. The ENABLE'd policies do not bind the
+   owner; no schema change is needed.
+
+If any step fails, `npm start` stops and the platform keeps the previous instance running.
+
+Try it on a copy of real data first: this is where code paths without a company scope show up. Use login and company
+switching, every module, POS, intercompany trades and payments, consolidated and scheduled reports, WhatsApp workers
+and exports. Search the logs for `app.current_company_id is required` (22023), `row-level security` (42501) and
+`permission denied`. Each hit is a code path that touches a covered table without a scope: wrap it in the request's
+tenant scope, an "authorized-companies" scope, or `runWithDatabaseMaintenanceScope` for system work. Also check that
+multi-company screens still list every company they should: a read that filters `company_id IN (...)` under an
+"active-company" scope returns only the active company.
+
+The owner needs `CREATEROLE` (Render's does). Where it lacks it, 0069 logs `erp_app role not created` and an
+administrator creates both roles and sets `DATABASE_URL` (login) and `MIGRATION_DATABASE_URL` (owner) by hand instead
+of using the setting:
+
+```sql
+CREATE ROLE erp_app NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+CREATE ROLE erp_app_login LOGIN PASSWORD '<generated>' IN ROLE erp_app
+  NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOREPLICATION INHERIT;
+-- as the owner (erp_user):
+GRANT CONNECT ON DATABASE erp_db_qscj_64lv_e7rz_8744_2lm3 TO erp_app;
+GRANT USAGE ON SCHEMA public TO erp_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO erp_app;
+GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO erp_app;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO erp_app;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO erp_app;
+REVOKE INSERT, UPDATE, DELETE ON public.schema_migrations FROM erp_app;
+```
 
 Other clients: backups (`pg_dump`), restore and adoption tooling, and the
 `db:*` scripts must keep using the owner URL. The LAN edge has its own restricted
 role preparation (`deploy/lan/prepare-restricted-role.sql`, `erp_edge_runtime`).
 If a later migration is ever run by a different owner role, the default privileges
-from 0069 do not apply to its objects: re-run the grants in step 2.
+from 0069 do not apply to its objects: re-run the grants above.
 
 ## Not covered (deferred, with the reason)
 
@@ -212,4 +201,6 @@ from 0069 do not apply to its objects: re-run the grants in step 2.
   repair, as `erp_app`; a company outside the family stays hidden.
 - `tests/runtime-role-posture.test.ts`: the startup posture check.
 - `tests/db/migration-runner.node.test.mjs`: fresh install equals the manifest,
-  `verify` passes, and `deploy` migrates through `MIGRATION_DATABASE_URL`.
+  `verify` passes, `deploy` migrates through `MIGRATION_DATABASE_URL`, and the restricted login it prepares can
+  neither change the schema nor become the owner.
+- `tests/restricted-database-login.test.ts`: the derived connection string and the setting.

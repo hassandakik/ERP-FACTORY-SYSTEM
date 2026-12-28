@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-28T00:30:41.120Z",
+  "changes": [
+    "The server can use a restricted database login that sees one company's data at a time and cannot change the database structure. One setting turns it on, and removing the setting turns it off."
+  ]
+}
