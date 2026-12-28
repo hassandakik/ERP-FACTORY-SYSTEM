@@ -13,7 +13,9 @@ RUN mkdir -p /srv/database /srv/trial /app \
   && chown postgres:postgres /srv/database /srv/trial /app && chmod 700 /srv/database
 USER postgres
 ENV HOME=/srv/trial
-RUN git clone --branch main https://github.com/hassandakik/ERP-FACTORY-SYSTEM.git /app
+# Render passes the service's variables as build arguments: set TRIAL_REF to try a branch before it is merged.
+ARG TRIAL_REF=main
+RUN git clone --branch "$TRIAL_REF" https://github.com/hassandakik/ERP-FACTORY-SYSTEM.git /app
 WORKDIR /app
 RUN npm ci --include=dev --no-audit
 RUN NODE_OPTIONS=--max-old-space-size=4096 node build.mjs

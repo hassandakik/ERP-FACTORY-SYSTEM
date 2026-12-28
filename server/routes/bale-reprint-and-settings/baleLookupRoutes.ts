@@ -16,6 +16,7 @@ import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from ".
 import { z } from "zod";
 import { registerBaleLookupArticleRoutes } from "./baleLookupArticleRoutes";
 import { baleLabelPrints, factoryBaleProducts } from "@shared/schema";
+import { pinnedFactoryLookupScope } from "./pinnedFactoryLookupScope";
 import { registerBaleReferenceLookupRoutes } from "./registerBaleReferenceLookupRoutes";
 import {
   AMBIGUOUS_REFERENCE,
@@ -35,6 +36,8 @@ const changeReferenceProductInput = {
 } satisfies RequestSchemas;
 
 export function registerBaleLookupRoutes(app: Express) {
+  app.use(["/api/lookup/article", "/api/lookup/reference"], pinnedFactoryLookupScope);
+
   registerBaleLookupArticleRoutes(app);
 
   registerBaleReferenceLookupRoutes(app);

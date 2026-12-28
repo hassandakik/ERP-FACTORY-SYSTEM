@@ -4,6 +4,7 @@ import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 
 import { db, type DbTransaction } from "../../db";
 import { logAudit } from "../helpers/_helpers";
+import { readSuppliersOwnedBy } from "../../services/suppliers/supplierReadScope";
 import { getSupplierBalanceForContext, resolveParentCompanyId } from "../../services/helpers/supplierBalanceContext";
 import { SupplierRouteError } from "../../services/suppliers/supplierErrors";
 import type { SupplierAuditActor } from "../../services/suppliers/supplierInput";
@@ -79,7 +80,9 @@ export const supplierService = {
     const parentCompanyId = await resolveParentCompanyId(companyId);
     if (parentCompanyId === companyId) return suppliers;
 
-    const parentSuppliers = await supplierRepository.list(parentCompanyId, search);
+    const parentSuppliers = await readSuppliersOwnedBy([parentCompanyId], () =>
+      supplierRepository.list(parentCompanyId, search)
+    );
     const deduplicated = new Map<number, (typeof suppliers)[number]>();
     for (const supplier of [...suppliers, ...parentSuppliers]) {
       deduplicated.set(supplier.id, supplier);
@@ -96,7 +99,7 @@ export const supplierService = {
     if (suppliers.length === 0) {
       const parentCompanyId = await resolveParentCompanyId(companyId);
       if (parentCompanyId !== companyId) {
-        suppliers = await supplierRepository.listAll(parentCompanyId);
+        suppliers = await readSuppliersOwnedBy([parentCompanyId], () => supplierRepository.listAll(parentCompanyId));
       }
     }
     // A supplier of another company that this company posted to (owner

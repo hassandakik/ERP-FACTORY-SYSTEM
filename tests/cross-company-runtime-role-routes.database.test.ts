@@ -199,6 +199,64 @@ describe("pages that span companies, as the restricted runtime role", () => {
       expect(await w.q("UPDATE suppliers SET email = 'x' WHERE id = $1 RETURNING id", [used])).toEqual([]);
     }, erp));
 
+  it("lists the parent's suppliers for a company that has none, and a subsidiary's supplier it posted to", () =>
+    withFactoryWorld(async (w) => {
+      const insert = rowInserter(w.one);
+      const parent = await company(w, "P");
+      const subsidiary = await company(w, "S", { parent_company_id: w.companyId });
+      await w.q("UPDATE companies SET parent_company_id = $1 WHERE id = $2", [parent.id, w.companyId]);
+      const supplier = (companyId: number, code: string) =>
+        insert("suppliers", { company_id: companyId, code: `${w.tag}${code}`, legal_name: `Mill ${code}`, email: "" });
+      const inherited = await supplier(parent.id, "PARENT");
+      const posted = await supplier(subsidiary.id, "POSTED");
+      const foreign = await supplier(subsidiary.id, "UNUSED");
+      const voucher = await insert("vouchers", {
+        company_id: w.companyId,
+        voucher_number: `${w.tag}-SUP`,
+        voucher_type: "Journal",
+        voucher_date: "2026-03-01",
+        total_amount: "10",
+      });
+      const line =
+        "INSERT INTO voucher_entries (voucher_id, ledger_account_id, supplier_id, debit_amount, credit_amount)";
+      await w.q(`${line} VALUES ($1, $2, NULL, 10, 0), ($1, NULL, $3, 0, 10)`, [voucher, await cashOf(w), posted]);
+      await asRuntimeRole(w);
+
+      const stats: { id: number }[] = await ok(w, "get", "/api/suppliers/stats");
+      const ids = stats.map((row) => row.id);
+      expect(ids).toEqual(expect.arrayContaining([inherited, posted]));
+      expect(ids).not.toContain(foreign);
+      // The ordinary list stays strict to the open company.
+      expect(await ok(w, "get", "/api/suppliers")).toEqual([]);
+    }, erp));
+
+  it("looks a bale label up in the user's factory while another company is open", () =>
+    withFactoryWorld(async (w) => {
+      const other = await company(w, "E");
+      await join(w, other.id);
+      const article = `${w.tag}ART`;
+      const product = await rowInserter(w.one)("factory_bale_products", {
+        company_id: w.companyId,
+        code: article,
+        article_code: article,
+        name: "Mixed shirts",
+      });
+      const open = await w.agent.post("/api/auth/set-company").send({ companyId: other.id });
+      expect(open.status, open.text).toBe(200);
+      // A factory page opened after that is what remembers the factory for this session.
+      await ok(w, "get", "/api/factory/bale-products");
+      await asRuntimeRole(w);
+
+      const found = await ok(w, "get", `/api/lookup/article/${article}`);
+      expect(JSON.stringify(found)).toContain(`"id":${product}`);
+
+      await w.q("RESET ROLE");
+      await w.q("DELETE FROM user_company_roles WHERE user_id = $1 AND company_id = $2", [w.userId, w.companyId]);
+      await asRuntimeRole(w);
+      const refused = await w.agent.get(`/api/lookup/article/${article}`);
+      expect(refused.status, refused.text).toBe(403);
+    }));
+
   it("repairs a completed order's bale at start-up, before any company is chosen", () =>
     withFactoryWorld(async (w) => {
       const { bales } = await loadingWithBales(w, ["10"]);
