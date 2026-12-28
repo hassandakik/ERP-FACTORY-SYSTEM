@@ -1,5 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
-import { useFormatters } from "@/lib/format";
+import { formatQuantity } from "@/lib/format";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { salesReportCatalog } from "@/i18n/catalog/sales-report";
 import type { SalesReportLegacyModel } from "./SalesReportLegacyModel";
@@ -64,13 +64,12 @@ export function SalesReportOverview({ sr }: { sr: SalesReportLegacyModel }) {
 
 function MarginBadge({ ratio }: { ratio: number }) {
   const { t } = useModuleTranslation(salesReportCatalog);
-  const { formatNumber } = useFormatters();
   if (!ratio) return null;
   const tone =
     ratio > 0 ? "bg-success-soft text-success-soft-foreground" : "bg-destructive-soft text-destructive-soft-foreground";
   return (
     <span className={`rounded-full px-3 py-1 text-sm font-medium ${tone}`}>
-      {t("sales-report.marginShare", { percent: formatNumber(ratio * 100, { maximumFractionDigits: 1 }) + "%" })}
+      {t("sales-report.marginShare", { percent: formatQuantity(ratio * 100, 1) + "%" })}
     </span>
   );
 }

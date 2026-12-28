@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { useFormatters } from "@/lib/format";
+import { formatQuantity } from "@/lib/format";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { salesReportCatalog } from "@/i18n/catalog/sales-report";
 import type { DailySummary } from "../salesreportlegacy/types";
@@ -31,7 +31,6 @@ export function SalesReportTrend({
   formatAmount: (amount: number) => string;
 }) {
   const { t } = useModuleTranslation(salesReportCatalog);
-  const { formatNumber } = useFormatters();
   const points = useMemo(() => salesTrendPoints(groups), [groups]);
   if (points.length < 2) return null;
   return (
@@ -61,7 +60,7 @@ export function SalesReportTrend({
               tickCount={4}
               fontSize={11}
               stroke="hsl(var(--muted-foreground))"
-              tickFormatter={(value: number) => formatNumber(value, { maximumFractionDigits: 0 })}
+              tickFormatter={(value: number) => formatQuantity(value, 0)}
             />
             <Tooltip
               formatter={(value) => formatAmount(Number(value))}
