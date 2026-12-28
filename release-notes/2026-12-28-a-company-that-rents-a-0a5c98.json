@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-28T07:15:23.286Z",
+  "changes": [
+    "A company that rents a unit from another company keeps its monthly rent up to date when the server uses its restricted database login, and rent it pays ahead is recorded under the owner's lease."
+  ]
+}

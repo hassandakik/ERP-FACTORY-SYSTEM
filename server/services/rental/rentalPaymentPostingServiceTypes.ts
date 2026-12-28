@@ -5,6 +5,8 @@ import type { RentalModule } from "../../routes/rental/shared";
 export type RentalContractRef = {
   id: number;
   companyId: number;
+  /** The module of the company that owns the lease; a tenant company may pay from another one. */
+  module?: string;
   unitId: number;
   tenantName?: string | null;
   rentalAmount: string;
