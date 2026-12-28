@@ -180,7 +180,7 @@ async function loadPriceListCosts(companyId: number, isPrivileged: boolean, item
         JOIN purchase_orders po ON po.container_id = c.id
         JOIN po_line_items pli ON pli.po_id = po.id
         WHERE c.company_id = ${companyId}
-        ORDER BY pli.stock_item_id, co.offloaded_at DESC
+        ORDER BY pli.stock_item_id, co.offloaded_at DESC, co.id DESC, pli.id DESC
       `),
     ]);
     for (const r of dubaiCostRes.rows) dubaiMap.set(Number(r.stockItemId), String(r.costDubai ?? "0"));

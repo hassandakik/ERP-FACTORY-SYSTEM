@@ -1,4 +1,5 @@
 // Extracted from ./accountTransactionRoutes.ts
+import { runWithUserCompanies } from "../../services/security/userCompanyScope";
 import type { Request, Response } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { toMoney } from "../../lib/money";
@@ -12,7 +13,7 @@ import { statementResponse } from "./accountTransactionRoutesHelpers";
 import { sendAgentStatementHistory, sendAgentStatementHistoryError } from "./sendAgentStatementHistory";
 
 // Get transactions for a specific bank account with optional date filtering
-export const readAgentBankTransactions = async (req: Request, res: Response) => {
+const sendBankTransactions = async (req: Request, res: Response) => {
   try {
     const bankAccountId = parseInt(req.params.id);
     if (isNaN(bankAccountId)) {
@@ -70,9 +71,12 @@ export const readAgentBankTransactions = async (req: Request, res: Response) => 
     sendHttpError(res, error);
   }
 };
+/** The account may belong to any of the user's companies; `sendBankTransactions` checks membership of its own one. */
+export const readAgentBankTransactions = (req: Request, res: Response) =>
+  runWithUserCompanies(req.session?.userId, () => sendBankTransactions(req, res));
 
 // Get transactions for a specific fixed asset with optional date filtering
-export const readAgentAssetTransactions = async (req: Request, res: Response) => {
+const sendAssetTransactions = async (req: Request, res: Response) => {
   try {
     const fixedAssetId = parseInt(req.params.id);
     if (isNaN(fixedAssetId)) {
@@ -130,9 +134,12 @@ export const readAgentAssetTransactions = async (req: Request, res: Response) =>
     sendHttpError(res, error);
   }
 };
+/** The account may belong to any of the user's companies; `sendAssetTransactions` checks membership of its own one. */
+export const readAgentAssetTransactions = (req: Request, res: Response) =>
+  runWithUserCompanies(req.session?.userId, () => sendAssetTransactions(req, res));
 
 // Get transactions for a specific employee with optional date filtering
-export const readAgentEmployeeTransactions = async (req: Request, res: Response) => {
+const sendEmployeeTransactions = async (req: Request, res: Response) => {
   try {
     const employeeId = parseInt(req.params.id);
     if (isNaN(employeeId)) {
@@ -185,3 +192,6 @@ export const readAgentEmployeeTransactions = async (req: Request, res: Response)
     sendHttpError(res, error);
   }
 };
+/** The account may belong to any of the user's companies; `sendEmployeeTransactions` checks membership of its own one. */
+export const readAgentEmployeeTransactions = (req: Request, res: Response) =>
+  runWithUserCompanies(req.session?.userId, () => sendEmployeeTransactions(req, res));

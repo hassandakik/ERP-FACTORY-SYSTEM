@@ -98,7 +98,7 @@ describe("raw stock summary", () => {
         categoryName: "Mixed Rags",
         sourceType: "CONTAINER",
         receivedKg: "440.000",
-        // 20 used from receipts, 10 removed, and 5 in the completed mix that names no container.
+        // 20 on the receipt, 10 removed, and 5 from the completed mix that names no container.
         usedKg: "35.000",
         remainingKg: "405.000",
         freeKg: "405.000",

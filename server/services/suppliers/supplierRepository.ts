@@ -5,6 +5,7 @@ import type { CreateSupplierInput } from "../../storage/suppliers";
 
 import { db, type DatabaseOrTransaction } from "../../db";
 import { storage } from "../../storage";
+import { runWithAddedCompanies } from "../security/addedCompanyScope";
 import { higherPriorityTargetsAbsent } from "../accounting/balances/partyLineRules";
 
 export const supplierRepository = {
@@ -33,10 +34,13 @@ export const supplierRepository = {
     `);
     const ids = rows.rows.map((row) => Number(row.supplier_id));
     if (ids.length === 0) return [];
-    return db
-      .select()
-      .from(companyScopedSuppliers)
-      .where(and(inArray(companyScopedSuppliers.id, ids), ne(companyScopedSuppliers.companyId, companyId)));
+    const owners = (await storage.getAllCompanies()).map((company) => company.id);
+    return runWithAddedCompanies(owners, () =>
+      db
+        .select()
+        .from(companyScopedSuppliers)
+        .where(and(inArray(companyScopedSuppliers.id, ids), ne(companyScopedSuppliers.companyId, companyId)))
+    );
   },
 
   getById(supplierId: number, companyId: number) {

@@ -5,6 +5,7 @@
  * employee, customer) with optional date filtering. Extracted from
  * accountRoutes.ts as a sub-registrar; behaviour is unchanged.
  */
+import { runWithUserCompanies } from "../../services/security/userCompanyScope";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { toMoney } from "../../lib/money";
@@ -120,8 +121,12 @@ export const readAgentLedgerTransactions = async (req: Request, res: Response) =
     sendHttpError(res, error);
   }
 };
+/** The account may belong to any of the user's companies; the reader checks membership of its own one. */
+const readLedgerInAnyCompany = (req: Request, res: Response) =>
+  runWithUserCompanies(req.session?.userId, () => readAgentLedgerTransactions(req, res));
+
 export function registerAccountTransactionRoutes(app: Express) {
-  app.get("/api/accounts/ledger/:id/transactions", requireAuth, (req, res) => readAgentLedgerTransactions(req, res));
+  app.get("/api/accounts/ledger/:id/transactions", requireAuth, (req, res) => readLedgerInAnyCompany(req, res));
   app.get(
     "/api/factory/agents/ledger/:id/transactions",
     requireAuth,
