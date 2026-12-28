@@ -1,6 +1,5 @@
 import { editCommittedHistoricalLinkedTrade } from "../../services/intercompany/historical-linked-trade-edit/historicalLinkedTradeEdit";
 import { HistoricalLifecycleRefusal } from "../../services/intercompany/historical-receipt/historicalLifecycleRefusal";
-import { companyBusinessDate } from "../../services/accounting/companyBusinessDate";
 /** Phase 3 API for linked purchase-order edits and shared invoice allocations. */
 import type { Express, Request, Response } from "express";
 import { z } from "zod";
@@ -12,7 +11,6 @@ import { db } from "../../db";
 import { logger } from "../../lib/logger";
 import {
   assertTradeAccess,
-  editLinkedTrade,
   getTradeDetail,
   IntercompanyEditError,
   type EditIdentity,
@@ -25,9 +23,20 @@ import {
   reviseSharedCharge,
   sharedInvoiceDetail,
 } from "../../services/intercompany/sharedChargeSync";
-import { positive, cents, date, requestKey, reason, alloc, edit, confirm } from "./intercompany-linked-edits-helpers";
+import {
+  positive,
+  cents,
+  date,
+  requestKey,
+  reason,
+  alloc,
+  edit,
+  confirm,
+  additionEdit,
+} from "./intercompany-linked-edits-helpers";
 import { isPrivilegedRole } from "../../lib/privilegedRoles";
 import { historicalEdit } from "./historicalEdit";
+import { executeOpenLinkedTradeEdit } from "./executeOpenLinkedTradeEdit";
 import { sendHttpError } from "../../lib/httpHandlers";
 
 const numberId = z.coerce.number().int().positive();
@@ -60,7 +69,7 @@ const reallocate = z
 // the session and the ids (z.coerce) themselves.
 const tradeParams = z.strictObject({ tradeId: stringParam });
 const invoiceParams = z.strictObject({ invoiceId: stringParam });
-const editBody = z.union([historicalEdit, edit.extend({ postingDate: date.optional() }).strict()]);
+const editBody = z.union([historicalEdit, additionEdit, edit.extend({ postingDate: date.optional() }).strict()]);
 const editTradeInput = { params: tradeParams, query: emptyQuery, body: editBody } satisfies RequestSchemas;
 const previewChargeInput = { query: emptyQuery, body: preview } satisfies RequestSchemas;
 const confirmChargeInput = { query: emptyQuery, body: confirm } satisfies RequestSchemas;
@@ -268,18 +277,10 @@ function registerLinkedTradeEdit(app: Express) {
         const submitted = editBody.parse(req.body);
         const tradeId = idParam(req.params.tradeId),
           actor = identity(req);
-        let result;
-        if ("confirmedNewSupplierAdjustment" in submitted)
-          result = await editCommittedHistoricalLinkedTrade({ ...submitted, tradeId }, actor);
-        else {
-          const trade = await assertTradeAccess(tradeId, actor);
-          const postingDate =
-            submitted.postingDate ??
-            (await withTradeScope(actor, [trade.sourceCompanyId, trade.destinationCompanyId], () =>
-              companyBusinessDate(trade.sourceCompanyId)
-            ));
-          result = await editLinkedTrade({ ...submitted, tradeId, postingDate }, actor);
-        }
+        const result =
+          "confirmedNewSupplierAdjustment" in submitted
+            ? await editCommittedHistoricalLinkedTrade({ ...submitted, tradeId }, actor)
+            : await executeOpenLinkedTradeEdit(tradeId, submitted, actor);
         return res.json(result);
       } catch (error) {
         return failure(res, error);

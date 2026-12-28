@@ -49,6 +49,22 @@ export const edit = z
   })
   .strict();
 
+export const additionEdit = edit
+  .extend({
+    postingDate: date.optional(),
+    addition: z
+      .object({
+        stockItemId: positive,
+        quantity: z.string().min(1).max(40),
+        rate: cents,
+        documentCharges: cents,
+        documentReference: z.string().trim().min(5).max(180),
+        confirmedSupplierCorrection: z.literal(true),
+      })
+      .strict(),
+  })
+  .strict();
+
 export const confirm = z
   .object({
     sourceCompanyId: positive,
