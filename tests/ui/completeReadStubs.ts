@@ -5,7 +5,8 @@
  * - complete history (`?history=complete`): one page holding every row, bound
  *   to the requested company, with a snapshot token and no next page;
  * - the paged inventory list (`/api/inventory?page=&pageSize=`): the requested
- *   page of rows, each with an inventory id, and a consistent page count.
+ *   page of rows, each with an inventory id, and a consistent page count;
+ * - the paged bales list (`/api/factory/bales?page=&limit=`): `{ items, total }`.
  *
  * Returns undefined for any other URL, so the caller's usual answer applies.
  */
@@ -25,6 +26,12 @@ export function completeReadAnswer(rawUrl: string, rows: ReadonlyArray<Record<st
       .map((row, index) => ({ ...row, inventoryId: index + 1 }))
       .slice((page - 1) * pageSize, page * pageSize);
     return { data, total: rows.length, page, pageSize, totalPages: Math.ceil(rows.length / pageSize) };
+  }
+  if (url.pathname === "/api/factory/bales" && query.has("page") && query.has("limit")) {
+    const page = Number(query.get("page"));
+    const limit = Number(query.get("limit"));
+    const items = rows.slice((page - 1) * limit, page * limit);
+    return { items, total: rows.length, page, limit, totalPages: Math.ceil(rows.length / limit) };
   }
   return undefined;
 }
