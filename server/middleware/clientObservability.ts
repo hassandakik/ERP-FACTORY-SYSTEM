@@ -32,6 +32,11 @@ function cleanRoute(value: unknown): string | undefined {
   return text.split("?")[0].split("#")[0];
 }
 
+/** One user's repeat of the same error shares its fingerprint: the given parts and the first line of the stack. */
+function reportFingerprint(parts: Array<string | number | null | undefined>, stack: string | undefined): string {
+  return [...parts, stack?.split("\n")[0] ?? ""].join("|");
+}
+
 function positiveInteger(value: unknown): number | undefined {
   const parsed = Number(value);
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : undefined;
@@ -147,9 +152,7 @@ export function handleClientObservability(req: Request, res: Response, requestId
     return true;
   }
   const companyId = resolveActiveCompanyId(req);
-  const resolveFingerprint = () =>
-    `${userId}|${companyId || "none"}|${source}|${route || "unknown"}|${message}|${stack?.split("\n")[0] || ""}`;
-  const fingerprint = resolveFingerprint();
+  const fingerprint = reportFingerprint([userId, companyId, source, route, message], stack);
   if (isDuplicate(fingerprint)) {
     res.status(202).json({ accepted: false, reason: "duplicate" });
     return true;
