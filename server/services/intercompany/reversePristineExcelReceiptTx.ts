@@ -2,7 +2,6 @@ import { sql } from "drizzle-orm";
 import { intercompanyAuditEvents, inventoryValueMovements } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import { postErpVoucherTx } from "../accounting/erp-voucher-posting/erpVoucherPosting";
-import { CLOSED_PERIOD_LOCK_NAMESPACE } from "../accounting/closedPeriodGuard";
 import { auditDigest } from "./payment-core/cutoverAuditCore";
 import { loadLinkedReceiptHoldStateTx } from "./holdLinkedReceiptTx";
 import { LinkedReceiptCorrectionBlocked } from "./LinkedReceiptCorrectionBlocked";
@@ -10,7 +9,8 @@ import { money, reverseStockTx } from "./linkedReceiptReversal";
 import { verifyPristineLinkedReceiptStockTx } from "./verifyLinkedReceiptStock";
 import { verifyLinkedReceiptJournalsTx } from "./verifyLinkedReceiptJournals";
 import { sumMoney } from "../../lib/money";
-import { IMPORT_LOCK, loadTradeTx, type EditIdentity, type Trade } from "./tradeSyncLoadTradeTx";
+import { loadTradeTx, type EditIdentity, type Trade } from "./tradeSyncLoadTradeTx";
+import { lockCompany } from "../../lib/companyLocks";
 
 type Input = {
   receiptId: number;
@@ -48,7 +48,7 @@ export async function reversePristineExcelReceiptTx(
   const companyId = actor.initiatingCompanyId;
   if (trade.destinationCompanyId !== companyId || !input.confirmedErroneousCharges)
     refuse("Confirm the original receiving company's mistaken receipt");
-  await tx.execute(sql`SELECT pg_advisory_xact_lock(${IMPORT_LOCK},${trade.sourceCompanyId})`);
+  await lockCompany(tx, "linkedTrade", trade.sourceCompanyId);
   const data = await loadTradeTx(tx, trade.id, true);
   const receipt = data.received;
   if (
@@ -71,7 +71,7 @@ export async function reversePristineExcelReceiptTx(
   }
   const day = current.originalPostingDate;
   await assertOnlyStatusHoldsTx(tx, trade, receipt.id, day);
-  await tx.execute(sql`SELECT pg_advisory_xact_lock(${CLOSED_PERIOD_LOCK_NAMESPACE},${companyId})`);
+  await lockCompany(tx, "closedPeriod", companyId);
   await tx.execute(sql`SELECT public.erp_assert_accounting_date_open(${companyId},${day}::date)`);
   await tx.execute(sql`SELECT public.erp_assert_accounting_date_open(${companyId},${input.businessDay}::date)`);
   const proof = await verifyPristineLinkedReceiptStockTx(tx, data, true);

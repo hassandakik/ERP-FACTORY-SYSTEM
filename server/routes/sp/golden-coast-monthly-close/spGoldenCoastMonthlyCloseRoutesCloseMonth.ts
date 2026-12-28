@@ -22,6 +22,7 @@ import {
   postingDependencies,
 } from "../../../services/sp/golden-coast-monthly-close/salesItemsPeriodActivity";
 import { buildPlan, findReplay, ppdBalance, respondKnownError } from "./spGoldenCoastMonthlyCloseRoutesReadiness";
+import { lockCompany } from "../../../lib/companyLocks";
 
 export async function closeMonth(req: Request, res: Response): Promise<void> {
   try {
@@ -33,7 +34,7 @@ export async function closeMonth(req: Request, res: Response): Promise<void> {
     const parsed = parseGoldenCoastPhase11CloseInput({ companyId, body: req.body });
 
     const result = await db.transaction(async (tx) => {
-      await tx.execute(sql`SELECT pg_advisory_xact_lock(73111, ${companyId})`);
+      await lockCompany(tx, "goldenCoastMonthlyClose", companyId);
       await tx.execute(sql`LOCK TABLE voucher_entries IN SHARE ROW EXCLUSIVE MODE`);
       const replay = await findReplay(tx, companyId, parsed.periodMonth);
       if (replay) return { replayed: true, ...replay };

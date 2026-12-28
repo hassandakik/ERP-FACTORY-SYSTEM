@@ -1,5 +1,5 @@
 import { stockTransferChargeText } from "@/i18n/catalog/stock-transfer-charges";
-import type { ExistingStockTransfer, ExistingVoucherHeader, OrderItem } from "../stocktransferorder/types";
+import type { ExistingStockTransfer, ExistingVoucherHeader, OrderItem } from "./types";
 import { chargeAmountUsd, isTransferBaleUnit, type StockTransferCharge } from "./stockTransferCharges";
 
 export function transferChargeRows(charges: readonly StockTransferCharge[]) {

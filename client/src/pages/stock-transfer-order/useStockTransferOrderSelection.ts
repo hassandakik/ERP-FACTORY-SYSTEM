@@ -1,4 +1,4 @@
-import type { Location, OrderItem, StockItemData } from "../stocktransferorder/types";
+import type { Location, OrderItem, StockItemData } from "./types";
 // Extracted from ./useStockTransferOrderModel.tsx to keep that module under the source-size cap.
 import { useCallback, useEffect } from "react";
 import type { StockMovementDialogsState } from "./useStockMovementDialogs";

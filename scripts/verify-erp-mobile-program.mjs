@@ -102,7 +102,6 @@ export const ERP_ROUTES = [
   "/accounts",
   "/vouchers",
   "/daybook",
-  "/create",
   "/optional-vouchers",
   "/transaction-journal",
   "/location-inventory",

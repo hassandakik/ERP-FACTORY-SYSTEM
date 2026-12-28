@@ -1,6 +1,7 @@
 // The Payment/Receipt voucher form: react-hook-form state, totals, the posting currency
 // and rate, and the unsaved-draft autosave.
 import { draftWithCurrency } from "./voucherMoney";
+import { postedVoucherEffect, type PostedEffect } from "./postedVoucherEffect";
 import { useEffect, useMemo } from "react";
 import { useForm, useFieldArray, useWatch, type UseFormReturn, type UseFieldArrayReturn } from "react-hook-form";
 import { format } from "date-fns";
@@ -20,7 +21,8 @@ export interface PaymentReceiptFormInput {
   isFactoryMode: boolean;
   companyId: number | null;
   /** The voucher being edited, once loaded. */
-  voucherToEdit: Pick<Voucher, "currency" | "exchangeRate" | "totalAmount"> | null | undefined;
+  voucherToEdit:
+    (Pick<Voucher, "currency" | "exchangeRate"> & Parameters<typeof postedVoucherEffect>[0]) | null | undefined;
   /** The user's currency toggle and the rate for it (transaction rate or the daily rate). */
   selectedCurrency: Currency;
   exchangeRate: number | null;
@@ -32,7 +34,8 @@ export interface PaymentReceiptForm {
   entries: VoucherEntryRow[];
   watchedEntries: VoucherEntryRow[];
   total: number;
-  originalTotal: number;
+  /** What the voucher being edited has already posted to each account. */
+  postedEffect: PostedEffect;
   postingCurrency: Currency;
   postingRate: number | null;
   draft: {
@@ -102,11 +105,10 @@ export function usePaymentReceiptForm(input: PaymentReceiptFormInput): PaymentRe
   const watchedEntries = useWatch({ control: form.control, name: "entries" });
   const total = entries.reduce((sum, entry) => sum + (parseFloat(entry.amount) || 0), 0);
 
-  const originalTotal = useMemo(() => {
-    if (!voucherIdToEdit || !voucherToEdit) return 0;
-    const parsed = parseFloat(String(voucherToEdit?.totalAmount ?? "0"));
-    return isNaN(parsed) ? 0 : parsed;
-  }, [voucherIdToEdit, voucherToEdit]);
+  const postedEffect = useMemo(
+    () => postedVoucherEffect(voucherIdToEdit ? voucherToEdit : null),
+    [voucherIdToEdit, voucherToEdit]
+  );
 
   const {
     hasDraft,
@@ -136,7 +138,7 @@ export function usePaymentReceiptForm(input: PaymentReceiptFormInput): PaymentRe
     entries,
     watchedEntries,
     total,
-    originalTotal,
+    postedEffect,
     postingCurrency,
     postingRate,
     draft: { hasDraft, age: draftAge, data: draft?.data, discard: () => void discardDraft() },

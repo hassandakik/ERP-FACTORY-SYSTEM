@@ -1,4 +1,5 @@
 import type { VoucherMoney } from "@/pages/vouchers/voucherMoney";
+import { nothingPosted, type PostedEffect } from "@/pages/vouchers/postedVoucherEffect";
 import { UseFormReturn, UseFieldArrayReturn, type SubmitHandler } from "react-hook-form";
 import type { CombinedAccount } from "@/components/AccountAutocomplete";
 import { Account } from "@/components/AccountSidebar";
@@ -39,7 +40,8 @@ export interface PaymentReceiptTabProps {
   onAutoCreateAccount?: (name: string) => Promise<Account | null>;
   isAutoCreating?: boolean;
   isEditMode?: boolean;
-  originalTotal?: number;
+  /** What the voucher being edited has already posted to each account. */
+  postedEffect?: PostedEffect;
   isPending?: boolean;
   fxWallet?: FxWalletSummary;
   fxWalletsLoading?: boolean;
@@ -63,7 +65,7 @@ type OptionalWithDefault =
   | "isFactoryCompany"
   | "isAutoCreating"
   | "isEditMode"
-  | "originalTotal"
+  | "postedEffect"
   | "isPending"
   | "fxWalletsLoading"
   | "fxPaymentRate"
@@ -81,7 +83,7 @@ export function paymentReceiptTabValues(props: PaymentReceiptTabProps): PaymentR
     isFactoryCompany = false,
     isAutoCreating = false,
     isEditMode = false,
-    originalTotal = 0,
+    postedEffect = nothingPosted,
     isPending = false,
     fxWalletsLoading = false,
     fxPaymentRate = "",
@@ -96,7 +98,7 @@ export function paymentReceiptTabValues(props: PaymentReceiptTabProps): PaymentR
     isFactoryCompany,
     isAutoCreating,
     isEditMode,
-    originalTotal,
+    postedEffect,
     isPending,
     fxWalletsLoading,
     fxPaymentRate,

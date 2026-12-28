@@ -1,8 +1,7 @@
 import { db } from "../../db";
-import { sql } from "drizzle-orm";
-import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../factory/customer-orders/priority-scan-queue/priorityScanQueue";
 import { deletePhysicalFactoryBalesTx } from "../../routes/factory/stock/physicalBaleDeletion";
 import { writeAuditEvent } from "../audit/auditService";
+import { lockCompany } from "../../lib/companyLocks";
 
 interface DeleteBaleReferenceEverywhereInput {
   companyId: number;
@@ -22,7 +21,7 @@ export function deleteBaleReferenceEverywhere({
   sessionUsername,
 }: DeleteBaleReferenceEverywhereInput) {
   return db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE}, ${companyId})`);
+    await lockCompany(tx, "priorityScan", companyId);
     await deletePhysicalFactoryBalesTx(tx, {
       companyId,
       baleIds: [baleId],

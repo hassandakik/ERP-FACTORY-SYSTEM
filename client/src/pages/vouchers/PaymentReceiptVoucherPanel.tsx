@@ -44,7 +44,7 @@ export function paymentReceiptTabProps(kind: PaymentReceiptKind, editor: Payment
     onCreateAccount: () => editor.createAccount.open(kind, picker.activeRowIndex ?? undefined),
     onAutoCreateAccount: picker.autoCreateAccount,
     isAutoCreating: picker.isAutoCreating,
-    originalTotal: editor.originalTotal,
+    postedEffect: editor.postedEffect,
     isPending: editor.submit.isPending,
     voucherNumber: editor.voucherNumber,
     onAccountPickerOpen: accounts.requestPickers,

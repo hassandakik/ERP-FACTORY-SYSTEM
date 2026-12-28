@@ -9,9 +9,8 @@ import { requireAuth, requireRole } from "../../../../auth";
 import { recalculateOrderTotals } from "../../../../services/factory/helpers/factoryRecordHelpers";
 import { acquireProformaCapacityTransactionLock } from "../../../../services/factory/customer-orders/proformaCapacityConcurrency";
 import { reversePriorityAllocationForDeletedBaleTx } from "../../../../services/factory/customer-orders/priority-auto-allocation/priorityAutoAllocation";
-import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../../../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
 import { factoryBales, customerOrders, customerOrderBales, customerOrderBaleRemovals } from "@shared/schema";
-import { eq, and, isNull, ne, sql } from "drizzle-orm";
+import { eq, and, isNull, ne } from "drizzle-orm";
 import { closedPeriodErrorResponse } from "../../../../lib/closedPeriodError";
 import {
   emptyBody,
@@ -21,6 +20,7 @@ import {
   type RequestSchemas,
 } from "../../../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
+import { lockCompany } from "../../../../lib/companyLocks";
 
 // Takes only the bale id (parseId in the handler); the Bale Explorer posts {}.
 const baleActionInput = { params: stringIdParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
@@ -83,7 +83,7 @@ export function registerBaleReleaseFromLoadingRoute(app: Express) {
         const userId = req.user?.id ? String(req.user.id) : null;
         const username = req.user?.username || req.session.username || null;
         const result = await db.transaction(async (tx) => {
-          await tx.execute(sql`SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE}, ${companyId})`);
+          await lockCompany(tx, "priorityScan", companyId);
           if (assignment.proformaId) {
             await acquireProformaCapacityTransactionLock(tx, {
               companyId,

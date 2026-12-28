@@ -1,5 +1,5 @@
 // Extracted from ./tradingAccountProvisioning.ts
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { companies, intercompanyRelationshipPolicies, intercompanyTrades, ledgerAccounts } from "@shared/schema";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import { classifyAccountType } from "../../accounting/account/accountClassification";
@@ -13,6 +13,7 @@ import {
 } from "./tradingProvisioningPlan";
 import type { DbTransaction } from "../../../db";
 import { defined } from "@shared/defined";
+import { lockCompany } from "../../../lib/companyLocks";
 
 type AccountRow = typeof ledgerAccounts.$inferSelect;
 
@@ -21,8 +22,6 @@ export type SupplierRow = typeof companyScopedSuppliers.$inferSelect;
 type Policy = typeof intercompanyRelationshipPolicies.$inferSelect;
 
 type Mapping = Record<TradingAccountKey, number>;
-
-const PROVISIONING_LOCK = 741235; // Same source-level transaction lock as manual setup and import.
 
 export const invalid = (message: string) => new TradingImportError(409, message, "INTERCOMPANY_SETUP_CONFLICT");
 
@@ -84,7 +83,7 @@ export async function provisionTradingRelationshipAccounts(
   destinationCompanyId: number
 ) {
   // Serializes concurrent initial setup, manual mapping, and import for a source.
-  await tx.execute(sql`SELECT pg_advisory_xact_lock(${PROVISIONING_LOCK}::integer, ${sourceCompanyId}::integer)`);
+  await lockCompany(tx, "linkedTrade", sourceCompanyId);
 
   const [sourceRow, destinationRow] = await Promise.all([
     tx.select().from(companies).where(eq(companies.id, sourceCompanyId)),

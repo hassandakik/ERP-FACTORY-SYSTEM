@@ -46,6 +46,7 @@
         "POST /shared-stock/data [<anonymous> > <anonymous>]",
         "GET /api/retail/online-orders [requireAuth > <anonymous> > validateRequest > <anonymous>]",
         "POST /api/retail/online-orders/:id/decision [requireAuth > <anonymous> > validateRequest > <anonymous>]",
+        "GET /api/chat/attachments/:id [requireAuth > <anonymous>]",
         "GET /api/stock-query/directory [requireAuth > requireNonPOS > <anonymous>]",
         "GET /api/pos/retail/sales/search-page [requireAuth > <anonymous>]",
         "GET /api/pos/retail/stock-counts/page [requireAuth > <anonymous>]",
@@ -1418,7 +1419,7 @@
           "client/src/pages/factory/factoryinvoicedetail/components/FactoryInvoiceDetailDialog3.tsx": 1,
           "client/src/pages/factory/factoryinvoices/InvoiceGroupRow.tsx": 1,
           "client/src/pages/factory/factoryinvoices/InvoiceOrderRow.tsx": 3,
-          "client/src/pages/factory/factoryproformas/ProformaLinesTable.tsx": 1,
+          "client/src/pages/factory/factory-proformas/ProformaLinesTable.tsx": 1,
           "client/src/pages/factory/loading-dispatch-compare/FactoryDispatchCombinedInvoicePanel.tsx": 1,
           "client/src/pages/factory/opening-balance-edit/FactoryOpeningBalanceEdit.tsx": 1,
           "client/src/pages/factory/production-raw-stock/MixBatchListMixBatchList.tsx": 4,
@@ -1490,7 +1491,7 @@
           "client/src/pages/factory/factoryinvoices/FactoryInvoicesSection.tsx": 1,
           "client/src/pages/factory/factorypayrolltab/components/BatchRow.tsx": 1,
           "client/src/pages/factory/factorypos/FactoryPosPrintTemplateParts.tsx": 2,
-          "client/src/pages/factory/factoryproformas/ProformaLinesTable.tsx": 1,
+          "client/src/pages/factory/factory-proformas/ProformaLinesTable.tsx": 1,
           "client/src/pages/factory/factorysheetsandsacks/components/MovementLogContent.tsx": 1,
           "client/src/pages/factory/factorysheetsandsacks/FactorySheetsAndSacksCardSection.tsx": 1,
           "client/src/pages/factory/factoryshippingcontainers/components/DocumentsModalDialog.tsx": 1,
@@ -4821,9 +4822,9 @@
         "client/src/pages/factory/factorylocationinventory/FactoryLocationInventoryProductTable.tsx": 2,
         "client/src/pages/factory/factorylocationinventory/FactoryLocationInventoryProductView.tsx": 3,
         "client/src/pages/factory/factorylocationinventory/FactoryLocationInventorySectionTotal.tsx": 1,
-        "client/src/pages/factory/factoryproformas/FactoryProformasHeader.tsx": 3,
-        "client/src/pages/factory/factoryproformas/ProformaCard.tsx": 1,
-        "client/src/pages/factory/factoryproformas/ProformaLinesTable.tsx": 3,
+        "client/src/pages/factory/factory-proformas/FactoryProformasHeader.tsx": 3,
+        "client/src/pages/factory/factory-proformas/ProformaCard.tsx": 1,
+        "client/src/pages/factory/factory-proformas/ProformaLinesTable.tsx": 3,
         "client/src/pages/factory/factorysheetsandsacks/FactorySheetsAndSacks.tsx": 3,
         "client/src/pages/factory/factorysheetsandsacks/FactorySheetsAndSacksCardSection.tsx": 3,
         "client/src/pages/factory/factorysheetsandsacks/components/ItemFormDialog.tsx": 1,
@@ -7501,39 +7502,39 @@
             "count": 1,
             "max": 265
           },
-          "client/src/pages/factory/factoryproformas/FactoryProformasHeader.tsx": {
+          "client/src/pages/factory/factory-proformas/FactoryProformasHeader.tsx": {
             "count": 1,
             "max": 165
           },
-          "client/src/pages/factory/factoryproformas/ProformaCard.tsx": {
+          "client/src/pages/factory/factory-proformas/ProformaCard.tsx": {
             "count": 1,
             "max": 213
           },
-          "client/src/pages/factory/factoryproformas/ProformaCardDetails.tsx": {
+          "client/src/pages/factory/factory-proformas/ProformaCardDetails.tsx": {
             "count": 1,
             "max": 226
           },
-          "client/src/pages/factory/factoryproformas/ProformaLinesTable.tsx": {
+          "client/src/pages/factory/factory-proformas/ProformaLinesTable.tsx": {
             "count": 1,
             "max": 229
           },
-          "client/src/pages/factory/factoryproformas/useFactoryProformasDataModel.ts": {
+          "client/src/pages/factory/factory-proformas/useFactoryProformasDataModel.ts": {
             "count": 1,
             "max": 241
           },
-          "client/src/pages/factory/factoryproformas/useFactoryProformasModel.ts": {
+          "client/src/pages/factory/factory-proformas/useFactoryProformasModel.ts": {
             "count": 1,
             "max": 255
           },
-          "client/src/pages/factory/factoryproformas/useFactoryProformasMutations.ts": {
+          "client/src/pages/factory/factory-proformas/useFactoryProformasMutations.ts": {
             "count": 1,
             "max": 259
           },
-          "client/src/pages/factory/factoryproformas/useFactoryProformasPricingImport.ts": {
+          "client/src/pages/factory/factory-proformas/useFactoryProformasPricingImport.ts": {
             "count": 1,
             "max": 264
           },
-          "client/src/pages/factory/factoryproformas/useFactoryProformasUiState.ts": {
+          "client/src/pages/factory/factory-proformas/useFactoryProformasUiState.ts": {
             "count": 1,
             "max": 232
           },
@@ -16019,7 +16020,7 @@
             "count": 1,
             "max": 26
           },
-          "client/src/pages/factory/factoryproformas/ProformaCard.tsx": {
+          "client/src/pages/factory/factory-proformas/ProformaCard.tsx": {
             "count": 1,
             "max": 28
           },
@@ -19421,11 +19422,11 @@
             "count": 2,
             "max": 19
           },
-          "client/src/pages/factory/factoryproformas/ProformaCard.tsx": {
+          "client/src/pages/factory/factory-proformas/ProformaCard.tsx": {
             "count": 1,
             "max": 31
           },
-          "client/src/pages/factory/factoryproformas/ProformaCardDetails.tsx": {
+          "client/src/pages/factory/factory-proformas/ProformaCardDetails.tsx": {
             "count": 1,
             "max": 21
           },
@@ -20271,15 +20272,15 @@
             "count": 1,
             "max": 69
           },
-          "client/src/pages/factory/factoryproformas/useFactoryProformasDataModel.ts": {
+          "client/src/pages/factory/factory-proformas/useFactoryProformasDataModel.ts": {
             "count": 1,
             "max": 84
           },
-          "client/src/pages/factory/factoryproformas/useFactoryProformasModel.ts": {
+          "client/src/pages/factory/factory-proformas/useFactoryProformasModel.ts": {
             "count": 1,
             "max": 101
           },
-          "client/src/pages/factory/factoryproformas/useFactoryProformasUiState.ts": {
+          "client/src/pages/factory/factory-proformas/useFactoryProformasUiState.ts": {
             "count": 1,
             "max": 81
           },
@@ -21335,11 +21336,11 @@
         "client/src/pages/factory/factorypos/useFactoryPosEditVoidMutations.ts": 7,
         "client/src/pages/factory/factorypos/useFactoryPosFormState.ts": 7,
         "client/src/pages/factory/factorypos/useRefSacPosScan.ts": 1,
-        "client/src/pages/factory/factoryproformas/ProformaCardDetails.tsx": 2,
-        "client/src/pages/factory/factoryproformas/useFactoryProformasDataModel.ts": 4,
-        "client/src/pages/factory/factoryproformas/useFactoryProformasMutations.ts": 11,
-        "client/src/pages/factory/factoryproformas/useFactoryProformasPricingImport.ts": 6,
-        "client/src/pages/factory/factoryproformas/useFactoryProformasUiState.ts": 6,
+        "client/src/pages/factory/factory-proformas/ProformaCardDetails.tsx": 2,
+        "client/src/pages/factory/factory-proformas/useFactoryProformasDataModel.ts": 4,
+        "client/src/pages/factory/factory-proformas/useFactoryProformasMutations.ts": 11,
+        "client/src/pages/factory/factory-proformas/useFactoryProformasPricingImport.ts": 6,
+        "client/src/pages/factory/factory-proformas/useFactoryProformasUiState.ts": 6,
         "client/src/pages/factory/factorysettings/AutomaticPriorityPrintingCard.tsx": 1,
         "client/src/pages/factory/factorysettings/MhdViewManager.tsx": 3,
         "client/src/pages/factory/factorysettings/NonBalePriorityManager.tsx": 1,
@@ -22109,10 +22110,10 @@
           "client/src/pages/factory/factorypos/FactoryPosCartTable.tsx": 4,
           "client/src/pages/factory/factorypos/FactoryPosProductBrowser.tsx": 2,
           "client/src/pages/factory/factorypos/FactoryPosToolbar.tsx": 8,
-          "client/src/pages/factory/factoryproformas/FactoryProformasHeader.tsx": 36,
-          "client/src/pages/factory/factoryproformas/ProformaCard.tsx": 15,
-          "client/src/pages/factory/factoryproformas/ProformaCardDetails.tsx": 7,
-          "client/src/pages/factory/factoryproformas/ProformaLinesTable.tsx": 9,
+          "client/src/pages/factory/factory-proformas/FactoryProformasHeader.tsx": 36,
+          "client/src/pages/factory/factory-proformas/ProformaCard.tsx": 15,
+          "client/src/pages/factory/factory-proformas/ProformaCardDetails.tsx": 7,
+          "client/src/pages/factory/factory-proformas/ProformaLinesTable.tsx": 9,
           "client/src/pages/factory/factorysheetsandsacks/components/MovementLog.tsx": 6,
           "client/src/pages/factory/factorysheetsandsacks/components/MovementLogContent.tsx": 19,
           "client/src/pages/factory/factoryshippingcontainers/components/DocIndicator.tsx": 3,

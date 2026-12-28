@@ -18,6 +18,7 @@ export const erpEndpoints = {
   voucherEntries: (journalId: string | number | null | undefined) => `/api/vouchers/${journalId}/view-entries`,
   /** Rental contracts whose open months can be listed on the Open Items page. */
   rentalContractsForOpenItems: (rentalModule: string) => `/api/accounting/rentals/contracts?module=${rentalModule}`,
+  voucherSidebar: "/api/accounts/voucher-sidebar",
   accountStatementExcel: (query: URLSearchParams) => `/api/accounts/statement/export-excel?${query.toString()}`,
   brands: "/api/retail/brands",
   catalogFacets: "/api/retail/catalog-facets",

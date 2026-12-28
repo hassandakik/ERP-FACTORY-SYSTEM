@@ -27,6 +27,7 @@ import {
   type StoredMonitorState,
 } from "./buildMixMonitorSnapshot";
 import { compareMixMonitorFindings, parseState, type MixMonitorRunResult } from "./mixIntegrityMonitorHelpers";
+import { lockCompanyWithClient } from "../../../lib/companyLocks";
 export { compareMixMonitorFindings, type MixMonitorRunResult } from "./mixIntegrityMonitorHelpers";
 export { buildMixMonitorSnapshot } from "./buildMixMonitorSnapshot";
 export type {
@@ -59,9 +60,7 @@ export async function persistMixMonitorSnapshot(snapshot: MixMonitorSnapshot): P
     await client.query("BEGIN");
     begun = true;
     await client.query("SELECT set_config('app.current_company_id', $1, true)", [String(snapshot.companyId)]);
-    await client.query("SELECT pg_advisory_xact_lock(hashtext('factory_mix_monitor_v1'), $1::integer)", [
-      snapshot.companyId,
-    ]);
+    await lockCompanyWithClient(client, "mixMonitor", snapshot.companyId);
     const existing = (
       await client.query<{ id: number; message: string | null }>(
         "SELECT id, message FROM factory_alerts WHERE company_id=$1 AND type=$2 " +
@@ -183,7 +182,7 @@ export async function recordFactoryMixMonitorFailure(companyId: number): Promise
     await client.query("BEGIN");
     open = true;
     await client.query("SELECT set_config('app.current_company_id', $1, true)", [String(companyId)]);
-    await client.query("SELECT pg_advisory_xact_lock(hashtext('factory_mix_monitor_v1'), $1::integer)", [companyId]);
+    await lockCompanyWithClient(client, "mixMonitor", companyId);
     await client.query(
       "INSERT INTO factory_alerts(company_id,type,severity,title,message,entity_type,entity_id,is_read) " +
         "SELECT $1::integer,$2::varchar,'warning','Factory mix integrity scan failed',$3,$4::varchar,$1::integer,false " +

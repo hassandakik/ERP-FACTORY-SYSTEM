@@ -1,7 +1,7 @@
 // Extracted from ./AddPriceLineDialog.tsx
 import { Button } from "@/components/ui/button";
 import { NumericInput } from "@/components/ui/numeric-input";
-import type { CatalogStockItem } from "@/pages/factory/factoryproformas/types";
+import type { CatalogStockItem } from "@/pages/factory/factory-proformas/types";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";

@@ -1,7 +1,7 @@
 /** The questions asked before a charged Stock Transfer Order changes stock or accounts. */
 import { confirmAction } from "@/components/ConfirmHost";
 import { stockTransferChargeText } from "@/i18n/catalog/stock-transfer-charges";
-import type { ExistingStockTransfer } from "../stocktransferorder/types";
+import type { ExistingStockTransfer } from "./types";
 import { stockTransferOrderText } from "@/i18n/catalog/stock-transfer-order";
 
 export function confirmRepost(isOptional: boolean) {

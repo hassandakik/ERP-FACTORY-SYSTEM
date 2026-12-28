@@ -4,9 +4,9 @@ import { eq, and, desc, sql } from "drizzle-orm";
 import { db, type DbTransaction } from "../../db";
 import { softDeleteVoucherTx } from "../../services/accounting/voucher/voucherSoftDelete";
 import * as schema from "@shared/schema";
-import { CLOSED_PERIOD_LOCK_NAMESPACE } from "../../services/accounting/closedPeriodGuard";
 import { accountTypeNamesOf } from "../../services/accounting/account/accountClassification";
 import { signedMasterOpening } from "../../services/accounting/balances/openingSide";
+import { lockCompany } from "../../lib/companyLocks";
 
 export class FiscalPeriodCloseError extends Error {
   constructor(
@@ -140,7 +140,7 @@ export async function reopenFiscalPeriod(
   auditTx?: (tx: DbTransaction, closure: schema.FiscalPeriodClosure) => Promise<void>
 ): Promise<schema.FiscalPeriodClosure> {
   return await db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(${CLOSED_PERIOD_LOCK_NAMESPACE}, ${companyId})`);
+    await lockCompany(tx, "closedPeriod", companyId);
 
     const closures = await tx
       .select()

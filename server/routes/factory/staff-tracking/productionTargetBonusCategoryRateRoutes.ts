@@ -25,6 +25,7 @@ import {
 import { withHistoryReadSnapshot } from "../../../lib/withHistoryReadSnapshot";
 import { replyToPermissionContextError } from "../../../lib/permissionContextReply";
 import { sendHttpError } from "../../../lib/httpHandlers";
+import { lockCompany } from "../../../lib/companyLocks";
 const guard = requireFactoryTabAccess("factory/stock-entry", "hide_tab_stockentry_production_targets");
 const companyFor = (req: Request) => Number(resolveActiveCompanyId(req)) || null;
 const allowed = (req: Request) => ["Admin", "Owner"].includes(String(req.session.currentRole || req.user?.role || ""));
@@ -189,7 +190,7 @@ async function saveCompanyCategoryRate(req: Request, res: Response, companyId: n
   try {
     const result = await db.transaction(async (tx) => {
       // Serialize rate changes with bonus payment/approval posting.
-      await tx.execute(sql`SELECT pg_advisory_xact_lock(84023, ${companyId})`);
+      await lockCompany(tx, "productionBonus", companyId);
       await tx.execute(sql`SELECT pg_advisory_xact_lock(7642, ${companyId})`);
       // Category rates may only be set for categories explicitly used by
       // Production Targets. Worker groups and arbitrary new labels are not rates.

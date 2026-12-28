@@ -1,7 +1,7 @@
 // The per-company local draft of a Stock Transfer Order and its charges.
 import { useState } from "react";
 import type { StockTransferCharge } from "./stockTransferCharges";
-import { DRAFT_KEY, hasRestorableStockTransferDraft, stockTransferDraftKey } from "../stocktransferorder/utils";
+import { DRAFT_KEY, hasRestorableStockTransferDraft, stockTransferDraftKey } from "./utils";
 
 export function useStockTransferDraftState(companyId: number | null | undefined, editVoucherId: number | null) {
   const [autosaveStatus, setAutosaveStatus] = useState<"idle" | "saving" | "saved" | "failed">("idle");

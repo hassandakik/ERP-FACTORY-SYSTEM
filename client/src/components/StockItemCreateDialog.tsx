@@ -5,6 +5,7 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useStockItemCreateForm, type StockItemCreateDialogProps } from "./useStockItemCreateForm";
+import { StockGroupField } from "./StockGroupField";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { stockItemsCatalog } from "@/i18n/catalog/stock-items";
@@ -45,33 +46,7 @@ export function StockItemCreateDialog({ open, onOpenChange }: StockItemCreateDia
                 )}
               />
 
-              <FormField
-                control={form.control}
-                name="stockGroupId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t("stock-items.stockGroup")}</FormLabel>
-                    <Select
-                      value={field.value?.toString() || ""}
-                      onValueChange={(value) => field.onChange(parseInt(value))}
-                    >
-                      <FormControl>
-                        <SelectTrigger data-testid="select-stock-group">
-                          <SelectValue placeholder={t("stock-items.selectAGroupRequired")} />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {stockGroups.map((group) => (
-                          <SelectItem key={group.id} value={group.id.toString()}>
-                            {group.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              <StockGroupField form={form} stockGroups={stockGroups} />
             </div>
 
             {stockGrades.length > 0 && (

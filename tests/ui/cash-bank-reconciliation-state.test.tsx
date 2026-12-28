@@ -92,7 +92,7 @@ beforeEach(() => {
 
 describe("links follow the workspace", () => {
   it.each([
-    ["/cash-bank-reconciliation", "/create", "/voucher-detail/5"],
+    ["/cash-bank-reconciliation", "/vouchers", "/voucher-detail/5"],
     ["/factory/cash-bank-reconciliation", "/factory/create", "/factory/voucher-detail/5"],
     ["/properties/cash-bank-reconciliation", "/properties/create", "/properties/voucher-detail/5"],
   ])("on %s", (location, createPath, voucherPath) => {

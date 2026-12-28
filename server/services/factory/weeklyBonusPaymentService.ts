@@ -24,6 +24,7 @@ import {
   validId,
   type ReviewedWeek,
 } from "./weeklyBonusPaymentChecks";
+import { lockCompany } from "../../lib/companyLocks";
 
 interface WeeklyPaymentResult {
   paymentId: number;
@@ -162,7 +163,7 @@ export async function postWeeklyBonusPayments(
   if (!actor.userId) throw new HttpError(401, "Signed-in approver required");
   const { paymentDate } = command;
   return db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(84023, ${companyId})`);
+    await lockCompany(tx, "productionBonus", companyId);
     const cashId = await payingAccountTx(tx, companyId, command.cashAccountId);
     const results: WeeklyPaymentResult[] = [];
     let expenseId: number | null = null;

@@ -35,6 +35,7 @@ const MAX_CODE_LENGTH = 50;
 export { AccountMigrationConflict } from "../../services/accounting/accountMigration/accountMigrationConflict";
 import { AccountMigrationConflict } from "../../services/accounting/accountMigration/accountMigrationConflict";
 import { loadPendingAccountMigrations } from "../../services/admin/loadPendingAccountMigrations";
+import { lockCompany } from "../../lib/companyLocks";
 
 export function positiveInt(value: unknown): number | null {
   const parsed = Number(value);
@@ -163,7 +164,7 @@ export async function lockCompanies(
 ) {
   const ids = [sourceCompanyId, destinationCompanyId].sort((a, b) => a - b);
   for (const companyId of ids) {
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('account-migration'), ${companyId})`);
+    await lockCompany(tx, "accountMigration", companyId);
   }
 }
 

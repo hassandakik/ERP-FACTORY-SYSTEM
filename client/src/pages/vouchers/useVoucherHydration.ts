@@ -1,9 +1,12 @@
-import { partiesReady, paymentSide, accountFor, samePaymentAccount, entryAmount } from "./voucherEntryHydration";
+import { savedLinesReady, paymentSide, samePaymentAccount, entryAmount } from "./voucherEntryHydration";
+import { savedLineAccount } from "./savedLineAccounts";
 import { typedEntries } from "./voucherMoney";
 import { useEffect, useRef } from "react";
 import { parseDateLocal } from "@/components/vouchers/PrintTemplate";
 import type { UseVoucherHydrationProps } from "./useVoucherHydrationTypes";
 import { rememberHydratedVoucherVersion } from "@/lib/voucherEditVersion";
+
+const blankEntry = () => ({ accountType: "ledger" as const, accountId: 0, accountName: "", amount: "" });
 
 export function useVoucherHydration({
   voucherToEdit,
@@ -39,13 +42,14 @@ export function useVoucherHydration({
     }
 
     if (hydratedVoucherIdRef.current === voucherToEdit.id) return;
-    // Wait until the always-fetched core account lists have settled so that
-    // lookups (e.g. ledgerAccounts.find) don't return undefined just because
-    // those queries haven't resolved yet.  Without this guard the effect can
-    // fire as soon as a fast-loading list (employees, fixedAssets) arrives and
-    // the idempotency ref then blocks re-hydration once the real lists load.
-    if (!ledgerAccountsFetched || !bankAccountsFetched) return;
-    if (!partiesReady(voucherToEdit.entries, factorySuppliersList.length, suppliersFetched, customersFetched)) return;
+    const listState = {
+      ledgerAccountsFetched,
+      bankAccountsFetched,
+      suppliersFetched,
+      customersFetched,
+      factorySupplierCount: factorySuppliersList.length,
+    };
+    if (!savedLinesReady(voucherToEdit.entries, listState)) return;
     const paymentEntry = paymentSide(voucherToEdit, voucherToEdit.entries);
     if (!paymentEntry) return;
 
@@ -62,12 +66,12 @@ export function useVoucherHydration({
       accountType: paymentType,
       accountId: paymentId,
       accountName: paymentName,
-    } = accountFor(paymentEntry, lookups, true);
+    } = savedLineAccount(paymentEntry, lookups, "payment");
 
     const formEntries = typedEntries(voucherToEdit, voucherToEdit.entries)
       .filter((entry) => !samePaymentAccount(entry, paymentEntry))
       .map((entry) => ({
-        ...accountFor(entry, lookups, false),
+        ...savedLineAccount(entry, lookups, "line"),
         amount: entryAmount(entry, paymentEntry, voucherToEdit),
         narration: entry.narration || "",
       }))
@@ -79,17 +83,7 @@ export function useVoucherHydration({
       paymentAccountName: paymentName,
       paymentAccountNarration: paymentEntry.narration || "",
       voucherDate: parseDateLocal(voucherToEdit.voucherDate),
-      entries:
-        formEntries.length > 0
-          ? formEntries
-          : [
-              {
-                accountType: "ledger",
-                accountId: 0,
-                accountName: "",
-                amount: "",
-              },
-            ],
+      entries: formEntries.length > 0 ? formEntries : [blankEntry()],
       notes: voucherToEdit.description || "",
       optional: voucherToEdit.optional || false,
     });

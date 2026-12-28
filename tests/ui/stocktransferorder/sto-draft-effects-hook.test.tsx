@@ -4,7 +4,7 @@ import {
   savedChargesForEditing,
   useStockTransferOrderDraftEffects,
 } from "@/pages/stock-transfer-order/useStockTransferOrderDraftEffects";
-import type { ExistingStockTransfer } from "@/pages/stocktransferorder/types";
+import type { ExistingStockTransfer } from "@/pages/stock-transfer-order/types";
 
 type Input = Parameters<typeof useStockTransferOrderDraftEffects>[0];
 

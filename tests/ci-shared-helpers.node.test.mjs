@@ -72,6 +72,10 @@ const EXAMPLES = {
     "const shown = paging.paginate(rows);",
   ],
   "pdf-document": ['doc.on("data", (chunk) => chunks.push(chunk));', "const bytes = pdfBytes(doc);"],
+  "company-lock": [
+    "await tx.execute(sql`SELECT pg_advisory_xact_lock(84023, ${companyId})`);",
+    'await lockCompany(tx, "productionBonus", companyId);',
+  ],
   "print-document": ["popup.print();", "printDocument(html);"],
   "old-alias": ['import { KPICard } from "@/components/KPICard";', 'import { StatCard } from "@/components/StatCard";'],
 };
@@ -117,6 +121,15 @@ test("comments, tests and the shared helper itself are not reported", () => {
   assert.deepEqual(audit([change("server/a.ts", null, `// ${MONEY.split("\n")[0]}\n`)]), []);
   assert.deepEqual(audit([change("server/a.test.ts", null, MONEY)]), []);
   assert.deepEqual(audit([change("server/lib/money.ts", null, MONEY)]), []);
+  for (const lock of [
+    "sql`SELECT pg_advisory_xact_lock(${IMPORT_LOCK}, ${id})`",
+    "sql`SELECT pg_advisory_xact_lock(hashtext('stock'), ${id})`",
+    '"SELECT pg_advisory_xact_lock($1, $2)", [731204, companyId]',
+  ]) {
+    assert.equal(findMatches(rule("company-lock"), lock).length, 1, lock);
+  }
+  // A lock on one record, not on a whole company.
+  assert.equal(findMatches(rule("company-lock"), "pg_advisory_xact_lock(hashtext(${key}))").length, 0);
   assert.equal(findMatches(rule("print-document"), 'const url = "https://x"; popup.print();').length, 1);
   assert.equal(findMatches(rule("print-document"), 'window.open("", "_blank");').length, 1);
   assert.equal(findMatches(rule("print-document"), "window.print();").length, 0);

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Redirect, useLocation } from "wouter";
 import { PageHeader } from "@/components/PageHeader";
 import {
   Select,
@@ -24,7 +25,16 @@ function isCreateOnlyEntity(entity: EntityType): boolean {
   return isCreateOnlyVerifiedSignature("POST", entityConfig[entity].endpoint);
 }
 
+/**
+ * Factory and Properties create their master data here. ERP creates each record on the page that
+ * lists it, so an old ERP link opens Accounts instead.
+ */
 export default function AccountingCreate() {
+  const [location] = useLocation();
+  return location === "/create" ? <Redirect replace to="/accounts" /> : <MasterDataCreatePage />;
+}
+
+function MasterDataCreatePage() {
   const { t } = useModuleTranslation(accountingcreateCatalog);
   // Create Only may open only the forms the server accepts (supplier, stock
   // item); every other master-data create stays hidden for that role.

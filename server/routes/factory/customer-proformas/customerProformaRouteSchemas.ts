@@ -26,7 +26,7 @@ const actionInput = { params: idParams, query: emptyQuery, body: emptyBody } sat
 
 // ── Proformas ──────────────────────────────────────────────────────────────
 
-// client/src/pages/factory/factoryproformas/useFactoryProformasFormHandlers.ts sends
+// client/src/pages/factory/factory-proformas/useFactoryProformasFormHandlers.ts sends
 // { customerId, name, destination, isActive }. The handler parses the same insert
 // schema with the session company, so companyId is not a body field.
 export const createProformaInput = {

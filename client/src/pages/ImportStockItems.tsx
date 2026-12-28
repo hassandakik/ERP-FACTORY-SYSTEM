@@ -254,7 +254,6 @@ export default function ImportStockItems() {
       <PageHeader
         title={t("import-stock-items.importStockItems")}
         subtitle={t("import-stock-items.bulkImportItemsOr")}
-        backTarget="/create"
       />
 
       <Tabs value={tab} onValueChange={(value) => setTab(value as StockImportTab)}>

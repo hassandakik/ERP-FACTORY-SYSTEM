@@ -6,7 +6,7 @@
  * location. These hooks compute each piece once per input change.
  */
 import { useMemo } from "react";
-import type { Location, StockItemData, LocationSummaryResponse } from "../stocktransferorder/types";
+import type { Location, StockItemData, LocationSummaryResponse } from "./types";
 
 /** Selected source locations, resolved through a map instead of a per-id scan. */
 export function useSelectedLocations(locations: Location[], selectedLocationIds: number[]) {

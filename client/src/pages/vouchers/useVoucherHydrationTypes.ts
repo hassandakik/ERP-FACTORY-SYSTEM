@@ -2,6 +2,7 @@
 import { UseFormReturn } from "react-hook-form";
 import type { CombinedAccount } from "@/components/AccountAutocomplete";
 import type { Voucher, VoucherEntry } from "@shared/schema";
+import type { SavedLineAccount } from "./savedLineAccounts";
 import type { VoucherFormData } from "./voucherTypes";
 import type {
   BankAccount,
@@ -13,22 +14,23 @@ import type {
   FactorySupplierBasic,
 } from "./voucherTypes";
 
-type HydrationEntry = Pick<
-  VoucherEntry,
-  | "bankAccountId"
-  | "ledgerAccountId"
-  | "supplierId"
-  | "factorySupplierId"
-  | "employeeId"
-  | "fixedAssetId"
-  | "customerId"
-  | "debitAmount"
-  | "creditAmount"
-  | "transactionCurrency"
-  | "transactionDebitAmount"
-  | "transactionCreditAmount"
-  | "narration"
->;
+type HydrationEntry = SavedLineAccount &
+  Pick<
+    VoucherEntry,
+    | "bankAccountId"
+    | "ledgerAccountId"
+    | "supplierId"
+    | "factorySupplierId"
+    | "employeeId"
+    | "fixedAssetId"
+    | "customerId"
+    | "debitAmount"
+    | "creditAmount"
+    | "transactionCurrency"
+    | "transactionDebitAmount"
+    | "transactionCreditAmount"
+    | "narration"
+  >;
 
 type HydrationVoucher = Pick<
   Voucher,

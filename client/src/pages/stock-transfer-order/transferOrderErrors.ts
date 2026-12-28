@@ -1,6 +1,6 @@
 import { formatQuantity } from "@/lib/format";
 import { stockTransferOrderText } from "@/i18n/catalog/stock-transfer-order";
-import type { OrderItem } from "../stocktransferorder/types";
+import type { OrderItem } from "./types";
 
 /** Every reason the order cannot be submitted yet; empty when it is ready. */
 export function transferOrderErrors(orderItems: OrderItem[], destinationLocationId: number | null): string[] {

@@ -33,7 +33,7 @@ export function useCashBankReconciliationState() {
   const [location] = useLocation();
   const factory = location.startsWith("/factory/");
   const properties = location.startsWith("/properties/");
-  const createPath = factory ? "/factory/create" : properties ? "/properties/create" : "/create";
+  const createPath = factory ? "/factory/create" : properties ? "/properties/create" : "/vouchers";
   const voucherPath = (voucherId: number) =>
     factory
       ? `/factory/voucher-detail/${voucherId}`

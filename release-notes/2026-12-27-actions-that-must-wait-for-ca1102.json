@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-27T19:56:59.908Z",
+  "changes": [
+    "Actions that must wait for each other in a company now use one shared list of locks."
+  ]
+}

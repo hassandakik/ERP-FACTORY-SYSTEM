@@ -1,6 +1,6 @@
 // Extracted from ./FactoryProformas.tsx
-import { useFactoryProformasModel } from "../factoryproformas/useFactoryProformasModel";
-import type { Proforma } from "../factoryproformas/types";
+import { useFactoryProformasModel } from "./useFactoryProformasModel";
+import type { Proforma } from "./types";
 
 export function useFactoryProformasState() {
   const model = useFactoryProformasModel();

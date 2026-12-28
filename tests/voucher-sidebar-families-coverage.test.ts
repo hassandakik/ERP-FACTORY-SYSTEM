@@ -2,9 +2,9 @@
  * /api/accounts/voucher-sidebar against PostgreSQL in one rolled-back
  * transaction per test (real HTTP). Pins every account family's balance sign:
  * Cr-opening banks, Dr-opening employees, group / system ledgers dropped,
- * optional vouchers excluded, Cr customers, factory-supplier container /
- * broker-commission / payment / voucher folding, the Golden Coast cash
- * presentation, and the per-company TTL cache. ERP companies (parent or child)
+ * optional vouchers excluded, Cr customers, factory suppliers on their ledger
+ * balance (container amounts with no journal are not in it), the Golden Coast
+ * cash presentation, and a fresh read after every posting. ERP companies (parent or child)
  * read the canonical ledger balance engine instead (since 1618c96a): numeric
  * debit-positive balances with openings, every active company-owned supplier,
  * and no cache.
@@ -76,7 +76,7 @@ const ledger = (
   );
 
 describe("factory company sidebar", () => {
-  it("folds every family's balance and serves the cached copy on the next call", () =>
+  it("folds every family's balance and reads a new posting on the next call", () =>
     withFactoryWorld(async (w) => {
       const bank = await w.one(
         `INSERT INTO bank_accounts (company_id, code, name, bank_name, account_number, opening_balance, opening_balance_side)
@@ -139,20 +139,25 @@ describe("factory company sidebar", () => {
       const rows = res.body as Row[];
       expect(find(rows, "bank", "Overdraft")?.balance).toBe(-120);
       expect(find(rows, "fixedAsset", "Press")?.balance).toBe(25);
-      expect(find(rows, "employee", "Ann Lee")).toMatchObject({ balance: "6.00", balanceSide: "Dr" });
+      expect(find(rows, "employee", "Ann Lee")).toMatchObject({ id: employee, balance: 6 });
       expect(find(rows, "ledger", "Rent")?.balance).toBe(20);
       expect(find(rows, "ledger", "Group Head")).toBeUndefined();
       expect(find(rows, "ledger", "System Stock")).toBeUndefined();
       expect(find(rows, "customer", "Credit Cust")?.balance).toBe(-30);
-      // Mill: 50 opening + (100*2+10) + (50*1+0)*2 - 30 paid - 12 voucher-paid = 318
-      expect(find(rows, "factorySupplier", "Mill")?.balance).toBe(-318);
-      // Broker: 20 EUR at fx 1 + 5 USD (other supplier's container) + 7 (no main supplier)
-      expect(find(rows, "factorySupplier", "Broker")?.balance).toBe(-32);
+      // Mill: 50 opening owed - 12 paid by voucher. The containers have no journal yet.
+      expect(find(rows, "factorySupplier", "Mill")?.balance).toBe(-38);
+      expect(find(rows, "factorySupplier", "Broker")?.balance).toBe(0);
+      const millPage = await w.agent.get(`/api/factory/suppliers/${main}/balance`);
+      expect(millPage.body.ledgerBalance).toBe(38);
       expect(rows.some((r) => r.type === "supplier")).toBe(false);
 
-      await w.q(`UPDATE bank_accounts SET name = 'Renamed' WHERE id = $1`, [bank]);
-      const cached = await w.agent.get(URL);
-      expect(find(cached.body, "bank", "Overdraft")).toBeDefined();
+      const next = await voucher(w);
+      await entry(w, next, "bank", bank, 70, 0);
+      await entry(w, next, "factory", main, 0, 70);
+      const after = await w.agent.get(URL);
+      expect(after.headers["cache-control"]).toBe("no-store");
+      expect(find(after.body, "bank", "Overdraft")?.balance).toBe(-50);
+      expect(find(after.body, "factorySupplier", "Mill")?.balance).toBe(-108);
     }));
 });
 
