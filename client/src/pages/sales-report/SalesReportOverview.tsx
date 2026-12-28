@@ -90,7 +90,7 @@ function Figure({
   profit?: number;
   title?: string;
 }) {
-  const bar = profit === undefined ? "bg-primary/45" : profit < 0 ? "bg-destructive" : "bg-[var(--sales-profit)]";
+  const bar = profit === undefined ? "bg-primary/45" : profit < 0 ? "bg-destructive" : "bg-success";
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3">

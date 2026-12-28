@@ -9,7 +9,8 @@ import { ErpReportExportMenu, ErpReportPrintFooter } from "@/erp-core";
 
 import { SalesReportFilterControls } from "../salesreportlegacy/SalesReportFilterControls";
 import { useSalesReportLegacyModel, type SalesReportLegacyModel } from "./SalesReportLegacyModel";
-import "./salesReport.css";
+import { cn } from "@/lib/utils";
+import { PAGE_CLASS, TOOLBAR_CLASS } from "./salesReportStyles";
 import { SalesReportOverview } from "./SalesReportOverview";
 import { SalesReportGroupedTable } from "./SalesReportGroupedTable";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -20,7 +21,7 @@ export default function SalesReport() {
   const sr = useSalesReportLegacyModel();
 
   return (
-    <div className="sales-report-page w-full min-w-0 max-w-full space-y-6 p-0 sm:p-6">
+    <div className={cn("w-full min-w-0 max-w-full space-y-6 p-0 sm:p-6", PAGE_CLASS)}>
       {/* Header */}
       <PageHeader
         title={t("sales-report.salesReport")}
@@ -96,7 +97,7 @@ function SalesReportFilterBar({ sr }: { sr: SalesReportLegacyModel }) {
             <SalesReportFilterControls {...sr.salesReportFilterControls} />
           </div>
         ) : (
-          <div className="sales-report-toolbar flex flex-wrap items-center gap-2">
+          <div className={cn("flex flex-wrap items-center gap-2", TOOLBAR_CLASS)}>
             {/* Date period */}
             <SalesReportPeriodFilter sr={sr} />
 

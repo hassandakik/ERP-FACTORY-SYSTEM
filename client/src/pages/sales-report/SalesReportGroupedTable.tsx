@@ -10,6 +10,8 @@ import type { useSalesReportLegacyModel } from "./SalesReportLegacyModel";
 import { useMemo } from "react";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { NoMatches } from "@/pages/stock-ledger/columnFilterParts";
+import { cn } from "@/lib/utils";
+import { TABLE_CLASS, TOOLBAR_CLASS } from "./salesReportStyles";
 import { salesReportGroupColumns } from "./salesReportGroupColumns";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { salesReportCatalog, SalesReportMessage } from "@/i18n/catalog/sales-report";
@@ -59,7 +61,7 @@ export function SalesReportGroupedTable({ sr }: { sr: ReturnType<typeof useSales
   );
   return (
     <div className="space-y-2">
-      <div className="sales-report-toolbar">{rules.controls}</div>
+      <div className={TOOLBAR_CLASS}>{rules.controls}</div>
       <p className="text-xs text-muted-foreground mb-3">
         {tNode("sales-report.salesByClickAny", {
           value: <CodeLabel code={sr.grouping} />,
@@ -68,7 +70,12 @@ export function SalesReportGroupedTable({ sr }: { sr: ReturnType<typeof useSales
             ` ${t("sales-report.rows", { count: sr.filteredGroupedData.length, count2: sr.filteredGroupedData.length })}`,
         })}
       </p>
-      <div className="sales-report-table overflow-hidden rounded-2xl bg-card shadow-sm ring-1 ring-border/60 max-sm:overflow-visible max-sm:bg-transparent max-sm:shadow-none max-sm:ring-0">
+      <div
+        className={cn(
+          "overflow-hidden rounded-2xl bg-card shadow-sm ring-1 ring-border/60 max-sm:overflow-visible max-sm:bg-transparent max-sm:shadow-none max-sm:ring-0",
+          TABLE_CLASS
+        )}
+      >
         <div className="overflow-x-auto">
           <Table mobileLayout="cards">
             {renderTableHeader()}

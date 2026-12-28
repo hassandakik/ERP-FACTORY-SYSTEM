@@ -31,11 +31,11 @@ export default function SalesReport() {
       {selectedCompany?.companyType !== "retail" && (
         <nav
           aria-label={t("sales-report.relatedSalesReports")}
-          className="sales-report-links flex flex-wrap items-center"
+          className="flex flex-wrap items-center gap-5 sm:px-6 sm:pt-4"
         >
           <Link
             href="/stock-in-sales-report"
-            className="inline-flex min-h-10 items-center rounded-lg border bg-card px-3 text-sm font-medium hover:bg-muted"
+            className="inline-flex min-h-10 items-center text-sm font-medium text-muted-foreground hover:text-primary"
             data-testid="link-sales-report-stock-in-sales"
           >
             {t("sales-report.stockSalesReport")}
@@ -43,7 +43,7 @@ export default function SalesReport() {
           {selectedCompany?.companyType === "erp" && (
             <Link
               href="/item-market-analysis"
-              className="inline-flex min-h-10 items-center rounded-lg border bg-card px-3 text-sm font-medium hover:bg-muted"
+              className="inline-flex min-h-10 items-center text-sm font-medium text-muted-foreground hover:text-primary"
               data-testid="link-sales-report-market-analysis"
             >
               {t("sales-report.marketPriceAnalysis")}

@@ -6,7 +6,7 @@ import { salesReportCatalog } from "@/i18n/catalog/sales-report";
 import type { DailySummary } from "../salesreportlegacy/types";
 
 const SALES = "hsl(var(--primary))";
-const PROFIT = "var(--sales-profit)";
+const PROFIT = "hsl(var(--success))";
 
 type TrendPoint = { key: string; label: string; sales: number; profit: number };
 
