@@ -3,9 +3,17 @@ import { daybookEntriesUrl } from "@shared/goldenCoastDaybookIds";
 import { defined } from "@shared/defined";
 import { useState, useMemo, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { API } from "@/lib/api/endpoints";
 import { apiRequest } from "@/lib/queryClient";
 import { companyDataKey, frontendQueryPolicies } from "@/lib/frontendDataArchitecture";
-import type { DaybookViewEntriesResponse, ViewVoucherEntry, Voucher } from "./types";
+import type {
+  LedgerAccount,
+  BankAccount,
+  Employee,
+  DaybookViewEntriesResponse,
+  ViewVoucherEntry,
+  Voucher,
+} from "./types";
 import { entryBalanceUrl, selectBalanceDisplayEntries, selectCashAccountId } from "./voucherBalanceSelection";
 import type { useDaybookFiltersState } from "./useDaybookFiltersState";
 import { daybookText } from "@/i18n/catalog/daybook";
@@ -78,16 +86,10 @@ export function useDaybookVoucherDetails({
       .catch(() => setPoSupplierBalance(null));
   }, [purchaseOrderData?.supplierId, balanceRefreshKey, setPoSupplierBalance]);
 
-  const viewEntriesUrl = selectedVoucher ? daybookEntriesUrl(selectedVoucher.id) : "";
-  const { data: viewVoucherEntriesRaw, isLoading: viewEntriesLoading } = useQuery<DaybookViewEntriesResponse>({
-    queryKey: selectedVoucher ? companyDataKey(viewEntriesUrl, selectedCompany?.id, "daybook-view-entries") : [],
-    enabled: !!selectedVoucher && viewDialogOpen,
-    ...frontendQueryPolicies.live,
-  });
-
-  const viewVoucherEntries: ViewVoucherEntry[] = useMemo(
-    () => entriesOf(viewVoucherEntriesRaw),
-    [viewVoucherEntriesRaw]
+  const { viewVoucherEntriesRaw, viewEntriesLoading, viewVoucherEntries, names } = useOpenVoucherEntries(
+    selectedCompany?.id,
+    selectedVoucher,
+    viewDialogOpen
   );
 
   const expandedEntriesUrl = expandedVoucherId ? daybookEntriesUrl(expandedVoucherId) : "";
@@ -184,6 +186,7 @@ export function useDaybookVoucherDetails({
     setSelectedDialogRow(null);
   }, [viewDialogOpen, setSelectedDialogRow]);
   return {
+    ...names,
     refreshBalances,
     viewEntriesLoading,
     viewVoucherEntries,
@@ -208,4 +211,46 @@ async function loadVoucherRevisions(selectedVoucher: Voucher | null) {
   if (!response.ok) throw new Error(daybookText("daybook.couldNotLoadRevision"));
   const data = await response.json();
   return Array.isArray(data) ? data : (data?.revisions ?? []);
+}
+
+function useEntryNameFallbacks(companyId: number | undefined, entries: ViewVoucherEntry[]) {
+  const missing = entries.filter((entry) => !entry.accountName || entry.accountName === "Unknown Account");
+  const { data: ledgerAccounts = [] } = useQuery<LedgerAccount[]>({
+    queryKey: companyDataKey(API.ledgerAccounts.list.path, companyId),
+    enabled: !!companyId && missing.some((entry) => !!entry.ledgerAccountId),
+    ...frontendQueryPolicies.reference,
+  });
+  const { data: bankAccounts = [] } = useQuery<BankAccount[]>({
+    queryKey: companyDataKey(API.bankAccounts.list.path, companyId),
+    enabled: !!companyId && missing.some((entry) => !!entry.bankAccountId),
+    ...frontendQueryPolicies.reference,
+  });
+  const { data: employees = [] } = useQuery<Employee[]>({
+    queryKey: companyDataKey(API.employees.list.path, companyId),
+    enabled: !!companyId && missing.some((entry) => !!entry.employeeId),
+    ...frontendQueryPolicies.reference,
+  });
+
+  return { ledgerAccounts, bankAccounts, employees };
+}
+
+function useOpenVoucherEntries(
+  companyId: number | undefined,
+  selectedVoucher: Voucher | null,
+  viewDialogOpen: boolean
+) {
+  const viewEntriesUrl = selectedVoucher ? daybookEntriesUrl(selectedVoucher.id) : "";
+  const { data: viewVoucherEntriesRaw, isLoading: viewEntriesLoading } = useQuery<DaybookViewEntriesResponse>({
+    queryKey: selectedVoucher ? companyDataKey(viewEntriesUrl, companyId, "daybook-view-entries") : [],
+    enabled: !!selectedVoucher && viewDialogOpen,
+    ...frontendQueryPolicies.live,
+  });
+
+  const viewVoucherEntries: ViewVoucherEntry[] = useMemo(
+    () => entriesOf(viewVoucherEntriesRaw),
+    [viewVoucherEntriesRaw]
+  );
+
+  const names = useEntryNameFallbacks(companyId, viewDialogOpen && selectedVoucher ? viewVoucherEntries : []);
+  return { viewVoucherEntriesRaw, viewEntriesLoading, viewVoucherEntries, names };
 }

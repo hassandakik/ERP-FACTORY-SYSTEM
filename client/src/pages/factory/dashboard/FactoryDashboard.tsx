@@ -1,4 +1,3 @@
-import { labelSet } from "@/i18n/labelSet";
 import { formatFixed } from "@/lib/format";
 import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
 import { useState } from "react";
@@ -23,7 +22,7 @@ import type { DashboardData, KpiData, Container } from "./FactoryDashboardTypes"
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 import { FACTORY_DASHBOARD_DASHBOARD_COLUMNS, DASHBOARD_COLUMNS } from "./factoryDashboardColumns";
 
 const STATUS_ORDER = ["PENDING", "IN_TRANSIT", "ARRIVED", "OFFLOADED", "PARTIALLY_RECEIVED", "RECEIVED"];

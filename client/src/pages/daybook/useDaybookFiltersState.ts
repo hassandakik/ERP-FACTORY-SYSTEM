@@ -6,15 +6,13 @@ import { useLocation } from "wouter";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useDaybookTab } from "@/components/daybook/useDaybookTab";
-import { companyDataKey, frontendQueryPolicies } from "@/lib/frontendDataArchitecture";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { erpPageAccessQueryOptions } from "@/app/erpAccessQuery";
-import type { LedgerAccount, BankAccount, Employee, Voucher, DaybookPurchaseOrderData, DaybookUser } from "./types";
+import type { Voucher, DaybookPurchaseOrderData, DaybookUser } from "./types";
 import { loadDaybookState } from "./state";
 import { useDaybookFilterState } from "./useDaybookFilterState";
-import { API } from "@/lib/api/endpoints";
 
 const useView = scopedHistoryViewState("daybook");
 
@@ -86,22 +84,6 @@ export function useDaybookFiltersState(
   const [expandedCondensedGroups, setExpandedCondensedGroups] = useView("expandedCondensedGroups", new Set<string>());
   const [headerFilterQuery, setHeaderFilterQuery] = useView("headerFilterQuery", "");
 
-  const { data: ledgerAccounts = [] } = useQuery<LedgerAccount[]>({
-    queryKey: companyDataKey(API.ledgerAccounts.list.path, selectedCompany?.id),
-    enabled: !!selectedCompany,
-    ...frontendQueryPolicies.reference,
-  });
-  const { data: bankAccounts = [] } = useQuery<BankAccount[]>({
-    queryKey: companyDataKey(API.bankAccounts.list.path, selectedCompany?.id),
-    enabled: !!selectedCompany,
-    ...frontendQueryPolicies.reference,
-  });
-  const { data: employees = [] } = useQuery<Employee[]>({
-    queryKey: companyDataKey(API.employees.list.path, selectedCompany?.id),
-    enabled: !!selectedCompany,
-    ...frontendQueryPolicies.reference,
-  });
-
   useEffect(() => {
     setSelectedVoucher(null);
     setViewDialogOpen(false);
@@ -162,9 +144,6 @@ export function useDaybookFiltersState(
     setExpandedCondensedGroups,
     headerFilterQuery,
     setHeaderFilterQuery,
-    ledgerAccounts,
-    bankAccounts,
-    employees,
     purchaseOrderData,
     setPurchaseOrderData,
     poSupplierBalance,
