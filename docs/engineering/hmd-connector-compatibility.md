@@ -56,3 +56,10 @@ and initial-freight operations are unchanged. The optional input is additive;
 no route registration or permission declaration changes. Non-tool exclusion:
 this interactive historical correction remains outside connector operations;
 no workflow, authorization, pinned route inventory or tool is enabled.
+
+### Files sent in staff chat (2026-12-27)
+
+`GET /api/chat/attachments/:id` opens a file sent in staff chat. Non-tool exclusion: the file is private to the two
+members of staff in the chat, and the ERP gives it only to its sender or receiver, so no connector operation uses it.
+The connector records the route in `audit/chat-attachment-exclusion.json` and this repository pins that commit. The
+check removes exactly this row and requires the previously reviewed manifest bytes.

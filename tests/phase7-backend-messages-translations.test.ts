@@ -39,9 +39,10 @@ describe("Phase 7 backend-message translations", () => {
     // Account security alerts (3.38.0) add 17 alert titles and messages and 3 settings texts ("Password changed" was already translated): 1205.
     // The code agent's sensitive-file refusal (3.38.7) adds 1: 1206.
     // Two-step sign-in from My Settings and the admin reset (3.43.0) add 8: 1214.
-    expect(backendMessagesPhase7Translations).toHaveLength(1214);
+    // The staff chat request to upload a file again before sending it adds 1: 1215.
+    expect(backendMessagesPhase7Translations).toHaveLength(1215);
     expect(isPhase7BackendMessageText("HMD access revoked")).toBe(true);
-    expect(new Set(backendMessagesPhase7Translations.map((entry) => entry.en)).size).toBe(1214);
+    expect(new Set(backendMessagesPhase7Translations.map((entry) => entry.en)).size).toBe(1215);
 
     for (const entry of backendMessagesPhase7Translations) {
       expect(entry.en.trim()).not.toBe("");

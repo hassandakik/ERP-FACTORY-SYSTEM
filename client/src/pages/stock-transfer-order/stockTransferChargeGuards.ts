@@ -1,7 +1,7 @@
 // While charges or a draft are pending, a charged order cannot be saved as a revision.
 import { stockTransferChargeText } from "@/i18n/catalog/stock-transfer-charges";
 import type { useToast } from "@/hooks/use-toast";
-import type { ExistingStockTransfer } from "../stocktransferorder/types";
+import type { ExistingStockTransfer } from "./types";
 import type { StockTransferCharge } from "./stockTransferCharges";
 
 export function matchesSavedDraft(

@@ -2,7 +2,7 @@ import { errorToast } from "@/lib/errorToast";
 import type { Dispatch, SetStateAction } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { formatQuantity } from "@/lib/format";
-import type { Location, LocationSummaryResponse, OrderItem, StockItemOption } from "../stocktransferorder/types";
+import type { Location, LocationSummaryResponse, OrderItem, StockItemOption } from "./types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { stockTransferOrderCatalog } from "@/i18n/catalog/stock-transfer-order";
 

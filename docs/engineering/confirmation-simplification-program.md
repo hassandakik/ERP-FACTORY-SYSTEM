@@ -132,7 +132,7 @@ After the pinned census, main advanced one commit to `6bee1b442ad4a43e59951e48f6
 | `client/src/pages/stock-transfer-order/stockTransferOrderSubmit.ts` | `9735696d3e7baf11c002425c1cd99fc815572d92` | Phase 3 stock transfer; retain existing eligibility and accounting; optional/default notes |
 | `client/src/pages/stock-transfer-order/useStockTransferOrderModel.tsx` | `77d34311c5f0b8929732329266cd259234135184` | Phase 3 stock transfer; retain existing eligibility and accounting; no new direct gate detected |
 | `client/src/pages/stock-transfer-order/useStockTransferOrderProcessing.ts` | `a920ea5b29853ba6d44c4ac319b3ad4680baab90` | Phase 3 stock transfer; retain existing eligibility and accounting; existing Confirm action |
-| `client/src/pages/stocktransferorder/types.ts` | `aaf4b1721705a477beca0feae6157ea21e22f54b` | Phase 3 stock transfer; retain existing eligibility and accounting; no new direct gate detected |
+| `client/src/pages/stock-transfer-order/types.ts` | `aaf4b1721705a477beca0feae6157ea21e22f54b` | Phase 3 stock transfer; retain existing eligibility and accounting; no new direct gate detected |
 | `server/routes/fiscal-transfers/createSchemas.ts` | `9792e922c108bc53dc077dc4466fc8b63720ca32` | Phase 3 stock transfer; retain existing eligibility and accounting; optional/default notes |
 | `server/services/inventory/stock-transfer-charges/firstChargeEligibility.ts` | `5bca64e64d1e4c23a3baa457f89fead168661035` | Phase 3 stock transfer; retain existing eligibility and accounting; no new direct gate detected |
 | `server/services/inventory/stock-transfer-charges/stockTransferChargeLifecycle.ts` | `0dd388b4138915a9ed946808c69d25b83601ab81` | Phase 3 stock transfer; retain existing eligibility and accounting; no new direct gate detected |

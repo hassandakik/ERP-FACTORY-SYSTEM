@@ -1,6 +1,6 @@
 import { DeleteConfirmDialog } from "@/components/DeleteConfirmDialog";
 
-import { FactoryProformasHeader } from "../factoryproformas/FactoryProformasHeader";
+import { FactoryProformasHeader } from "./FactoryProformasHeader";
 import { RenameProformaDialog } from "./dialogs/RenameProformaDialog";
 import { TransferProformaDialog } from "./dialogs/TransferProformaDialog";
 import { AddPriceLineDialog } from "./dialogs/AddPriceLineDialog";

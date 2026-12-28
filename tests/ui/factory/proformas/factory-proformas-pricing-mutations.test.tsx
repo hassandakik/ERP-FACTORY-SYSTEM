@@ -1,6 +1,6 @@
 /**
  * The Factory Proformas pricing and import actions
- * (client/src/pages/factory/factoryproformas/useFactoryProformasPricingImport.ts):
+ * (client/src/pages/factory/factory-proformas/useFactoryProformasPricingImport.ts):
  * what each one posts and what the user is told for every server answer,
  * including actions the list screen does not show a button for.
  */
@@ -9,7 +9,7 @@ import { act, renderHook } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 import { queryClient } from "@/lib/queryClient";
-import { useFactoryProformasPricingImport } from "@/pages/factory/factoryproformas/useFactoryProformasPricingImport";
+import { useFactoryProformasPricingImport } from "@/pages/factory/factory-proformas/useFactoryProformasPricingImport";
 
 type Params = Parameters<typeof useFactoryProformasPricingImport>[0];
 type Hook = ReturnType<typeof useFactoryProformasPricingImport>;

@@ -3,7 +3,7 @@ import { renderHook } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { newDraft, setQuantity } from "@/pages/location-inventory/mhd/mhdDraftStorage";
 import { changeLine, review, suggestion, proformaBook } from "@/pages/location-inventory/mhd/mhdOrder";
-import { useFactoryProformasPricingImport } from "@/pages/factory/factoryproformas/useFactoryProformasPricingImport";
+import { useFactoryProformasPricingImport } from "@/pages/factory/factory-proformas/useFactoryProformasPricingImport";
 
 const product = { articleCode: "0012", name: "Adult Jogger 40KG", active: true, code: "F001", companyId: 9 };
 const line = { stockItemId: 1, stockItemCode: "EG12", stockItemName: "Jogger" };
