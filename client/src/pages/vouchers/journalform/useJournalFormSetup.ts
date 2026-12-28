@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
+import { useVoucherSidebarAccounts } from "../useVoucherSidebarAccounts";
 import type { WhatsAppPromptState } from "@/lib/whatsapp-prompt";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -11,7 +12,6 @@ import { useToast } from "@/hooks/use-toast";
 import { useAppMode, useModePrefix } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import type {
-  Account,
   BankAccount,
   Customer,
   Employee,
@@ -70,9 +70,7 @@ export function useJournalFormSetup(props: JournalFormProps) {
   const { data: fixedAssets = [] } = useQuery<FixedAsset[]>({
     queryKey: ["/api/fixed-assets", selectedCompany?.id],
   });
-  const { data: sidebarAccounts = [] } = useQuery<Account[]>({
-    queryKey: ["/api/accounts/voucher-sidebar", selectedCompany?.id],
-  });
+  const { data: sidebarAccounts = [] } = useVoucherSidebarAccounts(selectedCompany?.id);
 
   const [liveAccountSearch, setLiveAccountSearch] = useState("");
   const debouncedAccountSearch = useDebounce(liveAccountSearch, 300);

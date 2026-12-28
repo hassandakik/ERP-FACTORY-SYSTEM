@@ -19,6 +19,7 @@ import {
   evaluateProformaLoadingAvailability,
 } from "../customer-orders/proformaCapacityEnforcement";
 import { toMoney } from "../../../lib/money";
+import { transitionFactoryBalesTx } from "../factoryStockState";
 
 export class CreateLoadingFromProformaError extends Error {
   constructor(
@@ -173,10 +174,8 @@ export async function createLoadingFromProformaAtomically(input: CreateLoadingFr
             baleName: resolvedBaleName,
             priceUsed: resolvedPriceUsed,
           });
-          await tx
-            .update(factoryBales)
-            .set({ status: "RESERVED_FOR_ORDER", updatedAt: new Date() })
-            .where(eq(factoryBales.id, bale.id));
+          const reserved = { companyId: input.companyId, baleIds: [bale.id], toStatus: "RESERVED_FOR_ORDER" };
+          await transitionFactoryBalesTx(tx, reserved);
           totalBalesAdded++;
         }
 

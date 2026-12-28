@@ -25,6 +25,7 @@ import {
   type RequestSchemas,
 } from "../../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { lockCompanyWithClient } from "../../../lib/companyLocks";
 
 const numberOrString = z.union([z.number(), z.string()]);
 
@@ -89,7 +90,7 @@ export function registerV5ContainerAllocationRoutes(app: Express) {
         if (lines.length === 0) return res.status(400).json({ message: "Send at least one product line" });
 
         await client.query("BEGIN");
-        await client.query("SELECT pg_advisory_xact_lock($1, $2)", [731206, companyId]);
+        await lockCompanyWithClient(client, "containerPlanAllocations", companyId);
 
         const header = await loadPlanHeader(client, companyId, planId, true);
         if (!header) {

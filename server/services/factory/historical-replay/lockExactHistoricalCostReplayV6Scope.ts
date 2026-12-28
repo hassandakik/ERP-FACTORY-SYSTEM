@@ -8,6 +8,7 @@ import { captureExactReplaySnapshot, lockExactReplayScopeRows, replayBaleIdsForS
 import { assertPhase5ReplayScopeSafe } from "./downstreamGate";
 import type { PoolClient } from "pg";
 import type { ReplayWriteScope } from "./types";
+import { replayFactoryRawStockUsdCost } from "../factory-stock-writes/factoryStockRepairWrites";
 
 function sortNumbers(values: number[]): number[] {
   return [...new Set(values)].sort((left, right) => left - right);
@@ -149,16 +150,13 @@ export async function lockExactHistoricalCostReplayV6Scope(
     if (containerId == null || canonicalRate == null) {
       throw scopeViolation(`raw-stock ${rawStockId} has no approved canonical rate`);
     }
-    const update = await client.query(
-      `UPDATE factory_raw_stock
-         SET cost_per_kg_usd = $1
-         WHERE id = $2
-           AND company_id = $3
-           AND container_id = $4
-           AND deleted_at IS NULL`,
-      [new Decimal(canonicalRate).toDecimalPlaces(6).toFixed(6), rawStockId, companyId, containerId]
-    );
-    assertOne(update.rowCount, `raw-stock ${rawStockId}`);
+    const update = await replayFactoryRawStockUsdCost(client, companyId, {
+      rawStockId,
+      containerId,
+      costPerKgUsd: new Decimal(canonicalRate).toDecimalPlaces(6).toFixed(6),
+      activeOnly: true,
+    });
+    assertOne(update, `raw-stock ${rawStockId}`);
     result.rawStockRowsUpdated += 1;
   }
   for (const containerId of publicScope.containerIdsToUpdate) {

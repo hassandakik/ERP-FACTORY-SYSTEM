@@ -4,6 +4,7 @@ import { HttpError } from "../../../lib/httpHandlers";
 import type { DbTransaction } from "../../../db";
 import { factoryBales, customerOrderBales, factoryV3LoadBales, factoryInvoiceLoadingBales } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
+import { setFactoryBaleCostTx } from "../factory-stock-writes/factoryBaleWrites";
 
 export async function correctBaleWeightTx(
   tx: DbTransaction,
@@ -26,15 +27,13 @@ export async function correctBaleWeightTx(
   const oldWeight = toMoney(bale.weightKg).toNumber();
 
   // 1. Update the bale itself
-  const [updatedBale] = await tx
-    .update(factoryBales)
-    .set({
-      weightKg: newWeightStr,
-      totalCost: newTotalCost,
-      updatedAt: new Date(),
-    })
-    .where(eq(factoryBales.id, id))
-    .returning();
+  const updatedBale = await setFactoryBaleCostTx(
+    tx,
+    { companyId, baleId: id },
+    { weightKg: newWeightStr, totalCost: newTotalCost }
+  );
+
+  if (!updatedBale) throw new HttpError(404, `Bale #${id} was not found in this company`);
 
   // 2. Update factory_v3_load_bales (loading order scans)
   const loadBalesResult = await tx

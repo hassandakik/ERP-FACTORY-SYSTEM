@@ -22,6 +22,7 @@ import {
   findConsumingMixBatchCodes,
   isReversibleStatus,
 } from "./findConsumingMixBatchCodes";
+import { purgeContainerRawStockTx } from "../factory-stock-writes/factoryRawStockWrites";
 
 export async function reverseOffloadAccountingTx(
   tx: DbTransaction,
@@ -228,9 +229,7 @@ export async function reverseOffloadAccountingTx(
     );
 
   // 5. Delete offload records: raw stock, commission records, additional charges, mix-batch links
-  await tx
-    .delete(factoryRawStock)
-    .where(and(eq(factoryRawStock.companyId, companyId), eq(factoryRawStock.containerId, containerId)));
+  await purgeContainerRawStockTx(tx, { companyId, containerId });
   await tx
     .delete(factoryContainerCommissions)
     .where(

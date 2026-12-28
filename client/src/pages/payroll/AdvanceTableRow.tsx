@@ -15,6 +15,7 @@ import type { UseMutationResult } from "@tanstack/react-query";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { payrollCatalog, payrollText } from "@/i18n/catalog/payroll";
+import { sumRows } from "@/lib/sumRows";
 
 export interface AdvanceTableContext {
   formatDisplayDate: (date: Date | string) => string;
@@ -45,6 +46,7 @@ export function advanceTableColumns(ctx: AdvanceTableContext): DataTableColumn<S
       numeric: true,
       className: "font-mono",
       cell: (advance) => formatAmount(parseFloat(advance.amount)),
+      total: (rows) => formatAmount(sumRows(rows, (advance) => advance.amount)),
     },
     {
       id: "remaining",
@@ -52,6 +54,7 @@ export function advanceTableColumns(ctx: AdvanceTableContext): DataTableColumn<S
       numeric: true,
       className: "font-mono font-bold text-warning-soft-foreground",
       cell: (advance) => formatAmount(parseFloat(advance.remainingBalance)),
+      total: (rows) => formatAmount(sumRows(rows, (advance) => advance.remainingBalance)),
     },
     {
       id: "type",

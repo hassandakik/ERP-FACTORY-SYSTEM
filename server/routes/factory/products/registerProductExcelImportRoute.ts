@@ -8,12 +8,13 @@ import { readUploadedWorkbook, sheetRowsAsArrays, sheetRowsAsObjects } from "../
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 
-import { factoryBaleProducts, factoryBales, factoryCategories } from "@shared/schema";
+import { factoryBaleProducts, factoryCategories } from "@shared/schema";
 import { and, eq } from "drizzle-orm";
 import { emptyBody, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { factoryProductSpreadsheetUpload } from "./factoryProductSpreadsheetUpload";
 import { isProductSourceOnlyRow, readProductSource } from "@shared/factoryProductSource";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { correctProductFactoryBales } from "../../../services/factory/factory-stock-writes/factoryBaleDetailWrites";
 
 const productImportExcelInput = { body: emptyBody } satisfies RequestSchemas;
 
@@ -189,10 +190,12 @@ async function saveImportedProduct({
         updatedAt: new Date(),
       })
       .where(eq(factoryBaleProducts.id, existing.id));
-    await db
-      .update(factoryBales)
-      .set({ productName: name, updatedAt: new Date() })
-      .where(eq(factoryBales.productId, existing.id));
+    await correctProductFactoryBales(
+      db,
+      { companyId, productId: existing.id },
+      { productName: name },
+      { includeInvoiced: true }
+    );
 
     return "updated";
   }

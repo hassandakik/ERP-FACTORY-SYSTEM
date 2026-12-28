@@ -6,6 +6,7 @@ import { writeAuditEvent } from "../../audit/auditService";
 import { recordFactoryStockValueEventTx } from "../factoryStockValueEvents";
 import { BaleStatusChangeRefusal } from "../baleStatusPolicy";
 import { assertNotOnFinalizedOrderTx } from "./baleStatusWriteGuards";
+import { restoreFactoryBaleTx } from "../factory-stock-writes/factoryBaleWrites";
 
 type LegacyBale = Pick<
   typeof factoryBales.$inferSelect,
@@ -74,11 +75,7 @@ export async function restoreLegacyDeletedBaleTx(
       [{ id, from: bale.status, to: status }]
     );
   }
-  const [restored] = await tx
-    .update(factoryBales)
-    .set({ status: "IN_STOCK", deletedAt: null, updatedAt: new Date() })
-    .where(and(eq(factoryBales.id, id), eq(factoryBales.companyId, companyId), eq(factoryBales.status, "DELETED")))
-    .returning({ id: factoryBales.id, status: factoryBales.status });
+  const restored = await restoreFactoryBaleTx(tx, { companyId, baleId: id }, { onlyIfDeleted: true });
   if (!restored) return null;
   // Finished-goods value reappears; the ERP location inventory was
   // never debited and MUST NOT receive another quantity movement.

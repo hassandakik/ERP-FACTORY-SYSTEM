@@ -2,25 +2,14 @@
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { loadErpVoucherSidebarAccounts } from "../../services/accounting/loadErpVoucherSidebarAccounts";
+import { getPartyBalances } from "../../services/accounting/balances/ledgerBalanceEngine";
 import { getCustomersWithBalances } from "../../services/customers/customerBalanceQuery";
-import {
-  vouchers,
-  voucherEntries,
-  ledgerAccounts,
-  factorySuppliers,
-  factoryContainers,
-  factorySupplierPayments,
-} from "@shared/schema";
+import { vouchers, voucherEntries, ledgerAccounts, factorySuppliers } from "@shared/schema";
 import { eq, and, sql, isNull, isNotNull, notInArray, or } from "drizzle-orm";
 import type { Request, Response } from "express";
-import type { createVoucherSidebarCache } from "./createVoucherSidebarCache";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
-export async function loadVoucherSidebarSources(
-  { _vsBCache }: Pick<ReturnType<typeof createVoucherSidebarCache>, "_vsBCache">,
-  req: Request,
-  res: Response
-) {
+export async function loadVoucherSidebarSources(req: Request, res: Response) {
   if (!req.session.currentCompanyId) {
     return { done: true as const, value: sendNoCompanySelected(res) };
   }
@@ -28,17 +17,11 @@ export async function loadVoucherSidebarSources(
   const companyId = req.session.currentCompanyId;
 
   const company = await storage.getCompanyById(companyId);
-  // Financial entry forms must read current posted balances, not a stale
+  // Financial entry forms must read current posted balances, never a stale
   // sidebar snapshot. ERP uses the same attribution and openings as statements.
+  res.setHeader("Cache-Control", "no-store");
   if (company && (!company.companyType || company.companyType === "erp")) {
-    res.setHeader("Cache-Control", "no-store");
     return { done: true as const, value: res.json(await loadErpVoucherSidebarAccounts(companyId)) };
-  }
-
-  // Retain the legacy cache only for non-ERP company-specific views.
-  const _vsCached = _vsBCache.get(companyId);
-  if (_vsCached && Date.now() < _vsCached.expiresAt) {
-    return { done: true as const, value: res.json(_vsCached.data) };
   }
 
   // Resolve the selected company and the small set of vouchers that must
@@ -75,8 +58,7 @@ export async function loadVoucherSidebarSources(
     customersWithBalances,
     allSuppliers,
     fSuppliers,
-    fContainers,
-    fPayments,
+    factorySupplierLedger,
     movementRows,
     ledgerMovementRows,
   ] = await Promise.all([
@@ -93,12 +75,7 @@ export async function loadVoucherSidebarSources(
           .where(eq(factorySuppliers.companyId, companyId))
           .orderBy(factorySuppliers.name)
       : Promise.resolve([]),
-    isFactoryCompany
-      ? db.select().from(factoryContainers).where(eq(factoryContainers.companyId, companyId))
-      : Promise.resolve([]),
-    isFactoryCompany
-      ? db.select().from(factorySupplierPayments).where(eq(factorySupplierPayments.companyId, companyId))
-      : Promise.resolve([]),
+    isFactoryCompany ? getPartyBalances(db, { companyId, kind: "factorySupplier" }) : Promise.resolve({ parties: [] }),
     // The sidebar only needs account totals. Aggregate company-scoped
     // non-ledger movements in PostgreSQL instead of materializing the full
     // voucher-entry history in Node on every cold-cache read.
@@ -108,7 +85,6 @@ export async function loadVoucherSidebarSources(
         fixedAssetId: voucherEntries.fixedAssetId,
         supplierId: voucherEntries.supplierId,
         employeeId: voucherEntries.employeeId,
-        factorySupplierId: voucherEntries.factorySupplierId,
         debits: sql<string>`COALESCE(SUM(CAST(${voucherEntries.debitAmount} AS numeric)), 0)`,
         credits: sql<string>`COALESCE(SUM(CAST(${voucherEntries.creditAmount} AS numeric)), 0)`,
         // ERP supplier movement: every line nets credit − debit (a line
@@ -117,28 +93,6 @@ export async function loadVoucherSidebarSources(
               CASE
                 WHEN ${voucherEntries.supplierId} IS NOT NULL
                 THEN CAST(${voucherEntries.creditAmount} AS numeric) - CAST(${voucherEntries.debitAmount} AS numeric)
-                ELSE 0
-              END
-            ), 0)`,
-        factorySupplierVoucherPaidUsd: sql<string>`COALESCE(SUM(
-              CASE
-                WHEN ${voucherEntries.factorySupplierId} IS NOT NULL
-                  AND COALESCE(${vouchers.voucherNumber}, '') NOT LIKE 'FACTORY-PAY-%'
-                  AND CAST(${voucherEntries.debitAmount} AS numeric) > 0
-                THEN CASE
-                  -- A normalized entry already holds its USD base; only a legacy
-                  -- foreign-currency entry is converted from the voucher's rate.
-                  WHEN ${voucherEntries.transactionCurrency} IS NOT NULL AND ${voucherEntries.transactionCurrency} <> ''
-                    AND ${voucherEntries.baseDebitAmount} IS NOT NULL AND ${voucherEntries.baseCreditAmount} IS NOT NULL
-                    THEN CAST(${voucherEntries.baseDebitAmount} AS numeric)
-                  WHEN COALESCE(${vouchers.currency}, 'USD') = 'USD'
-                    THEN CAST(${voucherEntries.debitAmount} AS numeric)
-                  ELSE CAST(${voucherEntries.debitAmount} AS numeric) /
-                    CASE
-                      WHEN COALESCE(CAST(${vouchers.exchangeRate} AS numeric), 0) = 0 THEN 1
-                      ELSE CAST(${vouchers.exchangeRate} AS numeric)
-                    END
-                END
                 ELSE 0
               END
             ), 0)`,
@@ -157,8 +111,7 @@ export async function loadVoucherSidebarSources(
         voucherEntries.bankAccountId,
         voucherEntries.fixedAssetId,
         voucherEntries.supplierId,
-        voucherEntries.employeeId,
-        voucherEntries.factorySupplierId
+        voucherEntries.employeeId
       ),
     // Ledger balances intentionally follow ledger-account ownership rather
     // than voucher ownership. voucher_entries RLS already validates the
@@ -200,8 +153,9 @@ export async function loadVoucherSidebarSources(
     customersWithBalances,
     allSuppliers,
     fSuppliers,
-    fContainers,
-    fPayments,
+    factorySupplierBalances: new Map(
+      factorySupplierLedger.parties.map((party): [number | null, number] => [party.id, Number(party.closing)])
+    ),
     movementRows,
     ledgerMovementRows,
   };

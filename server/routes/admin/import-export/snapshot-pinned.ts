@@ -13,6 +13,7 @@ import { eq, and } from "drizzle-orm";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 
 // The handlers keep their own check that :cardKey is an allowed card.
 const pinAccountInput = {
@@ -36,7 +37,7 @@ export function registerSnapshotPinnedAccountRoutes(app: Express) {
     requireAuth,
     async (req: import("express").Request, res: import("express").Response) => {
       try {
-        const companyId = req.session.currentCompanyId || req.session.factoryCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return sendNoCompanySelected(res);
         const { cardKey } = req.params;
         if (!ALLOWED_CARD_KEYS.has(cardKey)) return res.status(400).json({ message: "Invalid cardKey" });
@@ -58,7 +59,7 @@ export function registerSnapshotPinnedAccountRoutes(app: Express) {
     validateRequest(pinAccountInput),
     async (req: import("express").Request, res: import("express").Response) => {
       try {
-        const companyId = req.session.currentCompanyId || req.session.factoryCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return sendNoCompanySelected(res);
         const { cardKey } = req.params;
         if (!ALLOWED_CARD_KEYS.has(cardKey)) return res.status(400).json({ message: "Invalid cardKey" });
@@ -91,7 +92,7 @@ export function registerSnapshotPinnedAccountRoutes(app: Express) {
     validateRequest(unpinAccountInput),
     async (req: import("express").Request, res: import("express").Response) => {
       try {
-        const companyId = req.session.currentCompanyId || req.session.factoryCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return sendNoCompanySelected(res);
         const { cardKey } = req.params;
         if (!ALLOWED_CARD_KEYS.has(cardKey)) return res.status(400).json({ message: "Invalid cardKey" });

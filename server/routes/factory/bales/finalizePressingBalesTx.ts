@@ -11,6 +11,7 @@ import {
 } from "../../../services/factory/bale-cost-basis/baleCostBasis";
 import type { DbTransaction } from "../../../db";
 import type { validateFinalizeRequest } from "./validateFinalizeRequest";
+import { stockPressedFactoryBaleTx } from "../../../services/factory/factory-stock-writes/factoryBaleWrites";
 
 export async function finalizePressingBalesTx(
   {
@@ -53,19 +54,17 @@ export async function finalizePressingBalesTx(
   for (const bale of balesToFinalize) {
     const baleCost = baleCostFromMix(bale.weightKg, costPerKg);
 
-    const [updated] = await tx
-      .update(factoryBales)
-      .set({
-        status: "IN_STOCK",
+    const updated = await stockPressedFactoryBaleTx(
+      tx,
+      { companyId, baleId: bale.id },
+      {
         erpLocationId,
         mixBatchId,
         costPerKg: baleCost.costPerKg.toFixed(FACTORY_COST_SCALE),
         totalCost: baleCost.totalCost.toFixed(FACTORY_COST_SCALE),
         finalizedAt: now,
-        updatedAt: now,
-      })
-      .where(eq(factoryBales.id, bale.id))
-      .returning();
+      }
+    );
 
     updatedBales.push(updated);
   }

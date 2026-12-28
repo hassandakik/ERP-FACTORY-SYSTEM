@@ -6,8 +6,10 @@ import {
   reconcileRoutes,
   verifyAccountTwoFactorDelta,
   verifyAttendanceDelta,
+  verifyPosTempPdfRemoval,
   verifyPrintSettingsAuthorizationDelta,
   verifyRouteGuardTightening,
+  verifyChatAttachmentDelta,
   verifyCompanyReach,
   verifyShopTillRefusals,
   verifySignInDelta,
@@ -292,9 +294,61 @@ const familyRoutes = [
   "GET /api/sp/reconciliation/full#1",
   "GET /api/sp/reconciliation/full/export.csv#1",
 ];
-/** Today's rows, and the same rows before they named their reach. */
+/** The rule file the company reach review left behind. */
+const companyReachReviewed = {
+  base: "fixture",
+  sources: [{ path: "config/route-access-manifest.json", blobSha: "3fe4c206c15d434747dce32bf440999af4aec8dd" }],
+};
+/** Opening a file sent in staff chat: one route, never a connector tool. */
+const chatAttachmentReview = {
+  base: "fixture",
+  enabled: false,
+  ids: ["GET /api/chat/attachments/:id#1"],
+  sources: [{ path: "config/route-access-manifest.json", blobSha: "70cd6e19a217300a12c427dce48365bf42ecd9f3" }],
+};
+/** The route for POS PDFs kept in one server's memory: removed, because nothing stored a file there. */
+const posTempPdfReview = {
+  base: "fixture",
+  enabled: false,
+  removals: [
+    {
+      id: "GET /api/pos/temp-pdf/:id#1",
+      before: "GET /api/pos/invoice/:voucherId/pdf#1",
+      row: {
+        id: "GET /api/pos/temp-pdf/:id#1",
+        guards: "requireAuth > <anonymous>",
+        auth: "session",
+        companyScope: "active-company",
+        roles: "any",
+        permission: ["mod_pos", "exp_pdf"],
+      },
+    },
+  ],
+  sources: [
+    { path: "config/route-access-manifest.json", blobSha: "b99813c8375b8bcf2faf6660e7a5a753914d53e7" },
+    { path: "config/route-manifest.json", blobSha: "a1b51c45bea17cf74271cd4071fc2b6b359d3a02" },
+  ],
+};
+/** Reads today's files, with the route manifests as they were before that route was removed. */
+const readBeforeRemoval = verifyPosTempPdfRemoval(
+  posTempPdfReview,
+  [chatAttachmentReview, printSettingsReview],
+  read
+).read;
+/** Reads those files, with the route rules as they were before staff chat files could be opened. */
+const readBeforeChat = (() => {
+  let text;
+  return (file) => {
+    if (file !== "config/route-access-manifest.json") return readBeforeRemoval(file);
+    text ??= verifyChatAttachmentDelta(chatAttachmentReview, companyReachReviewed, readBeforeRemoval).read(file);
+    return text;
+  };
+})();
+/** The rows of the company reach review, and the same rows before they named their reach. */
 function companyReachReview() {
-  const rows = new Map(JSON.parse(read("config/route-access-manifest.json")).routes.map((row) => [row.id, row]));
+  const rows = new Map(
+    JSON.parse(readBeforeChat("config/route-access-manifest.json")).routes.map((row) => [row.id, row])
+  );
   return {
     base: "fixture",
     enabled: false,
@@ -304,7 +358,7 @@ function companyReachReview() {
       assert.deepEqual(crossCompany, [familyRoutes.includes(id) ? "company-family" : "authorized-companies"], id);
       return { id, previous, current };
     }),
-    sources: [{ path: "config/route-access-manifest.json", blobSha: "3fe4c206c15d434747dce32bf440999af4aec8dd" }],
+    sources: companyReachReviewed.sources,
   };
 }
 /** Reads today's files, with the route rules as they were before the reach was named. */
@@ -312,7 +366,7 @@ const readBeforeReach = (() => {
   let text;
   return (file) => {
     if (file !== "config/route-access-manifest.json") return read(file);
-    text ??= verifyCompanyReach(companyReachReview(), [shopTillReviewed], read).read(file);
+    text ??= verifyCompanyReach(companyReachReview(), [shopTillReviewed], readBeforeChat).read(file);
     return text;
   };
 })();
@@ -382,7 +436,9 @@ function check(
   printSettings = printSettingsReview,
   tightening = tighteningReview(),
   shopTill = shopTillReview(),
-  reach = companyReachReview()
+  reach = companyReachReview(),
+  chat = chatAttachmentReview,
+  removal = posTempPdfReview
 ) {
   const lock = { erpCommit: "fixture", sources: structuredClone(sources) };
   const reconciliation = {
@@ -393,9 +449,11 @@ function check(
     reviewedGuardReplacements: 70,
   };
   const evidence = intelligenceReview.sourceChanges.map(({ path }) => [{ path, blobSha: sha }]);
-  // Newest first: company reach, shop till refusals, rules moved in front of handlers, print settings approval, account two-step sign-in, two-step sign-in, then Factory Intelligence, then attendance.
+  // Newest first: the removed POS PDF route, staff chat files, company reach, shop till refusals, rules moved in front of handlers, print settings approval, account two-step sign-in, two-step sign-in, then Factory Intelligence, then attendance.
   const older = [account, signIn, intelligence, delta];
-  const reached = verifyCompanyReach(reach, [shopTill, tightening, printSettings, ...older], reader);
+  const removed = verifyPosTempPdfRemoval(removal, [chat, printSettings], reader);
+  const opened = verifyChatAttachmentDelta(chat, reach, removed.read);
+  const reached = verifyCompanyReach(reach, [shopTill, tightening, printSettings, ...older], opened.read);
   const refused = verifyShopTillRefusals(shopTill, [tightening, printSettings, ...older], reached.read);
   const tightened = verifyRouteGuardTightening(tightening, [printSettings, ...older], refused.read);
   const printing = verifyPrintSettingsAuthorizationDelta(printSettings, older, tightened.read);
@@ -410,18 +468,18 @@ function check(
   tightened.apply(lock, reconciliation);
   refused.apply(lock, reconciliation);
   reached.apply(lock, reconciliation);
+  opened.apply(lock, reconciliation);
+  removed.apply(lock, reconciliation);
   return { reconciliation, evidence, lock };
 }
 test("attendance exclusions preserve the original manifests and reject changed scope", () => {
   const { reconciliation, lock } = check(review);
   assert.equal(reconciliation.accessRegistrations, 2691);
-  assert.equal(reconciliation.baselineRegistrations, 2659);
+  assert.equal(reconciliation.baselineRegistrations, 2658);
   assert.equal(reconciliation.reviewedGuardReplacements, 118);
   assert.deepEqual(
     new Set(lock.sources.map((entry) => entry.path + entry.blobSha)),
-    new Set(
-      [companyReachReview().sources[0], printSettingsReview.sources[1]].map((entry) => entry.path + entry.blobSha)
-    )
+    new Set(posTempPdfReview.sources.map((entry) => entry.path + entry.blobSha))
   );
   assert.throws(() => check({ ...review, enabled: true }));
   assert.throws(() => check({ ...review, ids: ids.slice(1) }));
@@ -431,7 +489,7 @@ test("attendance exclusions preserve the original manifests and reject changed s
 
 test("Factory Intelligence exclusions undo exactly the reviewed routes and page sources", () => {
   const { reconciliation, evidence } = check(review);
-  assert.equal(reconciliation.reviewedAdditions, 32);
+  assert.equal(reconciliation.reviewedAdditions, 33);
   assert.deepEqual(
     evidence.flat().map((entry) => entry.blobSha),
     ["b".repeat(40), "c".repeat(40)]
@@ -566,7 +624,7 @@ test("the shop till review only adds the POS refusal to its twelve routes", () =
 
 test("the company reach review only names the reach of its fifty routes", () => {
   const good = companyReachReview();
-  const verify = (edit = {}) => verifyCompanyReach({ ...good, ...edit }, [shopTillReviewed], read);
+  const verify = (edit = {}) => verifyCompanyReach({ ...good, ...edit }, [shopTillReviewed], readBeforeChat);
   assert.doesNotThrow(() => verify());
   const [first, ...rest] = good.changes;
   const changed = (edit) => ({ changes: [{ ...first, ...edit }, ...rest] });
@@ -590,4 +648,46 @@ test("the company reach review only names the reach of its fifty routes", () => 
   assert.throws(() =>
     check(review, (file) => read(file).replace('"crossCompany":["company-family"]', '"crossCompany":[]'))
   );
+});
+
+test("the staff chat file exclusion undoes exactly its one reviewed route", () => {
+  const verify = (edit = {}, reader = readBeforeRemoval) =>
+    verifyChatAttachmentDelta({ ...chatAttachmentReview, ...edit }, companyReachReviewed, reader);
+  assert.doesNotThrow(() => verify());
+  for (const edit of [
+    { enabled: true },
+    { base: "other" },
+    { ids: [] },
+    { ids: ["POST /api/chat/upload#1"] },
+    { ids: [...chatAttachmentReview.ids, "POST /api/chat/upload#1"] },
+    { sources: [] },
+    { sources: companyReachReviewed.sources },
+  ])
+    assert.throws(() => verify(edit), JSON.stringify(edit));
+  assert.throws(() => verify({}, (file) => readBeforeRemoval(file).replace("/api/chat/typing", "/api/chat/other")));
+});
+
+test("the POS PDF removal puts back exactly its one reviewed route", () => {
+  const verify = (edit = {}, earlier = [chatAttachmentReview, printSettingsReview], reader = read) =>
+    verifyPosTempPdfRemoval({ ...posTempPdfReview, ...edit }, earlier, reader);
+  assert.doesNotThrow(() => verify());
+  const [removal] = posTempPdfReview.removals;
+  const changed = (edit) => ({ removals: [{ ...removal, ...edit }] });
+  for (const edit of [
+    { enabled: true },
+    { base: "other" },
+    { removals: [] },
+    { removals: [removal, removal] },
+    { sources: [] },
+    { sources: printSettingsReview.sources },
+    changed({ id: "GET /api/vouchers#1" }),
+    changed({ before: "GET /api/vouchers#1" }),
+    changed({ before: "GET /api/no-such-route#1" }),
+    changed({ row: { ...removal.row, permission: "none" } }),
+    changed({ row: { ...removal.row, guards: "<anonymous>" } }),
+  ])
+    assert.throws(() => verify(edit), JSON.stringify(edit));
+  assert.throws(() => verify({}, []));
+  assert.throws(() => verify({}, [chatAttachmentReview]));
+  assert.throws(() => verify({}, undefined, readBeforeRemoval));
 });

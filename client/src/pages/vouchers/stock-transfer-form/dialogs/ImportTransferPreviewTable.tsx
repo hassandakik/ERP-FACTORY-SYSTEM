@@ -11,6 +11,7 @@ import { DataTable } from "@/components/ui/data-table";
 import { CheckCircle, XCircle } from "lucide-react";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { vouchersCatalog, VouchersMessage, vouchersText } from "@/i18n/catalog/vouchers";
+import { sumRows } from "@/lib/sumRows";
 
 type ImportTransferPreviewRow = {
   item: { rowNum: number; barcode: string; quantity: number; sourceLocation?: string };
@@ -55,6 +56,7 @@ const IMPORT_TRANSFER_PREVIEW_TABLE_COLUMNS: DataTableColumn<ImportTransferPrevi
     },
     align: "end",
     cell: ({ item }) => item.quantity,
+    total: (rows) => formatNumber(sumRows(rows, ({ item }) => item.quantity)),
   },
   {
     id: "available",

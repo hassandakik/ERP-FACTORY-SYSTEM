@@ -1,6 +1,6 @@
 // Extracted from ./create.ts
 
-import { factoryRawStock, factoryMixBatches, factorySuppliers } from "@shared/schema";
+import { factoryMixBatches, factorySuppliers } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { getStableSupplierCost } from "../../../services/factory/rawStockStableCost";
 import {
@@ -19,6 +19,7 @@ import {
 import { requireMixLifecycleAvailable } from "../../../services/factory/mixLifecycle";
 import type { DbTransaction } from "../../../db";
 import type { parseMixBatchCreateRequest } from "./parseMixBatchCreateRequest";
+import { changeFactoryRawStockUsedKgTx } from "../../../services/factory/factoryStockState";
 
 /** A source's rate as stored on its row (0 when it has no USD rate: the mix is then unvalued). */
 export const storedRate = (rate: Decimal | null) => (rate ?? new MoneyDecimal(0)).toFixed();
@@ -144,10 +145,7 @@ export async function insertMixBatchTx(
         if (avail.lessThanOrEqualTo(0)) continue;
 
         const deduct = MoneyDecimal.min(remaining, avail);
-        await tx
-          .update(factoryRawStock)
-          .set({ usedKg: sql`${factoryRawStock.usedKg} + ${deduct.toFixed()}` })
-          .where(eq(factoryRawStock.id, rs.id));
+        await changeFactoryRawStockUsedKgTx(tx, { companyId, rawStockId: rs.id, deltaKg: deduct.toFixed() });
 
         perRsDeductions.push({ containerId: rs.containerId, deduct });
         remaining = remaining.minus(deduct);
@@ -181,10 +179,7 @@ export async function insertMixBatchTx(
           return last;
         };
         const last = getLastBatch();
-        await tx
-          .update(factoryRawStock)
-          .set({ usedKg: sql`${factoryRawStock.usedKg} + ${remaining.toFixed(3)}` })
-          .where(and(eq(factoryRawStock.id, last.id), eq(factoryRawStock.companyId, companyId)));
+        await changeFactoryRawStockUsedKgTx(tx, { companyId, rawStockId: last.id, deltaKg: remaining.toFixed(3) });
         if (adjustmentKg.gt(0)) {
           perRsDeductions.push({ containerId: last.containerId, deduct: adjustmentKg, adjustmentBacked: true });
         }

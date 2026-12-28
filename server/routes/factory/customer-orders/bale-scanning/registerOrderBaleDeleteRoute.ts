@@ -8,7 +8,6 @@ import { requireAuth } from "../../../../auth";
 import { recalculateOrderTotals } from "../../../../services/factory/helpers/factoryRecordHelpers";
 import { acquireProformaCapacityTransactionLock } from "../../../../services/factory/customer-orders/proformaCapacityConcurrency";
 import { reversePriorityAllocationForDeletedBaleTx } from "../../../../services/factory/customer-orders/priority-auto-allocation/priorityAutoAllocation";
-import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../../../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
 import {
   customerOrderBaleRemovals,
   customerOrderBales,
@@ -17,7 +16,7 @@ import {
   customerOrders,
   factoryBales,
 } from "@shared/schema";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { FactoryInvoiceRateRefusalError } from "../../../../services/accounting/perpetualInventory/factoryInvoice";
 import {
   lockCustomerOrderTx,
@@ -37,6 +36,8 @@ import {
   requireDraftOrder,
   assertNotScannedOnTripTx,
 } from "../../../../services/factory/customer-orders/bale-scanning/orderBaleRemovalChecks";
+import { transitionFactoryBalesTx } from "../../../../services/factory/factoryStockState";
+import { lockCompany } from "../../../../lib/companyLocks";
 
 export function registerOrderBaleDeleteRoute(app: Express) {
   app.delete(
@@ -70,7 +71,7 @@ export function registerOrderBaleDeleteRoute(app: Express) {
           return res.status(400).json({ message: "Can only remove bales from orders that are not yet cancelled" });
 
         const updatedPayload = await db.transaction(async (tx) => {
-          await tx.execute(sql`SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE}, ${companyId})`);
+          await lockCompany(tx, "priorityScan", companyId);
           if (order.proformaIdUsed) {
             await acquireProformaCapacityTransactionLock(tx, {
               companyId,
@@ -146,10 +147,7 @@ export function registerOrderBaleDeleteRoute(app: Express) {
 
           const removeBale = async () => {
             if (orderBale && baleDetails) {
-              await tx
-                .update(factoryBales)
-                .set({ status: "IN_STOCK", updatedAt: new Date() })
-                .where(eq(factoryBales.id, orderBale.baleId));
+              await transitionFactoryBalesTx(tx, { companyId, baleIds: [orderBale.baleId], toStatus: "IN_STOCK" });
 
               const userId = req.user?.id ? String(req.user.id) : null;
               const username = req.user?.username || null;
@@ -164,10 +162,7 @@ export function registerOrderBaleDeleteRoute(app: Express) {
                 removedByUsername: username,
               });
             } else if (orderBale) {
-              await tx
-                .update(factoryBales)
-                .set({ status: "IN_STOCK", updatedAt: new Date() })
-                .where(eq(factoryBales.id, orderBale.baleId));
+              await transitionFactoryBalesTx(tx, { companyId, baleIds: [orderBale.baleId], toStatus: "IN_STOCK" });
             }
 
             await recalculateOrderTotals(tx, orderId);

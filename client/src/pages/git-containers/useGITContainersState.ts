@@ -1,5 +1,6 @@
 // Extracted from ./GITContainers.tsx to keep that module under the source-size cap.
 import { getErrorDetails } from "@shared/errorUtils";
+import type { GitContainerCard } from "@shared/gitContainerCards";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -45,12 +46,11 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
   const [freightFilter, setFreightFilter] = useState("ALL");
   const [etaFilter, setEtaFilter] = useState<EtaFilterValue>("ALL");
   const [notesFilter, setNotesFilter] = useState("ALL");
+  const [cardFilter, setCardFilter] = useState<GitContainerCard | null>(null);
   const [sortOrder, setSortOrder] = useState("DEFAULT");
   const [search, setSearch] = useState("");
   const [showFilters, setShowFilters] = useState(false);
   const isPhoneLayout = useErpPhoneLayout();
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [drawerContainer, setDrawerContainer] = useState<EnrichedContainerRow | null>(null);
   const [importResult, setImportResult] = useState<{
     updated: number;
     skipped: number;
@@ -91,6 +91,7 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
       notesFilter,
       sortOrder,
       search,
+      cardFilter,
       headerFilters: headerFilterQuery || undefined,
       enabled: !!isAllowed && !!selectedCompany,
     });
@@ -106,24 +107,7 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
   const filteredContainers = allContainers;
 
   const localSummary = useContainerSummaryStats({ filteredContainers });
-  async function openDrawer(c: EnrichedContainerRow) {
-    setDrawerContainer(c);
-    setDrawerOpen(true);
-    try {
-      const detail = await loadContainerDetail(
-        c.id,
-        data?.mode === "single" && data.companyId ? data.companyId : c.companyId,
-        data?.mode === "all"
-      );
-      setDrawerContainer((current) => (current?.id === c.id ? detail : current));
-    } catch (detailError) {
-      toast({
-        title: t("git-containers.failedLoadContainer"),
-        description: getErrorDetails(detailError).message,
-        variant: "destructive",
-      });
-    }
-  }
+  const drawer = useContainerDrawer(data, loadContainerDetail);
   return {
     ...trackingDisplayTotals(data?.summary, localSummary, formatDisplayUsd),
     ...trackingFilterOptions(data?.facets, allContainers),
@@ -132,6 +116,7 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
     allCompanies,
     allContainers,
     headerFilter: { headerFilterQuery, setHeaderFilterQuery, headerScope, headerQueryUrl: queryUrl },
+    cardFilter,
     canExportCompleteRows: !isFetching && !isError && !!data && !data.hasMore && data.containers.length === data.total,
 
     colVis,
@@ -143,8 +128,7 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
 
     delayedFilter,
     docsFilter,
-    drawerContainer,
-    drawerOpen,
+    drawer,
     embedded,
     error,
     etaFilter,
@@ -166,7 +150,6 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
 
     notesFilter,
 
-    openDrawer,
     otwHiddenCount,
     printRef,
     refetch,
@@ -174,11 +157,11 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
     search,
     setAgentFilters,
     setAllCompanies,
+    setCardFilter,
     setCompanyFilter,
     setContainerFilters,
     setDelayedFilter,
     setDocsFilter,
-    setDrawerOpen,
     setEtaFilter,
     setFreightFilter,
     setImportResult,
@@ -207,6 +190,35 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
     userLoading,
     waSending,
   };
+}
+
+/** The details drawer: it opens on the list row at once, then shows the full record when it arrives. */
+function useContainerDrawer(
+  data: ReturnType<typeof usePaginatedGITContainers>["data"],
+  loadContainerDetail: ReturnType<typeof usePaginatedGITContainers>["loadContainerDetail"]
+) {
+  const { toast } = useToast();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerContainer, setDrawerContainer] = useState<EnrichedContainerRow | null>(null);
+  async function openDrawer(c: EnrichedContainerRow) {
+    setDrawerContainer(c);
+    setDrawerOpen(true);
+    try {
+      const detail = await loadContainerDetail(
+        c.id,
+        data?.mode === "single" && data.companyId ? data.companyId : c.companyId,
+        data?.mode === "all"
+      );
+      setDrawerContainer((current) => (current?.id === c.id ? detail : current));
+    } catch (detailError) {
+      toast({
+        title: t("git-containers.failedLoadContainer"),
+        description: getErrorDetails(detailError).message,
+        variant: "destructive",
+      });
+    }
+  }
+  return { drawerOpen, setDrawerOpen, drawerContainer, openDrawer };
 }
 
 function useGITColumnVisibility(userId: string | number | undefined) {

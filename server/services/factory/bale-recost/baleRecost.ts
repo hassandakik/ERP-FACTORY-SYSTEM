@@ -20,6 +20,7 @@ import {
 } from "./baleRecostTypes";
 import { planBaleRecostTx } from "./planBaleRecostTx";
 import { defined } from "@shared/defined";
+import { setFactoryBaleCostTx } from "../factory-stock-writes/factoryBaleWrites";
 export {
   BaleRecostRefusal,
   FACTORY_BALE_RECOST_MOVED_MESSAGE,
@@ -128,11 +129,11 @@ export async function applyBaleRecost(
       `);
     }
     for (const bale of plan.bales) {
-      await tx.execute(sql`
-        UPDATE factory_bales SET cost_per_kg = ${bale.newCostPerKg}, total_cost = ${bale.newTotalCost},
-               updated_at = ${now}
-         WHERE id = ${bale.id} AND company_id = ${companyId}
-      `);
+      await setFactoryBaleCostTx(
+        tx,
+        { companyId, baleId: bale.id },
+        { costPerKg: bale.newCostPerKg, totalCost: bale.newTotalCost }
+      );
     }
 
     const [run] = await rows<{ id: number }>(

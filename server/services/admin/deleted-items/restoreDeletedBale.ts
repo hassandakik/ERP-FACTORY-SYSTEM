@@ -1,8 +1,9 @@
 import { db } from "../../../db";
 import { sql, and, eq } from "drizzle-orm";
-import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../../factory/customer-orders/priority-scan-queue/priorityScanQueue";
 import { factoryBales } from "@shared/schema";
 import { firstRow } from "../../../lib/queryResult";
+import { restoreFactoryBaleTx } from "../../factory/factory-stock-writes/factoryBaleWrites";
+import { lockCompany } from "../../../lib/companyLocks";
 
 interface RestoreDeletedBaleInput {
   companyId: number;
@@ -11,7 +12,7 @@ interface RestoreDeletedBaleInput {
 
 export function restoreDeletedBale({ companyId, itemId }: RestoreDeletedBaleInput) {
   return db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE}, ${companyId})`);
+    await lockCompany(tx, "priorityScan", companyId);
     const [bale] = await tx
       .select({
         id: factoryBales.id,
@@ -45,10 +46,7 @@ export function restoreDeletedBale({ companyId, itemId }: RestoreDeletedBaleInpu
   `)
       );
     if (removal) return "requires-reentry";
-    await tx
-      .update(factoryBales)
-      .set({ deletedAt: null, status: "IN_STOCK", updatedAt: new Date() })
-      .where(and(eq(factoryBales.id, itemId), eq(factoryBales.companyId, companyId)));
+    await restoreFactoryBaleTx(tx, { companyId, baleId: itemId });
     return "restored";
   });
 }

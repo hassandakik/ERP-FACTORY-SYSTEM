@@ -15,11 +15,12 @@ import {
 } from "../../../../services/factory/currencyConversion";
 import { writeDaybookEntry } from "../../../../services/factory/helpers/factoryRecordHelpers";
 import { syncContainerCommissionJournalTx } from "../../../../services/factory/containerCommissionJournal";
-import { factoryContainers, factoryRawStock, factorySuppliers } from "@shared/schema";
+import { factoryContainers, factorySuppliers } from "@shared/schema";
 import { and, eq, sql } from "drizzle-orm";
 import { parseMoneyInput, toMoney } from "../../../../lib/money";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
+import { addFactoryRawStockTx } from "../../../../services/factory/factory-stock-writes/factoryRawStockWrites";
 
 export function registerOpeningBalanceCreateRoute(app: Express) {
   app.post(
@@ -28,8 +29,7 @@ export function registerOpeningBalanceCreateRoute(app: Express) {
     validateRequest(createOpeningBalanceInput),
     async (req: Request, res: Response) => {
       try {
-        const resolveCompanyId = () => resolveActiveCompanyId(req);
-        const companyId = resolveCompanyId();
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return sendNoCompanySelected(res);
         const {
           supplierName,
@@ -340,7 +340,7 @@ export async function createOpeningStockTx(tx: DbTransaction, input: OpeningRequ
         }
       : {}),
   });
-  const [rawStock] = await tx.insert(factoryRawStock).values(buildValuesInput()).returning();
+  const rawStock = await addFactoryRawStockTx(tx, buildValuesInput());
   // Wave 14: the commission held on the opening-balance row posts
   // FACTORY-COMM-{container} in this transaction (or stays listed).
   if (hasCommission) await syncContainerCommissionJournalTx(tx, companyId, container.id);

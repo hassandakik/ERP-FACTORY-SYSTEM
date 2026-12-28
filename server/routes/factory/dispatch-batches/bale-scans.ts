@@ -23,6 +23,7 @@ import {
   assertBatchAcceptsScans,
   removeScanInput,
 } from "../../../services/factory/dispatch-batches/batchScanChecks";
+import { transitionFactoryBalesTx } from "../../../services/factory/factoryStockState";
 
 export function registerDispatchBaleScanRoutes(app: Express) {
   // ── POST /api/factory/dispatch-truck-rides/:id/scan-bale ──────────────────
@@ -145,10 +146,7 @@ export function registerDispatchBaleScanRoutes(app: Express) {
           const amount = batch.priceMode === "PER_KG" ? lineAmount(priceUsed, bale.weightKg).toFixed(2) : priceUsed;
 
           // 9. Reserve bale
-          await tx.execute(sql`
-          UPDATE factory_bales SET status = 'RESERVED_FOR_DISPATCH', updated_at = now()
-          WHERE id = ${bale.id}
-        `);
+          await transitionFactoryBalesTx(tx, { companyId, baleIds: [bale.id], toStatus: "RESERVED_FOR_DISPATCH" });
           // 10. Insert scan record
           const buildValuesInput = () => ({
             companyId,
@@ -256,10 +254,12 @@ export function registerDispatchBaleScanRoutes(app: Express) {
             .where(eq(customerDispatchBaleScans.id, scanId));
 
           // Return bale to IN_STOCK
-          await tx.execute(sql`
-          UPDATE factory_bales SET status = 'IN_STOCK', updated_at = now()
-          WHERE id = ${scan.baleId} AND status = 'RESERVED_FOR_DISPATCH'
-        `);
+          await transitionFactoryBalesTx(tx, {
+            companyId,
+            baleIds: [scan.baleId],
+            fromStatuses: ["RESERVED_FOR_DISPATCH"],
+            toStatus: "IN_STOCK",
+          });
         });
 
         res.json({ ok: true });

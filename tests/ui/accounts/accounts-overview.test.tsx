@@ -20,6 +20,40 @@ beforeEach(() => {
   window.history.replaceState(null, "", "/");
 });
 
+describe("Creating a ledger account", () => {
+  it("creates it on the page, under a parent group, and refreshes the list", async () => {
+    const page = open((api) => {
+      accountsApi(api);
+      api.get("/api/ledger-accounts", [
+        { id: 40, name: "Operating Costs", subType: "Group" },
+        { id: 41, name: "Fuel", subType: null },
+      ]);
+      api.post("/api/ledger-accounts", { id: 77, companyId: 1, name: "Office Rent" });
+    });
+    await screen.findByTestId("row-account-customer-7");
+    const reads = page.api.callsTo("GET", "/api/accounts/all").length;
+    await page.user.click(screen.getByTestId("button-create-account"));
+    await page.user.type(await screen.findByTestId("input-name"), "Office Rent");
+    await page.user.click(screen.getByTestId("select-account-type"));
+    await page.user.click(await screen.findByRole("option", { name: "Equity" }));
+    await page.user.click(screen.getByTestId("select-parent"));
+    expect(screen.queryByRole("option", { name: "Fuel" })).toBeNull();
+    await page.user.click(await screen.findByRole("option", { name: "Operating Costs" }));
+    await page.user.click(screen.getByTestId("button-save"));
+    await waitFor(() => expect(screen.queryByTestId("dialog-create-ledger")).toBeNull());
+    expect(page.sent("POST", "/api/ledger-accounts")).toEqual([
+      expect.objectContaining({ name: "Office Rent", accountType: "Equity", parentId: 40, companyId: 1 }),
+    ]);
+    await waitFor(() => expect(page.api.callsTo("GET", "/api/accounts/all").length).toBeGreaterThan(reads));
+  });
+
+  it.each(["View Only", "Create Only"])("is not offered to %s", async (role) => {
+    open(undefined, { role });
+    await screen.findByTestId("row-account-customer-7");
+    expect(screen.queryByTestId("button-create-account")).toBeNull();
+  });
+});
+
 describe("Accounts Overview list", () => {
   it("lists each account with its signed balance and counts accounts that carry one", async () => {
     open();

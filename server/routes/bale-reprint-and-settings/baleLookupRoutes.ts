@@ -9,15 +9,14 @@ import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
-import { eq, and, sql, isNull } from "drizzle-orm";
+import { eq, and, isNull } from "drizzle-orm";
 import { db } from "../../db";
 import { requireAuth, requireRole } from "../../auth";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { z } from "zod";
 import { registerBaleLookupArticleRoutes } from "./baleLookupArticleRoutes";
-import { baleLabelPrints, factoryBaleProducts, factoryBales } from "@shared/schema";
+import { baleLabelPrints, factoryBaleProducts } from "@shared/schema";
 import { registerBaleReferenceLookupRoutes } from "./registerBaleReferenceLookupRoutes";
-import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
 import {
   AMBIGUOUS_REFERENCE,
   lockChangeableBale,
@@ -25,6 +24,8 @@ import {
   verifyBaleUpdate,
 } from "../../services/factory/baleProductChange";
 import { writeAuditEvent } from "../../services/audit/auditService";
+import { correctFactoryBaleTx } from "../../services/factory/factory-stock-writes/factoryBaleDetailWrites";
+import { lockCompany } from "../../lib/companyLocks";
 
 // The handler keeps its own message for a missing or non-numeric newProductId.
 const changeReferenceProductInput = {
@@ -66,7 +67,7 @@ async function changeBaleProduct(req: Request, res: Response) {
     const normalizedRef = referenceNumber.toLowerCase().replace(/[^a-z0-9]+/g, "");
     if (!normalizedRef) return res.status(400).json({ message: "Reference number is required" });
     const result = await db.transaction(async (tx) => {
-      await tx.execute(sql`SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE}, ${companyId})`);
+      await lockCompany(tx, "priorityScan", companyId);
       const located = await lockChangeableBale(tx, companyId, normalizedRef);
       if (located.failure) return located.failure;
       const { bale, labelMatches } = located;
@@ -99,22 +100,16 @@ async function changeBaleProduct(req: Request, res: Response) {
       if (linkedLabels.some((row) => row.referenceNumber.toLowerCase().replace(/[^a-z0-9]+/g, "") !== normalizedRef))
         return AMBIGUOUS_REFERENCE;
       const labels = [...new Map([...linkedLabels, ...labelMatches].map((row) => [row.id, row])).values()];
-      const [updated] = await tx
-        .update(factoryBales)
-        .set({
+      const updated = await correctFactoryBaleTx(
+        tx,
+        { companyId, baleId: bale.id },
+        {
           productId: newProduct.id,
           articleCode: newArticleCode,
           baleCode: newBaleCode,
           productName: newProductName,
-          updatedAt: new Date(),
-        })
-        .where(and(eq(factoryBales.id, bale.id), eq(factoryBales.companyId, companyId)))
-        .returning({
-          id: factoryBales.id,
-          productId: factoryBales.productId,
-          articleCode: factoryBales.articleCode,
-          productName: factoryBales.productName,
-        });
+        }
+      );
       verifyBaleUpdate(updated, newProduct.id, newArticleCode, newProductName);
       await relinkLabels(tx, companyId, { baleId: bale.id, productId: newProduct.id, newArticleCode }, labels);
       const buildWriteAuditEventInput = (): Parameters<typeof writeAuditEvent>[0] => ({

@@ -11,6 +11,7 @@ import {
   formatFactoryTotal,
 } from "../costing-engine/factoryCostingEngine";
 import { toMoney } from "../../../lib/money";
+import { setFactoryBaleCostTx } from "../factory-stock-writes/factoryBaleWrites";
 
 export interface CascadeResult {
   rawStockRowsUpdated: number;
@@ -129,14 +130,14 @@ export async function recomputeBatchAndCascadeBalesInner(
   const bales: { baleId: number; baleCode?: string }[] = [];
   for (const bale of balesInBatch) {
     const baleTotal = calculateCostLine(bale.weightKg as string, aggregate.weightedUnitCostPerKg).totalCost;
-    await tx
-      .update(factoryBales)
-      .set({
+    await setFactoryBaleCostTx(
+      tx,
+      { companyId, baleId: bale.id },
+      {
         costPerKg: formatFactoryRate(aggregate.weightedUnitCostPerKg),
         totalCost: formatFactoryTotal(baleTotal),
-        updatedAt: new Date(),
-      })
-      .where(eq(factoryBales.id, bale.id));
+      }
+    );
     bales.push({ baleId: bale.id, baleCode: bale.baleCode });
   }
 

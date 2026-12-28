@@ -27,6 +27,8 @@ import {
   permanentDeleteStockItem,
   permanentDeleteLocation,
 } from "./permanentDeleteCases";
+import { purgeFactoryBaleTx } from "../../../services/factory/factory-stock-writes/factoryBaleWrites";
+import { purgeFactoryRawStockTx } from "../../../services/factory/factory-stock-writes/factoryRawStockWrites";
 
 type PermanentDeleteStepResult = Awaited<ReturnType<typeof permanentDeleteStep>>;
 
@@ -114,7 +116,7 @@ async function deleteProductionRecord(pd1: Extract<PermanentDeleteStepResult, { 
     }
     case "factoryRawStock":
       await removeOne(factoryRawStock, "factory_raw_stock", (tx) =>
-        tx.delete(factoryRawStock).where(and(eq(factoryRawStock.id, itemId), eq(factoryRawStock.companyId, companyId)))
+        purgeFactoryRawStockTx(tx, { companyId, rawStockId: itemId })
       );
       break;
     case "factoryRawMaterialAdjustment":
@@ -128,9 +130,7 @@ async function deleteProductionRecord(pd1: Extract<PermanentDeleteStepResult, { 
       );
       break;
     case "factoryBale":
-      await removeOne(factoryBales, "factory_bales", (tx) =>
-        tx.delete(factoryBales).where(and(eq(factoryBales.id, itemId), eq(factoryBales.companyId, companyId)))
-      );
+      await removeOne(factoryBales, "factory_bales", (tx) => purgeFactoryBaleTx(tx, { companyId, baleId: itemId }));
       break;
     default:
       return deleteCustomerDocument(pd1, res);

@@ -1,9 +1,6 @@
 import { db } from "../../../../db";
-import { sql, eq, and, inArray } from "drizzle-orm";
-import {
-  PRIORITY_SCAN_LOCK_NAMESPACE,
-  reactivateAutoCompletedPriorityLoadingsLockedTx,
-} from "../priority-scan-queue/priorityScanQueue";
+import { eq, and, inArray } from "drizzle-orm";
+import { reactivateAutoCompletedPriorityLoadingsLockedTx } from "../priority-scan-queue/priorityScanQueue";
 import { lockCustomerOrderTx } from "../shared/orderChargeLedger";
 import { hasLiveFinancialTripTx } from "../../dispatchTripFinancialGuards";
 import { DispatchReconciliationRefusal } from "./emptyContainerInput";
@@ -11,6 +8,8 @@ import { acquireProformaCapacityTransactionLock } from "../proformaCapacityConcu
 import { customerOrderBales, factoryBales, customerOrderBaleRemovals } from "@shared/schema";
 import { recalculateOrderTotals } from "../../helpers/factoryRecordHelpers";
 import { reversePriorityAllocationForDeletedBaleTx } from "../priority-auto-allocation/priorityAutoAllocation";
+import { transitionFactoryBalesTx } from "../../factoryStockState";
+import { lockCompany } from "../../../../lib/companyLocks";
 
 interface EmptyOrderBalesInput {
   companyId: number;
@@ -22,7 +21,7 @@ interface EmptyOrderBalesInput {
 
 export function emptyOrderBales({ companyId, orderId, order, userId, username }: EmptyOrderBalesInput) {
   return db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE}, ${companyId})`);
+    await lockCompany(tx, "priorityScan", companyId);
     // Emptied containers would release shipped goods to stock. Serialize
     // with the same parent lock as trip financial posting and reject that.
     await lockCustomerOrderTx(tx, companyId, orderId);
@@ -57,10 +56,7 @@ export function emptyOrderBales({ companyId, orderId, order, userId, username }:
       .from(factoryBales)
       .where(and(inArray(factoryBales.id, baleIds), eq(factoryBales.companyId, companyId)));
 
-    await tx
-      .update(factoryBales)
-      .set({ status: "IN_STOCK", updatedAt: new Date() })
-      .where(and(inArray(factoryBales.id, baleIds), eq(factoryBales.companyId, companyId)));
+    await transitionFactoryBalesTx(tx, { companyId, baleIds, toStatus: "IN_STOCK" });
 
     if (baleDetails.length > 0) {
       await tx.insert(customerOrderBaleRemovals).values(

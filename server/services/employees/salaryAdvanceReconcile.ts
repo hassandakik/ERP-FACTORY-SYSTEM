@@ -6,7 +6,7 @@
  * The former pass added the paid payroll item totals on top of deduction rows
  * that payroll had already recorded, so it deducted payroll amounts twice.
  */
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import type Decimal from "decimal.js";
 
 import { db, type DbTransaction } from "../../db";
@@ -15,6 +15,7 @@ import { sourceRefuse } from "../accounting/managementSourceRevisions";
 import { readDeductionReviewQueue } from "../payroll/advanceDeductionReview";
 import { salaryAdvanceDeductions, salaryAdvances } from "@shared/schema";
 import { isPaidOff } from "../payroll/salaryAdvanceManualDeduction";
+import { lockCompanyShared } from "../../lib/companyLocks";
 
 /** An advance is paid off only when nothing is left at cents. */
 type AdvanceRow = typeof salaryAdvances.$inferSelect;
@@ -62,7 +63,7 @@ async function reconcileAdvanceBalanceTx(
 /** Returns how many advances were corrected. */
 export async function reconcileSalaryAdvanceBalances(companyId: number): Promise<number> {
   return db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT pg_advisory_xact_lock_shared(74122,${companyId})`);
+    await lockCompanyShared(tx, "closedPeriod", companyId);
     const advances = await tx
       .select()
       .from(salaryAdvances)

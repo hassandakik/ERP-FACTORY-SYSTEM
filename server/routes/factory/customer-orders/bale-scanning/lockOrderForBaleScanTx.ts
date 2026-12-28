@@ -1,9 +1,9 @@
 // Extracted from ./recordOrderBaleScan.ts
-import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../../../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
 import { acquireProformaCapacityTransactionLock } from "../../../../services/factory/customer-orders/proformaCapacityConcurrency";
 import { customerOrders } from "@shared/schema";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { BaleScanContext, BaleScanStop, BaleScanTx } from "./orderBaleScanTypes";
+import { lockCompany } from "../../../../lib/companyLocks";
 
 /** Takes the scan's locks and re-checks the order under them. */
 export async function lockOrderForBaleScanTx(
@@ -19,7 +19,7 @@ export async function lockOrderForBaleScanTx(
   // capacity locks. Config edits use the same priority -> proforma order.
   // Normal loading scans keep their established proforma-first path.
   if (isPriorityScan) {
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE}, ${companyId})`);
+    await lockCompany(tx, "priorityScan", companyId);
   }
 
   if (order.proformaIdUsed) {

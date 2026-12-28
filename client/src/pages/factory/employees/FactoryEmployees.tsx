@@ -1,19 +1,17 @@
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { searchAny } from "@shared/searchNormalization";
-import { Users, DollarSign, UserCheck2, UserMinus } from "lucide-react";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import {
   PeopleFilterChips,
   PeopleFilterPanel,
   PeopleFilterSelect,
-  PeopleKpiCards,
   matchesPeopleStatus,
 } from "@/pages/factory/people/PeopleRoster";
+import { FactoryEmployeesSummary } from "./FactoryEmployeesSummary";
 import { PersonFormDialog } from "@/pages/factory/people/PersonFormDialog";
 import { EmployeeFormFields, type EmployeeFormValues } from "@/pages/factory/people/EmployeeFormFields";
 import { exportPeopleTableExcel, exportPeopleTablePdf } from "@/pages/factory/people/peopleExport";
 import { emptyForm, useFactoryEmployeesState, type Employee } from "./useFactoryEmployeesState";
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { FactoryEmployeesDialogSection } from "./FactoryEmployeesDialogSection";
 import { FactoryEmployeesToolbar } from "./FactoryEmployeesToolbar";
 import { FactoryEmployeesTable } from "./FactoryEmployeesTable";
@@ -26,7 +24,6 @@ import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 export default function FactoryEmployees() {
   const { t } = useModuleTranslation(factoryStaffCatalog);
   const exportProjection = useUsdReportProjection();
-  const fmt = useDisplayUsdFormatter();
   const {
     departmentFilter,
     exportBusy,
@@ -77,13 +74,6 @@ export default function FactoryEmployees() {
       return matchesSearch && matchesStatus && matchesDepartment;
     })
     .sort((a, b) => parseCodeNum(a.code) - parseCodeNum(b.code));
-
-  // Stats
-  const totalActive = employees.filter((e) => e.active).length;
-  const totalInactive = employees.filter((e) => !e.active).length;
-  const totalMonthlySalary = employees
-    .filter((e) => e.active)
-    .reduce((s, e) => s + parseFloat(e.monthlySalary || "0"), 0);
 
   function openCreate() {
     setFormData({ ...emptyForm, joinDate: toIsoLocalDate(new Date()) });
@@ -140,20 +130,11 @@ export default function FactoryEmployees() {
   return (
     <div className="space-y-5 pb-6">
       {/* Visual summary only: all payroll amounts still come from the existing calculations. */}
-      <PeopleKpiCards
-        loading={isLoading}
-        data-testid="employees-summary"
-        cards={[
-          { label: t("factory-staff.total"), value: String(employees.length), icon: Users },
-          { label: t("factory-staff.active"), value: String(totalActive), icon: UserCheck2 },
-          { label: t("factory-staff.inactive"), value: String(totalInactive), icon: UserMinus },
-          {
-            label: t("factory-staff.monthlyPayroll"),
-            value: fmt(totalMonthlySalary),
-            icon: DollarSign,
-            emphasis: true,
-          },
-        ]}
+      <FactoryEmployeesSummary
+        employees={employees}
+        isLoading={isLoading}
+        statusFilter={statusFilter}
+        onStatusChange={setStatusFilter}
       />
 
       <FactoryEmployeesToolbar

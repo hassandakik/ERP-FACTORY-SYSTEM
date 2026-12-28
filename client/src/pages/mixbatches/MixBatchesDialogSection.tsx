@@ -10,6 +10,7 @@ import { formatNumber } from "@/lib/format";
 import { useMixBatchesState } from "./useMixBatchesState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { mixbatchesCatalog } from "@/i18n/catalog/mixbatches";
+import { sumRows } from "@/lib/sumRows";
 
 export function MixBatchesDialogSection({
   activeBatchesWithStock,
@@ -260,6 +261,7 @@ function UnlinkedBalesTable({
           align: "end",
           className: "font-mono text-sm",
           cell: (bale) => formatNumber(parseFloat(bale.weightKg || "0")),
+          total: (rows) => formatNumber(sumRows(rows, (bale) => bale.weightKg)),
         },
         {
           id: "status",

@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { DataTable } from "@/components/ui/data-table";
 import { usePropertiesIntercompanyPOImportState } from "./usePropertiesIntercompanyPOImportState";
 import { poimportText } from "@/i18n/catalog/poimport";
+import { sumRows } from "@/lib/sumRows";
 
 export const currency = (amount: number | string) => formatUsd(Number(amount));
 
@@ -27,6 +28,7 @@ export function renderDataTable(container: WorkbookPreview["containers"][number]
           header: poimportText("poimport.quantity"),
           align: "end",
           cell: (item) => formatQuantity(Number(item.quantity)),
+          total: (rows) => formatQuantity(sumRows(rows, (item) => item.quantity)),
         },
         { id: "rate", header: poimportText("poimport.rate"), align: "end", cell: (item) => currency(item.rate) },
         {
@@ -35,6 +37,7 @@ export function renderDataTable(container: WorkbookPreview["containers"][number]
           align: "end",
           className: "font-medium",
           cell: (item) => currency(item.lineTotal),
+          total: (rows) => currency(sumRows(rows, (item) => item.lineTotal)),
         },
       ]}
       rows={container.items ?? []}

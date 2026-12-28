@@ -4,22 +4,17 @@ import type { AccountingForm, AccountingFormSubmit, AccountingFormValues, Ledger
  *
  * Extracted from AccountingCreate.tsx during the Phase 4 god-file split.
  */
-import { useState } from "react";
 import { CreateFormShell } from "./CreateFormShell";
 import { BookOpen } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronsUpDown, Check } from "lucide-react";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "@/components/ui/command";
-import { cn } from "@/lib/utils";
 import { useCompany } from "@/contexts/CompanyContext";
 import { FormButtons } from "./FormButtons";
+import { ParentGroupField } from "./ParentGroupField";
 import { API } from "@/lib/api/endpoints";
 import { voidAsync } from "@/lib/voidAsync";
 import { subTypesFor } from "./subTypesFor";
@@ -61,7 +56,6 @@ function LedgerAccountForm({
   });
 
   const groupAccounts = allLedgerAccounts.filter((acc) => acc.subType === "Group");
-  const [parentGroupOpen, setParentGroupOpen] = useState(false);
 
   return (
     <CreateFormShell
@@ -157,71 +151,7 @@ function LedgerAccountForm({
               />
             )}
 
-            <FormField
-              control={form.control}
-              name="parentId"
-              render={({ field }) => {
-                const selectedGroup = groupAccounts.find((g) => g.id === field.value);
-                return (
-                  <FormItem className="flex flex-col">
-                    <FormLabel>{t("accountingcreate.parentGroup")}</FormLabel>
-                    <Popover open={parentGroupOpen} onOpenChange={setParentGroupOpen}>
-                      <PopoverTrigger asChild>
-                        <FormControl>
-                          <Button
-                            variant="outline"
-                            role="combobox"
-                            className="w-full justify-between font-normal"
-                            data-testid="select-parent"
-                          >
-                            <span className="truncate">
-                              {selectedGroup ? selectedGroup.name : t("accountingcreate.noGroup")}
-                            </span>
-                            <ChevronsUpDown className="ms-2 h-4 w-4 shrink-0 opacity-50" />
-                          </Button>
-                        </FormControl>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-[300px] p-0">
-                        <Command>
-                          <CommandInput placeholder={t("accountingcreate.searchGroups")} />
-                          <CommandEmpty>{t("accountingcreate.noGroupsFound")}</CommandEmpty>
-                          <CommandGroup>
-                            <CommandItem
-                              value="__none__"
-                              onSelect={() => {
-                                field.onChange(undefined);
-                                setParentGroupOpen(false);
-                              }}
-                            >
-                              <Check
-                                className={cn("me-2 h-4 w-4", field.value == null ? "opacity-100" : "opacity-0")}
-                              />
-                              {t("accountingcreate.noGroup")}
-                            </CommandItem>
-                            {groupAccounts.map((g) => (
-                              <CommandItem
-                                key={g.id}
-                                value={g.name}
-                                onSelect={() => {
-                                  field.onChange(g.id);
-                                  setParentGroupOpen(false);
-                                }}
-                              >
-                                <Check
-                                  className={cn("me-2 h-4 w-4", field.value === g.id ? "opacity-100" : "opacity-0")}
-                                />
-                                {g.name}
-                              </CommandItem>
-                            ))}
-                          </CommandGroup>
-                        </Command>
-                      </PopoverContent>
-                    </Popover>
-                    <FormMessage />
-                  </FormItem>
-                );
-              }}
-            />
+            <ParentGroupField form={form} groupAccounts={groupAccounts} />
 
             <OpeningBalanceLabelSection />
             <FormField

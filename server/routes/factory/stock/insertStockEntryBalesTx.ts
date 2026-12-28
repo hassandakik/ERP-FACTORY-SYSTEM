@@ -1,6 +1,5 @@
 // Extracted from ./registerStockEntryRoute.ts
 import { automaticPriorityModeEnabled } from "../../../services/factory/customer-orders/priority-auto-allocation/priorityAutoAllocation";
-import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
 import { resolveStockEntryProductionAttributions } from "../../../services/factory/stockEntryProductionAttribution";
 import { stockEntryCutoverTx } from "../../../services/factory/stockImportPolicy";
 import {
@@ -23,6 +22,8 @@ import {
 import type { DbTransaction } from "../../../db";
 import type { parseStockEntryRequest } from "./parseStockEntryRequest";
 import { factoryBaleReferenceMaxSql } from "../../../lib/factoryBaleReferenceMax";
+import { addFactoryBalesTx } from "../../../services/factory/factory-stock-writes/factoryBaleWrites";
+import { lockCompany } from "../../../lib/companyLocks";
 
 export async function insertStockEntryBalesTx(
   {
@@ -41,7 +42,7 @@ export async function insertStockEntryBalesTx(
   // priority configuration edits. Never take stock/proforma locks first.
   // Even with the feature OFF, a concurrent toggle must not change the
   // mode midway through a Stock Entry batch.
-  await tx.execute(sql`SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE}, ${companyId})`);
+  await lockCompany(tx, "priorityScan", companyId);
   const automaticMode = await automaticPriorityModeEnabled(tx, companyId);
   // Wave 18 C: once the cut-over applies on the business date, an entry
   // dated before the cut-over date is refused, with or without a mix.
@@ -190,7 +191,7 @@ export async function insertStockEntryBalesTx(
     }
   }
   // ── Single bulk INSERT for all bales ──
-  const insertedBales = await tx.insert(factoryBales).values(baleValues).returning();
+  const insertedBales = await addFactoryBalesTx(tx, baleValues);
   return {
     automaticMode,
     mixBatch,

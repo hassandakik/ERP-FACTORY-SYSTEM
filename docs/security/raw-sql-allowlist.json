@@ -15981,6 +15981,22 @@
         }
       ],
       "reason": "Test file run only by vitest against the disposable test database (NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "03e9bd6b1a0fa454d014",
+      "path": "server/schema/restrictedLogin.mjs",
+      "kind": "query-text",
+      "context": "ensureRestrictedLogin",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "verifier",
+          "source": "server/schema/restrictedLogin.mjs scramVerifier(): \"SCRAM-SHA-256$4096:\" + base64 of 16 random bytes + \"$\" + two base64 SHA-256 digests",
+          "validation": "Built only from a literal prefix, a constant integer and Buffer.toString(\"base64\") output ([A-Za-z0-9+/=]), so it cannot contain a quote or backslash"
+        }
+      ],
+      "reason": "CREATE/ALTER ROLE accepts no bound parameters, so the password verifier is a literal. The verb is one of two literals and the role name is a module constant. Runs only in the release step (scripts/db/migrate.mjs deploy) before the server starts; no request data reaches it."
     }
   ]
 }

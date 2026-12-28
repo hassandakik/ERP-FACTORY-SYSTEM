@@ -26,6 +26,14 @@ interface StockAdjustmentItemResponse {
   rate?: string;
 }
 
+/** The saved voucher; its lines name items this browser's item list may lack. */
+interface AdjustmentVoucher {
+  id: number;
+  voucherDate: string;
+  optional?: boolean;
+  adjustmentData?: { items?: { stockItemId: number; stockItemName?: string; stockItemCode?: string }[] } | null;
+}
+
 interface StockAdjustmentResponse {
   id?: number;
   locationId?: number;
@@ -55,7 +63,7 @@ export function useStockAdjustmentFormData(voucherIdToEdit: StockAdjustmentFormP
     queryKey: [API.locations.list.path, selectedCompany?.id],
   });
 
-  const { data: voucherToEdit } = useQuery({
+  const { data: voucherToEdit } = useQuery<AdjustmentVoucher>({
     queryKey: [API.vouchers.root.path, voucherIdToEdit],
     enabled: !!voucherIdToEdit,
     queryFn: async () => {

@@ -13,7 +13,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { directWriterCounts, findDirectWriters } from "../scripts/audit-direct-ledger-stock-writers.mjs";
+import { directWriterCounts, findDirectWriters, OWNED_TABLES } from "../scripts/audit-direct-ledger-stock-writers.mjs";
 import remaining from "./direct-ledger-stock-writers.remaining.json";
 
 type Counts = Record<string, Record<string, number>>;
@@ -25,8 +25,13 @@ const allowed = remaining as Counts;
 describe("direct balance-table writers", () => {
   it("finds the writers it is meant to count", () => {
     // If the scan stops matching, every ceiling below passes for the wrong reason.
+    // So the writes of the owning modules must be seen for every table, also once
+    // no other writer of that table is left.
+    const all = findDirectWriters({ includeOwners: true }) as typeof sites;
+    for (const [table, { owners }] of Object.entries(OWNED_TABLES as Record<string, { owners: string[] }>)) {
+      expect(all.some((site) => site.table === table && owners.includes(site.file))).toBe(true);
+    }
     expect(sites.some((site) => site.table === "voucher_entries")).toBe(true);
-    expect(sites.some((site) => site.table === "factory_bales")).toBe(true);
   });
 
   it("adds no writer beyond the reviewed remainder", () => {

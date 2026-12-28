@@ -8,6 +8,7 @@ import { formatNumber } from "@/lib/format";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { analyticsCatalog } from "@/i18n/catalog/analytics";
+import { sumRows } from "@/lib/sumRows";
 
 interface PosAnalyticsSale {
   id: number;
@@ -153,47 +154,7 @@ export function PosCustomerSalesDialog({
                     ) : expandedPosSale?.id !== sale.id ? (
                       <p className="text-sm text-muted-foreground">{t("analytics.loadingSaleDetails")}</p>
                     ) : expandedPosSale.items?.length ? (
-                      <DataTable
-                        emptyMessage=""
-                        rows={expandedPosSale.items}
-                        rowKey={(item) => item.id}
-                        columns={[
-                          {
-                            id: "item",
-                            header: t("analytics.item"),
-                            phone: "title",
-                            className: "font-medium",
-                            cell: (item) => item.productName,
-                          },
-                          {
-                            id: "article",
-                            header: t("analytics.article"),
-                            className: "font-mono text-sm",
-                            value: (item) => item.articleCode,
-                          },
-                          {
-                            id: "qty",
-                            header: t("analytics.qty"),
-                            numeric: true,
-                            className: "font-mono",
-                            cell: (item) => formatNumber(Number(item.quantity || 0)),
-                          },
-                          {
-                            id: "unit",
-                            header: t("analytics.unitPrice"),
-                            numeric: true,
-                            className: "font-mono",
-                            cell: (item) => formatAmount(parseFloat(item.unitPrice || "0")),
-                          },
-                          {
-                            id: "total",
-                            header: t("analytics.total2"),
-                            numeric: true,
-                            className: "font-mono font-semibold",
-                            cell: (item) => formatAmount(parseFloat(item.totalAmount || "0")),
-                          },
-                        ]}
-                      />
+                      <SaleItemsTable items={expandedPosSale.items} formatAmount={formatAmount} />
                     ) : (
                       <p className="text-sm text-muted-foreground">{t("analytics.noSaleItemsFound")}</p>
                     )}
@@ -229,6 +190,7 @@ export function PosCustomerSalesDialog({
                   numeric: true,
                   className: "font-mono font-semibold",
                   cell: (sale) => formatAmount(parseFloat(sale.totalAmount || "0")),
+                  total: (rows) => formatAmount(sumRows(rows, (sale) => sale.totalAmount)),
                 },
               ]}
             />
@@ -247,5 +209,60 @@ function SalesDetailsDialogHeader({ customer }: { customer: PosAnalyticsCustomer
         {tNode("analytics.salesDetails", { customerName: customer?.customerName || t("analytics.posCustomer") })}
       </DialogTitle>
     </DialogHeader>
+  );
+}
+
+function SaleItemsTable({
+  items,
+  formatAmount,
+}: {
+  items: PosAnalyticsSaleItem[];
+  formatAmount: (value: number) => string;
+}) {
+  const { t } = useModuleTranslation(analyticsCatalog);
+  return (
+    <DataTable
+      emptyMessage=""
+      rows={items}
+      rowKey={(item) => item.id}
+      columns={[
+        {
+          id: "item",
+          header: t("analytics.item"),
+          phone: "title",
+          className: "font-medium",
+          cell: (item) => item.productName,
+        },
+        {
+          id: "article",
+          header: t("analytics.article"),
+          className: "font-mono text-sm",
+          value: (item) => item.articleCode,
+        },
+        {
+          id: "qty",
+          header: t("analytics.qty"),
+          numeric: true,
+          className: "font-mono",
+          cell: (item) => formatNumber(Number(item.quantity || 0)),
+          total: (rows) => formatNumber(sumRows(rows, (item) => item.quantity)),
+        },
+        {
+          id: "unit",
+          header: t("analytics.unitPrice"),
+          numeric: true,
+          className: "font-mono",
+          cell: (item) => formatAmount(parseFloat(item.unitPrice || "0")),
+        },
+        {
+          id: "total",
+          header: t("analytics.total2"),
+          numeric: true,
+          className: "font-mono font-semibold",
+          cell: (item) => formatAmount(parseFloat(item.totalAmount || "0")),
+          total: (rows) => formatAmount(sumRows(rows, (item) => item.totalAmount)),
+        },
+      ]}
+    />
   );
 }

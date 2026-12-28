@@ -32,6 +32,7 @@ import {
   requestedFromLookup,
   withLockedStatuses,
 } from "../../../services/factory/stock-allocation-v5/v5ContainerPlanBaleData";
+import { lockCompanyWithClient } from "../../../lib/companyLocks";
 
 export function registerV5ContainerPlanBaleRoutes(app: Express): void {
   registerV5ContainerPlanBaleReadRoutes(app);
@@ -63,7 +64,7 @@ export function registerV5ContainerPlanBaleRoutes(app: Express): void {
         if (locationPolicy.restricted && locationPolicy.allowedLocationId === null)
           return res.status(403).json({ message: BEIRUT_PORT_ONLY_MESSAGE });
         await client.query("BEGIN");
-        await client.query("SELECT pg_advisory_xact_lock($1, $2)", [731205, companyId]);
+        await lockCompanyWithClient(client, "containerPlanBales", companyId);
 
         const header = await loadPlanHeader(client, companyId, planId, true);
         if (!header) {

@@ -13,6 +13,8 @@ import type { Report } from "@/pages/factory/loading-dispatch/useFactoryLoadingD
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
+import { TableTotals } from "@/components/ui/table-totals";
+import { sumRows } from "@/lib/sumRows";
 
 interface FactoryLoadingDispatchArticleComparisonProps {
   report: Report;
@@ -91,9 +93,35 @@ export function FactoryLoadingDispatchArticleComparison({
               ))}
             />
           )}
+          {/* A filtered screen prints every article, so the printed total covers them all too. */}
+          {headers.filteredRows.length > 0 && (
+            <ArticleTotals
+              rows={headers.filteredRows}
+              className={separatePrintRows ? "dispatch-print-hide" : undefined}
+            />
+          )}
+          {separatePrintRows && <ArticleTotals rows={rows} className="dispatch-print-only" />}
         </MobileCardsTable>
       </div>
     </section>
+  );
+}
+
+function ArticleTotals({ rows, className }: { rows: readonly DispatchArticleRow[]; className?: string }) {
+  return (
+    <TableTotals
+      className={className}
+      labelSpan={1}
+      totals={[
+        qty(sumRows(rows, (row) => row.expectedQty)),
+        qty(sumRows(rows, (row) => row.scannedQty)),
+        qty(sumRows(rows, (row) => row.missingQty)),
+        qty(sumRows(rows, (row) => row.extraQty)),
+        kg(sumRows(rows, (row) => row.scannedWeightKg)),
+      ]}
+      trailing={1}
+      cellClassName="px-2 py-2"
+    />
   );
 }
 

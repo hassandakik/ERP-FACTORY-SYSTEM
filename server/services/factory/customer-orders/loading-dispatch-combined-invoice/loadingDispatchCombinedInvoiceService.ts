@@ -11,21 +11,22 @@ import { replayInvoice, checkSignedDraft, checkPostingPlan, reconcileOriginalCha
  * and any unposted original loading charges EXACTLY ONCE, each with its own
  * customer voucher. All effects and one invoice number commit in ONE tx.
  */
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { DbTransaction } from "../../../../db";
 import { MoneyDecimal, sumMoney } from "../../../../lib/money";
 import { isPerpetualInventoryActive } from "../../../accounting/perpetualInventory/cutover";
 import { ledgerAccountByCodeTx, systemAccountIdsTx } from "../../../accounting/perpetualInventory/linkedJournal";
 import { postFactoryVoucherTx } from "../../factory-voucher-posting/factoryVoucherPosting";
 import { writeDaybookEntry } from "../../helpers/factoryRecordHelpers";
-import { customerOrderLines, customerOrders, factoryBales } from "@shared/schema";
+import { customerOrderLines, customerOrders } from "@shared/schema";
 import { type OrderReconciliationScope } from "../loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationData";
-import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../priority-scan-queue/priorityScanQueue";
 import { acquireProformaCapacityTransactionLock } from "../proformaCapacityConcurrency";
 import { assertFactoryDispatchReleaseReadyTx } from "../../dispatchReleaseReadiness";
 import { arr, costText, loadCombinedInvoicePlanTx, money, moneyText, raise, type CombinedInvoiceScope, type PostedBale } from "./loadCombinedInvoicePlanTx";
 import { invoiceNumberTx, writeFinanceEventTx, type CombinedInvoiceFinalResult } from "./loadingDispatchCombinedInvoiceServiceHelpers";
 import { defined } from "@shared/defined";
+import { transitionFactoryBalesTx } from "../../factoryStockState";
+import { lockCompany } from "../../../../lib/companyLocks";
 export type { CombinedInvoiceFinalResult } from "./loadingDispatchCombinedInvoiceServiceHelpers";
 export { loadCombinedInvoicePlanTx } from "./loadCombinedInvoicePlanTx";
 export type { CombinedInvoicePlan, CombinedInvoiceScope } from "./loadCombinedInvoicePlanTx";
@@ -55,7 +56,7 @@ export async function finalizeCombinedInvoiceTx(
   tx:DbTransaction,s:CombinedInvoiceScope,expectedFingerprint:string
 ):Promise<CombinedInvoiceFinalResult>{
   await assertFactoryDispatchReleaseReadyTx(tx,"FINAL_INVOICE");
-  await tx.execute(sql`SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE},${s.companyId})`);
+  await lockCompany(tx, "priorityScan", s.companyId);
   const [before]=await arr(tx,sql`
     SELECT id,proforma_id_used AS "proformaId"
     FROM customer_orders WHERE id=${s.orderId} AND company_id=${s.companyId}
@@ -169,9 +170,7 @@ export async function finalizeCombinedInvoiceTx(
   // The order's commercial lines are derived from immutable trip bale
   // prices, not an editable per-kg proforma recomputation after trip posting.
   await rewriteCommercialLinesTx(tx,s,bales);
-  const changed=await tx.update(factoryBales).set({status:"SOLD",updatedAt:new Date()})
-    .where(and(eq(factoryBales.companyId,s.companyId),inArray(factoryBales.id,baleIds)))
-    .returning({id:factoryBales.id});
+  const changed=await transitionFactoryBalesTx(tx, { companyId: s.companyId, baleIds, toStatus: "SOLD" });
   if(changed.length!==baleIds.length)raise("COMBINED_INVOICE_BALE_UPDATE_FAILED","Could not finalize every shipped bale");
   // Metadata under the SAME order row; no duplicate SALE cache row is created.
   await tx.update(customerOrders).set({

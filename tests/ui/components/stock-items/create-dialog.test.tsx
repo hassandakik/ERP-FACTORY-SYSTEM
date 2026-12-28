@@ -1,5 +1,5 @@
 /** Creating a stock item from the items screen. */
-import { screen } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { StockItemCreateDialog } from "@/components/StockItemCreateDialog";
 import { renderPage, respond, type RenderPageOptions } from "../../pageHarness";
@@ -68,5 +68,38 @@ describe("Create stock item", () => {
     await page.user.click(screen.getByTestId("button-cancel"));
     expect(onOpenChange.mock.calls).toEqual([[false]]);
     expect(page.sent("POST", ITEMS)).toHaveLength(1);
+  });
+
+  it("creates a missing stock group in place and selects it without submitting the item", async () => {
+    let groups = [{ id: 3, code: "CL", name: "Clothing" }];
+    const { page, onOpenChange } = renderCreate({
+      api: (api) => {
+        api.get("/api/stock-groups", () => groups);
+        api.post("/api/stock-groups", () => {
+          groups = [...groups, { id: 4, code: "Shoes", name: "Shoes" }];
+          return { id: 4, companyId: 1, code: "Shoes", name: "Shoes" };
+        });
+      },
+    });
+    await page.user.type(await screen.findByTestId("input-code"), "SH-9");
+    await page.user.click(screen.getByTestId("button-new-stock-group"));
+    const dialog = within(await screen.findByTestId("dialog-create-stockGroup"));
+    await page.user.type(dialog.getByTestId("input-name"), "Shoes");
+    await page.user.click(dialog.getByTestId("button-save"));
+    await waitFor(() => expect(screen.getByTestId("select-stock-group")).toHaveTextContent("Shoes"));
+    expect(screen.queryByTestId("dialog-create-stockGroup")).toBeNull();
+    expect(screen.getByTestId("input-code")).toHaveValue("SH-9");
+    expect(page.sent("POST", "/api/stock-groups")).toEqual([
+      expect.objectContaining({ name: "Shoes", code: "Shoes", companyId: 1 }),
+    ]);
+    expect(page.sent("POST", ITEMS)).toEqual([]);
+    expect(screen.queryByText("Validation Error")).toBeNull();
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("does not offer a new stock group to Create Only, which the server refuses", async () => {
+    renderCreate({ role: "Create Only" });
+    await screen.findByTestId("input-code");
+    expect(screen.queryByTestId("button-new-stock-group")).toBeNull();
   });
 });

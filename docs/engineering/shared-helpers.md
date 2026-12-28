@@ -38,6 +38,7 @@ git fetch origin main && npm run audit:shared-helpers
 | `excel-bytes` | Send or write an Excel file | `sendWorkbook(res, workbook, fileName)` in `server/excelHelper.ts`; for the bytes alone, `writeWorkbookBuffer(workbook)` in `server/lib/exportWorker/workbookWorker.ts` | `workbook.xlsx.writeBuffer()`. It runs on the main thread, where a large file holds up every other request |
 | `excel-fill` | Colour a cell, add the logo or fit column widths in an Excel file | `solidFill(argb)`, `companyLogoImage(workbook)` and `fitColumns(sheet)` in `server/lib/excelSheet.ts`. For a plain table, `sendUniversalExcelWorkbook` in `server/services/universalExcelExport.ts` builds the whole file | A `{ type: "pattern", pattern: "solid", ... }` object |
 | `pdf-document` | Make a PDF file on the server | `pdfBytes(doc)` for the bytes or `streamPdf(res, doc, fileName)` to send it, `drawCompanyLogo(doc)`, and `registerArabicFont`, `containsArabic` and `createArabicLayout` for Arabic names, in `server/lib/pdfDocument.ts` | `doc.on("data", ...)`, the logo's path, or a local Arabic shaper |
+| `company-lock` | Make changes of one kind in a company wait for each other | `lockCompany(tx, "productionBonus", companyId)` in `server/lib/companyLocks.ts`, or `lockCompanyWithClient(client, ...)` with a plain database client. Add a new lock to its list | `pg_advisory_xact_lock(84023, companyId)`. A mistyped number locks nothing, and no error says so |
 | `print-document` | Print generated HTML | `printDocument(html)` in `client/src/lib/printDocument.ts` | `window.open("")` plus `.print()`. A button that prints the current page with `window.print()` is fine |
 | `old-alias` | Debounce, confirm or KPI card | `useDebounce`, `ConfirmDialog`, `StatCard` | `useDebouncedValue`, `ConfirmationDialog`, `KPICard` |
 
@@ -62,6 +63,24 @@ offline, another company opened). A hand-written `onError` that skips that check
 replaces "saved, will sync" with "Save failed", so do not write one. Use plain
 `useMutation` only when a save needs something else, such as an optimistic update,
 an awaited refresh or its own error handling. No check enforces this yet.
+
+### Showing a total bar
+
+A list with amounts, weights or quantities that can be added up ends in a total
+bar. On a `DataTable`, give the column a `total`; the bar then follows the
+filters and becomes a totals card on phones:
+
+```tsx
+{ id: "amount", header: "Amount", numeric: true, cell: (row) => fmt2(row.amount),
+  total: (rows) => fmt2(sumRows(rows, (row) => row.amount)) }
+```
+
+Pass `totalRows` when `rows` is only one page of a longer list, and
+`totalRows={null}` when the server left rows out, so a partial total is never
+shown. A hand-written table uses `TableTotals` from
+`client/src/components/ui/table-totals.tsx`. `sumRows` and `sumRowsByCurrency`
+are in `client/src/lib/sumRows.ts`. Do not add up rates, prices per unit, or
+amounts in different currencies.
 
 These also have one home and are covered by existing checks: API addresses
 (`client/src/lib/api/endpoints.ts`), role checks (`hasRolePermission`), long lists

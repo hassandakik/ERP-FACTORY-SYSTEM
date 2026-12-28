@@ -16,6 +16,7 @@ import { lineAmount, MoneyDecimal, toMoney } from "../../../lib/money";
 import { validateRequest } from "../../../lib/validateRequest";
 import { baleImportInput } from "./balesImportRoutesSchemas";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { addFactoryBaleTx } from "../../../services/factory/factory-stock-writes/factoryBaleWrites";
 
 export function registerBaleImportBatchRoutes(app: Express) {
   app.post(
@@ -78,7 +79,7 @@ export function registerBaleImportBatchRoutes(app: Express) {
             const totalCost = lineAmount(bale.weightKg, costPerKg).toDecimalPlaces(7).toFixed(7);
             try {
               await tx.transaction(async (row) => {
-                await row.insert(factoryBales).values({
+                await addFactoryBaleTx(row, {
                   companyId,
                   baleCode: bale.baleCode.trim(),
                   referenceNumber,

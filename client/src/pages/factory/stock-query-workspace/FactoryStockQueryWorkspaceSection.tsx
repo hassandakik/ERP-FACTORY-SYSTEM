@@ -1,9 +1,9 @@
 import { formatNumber } from "@/lib/format";
 import type { Dispatch, SetStateAction } from "react";
 // Extracted from ./FactoryStockQueryWorkspace.tsx to keep that module under the source-size cap.
-import { CalendarDays, ChartNoAxesColumnIncreasing, Package, ShoppingCart, TrendingUp, Warehouse } from "lucide-react";
+import { ChartNoAxesColumnIncreasing, Package, ShoppingCart, TrendingUp, Warehouse } from "lucide-react";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
-import { workspaceItemSaleColumns, workspaceProductColumns } from "./factoryStockQueryColumnHeaders";
+import { workspaceProductColumns } from "./factoryStockQueryColumnHeaders";
 import {
   money,
   useFactoryStockQueryWorkspaceState,
@@ -11,11 +11,13 @@ import {
   type Product,
 } from "./useFactoryStockQueryWorkspaceState";
 import { RowsExportMenu, type RowsExportColumn } from "@/components/export/RowsExportMenu";
-import { DataTable } from "@/components/ui/data-table";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { SearchField } from "@/components/ui/search-field";
 import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStockCatalog, factoryStockText, FactoryStockMessage } from "@/i18n/catalog/factory-stock";
+import { sumRows } from "@/lib/sumRows";
+export { FactoryStockQuerySalesTable } from "./FactoryStockQuerySalesTable";
 export { FactoryStockQuerySalesTrendChart } from "./FactoryStockQuerySalesTrendChart";
 
 const numberColumn = (id: string, header: string, value: (product: Product) => number) => ({
@@ -23,7 +25,14 @@ const numberColumn = (id: string, header: string, value: (product: Product) => n
   header,
   numeric: true,
   cell: (product: Product) => formatNumber(value(product)),
+  total: (rows: readonly Product[]) => formatNumber(sumRows(rows, value)),
 });
+
+const CATEGORY_COLUMN: DataTableColumn<Product> = {
+  id: "category",
+  header: <FactoryStockMessage k="factory-stock.category" />,
+  cell: (p) => <span className="rounded-md bg-muted px-2 py-1 text-xs">{p.categoryName}</span>,
+};
 
 export function FactoryStockQueryWorkspaceSection({
   displayedProducts,
@@ -129,11 +138,7 @@ export function FactoryStockQueryWorkspaceSection({
               </>
             ),
           },
-          visible.category && {
-            id: "category",
-            header: t("factory-stock.category"),
-            cell: (p) => <span className="rounded-md bg-muted px-2 py-1 text-xs">{p.categoryName}</span>,
-          },
+          visible.category && CATEGORY_COLUMN,
           visible.bales && numberColumn("bales", t("factory-stock.bales2"), (p) => p.bales),
           visible.kg && { ...numberColumn("kg", t("factory-stock.inHandKg"), (p) => p.kg), className: "font-semibold" },
           visible.soldBales && numberColumn("sold", t("factory-stock.sold"), (p) => p.soldBales),
@@ -142,6 +147,7 @@ export function FactoryStockQueryWorkspaceSection({
             header: t("factory-stock.salesValue"),
             numeric: true,
             cell: (p) => money(p.salesValue),
+            total: (rows) => money(sumRows(rows, (p) => p.salesValue)),
           },
         ]}
         rows={productRules.filteredRows}
@@ -194,51 +200,6 @@ function renderSelectContent() {
         <FactoryStockMessage k="factory-stock.highestSalesValue" />
       </SelectItem>
     </SelectContent>
-  );
-}
-
-export function FactoryStockQuerySalesTable({
-  dateDisplay,
-  itemSales,
-  filterScope,
-}: Pick<ReturnType<typeof useFactoryStockQueryWorkspaceState>, "dateDisplay" | "itemSales"> & { filterScope: string }) {
-  const { t } = useModuleTranslation(factoryStockCatalog);
-  const itemRules = useToolbarColumnRules(
-    itemSales,
-    workspaceItemSaleColumns,
-    filterScope,
-    "factory-stock-query-item-sales",
-    t("factory-stock.itemSalesColumnFilters")
-  );
-  return (
-    <div>
-      <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold">
-        <CalendarDays className="h-4 w-4" /> {t("factory-stock.salesDetailsForThis")}
-      </h3>
-      {itemRules.controls}
-      <DataTable
-        maxHeight="18rem"
-        minimumWidth="680px"
-        wrapperClassName="rounded-xl"
-        columns={[
-          { id: "date", header: t("factory-stock.date"), cell: (s) => dateDisplay(s.date) },
-          { id: "customer", header: t("factory-stock.customer"), cell: (s) => s.customerName },
-          { id: "invoice", header: t("factory-stock.invoice"), className: "font-mono", cell: (s) => s.invoiceNumber },
-          { id: "qty", header: t("factory-stock.qty"), numeric: true, cell: (s) => formatNumber(s.qty) },
-          { id: "price", header: t("factory-stock.priceBale"), numeric: true, cell: (s) => money(s.pricePerBale) },
-          {
-            id: "total",
-            header: t("factory-stock.total2"),
-            numeric: true,
-            className: "font-semibold",
-            cell: (s) => money(s.total),
-          },
-        ]}
-        rows={itemRules.filteredRows}
-        rowKey={(s) => s.orderId}
-        emptyMessage={itemRules.noMatches ? t("factory-stock.noRowsMatchThe") : t("factory-stock.noFinalizedSales")}
-      />
-    </div>
   );
 }
 

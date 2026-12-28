@@ -11,6 +11,7 @@ import { useAdvancesTabState } from "./useAdvancesTabState";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { payrollCatalog, payrollText } from "@/i18n/catalog/payroll";
+import { sumRows } from "@/lib/sumRows";
 
 export function AdvancesTabTabsContentSection({
   deductionsLoading,
@@ -56,6 +57,7 @@ export function AdvancesTabTabsContentSection({
               recordChanges,
             })}
             rows={paging.paginate(workerDeductions)}
+            totalRows={workerDeductions}
             rowKey={(deduction) => deduction.id}
             emptyMessage={t("payroll.noWorkerDeductions")}
           />
@@ -110,6 +112,7 @@ function workerDeductionColumns(ctx: DeductionRowContext): DataTableColumn<Worke
       numeric: true,
       className: "font-mono font-bold text-destructive-soft-foreground",
       cell: (d) => formatAmount(parseFloat(d.amount || "0")),
+      total: (rows) => formatAmount(sumRows(rows, (d) => d.amount)),
     },
     {
       id: "status",

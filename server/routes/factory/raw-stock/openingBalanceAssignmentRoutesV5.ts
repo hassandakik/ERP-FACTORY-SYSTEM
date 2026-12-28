@@ -10,6 +10,10 @@ import { assignToBalesInput } from "./rawStockWriteRouteSchemas";
 import { pool } from "../../../db";
 import { parseId } from "../../../lib/parseId";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import {
+  assignFactoryBaleToMix,
+  consumeFactoryRawStock,
+} from "../../../services/factory/factory-stock-writes/factoryStockRepairWrites";
 
 function normalizeBaleIds(value: unknown): number[] | null {
   if (!Array.isArray(value) || value.length === 0) return null;
@@ -163,40 +167,23 @@ export function registerOpeningBalanceAssignmentRoutesV5(app: Express): void {
 
         for (const bale of baleResult.rows) {
           const baleTotalCost = new Decimal(bale.weight_kg || 0).times(costPerKgUsd);
-          const update = await client.query(
-            `UPDATE factory_bales
-             SET mix_batch_id = $1,
-                 cost_per_kg = $2,
-                 total_cost = $3,
-                 updated_at = NOW()
-             WHERE id = $4
-               AND company_id = $5
-               AND mix_batch_id IS NULL
-               AND status = 'IN_STOCK'
-               AND deleted_at IS NULL`,
-            [
-              mixBatchId,
-              costPerKgUsd.toDecimalPlaces(6).toFixed(6),
-              baleTotalCost.toDecimalPlaces(6).toFixed(6),
-              bale.id,
-              companyId,
-            ]
-          );
-          if (update.rowCount !== 1) {
+          const update = await assignFactoryBaleToMix(client, companyId, {
+            baleId: bale.id,
+            mixBatchId,
+            costPerKg: costPerKgUsd.toDecimalPlaces(6).toFixed(6),
+            totalCost: baleTotalCost.toDecimalPlaces(6).toFixed(6),
+          });
+          if (update !== 1) {
             throw new HttpError(409, `Bale ${bale.id} changed during assignment`);
           }
         }
 
-        const rawStockUpdate = await client.query(
-          `UPDATE factory_raw_stock
-           SET used_kg = used_kg + $1
-           WHERE id = $2
-             AND company_id = $3
-             AND container_id = $4
-             AND deleted_at IS NULL`,
-          [totalKg.toDecimalPlaces(3).toFixed(3), rawStockId, companyId, rawStock.container_id]
-        );
-        if (rawStockUpdate.rowCount !== 1) {
+        const rawStockUpdate = await consumeFactoryRawStock(client, companyId, {
+          rawStockId,
+          containerId: rawStock.container_id,
+          kg: totalKg.toDecimalPlaces(3).toFixed(3),
+        });
+        if (rawStockUpdate !== 1) {
           throw new HttpError(409, "Raw-stock row changed during assignment");
         }
 

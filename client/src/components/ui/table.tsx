@@ -3,6 +3,7 @@ import { stickyColumnClasses, resolveOverflow } from "./tableScrollPolicy";
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
+import { TABLE_CELL_CLASS } from "./table-cell-class";
 import type { TableDensity } from "@/hooks/use-table-prefs";
 
 import { useMobileCardTable } from "./mobile-card-table";
@@ -236,9 +237,6 @@ TableHead.displayName = "TableHead";
 // two lines ("$" above "65.66"), which visually shreds the column alignment. Right-aligned
 // and monospaced cells are always numeric here, so they are pinned to a single line and the
 // wrapper's horizontal scroll absorbs the extra width instead.
-const TABLE_CELL_CLASS =
-  "min-w-0 wrap-break-word border-e border-border px-3 py-2 text-xs align-middle last:border-e-0 sm:px-2 sm:py-1 [&.font-mono]:whitespace-nowrap [&.text-right]:whitespace-nowrap has-[[role=checkbox]]:pe-0";
-
 const TableCell = React.forwardRef<HTMLTableCellElement, React.TdHTMLAttributes<HTMLTableCellElement>>(
   ({ className, ...props }, ref) => <td ref={ref} className={cn(TABLE_CELL_CLASS, className)} {...props} />
 );

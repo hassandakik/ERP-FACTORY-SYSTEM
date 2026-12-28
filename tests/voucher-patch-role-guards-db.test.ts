@@ -98,9 +98,12 @@ describe("PATCH /api/vouchers/:id role and record guards", () => {
         403,
         "Access denied: Voucher belongs to a different company",
       ]);
-      // A Factory session carries its company under its own key.
-      const factorySession = { userId: 1, factoryCompanyId: w.companyId };
-      expect(await edit(factorySession, id)).toEqual([403, "User role not found"]);
+      expect(await edit({ userId: 1, currentCompanyId: w.companyId }, id)).toEqual([403, "User role not found"]);
+      // This is an ERP address: a Factory company remembered from another tab does not open its vouchers.
+      expect(await edit({ userId: 1, currentRole: "Admin", factoryCompanyId: w.companyId }, id)).toEqual([
+        403,
+        "Access denied: Voucher belongs to a different company",
+      ]);
       expect(await state(w, id)).toEqual(before);
     }));
 

@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { format } from "date-fns";
 import { queryClient } from "@/lib/queryClient";
 import { parseDateLocal } from "@/components/vouchers/PrintTemplate";
+import { savedStockItem } from "../savedStockLine";
 import type { StockAdjustmentFormData, StockAdjustmentFormProps } from "../stockadjustmentform/types";
 import { useStockAdjustmentFormData } from "./useStockAdjustmentFormData";
 import { useStockAdjustmentItemPicker } from "./useStockAdjustmentItemPicker";
@@ -64,15 +65,12 @@ export function useStockAdjustmentFormModel({ voucherIdToEdit }: StockAdjustment
     if (stockAdjustmentToEdit && stockAdjustmentToEdit.items && voucherToEdit && stockItems.length > 0) {
       if (hydratedVoucherIdRef.current === voucherIdToEdit) return;
       const formEntries = stockAdjustmentToEdit.items.map((item) => {
-        const stockItem = stockItems.find((s) => s.id === item.stockItemId);
         const quantity = parseFloat(item.quantity || "0");
         const type: StockAdjustmentFormData["entries"][number]["type"] = quantity < 0 ? "CONSUME" : "PRODUCE";
         const absQuantity = Math.abs(quantity).toString();
         return {
           type,
-          stockItemId: item.stockItemId || 0,
-          stockItemCode: stockItem?.code || "",
-          stockItemName: stockItem?.name || "",
+          ...savedStockItem(item, stockItems, voucherToEdit.adjustmentData?.items),
           quantity: absQuantity,
           rate: item.rate || "0",
         };

@@ -43,6 +43,27 @@ describe("the supplier list", () => {
     await waitFor(() => expect(rows()).toHaveLength(2));
   });
 
+  it("lists only the suppliers behind the We Owe or Owed to Us card", async () => {
+    const page = openSuppliers();
+    await screen.findByTestId("row-supplier-1");
+    const weOwe = screen.getByRole("button", { name: /^We Owe/i });
+    const owedToUs = screen.getByRole("button", { name: /^Owed to Us/i });
+    await page.user.click(weOwe);
+    expect(rows()).toEqual(["row-supplier-1"]);
+    expect(weOwe).toHaveAttribute("aria-pressed", "true");
+    await page.user.click(owedToUs);
+    expect(rows()).toEqual(["row-supplier-2"]);
+    expect(weOwe).toHaveAttribute("aria-pressed", "false");
+    // The totals stay whole while the list is narrowed.
+    expect(screen.getByTestId("text-we-owe")).toHaveTextContent("375");
+    await page.user.click(owedToUs);
+    expect(rows()).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: /^Net Outstanding/i })).toBeNull();
+    await page.user.click(weOwe);
+    await page.user.click(screen.getByTestId("button-reset-filters"));
+    await waitFor(() => expect(rows()).toHaveLength(2));
+  });
+
   it("finds a zero-balance supplier by name, and shows them all from the notice", async () => {
     const page = openSuppliers();
     await screen.findByTestId("row-supplier-1");
@@ -77,7 +98,37 @@ describe("the supplier list", () => {
 
   it("says where to create the first supplier", async () => {
     openSuppliers({ api: (api) => api.get("/api/suppliers/stats", []) });
-    expect(await screen.findByText("Create suppliers in the Master Data page")).toBeInTheDocument();
+    expect(await screen.findByText("Use Add Supplier above to create your first supplier")).toBeInTheDocument();
+    expect(screen.getByTestId("button-add-supplier")).toBeInTheDocument();
+  });
+
+  it("creates a supplier from the list and shows it", async () => {
+    let suppliers = [supplier(1, "Zed Traders", { balance: 375 })];
+    const page = openSuppliers({
+      api: (api) => {
+        api.get("/api/suppliers/stats", () => suppliers);
+        api.post("/api/suppliers", () => {
+          suppliers = [...suppliers, supplier(9, "New Mill", { balance: 5 })];
+          return { id: 9, companyId: 1, legalName: "New Mill" };
+        });
+      },
+    });
+    await screen.findByTestId("row-supplier-1");
+    await page.user.click(screen.getByTestId("button-add-supplier"));
+    await page.user.type(await screen.findByTestId("input-legal-name"), "New Mill");
+    await page.user.click(screen.getByTestId("button-save"));
+    expect(await screen.findByTestId("row-supplier-9")).toBeInTheDocument();
+    expect(screen.queryByTestId("dialog-create-supplier")).toBeNull();
+    expect(page.sent("POST", "/api/suppliers")).toEqual([expect.objectContaining({ legalName: "New Mill" })]);
+  });
+
+  it.each([
+    ["Create Only", true],
+    ["View Only", false],
+  ])("offers Add Supplier to %s only when the server accepts it", async (role, offered) => {
+    openSuppliers({ role });
+    await screen.findByTestId("row-supplier-1");
+    expect(Boolean(screen.queryByTestId("button-add-supplier"))).toBe(offered);
   });
 });
 

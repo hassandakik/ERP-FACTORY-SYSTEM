@@ -1,7 +1,8 @@
 import { db } from "../../../db";
 import { and, eq } from "drizzle-orm";
-import { factoryBaleProducts, factoryBales } from "@shared/schema";
-import { editableProductBalesScope, syncLinkedBaleProductName } from "./syncLinkedBaleProductName";
+import { factoryBaleProducts } from "@shared/schema";
+import { syncLinkedBaleProductName } from "./syncLinkedBaleProductName";
+import { correctProductFactoryBales } from "../factory-stock-writes/factoryBaleDetailWrites";
 
 interface RenameProductAndItsBalesInput {
   item: { id: number; newName: string };
@@ -19,10 +20,7 @@ export function renameProductAndItsBales({ item, companyId }: RenameProductAndIt
       .where(scope)
       .returning();
     if (product && product.name !== existing.name) {
-      await tx
-        .update(factoryBales)
-        .set({ productName: product.name, updatedAt: new Date() })
-        .where(editableProductBalesScope(product.id, companyId));
+      await correctProductFactoryBales(tx, { companyId, productId: product.id }, { productName: product.name });
       await syncLinkedBaleProductName(tx, product, product.name);
     }
     return product;

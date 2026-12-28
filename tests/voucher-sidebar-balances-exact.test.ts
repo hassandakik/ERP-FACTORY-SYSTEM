@@ -1,6 +1,6 @@
 /**
  * /api/accounts/voucher-sidebar sums movements exactly:
- * - an employee credited 1.005 shows "1.01" (the float path printed "1.00");
+ * - an employee credited 1.005 shows -1.01, debit positive (the float path gave 1.00);
  * - a supplier credited 0.1 and 0.2 shows -0.3 (the float path returned
  *   -0.30000000000000004).
  * ERP companies read the ledger balance engine instead (1618c96a), so this pins
@@ -30,11 +30,9 @@ vi.mock("../server/db", async () => {
     fixedAssetId: null,
     supplierId: null,
     employeeId: null,
-    factorySupplierId: null,
     debits: "0",
     credits: "0",
     supplierNet: "0",
-    factorySupplierVoucherPaidUsd: "0",
     ...row,
   });
   const rows = (table: never, fields?: Record<string, unknown>) => {
@@ -68,8 +66,9 @@ describe("voucher sidebar balances", () => {
         handler = h;
       },
     } as Express);
-    let body: Array<{ type: string; balance: unknown; balanceSide?: string }> = [];
+    let body: Array<{ type: string; balance: unknown }> = [];
     const res = {
+      setHeader: () => res,
       status: () => res,
       json: (value: typeof body) => {
         body = value;
@@ -78,7 +77,7 @@ describe("voucher sidebar balances", () => {
     };
     await handler({ session: { currentCompanyId: 7 } }, res);
 
-    expect(body.find((a) => a.type === "employee")).toMatchObject({ balance: "1.01", balanceSide: "Cr" });
+    expect(body.find((a) => a.type === "employee")).toMatchObject({ id: 3, balance: -1.01 });
     expect(body.find((a) => a.type === "supplier")?.balance).toBe(-0.3);
   });
 });

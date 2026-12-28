@@ -398,5 +398,6 @@
   "stock-items.last1Month": "Le dernier mois",
   "stock-items.last6Months": "6 derniers mois",
   "stock-items.thisYear": "Cette année",
-  "stock-items.userTypeNotAllowed": "Votre type d’utilisateur n’autorise pas cette opération."
+  "stock-items.userTypeNotAllowed": "Votre type d’utilisateur n’autorise pas cette opération.",
+  "stock-items.newStockGroup": "Ajouter un groupe de stock"
 }

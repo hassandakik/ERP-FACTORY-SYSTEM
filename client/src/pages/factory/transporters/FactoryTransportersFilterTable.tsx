@@ -11,6 +11,8 @@ import {
 } from "./factoryTransporterFilterModel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
+import { TableTotals } from "@/components/ui/table-totals";
+import { sumRows } from "@/lib/sumRows";
 
 export function FactoryTransportersFilterTable({
   rows,
@@ -48,13 +50,7 @@ export function FactoryTransportersFilterTable({
             </tr>
           </thead>
           <tbody>
-            {rows.length === 0 && (
-              <tr>
-                <td colSpan={transporterFields.length} className="p-6 text-center text-muted-foreground">
-                  {mt("factory-loading.noTransportersMatchThese")}
-                </td>
-              </tr>
-            )}
+            {rows.length === 0 && <NoTransportersRow />}
             {rows.map((t) => (
               <tr
                 key={t.id}
@@ -84,6 +80,7 @@ export function FactoryTransportersFilterTable({
               </tr>
             ))}
           </tbody>
+          <TransporterTotals rows={rows} />
         </table>
       </div>
     </>
@@ -106,5 +103,31 @@ function TransporterColumnFiltersSection({
         <span key={field}>{renderFilter(field, "mobile")}</span>
       ))}
     </div>
+  );
+}
+
+function NoTransportersRow() {
+  const { t: mt } = useModuleTranslation(factoryLoadingCatalog);
+  return (
+    <tr>
+      <td colSpan={transporterFields.length} className="p-6 text-center text-muted-foreground">
+        {mt("factory-loading.noTransportersMatchThese")}
+      </td>
+    </tr>
+  );
+}
+
+function TransporterTotals({ rows }: { rows: readonly TransporterDirectoryRow[] }) {
+  if (rows.length === 0) return null;
+  return (
+    <TableTotals
+      labelSpan={2}
+      totals={[
+        formatUsdOrZero(sumRows(rows, (row) => row.totalCharged)),
+        formatUsdOrZero(sumRows(rows, (row) => row.totalPaid)),
+        formatUsdOrZero(sumRows(rows, (row) => row.outstanding)),
+      ]}
+      cellClassName="px-4 py-3"
+    />
   );
 }

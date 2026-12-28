@@ -2,7 +2,7 @@ import { db } from "../../../db";
 import { customerDispatchBatches, customerDispatchTruckRides } from "@shared/schema";
 import { and, eq, sql } from "drizzle-orm";
 import { resultRows } from "../../../lib/queryResult";
-import { sqlArray } from "../../../lib/sqlArray";
+import { transitionFactoryBalesTx } from "../factoryStockState";
 
 interface DeleteDispatchBatchInput {
   batchId: number;
@@ -30,10 +30,12 @@ export function deleteDispatchBatch({ batchId, companyId }: DeleteDispatchBatchI
       // tuple syntax, which ANY() rejects outright — so this statement used
       // to throw for every batch that had a bale on it, which is every
       // batch worth cancelling.
-      await tx.execute(sql`
-            UPDATE factory_bales SET status = 'IN_STOCK', updated_at = now()
-            WHERE id = ANY(${sqlArray(ids)}) AND status = 'RESERVED_FOR_DISPATCH'
-          `);
+      await transitionFactoryBalesTx(tx, {
+        companyId,
+        baleIds: ids,
+        fromStatuses: ["RESERVED_FOR_DISPATCH"],
+        toStatus: "IN_STOCK",
+      });
     }
 
     // Cancel all rides

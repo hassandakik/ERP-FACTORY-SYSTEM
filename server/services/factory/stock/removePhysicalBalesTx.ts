@@ -1,5 +1,5 @@
 // Extracted from ./physicalBaleDeletion.ts
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import {
   customerOrderBaleRemovals,
   customerOrderBales,
@@ -21,6 +21,7 @@ import type { prepareBalesForPhysicalDeletionTx } from "./prepareBalesForPhysica
 import { liveOrderLink, PhysicalBaleDeletionError } from "./prepareBalesForPhysicalDeletionTx";
 import { baleRemovalKey, inspectBaleRemovalCyclesTx } from "./baleRemovalCycles";
 import { defined } from "@shared/defined";
+import { removeFactoryBaleTx } from "../factory-stock-writes/factoryBaleWrites";
 
 const movementAdapter = createDatabaseStockMovementAdapter();
 
@@ -251,12 +252,7 @@ export async function removePhysicalBalesTx(
         )
       );
 
-    const now = new Date();
-    const [updated] = await tx
-      .update(factoryBales)
-      .set({ status: "DELETED", deletedAt: now, updatedAt: now })
-      .where(and(eq(factoryBales.id, baleId), eq(factoryBales.companyId, companyId), isNull(factoryBales.deletedAt)))
-      .returning();
+    const updated = await removeFactoryBaleTx(tx, { companyId, baleId });
     if (!updated) throw new PhysicalBaleDeletionError("Bale deletion conflicted with another stock operation");
     removed.push(updated);
   }

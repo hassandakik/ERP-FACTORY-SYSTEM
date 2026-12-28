@@ -13,6 +13,7 @@ import type { PosImportItem, PosImportPreview } from "./types";
 import type { PosImportModel } from "./usePosImportModel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
+import { sumRows } from "@/lib/sumRows";
 
 export function PosImportValidationErrors({ model }: { model: PosImportModel }) {
   const { t } = useModuleTranslation(posCatalog);
@@ -158,6 +159,7 @@ function ImportPreviewTable({
           header: t("pos.posImportResults.quantity"),
           align: "end",
           cell: (item) => item.quantity,
+          total: (rows) => formatNumber(sumRows(rows, (item) => item.quantity)),
         },
         {
           id: "rate",
@@ -181,6 +183,8 @@ function ImportPreviewTable({
               {formatNumber(Number(item.quantity) * Number(item.rate))}
             </>
           ),
+          total: (rows) =>
+            `${prefix}${formatNumber(sumRows(rows, (item) => Number(item.quantity) * Number(item.rate)))}`,
         },
         {
           id: "status",

@@ -3,13 +3,23 @@ import { SummaryCard } from "./SummaryCard";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 
-/** The four attendance KPI cards: total, present, absent and other. */
+export type AttendanceStatusFilter = "all" | "present" | "absent" | "other";
+
+/** The attendance KPI cards. Present, absent and other list those workers; total lists everyone again. */
 export function AttendanceSummaryGrid({
   counts,
+  statusFilter,
+  setStatusFilter,
 }: {
   counts: { total: number; present: number; absent: number; other: number };
+  statusFilter: AttendanceStatusFilter;
+  setStatusFilter: (status: AttendanceStatusFilter) => void;
 }) {
   const { t } = useModuleTranslation(factoryStaffCatalog);
+  const filterCard = (status: AttendanceStatusFilter) => ({
+    selected: statusFilter === status,
+    onClick: () => setStatusFilter(statusFilter === status ? "all" : status),
+  });
   return (
     <div className="attendance-kpi-grid grid grid-cols-2 gap-3 xl:grid-cols-4">
       <SummaryCard
@@ -19,6 +29,7 @@ export function AttendanceSummaryGrid({
         color="text-foreground"
         testId="stat-total"
         modern
+        onClick={() => setStatusFilter("all")}
       />
       <SummaryCard
         icon={<CheckCircle className="h-4 w-4" />}
@@ -27,6 +38,7 @@ export function AttendanceSummaryGrid({
         color="text-success-soft-foreground"
         testId="stat-present"
         modern
+        {...filterCard("present")}
       />
       <SummaryCard
         icon={<XCircle className="h-4 w-4" />}
@@ -35,6 +47,7 @@ export function AttendanceSummaryGrid({
         color="text-destructive-soft-foreground"
         testId="stat-absent"
         modern
+        {...filterCard("absent")}
       />
       <SummaryCard
         icon={<Clock className="h-4 w-4" />}
@@ -43,6 +56,7 @@ export function AttendanceSummaryGrid({
         color="text-warning-soft-foreground"
         testId="stat-other"
         modern
+        {...filterCard("other")}
       />
     </div>
   );

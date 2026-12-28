@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "created": "2026-12-27T21:33:15.331Z",
+  "changes": [
+    "Vouchers: editing a journal, payment or receipt no longer counts the saved amount twice in the new balance.",
+    "Vouchers: employee and factory supplier balances now show correctly in journals, with Dr or Cr, and all balances refresh when you open or save a voucher.",
+    "Vouchers: opening a saved journal, payment, receipt, stock transfer or production voucher shows its accounts and items straight away, without refreshing the page."
+  ]
+}

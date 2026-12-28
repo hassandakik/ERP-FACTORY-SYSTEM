@@ -16,6 +16,7 @@ import { acquireProformaCapacityTransactionLock } from "../proformaCapacityConcu
 import { allocateRemainingProformaLines } from "../proformaCapacityEnforcement";
 import { normalizeLoadingArticleCode } from "../bale-scanning/proformaScanPolicy";
 import { activeBaleLinkExists } from "./recoverBalesAtomicActiveBaleLinkExists";
+import { transitionFactoryBalesTx } from "../../factoryStockState";
 
 async function loadOrderBeforeLock(companyId: number, orderId: number) {
   const [order] = await db
@@ -168,10 +169,7 @@ export async function recoverBalesByReferencesAtomically(input: {
         await tx.insert(customerOrderBales).values(buildOrderBale());
 
         if (bale.status !== "SOLD") {
-          await tx
-            .update(factoryBales)
-            .set({ status: "SOLD", updatedAt: new Date() })
-            .where(eq(factoryBales.id, bale.id));
+          await transitionFactoryBalesTx(tx, { companyId: input.companyId, baleIds: [bale.id], toStatus: "SOLD" });
         }
         linked++;
       }

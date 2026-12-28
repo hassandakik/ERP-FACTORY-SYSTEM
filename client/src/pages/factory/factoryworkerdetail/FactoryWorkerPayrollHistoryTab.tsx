@@ -17,6 +17,7 @@ import type { useFactoryWorkerDetailViewTabs } from "./useFactoryWorkerDetailVie
 import type { FactoryWorkerDetailModelProps } from "./FactoryWorkerDetailView";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStaffCatalog, factoryStaffText, FactoryStaffMessage } from "@/i18n/catalog/factory-staff";
+import { sumRows } from "@/lib/sumRows";
 
 type PayrollRow = NonNullable<FactoryWorkerDetailModelProps["model"]["payrolls"]>[number];
 /** One payroll with the badge for its status. */
@@ -81,6 +82,7 @@ function workerPayrollHistoryTabColumns({
       numeric: true,
       className: "font-mono text-sm",
       cell: ({ p }) => fmtNum(p.baseSalary),
+      total: (rows) => fmtNum(sumRows(rows, ({ p }) => p.baseSalary)),
     },
     {
       id: "transport",
@@ -88,6 +90,7 @@ function workerPayrollHistoryTabColumns({
       numeric: true,
       className: "font-mono text-sm",
       cell: ({ p }) => fmtNum(p.transport || "0"),
+      total: (rows) => fmtNum(sumRows(rows, ({ p }) => p.transport)),
     },
     {
       id: "bonus",
@@ -95,6 +98,7 @@ function workerPayrollHistoryTabColumns({
       numeric: true,
       className: "font-mono text-sm",
       cell: ({ p }) => fmtNum(p.bonuses),
+      total: (rows) => fmtNum(sumRows(rows, ({ p }) => p.bonuses)),
     },
     {
       id: "advances",
@@ -102,6 +106,7 @@ function workerPayrollHistoryTabColumns({
       numeric: true,
       className: "font-mono text-sm",
       cell: ({ p }) => fmtNum(p.advances),
+      total: (rows) => fmtNum(sumRows(rows, ({ p }) => p.advances)),
     },
     {
       id: "net",
@@ -109,6 +114,7 @@ function workerPayrollHistoryTabColumns({
       numeric: true,
       className: "font-mono text-sm font-semibold",
       cell: ({ p }) => fmtNum(p.netSalary),
+      total: (rows) => fmtNum(sumRows(rows, ({ p }) => p.netSalary)),
     },
     STATUS_COLUMN,
     {

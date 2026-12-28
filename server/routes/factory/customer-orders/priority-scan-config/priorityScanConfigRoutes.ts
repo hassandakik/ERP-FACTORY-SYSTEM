@@ -13,7 +13,6 @@ import { getProformaCapacitySnapshot } from "../../../../services/factory/custom
 import { acquireProformaCapacityTransactionLock } from "../../../../services/factory/customer-orders/proformaCapacityConcurrency";
 import {
   loadActivePriorityRows,
-  PRIORITY_SCAN_LOCK_NAMESPACE,
   rewriteActivePriorityQueue,
 } from "../../../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
 import { customerOrderPriorityScanConfigs, customerOrders } from "@shared/schema";
@@ -31,6 +30,7 @@ import { z } from "zod";
 import { emptyBody, emptyQuery, idParams, validateRequest, type RequestSchemas } from "../../../../lib/validateRequest";
 import { effectivePriorityScanPosition, priorityScanColor } from "./priorityScanConfigChoice";
 import { deletePriorityScanConfig } from "../../../../services/factory/customer-orders/priority-scan-config/deletePriorityScanConfig";
+import { lockCompany } from "../../../../lib/companyLocks";
 
 // The Priority Scan control sends { color?, enabled: true, priority? }. The
 // handler keeps its approved-colour, priority-range and admin-only checks.
@@ -95,7 +95,7 @@ function registerPriorityScanOrderConfigRoutes(app: Express) {
         const { actorId, actorName } = readScanActor(req);
 
         const saved = await db.transaction(async (tx) => {
-          await tx.execute(sql`SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE}, ${companyId})`);
+          await lockCompany(tx, "priorityScan", companyId);
 
           const [order] = await tx
             .select({

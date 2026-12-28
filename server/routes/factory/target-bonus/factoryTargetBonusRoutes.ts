@@ -19,6 +19,7 @@ import { apiError } from "@shared/i18n/serverMessages";
 import { defined } from "@shared/defined";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { sendHttpError } from "../../../lib/httpHandlers";
+import { lockCompany } from "../../../lib/companyLocks";
 
 const rateInput = {
   query: emptyQuery,
@@ -123,7 +124,7 @@ export function registerFactoryTargetBonusRoutes(app: Express): void {
         const result = await db.transaction(async (tx) => {
           // Lock company-wide bonus review changes to prevent duplicate or
           // conflicting approval across simultaneous browser requests.
-          await tx.execute(sql`SELECT pg_advisory_xact_lock(84023, ${companyId})`);
+          await lockCompany(tx, "productionBonus", companyId);
           const available = await loadTargetBonusRows(tx, companyId, start, end);
           const index = new Map(available.map((row) => [decisionKey(row.date, row.workerId), row]));
           let saved = 0;
@@ -248,7 +249,7 @@ export function registerFactoryTargetBonusRoutes(app: Express): void {
             .json({ message: "Valid worker, effective date and positive rate (max 4 decimals) required" });
 
         await db.transaction(async (tx) => {
-          await tx.execute(sql`SELECT pg_advisory_xact_lock(84023, ${companyId})`);
+          await lockCompany(tx, "productionBonus", companyId);
           const worker = await tx.execute(sql`
             SELECT id FROM factory_workers WHERE id = ${workerId} AND company_id = ${companyId} LIMIT 1
           `);

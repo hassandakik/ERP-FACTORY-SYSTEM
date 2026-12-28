@@ -23,6 +23,8 @@ import { registerBaleListRoute } from "./registerBaleListRoute";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { correctFactoryBalesTx } from "../../../services/factory/factory-stock-writes/factoryBaleDetailWrites";
+import { transitionFactoryBalesTx } from "../../../services/factory/factoryStockState";
 
 // The handlers Number() each id and keep their own list, status and date
 // checks (and messages); the schemas only pin the shape.
@@ -108,19 +110,7 @@ export function registerBaleBulkUpdateRoutes(app: Express) {
           );
           const changed = bales.filter((bale) => bale.status !== status);
           if (changed.length === 0) return 0;
-          const now = new Date();
-          await tx
-            .update(factoryBales)
-            .set({ status, updatedAt: now })
-            .where(
-              and(
-                eq(factoryBales.companyId, companyId),
-                inArray(
-                  factoryBales.id,
-                  changed.map((bale) => bale.id)
-                )
-              )
-            );
+          await transitionFactoryBalesTx(tx, { companyId, baleIds: changed.map((bale) => bale.id), toStatus: status });
           for (const bale of changed) {
             await writeAuditEvent(
               {
@@ -162,13 +152,12 @@ export function registerBaleBulkUpdateRoutes(app: Express) {
         if (!stockEntryDate || typeof stockEntryDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(stockEntryDate))
           return res.status(400).json({ message: "stockEntryDate must be YYYY-MM-DD" });
 
-        const now = new Date();
         const result = await db.transaction(async (tx) => {
-          const updatedBales = await tx
-            .update(factoryBales)
-            .set({ stockEntryDate, updatedAt: now })
-            .where(and(eq(factoryBales.companyId, companyId), inArray(factoryBales.id, ids.map(Number))))
-            .returning({ id: factoryBales.id });
+          const updatedBales = await correctFactoryBalesTx(
+            tx,
+            { companyId, baleIds: ids.map(Number) },
+            { stockEntryDate }
+          );
 
           const updatedIds = updatedBales.map((bale) => bale.id);
           if (updatedIds.length > 0) {

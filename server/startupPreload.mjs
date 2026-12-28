@@ -15,6 +15,11 @@
 // database work. Pure configuration checks; development only warns.
 await import("./deploymentPreflight.mjs");
 
+// With DATABASE_RESTRICTED_LOGIN=1 every connection from here on uses the
+// restricted login the release step prepared.
+const { switchToRestrictedLogin } = await import("./schema/restrictedLogin.mjs");
+switchToRestrictedLogin();
+
 // Read-only: migration history, catalog and tenant-isolation probes must match
 // this release, or startup aborts and the previous deployment keeps serving.
 const { runStartupSchemaGateOnce } = await import("./schema/startupSchemaGate.mjs");

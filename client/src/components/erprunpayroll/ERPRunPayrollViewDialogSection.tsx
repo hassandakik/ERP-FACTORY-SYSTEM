@@ -20,6 +20,7 @@ import { DataTable } from "@/components/ui/data-table";
 import { useERPRunPayrollViewState } from "./ERPRunPayrollViewSection";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { payrollCatalog } from "@/i18n/catalog/payroll";
+import { sumRows } from "@/lib/sumRows";
 
 type PayDialogState = ReturnType<typeof useERPRunPayrollViewState>;
 type PayDialogRun = NonNullable<PayDialogState["payDialogRun"]>;
@@ -72,6 +73,13 @@ function PayRunWorkerBreakdown({
   formatTransactionAmount: ReturnType<typeof useCurrencyContext>["formatTransactionAmount"];
 }) {
   const { t } = useModuleTranslation(payrollCatalog);
+  type Item = PayDialogRun["items"][number];
+  const pay = (usd: string, zmw: string | null | undefined) =>
+    nativeRate != null ? (zmw ?? new Decimal(usd).times(nativeRate).toFixed(2)) : usd;
+  const basePay = (it: Item) => pay(it.baseSalary, it.nativeSalaryZmw);
+  const netPay = (it: Item) => pay(it.netPay, it.nativeNetPayZmw);
+  const showPay = (amount: string | number) => formatTransactionAmount(amount, nativeRate != null ? "ZMW" : "USD");
+  const deducted = (amount: number) => (amount > 0 ? `-${formatAmount(amount)}` : "—");
   return (
     <DataTable
       columns={[
@@ -81,43 +89,32 @@ function PayRunWorkerBreakdown({
           header: t("payroll.base"),
           align: "end",
           className: "text-sm py-2",
-          cell: (it) =>
-            nativeRate != null
-              ? formatTransactionAmount(
-                  it.nativeSalaryZmw ?? new Decimal(it.baseSalary).times(nativeRate).toFixed(2),
-                  "ZMW"
-                )
-              : formatTransactionAmount(it.baseSalary, "USD"),
+          cell: (it) => showPay(basePay(it)),
+          total: (rows) => showPay(sumRows(rows, basePay)),
         },
         {
           id: "advancededuction",
           header: uiLabel("advanceDeduction"),
           align: "end",
           className: "text-sm py-2 text-warning-soft-foreground",
-          cell: (it) => (parseFloat(it.deduction) > 0 ? `-${formatAmount(parseFloat(it.deduction))}` : "—"),
+          cell: (it) => deducted(parseFloat(it.deduction)),
+          total: (rows) => deducted(sumRows(rows, (it) => it.deduction)),
         },
         {
           id: "payrollDeduction",
           header: t("payroll.payrollDeduction"),
           align: "end",
           className: "text-sm py-2 text-warning-soft-foreground",
-          cell: (it) =>
-            parseFloat(it.payrollDeduction || "0") > 0
-              ? `-${formatAmount(parseFloat(it.payrollDeduction || "0"))}`
-              : "—",
+          cell: (it) => deducted(parseFloat(it.payrollDeduction || "0")),
+          total: (rows) => deducted(sumRows(rows, (it) => it.payrollDeduction)),
         },
         {
           id: "netpay",
           header: uiLabel("netPay"),
           align: "end",
           className: "text-sm py-2 font-semibold",
-          cell: (it) =>
-            nativeRate != null
-              ? formatTransactionAmount(
-                  it.nativeNetPayZmw ?? new Decimal(it.netPay).times(nativeRate).toFixed(2),
-                  "ZMW"
-                )
-              : formatTransactionAmount(it.netPay, "USD"),
+          cell: (it) => showPay(netPay(it)),
+          total: (rows) => showPay(sumRows(rows, netPay)),
         },
       ]}
       rows={items}

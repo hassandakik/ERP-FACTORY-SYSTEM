@@ -16,6 +16,7 @@ import { useAdvancesTabState } from "./useAdvancesTabState";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { payrollCatalog } from "@/i18n/catalog/payroll";
+import { sumRows } from "@/lib/sumRows";
 export { AdvancesTabTabsContentSection } from "./AdvancesTabTabsContentSection";
 
 export function AdvancesTabTabsContentSection2({
@@ -54,6 +55,7 @@ export function AdvancesTabTabsContentSection2({
                 numeric: true,
                 className: "font-mono font-bold text-success-soft-foreground",
                 cell: (r) => formatAmount(parseFloat(r.deductionAmount || "0")),
+                total: (rows) => formatAmount(sumRows(rows, (r) => r.deductionAmount)),
               },
               {
                 id: "remaining",

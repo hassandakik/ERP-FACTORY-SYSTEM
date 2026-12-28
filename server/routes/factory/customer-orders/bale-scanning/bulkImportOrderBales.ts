@@ -20,6 +20,7 @@ import {
   exceedsProformaCapacity,
   loadExtra,
 } from "../../../../services/factory/customer-orders/bale-scanning/orderImportCapacity";
+import { transitionFactoryBalesTx } from "../../../../services/factory/factoryStockState";
 
 export async function bulkImportOrderBales(req: Request, res: Response) {
   const bulkImportCounters = await bulkImportStep({ req, res });
@@ -179,10 +180,7 @@ export async function bulkImportOrderBales(req: Request, res: Response) {
         // V5 guard: proformaIdUsed IS NOT NULL
         // V5 bales remain IN_STOCK during loading — only legacy V2/V3 orders set RESERVED_FOR_ORDER.
         if (!order.proformaIdUsed) {
-          await tx
-            .update(factoryBales)
-            .set({ status: "RESERVED_FOR_ORDER", updatedAt: new Date() })
-            .where(eq(factoryBales.id, bale.id));
+          await transitionFactoryBalesTx(tx, { companyId, baleIds: [bale.id], toStatus: "RESERVED_FOR_ORDER" });
         }
 
         return { kind: "added" as const, baleId: bale.id };

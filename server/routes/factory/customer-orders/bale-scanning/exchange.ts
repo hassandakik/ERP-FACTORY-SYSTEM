@@ -40,6 +40,7 @@ import { orderAnswer } from "../bookingInfo";
 import { readOrder } from "../../../../services/factory/customer-orders/readOrder";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 import { sendBoundedList } from "../../../../lib/sqlListPage";
+import { transitionFactoryBalesTx } from "../../../../services/factory/factoryStockState";
 
 // The handler keeps its "orderBaleId and newBaleReference are required" check.
 const exchangeInput = {
@@ -161,10 +162,7 @@ export function registerOrderBaleExchangeRoutes(app: Express) {
           // completed order, factory_bale_completed_order_stock_guard refuses to
           // put it back IN_STOCK (BALE_ON_COMPLETED_ORDER).
           await tx.delete(customerOrderBales).where(eq(customerOrderBales.id, orderBaleId));
-          await tx
-            .update(factoryBales)
-            .set({ status: "IN_STOCK", updatedAt: new Date() })
-            .where(eq(factoryBales.id, oldOrderBale.baleId));
+          await transitionFactoryBalesTx(tx, { companyId, baleIds: [oldOrderBale.baleId], toStatus: "IN_STOCK" });
 
           if (order.proformaIdUsed) {
             const capacity = await getProformaCapacitySnapshot(tx, {
@@ -195,10 +193,7 @@ export function registerOrderBaleExchangeRoutes(app: Express) {
           });
           await tx.insert(customerOrderBales).values(buildValuesInput());
           // Mark new bale as sold (same status as other finalized bales)
-          await tx
-            .update(factoryBales)
-            .set({ status: "SOLD", updatedAt: new Date() })
-            .where(eq(factoryBales.id, newBale.id));
+          await transitionFactoryBalesTx(tx, { companyId, baleIds: [newBale.id], toStatus: "SOLD" });
 
           await recalculateOrderTotals(tx, orderId);
         });

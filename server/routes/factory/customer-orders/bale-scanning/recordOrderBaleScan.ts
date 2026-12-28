@@ -4,14 +4,15 @@ import type { Request } from "express";
 import { db } from "../../../../db";
 import { recalculateOrderTotalsForScannedArticle } from "../../../../services/factory/customer-orders/bale-scanning/incrementalTotals";
 
-import { customerOrderBales, factoryBales } from "@shared/schema";
-import { eq, sql } from "drizzle-orm";
+import { customerOrderBales } from "@shared/schema";
+import { sql } from "drizzle-orm";
 import { validateOrderBaleScanRequest } from "./validateOrderBaleScanRequest";
 import type { PickResult } from "../../../../services/factory/customer-orders/bale-scanning/validateOrderBaleScanRequest";
 import { lockOrderForBaleScanTx } from "./lockOrderForBaleScanTx";
 import { lockScannedBaleTx } from "./lockScannedBaleTx";
 import { checkBaleScanEligibilityTx } from "./checkBaleScanEligibilityTx";
 import { priceScannedBaleTx } from "./priceScannedBaleTx";
+import { transitionFactoryBalesTx } from "../../../../services/factory/factoryStockState";
 
 export async function recordOrderBaleScan(
   {
@@ -133,10 +134,7 @@ export async function recordOrderBaleScan(
 
     // V5 bales remain IN_STOCK during loading — only legacy V2/V3 orders set RESERVED_FOR_ORDER.
     if (!order.proformaIdUsed) {
-      await tx
-        .update(factoryBales)
-        .set({ status: "RESERVED_FOR_ORDER", updatedAt: new Date() })
-        .where(eq(factoryBales.id, bale.id));
+      await transitionFactoryBalesTx(tx, { companyId, baleIds: [bale.id], toStatus: "RESERVED_FOR_ORDER" });
     }
 
     // A successful Priority Scan is also a Daily Scan verification for the

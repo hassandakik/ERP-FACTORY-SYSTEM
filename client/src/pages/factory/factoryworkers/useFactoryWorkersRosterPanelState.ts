@@ -6,6 +6,7 @@ import { Banknote, Bus, Download, UserCheck, Users, UserX, WalletCards } from "l
 import { useToast } from "@/hooks/use-toast";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import type { PeopleFilterChip } from "../people/PeopleRoster";
+import { peopleStatusCard, type PeopleStatusFilter } from "../people/PeopleRosterParts";
 import { exportPeopleTablePdf, projectPeopleReport, type PeopleExportColumn } from "../people/peopleExport";
 import type { useFactoryWorkersModel } from "./useFactoryWorkersModel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -34,10 +35,21 @@ function rosterKpiCards(
   const { workers, activeCount, inactiveCount, totalSalary, totalTransport, totalAdvances, totalRemainingToBePaid } =
     model;
   const money = (amount: number) => formatUsd(amount, 0, 2);
+  const card = (status: PeopleStatusFilter) => peopleStatusCard(status, model.statusFilter, model.setStatusFilter);
   return [
-    { label: factoryStaffText("factory-staff.total"), value: String(workers?.length ?? 0), icon: Users },
-    { label: factoryStaffText("factory-staff.active"), value: String(activeCount), icon: UserCheck },
-    { label: factoryStaffText("factory-staff.inactive"), value: String(inactiveCount), icon: UserX },
+    {
+      label: factoryStaffText("factory-staff.total"),
+      value: String(workers?.length ?? 0),
+      icon: Users,
+      ...card("All"),
+    },
+    { label: factoryStaffText("factory-staff.active"), value: String(activeCount), icon: UserCheck, ...card("Active") },
+    {
+      label: factoryStaffText("factory-staff.inactive"),
+      value: String(inactiveCount),
+      icon: UserX,
+      ...card("Inactive"),
+    },
     { label: factoryStaffText("factory-staff.totalSalary"), value: money(totalSalary), icon: Download },
     { label: factoryStaffText("factory-staff.transport"), value: money(totalTransport), icon: Bus },
     { label: factoryStaffText("factory-staff.advances"), value: money(totalAdvances), icon: Banknote },

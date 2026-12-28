@@ -4,19 +4,19 @@ import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 import { searchAny } from "@shared/searchNormalization";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
-import { DataTable } from "@/components/ui/data-table";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { ExternalLink, Ship } from "lucide-react";
 import { SearchField } from "@/components/ui/search-field";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { ViewUsd } from "@/components/ViewUsd";
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { RowsExportMenu, type RowsExportColumn } from "@/components/export/RowsExportMenu";
-import type { DataTableColumn } from "@/components/ui/data-table";
 import { useCompany } from "@/contexts/CompanyContext";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
+import { sumRows } from "@/lib/sumRows";
 
 const useView = scopedHistoryViewState("factory-container-tracking");
 
@@ -48,11 +48,10 @@ function InvoiceStatus({ status }: { status: string }) {
     VERIFIED: "bg-violet-100 text-violet-800 dark:bg-violet-900/30 dark:text-violet-300",
     FINALIZED: "bg-success-soft text-success-soft-foreground",
   };
-  const labels = INVOICE_STATUS_LABELS;
   const cls = colors[status] ?? "bg-muted text-muted-foreground";
   return (
     <span className={`inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium ${cls}`}>
-      {labels[status] ?? status}
+      {INVOICE_STATUS_LABELS[status] ?? status}
     </span>
   );
 }
@@ -109,6 +108,7 @@ const TRACKING_COLUMNS: DataTableColumn<InvoiceContainerRow>[] = [
       ) : (
         <span className="text-muted-foreground">—</span>
       ),
+    total: (rows) => <ViewUsd value={sumRows(rows, (row) => row.grandTotal)} precision={[0, 2]} />,
   },
   {
     id: "eta",

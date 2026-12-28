@@ -4,6 +4,7 @@ import { assertTransactionCompanyScope } from "../security/transactionCompanySco
 import { companyBusinessDate } from "./companyBusinessDate";
 import { companyClosedThroughTx, VoucherCorrectionError } from "./voucherCorrection";
 import { writeAuditEvent } from "../audit";
+import { lockCompanyShared } from "../../lib/companyLocks";
 export const MANAGEMENT_SOURCE_MODULE = "ERP_MANAGEMENT_SOURCE_CORRECTION";
 export type ManagementSourceKind = "payroll" | "container-charge" | "container-line";
 export type SourceActor = { userId: string; username: string; role: string };
@@ -76,7 +77,7 @@ export async function beginSourceCorrection(tx: DbTransaction, options: SourceCo
   assertSourceCorrectionActor(actor);
   assertSourceCorrectionInput(id, reason, expectedRevision);
   await assertTransactionCompanyScope(tx, companyId);
-  await tx.execute(sql`SELECT pg_advisory_xact_lock_shared(74122,${companyId})`);
+  await lockCompanyShared(tx, "closedPeriod", companyId);
   await tx.execute(
     sql`SELECT pg_advisory_xact_lock(hashtext(${"management-source:" + companyId + ":" + kind + ":" + id}))`
   );

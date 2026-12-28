@@ -10,6 +10,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { API } from "@/lib/api/endpoints";
 import { cn } from "@/lib/utils";
 import { type Location, type RetailCatalogOverview } from "./retailInventoryTypes";
+import { AddRetailLocationButton } from "./AddRetailLocationButton";
 import { RetailLocationManageDialog } from "./RetailLocationManageDialog";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog, retailText } from "@/i18n/catalog/retail";
@@ -105,10 +106,7 @@ export function RetailInventoryOverview(props: {
       {renderRetailInventoryOverviewDiv(metrics, props.loading)}
       {renderRenameOrDeleteLocation({
         t,
-        locations: props.locations,
-        overview: props.overview,
-        locationId: props.locationId,
-        onLocation: props.onLocation,
+        ...props,
         canManageLocations,
         formatDisplayUsd,
         setEditing,
@@ -130,6 +128,7 @@ export function RetailInventoryOverview(props: {
 
 function renderRenameOrDeleteLocation({
   t,
+  companyId,
   locations,
   overview,
   locationId,
@@ -141,10 +140,7 @@ function renderRenameOrDeleteLocation({
 }: LocationActions) {
   return (
     <div className="rounded-xl border bg-card p-3 sm:p-4">
-      <div className="mb-3 flex items-center gap-2">
-        <MapPin className="h-4 w-4 text-primary" />
-        <h2 className="font-semibold">{t("retail.retailInventoryOverview.inventoryByLocation")}</h2>
-      </div>
+      <LocationsHeading companyId={companyId} canManageLocations={canManageLocations} />
       <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {[
           { id: 0, name: retailText("retail.allLocations"), code: retailText("retail.companyTotal") },
@@ -203,6 +199,20 @@ function renderRenameOrDeleteLocation({
   );
 }
 
+function LocationsHeading({
+  companyId,
+  canManageLocations,
+}: Pick<LocationActions, "companyId" | "canManageLocations">) {
+  const { t } = useModuleTranslation(retailCatalog);
+  return (
+    <div className="mb-3 flex items-center gap-2">
+      <MapPin className="h-4 w-4 text-primary" />
+      <h2 className="font-semibold">{t("retail.retailInventoryOverview.inventoryByLocation")}</h2>
+      {canManageLocations && <AddRetailLocationButton companyId={companyId} />}
+    </div>
+  );
+}
+
 function renderRetailInventoryOverviewDiv(
   metrics: { label: string; value: React.ReactNode; icon: typeof Boxes; tone: string }[],
   loading: boolean
@@ -228,8 +238,9 @@ type LocationActions = {
       typeof retailCatalog extends import("@/i18n/moduleCatalog").ModuleCatalog<infer K extends string> ? K : never
     >
   >["t"];
+  companyId?: number;
   locations: Location[];
-  overview: RetailCatalogOverview | undefined;
+  overview?: RetailCatalogOverview;
   locationId: string;
   onLocation: (id: string) => void;
   canManageLocations: boolean;
