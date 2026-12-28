@@ -1,4 +1,5 @@
 // Extracted from ./gitHelpers.ts
+import { runWithAddedCompanies } from "../services/security/addedCompanyScope";
 import {
   CompanyAccessError,
   getAccessibleCompanyIds as getMembershipCompanyIds,
@@ -6,7 +7,11 @@ import {
   parsePositiveCompanyId,
 } from "../security/companyAccessBoundary";
 import { getCompanyRequestRuntimeContext } from "../services/security/companyRequestRuntimeContext";
-import { createTenantDatabaseScope, getDatabaseScopeRuntimeContext, runWithDatabaseScopeRuntimeContext } from "../services/security/databaseScopeRuntimeContext";
+import {
+  createTenantDatabaseScope,
+  getDatabaseScopeRuntimeContext,
+  runWithDatabaseScopeRuntimeContext,
+} from "../services/security/databaseScopeRuntimeContext";
 
 export const ACTIVE_STATUSES = ["OTW", "Sea", "At Port", "Left Dar", "At Border", "In Transit", "Arrived"] as const;
 
@@ -91,12 +96,18 @@ export async function resolveGitCompanyScope(
   }
 }
 
-/** The two container read routes have an authorized-companies manifest scope.
- * Preserve the ordinary active-company RLS scope for single-company requests. */
-export function withGitContainerReadScope<T>(scope: Exclude<GitCompanyScope, { error: string }>, work: () => T): T {
+/** Runs a container read over the companies `resolveGitCompanyScope` allowed:
+ * every one of the user's in the "all companies" view, otherwise the ordinary
+ * active-company RLS scope. */
+export function withGitContainerReadScope<T>(
+  scope: Exclude<GitCompanyScope, { error: string }>,
+  work: () => PromiseLike<T>
+): Promise<T> {
+  if (scope.mode === "all") return runWithAddedCompanies(scope.companyIds, work);
+  const run = async () => await work();
   const current = getDatabaseScopeRuntimeContext();
-  if (scope.mode === "all" || current?.kind !== "tenant") return work();
-  return runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(current.companyId), work);
+  if (current?.kind !== "tenant") return run();
+  return runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(current.companyId), run);
 }
 
 export type RawContainerRow = {

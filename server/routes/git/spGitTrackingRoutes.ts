@@ -1,4 +1,6 @@
 /** Tracking edits for SP source containers, never financial lifecycle edits. */
+import { runWithAddedCompanies } from "../../services/security/addedCompanyScope";
+import { runWithUserCompanies } from "../../services/security/userCompanyScope";
 import type { Express } from "express";
 import { requireAuth, requireRole } from "../../auth";
 import { db } from "../../db";
@@ -111,15 +113,15 @@ export function registerSpGitTrackingRoutes(app: Express): void {
             .status(400)
             .json({ message: "Only active logistics statuses may be set here; use Offload to receive stock" });
         }
+        const userId = String((req.user as { id: unknown }).id);
         const existing = firstRow<{ company_id: number; status: string }>(
-          await db.execute(sql`
-        SELECT company_id, status FROM sp_containers WHERE id = ${id} LIMIT 1
-      `)
+          await runWithUserCompanies(userId, () =>
+            db.execute(sql`SELECT company_id, status FROM sp_containers WHERE id = ${id} LIMIT 1`)
+          )
         );
         if (!existing) return res.status(404).json({ message: "Supplier Partner container not found" });
         if (existing.status !== "open")
           return res.status(409).json({ message: "Only open containers can have logistics fields edited" });
-        const userId = String((req.user as { id: unknown }).id);
         const role = String(req.session?.currentRole ?? (req.user as { role: unknown }).role ?? "");
         const scope = await resolveGitCompanyScope(
           userId,
@@ -137,13 +139,15 @@ export function registerSpGitTrackingRoutes(app: Express): void {
         const assignments = normalizedPatch.assignments;
         if (status !== undefined) assignments.push(sql`status = ${status}`);
         if (assignments.length === 0) return res.json({ ok: true });
-        await db.transaction(async (tx) => {
-          await tx.execute(sql`INSERT INTO sp_container_git_tracking (container_id, company_id)
+        await runWithAddedCompanies([existing.company_id], () =>
+          db.transaction(async (tx) => {
+            await tx.execute(sql`INSERT INTO sp_container_git_tracking (container_id, company_id)
           VALUES (${id}, ${existing.company_id}) ON CONFLICT (container_id) DO NOTHING`);
-          await tx.execute(sql`UPDATE sp_container_git_tracking SET
+            await tx.execute(sql`UPDATE sp_container_git_tracking SET
           ${sql.join(assignments, sql`, `)}, updated_at = now()
           WHERE container_id = ${id} AND company_id = ${existing.company_id}`);
-        });
+          })
+        );
         return res.json({ ok: true, containerId: id });
       } catch (error) {
         logger.error("SP GIT tracking update failed", { containerId: id, error });

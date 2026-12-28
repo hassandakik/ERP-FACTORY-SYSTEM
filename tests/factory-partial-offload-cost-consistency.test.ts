@@ -86,6 +86,7 @@ type OffloadTxArgs = Parameters<typeof writeFirstReceiptStockTx>;
 /** The transaction members the first-receipt stage calls before the test stops it. */
 interface OffloadTxDouble {
   select?(fields?: unknown): unknown;
+  execute?(query: unknown): unknown;
   update?(table: unknown): unknown;
 }
 type ContainerRow = OffloadRequest["container"];
@@ -207,11 +208,8 @@ describe("partial offload cost consistency", () => {
     const landed = computeContainerLandedCost(buildContainer("21340"), [], null, []);
     const stop = new Error("stop after moving average");
     // The supplier holds 122880 kg at a locked 0.63 USD/kg before this receipt.
-    const selects = [
-      [{ id: 7, currentRawMaterialCostPerKgUsd: "0.630000" }],
-      [{ remainingKg: "122880" }],
-      [{ netAdjustedKg: "0" }],
-    ];
+    const selects = [[{ id: 7, currentRawMaterialCostPerKgUsd: "0.630000" }]];
+    const stockReads = [{ rows: [{ kg: "122880" }] }];
     const supplierUpdates: Array<Record<string, unknown>> = [];
     const plan: OffloadPlanDouble = {
       request: { companyId: 1, containerId: 1, container: { ...buildContainerRow("21340"), supplierId: 7 } },
@@ -220,6 +218,7 @@ describe("partial offload cost consistency", () => {
     };
     const tx: OffloadTxDouble = {
       select: selectFrom(selects),
+      execute: async () => stockReads.shift(),
       update: () => ({
         set: (values: Record<string, unknown>) => {
           supplierUpdates.push(values);
@@ -231,6 +230,7 @@ describe("partial offload cost consistency", () => {
     await expect(writeFirstReceiptStockTx(tx as DbTransaction, plan as OffloadTxArgs[1], null)).rejects.toBe(stop);
 
     expect(selects).toHaveLength(0);
+    expect(stockReads).toHaveLength(0);
     const expectedRate = calculateMovingAverageRate({
       existingQuantityKg: 122880,
       existingRatePerKg: 0.63,

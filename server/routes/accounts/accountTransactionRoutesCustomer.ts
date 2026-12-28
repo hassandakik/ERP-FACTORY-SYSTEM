@@ -1,4 +1,5 @@
 // Extracted from ./accountTransactionRoutes.ts
+import { runWithUserCompanies } from "../../services/security/userCompanyScope";
 import type { Request, Response } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { toMoney } from "../../lib/money";
@@ -68,7 +69,7 @@ export async function readAgentLedgerTransactionsStep1(args: {
 }
 
 // Get transactions for a specific customer (maps customerBalances to voucher-entry format)
-export const handleGetAccountsCustomerIdTransactions = async (req: Request, res: Response) => {
+const sendCustomerTransactions = async (req: Request, res: Response) => {
   try {
     const customerId = parseInt(req.params.id);
     if (isNaN(customerId)) {
@@ -129,3 +130,6 @@ export const handleGetAccountsCustomerIdTransactions = async (req: Request, res:
     sendHttpError(res, error);
   }
 };
+/** The account may belong to any of the user's companies; `sendCustomerTransactions` checks membership of its own one. */
+export const handleGetAccountsCustomerIdTransactions = (req: Request, res: Response) =>
+  runWithUserCompanies(req.session?.userId, () => sendCustomerTransactions(req, res));

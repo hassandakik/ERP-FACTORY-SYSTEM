@@ -10,6 +10,8 @@ import { isExistingRecordReadOnlyRole } from "@shared/createOnlyRolePolicy";
 import { registerContainerEtaRoutes } from "./registerContainerEtaRoutes";
 import { emptyQuery, idParams, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { getSessionUserId } from "../../lib/requestContext";
+import { runWithUserCompanies } from "../../services/security/userCompanyScope";
 
 const updateTrackingInput = {
   params: idParams,
@@ -24,6 +26,57 @@ const updateTrackingInput = {
 function applyOffloadDate(updateData: Partial<InsertContainer>, offloadDate: string | null): void {
   updateData.offloadDate = offloadDate || null;
   if (offloadDate) updateData.status = "OFFLOADED";
+}
+
+/**
+ * May this user edit a container of `ownerCompanyId` while `companyId` is open?
+ * Yes with a role in the owner company (Admin/Owner cross-company OTW edits), or
+ * when the open company is the destination of an active trade: one physical
+ * record is shared, and the parent immediately sees the update on that record.
+ */
+async function mayEditOtherCompanyContainer(
+  id: number,
+  ownerCompanyId: number,
+  { companyId, userId }: { companyId: number; userId: string }
+): Promise<boolean> {
+  const [roleRow] = await db
+    .select({ id: userCompanyRoles.id })
+    .from(userCompanyRoles)
+    .where(and(eq(userCompanyRoles.userId, userId), eq(userCompanyRoles.companyId, ownerCompanyId)))
+    .limit(1);
+  if (roleRow) return true;
+  const linkedDestination = await db.execute(sql`
+    SELECT 1 FROM intercompany_trades trade
+    WHERE trade.physical_container_id = ${id}
+      AND trade.destination_company_id = ${companyId}
+      AND trade.source_company_id = ${ownerCompanyId}
+      AND trade.state = 'active'
+    LIMIT 1
+  `);
+  return linkedDestination.rows.length > 0;
+}
+
+/** Saves the fields and returns the container, or nothing when the user may not edit it. */
+async function saveTracking(
+  id: number,
+  updateData: Partial<InsertContainer>,
+  viewer: { companyId: number; userId: string }
+) {
+  const [existing] = await db
+    .select({ id: containers.id, companyId: containers.companyId })
+    .from(containers)
+    .where(eq(containers.id, id))
+    .limit(1);
+  if (!existing) return undefined;
+  if (
+    existing.companyId !== viewer.companyId &&
+    !(await mayEditOtherCompanyContainer(id, existing.companyId, viewer))
+  ) {
+    return undefined;
+  }
+  await db.update(containers).set(updateData).where(eq(containers.id, id));
+  const [updated] = await db.select().from(containers).where(eq(containers.id, id)).limit(1);
+  return updated;
 }
 
 export function registerContainerTrackingRoutes(app: Express) {
@@ -96,60 +149,9 @@ export function registerContainerTrackingRoutes(app: Express) {
         };
         applyBlDocs();
 
-        // Fetch the container first to resolve its company, then verify the user
-        // has access. Admin/Owner users may manage containers from any company
-        // they have a role in (cross-company OTW view), not just their current
-        // session company.
-        const [existing] = await db
-          .select({ id: containers.id, companyId: containers.companyId })
-          .from(containers)
-          .where(eq(containers.id, id))
-          .limit(1);
-
-        if (!existing) {
-          return res.status(404).json({ message: "Container not found" });
-        }
-
-        // Allow if same company, otherwise require an explicit role assignment in
-        // the container's company (covers Admin/Owner cross-company OTW edits).
-        if (existing.companyId !== companyId) {
-          const [roleRow] = await db
-            .select({ id: userCompanyRoles.id })
-            .from(userCompanyRoles)
-            .where(
-              and(
-                eq(userCompanyRoles.userId, req.session.userId as string),
-                eq(userCompanyRoles.companyId, existing.companyId)
-              )
-            )
-            .limit(1);
-
-          if (!roleRow) {
-            // One physical record is shared by active intercompany trades. A user
-            // selected into the destination company can edit the same tracking
-            // fields; the parent immediately sees the update on that record.
-            const [linkedDestination] = await db
-              .execute(
-                sql`
-            SELECT 1 FROM intercompany_trades trade
-            WHERE trade.physical_container_id = ${id}
-              AND trade.destination_company_id = ${companyId}
-              AND trade.source_company_id = ${existing.companyId}
-              AND trade.state = 'active'
-            LIMIT 1
-          `
-              )
-              .then((result) => result.rows);
-            if (!linkedDestination) {
-              return res.status(404).json({ message: "Container not found" });
-            }
-          }
-        }
-
-        await db.update(containers).set(updateData).where(eq(containers.id, id));
-
-        const [updated] = await db.select().from(containers).where(eq(containers.id, id)).limit(1);
-
+        const updated = await runWithUserCompanies(getSessionUserId(req), () =>
+          saveTracking(id, updateData, { companyId, userId: getSessionUserId(req) })
+        );
         if (!updated) {
           return res.status(404).json({ message: "Container not found" });
         }
