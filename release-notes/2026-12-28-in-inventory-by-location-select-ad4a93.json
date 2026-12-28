@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-28T12:45:46.750Z",
+  "changes": [
+    "In Inventory by Location, select a dash to see the item’s stock movements at that location even when its balance is zero."
+  ]
+}
