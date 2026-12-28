@@ -1,10 +1,10 @@
-import { supplierLabel } from "./stockOtwColumnHeaders";
+import { supplierLabel, stockOtwColumns } from "./stockOtwColumnHeaders";
+import { OtwItemSummaryRow } from "./OtwItemSummaryRow";
 import { OtwContainerDetails } from "./OtwContainerDetails";
 // Extracted from ./StockOTWContent.tsx
 import { Fragment, useState } from "react";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useStockOTWContentState } from "./useStockOTWContentState";
 import { activationProps } from "@/lib/keyboardActivation";
@@ -14,104 +14,9 @@ import { type GroupedStockItem } from "@/lib/stockOtwWirePayload";
 
 type ContentState = ReturnType<typeof useStockOTWContentState>;
 
-function OtwItemSummaryRow({
-  item,
-  index,
-  isExpanded,
-  onToggle,
-  costFieldsAllowed,
-  formatAmount,
-}: {
-  item: ContentState["filteredItems"][number];
-  index: number;
-  isExpanded: boolean;
-  onToggle: () => void;
-  costFieldsAllowed: boolean;
-  formatAmount: ContentState["formatAmount"];
-}) {
-  const { t, tNode } = useModuleTranslation(stockotwCatalog);
-  return (
-    <TableRow
-      data-testid={`row-item-${index}`}
-      className="hover-elevate cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-      tabIndex={0}
-      aria-label={t("stockotw.containersFor", {
-        value: isExpanded ? t("stockotw.collapse") : t("stockotw.expand"),
-        stockItemName: item.stockItemName,
-      })}
-      onClick={() => onToggle()}
-      onKeyDown={(event) => {
-        if (event.target !== event.currentTarget) return;
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          onToggle();
-        }
-      }}
-    >
-      <ExpandCell isExpanded={isExpanded} item={item} onToggle={onToggle} index={index} />
-      <TableCell className="font-medium">
-        <div>{item.stockItemName}</div>
-        <div className="flex flex-wrap gap-1 mt-1">
-          {item.gradeName && (
-            <Badge variant="outline" className="text-xs" data-testid={`grade-${index}`}>
-              {item.gradeName}
-            </Badge>
-          )}
-          {item.categoryName && (
-            <Badge variant="secondary" className="text-xs" data-testid={`category-${index}`}>
-              {item.categoryName}
-            </Badge>
-          )}
-        </div>
-        <div className="text-xs text-muted-foreground mt-0.5">
-          {tNode("stockotw.containers", { count: Number(item.containerCount), containerCount: item.containerCount })}
-        </div>
-      </TableCell>
-      <TableCell className="text-end font-mono font-semibold">
-        {Math.round(item.totalQuantity).toLocaleString()}
-      </TableCell>
-      {costFieldsAllowed && <TableCell className="text-end font-mono">{formatAmount(item.totalCost)}</TableCell>}
-      <TableCell className="text-sm text-muted-foreground">{supplierLabel(item)}</TableCell>
-    </TableRow>
-  );
-}
-
-function ExpandCell({
-  isExpanded,
-  item,
-  onToggle,
-  index,
-}: {
-  isExpanded: boolean;
-  item: GroupedStockItem;
-  onToggle: () => void;
-  index: number;
-}) {
-  const { t } = useModuleTranslation(stockotwCatalog);
-  return (
-    <TableCell className="ps-4">
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        aria-expanded={isExpanded}
-        aria-label={t("stockotw.containersFor", {
-          value: isExpanded ? t("stockotw.collapse") : t("stockotw.expand"),
-          stockItemName: item.stockItemName,
-        })}
-        onClick={(event) => {
-          event.stopPropagation();
-          onToggle();
-        }}
-        data-testid={`button-expand-${index}`}
-      >
-        {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />}
-      </Button>
-    </TableCell>
-  );
-}
-
 export function StockOTWContentContent({
+  cardLayout,
+  columnRules,
   columnFiltersReady,
   columnCostFieldsAllowed,
   columnFilterScope,
@@ -124,6 +29,7 @@ export function StockOTWContentContent({
   uniqueItemCount,
 }: Pick<
   ReturnType<typeof useStockOTWContentState>,
+  | "columnRules"
   | "columnFiltersReady"
   | "columnCostFieldsAllowed"
   | "columnFilterScope"
@@ -134,8 +40,8 @@ export function StockOTWContentContent({
   | "toggleItemExpanded"
   | "totalQuantity"
   | "uniqueItemCount"
->) {
-  const { t, tNode } = useModuleTranslation(stockotwCatalog);
+> & { cardLayout: boolean }) {
+  const { tNode } = useModuleTranslation(stockotwCatalog);
   // The desktop table and phone cards are mounted together. Own their expanded
   // container rules once here, scoped to the authorized dataset and cost grants.
   const ruleScope = JSON.stringify([columnFilterScope, columnFiltersReady, columnCostFieldsAllowed]);
@@ -157,18 +63,11 @@ export function StockOTWContentContent({
     <>
       {/* Desktop table — borderless card, full-width */}
       <div className="hidden md:block phone-land:hidden">
-        <Table mobileLayout="cards">
-          <TableHeader className="bg-muted">
-            <TableRow>
-              <TableHead className="w-10 ps-4">
-                <span className="sr-only">{t("stockotw.details")}</span>
-              </TableHead>
-              <TableHead>{t("stockotw.itemName")}</TableHead>
-              <TableHead className="text-end">{t("stockotw.quantity")}</TableHead>
-              {columnCostFieldsAllowed && <TableHead className="text-end">{t("stockotw.totalCost")}</TableHead>}
-              <TableHead>{t("stockotw.supplier")}</TableHead>
-            </TableRow>
-          </TableHeader>
+        <Table mobileLayout="scroll">
+          <OtwTableHeader
+            costFieldsAllowed={columnCostFieldsAllowed}
+            renderFilter={columnFiltersReady && !cardLayout ? columnRules.render : undefined}
+          />
           <TableBody>
             {visible.map((item, index) => {
               const isExpanded = expandedItems.has(item.stockItemName);
@@ -184,7 +83,7 @@ export function StockOTWContentContent({
                   />
                   {isExpanded && (
                     <TableRow className="bg-muted/30">
-                      <TableCell colSpan={columnCostFieldsAllowed ? 5 : 4}>
+                      <TableCell colSpan={columnCostFieldsAllowed ? 8 : 7}>
                         <OtwContainerDetails
                           item={item}
                           itemIndex={index}
@@ -204,16 +103,17 @@ export function StockOTWContentContent({
           <TableFooter className="bg-muted/40">
             <TableRow className="font-semibold">
               <TableCell className="ps-4"></TableCell>
-              <TableCell>{tNode("stockotw.totalItems3", { uniqueItemCount })}</TableCell>
+              <TableCell colSpan={3}>{tNode("stockotw.totalItems3", { uniqueItemCount })}</TableCell>
               <TableCell className="text-end font-mono" data-testid="text-summary-quantity">
                 {Math.round(totalQuantity).toLocaleString()}
               </TableCell>
+              <TableCell />
+              <TableCell />
               {columnCostFieldsAllowed && (
                 <TableCell className="text-end font-mono" data-testid="text-summary-value">
                   {formatAmount(displayTotal)}
                 </TableCell>
               )}
-              <TableCell></TableCell>
             </TableRow>
           </TableFooter>
         </Table>
@@ -306,5 +206,33 @@ function MobileItemSummary({ item, index }: { item: GroupedStockItem; index: num
         })}
       </div>
     </div>
+  );
+}
+
+function OtwTableHeader({
+  costFieldsAllowed,
+  renderFilter,
+}: {
+  costFieldsAllowed: boolean;
+  renderFilter?: ContentState["columnRules"]["render"];
+}) {
+  const { t } = useModuleTranslation(stockotwCatalog);
+  const { fields, labels } = stockOtwColumns(costFieldsAllowed);
+  return (
+    <TableHeader className="bg-muted">
+      <TableRow>
+        <TableHead className="w-10 ps-4">
+          <span className="sr-only">{t("stockotw.details")}</span>
+        </TableHead>
+        {fields.map((field) => (
+          <TableHead
+            key={field}
+            className={field === "qty" || field === "containers" || field === "cost" ? "text-end" : undefined}
+          >
+            {renderFilter ? renderFilter(field, "desktop") : labels[field]}
+          </TableHead>
+        ))}
+      </TableRow>
+    </TableHeader>
   );
 }
