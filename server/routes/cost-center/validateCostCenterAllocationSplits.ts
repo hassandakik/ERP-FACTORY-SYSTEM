@@ -2,6 +2,7 @@
 import { toMoney, sumMoney } from "../../lib/money";
 import { ApiError, sourceInCompany, sourceTreatment } from "../../services/cost-center/costCenterSources";
 import type { PoolClient } from "pg";
+import { lockCompanyWithClient } from "../../lib/companyLocks";
 
 export async function validateCostCenterAllocationSplits(
   client: PoolClient,
@@ -19,7 +20,7 @@ export async function validateCostCenterAllocationSplits(
   }
 ) {
   // Matches the DB trigger advisory key, blocking interleaved replacements.
-  await client.query("SELECT pg_advisory_xact_lock(721031,$1)", [actor.companyId]);
+  await lockCompanyWithClient(client, "costCenterAllocations", actor.companyId);
   const source = await sourceInCompany(client, actor.companyId, kind, sourceId);
   const treatment = sourceTreatment(source, kind);
   if (input.splits.some((s) => s.costTreatment !== treatment)) {

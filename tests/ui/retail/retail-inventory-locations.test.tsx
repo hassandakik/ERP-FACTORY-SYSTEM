@@ -4,6 +4,24 @@ import { respond } from "../fakeApi";
 import { MAIN, MALL, openInventory } from "./retail-inventory-fixtures";
 
 describe("Retail inventory location management", () => {
+  it("creates a location and lists it", async () => {
+    let locations = [MAIN];
+    const page = openInventory({
+      api: (api) => {
+        api.get("/api/locations", () => locations);
+        api.post("/api/locations", () => {
+          locations = [MAIN, MALL];
+          return MALL;
+        });
+      },
+    });
+    await page.user.click(await screen.findByTestId("button-create-retail-location"));
+    await page.user.type(await screen.findByTestId("input-create-location-name"), "City Mall");
+    await page.user.click(screen.getByTestId("button-confirm-create-location"));
+    expect(await screen.findByRole("option", { name: "City Mall" })).toBeTruthy();
+    expect(page.sent("POST", "/api/locations")).toEqual([{ name: "City Mall" }]);
+  });
+
   it("renames a location by ID and updates the location filter", async () => {
     let locations = [MAIN, MALL];
     const page = openInventory({
@@ -67,5 +85,6 @@ describe("Retail inventory location management", () => {
     openInventory({ role });
     await screen.findByRole("option", { name: "City Mall" });
     expect(screen.queryByTestId("manage-retail-location-2")).toBeNull();
+    expect(screen.queryByTestId("button-create-retail-location")).toBeNull();
   });
 });

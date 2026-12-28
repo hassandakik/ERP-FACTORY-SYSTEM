@@ -52,7 +52,7 @@ describe("hot-path balance reads", () => {
         );
       };
 
-      // The voucher sidebar caches per company for 30 seconds; step past it.
+      // Balance reads may be cached briefly; step past any such window.
       const realNow = Date.now.bind(Date);
       let skew = 0;
       vi.spyOn(Date, "now").mockImplementation(() => realNow() + skew);

@@ -25,13 +25,33 @@ function usdText(money: VoucherMoney, amount: string): string {
   return Number.isFinite(usd) ? String(usd) : "";
 }
 
-/** The source account's balance after save: an edit first takes back what the voucher had posted. */
-function projectedBalance(balance: number, total: number, original: number, isPayment: boolean): number {
-  return isPayment ? balance + original - total : balance - original + total;
+/** The source account's balance after save: an edit first takes back what the voucher had posted to it. */
+function projectedBalance(balance: number, total: number, posted: number, isPayment: boolean): number {
+  return isPayment ? balance - posted - total : balance - posted + total;
 }
 
 function shareOfBalance(balance: number, total: number): number {
   return total > 0 ? Math.min(100, (total / Math.max(Math.abs(balance), total)) * 100) : 0;
+}
+
+/**
+ * When the Pay From / Receive Into field is active, the sidebar and autocomplete offer
+ * Cash / Bank / Loans ledger accounts + bank accounts only.
+ */
+function usePayFromChoices({
+  payFromAccounts,
+  allAccounts,
+  filteredSidebarAccounts: sidebar,
+}: Pick<PaymentReceiptTabValues, "payFromAccounts" | "allAccounts" | "filteredSidebarAccounts">) {
+  const payFromKeys = useMemo(() => {
+    const choices = payFromAccounts ?? allAccounts;
+    return new Set(choices.map((a) => `${a.type}:${a.id}`));
+  }, [payFromAccounts, allAccounts]);
+  const payFromSidebar = useMemo(
+    () => sidebar.filter((a) => payFromKeys.has(`${a.type}:${a.id}`)),
+    [sidebar, payFromKeys]
+  );
+  return { payFromKeys, payFromSidebar };
 }
 
 export function usePaymentReceiptTabModel({
@@ -60,7 +80,7 @@ export function usePaymentReceiptTabModel({
   onAutoCreateAccount,
   isAutoCreating,
   isEditMode,
-  originalTotal,
+  postedEffect,
   fxWallet,
   fxWalletsLoading,
   fxPaymentRate,
@@ -183,28 +203,19 @@ export function usePaymentReceiptTabModel({
     (isFxPayment && !fxOptionalDraft && unavailableWallet());
   const saveDisabled = resolveSaveDisabled();
   const totalLabel = total > 0 ? money.format(total) : "—";
-  const projected = projectedBalance(accountBalance, usdTotal, originalTotal, isPayment);
+  const sourcePosted = postedEffect(paymentAccountType, paymentAccountId);
+  const projected = projectedBalance(accountBalance, usdTotal, sourcePosted, isPayment);
 
   // How much of the source account this voucher consumes, purely as a visual cue.
   // Capped at 100% so a voucher larger than the balance simply fills the bar.
   const meterPct = shareOfBalance(accountBalance, usdTotal);
 
-  // When the Pay From / Receive Into field is active, restrict the sidebar and autocomplete to
-  // Cash / Bank / Loans ledger accounts + bank accounts only.
-  const payFromKeys = useMemo(() => {
-    const src = payFromAccounts ?? allAccounts;
-    return new Set(src.map((a) => `${a.type}:${a.id}`));
-  }, [payFromAccounts, allAccounts]);
-
-  const filteredSidebarForPayFrom = useMemo(
-    () => filteredSidebarAccounts.filter((a) => payFromKeys.has(`${a.type}:${a.id}`)),
-    [filteredSidebarAccounts, payFromKeys]
-  );
+  const { payFromKeys, payFromSidebar } = usePayFromChoices({ payFromAccounts, allAccounts, filteredSidebarAccounts });
 
   // Shared AccountSidebar props
   const sidebarProps = {
     accounts: sidebarAccounts,
-    filteredAccounts: payFromActive ? filteredSidebarForPayFrom : filteredSidebarAccounts,
+    filteredAccounts: payFromActive ? payFromSidebar : filteredSidebarAccounts,
     onSelectAccount: handleAccountSelect,
     searchValue: sidebarSearchValue,
     onSearchChange: setSidebarSearchValue,
@@ -217,6 +228,7 @@ export function usePaymentReceiptTabModel({
     paymentAccountId,
     paymentAccountType,
     voucherTotal: usdTotal,
+    postedEffect,
     onCreateAccount: isFactoryCompany ? undefined : onCreateAccount,
     isFactoryCompany,
     onAutoCreateAccount,

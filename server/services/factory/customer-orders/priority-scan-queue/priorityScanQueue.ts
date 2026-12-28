@@ -15,6 +15,7 @@ import {
   type PriorityScanAdvanceResult,
   type PriorityReopenedLoading,
 } from "./priorityScanQueueHelpers";
+import { COMPANY_LOCKS, lockCompany } from "../../../../lib/companyLocks";
 export {
   PRIORITY_AUTO_COMPLETED_MARKER,
   PRIORITY_REOPENED_MARKER,
@@ -26,7 +27,7 @@ export {
   type PriorityReopenedLoading,
 } from "./priorityScanQueueHelpers";
 
-export const PRIORITY_SCAN_LOCK_NAMESPACE = 73202;
+export const PRIORITY_SCAN_LOCK_NAMESPACE = COMPANY_LOCKS.priorityScan;
 
 export async function rewriteActivePriorityQueue(
   tx: PriorityScanTransaction,
@@ -248,7 +249,7 @@ export async function advanceSatisfiedPriorityScanConfigs(
   triggerOrderId?: number
 ): Promise<PriorityScanAdvanceResult> {
   return db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE}, ${companyId})`);
+    await lockCompany(tx, "priorityScan", companyId);
     return advanceSatisfiedPriorityScanConfigsLockedTx(tx, companyId, triggerOrderId);
   });
 }

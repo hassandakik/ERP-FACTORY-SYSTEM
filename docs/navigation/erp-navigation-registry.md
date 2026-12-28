@@ -55,7 +55,6 @@ This registry defines canonical ERP routes, their owning hub or parent page, int
 | Analytics | `/analytics` | `/financial-overview` |
 | Net Profit Report | `/net-profit-report` | `/financial-overview` |
 | Shops | `/erp/rental/shops` | `/tracking` |
-| Create | `/create` | `/tracking` |
 | Spreadsheet | `/spreadsheet` | `/tracking` |
 | Live Sheets | `/live-sheets` | `/tracking` |
 
@@ -166,7 +165,7 @@ Supplier and customer legacy list routes resolve to their exact Parties tab, not
 | `/optional-vouchers` | Optional vouchers | `/vouchers` |
 | `/daybook` | Daybook | `/tracking` |
 | `/transaction-journal` | All Daybook | `/daybook` |
-| `/create` | Create accounting transaction | `/tracking` |
+| `/create` | Retired; redirects to `/accounts`. Suppliers are created in Parties, stock groups in the Stock Item form, locations in Inventory, employees in Payroll | `/accounts` |
 
 When a creation or edit page has an explicit source route in its URL or state, Phase 4 may preserve that meaningful source; refreshed pages must still fall back to the deterministic parent above.
 

@@ -20,6 +20,7 @@ import {
   applyHistoricalOtwRehearsalTx,
   previouslyConvertedContainerIds,
 } from "../payment-core/applyHistoricalOtwRehearsalTx";
+import { lockCompany } from "../../../lib/companyLocks";
 
 type Request = AuditInput & HistoricalOtwRequest;
 export async function previewHistoricalOtwConversion(input: Request) {
@@ -64,7 +65,7 @@ export async function rehearseHistoricalOtwConversion(
           await tx.execute(
             sql`SELECT pg_advisory_xact_lock(hashtext(${"properties-supplier-centralization:" + input.erpCompanyId}))`
           );
-          await tx.execute(sql`SELECT pg_advisory_xact_lock(741235,${input.propertiesCompanyId})`);
+          await lockCompany(tx, "linkedTrade", input.propertiesCompanyId);
           const baseline = await loadPropertiesCutoverBaselineTx(tx, input, ids);
           if (baseline.digest !== input.baselineDigest)
             throw new TradingImportError(409, "Accounting evidence changed");

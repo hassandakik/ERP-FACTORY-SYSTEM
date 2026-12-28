@@ -20,7 +20,10 @@ export interface CreateLocationDialogProps {
 }
 
 /** Owns the Create Location dialog: its open flag and the create request. */
-export function useCreateLocationDialog(): { open: () => void; dialogProps: CreateLocationDialogProps } {
+export function useCreateLocationDialog(onCreated?: () => void): {
+  open: () => void;
+  dialogProps: CreateLocationDialogProps;
+} {
   const { t } = useModuleTranslation(locationInventoryCatalog);
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
@@ -33,6 +36,7 @@ export function useCreateLocationDialog(): { open: () => void; dialogProps: Crea
       toast({ title: t("location-inventory.locationCreated") });
       void queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
       setOpen(false);
+      onCreated?.();
     },
     onError: saveErrorToast(toast, { title: t("location-inventory.saveFailed") }),
   });

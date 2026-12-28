@@ -273,7 +273,7 @@ describe("matching", () => {
 
 describe("looking", () => {
   it.each([
-    ["/accounting/cash-bank", "/create", "/voucher-detail/29"],
+    ["/accounting/cash-bank", "/vouchers", "/voucher-detail/29"],
     ["/factory/accounting/cash-bank", "/factory/create", "/factory/voucher-detail/29"],
     ["/properties/accounting/cash-bank", "/properties/create", "/properties/voucher-detail/29"],
   ])("keeps its links inside %s", async (route, create, voucher) => {

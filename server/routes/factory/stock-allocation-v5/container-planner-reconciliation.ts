@@ -21,6 +21,7 @@ import {
   desiredUnlockedProducts,
 } from "./container-planner-reconciliation-helpers";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { lockCompanyWithClient } from "../../../lib/companyLocks";
 
 async function insertPlanLines(
   client: PlannerQueryable,
@@ -90,7 +91,7 @@ export function registerV5ContainerPlannerReconciliationRoutes(app: Express): vo
         if (!planId) return res.status(400).json({ message: "Invalid plan id" });
 
         await client.query("BEGIN");
-        await client.query("SELECT pg_advisory_xact_lock($1, $2)", [731204, companyId]);
+        await lockCompanyWithClient(client, "containerPlan", companyId);
 
         const header = await loadPlanHeader(client, companyId, planId, true);
         if (!header) {

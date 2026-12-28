@@ -14,6 +14,7 @@ import { validateCategoryTargetSplit } from "@shared/productionTargetBonusCatego
 import { loadProductionBonusCategoryEvidence } from "../../../services/factory/productionBonusCategoryEvidenceService";
 import { previewProductionBonusCategories } from "../../../services/factory/productionBonusCategoryCalculator";
 import { apiError } from "@shared/i18n/serverMessages";
+import { lockCompany } from "../../../lib/companyLocks";
 
 // The handler keeps its own checks and messages; this fixes the shape the
 // category evidence panel sends.
@@ -135,7 +136,7 @@ export function registerProductionBonusCategoryEvidenceRoutes(app: Express): voi
       try {
         const result = await db.transaction(async (tx) => {
           // Serializes target allocations with Phase 4 approvals and Phase 5 payments.
-          await tx.execute(sql`SELECT pg_advisory_xact_lock(84023,${companyId})`);
+          await lockCompany(tx, "productionBonus", companyId);
           const evidence = await loadProductionBonusCategoryEvidence(tx, companyId, date);
           if (!evidence.finalized) fail(409, "Production day is not finalized");
           if (!evidence.readyForTargetAllocation)

@@ -3,14 +3,13 @@ import { resolveLinkedProductPair } from "./trade-sync/resolveLinkedProductPair"
 import { auditDigest } from "./cutoverAuditJson";
 import type Decimal from "decimal.js";
 /** Phase 3: atomically mirror source/destination PO pricing, and append adjustment journals. */
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { intercompanyTradeRevisions, poLineItems } from "@shared/schema";
 import { db, type DbTransaction } from "../../db";
 import { MoneyDecimal, sumMoney } from "../../lib/money";
 import { cents, fullPoCost, lineTotal } from "./payment-core/tradeRevisionMath";
 import { releaseEditOverallocationTx } from "./payment-core/paymentAllocationCore";
 import {
-  IMPORT_LOCK,
   loadTradeTx,
   postingDay,
   rejectEdit,
@@ -23,6 +22,7 @@ import {
 import { applyCostDeltasTx } from "./tradeSyncApplyCostDeltasTx";
 import { assertTradeAccess } from "./tradeSyncHelpers";
 import { beginRevisionTx, completeRevisionTx } from "./completeRevisionTx";
+import { lockCompany } from "../../lib/companyLocks";
 export { beginRevisionTx, completeRevisionTx } from "./completeRevisionTx";
 export { assertTradeAccess, requireUnreceived, getTradeDetail } from "./tradeSyncHelpers";
 export {
@@ -64,7 +64,7 @@ export async function editLinkedTrade(input: LinkedTradeEditInput, identity: Edi
   const replacementFingerprint = replacementRequested ? auditDigest(input) : null;
   return withTradeScope(identity, [trade.sourceCompanyId, trade.destinationCompanyId], () =>
     db.transaction(async (tx) => {
-      await tx.execute(sql`SELECT pg_advisory_xact_lock(${IMPORT_LOCK}, ${trade.sourceCompanyId})`);
+      await lockCompany(tx, "linkedTrade", trade.sourceCompanyId);
       const [duplicate] = await tx
         .select()
         .from(intercompanyTradeRevisions)

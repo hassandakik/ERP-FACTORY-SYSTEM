@@ -252,7 +252,7 @@ describe("PaymentReceiptTab — FX wallet, USD payout at an agreed rate", () => 
         entries={[LEDGER_ROW]}
         fxWallet={WALLET}
         isEditMode
-        originalTotal={1000}
+        postedEffect={() => -1000}
         voucherNumber="PV-0042"
       />
     );

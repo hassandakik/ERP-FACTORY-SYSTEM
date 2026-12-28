@@ -1,0 +1,7 @@
+{
+  "bump": "minor",
+  "created": "2026-12-27T21:52:58.456Z",
+  "changes": [
+    "Suppliers, ledger accounts, stock groups and Retail locations can now be created on their own pages: Parties, Accounts, the Stock Item form and Retail Inventory. The separate ERP Create page was removed."
+  ]
+}

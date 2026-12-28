@@ -171,8 +171,8 @@ Delivered:
   Supplier Proformas, Test Data Import, Tracking, All Daybook, Voucher Detail,
   Voucher Edit, Vouchers, AI Command Center.
 - The Tracking hub tabs scroll horizontally instead of overflowing on phones.
-- The Import Stock Items Back control now targets `/create` (it pointed at the
-  unrouted `/accounting-create`).
+- The Import Stock Items Back control now opens Stock Items (it pointed at the
+  unrouted `/accounting-create`, then at the retired `/create`).
 
 ## Phase 3 — Mobile filter sheet
 

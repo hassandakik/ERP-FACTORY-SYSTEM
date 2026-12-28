@@ -23,6 +23,7 @@ import {
   conflictingAwardTx,
   type ManualBonusCommand,
 } from "./manualProductionBonusPaymentServiceHelpers";
+import { lockCompany } from "../../../lib/companyLocks";
 export {
   parseManualBonusCommand,
   type ManualBonusSelection,
@@ -36,7 +37,7 @@ export async function postManualProductionBonuses(
 ) {
   if (!id(companyId) || !actor.userId) bad(401, "Signed-in factory approver required");
   return db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(84023, ${companyId})`);
+    await lockCompany(tx, "productionBonus", companyId);
     const cashId = await payingAccountTx(tx, companyId, command.cashAccountId);
     const existing = all(
       await tx.execute(sql`
@@ -197,7 +198,7 @@ export async function reverseManualProductionBonus(
   if (!id(companyId) || !id(paymentId) || !actor.userId) bad(400, "Invalid manual bonus payment");
   if (!isRealBonusDate(date) || !reason.trim()) bad(400, "Reversal date and reason required");
   return db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(84023, ${companyId})`);
+    await lockCompany(tx, "productionBonus", companyId);
     const row = first(
       await tx.execute(sql`
       SELECT id,worker_id AS "workerId",week_start::text AS "weekStart",

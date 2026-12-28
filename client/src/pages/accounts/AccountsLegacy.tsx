@@ -8,7 +8,7 @@
  * AccountDialogs bundle are unchanged.
  */
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { ChevronDown, Layers, Plus, Wallet } from "lucide-react";
+import { ChevronDown, Layers, Wallet } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,6 +23,7 @@ import { EditAccountDialog } from "../accountslegacy/EditAccountDialog";
 import { AccountsConfirmDialogs } from "../accountslegacy/AccountsConfirmDialogs";
 import { useAccountsState } from "./useAccountsState";
 import { AccountsTabs } from "./AccountsTabs";
+import { CreateAccountButton } from "./CreateAccountButton";
 import { FactoryHubAccessState } from "../factory/FactoryHubAccessState";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -90,15 +91,7 @@ export default function Accounts() {
         {showAccountActions && hasRolePermission(model.currentUser?.role, "system.admin") && (
           <AccountGroupsButton model={model} />
         )}
-        {showAccountActions && (
-          <Button
-            data-testid="button-create-account"
-            disabled={!model.selectedCompany}
-            onClick={() => model.navigate(`${model.modePrefix}/create`)}
-          >
-            <Plus className="w-4 h-4 me-2" /> {t("accounts.createLabel")}
-          </Button>
-        )}
+        {showAccountActions && <CreateAccountButton model={model} />}
       </PageHeader>
 
       {showAccountActions && activeAccountTab === "view" && !selectedAccount && (

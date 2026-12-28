@@ -15,6 +15,11 @@ export type AccountingFormValues = FieldValues;
 export type AccountingForm = UseFormReturn<AccountingFormValues>;
 export type AccountingFormSubmit = (data: AccountingFormValues, saveAndNew?: boolean) => void;
 
+/** What the create endpoints return that callers use. */
+export interface CreatedMasterRecord {
+  id: number;
+}
+
 export interface CompanyOption {
   id: number;
   name: string;

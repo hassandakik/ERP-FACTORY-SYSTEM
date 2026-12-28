@@ -98,7 +98,37 @@ describe("the supplier list", () => {
 
   it("says where to create the first supplier", async () => {
     openSuppliers({ api: (api) => api.get("/api/suppliers/stats", []) });
-    expect(await screen.findByText("Create suppliers in the Master Data page")).toBeInTheDocument();
+    expect(await screen.findByText("Use Add Supplier above to create your first supplier")).toBeInTheDocument();
+    expect(screen.getByTestId("button-add-supplier")).toBeInTheDocument();
+  });
+
+  it("creates a supplier from the list and shows it", async () => {
+    let suppliers = [supplier(1, "Zed Traders", { balance: 375 })];
+    const page = openSuppliers({
+      api: (api) => {
+        api.get("/api/suppliers/stats", () => suppliers);
+        api.post("/api/suppliers", () => {
+          suppliers = [...suppliers, supplier(9, "New Mill", { balance: 5 })];
+          return { id: 9, companyId: 1, legalName: "New Mill" };
+        });
+      },
+    });
+    await screen.findByTestId("row-supplier-1");
+    await page.user.click(screen.getByTestId("button-add-supplier"));
+    await page.user.type(await screen.findByTestId("input-legal-name"), "New Mill");
+    await page.user.click(screen.getByTestId("button-save"));
+    expect(await screen.findByTestId("row-supplier-9")).toBeInTheDocument();
+    expect(screen.queryByTestId("dialog-create-supplier")).toBeNull();
+    expect(page.sent("POST", "/api/suppliers")).toEqual([expect.objectContaining({ legalName: "New Mill" })]);
+  });
+
+  it.each([
+    ["Create Only", true],
+    ["View Only", false],
+  ])("offers Add Supplier to %s only when the server accepts it", async (role, offered) => {
+    openSuppliers({ role });
+    await screen.findByTestId("row-supplier-1");
+    expect(Boolean(screen.queryByTestId("button-add-supplier"))).toBe(offered);
   });
 });
 
