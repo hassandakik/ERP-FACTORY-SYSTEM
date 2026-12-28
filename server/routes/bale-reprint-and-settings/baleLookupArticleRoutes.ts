@@ -14,12 +14,13 @@ import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth } from "../../auth";
 import { factoryBaleProducts, factoryBales } from "@shared/schema";
+import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 
 export function registerBaleLookupArticleRoutes(app: Express) {
   // Lookup by article code or item name
   app.get("/api/lookup/article/:articleCode", requireAuth, async (req, res) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) {
         return sendNoCompanySelected(res);
       }

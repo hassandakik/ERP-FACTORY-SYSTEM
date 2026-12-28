@@ -9,6 +9,7 @@ import type { Request, Response } from "express";
 import { effectiveBaleStatus } from "../../services/factory/baleCurrentOrderState";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import { findBaleOrder } from "../../services/factory/baleLoadedOrder";
+import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 
 export type BaleLookupInfo = Pick<
   typeof factoryBales.$inferSelect,
@@ -68,7 +69,7 @@ async function getCompanyFactoryBaleProductByArticleCode(articleCode: string | n
 }
 
 export async function baleLookupRoutesStep({ req, res }: { req: Request; res: Response }) {
-  const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+  const companyId = resolveActiveCompanyId(req);
   if (!companyId) {
     return { done: true as const, value: sendNoCompanySelected(res) };
   }

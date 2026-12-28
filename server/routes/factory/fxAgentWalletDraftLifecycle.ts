@@ -21,11 +21,12 @@ import { createFxAgentSettlementHandlers } from "./fx-agent-wallet/createFxAgent
 import { isPrivilegedRole } from "../../lib/privilegedRoles";
 import { getSessionUserId } from "../../lib/requestContext";
 import { revertFxPaymentToDraft } from "../../services/factory/revertFxPaymentToDraft";
+import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 
 const { settleWalletPayment } = createFxAgentSettlementHandlers();
 
 function sessionCompanyId(req: Request): number {
-  return Number(req.session?.factoryCompanyId || req.session?.currentCompanyId || 0);
+  return resolveActiveCompanyId(req) ?? 0;
 }
 
 export type FxWalletDraft = {

@@ -1,6 +1,11 @@
-import type { Request } from "express";
-
 import { resolvePermissionCompanyId } from "../../services/security/activeCompanyPermissionPolicy";
+
+/** The parts of a request that decide its company: its address and the server-owned session. */
+interface CompanyRequest {
+  originalUrl?: string;
+  path?: string;
+  session?: { currentCompanyId?: unknown; factoryCompanyId?: unknown } | null;
+}
 
 /**
  * Resolve the company ID that owns the current request.
@@ -14,11 +19,11 @@ import { resolvePermissionCompanyId } from "../../services/security/activeCompan
  * Never trust a company ID from the request query string or body. This helper
  * uses only server-owned session state and the request path.
  */
-export function resolveActiveCompanyId(req: Request): number | null {
+export function resolveActiveCompanyId(req: CompanyRequest): number | null {
   const path = req.originalUrl?.split("?", 1)[0] || req.path || "/";
   return resolvePermissionCompanyId({
     path,
-    currentCompanyId: req.session.currentCompanyId,
-    factoryCompanyId: req.session.factoryCompanyId,
+    currentCompanyId: req.session?.currentCompanyId,
+    factoryCompanyId: req.session?.factoryCompanyId,
   });
 }

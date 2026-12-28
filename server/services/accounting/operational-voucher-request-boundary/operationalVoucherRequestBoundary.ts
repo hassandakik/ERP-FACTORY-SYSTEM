@@ -13,6 +13,7 @@ import {
   type StoredOperationalRequest,
 } from "./operationalVoucherRequestBoundaryModel";
 import { sha256Hex } from "../../../lib/sha256";
+import { resolveActiveCompanyId } from "../../../routes/helpers/resolveActiveCompanyId";
 
 function rowsFromExecute<T>(result: unknown): T[] {
   if (Array.isArray(result)) return result as T[];
@@ -83,13 +84,7 @@ export function isPhase4OperationalVoucherRequest(method: string, pathname: stri
 }
 
 export function resolvePhase4OperationalVoucherCompanyId(req: Request): number | null {
-  if (!req.session.userId) return null;
-
-  const selectedCompanyId = req.path.startsWith("/api/factory/")
-    ? req.session.factoryCompanyId || req.session.currentCompanyId
-    : req.session.currentCompanyId;
-  const companyId = Number(selectedCompanyId);
-  return Number.isSafeInteger(companyId) && companyId > 0 ? companyId : null;
+  return req.session.userId ? resolveActiveCompanyId(req) : null;
 }
 
 async function loadStoredRequest(companyId: number, idempotencyKey: string): Promise<StoredOperationalRequest | null> {
