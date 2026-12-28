@@ -5,9 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Trash2, Edit } from "lucide-react";
 import { useMemo } from "react";
 import { useCompany } from "@/contexts/CompanyContext";
-import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import { FilteredNote, MobileFilters } from "@/pages/stock-ledger/columnFilterParts";
 import type { ContainerDetailErpViewModel, ContainerErpView } from "./ContainerDetailErpViewModel";
-import { containerPoItemColumns } from "./containerPoItemColumnHeaders";
+import { containerPoItemColumns, type ContainerPoItemRow } from "./containerPoItemColumnHeaders";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { containersCatalog, ContainersMessage } from "@/i18n/catalog/containers";
@@ -104,31 +105,55 @@ function PurchaseOrderActions({
   );
 }
 
-export function ContainerErpPurchaseOrders({ m, v }: { m: ContainerDetailErpViewModel; v: ContainerErpView }) {
-  const { t } = useModuleTranslation(containersCatalog);
+// Keep the menu's sort order within each PO and the original PO order unless sorted by PO.
+function groupVisibleLines(pos: ErpPurchaseOrder[], rows: readonly ContainerPoItemRow[], sortByPo: boolean) {
+  const groups = new Map<ErpPurchaseOrder, ErpPurchaseOrder["items"]>();
+  for (const { po, item } of rows) {
+    const items = groups.get(po);
+    if (items) items.push(item);
+    else groups.set(po, [item]);
+  }
+  const orders = sortByPo ? Array.from(groups.keys()) : pos.filter((po) => groups.has(po));
+  return orders.map((po) => ({ ...po, items: groups.get(po) ?? [] }));
+}
+
+function usePurchaseOrderFilters(v: ContainerErpView) {
   const { selectedCompany } = useCompany();
   const lines = useMemo(
     () => v.alphabetizedPos.flatMap((po) => po.items.map((item) => ({ po, item }))),
     [v.alphabetizedPos]
   );
-  const rules = useToolbarColumnRules(
+  const rules = useLoadedTableColumnMenus(
     lines,
     containerPoItemColumns,
     `container-po-items:${selectedCompany?.id ?? "none"}:${v.container.id}`,
-    "container-po-items",
-    t("containers.containerItemColumnFilters")
+    "container-po-items"
   );
-  const shownItems = new Set(rules.filteredRows.map((row) => row.item));
-  // Without rules every PO stays, including one with no lines.
   const shownPos = rules.active
-    ? v.alphabetizedPos
-        .map((po) => ({ ...po, items: po.items.filter((item) => shownItems.has(item)) }))
-        .filter((po) => po.items.length > 0)
+    ? groupVisibleLines(v.alphabetizedPos, rules.filteredRows, rules.sort?.field === "po")
     : v.alphabetizedPos;
+  return { lines, rules, shownPos };
+}
+
+export function ContainerErpPurchaseOrders({ m, v }: { m: ContainerDetailErpViewModel; v: ContainerErpView }) {
+  const { t } = useModuleTranslation(containersCatalog);
+  const { lines, rules, shownPos } = usePurchaseOrderFilters(v);
   return (
     <>
-      {rules.controls}
-      {rules.noMatches && (
+      {lines.length > 0 && (
+        <MobileFilters className="md:hidden phone-land:flex" testId="container-po-items-filters">
+          {containerPoItemColumns.fields.map((field) => rules.render(field, "mobile"))}
+        </MobileFilters>
+      )}
+      {rules.active && (
+        <FilteredNote
+          shown={rules.filteredRows.length}
+          total={lines.length}
+          clear={rules.clear}
+          testId="container-po-items-filtered"
+        />
+      )}
+      {rules.active && shownPos.length === 0 && (
         <div className="rounded-lg border bg-card p-6 text-center text-sm text-muted-foreground">
           {t("containers.noItemsMatchColumn")}
         </div>
@@ -139,11 +164,14 @@ export function ContainerErpPurchaseOrders({ m, v }: { m: ContainerDetailErpView
         </div>
       ) : (
         <div className="space-y-4">
-          {shownPos.map((po) => (
+          {shownPos.map((po, index) => (
             <div key={po.id} className="rounded-lg border bg-card overflow-hidden">
               {/* PO header bar */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 bg-muted/40 border-b">
                 <div className="flex items-center gap-3">
+                  {index === 0 && lines.length > 0 && (
+                    <span className="hidden md:inline-flex phone-land:hidden">{rules.render("po", "desktop")}</span>
+                  )}
                   <span className="font-semibold text-sm" data-testid={`text-po-${po.poNumber}`}>
                     {po.poNumber}
                   </span>
@@ -156,35 +184,12 @@ export function ContainerErpPurchaseOrders({ m, v }: { m: ContainerDetailErpView
               </div>
 
               {/* Items table — desktop */}
-              <div className="hidden md:block">
-                <DataTable
-                  columns={[
-                    ITEM_NAME_COLUMN,
-                    quantityColumn(v.fmtQty),
-                    {
-                      id: "rate",
-                      header: t("containers.rate"),
-                      numeric: true,
-                      className: "py-2 text-muted-foreground",
-                      cell: (item) => m.formatAmount(item.rate),
-                    },
-                    {
-                      id: "total",
-                      header: t("containers.total"),
-                      numeric: true,
-                      className: "py-2 font-semibold",
-                      cell: (item) => m.formatAmount(item.lineTotal),
-                      total: (rows) => m.formatAmount(sumRows(rows, (item) => item.lineTotal)),
-                    },
-                  ]}
-                  rows={po.items}
-                  rowKey={(item) => item.id}
-                  rowProps={(item) => ({ "data-testid": `row-item-${item.id}`, className: "text-sm" })}
-                />
+              <div className="hidden md:block phone-land:hidden">
+                <PurchaseOrderItemsTable m={m} v={v} po={po} rules={rules} first={index === 0} />
               </div>
 
               {/* Items — mobile */}
-              <div className="md:hidden divide-y">
+              <div className="md:hidden phone-land:block divide-y">
                 {po.items.map((item) => (
                   <PurchaseOrderItemCard key={item.id} m={m} v={v} item={item} />
                 ))}
@@ -194,5 +199,47 @@ export function ContainerErpPurchaseOrders({ m, v }: { m: ContainerDetailErpView
         </div>
       )}
     </>
+  );
+}
+
+function PurchaseOrderItemsTable({
+  m,
+  v,
+  po,
+  rules,
+  first,
+}: {
+  m: ContainerDetailErpViewModel;
+  v: ContainerErpView;
+  po: ErpPurchaseOrder;
+  rules: ReturnType<typeof usePurchaseOrderFilters>["rules"];
+  first: boolean;
+}) {
+  const { t } = useModuleTranslation(containersCatalog);
+  return (
+    <DataTable
+      columns={[
+        first ? { ...ITEM_NAME_COLUMN, headerMenu: rules.render("item", "desktop") } : ITEM_NAME_COLUMN,
+        first ? { ...quantityColumn(v.fmtQty), headerMenu: rules.render("qty", "desktop") } : quantityColumn(v.fmtQty),
+        {
+          id: "rate",
+          header: t("containers.rate"),
+          numeric: true,
+          className: "py-2 text-muted-foreground",
+          cell: (item) => m.formatAmount(item.rate),
+        },
+        {
+          id: "total",
+          header: t("containers.total"),
+          numeric: true,
+          className: "py-2 font-semibold",
+          cell: (item) => m.formatAmount(item.lineTotal),
+          total: (rows) => m.formatAmount(sumRows(rows, (item) => item.lineTotal)),
+        },
+      ]}
+      rows={po.items}
+      rowKey={(item) => item.id}
+      rowProps={(item) => ({ "data-testid": `row-item-${item.id}`, className: "text-sm" })}
+    />
   );
 }

@@ -1,4 +1,6 @@
 import type * as React from "react";
+import { isValidElement } from "react";
+import { ColumnFilterMenu } from "./column-filter-menu";
 
 /** Logical alignment: `start`/`end` follow the reading direction, so RTL pages mirror correctly. */
 export type DataTableAlign = "start" | "center" | "end";
@@ -28,6 +30,8 @@ export interface DataTableColumn<Row> {
   /** Stable id (used for sorting and React keys). */
   id: string;
   header: React.ReactNode;
+  /** Optional interactive desktop heading; header remains the plain phone label. */
+  headerMenu?: React.ReactNode;
   /** Plain-text label for phone fields when `header` is not plain text. */
   label?: string;
   /** Raw value of the cell. Feeds `format`, the default cell and sorting. */
@@ -167,7 +171,12 @@ export function nextSort(current: DataTableSort | null | undefined, columnId: st
 
 /** Text used for a column's phone label. */
 export function columnLabel<Row>(column: DataTableColumn<Row>): React.ReactNode {
-  return column.label ?? column.header;
+  if (column.label != null) return column.label;
+  const header = column.header;
+  // Older table columns may put their menu directly in header. Never mount
+  // that interactive control in every card field or totals label.
+  if (isValidElement<{ label: string }>(header) && header.type === ColumnFilterMenu) return header.props.label;
+  return header;
 }
 
 /** Splits columns into the phone card's slots. */

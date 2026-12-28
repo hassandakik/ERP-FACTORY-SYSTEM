@@ -185,6 +185,24 @@ describe("Wave H populated container-detail behavior", () => {
     expect(document.querySelector("tfoot")).toHaveTextContent("Total3.5$100.00");
   });
 
+  it("filters charges from the amount heading and restores them from the reset control", async () => {
+    const container = {
+      ...populatedContainer,
+      charges: [...populatedContainer.charges, { chargeType: "Duty", amount: "50" }],
+    };
+    renderWithProviders(<ContainerDetail id="42" />, { seedQueries: commonSeeds(container) });
+    await userEvent.click(await screen.findByTestId("erp-extra-charges-desktop-amount"));
+    const filter = await screen.findByRole("dialog", { name: "Amount column filter" });
+    await userEvent.click(within(filter).getByRole("button", { name: "Deselect all" }));
+    await userEvent.click(within(filter).getByRole("checkbox", { name: "30" }));
+    await userEvent.click(within(filter).getByRole("button", { name: "Apply" }));
+    expect(screen.queryByText("Duty")).toBeNull();
+    const note = screen.getByTestId("erp-extra-charges-filtered");
+    expect(note).toHaveTextContent(/1.*2/);
+    await userEvent.click(within(note).getByRole("button"));
+    expect(screen.getByText("Duty")).toBeInTheDocument();
+  });
+
   it("filters PO lines by column while PO and container totals keep the posted values", async () => {
     const twoPos = {
       ...populatedContainer,
@@ -203,6 +221,16 @@ describe("Wave H populated container-detail behavior", () => {
     await screen.findByTestId("text-po-PO-10");
     expect(screen.queryByRole("button", { name: /Rate/ })).toBeNull();
 
+    for (const id of [
+      "container-po-items-desktop-item",
+      "container-po-items-desktop-qty",
+      "erp-extra-charges-desktop-type",
+      "erp-extra-charges-desktop-amount",
+    ]) {
+      expect(screen.getByTestId(id).closest("th")).toBeInTheDocument();
+    }
+    expect(screen.getByTestId("container-po-items-filters")).toHaveClass("md:hidden", "phone-land:flex");
+    expect(screen.getByTestId("erp-extra-charges-filters")).toHaveClass("sm:hidden");
     await userEvent.click(screen.getByTestId("container-po-items-desktop-item"));
     const filter = await screen.findByRole("dialog", { name: "Item Name column filter" });
     await userEvent.click(within(filter).getByRole("button", { name: "Deselect all" }));

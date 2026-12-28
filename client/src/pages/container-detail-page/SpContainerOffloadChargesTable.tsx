@@ -34,7 +34,7 @@ export function SpContainerOffloadChargesTable({ spc }: { spc: SpContainerDetail
   );
   return (
     <CardContent className="p-0">
-      <StockReportColumnControls menus={menus} />
+      <StockReportColumnControls menus={menus} phoneBreakpoint="sm" />
       {(spc.offloadCharges ?? []).length > 0 ? (
         <DataTable
           rows={menus.filteredRows}
