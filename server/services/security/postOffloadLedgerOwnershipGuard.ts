@@ -3,13 +3,7 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "../../db";
 import { ledgerAccounts } from "@shared/schema";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
-
-function selectedCompanyId(req: Request): number | null {
-  const session = req.session;
-  const raw = session?.factoryCompanyId ?? session?.currentCompanyId;
-  const companyId = Number(raw);
-  return Number.isInteger(companyId) && companyId > 0 ? companyId : null;
-}
+import { resolveActiveCompanyId } from "../../routes/helpers/resolveActiveCompanyId";
 
 function requestedLedgerIds(body: unknown): number[] {
   if (!body || typeof body !== "object") return [];
@@ -35,7 +29,7 @@ export async function requirePostOffloadLedgerOwnership(
   const isEdit = req.method === "PATCH" && /^\/\d+\/post-offload-charges\/\d+\/?$/.test(req.path);
   if (!isCreate && !isEdit) return next();
 
-  const companyId = selectedCompanyId(req);
+  const companyId = resolveActiveCompanyId(req);
   if (!companyId) {
     sendNoCompanySelected(res);
     return;

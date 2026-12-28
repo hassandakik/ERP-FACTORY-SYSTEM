@@ -26,6 +26,7 @@ import {
 import { writeAuditEvent } from "../../services/audit/auditService";
 import { correctFactoryBaleTx } from "../../services/factory/factory-stock-writes/factoryBaleDetailWrites";
 import { lockCompany } from "../../lib/companyLocks";
+import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 
 // The handler keeps its own message for a missing or non-numeric newProductId.
 const changeReferenceProductInput = {
@@ -51,7 +52,7 @@ export function registerBaleLookupRoutes(app: Express) {
 
 async function changeBaleProduct(req: Request, res: Response) {
   try {
-    const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+    const companyId = resolveActiveCompanyId(req);
     if (!companyId) return sendNoCompanySelected(res);
 
     const referenceNumber = decodeURIComponent(req.params.referenceNumber).trim().toUpperCase();
