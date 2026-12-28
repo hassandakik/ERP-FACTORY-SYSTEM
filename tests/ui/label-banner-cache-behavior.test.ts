@@ -28,8 +28,9 @@ const label = (overrides: Partial<LabelData> = {}): LabelData => ({
 let api: FakeApi;
 beforeEach(() => {
   api = installFakeApi();
+  activateCompanyCacheScope(1);
   // Clear every cached banner between cases.
-  setBannerTimestamps(Object.fromEntries(A4_DESIGN_OPTIONS.map((option) => [option.value, null])));
+  setBannerTimestamps(Object.fromEntries(A4_DESIGN_OPTIONS.map((option) => [option.value, 123])));
 });
 
 describe("label header images", () => {
@@ -63,13 +64,10 @@ describe("design banner cache", () => {
   // fixed sleep races it on a loaded runner and a late read then leaks into
   // the next case. Wait on the observable outcome instead.
   const everyBannerPrefetched = () =>
-    vi.waitFor(() => {
-      for (const option of A4_DESIGN_OPTIONS) {
-        expect(generateCombinedLabelsHtml([label({ designColor: option.value })])).toContain("data:image/jpeg;base64,");
-      }
-    });
-  const everyBannerRequested = () =>
-    vi.waitFor(() => expect(api.callsTo("GET", /^\/labels\//).length).toBe(A4_DESIGN_OPTIONS.length));
+    vi.waitFor(() =>
+      expect(generateCombinedLabelsHtml([label({ designColor: design })])).toContain("data:image/jpeg;base64,")
+    );
+  const everyBannerRequested = () => vi.waitFor(() => expect(api.callsTo("GET", /^\/labels\//).length).toBe(1));
 
   it("uses the network URL, cache-busted by the upload timestamp, until prefetched", () => {
     expect(generateCombinedLabelsHtml([label()], design)).toContain(`/labels/hmd-${design}.jpg`);
@@ -89,23 +87,24 @@ describe("design banner cache", () => {
       return { ok: response.ok, blob: async () => new Blob(["img"], { type: "image/jpeg" }) };
     }) as typeof fetch;
 
-    prefetchBannersForPrint();
+    await prefetchBannersForPrint([label({ designColor: design })]);
     await everyBannerPrefetched();
     globalThis.fetch = realFetch;
 
     expect(generateCombinedLabelsHtml([label({ designColor: design })])).toContain("data:image/jpeg;base64,");
-    expect(api.callsTo("GET", /^\/labels\//).length).toBe(A4_DESIGN_OPTIONS.length);
+    expect(getDesignBannerUrl("green")).not.toContain("data:");
+    expect(api.callsTo("GET", /^\/labels\//).length).toBe(1);
 
-    prefetchBannersForPrint();
+    await prefetchBannersForPrint([label({ designColor: design })]);
     await flush();
-    expect(api.callsTo("GET", /^\/labels\//).length).toBe(A4_DESIGN_OPTIONS.length);
+    expect(api.callsTo("GET", /^\/labels\//).length).toBe(1);
 
     // A refreshed colour list with unchanged artwork keeps what was downloaded.
-    setBannerTimestamps(Object.fromEntries(A4_DESIGN_OPTIONS.map((option) => [option.value, null])));
+    setBannerTimestamps(Object.fromEntries(A4_DESIGN_OPTIONS.map((option) => [option.value, 123])));
     expect(generateCombinedLabelsHtml([label({ designColor: design })])).toContain("data:image/jpeg;base64,");
-    prefetchBannersForPrint();
+    await prefetchBannersForPrint([label({ designColor: design })]);
     await flush();
-    expect(api.callsTo("GET", /^\/labels\//).length).toBe(A4_DESIGN_OPTIONS.length);
+    expect(api.callsTo("GET", /^\/labels\//).length).toBe(1);
 
     setBannerTimestamps({ [design]: 99 });
     expect(generateCombinedLabelsHtml([label()], design)).toContain(`/labels/hmd-${design}.jpg?t=99`);
@@ -128,10 +127,19 @@ describe("design banner cache", () => {
     }
   });
 
+  it("does not load unused banners, customer-logo labels or blank branding", async () => {
+    api.get(/^\/labels\//, respond(404, {}));
+    await prefetchBannersForPrint([label({ articleCode: "HMD12-01", customerLogoUrl: "/customer.jpg" })]);
+    await prefetchBannersForPrint([label({ articleCode: "HMD12-01" })], "__blank__");
+    expect(api.callsTo("GET", /^\/labels\//)).toHaveLength(0);
+    await prefetchBannersForPrint([label({ articleCode: "HMD12-01" }), label({ articleCode: "HMD12-01" })]);
+    expect(api.callsTo("GET", /^\/labels\//)).toHaveLength(1);
+  });
+
   it("keeps the network URL when a banner cannot be fetched", async () => {
     api.get(/^\/labels\//, respond(404, {}));
 
-    prefetchBannersForPrint();
+    await prefetchBannersForPrint([label({ designColor: design })]);
     await everyBannerRequested();
     await flush();
 

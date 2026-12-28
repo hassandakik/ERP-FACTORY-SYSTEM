@@ -71,7 +71,7 @@ function useDeferredRemoteSupport() {
  */
 export function AuthenticatedAppOverlays() {
   const remoteSupportReady = useDeferredRemoteSupport();
-  const { settingQuery } = useChristmasMode();
+  const { settingQuery } = useChristmasMode(true);
   const christmasModeEnabled = settingQuery.data?.enabled === true;
   const visuals = settingQuery.data?.visuals ?? defaultChristmasVisuals;
   const cameraActive = useSeasonalCameraActivity();
@@ -81,26 +81,31 @@ export function AuthenticatedAppOverlays() {
   return (
     <>
       <FactoryLanOriginBadge />
-      {christmasModeEnabled && header && createPortal(
-        <div className="christmas-sky">
-          <GlobalSeasonalDecorations
-            enabled={christmasModeEnabled}
-            garlands={visuals.effects.garlands}
-            snowCaps={visuals.effects.snowfall}
-            intensity={visuals.intensity}
-          />
-          <GlobalSnowfall enabled={allowSeasonalAnimations && visuals.effects.snowfall} intensity={visuals.intensity} />
-          <ChristmasSleighFlyover enabled={allowSeasonalAnimations && visuals.effects.santa} />
-          <ChristmasVisualExtras
-            enabled={christmasModeEnabled}
-            countdown={visuals.effects.countdown}
-            gifts={allowSeasonalAnimations && visuals.effects.gifts}
-            ambient={visuals.effects.ambient}
-            intensity={visuals.intensity}
-          />
-        </div>,
-        header
-      )}
+      {christmasModeEnabled &&
+        header &&
+        createPortal(
+          <div className="christmas-sky">
+            <GlobalSeasonalDecorations
+              enabled={christmasModeEnabled}
+              garlands={visuals.effects.garlands}
+              snowCaps={visuals.effects.snowfall}
+              intensity={visuals.intensity}
+            />
+            <GlobalSnowfall
+              enabled={allowSeasonalAnimations && visuals.effects.snowfall}
+              intensity={visuals.intensity}
+            />
+            <ChristmasSleighFlyover enabled={allowSeasonalAnimations && visuals.effects.santa} />
+            <ChristmasVisualExtras
+              enabled={christmasModeEnabled}
+              countdown={visuals.effects.countdown}
+              gifts={allowSeasonalAnimations && visuals.effects.gifts}
+              ambient={visuals.effects.ambient}
+              intensity={visuals.intensity}
+            />
+          </div>,
+          header
+        )}
       <ChristmasLoginEntrance enabled={allowSeasonalAnimations} queryStatus={settingQuery.status} />
       <Suspense fallback={null}>{remoteSupportReady ? <RemoteSupportRuntime /> : null}</Suspense>
     </>
