@@ -52,4 +52,12 @@ echo "[trial] copy ready"
 # From here on nothing in this container knows the live connection string.
 unset LIVE_DATABASE_URL TRIAL_LOGIN_HASH
 export DATABASE_URL="postgres://erp_user:$password@127.0.0.1:$port/erp" PGSSLMODE=disable
+
+# Optional: run for some minutes with the settings as given, then restart the ERP on the
+# same data with the owner's login, so that every answer of the two can be compared.
+if [ -n "${TRIAL_OWNER_LOGIN_AFTER_MINUTES:-}" ]; then
+  timeout --kill-after=60s "${TRIAL_OWNER_LOGIN_AFTER_MINUTES}m" ${TRIAL_START_COMMAND:-npm start}
+  echo "[trial] same data, now with the owner's login"
+  export DATABASE_RESTRICTED_LOGIN=0
+fi
 exec ${TRIAL_START_COMMAND:-npm start}
