@@ -313,8 +313,8 @@ installer with it. The PC database is always UTF-8 with the built-in `C.UTF-8`
 locale, so it does not depend on the PC's language; lists the database sorts can
 be ordered differently from the cloud.
 
-**Offline entries on a PC (Phase B1, off unless enabled per PC).** With
-`"entries": true` in `offline-pc.json` the local server runs in
+**Offline entries on a PC (Phase B1, on with the offline copy).** Unless
+`offline-pc.json` says `"entries": false`, the local server runs in
 `OFFLINE_PC_LOCAL_MODE=entry`: besides reading, it accepts the entries the cloud
 can apply exactly once (payment/receipt, stock adjustment, stock transfer, new
 stock item, POS sale). Each runs against the local copy as usual, so the PC sees

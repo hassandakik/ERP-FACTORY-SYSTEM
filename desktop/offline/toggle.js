@@ -4,7 +4,7 @@
 /** Entries on this PC the cloud does not have yet; null when that is not known. */
 function unsentEntries(localMode) {
   const status = localMode.status();
-  if (!status) return localMode.entries ? null : 0;
+  if (!status) return localMode.entries && localMode.everConnected() ? null : 0;
   const queued = (status.outbox || [])
     .filter((o) => ['capturing', 'pending', 'waiting'].includes(o.status))
     .reduce((total, o) => total + o.count, 0);
@@ -30,7 +30,7 @@ async function toggleOfflineUse({ app, dialog, localMode, getMainWindow }) {
     title: 'Use this PC offline',
     message: turnOn ? 'Keep a copy of your companies on this PC?' : 'Stop using this PC offline?',
     detail: turnOn
-      ? 'The app restarts. Then choose Offline copy → Connect this PC… and sign in once while the internet is up. The cloud stays the main copy.'
+      ? 'The app restarts. Then choose Offline copy → Connect this PC… and sign in once while the internet is up. After that you can keep working without internet. The cloud stays the main copy.'
       : 'The app restarts and works online only. The copy already on this PC is kept.',
     buttons: [turnOn ? 'Turn on and restart' : 'Turn off and restart', 'Cancel'],
     defaultId: 0,

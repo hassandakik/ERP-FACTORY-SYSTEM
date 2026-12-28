@@ -198,8 +198,9 @@ No files in the existing web app (`client/`, `server/`, `shared/`) were changed.
 
 ## Offline copy (full offline mode, off by default)
 
-The app can keep a read-only copy of your companies on the PC and open it when
-the internet is down. It is off until someone chooses **Offline copy → Use this
+The app can keep a copy of your companies on the PC and open it when the internet
+is down. Work saved there is sent to the cloud when the internet is back (a PC with
+`"entries": false` in `offline-pc.json` can only view). It is off until someone chooses **Offline copy → Use this
 PC offline**, and the menu appears only in a build that includes the staged
 server. The `build-msix` job uploads such an installer (`.exe`, unsigned) next to
 the online-only Store package. To build it yourself

@@ -7,11 +7,12 @@
  * preload bridge, or a blank window instead of the offline page.
  */
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { buildSync } from "esbuild";
 import { createRequire, isBuiltin } from "node:module";
 import path from "node:path";
+import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 
 const require = createRequire(import.meta.url);
@@ -126,6 +127,47 @@ describe("the offline copy menu", () => {
   });
 });
 
+describe("working in the offline copy", () => {
+  it("saves work as soon as the copy is on, unless the PC is set to view only", () => {
+    const { parseSettings } = require(path.join(desktopDir, "offline/settings.js")) as {
+      parseSettings: (text: string) => { enabled: boolean; entries: boolean };
+    };
+    expect(parseSettings('{"enabled":true}')).toMatchObject({ enabled: true, entries: true });
+    expect(parseSettings('{"enabled":true,"entries":false}')).toMatchObject({ enabled: true, entries: false });
+    for (const text of ["", "null", '{"entries":true}'])
+      expect(parseSettings(text)).toMatchObject({ enabled: false, entries: false });
+  });
+
+  function openPage(hostname: string) {
+    const stopped: string[] = [];
+    class Navigator {
+      get onLine() {
+        return false;
+      }
+    }
+    const page = {
+      Navigator,
+      navigator: new Navigator(),
+      location: { hostname },
+      process: { platform: "win32", env: {} },
+      window: {
+        addEventListener: (type: string, listener: (event: unknown) => void) =>
+          listener({ stopImmediatePropagation: () => stopped.push(type) }),
+      },
+      require: () => ({
+        contextBridge: { exposeInMainWorld: () => {}, executeInMainWorld: ({ func }: { func: () => void }) => func() },
+      }),
+    };
+    runInNewContext(readFileSync(path.join(desktopDir, "preload.js"), "utf8"), page);
+    return { onLine: page.navigator.onLine, stopped };
+  }
+
+  it("keeps the PC's own pages working when Windows reports no network", () => {
+    expect(openPage("127.0.0.1")).toEqual({ onLine: true, stopped: ["offline"] });
+    expect(openPage("www.hmdinternationalgroup.com")).toEqual({ onLine: false, stopped: [] });
+  });
+});
+
 describe("turning the offline copy on and off", () => {
   const { toggleOfflineUse, statusText } = require(path.join(desktopDir, "offline/toggle.js")) as {
     toggleOfflineUse: (deps: unknown) => Promise<boolean>;
@@ -137,6 +179,7 @@ describe("turning the offline copy on and off", () => {
     const localMode = {
       enabled: false,
       entries: false,
+      everConnected: () => true,
       status: () => null,
       setEnabled: (on: boolean) => calls.push(`save ${on}`),
       stop: async () => calls.push("stop"),
@@ -160,6 +203,11 @@ describe("turning the offline copy on and off", () => {
     const waiting = { outbox: [{ status: "pending", count: 2 }], conflicts: [] };
     expect(await run({ enabled: true, entries: true, status: () => waiting }, 0)).toEqual([]);
     expect(await run({ enabled: true, entries: true }, 0)).toEqual([]);
+  });
+
+  it("can be turned off again before the PC was ever connected", async () => {
+    const calls = await run({ enabled: true, entries: true, everConnected: () => false }, 0);
+    expect(calls).toEqual(["save false", "stop", "relaunch", "exit"]);
   });
 
   it("reports a problem before anything else", () => {

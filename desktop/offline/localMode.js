@@ -6,7 +6,8 @@
 //   1. an embedded PostgreSQL in <userData>/pc-database,
 //   2. the sync agent (scripts/pc-sync/local/run-agent.mjs), which builds the
 //      schema from migrations/ and keeps the copy equal to the cloud,
-//   3. the ERP server against that database with OFFLINE_PC_LOCAL_MODE=read-only.
+//   3. the ERP server against that database with OFFLINE_PC_LOCAL_MODE=entry,
+//      so work can be saved without internet ("entries": false: read-only).
 // The window keeps using the cloud; when the cloud cannot be reached it opens
 // the local copy instead of the offline page.
 //
@@ -23,8 +24,7 @@ const { pathToFileURL } = require('url');
 const { databaseOptions } = require('./databaseOptions');
 const { stopLeftoverDatabase } = require('./leftoverDatabase');
 const { waitForInstaller } = require('./installerRunning');
-
-const DEFAULTS = { enabled: false, entries: false, databasePort: 55439, serverPort: 5179 };
+const { parseSettings } = require('./settings');
 
 const USER_FILE = /^[a-z0-9][a-z0-9-]{0,40}\.(json|bin)$|^pc-database$|^offline-pc\.log$/;
 
@@ -35,18 +35,8 @@ function userFile(name) {
 }
 
 function readConfig() {
-  try {
-    const parsed = JSON.parse(fs.readFileSync(userFile('offline-pc.json'), 'utf8'));
-    return {
-      enabled: parsed.enabled === true,
-      // Phase B: offline entries (needs OFFLINE_BROWSER_SYNC_ENABLED=1 on the cloud).
-      entries: parsed.enabled === true && parsed.entries === true,
-      databasePort: Number.isInteger(parsed.databasePort) ? parsed.databasePort : DEFAULTS.databasePort,
-      serverPort: Number.isInteger(parsed.serverPort) ? parsed.serverPort : DEFAULTS.serverPort,
-    };
-  } catch {
-    return { ...DEFAULTS };
-  }
+  const file = userFile('offline-pc.json');
+  return parseSettings(fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '');
 }
 
 /** Turn the local copy on or off for the next start, keeping the other settings. */
@@ -241,6 +231,8 @@ function createLocalMode({ cloudUrl, onStatus = () => {} }) {
     enabled: config.enabled,
     entries: config.entries,
     setEnabled: writeEnabled,
+    /** Whether this PC was ever connected; before that it cannot hold any work. */
+    everConnected: () => fs.existsSync(userFile('cloud-cookie.bin')),
     localUrl,
     isLocalUrl(url) {
       try {
