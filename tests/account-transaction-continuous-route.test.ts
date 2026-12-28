@@ -41,7 +41,8 @@ vi.mock("../server/services/accounting/balances/partyLineRules", () => ({
   customerOwnedLinePredicate: () => "TRUE",
   liveVoucherPredicate: () => "TRUE",
 }));
-vi.mock("@shared/schema", () => ({
+vi.mock("@shared/schema", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@shared/schema")>()),
   propertyContracts: {
     id: "contract.id",
     tenantName: "contract.tenantName",
@@ -66,15 +67,11 @@ vi.mock("@shared/schema", () => ({
 vi.mock("@shared/schema/supplierCompanyScope", () => ({
   companyScopedSuppliers: { id: "suppliers.id", companyId: "suppliers.companyId", deletedAt: "suppliers.deletedAt" },
 }));
-vi.mock("drizzle-orm", () => ({
+vi.mock("drizzle-orm", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("drizzle-orm")>()),
   and: (...conditions: unknown[]) => conditions,
   eq: (column: unknown, value: unknown) => ({ column, value }),
   isNull: (column: unknown) => ({ isNull: column }),
-}));
-
-// Widening the database scope is tested in cross-company-runtime-role-routes.database.test.ts.
-vi.mock("../server/services/security/userCompanyScope", () => ({
-  runWithUserCompanies: (_userId: string | undefined, work: () => unknown) => work(),
 }));
 
 import { registerAccountTransactionPaginationRoutes } from "../server/routes/account-transaction-pagination";
