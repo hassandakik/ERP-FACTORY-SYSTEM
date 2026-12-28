@@ -579,6 +579,7 @@
   "pos.priceListLocations.allLocations": "Tous les emplacements",
   "pos.priceListLocations.locations": "Emplacements",
   "pos.priceListLocations.noLocations": "Aucun emplacement.",
+  "pos.priceListTable.chooseALocationFromThePanel": "Choisissez un emplacement dans le panneau de gauche.",
   "pos.priceListTable.clearColumnFilters": "Effacer les filtres de colonnes",
   "pos.priceListTable.clickAnyPriceToEditIt": "· Cliquez sur un prix pour le modifier",
   "pos.priceListTable.costPrice": "Prix de revient",
@@ -594,6 +595,7 @@
   "pos.priceListTable.sellingPrice": "Prix de vente",
   "pos.priceListTable.showingOfItems": "{count} articles affichés sur {count2}",
   "pos.priceListTable.showingOfToolbarMatchedItemsPrice": "{count} articles affichés sur {count2} correspondant à la barre d’outils. Les résumés de prix et de stock gardent leur périmètre d’origine.",
+  "pos.priceListTable.tapALocationAboveToView": "Touchez un emplacement ci-dessus pour afficher les prix.",
   "pos.priceListTable.totalQty": "Qté totale",
   "pos.priceListTable.viewStockMovementHistory": "Voir l’historique des mouvements de stock",
   "pos.priceListTableParts.base": "base",
@@ -1099,6 +1101,5 @@
   "pos.posTransferOrders.orderCount_one": "{count} commande",
   "pos.posTransferOrders.orderCount_two": "{count} commandes",
   "pos.posTransferOrders.orderCount_few": "{count} commandes",
-  "pos.posTransferOrders.orderCount_other": "{count} commandes",
-  "pos.priceListTable.chooseALocationToView": "Choisissez un site pour voir ses prix."
+  "pos.posTransferOrders.orderCount_other": "{count} commandes"
 }

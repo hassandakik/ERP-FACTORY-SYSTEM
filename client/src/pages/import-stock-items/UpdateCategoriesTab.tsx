@@ -1,8 +1,8 @@
-import { FileDropField } from "@/components/ui/file-drop-field";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { downloadBlob } from "@/lib/downloadBlob";
@@ -112,9 +112,9 @@ export function UpdateCategoriesTab() {
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [rows, setRows] = useState<CategoryRow[]>([]);
-  const [fileName, setFileName] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
   const [result, setResult] = useState<CategoryUpdateResult | null>(null);
+
   const downloadTemplate = async () => {
     const { ExcelJS } = await import("@/lib/excelHelper");
     const wb = new ExcelJS.Workbook();
@@ -138,7 +138,6 @@ export function UpdateCategoriesTab() {
     const f = e.target.files?.[0];
     if (!f) return;
     setResult(null);
-    setFileName(f.name);
     try {
       const data = await f.arrayBuffer();
       const workbook = await read(data);
@@ -148,7 +147,9 @@ export function UpdateCategoriesTab() {
         toast({ title: t("import-stock-items.emptyFile"), variant: "destructive" });
         return;
       }
+
       const parsed = parseCategoryRows(jsonData);
+
       setRows(parsed);
       const valid = parsed.filter((r) => r.status === "ok").length;
       toast({
@@ -272,10 +273,10 @@ export function UpdateCategoriesTab() {
 
           <div className="space-y-2">
             <Label htmlFor="cat-file-upload">{t("import-stock-items.selectExcelFile")}</Label>
-            <FileDropField
+            <Input
               id="cat-file-upload"
               ref={fileInputRef}
-              selected={fileName && tNode("import-stock-items.selected", { name: fileName })}
+              type="file"
               accept=".xlsx,.xls"
               onChange={voidAsync(handleFileChange)}
               disabled={isProcessing}
@@ -324,7 +325,6 @@ export function UpdateCategoriesTab() {
                   onClick={() => {
                     setRows([]);
                     setResult(null);
-                    setFileName("");
                     if (fileInputRef.current) fileInputRef.current.value = "";
                   }}
                 >

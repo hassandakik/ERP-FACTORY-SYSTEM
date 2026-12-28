@@ -22,7 +22,7 @@ export default function POSPriceList({ posUser }: POSPriceListProps) {
   const model = usePosPriceListModel({ posUser });
 
   return (
-    <div className="flex h-full gap-1 overflow-hidden sm:pt-3">
+    <div className="flex h-full overflow-hidden">
       {/* ── Locations sidebar — desktop only ── */}
       <PriceListSidebar model={model} />
 

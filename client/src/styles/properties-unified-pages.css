@@ -82,6 +82,29 @@
 }
 /* Properties Rentals and Payments use custom purple gradients. Theme their
  * decorative surfaces without overriding green/red rent and payment statuses. */
+:root[data-app-shell="properties"] .properties-rentals-hub,
+:root[data-app-shell="properties"] .properties-rentals-premium {
+  --rent-border: hsl(var(--properties-brand) / 0.2);
+  --rent-surface: hsl(var(--card));
+}
+:root[data-app-shell="properties"] .properties-rentals-hero {
+  background:
+    radial-gradient(ellipse at 90% -22%, hsl(var(--properties-brand) / 0.18), transparent 45%),
+    linear-gradient(120deg, hsl(var(--card)), hsl(var(--properties-brand-soft)));
+}
+:root[data-app-shell="properties"] .properties-rentals-hero-icon {
+  background: hsl(var(--properties-brand) / 0.12);
+  border-color: hsl(var(--properties-brand) / 0.33);
+  color: hsl(var(--properties-brand-ink));
+}
+:root[data-app-shell="properties"] .properties-rentals-eyebrow {
+  color: hsl(var(--properties-brand-ink));
+}
+:root[data-app-shell="properties"] .properties-rentals-hero-actions button[data-testid$="-add-unit"] {
+  background: linear-gradient(112deg, hsl(var(--properties-brand)), hsl(var(--properties-brand-strong)));
+  color: white;
+  border-color: hsl(var(--properties-brand-border));
+}
 :root[data-app-shell="properties"] .properties-payments-premium {
   --payments-bg: hsl(var(--card));
   --payments-bg-soft: hsl(var(--properties-brand-soft));
@@ -111,11 +134,27 @@
 :root[data-app-shell="properties"] .properties-payments-eyebrow {
   color: var(--shell-b8d7ff);
 }
+:root[data-app-shell="properties"]
+  .properties-payments-stat:not(.properties-payments-stat--green):not(.properties-payments-stat--blue) {
+  --payments-stat-color: var(--shell-e1efff);
+  --payments-stat-icon: var(--shell-164f9f);
+  --payments-stat-bg: linear-gradient(110deg, var(--shell-164787), var(--shell-1e60aa));
+  border-color: hsl(var(--properties-brand-border) / 0.43);
+}
 :root[data-app-shell="properties"] .properties-payments-copy {
   background: linear-gradient(115deg, hsl(var(--properties-brand)), hsl(var(--properties-brand-strong)));
 }
 :root[data-app-shell="properties"] .properties-payments-copy:hover:not(:disabled) {
   background: linear-gradient(115deg, var(--shell-367fe0), var(--shell-1d57b0));
+}
+:root.dark[data-app-shell="properties"] .properties-rentals-hub,
+:root.dark[data-app-shell="properties"] .properties-rentals-premium {
+  --rent-surface: hsl(var(--card));
+}
+:root.dark[data-app-shell="properties"] .properties-rentals-hero {
+  background:
+    radial-gradient(ellipse at 90% -22%, hsl(var(--properties-brand) / 0.24), transparent 45%),
+    linear-gradient(120deg, var(--shell-111d31), var(--shell-162541));
 }
 :root.dark[data-app-shell="properties"] .properties-payments-premium {
   --payments-bg: hsl(var(--card));

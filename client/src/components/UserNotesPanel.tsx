@@ -17,8 +17,6 @@ import { saveErrorToast } from "@/lib/saveErrorToast";
 const NOTES_KEY = "/api/user/notes";
 const DEBOUNCE_MS = 1200;
 const POS_KEY = "user-notes-btn-pos";
-/** Keeps the small launcher in the empty margin beside the page instead of over its text. */
-const EDGE_GAP = 2;
 
 interface NotesData {
   content: string;
@@ -37,7 +35,7 @@ function getSavedPos(): { x: number; y: number } {
   }
   // High enough to clear the sticky action bars (POS checkout, voucher totals) that sit at the
   // bottom of the workspace; the x is pushed inside the content column once the shell mounts.
-  return { x: EDGE_GAP, y: window.innerHeight - 170 };
+  return { x: 20, y: window.innerHeight - 170 };
 }
 
 /** Saves the notes text; `needsSaving` stays true after a refused save, so closing the panel tries again. */
@@ -87,8 +85,8 @@ export function UserNotesPanel() {
   const [anchored, setAnchored] = useState(false);
   const [currentLocation] = useLocation();
 
-  // Keep the launcher out of the pinned sidebar on desktops and tablets: when the workspace's
-  // left edge is to the right of the button, move it just inside. ResizeObserver covers sidebar changes.
+  // Keep the launcher inside the content column: at x=20 it covers the pinned sidebar's links. When
+  // the workspace starts to its right, move it just inside. ResizeObserver covers sidebar changes.
   useEffect(() => {
     let main: HTMLElement | null = null;
     let retry: ReturnType<typeof setTimeout> | null = null;
@@ -98,7 +96,7 @@ export function UserNotesPanel() {
       const left = Math.round(main.getBoundingClientRect().left);
       setPos((current) => {
         const next = {
-          x: current.x < left + EDGE_GAP ? left + EDGE_GAP : current.x,
+          x: left > 0 && current.x < left + 8 ? left + 16 : current.x,
           y: Math.min(current.y, window.innerHeight - 56),
         };
         return next.x === current.x && next.y === current.y ? current : next;
@@ -234,7 +232,7 @@ export function UserNotesPanel() {
             data-testid="button-open-user-notes"
             aria-label={t("panels.myNotes")}
             style={{ left: pos.x, top: pos.y }}
-            className={`${anchored ? "" : "invisible "}group fixed z-50 flex items-center gap-2 rounded-full bg-primary text-primary-foreground shadow-md px-1.5 py-1.5 opacity-40 hover:opacity-100 transition-all duration-300 ease-in-out overflow-hidden max-w-7 hover:max-w-[120px] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring select-none cursor-grab active:cursor-grabbing`}
+            className={`${anchored ? "" : "invisible "}group fixed z-50 flex items-center gap-2 rounded-full bg-primary text-primary-foreground shadow-md px-3 py-2 opacity-30 hover:opacity-100 transition-all duration-300 ease-in-out overflow-hidden max-w-9 hover:max-w-[120px] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring select-none cursor-grab active:cursor-grabbing`}
           >
             <NotebookPen className="h-4 w-4 shrink-0" />
             <span className="text-sm font-medium whitespace-nowrap opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity duration-200 delay-100">

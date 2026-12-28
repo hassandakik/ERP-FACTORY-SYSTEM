@@ -21,8 +21,6 @@ import type {
   StockMovementMonth,
   StockMovementPeriod,
 } from "@/pages/location-inventory/locationInventoryTypes";
-import { EmptyState as PageState } from "@/components/ui/page-state";
-import { ALL_LOCATIONS_ID } from "./utils";
 import type { PosPriceListModel } from "./usePosPriceListModel";
 import { MasterPriceCells, SingleLocationPriceCell, StatsBar, EmptyState } from "./PriceListTableParts";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -210,19 +208,6 @@ function ItemsTable({ model }: { model: PosPriceListModel }) {
   );
 }
 
-function ChooseLocation({ model }: { model: PosPriceListModel }) {
-  const { t } = useModuleTranslation(posCatalog);
-  return (
-    <PageState
-      icon={MapPin}
-      title={t("pos.priceListTable.selectALocation")}
-      description={t("pos.priceListTable.chooseALocationToView")}
-      actionLabel={model.posUser ? undefined : t("pos.priceListLocations.allLocations")}
-      onAction={() => model.selectLocation(ALL_LOCATIONS_ID)}
-    />
-  );
-}
-
 export function PriceListBody({ model }: { model: PosPriceListModel }) {
   const { t } = useModuleTranslation(posCatalog);
 
@@ -231,7 +216,18 @@ export function PriceListBody({ model }: { model: PosPriceListModel }) {
   const noMasters = isAllMode && masters.length === 0;
   return (
     <div className="flex-1 overflow-hidden p-4">
-      {!selectedLocationId && !locationsLoading && <ChooseLocation model={model} />}
+      {!selectedLocationId && !locationsLoading && (
+        <div className="flex flex-col items-center justify-center h-full text-center gap-3 text-muted-foreground">
+          <MapPin className="w-12 h-12 opacity-25" />
+          <div>
+            <p className="text-base font-medium">{t("pos.priceListTable.selectALocation")}</p>
+            <p className="text-sm mt-1 opacity-70 hidden sm:block">
+              {t("pos.priceListTable.chooseALocationFromThePanel")}
+            </p>
+            <p className="text-sm mt-1 opacity-70 sm:hidden">{t("pos.priceListTable.tapALocationAboveToView")}</p>
+          </div>
+        </div>
+      )}
 
       {isError && (
         <Alert variant="destructive">
@@ -252,7 +248,7 @@ export function PriceListBody({ model }: { model: PosPriceListModel }) {
         <>
           {/* No-masters notice in All mode */}
           {noMasters && (
-            <Alert className="mb-4">
+            <Alert>
               <Layers className="w-4 h-4" />
               <AlertDescription>{t("pos.priceListTable.noPriceGroupsConfiguredGoTo")}</AlertDescription>
             </Alert>

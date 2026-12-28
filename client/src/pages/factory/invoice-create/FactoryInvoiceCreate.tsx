@@ -1,7 +1,8 @@
+import type { OrderBale } from "./FactoryInvoiceCreateTypes";
 import { Button } from "@/components/ui/button";
 import { FactoryMobileActionBar } from "@/components/ui/factory-mobile";
 import { Badge } from "@/components/ui/badge";
-import { FileText, PackageCheck } from "lucide-react";
+import { PackageCheck } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PageHeader } from "@/components/PageHeader";
 import { useFactoryInvoiceCreateState } from "./useFactoryInvoiceCreateState";
@@ -64,7 +65,16 @@ export default function FactoryInvoiceCreate() {
     <div
       className={`flex h-full flex-col sm:p-4 lg:p-6 ${bales.length > 0 ? "pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:pb-4 lg:pb-6" : ""}`}
     >
-      <InvoiceCreateHeader orderId={orderId} />
+      <div className="flex items-center justify-between gap-4 mb-4">
+        <div>
+          <PageHeader title={t("factory-sales.createInvoice")} subtitle={t("factory-sales.posStyleBaleSales")} />
+        </div>
+        {orderId && (
+          <Badge variant="secondary" data-testid="badge-draft-order">
+            {tNode("factory-sales.draft2", { orderId })}
+          </Badge>
+        )}
+      </div>
 
       <div className="flex flex-col lg:flex-row gap-4 flex-1 min-h-0">
         <FactoryInvoiceCreateContent
@@ -153,27 +163,10 @@ export default function FactoryInvoiceCreate() {
                 ),
               })}
             </p>
-            <div className="bg-muted p-4 rounded-lg space-y-2">
-              <div className="flex justify-between">
-                <span>{t("factory-sales.totalBales2")}</span>
-                <span className="font-mono">{bales.length}</span>
-              </div>
-              <GrandTotalSection grandTotal={grandTotal} />
-            </div>
+            <FinalizeTotals bales={bales} grandTotal={grandTotal} />
             <p className="text-sm text-muted-foreground mt-4 italic">{t("factory-sales.finalizingWillAssignThe")}</p>
           </div>
-          <div className="flex justify-end gap-3">
-            <Button variant="outline" onClick={() => setShowFinalizeDialog(false)} data-testid="button-cancel-finalize">
-              {t("factory-sales.cancel")}
-            </Button>
-            <Button
-              onClick={() => finalizeMutation.mutate()}
-              disabled={finalizeMutation.isPending}
-              data-testid="button-confirm-finalize"
-            >
-              {t("factory-sales.confirmFinalize")}
-            </Button>
-          </div>
+          <FinalizeActions setShowFinalizeDialog={setShowFinalizeDialog} finalizeMutation={finalizeMutation} />
         </DialogContent>
       </Dialog>
     </div>
@@ -196,20 +189,39 @@ function GrandTotalSection({
   );
 }
 
-function InvoiceCreateHeader({ orderId }: { orderId: ReturnType<typeof useFactoryInvoiceCreateState>["orderId"] }) {
-  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
+function FinalizeTotals({ bales, grandTotal }: { bales: OrderBale[]; grandTotal: number }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   return (
-    <PageHeader
-      title={t("factory-sales.createInvoice")}
-      subtitle={t("factory-sales.posStyleBaleSales")}
-      icon={<FileText className="h-5 w-5" />}
-      meta={
-        orderId && (
-          <Badge variant="info" data-testid="badge-draft-order">
-            {tNode("factory-sales.draft2", { orderId })}
-          </Badge>
-        )
-      }
-    />
+    <div className="bg-muted p-4 rounded-lg space-y-2">
+      <div className="flex justify-between">
+        <span>{t("factory-sales.totalBales2")}</span>
+        <span className="font-mono">{bales.length}</span>
+      </div>
+      <GrandTotalSection grandTotal={grandTotal} />
+    </div>
+  );
+}
+
+function FinalizeActions({
+  setShowFinalizeDialog,
+  finalizeMutation,
+}: {
+  setShowFinalizeDialog: (value: boolean) => void;
+  finalizeMutation: { isPending: boolean; mutate: () => void };
+}) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <div className="flex justify-end gap-3">
+      <Button variant="outline" onClick={() => setShowFinalizeDialog(false)} data-testid="button-cancel-finalize">
+        {t("factory-sales.cancel")}
+      </Button>
+      <Button
+        onClick={() => finalizeMutation.mutate()}
+        disabled={finalizeMutation.isPending}
+        data-testid="button-confirm-finalize"
+      >
+        {t("factory-sales.confirmFinalize")}
+      </Button>
+    </div>
   );
 }

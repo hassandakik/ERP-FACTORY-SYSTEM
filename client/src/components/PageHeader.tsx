@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { PageHeaderActions } from "@/components/PageHeaderActions";
 import { PageHeadingContext } from "@/components/pageHeaderLevel";
 import { VisitContext } from "@/lib/workspace-visit";
@@ -84,8 +85,6 @@ export function PageHeader({
   const headerRef = useRef<HTMLElement>(null);
   const [hasNearbyManualBack, setHasNearbyManualBack] = useState(false);
   const { handleBack, available } = useHeaderBack(location, backTarget, onBack);
-  // Inside a hub the hub owns the main heading, so a tab's own header is drawn as a lighter section title.
-  const isSection = useContext(PageHeadingContext) === "h2";
 
   useEffect(() => {
     const header = headerRef.current;
@@ -123,9 +122,13 @@ export function PageHeader({
   const hasBack = showBackButton && !hasNearbyManualBack && available;
   const hasCursorNav = showCursorNavButtons && !!config;
   const hasNav = hasBack || hasCursorNav;
-  // Permission-gated actions render `false`/`null`; only reserve the action row
-  // when at least one action is actually visible.
-  const hasActions = Children.toArray(children).length > 0;
+  const navContent = hasNav ? (
+    <>
+      {hasBack && <BackButton handleBack={handleBack} backButtonTestId={backButtonTestId} />}
+
+      {hasCursorNav && <CursorNavButtons config={config} />}
+    </>
+  ) : null;
 
   // Phone header contract, shared by ERP, Factory, Properties and POS. One grid serves every width:
   //  - phones: a lone Back control sits inline before the title (no separate
@@ -138,10 +141,7 @@ export function PageHeader({
   return (
     <header
       ref={headerRef}
-      className={cn(
-        "grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-1 gap-y-2 sm:grid-cols-[minmax(min(12rem,50%),1fr)_minmax(0,max-content)] sm:gap-x-4 sm:gap-y-3",
-        isSection ? "mb-3" : "mb-3 border-b border-border pb-3 sm:mb-5 sm:pb-4"
-      )}
+      className="mb-3 grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-1 gap-y-2 border-b border-border pb-3 sm:mb-5 sm:grid-cols-[minmax(min(12rem,50%),1fr)_minmax(0,max-content)] sm:gap-x-4 sm:gap-y-3 sm:pb-4"
       data-testid="page-header"
       data-erp-mobile-header="true"
     >
@@ -153,101 +153,20 @@ export function PageHeader({
           )}
           aria-label={t("shell.pageNavigation")}
         >
-          <PageHeaderNav
-            showBack={hasBack}
-            onBack={handleBack}
-            backButtonTestId={backButtonTestId}
-            showCursor={showCursorNavButtons}
-          />
+          {navContent}
         </nav>
       )}
       <div
         className={cn(
-          "min-w-0 self-center sm:col-span-1 sm:col-start-1 sm:self-end",
-          !isSection && "border-s-[3px] border-primary ps-3",
+          "min-w-0 self-center border-s-[3px] border-primary ps-3 sm:col-span-1 sm:col-start-1 sm:self-end",
           titleRow,
           placement
         )}
       >
         <PageTitle title={title} subtitle={subtitle} meta={meta} icon={icon} />
       </div>
-      {hasActions && (
-        <div
-          role="group"
-          aria-label={t("shell.pageActions")}
-          className={cn(
-            "col-span-2 flex min-w-0 flex-wrap items-center gap-2 sm:col-span-1 sm:col-start-2 sm:justify-end sm:self-end",
-            titleRow,
-            // Phone: fill each wrapped row evenly; each action keeps its full label.
-            "*:min-w-0 *:flex-auto sm:*:flex-none",
-            "[&>button]:justify-center *:data-slot:justify-center"
-          )}
-          data-testid="page-header-actions"
-        >
-          <PageHeaderActions actions={Children.toArray(children)} />
-        </div>
-      )}
+      <PageActions titleRow={titleRow}>{children}</PageActions>
     </header>
-  );
-}
-
-/** The shared Back control and the previous/next record arrows. */
-function PageHeaderNav({
-  showBack,
-  onBack,
-  backButtonTestId,
-  showCursor,
-}: {
-  showBack: boolean;
-  onBack: () => void;
-  backButtonTestId: string;
-  showCursor: boolean;
-}) {
-  const { config } = useCursorNav();
-  const cursor = showCursor ? config : null;
-  const { t } = useModuleTranslation(shellCatalog);
-  return (
-    <>
-      {showBack && (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onBack}
-          className="gap-1 text-muted-foreground hover:text-foreground"
-          data-testid={backButtonTestId}
-          data-page-back-owner="shared"
-          aria-label={t("shell.back")}
-        >
-          <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
-          <span className="hidden sm:inline">{t("shell.back")}</span>
-        </Button>
-      )}
-
-      {cursor && (
-        <>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={cursor.onUp}
-            disabled={!cursor.canNavigateUp}
-            aria-label={t("shell.previousRecord")}
-            data-testid="button-cursor-up"
-          >
-            <ChevronUp className="h-4 w-4" aria-hidden="true" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={cursor.onDown}
-            disabled={!cursor.canNavigateDown}
-            aria-label={t("shell.nextRecord")}
-            data-testid="button-cursor-down"
-          >
-            <ChevronDown className="h-4 w-4" aria-hidden="true" />
-          </Button>
-        </>
-      )}
-    </>
   );
 }
 
@@ -257,8 +176,8 @@ function PageTitle({ title, subtitle, meta, icon }: Pick<PageHeaderProps, "title
     <>
       <Heading
         className={cn(
-          "flex min-w-0 items-center gap-2 tracking-tight",
-          Heading === "h1" ? "text-lg font-bold sm:text-2xl" : "text-base font-semibold sm:text-lg"
+          "flex min-w-0 items-center gap-2 text-lg font-bold tracking-tight",
+          Heading === "h1" ? "sm:text-2xl" : "sm:text-xl"
         )}
         data-testid="text-page-title"
       >
@@ -296,4 +215,74 @@ function headerLayout(hasNav: boolean, hasCursorNav: boolean) {
       ? "col-span-2 row-start-2"
       : "col-span-2 row-start-1";
   return { inlineNav, titleRow, placement };
+}
+
+function BackButton({ handleBack, backButtonTestId }: { handleBack: () => void; backButtonTestId: string }) {
+  const { t } = useModuleTranslation(shellCatalog);
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      onClick={handleBack}
+      className="gap-1 text-muted-foreground hover:text-foreground"
+      data-testid={backButtonTestId}
+      data-page-back-owner="shared"
+      aria-label={t("shell.back")}
+    >
+      <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
+      <span className="hidden sm:inline">{t("shell.back")}</span>
+    </Button>
+  );
+}
+
+function CursorNavButtons({ config }: { config: NonNullable<ReturnType<typeof useCursorNav>["config"]> }) {
+  const { t } = useModuleTranslation(shellCatalog);
+  return (
+    <>
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={config.onUp}
+        disabled={!config.canNavigateUp}
+        aria-label={t("shell.previousRecord")}
+        data-testid="button-cursor-up"
+      >
+        <ChevronUp className="h-4 w-4" aria-hidden="true" />
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={config.onDown}
+        disabled={!config.canNavigateDown}
+        aria-label={t("shell.nextRecord")}
+        data-testid="button-cursor-down"
+      >
+        <ChevronDown className="h-4 w-4" aria-hidden="true" />
+      </Button>
+    </>
+  );
+}
+
+function PageActions({ titleRow, children }: { titleRow: string; children: ReactNode }) {
+  const { t } = useModuleTranslation(shellCatalog);
+  const actions = Children.toArray(children);
+  // Permission-gated actions render `false`/`null`; only reserve the action row
+  // when at least one action is actually visible.
+  if (actions.length === 0) return null;
+  return (
+    <div
+      role="group"
+      aria-label={t("shell.pageActions")}
+      className={cn(
+        "col-span-2 flex min-w-0 flex-wrap items-center gap-2 sm:col-span-1 sm:col-start-2 sm:justify-end sm:self-end",
+        titleRow,
+        // Phone: fill each wrapped row evenly; each action keeps its full label.
+        "*:min-w-0 *:flex-auto sm:*:flex-none",
+        "[&>button]:justify-center *:data-slot:justify-center"
+      )}
+      data-testid="page-header-actions"
+    >
+      <PageHeaderActions actions={actions} />
+    </div>
+  );
 }

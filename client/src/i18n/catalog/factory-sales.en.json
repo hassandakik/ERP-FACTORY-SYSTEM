@@ -1174,7 +1174,5 @@
   "factory-sales.linkContainersCount_other": "Link {count} Containers",
   "factory-sales.closeProformaAction": "Close Proforma",
   "factory-sales.yesCancelIt": "Yes, Cancel It",
-  "factory-sales.importedProforma": "Imported Proforma",
-  "factory-sales.invoiceDetails": "Invoice details",
-  "factory-sales.invoiceSummary": "Invoice summary"
+  "factory-sales.importedProforma": "Imported Proforma"
 }

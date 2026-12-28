@@ -63,6 +63,7 @@
   "shell.daybook": "Daybook",
   "shell.daybookVoid": "Daybook Void",
   "shell.developer": "Developer",
+  "shell.didYouForgetTo": "Did you forget to add the page to the router?",
   "shell.displaysMobile": "Displays the mobile sidebar.",
   "shell.doNotAccessReview": "You do not have access to review orders in this workspace.",
   "shell.downloadFailed": "Download failed ({status})",
@@ -368,8 +369,5 @@
   "shell.notification": "Notification",
   "shell.staleUpdateTitle": "Application update required",
   "shell.staleUpdateText": "The browser could not load the latest application files. Refresh once after checking your connection.",
-  "shell.productsLoadedScroll": "{loadedCount} of {total} products loaded · scroll to load more",
-  "shell.pageMovedOrMistyped": "The address may be mistyped, or the page may have moved. Use the menu or go back to the home page.",
-  "shell.goToHomePage": "Go to the home page",
-  "shell.chooseOrDropFile": "Choose a file or drop it here"
+  "shell.productsLoadedScroll": "{loadedCount} of {total} products loaded · scroll to load more"
 }

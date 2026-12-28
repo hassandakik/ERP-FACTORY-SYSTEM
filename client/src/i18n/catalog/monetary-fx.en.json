@@ -37,7 +37,7 @@
   "monetary-fx.originalTransactionsAndNative": "Original transactions and native balances never change. When a company rate is saved, one automatic FX revaluation journal brings cash, bank, customer and loan balances to the new rate.",
   "monetary-fx.party": "Party",
   "monetary-fx.partyIdOptional": "Party ID (optional)",
-  "monetary-fx.phase15SourceRelease": "Posting realized exchange gains and losses stays locked until an independent reviewer and the finance team certify it, whatever the pilot status. Dated valuation and reports are read-only.",
+  "monetary-fx.phase15SourceRelease": "Phase 15 source-release control: realized-FX accounting journals are locked pending independent Claude and finance certification, regardless of metadata pilot status. Dated valuation and reporting remain read-only.",
   "monetary-fx.posting": "Posting",
   "monetary-fx.postTheRealizedFx": "Post the realized FX journal for this match. The original vouchers will stay unchanged.",
   "monetary-fx.realizedFx": "Realized FX",

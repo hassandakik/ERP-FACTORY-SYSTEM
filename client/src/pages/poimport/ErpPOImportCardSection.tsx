@@ -1,4 +1,4 @@
-import { FileDropField } from "@/components/ui/file-drop-field";
+import type { POImportContainer } from "./poImportShared";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 // Extracted from ./POImport.tsx to keep that module under the source-size cap.
 import { Button } from "@/components/ui/button";
@@ -150,10 +150,10 @@ export function ErpPOImportCardSection({
       <CardContent className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="file-upload">{t("poimport.step1SelectParse")}</Label>
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-            <FileDropField
+          <div className="flex flex-col sm:flex-row gap-2">
+            <Input
               id="file-upload"
-              selected={file && tNode("poimport.selected", { name: file.name })}
+              type="file"
               accept=".xlsx,.xls"
               onChange={handleFileChange}
               data-testid="input-file-upload"
@@ -169,28 +169,14 @@ export function ErpPOImportCardSection({
               )}
             </Button>
           </div>
+          {file && <p className="text-sm text-muted-foreground">{tNode("poimport.selected", { name: file.name })}</p>}
         </div>
         {preview && (
           <div className="space-y-4">
             {selectedContainer &&
               (/^FD-/i.test(selectedContainer.containerNumber) ||
                 selectedContainer.items.some((i) => /^FDPO-/i.test(i.poNumber))) && (
-                <div
-                  className="rounded-lg border border-blue-300 bg-blue-50/70 p-4 text-sm dark:border-blue-800 dark:bg-blue-950/20"
-                  data-testid="factory-trip-po-import-notice"
-                >
-                  <p className="font-semibold">{t("poimport.factoryDispatchManualTruck")}</p>
-                  <p className="mt-1">
-                    {t("poimport.thisExcelFileRepresents")}{" "}
-                    {selectedContainer.supplierCode ? (
-                      <strong className="font-mono">{selectedContainer.supplierCode}</strong>
-                    ) : (
-                      t("poimport.shownInTheFile")
-                    )}{" "}
-                    {t("poimport.andValidateEveryArticle")}
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground">{t("poimport.erpArticlesAreMatched")}</p>
-                </div>
+                <SelectedContainerNotice selectedContainer={selectedContainer} />
               )}
             <Label>{t("poimport.step2ConfigureImport")}</Label>
             {renderSupplierCombobox()}
@@ -271,5 +257,27 @@ function renderZmwOptions(isNativeZmw: boolean, rateLoading: boolean, lockedRate
         </p>
       </div>
     )
+  );
+}
+
+function SelectedContainerNotice({ selectedContainer }: { selectedContainer: POImportContainer }) {
+  const { t } = useModuleTranslation(poimportCatalog);
+  return (
+    <div
+      className="rounded-lg border border-blue-300 bg-blue-50/70 p-4 text-sm dark:border-blue-800 dark:bg-blue-950/20"
+      data-testid="factory-trip-po-import-notice"
+    >
+      <p className="font-semibold">{t("poimport.factoryDispatchManualTruck")}</p>
+      <p className="mt-1">
+        {t("poimport.thisExcelFileRepresents")}{" "}
+        {selectedContainer.supplierCode ? (
+          <strong className="font-mono">{selectedContainer.supplierCode}</strong>
+        ) : (
+          t("poimport.shownInTheFile")
+        )}{" "}
+        {t("poimport.andValidateEveryArticle")}
+      </p>
+      <p className="mt-1 text-xs text-muted-foreground">{t("poimport.erpArticlesAreMatched")}</p>
+    </div>
   );
 }
