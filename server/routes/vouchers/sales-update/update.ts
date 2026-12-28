@@ -43,6 +43,7 @@ import {
   expectedVoucherVersion,
   readVoucherEditVersion,
 } from "../../../services/accounting/voucher/voucherEditVersion";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 
 /** The columns a voucher edit may set, checked against the vouchers table. */
 type VoucherUpdate = PgUpdateSetSource<typeof vouchers>;
@@ -86,7 +87,7 @@ export function registerVoucherUpdateRoutes(app: Express) {
         return res.status(403).json({ message: blockedVoucherReason });
       }
 
-      const effectiveCompanyId = req.session.currentCompanyId || req.session.factoryCompanyId;
+      const effectiveCompanyId = resolveActiveCompanyId(req);
       if (existingVoucher.companyId !== effectiveCompanyId) {
         return res.status(403).json({ message: "Access denied: Voucher belongs to a different company" });
       }

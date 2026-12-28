@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-28T02:59:44.753Z",
+  "changes": [
+    "Internal clean-up: pinned accounts, stock item lists, ERP payroll deductions and voucher edits now choose the company with the one shared rule. Nothing changes on screen."
+  ]
+}
