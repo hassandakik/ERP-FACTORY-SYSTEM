@@ -4,6 +4,7 @@ import { and,eq,inArray,or,sql } from "drizzle-orm";
 import { containers,intercompanyTrades,intercompanyDestinationReceipts,purchaseOrders,type Container } from "@shared/schema";
 import { db } from "../../db";
 import { hasIntercompanyTradesTable } from "../../lib/intercompanyTradeAvailability";
+import { runWithLinkedBuyers } from "../security/addedCompanyScope";
 
 /** Read-side projection only. Do not mutate the physical status or invent a
  * legacy container_offloads row. Receipt identity belongs to the linked trade.
@@ -13,7 +14,8 @@ export async function projectLinkedContainerList<T extends Container>(rows:T[],c
   if(!rows.length||!await hasIntercompanyTradesTable())return rows;
   const exists=await db.execute<{present:boolean}>(sql`SELECT to_regclass('public.intercompany_destination_receipts') IS NOT NULL AS present`);
   if(exists.rows[0]?.present!==true)return rows;
-  const linked=await db.select({containerId:intercompanyTrades.physicalContainerId,sourceCompanyId:intercompanyTrades.sourceCompanyId,
+  // The seller's list takes the receipt date from the buyer's purchase, a row of the buyer company.
+  const linked=await runWithLinkedBuyers(companyId,rows.map(r=>r.id),()=>db.select({containerId:intercompanyTrades.physicalContainerId,sourceCompanyId:intercompanyTrades.sourceCompanyId,
     destinationCompanyId:intercompanyTrades.destinationCompanyId,supplierId:purchaseOrders.supplierId,receiptDate:linkedReceiptEffectiveDate,receiptSuspended:linkedReceiptEffectiveSuspended,localChargeTotal:intercompanyDestinationReceipts.localChargeTotal,
     sold:sql<boolean>`EXISTS(SELECT 1 FROM intercompany_audit_events a WHERE a.event_key='ic-linked-container-sold:'||${intercompanyTrades.id} AND a.event_type='intercompany-linked-container-sold' AND a.source_company_id=${intercompanyTrades.sourceCompanyId} AND a.relationship_id=${intercompanyTrades.relationshipId} AND a.payload->>'receiptId'=${intercompanyDestinationReceipts.id}::text)`})
     .from(intercompanyTrades)
@@ -21,7 +23,7 @@ export async function projectLinkedContainerList<T extends Container>(rows:T[],c
     .innerJoin(purchaseOrders,and(eq(purchaseOrders.id,intercompanyTrades.destinationPoId),eq(purchaseOrders.companyId,intercompanyTrades.destinationCompanyId),eq(purchaseOrders.containerId,containers.id)))
     .leftJoin(intercompanyDestinationReceipts,and(eq(intercompanyDestinationReceipts.tradeId,intercompanyTrades.id),eq(intercompanyDestinationReceipts.destinationCompanyId,intercompanyTrades.destinationCompanyId),activeLinkedReceipt()))
     .where(and(inArray(intercompanyTrades.physicalContainerId,rows.map(r=>r.id)),eq(intercompanyTrades.state,"active"),
-      or(eq(intercompanyTrades.sourceCompanyId,companyId),eq(intercompanyTrades.destinationCompanyId,companyId))));
+      or(eq(intercompanyTrades.sourceCompanyId,companyId),eq(intercompanyTrades.destinationCompanyId,companyId)))));
   const byId=new Map<number,typeof linked[number]>();
   for(const row of linked){
     if(byId.has(row.containerId))throw new Error("Ambiguous active container link");

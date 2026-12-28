@@ -1,3 +1,6 @@
+import { and, eq, inArray } from "drizzle-orm";
+import { intercompanyTrades } from "@shared/schema";
+import { db } from "../../db";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 import {
   createTenantDatabaseScope,
@@ -33,4 +36,27 @@ export function runWithAddedCompanies<T>(companyIds: Iterable<number>, work: () 
 export async function runWithUserCompanies<T>(userId: string | undefined, work: () => PromiseLike<T>): Promise<T> {
   if (!userId || getDatabaseScopeRuntimeContext()?.kind !== "tenant") return await work();
   return runWithAddedCompanies(await getAccessibleCompanyIds(userId), work);
+}
+
+/** `runWithAddedCompanies` over the companies that `sellerCompanyId` sold these physical containers to. */
+export async function runWithLinkedBuyers<T>(
+  sellerCompanyId: number,
+  containerIds: number[],
+  work: () => PromiseLike<T>
+): Promise<T> {
+  if (!containerIds.length || getDatabaseScopeRuntimeContext()?.kind !== "tenant") return await work();
+  const buyers = await db
+    .selectDistinct({ id: intercompanyTrades.destinationCompanyId })
+    .from(intercompanyTrades)
+    .where(
+      and(
+        eq(intercompanyTrades.sourceCompanyId, sellerCompanyId),
+        inArray(intercompanyTrades.physicalContainerId, containerIds),
+        eq(intercompanyTrades.state, "active")
+      )
+    );
+  return runWithAddedCompanies(
+    buyers.map((buyer) => buyer.id),
+    work
+  );
 }

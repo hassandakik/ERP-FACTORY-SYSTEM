@@ -4,6 +4,6 @@
   "changes": [
     "The system can be tried on a temporary private copy of the live data before a risky setting is switched on.",
     "With the stricter database sign-in on, the Suppliers page keeps showing a parent company's suppliers, and the all-companies container views keep showing and saving your other companies' containers and agent duty.",
-    "With that sign-in on, statements of accounts in your other companies still open, and factory invoices still show the arrival date and status of their container."
+    "With that sign-in on, statements of accounts in your other companies still open, factory invoices still show their container's arrival date and status, and containers sold to another of your companies still show as offloaded."
   ]
 }
