@@ -69,6 +69,11 @@ describe("production indicators", () => {
       ]);
       const [mixRow] = await get("/api/factory/kpis/mixes");
       expect(mixRow).toMatchObject({ mixBatchId: mix, wastePct: 5, unaccountedKg: 5 });
+      // The operator finished entering May production in June.
+      await w.q(
+        `UPDATE factory_bales SET stock_entry_date=finalized_at::date, finalized_at='2026-06-02' WHERE company_id=$1 AND mix_batch_id=$2`,
+        [w.companyId, mix]
+      );
       const [score] = await get("/api/factory/suppliers/score");
       expect(score).toMatchObject({ supplierId: supplier, supplierName: "Rag House", outputBales: 3, score: 89 });
     }));

@@ -8,7 +8,7 @@ import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
-import { BALE_ELIGIBLE } from "../../services/factory-intelligence/baleSql";
+import { BALE_DAY, BALE_ELIGIBLE } from "../../services/factory-intelligence/baleSql";
 import { resultRows } from "../../lib/queryResult";
 import { eq, and, sql, gte, lte, isNull, ne } from "drizzle-orm";
 import type { AppDb, AuthMiddleware } from "../shared/routeBoundaryTypes";
@@ -147,7 +147,7 @@ async function supplierOutput(db: AppDb, companyId: number, from: string, to: st
  WITH production AS (
    SELECT b.mix_batch_id, COUNT(*) AS bales FROM factory_bales b
    WHERE b.company_id=${companyId} AND ${BALE_ELIGIBLE}
-   AND DATE(b.finalized_at) BETWEEN ${from} AND ${to}
+   AND ${BALE_DAY} BETWEEN ${from} AND ${to}
    GROUP BY b.mix_batch_id
  ), shares AS (
    SELECT COALESCE(ms.inventory_supplier_id,ms.supplier_id,c.supplier_id) AS supplier,
