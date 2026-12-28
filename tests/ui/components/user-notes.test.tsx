@@ -92,11 +92,11 @@ describe("The launcher", () => {
     fireEvent.mouseUp(document);
     fireEvent.click(launcher());
     expect(screen.queryByTestId("panel-user-notes")).not.toBeInTheDocument();
-    expect(launcher()).toHaveStyle({ left: "202px", top: "0px" });
-    expect(localStorage.getItem("user-notes-btn-pos")).toBe('{"x":202,"y":0}');
+    expect(launcher()).toHaveStyle({ left: "220px", top: "0px" });
+    expect(localStorage.getItem("user-notes-btn-pos")).toBe('{"x":220,"y":0}');
     page.rerender(<main id="main-content" />);
     page.rerender(notesUi);
-    expect(launcher()).toHaveStyle({ left: "202px", top: "0px" });
+    expect(launcher()).toHaveStyle({ left: "220px", top: "0px" });
   });
 
   it("ignores a damaged saved position", () => {
@@ -104,6 +104,6 @@ describe("The launcher", () => {
     page.rerender(<main id="main-content" />);
     localStorage.setItem("user-notes-btn-pos", "{nope");
     page.rerender(notesUi);
-    expect(launcher()).toHaveStyle({ left: "2px" });
+    expect(launcher()).toHaveStyle({ left: "20px" });
   });
 });

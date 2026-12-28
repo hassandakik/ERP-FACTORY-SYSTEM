@@ -44168,9 +44168,9 @@
       "fr": "Vérification requise"
     },
     {
-      "en": "New unified accounting financial-posting endpoints remain locked until they are independently certified and the existing posting-specific Owner controls are reviewed. Metadata pilot does not unlock voucher posting.",
-      "ar": "تبقى نقاط الترحيل المالي الجديدة في المحاسبة الموحّدة مقفلة حتى تُعتمد بشكل مستقل وتُراجع ضوابط المالك الخاصة بالترحيل. لا يفتح تجريب البيانات الوصفية ترحيل السندات.",
-      "fr": "Les nouveaux points de comptabilisation financière de la comptabilité unifiée restent verrouillés jusqu'à leur certification indépendante et la revue des contrôles du propriétaire propres à la comptabilisation. Le pilote de métadonnées ne déverrouille pas la comptabilisation des pièces."
+      "en": "New unified accounting financial-posting endpoints remain locked until Claude certifies and the existing posting-specific Owner controls are reviewed. Metadata pilot does not unlock voucher posting.",
+      "ar": "تبقى نقاط الترحيل المالي الجديدة في المحاسبة الموحّدة مقفلة حتى يعتمدها Claude وتُراجع ضوابط المالك الخاصة بالترحيل. لا يفتح تجريب البيانات الوصفية ترحيل السندات.",
+      "fr": "Les nouveaux points de comptabilisation financière de la comptabilité unifiée restent verrouillés jusqu'à la certification par Claude et la revue des contrôles du propriétaire propres à la comptabilisation. Le pilote de métadonnées ne déverrouille pas la comptabilisation des pièces."
     },
     {
       "en": "No GL invoice",

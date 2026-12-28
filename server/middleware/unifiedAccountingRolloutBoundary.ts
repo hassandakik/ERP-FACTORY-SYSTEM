@@ -21,7 +21,7 @@ export const UNIFIED_FINANCIAL_POSTING_RELEASED = false;
 export const UNIFIED_FINANCIAL_POSTING_LOCKED = {
   code: "ACCOUNTING_POSTING_NOT_CERTIFIED",
   message:
-    "New unified accounting financial-posting endpoints remain locked until they are independently certified and the existing posting-specific Owner controls are reviewed. Metadata pilot does not unlock voucher posting.",
+    "New unified accounting financial-posting endpoints remain locked until Claude certifies and the existing posting-specific Owner controls are reviewed. Metadata pilot does not unlock voucher posting.",
 } as const;
 function prefix(s: string, p: string) {
   return s === p || s.startsWith(p + "/");

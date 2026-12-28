@@ -36,9 +36,16 @@ function ProductionOverviewExportMenu({
 }
 
 export function ProductionControls({ state }: { state: ReturnType<typeof useProductionTabPanelState> }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const { data, costsHidden, valuationMode } = state;
   return (
     <div className="production-premium-topbar">
+      <div className="production-premium-heading">
+        <h2>
+          {t("factory-production.production")} <span>{t("factory-production.overview")}</span>
+        </h2>
+        <p>{t("factory-production.monitorProductionBatchesCosts")}</p>
+      </div>
       <div className="production-premium-controls">
         <ProductionDateControls report={state.report} />
 

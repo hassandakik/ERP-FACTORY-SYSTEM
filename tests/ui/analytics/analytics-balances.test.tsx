@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import { choose } from "../pageControls";
 import { respond } from "../pageHarness";
-import { accountCell, findAccountCell, openAnalytics, rowText, section } from "./analyticsPage";
+import { openAnalytics, rowText, section } from "./analyticsPage";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -11,26 +11,26 @@ describe("account balances", () => {
   it("adds up a group from its accounts, opens it, and leaves out empty and internal accounts", async () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     const page = openAnalytics();
-    expect(await findAccountCell("Buildings")).toBeInTheDocument();
+    expect(await screen.findByText("Buildings")).toBeInTheDocument();
     expect(rowText(/Buildings/)).toBe("Buildings | $749.50");
     expect(rowText(/^Total/)).toBe("Total | $729.50");
     expect(screen.queryByText("Empty asset")).toBeNull();
     expect(screen.queryByText("Inventory")).toBeNull();
     expect(screen.queryByText("Warehouse")).toBeNull();
 
-    await page.user.click(accountCell("Buildings"));
+    await page.user.click(screen.getByText("Buildings"));
     expect(rowText(/Warehouse/)).toBe("Warehouse | $1,000");
     expect(rowText(/Depreciation/)).toBe("Depreciation | -$250.50");
     screen.getByRole("row", { name: /Warehouse/ }).focus();
     await page.user.keyboard("{Enter}");
     expect(open).toHaveBeenCalledWith("/ledger-monthly/11", "_blank");
-    await page.user.click(accountCell("Buildings"));
+    await page.user.click(screen.getByText("Buildings"));
     expect(screen.queryByText("Warehouse")).toBeNull();
   });
 
   it("shows credit balances as negative in the other sections, and Escape returns to Assets", async () => {
     const page = openAnalytics();
-    await findAccountCell("Buildings");
+    await screen.findByText("Buildings");
     await section(page, "liabilities");
     expect(rowText(/Trade creditors/)).toBe("Trade creditors | -$400");
     expect(screen.queryByText("Insurance - Sam")).toBeNull();
@@ -46,7 +46,7 @@ describe("account balances", () => {
   it("can switch section from the phone picker", async () => {
     const page = openAnalytics();
     await choose(page, "select-analytics-section", "Liabilities");
-    expect(await findAccountCell("Trade creditors")).toBeInTheDocument();
+    expect(await screen.findByText("Trade creditors")).toBeInTheDocument();
   });
 
   it("says so when a section has no accounts", async () => {
@@ -103,9 +103,9 @@ describe("account balances", () => {
           ],
         }),
     });
-    await page.user.click(await findAccountCell("Acme"));
+    await page.user.click(await screen.findByText("Acme"));
     expect(open).toHaveBeenCalledWith("/factory/customers/9", "_blank");
-    await page.user.click(accountCell("Press"));
+    await page.user.click(screen.getByText("Press"));
     expect(page.path()).toBe("/factory/accounts?accountId=2&accountType=ledger");
   });
 });

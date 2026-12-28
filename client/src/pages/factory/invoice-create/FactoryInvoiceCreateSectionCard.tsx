@@ -4,8 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Coins, Plus, Trash2 } from "lucide-react";
-import { InvoiceSectionTitle } from "./InvoiceSectionTitle";
+import { Plus, Trash2 } from "lucide-react";
 import { useFactoryInvoiceCreateState } from "./useFactoryInvoiceCreateState";
 import { ChargeNameField } from "../shared/ChargeNameField";
 import { labelled } from "../shared/factoryA11yProps";
@@ -98,7 +97,7 @@ export function FactoryInvoiceCreateSectionCard({
   return (
     <Card className="p-4 space-y-3">
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <InvoiceSectionTitle icon={Coins}>{t("factory-sales.charges")}</InvoiceSectionTitle>
+        <h3 className="font-semibold text-sm">{t("factory-sales.charges")}</h3>
         {orderDetail?.status === "FINALIZED" && charges.some((c) => !c.voucherId) && (
           <Button
             variant="outline"

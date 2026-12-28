@@ -174,8 +174,5 @@
   "tickets.statusOption.seen": "Vu",
   "tickets.statusOption.working": "En cours",
   "tickets.statusOption.finalized": "Finalisé",
-  "tickets.statusOption.reopened": "Rouvert",
-  "tickets.noTicketsYet": "Aucun ticket pour le moment",
-  "tickets.tryAnotherSearch": "Essayez une autre recherche ou un autre statut.",
-  "tickets.tryAgain": "Réessayer"
+  "tickets.statusOption.reopened": "Rouvert"
 }

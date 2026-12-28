@@ -3,7 +3,6 @@ import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { X, ArrowLeftRight, DollarSign, Clock } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
-import { StatCard } from "@/components/StatCard";
 import { RowsExportMenu, type RowsExportColumn } from "@/components/export/RowsExportMenu";
 import { ErpListFilters } from "@/erp-core";
 import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
@@ -75,30 +74,21 @@ export default function StockTransfers(props: StockTransfersProps) {
         />
       </PageHeader>
 
-      <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:grid-cols-3">
-        <StatCard
-          compact
-          icon={ArrowLeftRight}
-          title={mt("sales-tools-hub.transfers")}
-          value={state.transfers.length}
-          loading={state.isLoading}
-        />
-        <StatCard
-          compact
-          icon={DollarSign}
-          tone="success"
-          title={mt("sales-tools-hub.totalValue")}
-          value={state.formatAmount(state.totalValue)}
-          loading={state.isLoading}
-        />
-        <StatCard
-          compact
-          icon={Clock}
-          tone="warning"
-          title={mt("sales-tools-hub.pending")}
-          value={state.pendingCount}
-          loading={state.isLoading}
-        />
+      {/* Stats pill bar */}
+      <div className="flex flex-wrap gap-3">
+        <TransferCount state={state} />
+        <TransferValueTotal state={state} />
+        <div className="rounded-lg border bg-muted/40 px-4 py-2.5 flex items-center gap-3">
+          <Clock className="h-4 w-4 text-muted-foreground shrink-0" />
+          <div>
+            <p className="text-xs text-muted-foreground leading-none mb-0.5">{mt("sales-tools-hub.pending")}</p>
+            {state.isLoading ? (
+              <Skeleton className="h-5 w-10 mt-0.5" />
+            ) : (
+              <p className="text-lg font-semibold leading-none">{state.pendingCount}</p>
+            )}
+          </div>
+        </div>
       </div>
 
       <ErpListFilters
@@ -197,4 +187,46 @@ function transferExportColumns({
     },
     ...(hideVoucherNotes ? [] : [{ header: text("sales-tools-hub.notes"), value: (t: StockTransferRow) => t.notes }]),
   ];
+}
+
+function TransferCount({
+  state,
+}: {
+  state: Pick<ReturnType<typeof useStockTransfersState>, "isLoading" | "transfers">;
+}) {
+  const { t: mt } = useModuleTranslation(salesToolsHubCatalog);
+  return (
+    <div className="rounded-lg border bg-muted/40 px-4 py-2.5 flex items-center gap-3">
+      <ArrowLeftRight className="h-4 w-4 text-muted-foreground shrink-0" />
+      <div>
+        <p className="text-xs text-muted-foreground leading-none mb-0.5">{mt("sales-tools-hub.transfers")}</p>
+        {state.isLoading ? (
+          <Skeleton className="h-5 w-10 mt-0.5" />
+        ) : (
+          <p className="text-lg font-semibold leading-none">{state.transfers.length}</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function TransferValueTotal({
+  state,
+}: {
+  state: Pick<ReturnType<typeof useStockTransfersState>, "isLoading" | "totalValue" | "formatAmount">;
+}) {
+  const { t: mt } = useModuleTranslation(salesToolsHubCatalog);
+  return (
+    <div className="rounded-lg border bg-muted/40 px-4 py-2.5 flex items-center gap-3">
+      <DollarSign className="h-4 w-4 text-muted-foreground shrink-0" />
+      <div>
+        <p className="text-xs text-muted-foreground leading-none mb-0.5">{mt("sales-tools-hub.totalValue")}</p>
+        {state.isLoading ? (
+          <Skeleton className="h-5 w-20 mt-0.5" />
+        ) : (
+          <p className="text-lg font-semibold leading-none font-mono">{state.formatAmount(state.totalValue)}</p>
+        )}
+      </div>
+    </div>
+  );
 }

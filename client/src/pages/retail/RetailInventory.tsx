@@ -1,3 +1,4 @@
+import type { Location } from "./retailInventoryTypes";
 import { RetailOnlineOrdersButton } from "./RetailOnlineOrdersButton";
 import { ShareRetailCatalog } from "./ShareRetailCatalog";
 import { RetailSackProfitabilityLink } from "./RetailSackProfitabilityLink";
@@ -62,8 +63,7 @@ export default function RetailInventory() {
   if (detailMatch) return <InventoryDetail state={state} />;
   return (
     <div className="w-full min-w-0 space-y-4 p-3 pb-28 sm:p-5 sm:pb-28 md:p-6 md:pb-28">
-      <InventoryHeader state={state} active={!!activeSackView} />
-      <InventoryTools
+      <InventoryHeader
         state={state}
         active={!!activeSackView}
         canViewSacks={canViewSacks}
@@ -81,22 +81,16 @@ export default function RetailInventory() {
         />
       ) : (
         <>
-          <RetailInventoryOverview
-            key={state.companyKey}
-            companyId={state.companyKey}
-            canManageLocations={state.canManageLocations}
-            overview={state.overview}
-            locations={locations}
-            locationId={state.locationId}
-            onLocation={(id) => {
-              state.setPage(1);
-              state.setLocationId(id);
-            }}
-            loading={state.overviewLoading}
-            failed={state.overviewFailed}
-          />
+          <InventoryOverview state={state} locations={locations} />
           <RetailInventoryFilters state={state} view={view} onView={setView} />
-          {canViewSacks && state.receiptFilters?.sack && <ExactSackStockNote onOpen={openSackView} />}
+          {canViewSacks && state.receiptFilters?.sack && (
+            <div className="rounded-lg border p-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+              <span>{t("retail.retailInventory.forExactRemainingQuantitiesFromThis")}</span>
+              <Button variant="outline" onClick={openSackView}>
+                {t("retail.retailInventory.openExactSackStock")}
+              </Button>
+            </div>
+          )}
           <RetailInventoryCatalog state={state} view={view} />
         </>
       )}
@@ -110,18 +104,6 @@ export default function RetailInventory() {
       <RetailSupplierImportDialog open={supplierImportOpen} onOpenChange={setSupplierImportOpen} />
       {bulkBar}
       {actionDialogs}
-    </div>
-  );
-}
-
-function ExactSackStockNote({ onOpen }: { onOpen: () => void }) {
-  const { t } = useModuleTranslation(retailCatalog);
-  return (
-    <div className="rounded-lg border p-3 flex flex-wrap items-center justify-between gap-2 text-sm">
-      <span>{t("retail.retailInventory.forExactRemainingQuantitiesFromThis")}</span>
-      <Button variant="outline" onClick={onOpen}>
-        {t("retail.retailInventory.openExactSackStock")}
-      </Button>
     </div>
   );
 }
@@ -187,7 +169,17 @@ function InventoryDetail({ state }: { state: InventoryState }) {
   );
 }
 
-function InventoryHeader({ state, active }: { state: InventoryState; active: boolean }) {
+function InventoryHeader({
+  state,
+  active,
+  canViewSacks,
+  toggleSackView,
+}: {
+  state: InventoryState;
+  active: boolean;
+  canViewSacks: boolean;
+  toggleSackView: () => void;
+}) {
   const { t } = useModuleTranslation(retailCatalog);
 
   const { recordChanges, setSupplierImportOpen, setEditingProduct, setEditorOpen } = state;
@@ -209,6 +201,21 @@ function InventoryHeader({ state, active }: { state: InventoryState; active: boo
       >
         <RefreshCw className="h-4 w-4" /> {t("retail.retailInventory.refresh")}
       </Button>
+      <ShareRetailCatalog key={state.companyKey} companyId={state.companyKey} />
+      <RetailOnlineOrdersButton key={`orders-${state.companyKey}`} companyId={state.companyKey} />
+      <RetailSackProfitabilityLink companyId={state.companyKey} />
+      {canViewSacks && (
+        <Button
+          variant={active ? "default" : "outline"}
+          className="gap-2"
+          onClick={toggleSackView}
+          aria-pressed={Boolean(active)}
+        >
+          <Boxes className="h-4 w-4" /> {t("retail.retailInventory.locationInventoryBySack")}
+        </Button>
+      )}
+      {canViewSacks && <RetailSackManagementButton key={state.companyKey} companyId={state.companyKey} />}
+      {!recordChanges.isCreateOnly && <RetailSackHistoryButton key={state.companyKey} companyId={state.companyKey} />}
       {!recordChanges.isCreateOnly && (
         <Button
           variant="outline"
@@ -233,41 +240,21 @@ function InventoryHeader({ state, active }: { state: InventoryState; active: boo
   );
 }
 
-/** Sharing, online orders and sack work: related screens that do not belong beside the page title. */
-function InventoryTools({
-  state,
-  active,
-  canViewSacks,
-  toggleSackView,
-}: {
-  state: InventoryState;
-  active: boolean;
-  canViewSacks: boolean;
-  toggleSackView: () => void;
-}) {
-  const { t } = useModuleTranslation(retailCatalog);
-  const { recordChanges } = state;
+function InventoryOverview({ state, locations }: { state: InventoryState; locations: Location[] }) {
   return (
-    <div
-      role="group"
-      aria-label={t("retail.retailInventory.inventoryTools")}
-      className="flex min-w-0 flex-wrap items-center gap-2 *:max-sm:flex-auto"
-    >
-      <ShareRetailCatalog key={state.companyKey} companyId={state.companyKey} />
-      <RetailOnlineOrdersButton key={`orders-${state.companyKey}`} companyId={state.companyKey} />
-      <RetailSackProfitabilityLink companyId={state.companyKey} />
-      {canViewSacks && (
-        <Button
-          variant={active ? "default" : "outline"}
-          className="gap-2"
-          onClick={toggleSackView}
-          aria-pressed={Boolean(active)}
-        >
-          <Boxes className="h-4 w-4" /> {t("retail.retailInventory.locationInventoryBySack")}
-        </Button>
-      )}
-      {canViewSacks && <RetailSackManagementButton key={state.companyKey} companyId={state.companyKey} />}
-      {!recordChanges.isCreateOnly && <RetailSackHistoryButton key={state.companyKey} companyId={state.companyKey} />}
-    </div>
+    <RetailInventoryOverview
+      key={state.companyKey}
+      companyId={state.companyKey}
+      canManageLocations={state.canManageLocations}
+      overview={state.overview}
+      locations={locations}
+      locationId={state.locationId}
+      onLocation={(id) => {
+        state.setPage(1);
+        state.setLocationId(id);
+      }}
+      loading={state.overviewLoading}
+      failed={state.overviewFailed}
+    />
   );
 }

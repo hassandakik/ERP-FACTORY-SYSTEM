@@ -1,38 +1,29 @@
+import { TicketSearch, TicketStatusFilter, TicketList } from "./TicketList";
 import { PaginationBar } from "@/components/PaginationBar";
 import { useLoadedPages } from "@/hooks/use-loaded-pages";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
-import { Ticket } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/PageHeader";
-import { SearchField } from "@/components/ui/search-field";
 import TicketConversation from "@/pages/tickets/TicketConversation";
 import TicketNotificationSettings from "@/pages/tickets/TicketNotificationSettings";
 import TicketAdminDashboard from "@/pages/tickets/TicketAdminDashboard";
-import { fetchJson, ticketKey, type Ticket as TicketRecord, type User } from "./useTicketFormState";
+import { fetchJson, ticketKey, type Ticket, type User } from "./useTicketFormState";
 import { TicketForm } from "./TicketManagementTicketForm";
-import { TicketList, statusLabels } from "./TicketList";
-import { ErrorState, LoadingState } from "@/components/ui/page-state";
-import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { ticketsCatalog } from "@/i18n/catalog/tickets";
-
-type TicketPage = { tickets: TicketRecord[]; hasMore: boolean };
+type TicketPage = { tickets: Ticket[]; hasMore: boolean };
 const ticketsOf = (response: TicketPage) => response.tickets;
-const ticketRowKey = (ticket: TicketRecord) => ticket.id;
-const mergeTickets = (_first: TicketPage, tickets: TicketRecord[], last: TicketPage): TicketPage => ({
-  ...last,
-  tickets,
-});
+const ticketRowKey = (ticket: Ticket) => ticket.id;
+const mergeTickets = (_first: TicketPage, tickets: Ticket[], last: TicketPage): TicketPage => ({ ...last, tickets });
 const ticketParams = (page: number, q: string, status: string) =>
   new URLSearchParams({ page: String(page), ...(q ? { q } : {}), ...(status ? { status } : {}) });
 
 export default function TicketManagement({ sourceMode = "erp" }: { sourceMode?: "erp" | "factory" }) {
   const { t: mt } = useModuleTranslation(ticketsCatalog);
-  const listPath = sourceMode === "factory" ? "/factory/tickets" : "/tickets";
   const { selectedCompany } = useCompany();
   const [location, navigate] = useLocation();
   const queryClient = useQueryClient();
@@ -90,12 +81,12 @@ export default function TicketManagement({ sourceMode = "erp" }: { sourceMode?: 
           canExport={adminAccess.data?.canExport === true}
           onBack={() => {
             setShowingDashboard(false);
-            navigate(listPath);
+            navigate(sourceMode === "factory" ? "/factory/tickets" : "/tickets");
           }}
           onOpenTicket={(id) => {
             setShowingDashboard(false);
             setTicketId(id);
-            navigate(`${listPath}?ticketId=${id}`);
+            navigate(`${sourceMode === "factory" ? "/factory/tickets" : "/tickets"}?ticketId=${id}`);
           }}
         />
       </main>
@@ -113,31 +104,27 @@ export default function TicketManagement({ sourceMode = "erp" }: { sourceMode?: 
           sourceMode={sourceMode}
           onCancel={() => {
             setCreating(false);
-            navigate(listPath);
+            navigate(sourceMode === "factory" ? "/factory/tickets" : "/tickets");
           }}
           onCreated={(id, warning) => {
             setCreating(false);
             setEvidenceWarning(warning);
-            navigate(listPath);
+            navigate(sourceMode === "factory" ? "/factory/tickets" : "/tickets");
             setTicketId(id);
-            navigate(`${listPath}?ticketId=${id}`);
+            navigate(`${sourceMode === "factory" ? "/factory/tickets" : "/tickets"}?ticketId=${id}`);
           }}
         />
       </main>
     );
   return (
     <main className="w-full min-w-0 space-y-4 overflow-x-hidden p-3 sm:p-6">
-      <PageHeader
-        title={mt("tickets.ticketManagement")}
-        subtitle={mt("tickets.yourTicketsAndPermitted")}
-        icon={<Ticket className="h-5 w-5" />}
-      >
+      <PageHeader title={mt("tickets.ticketManagement")} subtitle={mt("tickets.yourTicketsAndPermitted")}>
         {adminAccess.data?.canViewDashboard && (
           <Button
             variant="outline"
             onClick={() => {
               setShowingDashboard(true);
-              navigate(`${listPath}?dashboard=1`);
+              navigate(`${sourceMode === "factory" ? "/factory/tickets" : "/tickets"}?dashboard=1`);
             }}
           >
             {mt("tickets.adminDashboard")}
@@ -169,7 +156,7 @@ export default function TicketManagement({ sourceMode = "erp" }: { sourceMode?: 
             onBack={() => {
               setTicketId(undefined);
               setEvidenceWarning(undefined);
-              navigate(listPath);
+              navigate(sourceMode === "factory" ? "/factory/tickets" : "/tickets");
             }}
             onChanged={() => {
               void queryClient.invalidateQueries({ queryKey: ticketKey(selectedCompany?.id) });
@@ -178,77 +165,25 @@ export default function TicketManagement({ sourceMode = "erp" }: { sourceMode?: 
         </>
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-3 rounded-xl border bg-card p-3 shadow-xs sm:grid-cols-[1fr_12rem]">
-            <SearchField
-              aria-label={mt("tickets.searchTickets")}
-              placeholder={mt("tickets.searchTicketNumberOr")}
-              value={q}
-              onValueChange={(value) => {
-                setQ(value);
-                setPage(1);
-              }}
-            />
-            <Select
-              value={status || "__all__"}
-              onValueChange={(value) => {
-                setStatus(value === "__all__" ? "" : value);
-                setPage(1);
-              }}
-            >
-              <SelectTrigger aria-label={mt("tickets.filterStatus")} className="w-full min-w-0 text-sm">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="__all__">{mt("tickets.allStatuses")}</SelectItem>
-                {Object.entries(statusLabels).map(([key, label]) => (
-                  <SelectItem key={key} value={key}>
-                    {label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_12rem]">
+            <TicketSearch q={q} setQ={setQ} setPage={setPage} />
+            <TicketStatusFilter status={status} setStatus={setStatus} setPage={setPage} />
           </div>
-          <TicketListResults
+          <TicketList
             listing={listing}
             names={names}
-            filtered={Boolean(q.trim() || status)}
             onOpen={(id) => {
               setTicketId(id);
-              navigate(`${listPath}?ticketId=${id}`);
+              navigate(`${sourceMode === "factory" ? "/factory/tickets" : "/tickets"}?ticketId=${id}`);
             }}
+          />
+          <PaginationBar
+            {...listing.pager}
+            loadedCount={listing.data?.tickets.length ?? 0}
+            hasMore={listing.data?.hasMore ?? false}
           />
         </>
       )}
     </main>
-  );
-}
-
-function TicketListResults({
-  listing,
-  names,
-  filtered,
-  onOpen,
-}: {
-  listing: ReturnType<typeof useLoadedPages<TicketPage, TicketRecord>>;
-  names: Map<string, string>;
-  filtered: boolean;
-  onOpen: (id: number) => void;
-}) {
-  const { t: mt } = useModuleTranslation(ticketsCatalog);
-  return (
-    <>
-      {listing.isLoading && <LoadingState title={mt("tickets.loadingTickets")} />}
-      {listing.isError && (
-        <ErrorState
-          title={mt("tickets.unableToLoadTickets")}
-          actionLabel={mt("tickets.tryAgain")}
-          onAction={() => void listing.refetch()}
-        />
-      )}
-      {listing.data && <TicketList tickets={listing.data.tickets} names={names} filtered={filtered} onOpen={onOpen} />}
-      {listing.data && (
-        <PaginationBar {...listing.pager} loadedCount={listing.data.tickets.length} hasMore={listing.data.hasMore} />
-      )}
-    </>
   );
 }

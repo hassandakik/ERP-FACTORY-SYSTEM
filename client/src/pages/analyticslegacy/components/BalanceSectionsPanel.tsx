@@ -4,13 +4,7 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import type { Account } from "../types";
-import { LargestAccountsChart } from "./LargestAccountsChart";
-import {
-  accountDisplayBalance,
-  calculateNetAccountTotal,
-  groupAccountsByParent,
-  formatSignedSmartCurrency,
-} from "../accountMath";
+import { calculateNetAccountTotal, formatSignedSmartCurrency } from "../accountMath";
 import type { AnalyticsLegacyState } from "../useAnalyticsLegacy";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { analyticsCatalog, analyticsText } from "@/i18n/catalog/analytics";
@@ -94,57 +88,45 @@ export function BalanceSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
   const accounts = analytics[section.list];
   const total = calculateNetAccountTotal(accounts);
   const { Icon } = section;
-  const { parentAccounts, accountMap } = groupAccountsByParent(accounts);
   return (
-    <div className="space-y-4">
-      {!accountsLoading && !accountsFailed && (
-        <LargestAccountsChart
-          accounts={parentAccounts.map((account) => ({
-            id: account.id,
-            name: account.name,
-            amount: accountDisplayBalance(account, accountMap),
-          }))}
-        />
-      )}
-      <Card>
-        <CardContent className="p-6">
-          <div className="flex items-center justify-between -mx-6 px-6 pb-4 mb-4 border-b border-border">
-            <div className="flex items-center gap-3">
-              <div className={`flex h-8 w-8 items-center justify-center rounded-md ${section.iconClasses}`}>
-                <Icon className="h-4 w-4" />
-              </div>
-              <h4 className="font-semibold text-base">{section.title}</h4>
+    <Card>
+      <CardContent className="p-6">
+        <div className="flex items-center justify-between -mx-6 px-6 pb-4 mb-4 border-b border-border">
+          <div className="flex items-center gap-3">
+            <div className={`flex h-8 w-8 items-center justify-center rounded-md ${section.iconClasses}`}>
+              <Icon className="h-4 w-4" />
             </div>
-            <div className="text-end">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                {section.totalLabel}
-              </p>
-              <p className={`text-2xl font-bold font-mono tabular-nums ${totalColor(total)}`}>
-                {accountsFailed ? "—" : formatSignedSmartCurrency(total)}
-              </p>
-            </div>
+            <h4 className="font-semibold text-base">{section.title}</h4>
           </div>
-          {accountsLoading ? (
-            <div className="space-y-3">
-              {[1, 2, 3].map((i) => (
-                <Skeleton key={i} className="h-14 w-full" />
-              ))}
-            </div>
-          ) : accountsFailed ? (
-            <ErrorState onAction={() => void refetchAccounts()} actionLabel={t("analytics.tryAgain")} />
-          ) : accounts.length === 0 ? (
-            <EmptyState title={section.empty} />
-          ) : (
-            <BalanceTable
-              accounts={accounts}
-              total={total}
-              totalLabel={section.totalLabel}
-              renderAccounts={analytics.renderHierarchicalAccounts}
-            />
-          )}
-        </CardContent>
-      </Card>
-    </div>
+          <div className="text-end">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              {section.totalLabel}
+            </p>
+            <p className={`text-2xl font-bold font-mono tabular-nums ${totalColor(total)}`}>
+              {accountsFailed ? "—" : formatSignedSmartCurrency(total)}
+            </p>
+          </div>
+        </div>
+        {accountsLoading ? (
+          <div className="space-y-3">
+            {[1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-14 w-full" />
+            ))}
+          </div>
+        ) : accountsFailed ? (
+          <ErrorState onAction={() => void refetchAccounts()} actionLabel={t("analytics.tryAgain")} />
+        ) : accounts.length === 0 ? (
+          <EmptyState title={section.empty} />
+        ) : (
+          <BalanceTable
+            accounts={accounts}
+            total={total}
+            totalLabel={section.totalLabel}
+            renderAccounts={analytics.renderHierarchicalAccounts}
+          />
+        )}
+      </CardContent>
+    </Card>
   );
 }
 

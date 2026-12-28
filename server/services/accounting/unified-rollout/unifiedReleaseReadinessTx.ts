@@ -155,7 +155,7 @@ export async function unifiedReleaseReadinessTx(tx: DbTransaction, companyId: nu
   const seen = new Set(active.map((v) => v.review_kind));
   const technical = active.find((x) => x.review_kind === "TECHNICAL");
   const warnings = [
-    "Source code, CI and accounting evidence references must be independently reviewed by the technical and accounting teams; entering a link here does not verify its content.",
+    "Source code, CI and accounting evidence references must be independently reviewed by Claude and the accounting team; entering a link here does not verify its content.",
     "Legacy historical FX compatibility-ready does not establish immutable historical USD rates.",
     "P&L, ERP/Factory inventory and rental sources are provisional until real source reconciliation.",
     "The pilot only enables newly added metadata writes. Realized FX, reviewed fiscal closing and inventory cutover remain separately blocked.",

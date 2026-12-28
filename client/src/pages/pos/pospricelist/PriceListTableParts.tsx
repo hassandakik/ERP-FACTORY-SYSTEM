@@ -1,5 +1,4 @@
 // Extracted from ./PriceListTable.tsx
-import { StatCard } from "@/components/StatCard";
 import { useEffect } from "react";
 import { Check, EyeOff, Pencil, Tag, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -177,24 +176,31 @@ export function StatsBar({ model }: { model: PosPriceListModel }) {
   const { locationPricedList, unpricedCount } = model;
   if (locationPricedList.length === 0) return null;
   return (
-    <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-      <StatCard compact icon={Tag} title={t("pos.priceListTableParts.totalItems")} value={locationPricedList.length} />
-      <StatCard
-        compact
-        icon={Check}
-        tone="success"
-        title={t("pos.priceListTableParts.priced")}
-        value={locationPricedList.length - unpricedCount}
-      />
+    <div className="flex flex-wrap gap-3 mb-4">
+      <div className="rounded-lg border bg-muted/40 px-4 py-2 flex items-center gap-3">
+        <Tag className="w-4 h-4 text-muted-foreground shrink-0" />
+        <div>
+          <p className="text-xs text-muted-foreground leading-none mb-0.5">{t("pos.priceListTableParts.totalItems")}</p>
+          <p className="text-base font-semibold leading-none">{locationPricedList.length}</p>
+        </div>
+      </div>
+      <div className="rounded-lg border bg-muted/40 px-4 py-2 flex items-center gap-3">
+        <Check className="w-4 h-4 text-muted-foreground shrink-0" />
+        <div>
+          <p className="text-xs text-muted-foreground leading-none mb-0.5">{t("pos.priceListTableParts.priced")}</p>
+          <p className="text-base font-semibold leading-none">{locationPricedList.length - unpricedCount}</p>
+        </div>
+      </div>
       {unpricedCount > 0 && (
-        <StatCard
-          compact
-          icon={EyeOff}
-          tone="warning"
-          valueTone="warning"
-          title={t("pos.priceListTableParts.unpriced")}
-          value={unpricedCount}
-        />
+        <div className="rounded-lg border bg-warning-soft border-warning-soft-border px-4 py-2 flex items-center gap-3">
+          <EyeOff className="w-4 h-4 text-warning-soft-foreground shrink-0" />
+          <div>
+            <p className="text-xs text-warning-soft-foreground leading-none mb-0.5">
+              {t("pos.priceListTableParts.unpriced")}
+            </p>
+            <p className="text-base font-semibold leading-none text-warning-soft-foreground">{unpricedCount}</p>
+          </div>
+        </div>
       )}
     </div>
   );

@@ -1,11 +1,11 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { afterEach, describe, expect, it } from "vitest";
 import type { Company } from "@/contexts/CompanyContext";
-import type { StockSlice } from "@/lib/api/locationInventoryReads";
+import { LOCATION_INVENTORY_PATHS, type StockSlice } from "@/lib/api/locationInventoryReads";
 import { CompanyStockComparison } from "@/pages/location-inventory/CompanyStockComparison";
-import { ApplicationLanguageProvider } from "@/contexts/ApplicationLanguageContext";
 import { APPLICATION_LANGUAGE_STORAGE_KEY } from "@shared/applicationLanguageContract";
+import { setInterfaceLanguage } from "@/i18n/interfaceLanguageStore";
 
 const companies: Company[] = [
   { id: 1, name: "Lubumbashi", code: "LU", active: true, companyType: "erp", role: "Admin" },
@@ -27,24 +27,18 @@ function sample(companyId: number, quantity: string): StockSlice {
   };
 }
 
-/** Opens the comparison in one language, with the server answering each company's own stock. */
-async function openComparison(slices: StockSlice[], language: "en" | "fr") {
-  localStorage.setItem(APPLICATION_LANGUAGE_STORAGE_KEY, language);
-  vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
-    const url = new URL(String(input), "http://localhost");
-    const slice = slices.find((row) => String(row.companyId) === url.searchParams.get("targetCompanyId"));
-    return Response.json(slice ? { ...slice, next: null } : { preferredLanguage: language });
+/** Renders the real page with each company's stock already in the query cache. */
+function renderComparison(slices: StockSlice[]) {
+  const client = new QueryClient();
+  slices.forEach((slice) => {
+    const role = companies.find((company) => company.id === slice.companyId)?.role;
+    client.setQueryData([LOCATION_INVENTORY_PATHS.inventory, 1, "company-stock", slice.companyId, role], slice);
   });
-  const queryFn = async () => ({ preferredLanguage: language });
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false, queryFn } } });
   render(
     <QueryClientProvider client={client}>
-      <ApplicationLanguageProvider>
-        <CompanyStockComparison companies={companies} activeId={1} />
-      </ApplicationLanguageProvider>
+      <CompanyStockComparison companies={companies} activeId={1} />
     </QueryClientProvider>
   );
-  await screen.findByRole("searchbox");
 }
 
 function rowCount() {
@@ -53,12 +47,13 @@ function rowCount() {
 
 describe("company stock comparison", () => {
   afterEach(() => {
-    vi.unstubAllGlobals();
-    localStorage.removeItem(APPLICATION_LANGUAGE_STORAGE_KEY);
+    window.localStorage.removeItem(APPLICATION_LANGUAGE_STORAGE_KEY);
+    setInterfaceLanguage("en");
   });
 
-  it("renders 50 rows initially, loads subsequent rows and resets when filters change", async () => {
-    await openComparison([sample(1, "1"), sample(2, "2")], "en");
+  it("renders 50 rows initially, loads subsequent rows and resets when filters change", () => {
+    setInterfaceLanguage("en");
+    renderComparison([sample(1, "1"), sample(2, "2")]);
     expect(rowCount()).toBe(50);
     fireEvent.click(within(screen.getByTestId("pagination-bar")).getByRole("button", { name: /load more/i }));
     expect(rowCount()).toBe(100);
@@ -69,11 +64,13 @@ describe("company stock comparison", () => {
     expect(screen.getByText("Article-120")).toBeTruthy();
   });
 
-  it("uses the language's separators and three decimals in cells and totals, preserving absent cells", async () => {
+  it("uses the language's separators and three decimals in cells and totals, preserving absent cells", () => {
+    window.localStorage.setItem(APPLICATION_LANGUAGE_STORAGE_KEY, "fr");
+    setInterfaceLanguage("fr");
     const first = sample(1, "1234.5671");
     const second = sample(2, "0.1231");
     second.rows = second.rows.slice(1);
-    await openComparison([first, second], "fr");
+    renderComparison([first, second]);
     const rows = screen.getAllByRole("row");
     const cells = (row: HTMLElement) =>
       within(row)

@@ -1,3 +1,4 @@
+import type { Proforma } from "@/pages/factory/invoice-create/FactoryInvoiceCreateTypes";
 import type { ClientErrorLike } from "@/lib/clientError";
 import type { OrderBale } from "@/pages/factory/invoice-create/FactoryInvoiceCreateTypes";
 import type { UseMutationResult } from "@tanstack/react-query";
@@ -13,21 +14,6 @@ import { formatNumber } from "@/lib/format/numbers";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
-function ScannedBalesHeader({ count }: { count: number }) {
-  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
-  return (
-    <div className="flex items-center justify-between gap-2 border-b bg-muted/30 px-4 py-3">
-      <h2 className="flex items-center gap-2 text-base font-semibold" data-testid="text-bales-header">
-        <ScanLine className="h-4 w-4 text-primary" aria-hidden="true" />
-        {t("factory-sales.scannedBales")}
-      </h2>
-      <Badge variant="secondary" data-testid="badge-bale-count">
-        {tNode("factory-sales.bales4", { count })}
-      </Badge>
-    </div>
-  );
-}
-
 export function FactoryInvoiceCreateContent({
   activeProforma,
   bales,
@@ -41,10 +27,10 @@ export function FactoryInvoiceCreateContent({
   const { t, tNode } = useModuleTranslation(factorySalesCatalog);
   return (
     <div className="lg:w-[60%] flex flex-col min-h-0">
-      <Card className="flex min-h-0 flex-1 flex-col overflow-hidden">
-        <ScannedBalesHeader count={bales.length} />
+      <Card className="flex-1 flex flex-col min-h-0 p-4">
+        <ScannedBalesHeading bales={bales} />
 
-        <div className="flex-1 overflow-y-auto p-4">
+        <div className="flex-1 overflow-y-auto">
           {Object.keys(groupedBales).length === 0 ? (
             <NoBalesScannedYetSection />
           ) : (
@@ -53,38 +39,7 @@ export function FactoryInvoiceCreateContent({
                 <div key={group.articleCode} data-testid={`group-article-${group.articleCode}`}>
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-2 px-1">
                     <ArticleSection group={group} />
-                    <div className="flex items-center gap-3 text-sm text-muted-foreground">
-                      <span>{tNode("factory-sales.qty2", { count: group.bales.length })}</span>
-                      <span>
-                        {tNode("factory-sales.wt", {
-                          totalWeight: formatNumber(group.totalWeight, {
-                            minimumFractionDigits: 0,
-                            maximumFractionDigits: 2,
-                          }),
-                        })}
-                      </span>
-                      {(() => {
-                        const pfl = activeProforma?.lines.find((l) => l.articleCode === group.articleCode);
-                        const isPerKg = pfl?.pricingMode === "per_kg";
-                        return isPerKg ? (
-                          <span className="font-mono text-xs text-muted-foreground">
-                            @
-                            {formatNumber(parseFloat(pfl?.pricePerKg || "0"), {
-                              minimumFractionDigits: 3,
-                              maximumFractionDigits: 3,
-                            })}
-                            /kg
-                          </span>
-                        ) : (
-                          <span className="font-mono">
-                            @{formatNumber(group.pricePerBale, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
-                          </span>
-                        );
-                      })()}
-                      <span className="font-mono font-semibold text-foreground">
-                        {formatNumber(group.totalPrice, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
-                      </span>
-                    </div>
+                    <ArticleGroupTotals group={group} activeProforma={activeProforma} />
                   </div>
                   {/* No header row: phone cards take their labels from the cells themselves. */}
                   <Table mobileLayout="cards">
@@ -197,6 +152,71 @@ function ArticleSection({
         {group.articleCode}
       </Badge>
       <span className="text-sm font-medium">{group.productName}</span>
+    </div>
+  );
+}
+
+function ScannedBalesHeading({ bales }: { bales: OrderBale[] }) {
+  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <div className="flex items-center justify-between gap-2 mb-3">
+      <h2 className="font-semibold text-lg" data-testid="text-bales-header">
+        {t("factory-sales.scannedBales")}
+      </h2>
+      <Badge variant="secondary" data-testid="badge-bale-count">
+        {tNode("factory-sales.bales4", { count: bales.length })}
+      </Badge>
+    </div>
+  );
+}
+
+function ArticleGroupTotals({
+  group,
+  activeProforma,
+}: {
+  group: {
+    articleCode: string;
+    productName: string;
+    bales: OrderBale[];
+    totalWeight: number;
+    totalPrice: number;
+    pricePerBale: number;
+  };
+  activeProforma: Proforma | null;
+}) {
+  const { tNode } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <div className="flex items-center gap-3 text-sm text-muted-foreground">
+      <span>{tNode("factory-sales.qty2", { count: group.bales.length })}</span>
+      <span>
+        {tNode("factory-sales.wt", {
+          totalWeight: formatNumber(group.totalWeight, {
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 2,
+          }),
+        })}
+      </span>
+      {(() => {
+        const pfl = activeProforma?.lines.find((l) => l.articleCode === group.articleCode);
+        const isPerKg = pfl?.pricingMode === "per_kg";
+        return isPerKg ? (
+          <span className="font-mono text-xs text-muted-foreground">
+            @
+            {formatNumber(parseFloat(pfl?.pricePerKg || "0"), {
+              minimumFractionDigits: 3,
+              maximumFractionDigits: 3,
+            })}
+            /kg
+          </span>
+        ) : (
+          <span className="font-mono">
+            @{formatNumber(group.pricePerBale, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+          </span>
+        );
+      })()}
+      <span className="font-mono font-semibold text-foreground">
+        {formatNumber(group.totalPrice, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+      </span>
     </div>
   );
 }

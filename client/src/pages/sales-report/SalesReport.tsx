@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 import { Link } from "wouter";
-import { Button } from "@/components/ui/button";
 import { useCompany } from "@/contexts/CompanyContext";
 import SalesReportLegacy from "./SalesReportLegacy";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -27,27 +26,29 @@ export default function SalesReport() {
     [selectedCompany]
   );
 
-  const companyType = selectedCompany?.companyType;
   return (
-    <SalesReportLegacy
-      relatedReports={
-        companyType === "retail" ? undefined : (
-          <>
-            <Button variant="outline" asChild>
-              <Link href="/stock-in-sales-report" data-testid="link-sales-report-stock-in-sales">
-                {t("sales-report.stockSalesReport")}
-              </Link>
-            </Button>
-            {companyType === "erp" && (
-              <Button variant="outline" asChild>
-                <Link href="/item-market-analysis" data-testid="link-sales-report-market-analysis">
-                  {t("sales-report.marketPriceAnalysis")}
-                </Link>
-              </Button>
-            )}
-          </>
-        )
-      }
-    />
+    <div className="min-w-0">
+      {selectedCompany?.companyType !== "retail" && (
+        <nav aria-label={t("sales-report.relatedSalesReports")} className="mb-3 flex flex-wrap items-center gap-2">
+          <Link
+            href="/stock-in-sales-report"
+            className="inline-flex min-h-10 items-center rounded-lg border bg-card px-3 text-sm font-medium hover:bg-muted"
+            data-testid="link-sales-report-stock-in-sales"
+          >
+            {t("sales-report.stockSalesReport")}
+          </Link>
+          {selectedCompany?.companyType === "erp" && (
+            <Link
+              href="/item-market-analysis"
+              className="inline-flex min-h-10 items-center rounded-lg border bg-card px-3 text-sm font-medium hover:bg-muted"
+              data-testid="link-sales-report-market-analysis"
+            >
+              {t("sales-report.marketPriceAnalysis")}
+            </Link>
+          )}
+        </nav>
+      )}
+      <SalesReportLegacy />
+    </div>
   );
 }

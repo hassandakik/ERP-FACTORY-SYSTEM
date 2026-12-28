@@ -11,7 +11,8 @@ import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { DataTable } from "@/components/ui/data-table";
 import type { FactoryMixBatch } from "@shared/schema";
 import { ProductionSummaryKpiCards } from "./ProductionSummaryKpiCards";
-import { ProductionSummaryPeriods } from "./ProductionSummaryPeriods";
+import { ProductionSummaryToday } from "./ProductionSummaryToday";
+import { ProductionSummaryWeekMonth } from "./ProductionSummaryWeekMonth";
 import {
   getToday,
   getWeekStart,
@@ -83,14 +84,7 @@ export default function ProductionSummary() {
     (balesError && !balesData) || (batchesError && !mixBatches) || (rawStockError && !rawStock);
   if (hasMissingSource()) {
     return (
-      <ErrorState
-        onAction={() => {
-          void refetchBales();
-          void refetchBatches();
-          void refetchRawStock();
-        }}
-        actionLabel={t("factory-production.tryAgain")}
-      />
+      <SummaryLoadError refetchBales={refetchBales} refetchBatches={refetchBatches} refetchRawStock={refetchRawStock} />
     );
   }
 
@@ -220,10 +214,13 @@ export default function ProductionSummary() {
         rawStockAvailable={rawStockAvailable}
       />
 
-      <ProductionSummaryPeriods
-        today={{ bales: todayCount, weightKg: todayWeight }}
-        week={{ bales: weekCount, weightKg: weekWeight }}
-        month={{ bales: monthCount, weightKg: monthWeight }}
+      <ProductionSummaryToday todayCount={todayCount} todayWeight={todayWeight} />
+
+      <ProductionSummaryWeekMonth
+        weekCount={weekCount}
+        weekWeight={weekWeight}
+        monthCount={monthCount}
+        monthWeight={monthWeight}
       />
 
       <Card>
@@ -264,5 +261,27 @@ export default function ProductionSummary() {
         {renderCardContent()}
       </Card>
     </div>
+  );
+}
+
+function SummaryLoadError({
+  refetchBales,
+  refetchBatches,
+  refetchRawStock,
+}: {
+  refetchBales: () => unknown;
+  refetchBatches: () => unknown;
+  refetchRawStock: () => unknown;
+}) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <ErrorState
+      onAction={() => {
+        void refetchBales();
+        void refetchBatches();
+        void refetchRawStock();
+      }}
+      actionLabel={t("factory-production.tryAgain")}
+    />
   );
 }

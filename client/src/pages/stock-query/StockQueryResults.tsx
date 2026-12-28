@@ -72,7 +72,7 @@ export function StockQueryResults({
                 </div>
               </TableCell>
               <TableCell className="px-4 py-3" data-testid={`status-${item.id}`}>
-                <Badge variant={item.active ? "success" : "secondary"} className="text-xs">
+                <Badge variant={item.active ? "default" : "secondary"} className="text-xs">
                   {item.active ? t("stockDirectory.active") : t("stockDirectory.inactive")}
                 </Badge>
               </TableCell>
@@ -99,7 +99,7 @@ function StockQueryMobileList({
         <div
           key={item.id}
           className={
-            "flex items-center gap-3 border rounded-xl bg-card px-4 py-3" +
+            "flex items-center gap-3 border rounded-xl px-4 py-3" +
             (onItemClick ? " cursor-pointer hover:bg-muted/30 transition-colors" : "")
           }
           {...(onItemClick ? activationProps(() => onItemClick(item)) : {})}
@@ -112,7 +112,7 @@ function StockQueryMobileList({
             </div>
             <div className="text-xs text-muted-foreground font-mono mt-0.5">{item.code}</div>
           </div>
-          <Badge variant={item.active ? "success" : "secondary"} className="text-xs shrink-0">
+          <Badge variant={item.active ? "default" : "secondary"} className="text-xs shrink-0">
             {item.active ? t("stockDirectory.active") : t("stockDirectory.inactive")}
           </Badge>
         </div>

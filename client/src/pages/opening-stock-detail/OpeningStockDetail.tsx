@@ -311,18 +311,18 @@ function renderRowsExportMenu(
 
 function renderOpeningStockDetailDiv() {
   return (
-    <div className="border-b bg-muted/60 min-w-[560px]">
+    <div className="bg-primary text-primary-foreground min-w-[560px]">
       <div className="grid grid-cols-7 p-3 font-semibold text-sm">
         <div className="col-span-1">{uiLabel("particulars")}</div>
-        <div className="col-span-3 text-center border-s border-border">{uiLabel("openingBalance")}</div>
-        <div className="col-span-3 text-center border-s border-border">{uiLabel("closingBalance")}</div>
+        <div className="col-span-3 text-center border-s border-primary-foreground/30">{uiLabel("openingBalance")}</div>
+        <div className="col-span-3 text-center border-s border-primary-foreground/30">{uiLabel("closingBalance")}</div>
       </div>
-      <div className="grid grid-cols-7 px-3 pb-2 text-xs text-muted-foreground">
+      <div className="grid grid-cols-7 px-3 pb-2 text-xs">
         <div></div>
         <div className="text-end">{uiLabel("quantity")}</div>
         <div className="text-end">{uiLabel("rate")}</div>
         <div className="text-end">{uiLabel("value")}</div>
-        <div className="text-end border-s border-border ps-2">{uiLabel("quantity")}</div>
+        <div className="text-end border-s border-primary-foreground/30 ps-2">{uiLabel("quantity")}</div>
         <div className="text-end">{uiLabel("rate")}</div>
         <div className="text-end">{uiLabel("value")}</div>
       </div>

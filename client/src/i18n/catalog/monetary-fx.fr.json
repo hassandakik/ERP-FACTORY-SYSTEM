@@ -37,7 +37,7 @@
   "monetary-fx.originalTransactionsAndNative": "Les opérations d’origine et soldes en devise ne changent jamais. À l’enregistrement d’un taux, une écriture automatique de réévaluation amène caisse, banque, clients et prêts au nouveau taux.",
   "monetary-fx.party": "Tiers",
   "monetary-fx.partyIdOptional": "ID du tiers (facultatif)",
-  "monetary-fx.phase15SourceRelease": "La comptabilisation des gains et pertes de change réalisés reste verrouillée jusqu’à certification par un réviseur indépendant et la finance, quel que soit l’état du pilote. La valorisation datée et les rapports sont en lecture seule.",
+  "monetary-fx.phase15SourceRelease": "Contrôle phase 15 : les écritures de change réalisé sont verrouillées jusqu’à certification indépendante par Claude et la finance, quel que soit l’état du pilote. Valorisation datée et rapports restent en lecture seule.",
   "monetary-fx.posting": "Comptabilisation",
   "monetary-fx.postTheRealizedFx": "Comptabiliser l’écriture de change réalisé de ce lettrage. Les pièces d’origine restent inchangées.",
   "monetary-fx.realizedFx": "Change réalisé",

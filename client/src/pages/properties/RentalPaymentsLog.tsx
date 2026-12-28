@@ -1,7 +1,5 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
-import { Coins, ReceiptText, UsersRound } from "lucide-react";
-import { StatCard } from "@/components/StatCard";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { DataTableToolbar } from "@/components/DataTableToolbar";
 import { DirectoryChunks } from "@/components/DirectoryChunks";
@@ -34,36 +32,40 @@ function PaymentsLogSummary({
 }) {
   const { t } = useModuleTranslation(propertiesCatalog);
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-      <StatCard
-        compact
-        title={t("properties.totalPayments2")}
-        value={
-          <span data-testid={`stat-${testIdPrefix}-total-payments`}>
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-xs text-muted-foreground font-normal">{t("properties.totalPayments2")}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="text-2xl font-bold" data-testid={`stat-${testIdPrefix}-total-payments`}>
             {unavailable ? t("properties.unavailable") : count}
-          </span>
-        }
-        icon={ReceiptText}
-      />
-      <StatCard
-        compact
-        title={t("properties.totalPaymentAmount")}
-        value={
-          <span data-testid={`stat-${testIdPrefix}-total-amount`}>
+          </div>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-xs text-muted-foreground font-normal">
+            {t("properties.totalPaymentAmount")}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div
+            className="text-2xl font-bold text-success-soft-foreground"
+            data-testid={`stat-${testIdPrefix}-total-amount`}
+          >
             {unavailable ? t("properties.unavailable") : formatMoneyNumber(total)}
-          </span>
-        }
-        icon={Coins}
-        tone="success"
-        valueTone="success"
-      />
-      <StatCard
-        compact
-        title={t("properties.uniqueTenants2")}
-        value={unavailable ? t("properties.unavailable") : uniqueTenants}
-        icon={UsersRound}
-        tone="info"
-      />
+          </div>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-xs text-muted-foreground font-normal">{t("properties.uniqueTenants2")}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="text-2xl font-bold">{unavailable ? t("properties.unavailable") : uniqueTenants}</div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
@@ -179,6 +181,7 @@ export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props)
         onSearchChange={setSearch}
         searchPlaceholder={t("properties.searchTenantUnitNotes")}
         searchTestId={`input-${testIdPrefix}-payments-search`}
+        className="mb-0"
       />
       {columnRuleControls}
 
@@ -237,20 +240,7 @@ export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props)
                       ))
                   }
                 />
-                <tfoot className="sticky bottom-0 z-20 border-t-2 bg-muted/30">
-                  <tr>
-                    <td className="px-3 py-2 font-bold" colSpan={3}>
-                      TOTAL
-                    </td>
-                    <td
-                      className="px-3 py-2 text-end tabular-nums font-bold text-success-soft-foreground"
-                      data-testid={`footer-${testIdPrefix}-total-amount`}
-                    >
-                      {formatMoneyNumber(total)}
-                    </td>
-                    <td colSpan={4}></td>
-                  </tr>
-                </tfoot>
+                <PaymentsLogFooter testIdPrefix={testIdPrefix} total={total} />
               </MobileCardsTable>
             )}
           </div>
@@ -285,4 +275,23 @@ function paymentDisplay({
         ? propertiesText("properties.mixedOrUnverifiedCurrencies")
         : formatMoneyDisplay(displayedFigure.amount, { currency: displayedFigure.currency });
   return amountDisplay;
+}
+
+function PaymentsLogFooter({ testIdPrefix, total }: { testIdPrefix: string; total: number }) {
+  return (
+    <tfoot className="sticky bottom-0 z-20 border-t-2 bg-muted/30">
+      <tr>
+        <td className="px-3 py-2 font-bold" colSpan={3}>
+          TOTAL
+        </td>
+        <td
+          className="px-3 py-2 text-end tabular-nums font-bold text-success-soft-foreground"
+          data-testid={`footer-${testIdPrefix}-total-amount`}
+        >
+          {formatMoneyNumber(total)}
+        </td>
+        <td colSpan={4}></td>
+      </tr>
+    </tfoot>
+  );
 }

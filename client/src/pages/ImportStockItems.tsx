@@ -1,6 +1,7 @@
-import { FileDropField } from "@/components/ui/file-drop-field";
+import { BarcodeColumnsRow } from "./BarcodeColumnsRow";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Upload, Download, CheckCircle2, Barcode, Package, Tag } from "lucide-react";
@@ -112,15 +113,20 @@ function BarcodesTab() {
 
           <div className="space-y-2">
             <Label htmlFor="barcode-file-upload">{t("import-stock-items.selectExcelFile")}</Label>
-            <FileDropField
+            <Input
               id="barcode-file-upload"
               ref={fileInputRef}
-              selected={file && tNode("import-stock-items.selected", { name: file.name })}
+              type="file"
               accept=".xlsx,.xls"
               onChange={voidAsync(handleFileChange)}
               disabled={isProcessing}
               data-testid="input-barcode-file-upload"
             />
+            {file && (
+              <p className="text-sm text-muted-foreground">
+                {tNode("import-stock-items.selected", { name: file.name })}
+              </p>
+            )}
           </div>
 
           {result && <BarcodeImportResultAlert result={result} />}
@@ -134,12 +140,7 @@ function BarcodesTab() {
             <div className="border rounded-md overflow-auto max-h-96">
               <MobileCardsTable className="w-full">
                 <thead className="sticky top-0 z-30 bg-muted">
-                  <tr className="border-b">
-                    <th className="text-start p-2 text-sm font-medium w-8">#</th>
-                    <th className="text-start p-2 text-sm font-medium">{t("import-stock-items.itemCode")}</th>
-                    <th className="text-start p-2 text-sm font-medium">{t("import-stock-items.barcode")}</th>
-                    <th className="text-start p-2 text-sm font-medium">{t("import-stock-items.status")}</th>
-                  </tr>
+                  <BarcodeColumnsRow />
                 </thead>
                 <tbody>
                   {rows.slice(0, 200).map((row, i) => (

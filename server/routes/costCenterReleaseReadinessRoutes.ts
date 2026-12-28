@@ -113,7 +113,7 @@ function register(app: Express, prefix: string): void {
         missingFunctions,
         warning: complete
           ? "Structural prerequisites detected. Functional, permission, FX and accounting regression certification is still required before release."
-          : "Database structure incomplete. Do not enable automated cost centers or historical assignments until the missing migrations are validated and applied.",
+          : "Database structure incomplete. Do not enable automated cost centers or historical assignments until Claude validates and applies migrations.",
       });
     } catch (error) {
       if (replyToPermissionContextError(res, error)) return;

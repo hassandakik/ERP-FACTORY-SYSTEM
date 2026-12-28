@@ -14,24 +14,6 @@ import type { Account } from "./agentStatementMath";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { agentsCatalog } from "@/i18n/catalog/agents";
 
-/** Title of the page: above both panes on a desktop, on top of the list on a phone. */
-export function AgentLedgerHeader({ onOpenAddDialog }: { onOpenAddDialog: () => void }) {
-  const { t } = useModuleTranslation(agentsCatalog);
-  return (
-    <PageHeader
-      title={t("agents.agentListPanel.agentLedger")}
-      subtitle={t("agents.balancesAndStatements")}
-      showBackButton={false}
-      showCursorNavButtons={false}
-    >
-      <Button onClick={onOpenAddDialog} data-testid="button-add-agent">
-        <Plus className="h-4 w-4" aria-hidden="true" />
-        {t("agents.addAccount")}
-      </Button>
-    </PageHeader>
-  );
-}
-
 interface AgentListPanelProps {
   agentAccounts: Account[];
   hasAnyAgents: boolean;
@@ -73,8 +55,13 @@ export function AgentListPanel({
       }
       data-testid="agent-list-panel"
     >
-      <div className="space-y-3 border-b p-3">
-        {phone && <AgentLedgerHeader onOpenAddDialog={onOpenAddDialog} />}
+      <div className="space-y-3 border-b p-4">
+        <PageHeader title={t("agents.agentListPanel.agentLedger")} showBackButton={false} showCursorNavButtons={false}>
+          <Button size="sm" onClick={onOpenAddDialog} data-testid="button-add-agent">
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            {t("agents.addAccount")}
+          </Button>
+        </PageHeader>
         <SearchField
           value={search}
           onValueChange={onSearchChange}
@@ -133,19 +120,7 @@ export function AgentListPanel({
                   >
                     {initials || "—"}
                   </div>
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold leading-tight text-foreground">{account.name}</p>
-                    {account.balance !== 0 ? (
-                      <p
-                        className={`text-xs tabular-nums font-mono mt-0.5 ${isCr ? "text-destructive-soft-foreground" : "text-success-soft-foreground"}`}
-                      >
-                        {formatAmount(Math.abs(account.balance))}{" "}
-                        <span className="font-sans font-medium">{account.balanceSide ?? ""}</span>
-                      </p>
-                    ) : (
-                      <p className="text-xs text-muted-foreground mt-0.5">{t("agents.t0Settled")}</p>
-                    )}
-                  </div>
+                  <AgentSummary account={account} isCr={isCr} formatAmount={formatAmount} />
                 </button>
                 <ConfirmDialog
                   title={t("agents.removeFromAgentLedger")}
@@ -173,6 +148,33 @@ export function AgentListPanel({
           })
         )}
       </div>
+    </div>
+  );
+}
+
+function AgentSummary({
+  account,
+  isCr,
+  formatAmount,
+}: {
+  account: Account;
+  isCr: boolean;
+  formatAmount: (value: number) => string;
+}) {
+  const { t } = useModuleTranslation(agentsCatalog);
+  return (
+    <div className="min-w-0">
+      <p className="truncate text-sm font-semibold leading-tight text-foreground">{account.name}</p>
+      {account.balance !== 0 ? (
+        <p
+          className={`text-xs tabular-nums font-mono mt-0.5 ${isCr ? "text-destructive-soft-foreground" : "text-success-soft-foreground"}`}
+        >
+          {formatAmount(Math.abs(account.balance))}{" "}
+          <span className="font-sans font-medium">{account.balanceSide ?? ""}</span>
+        </p>
+      ) : (
+        <p className="text-xs text-muted-foreground mt-0.5">{t("agents.t0Settled")}</p>
+      )}
     </div>
   );
 }

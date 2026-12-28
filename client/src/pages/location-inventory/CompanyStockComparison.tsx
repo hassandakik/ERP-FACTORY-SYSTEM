@@ -6,8 +6,8 @@ import { useQueries } from "@tanstack/react-query";
 import { searchAny } from "@shared/searchNormalization";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
-import { DataTable, type DataTableColumnInput } from "@/components/ui/data-table";
 import type { Company } from "@/contexts/CompanyContext";
 import { fetchCompanyStock, LOCATION_INVENTORY_PATHS, type StockSlice } from "@/lib/api/locationInventoryReads";
 import { companyStockRows } from "./companyStockRows";
@@ -108,27 +108,46 @@ function StockMatrix({
   );
 }
 
-type StockRow = ReturnType<typeof companyStockRows>[number];
-
 interface QuantityTableProps {
-  filtered: StockRow[];
+  filtered: ReturnType<typeof companyStockRows>;
   visible: { key: string; company?: string; name: string }[];
   complete: boolean;
   resetKey: string;
 }
 
-/** Quantities per location, with a total only when every company answered. */
-function quantityColumns(
-  { visible, complete }: Pick<QuantityTableProps, "visible" | "complete">,
-  labels: { item: string; total: string },
-  formatNumber: ReturnType<typeof useFormatters>["formatNumber"]
-): DataTableColumnInput<StockRow>[] {
-  return [
+function QuantityTable({ filtered, visible, complete, resetKey }: QuantityTableProps) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
+  const paging = useClientTablePagination(filtered.length, 50, resetKey);
+  return (
+    <div className="max-h-[65vh] overflow-auto">
+      <QuantityRows rows={paging.paginate(filtered)} visible={visible} complete={complete} />
+      <PaginationBar
+        page={paging.page}
+        pageSize={paging.pageSize}
+        totalPages={paging.totalPages}
+        total={filtered.length}
+        onPageChange={paging.setPage}
+        noun={t("location-inventory.items")}
+      />
+    </div>
+  );
+}
+
+function QuantityRows({
+  rows,
+  visible,
+  complete,
+}: Omit<QuantityTableProps, "filtered" | "resetKey"> & { rows: QuantityTableProps["filtered"] }) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
+  const { formatNumber } = useFormatters();
+  type Row = QuantityTableProps["filtered"][number];
+  const show = (value: number | undefined) => formatNumber(value, { maximumFractionDigits: 3, placeholder: "—" });
+  const columns: DataTableColumn<Row>[] = [
     {
       id: "item",
-      header: labels.item,
+      header: t("location-inventory.itemName"),
       rowHeader: true,
-      className: "max-w-[46vw]",
+      className: "max-w-[46vw] font-medium",
       cell: (row) => (
         <>
           <span className="block text-xs text-muted-foreground">
@@ -138,56 +157,36 @@ function quantityColumns(
         </>
       ),
     },
-    ...visible.map((column) => ({
-      id: column.key,
+    ...visible.map((c) => ({
+      id: c.key,
       header: (
         <>
-          <span className="block text-xs text-muted-foreground">{column.company}</span>
-          {column.name}
+          <span className="block text-xs text-muted-foreground">{c.company}</span>
+          {c.name}
         </>
       ),
+      label: `${c.company ?? ""} ${c.name}`.trim(),
       numeric: true,
-      cell: (row: StockRow) =>
-        formatNumber(row.quantities.get(column.key), { maximumFractionDigits: 3, placeholder: "—" }),
+      cell: (row: Row) => show(row.quantities.get(c.key)),
     })),
-    complete && {
+  ];
+  if (complete) {
+    columns.push({
       id: "total",
-      header: labels.total,
+      header: t("location-inventory.total"),
       numeric: true,
       className: "font-semibold",
-      cell: (row) =>
-        formatNumber(
-          visible.reduce((sum, column) => sum + (row.quantities.get(column.key) ?? 0), 0),
-          { maximumFractionDigits: 3 }
-        ),
-    },
-  ];
-}
-
-function QuantityTable({ filtered, visible, complete, resetKey }: QuantityTableProps) {
-  const { t } = useModuleTranslation(locationInventoryCatalog);
-  const { formatNumber } = useFormatters();
-  const paging = useClientTablePagination(filtered.length, 50, resetKey);
-  const labels = { item: t("location-inventory.itemName"), total: t("location-inventory.total") };
+      cell: (row) => show(visible.reduce((sum, c) => sum + (row.quantities.get(c.key) ?? 0), 0)),
+    });
+  }
   return (
-    <>
-      <DataTable
-        columns={quantityColumns({ visible, complete }, labels, formatNumber)}
-        rows={paging.paginate(filtered)}
-        rowKey={(row) => row.key}
-        emptyMessage={t("location-inventory.noItemsMatchThese")}
-        mobileLayout="scroll"
-        maxHeight="65vh"
-        stickyFirstColumn
-      />
-      <PaginationBar
-        page={paging.page}
-        pageSize={paging.pageSize}
-        totalPages={paging.totalPages}
-        total={filtered.length}
-        onPageChange={paging.setPage}
-        noun={t("location-inventory.items")}
-      />
-    </>
+    <DataTable
+      columns={columns}
+      rows={rows}
+      rowKey={(row) => row.key}
+      mobileLayout="scroll"
+      stickyFirstColumn
+      emptyMessage={t("location-inventory.noItemsMatchThese")}
+    />
   );
 }
