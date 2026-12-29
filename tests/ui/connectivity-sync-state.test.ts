@@ -5,10 +5,21 @@ import { db } from "@/lib/db";
 
 const fetchSpy = vi.fn();
 
+/** jsdom has no IndexedDB, so each test replaces the one table method it reaches. */
+function stubTableMethod(table: object, method: string, value: () => unknown) {
+  Object.defineProperty(table, method, { configurable: true, value });
+}
+
 function storedSyncState(state: { lastSyncedAt: number } | undefined) {
   const first = vi.fn(async () => state);
-  vi.spyOn(db.syncState, "where").mockReturnValue({ equals: () => ({ first }) } as never);
+  stubTableMethod(db.syncState, "where", () => ({ equals: () => ({ first }) }));
   return first;
+}
+
+function savedSyncLogs() {
+  const add = vi.fn(async () => 1);
+  stubTableMethod(db.syncLogs, "add", add);
+  return add;
 }
 
 beforeEach(() => {
@@ -16,14 +27,16 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  vi.restoreAllMocks();
+  // The stubs shadow the Dexie prototype methods; removing them brings those back.
+  Reflect.deleteProperty(db.syncState, "where");
+  Reflect.deleteProperty(db.syncLogs, "add");
   vi.unstubAllGlobals();
   fetchSpy.mockReset();
 });
 
 describe("connectivity sync state", () => {
   it("logs and syncs when the connection returns, without calling the server itself", async () => {
-    const add = vi.spyOn(db.syncLogs, "add").mockResolvedValue(1 as never);
+    const add = savedSyncLogs();
     const triggerSync = vi.fn();
     logConnectivityChange(true, "poll", triggerSync);
     await vi.waitFor(() =>
@@ -36,7 +49,7 @@ describe("connectivity sync state", () => {
   });
 
   it("only logs when the connection is lost", async () => {
-    const add = vi.spyOn(db.syncLogs, "add").mockResolvedValue(1 as never);
+    const add = savedSyncLogs();
     const triggerSync = vi.fn();
     logConnectivityChange(false, "browser", triggerSync);
     await vi.waitFor(() =>
