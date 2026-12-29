@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-28T09:35:20.561Z",
+  "changes": [
+    "The nightly cleanup of records deleted more than 30 days ago works again for locations, factory containers and customer orders. A deleted record that other records still use is kept, and no longer stops the unused ones from being removed. Deleted orders with loaded or removed bales keep their history."
+  ]
+}

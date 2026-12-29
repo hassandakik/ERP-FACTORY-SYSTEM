@@ -23,6 +23,7 @@ import { getSessionUserId } from "../../../lib/requestContext";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { finalizeVoucherInput, devSeedInput } from "../../../services/admin/repair/stockMovementRepairInput";
 import { finalizeVoucher } from "../../../services/admin/repair/finalizeVoucher";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 
 export function registerAdminRepairMiscRoutes(app: Express) {
   // Finalizing activates a voucher, so it is an Admin/Owner action that must leave
@@ -36,7 +37,7 @@ export function registerAdminRepairMiscRoutes(app: Express) {
     validateRequest(finalizeVoucherInput),
     async (req, res) => {
       try {
-        const companyId = req.session.currentCompanyId || req.session.factoryCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return sendNoCompanySelected(res);
 
         const voucherId = parseInt(req.params.id);
