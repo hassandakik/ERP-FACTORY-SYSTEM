@@ -14,7 +14,7 @@ import { firstRow } from "../../../../lib/queryResult";
 import { toMoney } from "../../../../lib/money";
 import { hasAnyPhysicalDispatchTx } from "../../../../services/factory/dispatchTripFinancialGuards";
 import type { DbTransaction } from "../../../../db";
-import { dateOnly } from "../../../../services/accounting/voucherCorrectionHelpers";
+import { reopenedInvoiceBusinessDate } from "./reopenedInvoiceBusinessDate";
 import { transitionFactoryBalesTx } from "../../../../services/factory/factoryStockState";
 
 export async function prepareOrderInvoiceTx(tx: DbTransaction, orderId: number, companyId: number, req: Request) {
@@ -41,6 +41,7 @@ export async function prepareOrderInvoiceTx(tx: DbTransaction, orderId: number, 
   }
   if (!["DRAFT", "VERIFIED"].includes(order.status)) throw new Error("Only DRAFT or VERIFIED orders can be finalized");
 
+  const today = order.invoiceNumber ? await reopenedInvoiceBusinessDate(tx, order) : getClientDate(req);
   const baleIds = await readInvoiceBaleIds(tx, companyId, orderId);
   const invoiceNumber = order.invoiceNumber ?? (await allocateInvoiceNumberTx(tx, companyId));
   if (order.invoiceNumber && !order.finalizedAt) throw new Error("Original invoice finalization date is missing");
@@ -73,7 +74,6 @@ export async function prepareOrderInvoiceTx(tx: DbTransaction, orderId: number, 
   const grandTotal = toMoney(recalcOrder.grandTotal).toFixed();
   // Use the client's current date (finalization date) as the statement date,
   // not the orderDate (which is the loading/shipment date).
-  const today = order.invoiceNumber && order.finalizedAt ? dateOnly(order.finalizedAt)! : getClientDate(req);
 
   await tx.insert(customerBalances).values({
     companyId,

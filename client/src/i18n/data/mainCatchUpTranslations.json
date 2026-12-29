@@ -15095,6 +15095,16 @@
     "fr": "La date de finalisation originale de la facture est manquante."
   },
   {
+    "en": "Original invoice business date evidence conflicts",
+    "ar": "توجد أدلة متعارضة على تاريخ القيد الأصلي للفاتورة",
+    "fr": "Les preuves de la date comptable originale de la facture sont contradictoires."
+  },
+  {
+    "en": "Original invoice business date is missing; verify the original posting date before re-finalizing",
+    "ar": "تاريخ القيد الأصلي للفاتورة مفقود؛ تحقق من تاريخ الترحيل الأصلي قبل إعادة الإنهاء",
+    "fr": "La date comptable originale de la facture est manquante ; vérifiez la date de comptabilisation originale avant de finaliser à nouveau."
+  },
+  {
     "en": "Only an original external sack receipt can be restored",
     "ar": "يمكن استعادة إيصال الكيس الخارجي الأصلي فقط",
     "fr": "Seule une réception originale de sac externe peut être restaurée."

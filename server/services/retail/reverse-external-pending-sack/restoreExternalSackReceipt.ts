@@ -1,5 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
+import { defined } from "@shared/defined";
 import { accountingPostingRequests, companies, locations, retailStockOperations, voucherEntries } from "@shared/schema";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import { db, type DbTransaction } from "../../../db";
@@ -136,11 +137,13 @@ function matchesMirror(original: SackVoucherEntry, actual: SackVoucherEntry) {
   const expected = ledgerExactMirrorLine(swapAmounts(original));
   return (
     identityFields.every((key) => (expected[key] ?? null) === (actual[key] ?? null)) &&
-    amountFields.every((key) =>
-      expected[key] == null || actual[key] == null
-        ? expected[key] == null && actual[key] == null
-        : toMoney(expected[key]).eq(actual[key]!)
-    )
+    amountFields.every((key) => {
+      const expectedValue = expected[key];
+      const actualValue = actual[key];
+      return expectedValue == null || actualValue == null
+        ? expectedValue == null && actualValue == null
+        : toMoney(expectedValue).eq(actualValue);
+    })
   );
 }
 
@@ -161,12 +164,13 @@ async function readJournal({ tx, companyId }: Scope, id: number) {
 
 async function verifyReversal(scope: Scope, meta: Receipt, reversalId: number) {
   const { tx, companyId } = scope;
-  const original = await readJournal(scope, meta.voucherId!);
+  const original = await readJournal(scope, defined(meta.voucherId, "original receipt voucher"));
   const reversal = await readJournal(scope, reversalId);
   const { voucher: rev } = reversal;
   const live = await liveReversalOfTx(tx, companyId, original.voucher.id);
   const closed = await companyClosedThroughTx(tx, companyId);
-  if (!dateOnly(rev.voucherDate) || (closed && dateOnly(rev.voucherDate)! <= closed))
+  const reversalDate = dateOnly(rev.voucherDate);
+  if (!reversalDate || (closed && reversalDate <= closed))
     throw Error("Cannot restore a reversal in a closed accounting period");
   assertJournalIdentity(original, reversal, scope, meta, live);
   if (!isExactMirror(original.entries, reversal.entries))
