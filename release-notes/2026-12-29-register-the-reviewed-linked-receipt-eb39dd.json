@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-29T15:15:17.978Z",
+  "changes": [
+    "Register the reviewed linked receipt amendment migration so deployment can build."
+  ]
+}
