@@ -3,6 +3,7 @@
   "created": "2026-12-29T23:40:45.913Z",
   "changes": [
     "Browsers no longer reserve bale label numbers in the background, which used up numbers and logged a refused request for every shop user.",
-    "Being signed out in another tab now shows as an expired sign-in instead of a server error."
+    "Being signed out in another tab now shows as an expired sign-in instead of a server error.",
+    "The nightly accounting check no longer reports payments and journals that are correct, checks a company fully even when one stock adjustment has no movement history, and says how many problems of each kind it found."
   ]
 }

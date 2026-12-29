@@ -166,15 +166,11 @@ function applyBrowserMutationBoundary(
         userId: req.session.userId,
         companyId: req.session.currentCompanyId ?? null,
       });
-      const resolveCompanyScopeCodeCompany = () => companyScope.code === "COMPANY_SCOPE_INVALID"
-        ? "The request company scope is invalid."
-        : "The active company changed. Review the draft and retry under the correct company.";
-      return rejectBrowserMutation(
-        res,
-        409,
-        companyScope.code,
-        resolveCompanyScopeCodeCompany()
-      );
+      const resolveCompanyScopeCodeCompany = () =>
+        companyScope.code === "COMPANY_SCOPE_INVALID"
+          ? "The request company scope is invalid."
+          : "The active company changed. Review the draft and retry under the correct company.";
+      return rejectBrowserMutation(res, 409, companyScope.code, resolveCompanyScopeCodeCompany());
     }
   }
   const sourceDecision = browserSourceAllowed(req);
@@ -228,4 +224,4 @@ function applyBrowserMutationBoundary(
   }
 
   return next();
-};
+}
