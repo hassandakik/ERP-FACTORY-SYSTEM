@@ -5,6 +5,7 @@ import type { DbTransaction } from "../../db";
 import { reverseInventoryByExactValue } from "../../inventoryHelperHelpers";
 import { createDatabaseStockMovementAdapter, toMovementRecord } from "../inventory/databaseStockMovementAdapter";
 import { canonicalStockMovements } from "../inventory/canonicalStockMovementTables";
+import { setInventoryCostMemoryTx } from "../inventory/inventory-balance-writes/inventoryRowWrites";
 import { postStockMovementTx } from "../inventory/stockMovementIntegrityService";
 import { buildExactStockMovementReversal } from "../inventory/stockMovementReversal";
 import { cents, requireCostEqual } from "./payment-core/tradeRevisionMath";
@@ -148,6 +149,12 @@ export async function inverseArticleTx(tx: DbTransaction, ctx: AmendmentStockCon
   const row = await lockBalance(tx, ctx, article.item.stockItemId);
   assertBalance(row, { quantity: before.quantity, value: before.totalValue });
   // Exact inverse restores quantity/value; signed original image proves cost memory.
-  await tx.update(inventory).set({ averageRate: before.costMemory }).where(eq(inventory.id, row.id));
+  const restored = await setInventoryCostMemoryTx(
+    tx,
+    { companyId: ctx.companyId, locationId: ctx.locationId, stockItemId: article.item.stockItemId },
+    row,
+    before.costMemory
+  );
+  if (!restored) refuseStock("AMENDMENT_COST_MEMORY_CHANGED");
   return inverses;
 }
