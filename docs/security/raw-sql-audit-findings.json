@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 11334,
+    "scannedFiles": 11333,
     "perRoot": {
-      "server": 5810,
+      "server": 5806,
       "shared": 382,
       "scripts": 438,
       "migrations": 227,
-      "tests": 4474
+      "tests": 4477
     },
     "totalSites": 1718,
     "byCategory": {
@@ -33058,7 +33058,7 @@
       "findingId": "RSQL-1488",
       "id": "7ed5a771bd22e0e18d89",
       "path": "tests/partial-return-ledger-amendment.database.test.ts",
-      "line": 450,
+      "line": 478,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "<module>",
@@ -33082,7 +33082,7 @@
       "findingId": "RSQL-1489",
       "id": "2a6c1231207d5696265d",
       "path": "tests/partial-return-ledger-amendment.database.test.ts",
-      "line": 456,
+      "line": 484,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "<module>",
