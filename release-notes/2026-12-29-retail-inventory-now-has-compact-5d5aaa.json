@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-29T07:16:16.860Z",
+  "changes": [
+    "Retail Inventory now has compact location tabs, a sticky search bar, saved filters, a side panel and photo cards with quick actions."
+  ]
+}
