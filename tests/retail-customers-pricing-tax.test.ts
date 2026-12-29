@@ -207,6 +207,26 @@ describeWithDatabase("Retail Wave 2 — customers, pricing, discounts and tax", 
     closeTestServer();
   }, 30_000);
 
+  it("browses all in-stock options before pagination and narrows by exact variant", async () => {
+    const query = { locationId, browse: true, inStockOnly: true, limit: 1 };
+    const first = await cashier
+      .get("/api/pos/retail/items")
+      .query({ ...query, facets: true })
+      .expect(200);
+    expect(first.body.more).toBe(true);
+    expect(first.body.facets.color).toEqual(["Black", "Blue"]);
+    const next = await cashier
+      .get("/api/pos/retail/items")
+      .query({ ...query, offset: 1 })
+      .expect(200);
+    expect(next.body.items[0].variantId).not.toBe(first.body.items[0].variantId);
+    const result = await cashier
+      .get("/api/pos/retail/items")
+      .query({ ...query, color: "Blue", size: "L" })
+      .expect(200);
+    expect(result.body.items.map((item: { variantId: number }) => item.variantId)).toEqual([variantBId]);
+  });
+
   it("prices a cart preview without selling anything", async () => {
     await updateSettings({ discountLimitPercent: 10, taxEnabled: false });
 
@@ -511,7 +531,7 @@ describeWithDatabase("Retail Wave 2 — customers, pricing, discounts and tax", 
     await updateSettings({ discountLimitPercent: 50, priceOverrideRequiresApproval: true });
     const cart = {
       locationId,
-      items: [{ variantId: variantBId, quantity: 1, priceOverride: 25, discountReason: "Price match" }],
+      items: [{ variantId: variantBId, quantity: 1, priceOverride: 25 }],
     };
 
     const blocked = await cashier
@@ -538,6 +558,7 @@ describeWithDatabase("Retail Wave 2 — customers, pricing, discounts and tax", 
       unitPrice: 25,
       grossUnitPrice: 25,
       priceOverride: true,
+      discountReason: null,
       lineDiscountType: "override",
       lineDiscountAmount: 25,
       approvedByUserId: managerId,

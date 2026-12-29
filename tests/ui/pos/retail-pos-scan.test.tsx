@@ -29,7 +29,7 @@ describe("Retail POS barcode scans", () => {
     const feedback = await screen.findByTestId("scan-feedback");
     expect(feedback).toHaveTextContent("Added to cart");
     expect(feedback).toHaveTextContent("Available here: 4 · In cart: 1");
-    expect(screen.getByTestId("retail-grid-quantity-101")).toHaveTextContent("1");
+    expect(screen.getByTestId("retail-grid-quantity-101")).toHaveValue("1");
     // The field is empty and focused again for the next scan.
     await scanFieldFocused();
     expect(screen.getByTestId("retail-pos-scan")).toHaveValue("");
@@ -62,7 +62,7 @@ describe("Retail POS barcode scans", () => {
     await screen.findByText("Added to cart");
     await page.user.type(screen.getByTestId("retail-pos-scan"), `${SHIRT.barcode}{Enter}`);
     expect(await screen.findByText("All available stock is already in the cart")).toBeInTheDocument();
-    expect(screen.getByTestId("retail-grid-quantity-101")).toHaveTextContent("1");
+    expect(screen.getByTestId("retail-grid-quantity-101")).toHaveValue("1");
   });
 
   it("refuses an archived item", async () => {
@@ -131,14 +131,14 @@ describe("Retail POS cart lines", () => {
     const page = openPos();
     await addToSale(page, /Add Slim Jeans/);
     await page.user.click(screen.getByRole("button", { name: /Increase .*Slim Jeans/ }));
-    expect(screen.getByTestId("retail-grid-quantity-102")).toHaveTextContent("2");
+    expect(screen.getByTestId("retail-grid-quantity-102")).toHaveValue("2");
     // Two pairs in stock: a third is not offered.
     expect(screen.getByRole("button", { name: /Increase .*Slim Jeans/ })).toBeDisabled();
     await waitFor(() => expect(screen.getByTestId("cart-total")).toHaveTextContent("80.00"));
 
     await page.user.click(screen.getByRole("button", { name: /Decrease .*Slim Jeans/ }));
     await page.user.click(screen.getByRole("button", { name: /Decrease .*Slim Jeans/ }));
-    expect(screen.getByTestId("retail-grid-quantity-102")).toHaveTextContent("1");
+    expect(screen.getByTestId("retail-grid-quantity-102")).toHaveValue("1");
     await page.user.click(screen.getByRole("button", { name: /Remove .*Slim Jeans/ }));
     expect(screen.queryByTestId("cart-line")).toBeNull();
   });

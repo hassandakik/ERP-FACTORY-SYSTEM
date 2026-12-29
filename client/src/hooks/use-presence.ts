@@ -59,23 +59,15 @@ export function usePresence(enabled = true) {
 
     isMountedRef.current = true;
 
-    intervalRef.current = setInterval(() => {
-      // Hidden/background tabs do not need to stay independently present. One
-      // visible-tab heartbeat is enough, and visibility recovery below refreshes
-      // the state immediately when the user returns to this tab.
-      if (isMountedRef.current && document.visibilityState === "visible") {
-        sendHeartbeat(lastRouteRef.current, "heartbeat");
-        lastSentAtRef.current = Date.now();
-      }
-    }, HEARTBEAT_INTERVAL);
-
-    const handleVisibilityChange = () => {
+    const reportIfDue = (type: PresenceType) => {
       if (document.visibilityState !== "visible" || !isMountedRef.current) return;
       const now = Date.now();
       if (now - lastSentAtRef.current < ROUTE_DEBOUNCE_MS) return;
-      sendHeartbeat(lastRouteRef.current, "route_change");
+      sendHeartbeat(lastRouteRef.current, type);
       lastSentAtRef.current = now;
     };
+    intervalRef.current = setInterval(() => reportIfDue("heartbeat"), HEARTBEAT_INTERVAL);
+    const handleVisibilityChange = () => reportIfDue("route_change");
 
     const handleBeforeUnload = () => {
       navigator.sendBeacon(

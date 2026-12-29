@@ -78,6 +78,7 @@ describe("Retail POS sale", () => {
     await addToSale(page, /Add Linen Shirt/);
     await addToSale(page, /Add Slim Jeans/);
     await chooseTender(page, "Till Cash");
+    await page.user.click(screen.getByRole("button", { name: "Add note" }));
     await page.user.type(screen.getByTestId("retail-pos-notes"), "  gift wrap ");
     await waitFor(() => expect(screen.getByTestId("button-save-sale")).toBeEnabled());
     await page.user.click(screen.getByTestId("button-save-sale"));

@@ -8,6 +8,7 @@ import {
 import {
   BANDWIDTH_INVALIDATION_CHANNEL,
   getBandwidthInvalidationScope,
+  preservesBusinessReads,
   registerBandwidthCacheInvalidator,
   shouldClearBandwidthEntry,
   type BandwidthCacheScope,
@@ -200,7 +201,7 @@ export function installBandwidthPhase1HotspotGuard(): void {
     if (!url || !url.pathname.startsWith("/api/")) return originalFetch(input, init);
 
     if (method !== "GET") {
-      if (method === "HEAD" || method === "OPTIONS") return originalFetch(input, init);
+      if (preservesBusinessReads(method, url.pathname)) return originalFetch(input, init);
       const invalidationScope = getBandwidthInvalidationScope(url.pathname);
       invalidate(invalidationScope);
       try {

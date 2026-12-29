@@ -1,5 +1,5 @@
 // Extracted from ./useRetailPOSState.ts
-import { defined } from "@shared/defined";
+import { useRetailBrowse } from "./useRetailBrowse";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
@@ -7,22 +7,12 @@ import { invalidateSalesReportQueries } from "@/lib/salesReportBandwidthClient";
 import { useRetailBarcodeScanner } from "./useRetailBarcodeScanner";
 import { type CartRequestLine, fetchRetailCartPreview } from "./retailApi";
 import type { RetailCartPreview } from "./retailTypes";
-import { lookupRetailBarcode, readJson, type RetailPosItem, scanBeep, type ScanOutcome } from "./retailPosTypes";
+import { lookupRetailBarcode, type RetailPosItem, scanBeep, type ScanOutcome } from "./retailPosTypes";
 import type { useRetailPOSLocalState } from "./useRetailPOSLocalState";
 import type { useRetailPOSSetup } from "./useRetailPOSSetup";
 import { API } from "@/lib/api/endpoints";
 import { posText } from "@/i18n/catalog/pos";
 import { voidAsync } from "@/lib/voidAsync";
-
-/**
- * Keep this company and location's previous results on screen while the next
- * search loads, instead of swapping the list (and every photo) for a loading
- * message per query.
- */
-function keepSameScopeResults<T>(companyId: unknown, locationId: unknown) {
-  return (previous: T | undefined, previousQuery?: { queryKey: readonly unknown[] }) =>
-    previousQuery?.queryKey[1] === companyId && previousQuery?.queryKey[2] === locationId ? previous : undefined;
-}
 
 type CartLine = Parameters<typeof useRetailPOSCatalog>[0]["cart"][number];
 
@@ -65,15 +55,11 @@ export function useRetailPOSCatalog({
   | "setScanText"
 > &
   Pick<ReturnType<typeof useRetailPOSSetup>, "focusScan">) {
-  const itemsQuery = useQuery({
-    queryKey: ["retail-pos-items", selectedCompany?.id, selectedLocation?.id, search, "in-stock"],
-    queryFn: () =>
-      readJson<RetailPosItem[]>(
-        `/api/pos/retail/items?locationId=${defined(selectedLocation, "selected location").id}&search=${encodeURIComponent(search)}&limit=60&inStockOnly=true`
-      ),
-    enabled: selectedCompany?.companyType === "retail" && Boolean(selectedLocation?.id),
-    placeholderData: keepSameScopeResults<RetailPosItem[]>(selectedCompany?.id, selectedLocation?.id),
-  });
+  const itemsQuery = useRetailBrowse(
+    selectedCompany?.companyType === "retail" ? selectedCompany.id : undefined,
+    selectedLocation?.id,
+    search
+  );
 
   const checkoutItems: CartRequestLine[] = useMemo(() => cart.map(toCartRequestLine), [cart]);
 
