@@ -1,3 +1,4 @@
+import type { ChangeRate } from "./RetailRateInput";
 // Extracted from ./RetailPOS.tsx to keep that module under the source-size cap.
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { PosWorkspaceColumns } from "./pos-components/PosWorkspaceColumns";
@@ -7,7 +8,7 @@ import { RetailErpPosItemPicker, RetailErpPosSaleGrid } from "./RetailErpPosWork
 import { RetailLastSaleSummary } from "./RetailPOSPanels";
 import { RetailOrderDiscountControl } from "./RetailOrderDiscountControl";
 import { RetailCheckoutTotals } from "./RetailCheckoutTotals";
-import { money, scanBeep, type CartLine, type RetailPosItem } from "./retailPosTypes";
+import { money, scanBeep, type RetailPosItem } from "./retailPosTypes";
 import { useRetailPOSState } from "./useRetailPOSState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
@@ -72,7 +73,7 @@ export function RetailPOSPosWorkspaceColumnsSection({
   | "settings"
   | "total"
   | "units"
-> & { onRateAdjust: (line: CartLine) => void }) {
+> & { onRateAdjust: ChangeRate }) {
   const { t: mt } = useModuleTranslation(posCatalog);
 
   const { t } = useApplicationLanguage();
