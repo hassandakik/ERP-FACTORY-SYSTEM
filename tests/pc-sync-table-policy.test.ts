@@ -100,6 +100,15 @@ describe("PC sync table policy", () => {
       client.release();
     }
   });
+
+  it("keeps backup tables made by hand on the live server off PCs, with or without a company", () => {
+    const { rules, problems } = resolvePcSyncPolicy(
+      { ...loadPcSyncPolicy(), self: {}, members: {}, companyColumns: {}, parents: {}, shared: {}, redact: {} },
+      schemaOf({ backup_po_20260902: ["id", "data"], backup_customer_orders_166: ["id", "company_id"] })
+    );
+    expect(problems).toEqual([]);
+    expect([...rules.values()].map((rule) => rule.mode)).toEqual(["excluded", "excluded"]);
+  });
 });
 
 describe("PC sync cursor", () => {
