@@ -1,3 +1,4 @@
+import { reportSupplierOptions } from "./reportSupplier";
 // Extracted from ./ContainersSectionPanel.tsx
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -17,8 +18,8 @@ export function ContainerReportFilters({
   containerPeriodFilter,
   setContainerPeriodFilter,
   containerData,
-  reportSupplierIds,
-  setReportSupplierIds,
+  reportSupplierKeys,
+  setReportSupplierKeys,
   reportContainerStatus,
   setReportContainerStatus,
   reportAllCompanies,
@@ -28,8 +29,8 @@ export function ContainerReportFilters({
   containerPeriodFilter: PeriodFilterValue;
   setContainerPeriodFilter: Dispatch<SetStateAction<PeriodFilterValue>>;
   containerData: ContainerData | undefined;
-  reportSupplierIds: number[];
-  setReportSupplierIds: Dispatch<SetStateAction<number[]>>;
+  reportSupplierKeys: string[];
+  setReportSupplierKeys: Dispatch<SetStateAction<string[]>>;
   reportContainerStatus: string;
   setReportContainerStatus: Dispatch<SetStateAction<string>>;
   reportAllCompanies: string;
@@ -41,7 +42,7 @@ export function ContainerReportFilters({
     <div className="flex flex-col gap-1.5">
       <Label>{t("analytics.period")}</Label>
       <ReportPeriodFilter
-        scopeKey={JSON.stringify([reportAllCompanies, reportSupplierIds])}
+        scopeKey={JSON.stringify([reportAllCompanies, reportSupplierKeys])}
         value={containerPeriodFilter}
         onChange={setContainerPeriodFilter}
         data-testid="container-report-period-filter"
@@ -52,9 +53,9 @@ export function ContainerReportFilters({
     <MobileFilters
       label={t("analytics.containerReport")}
       primary={periodFilter}
-      activeCount={Number(reportSupplierIds.length > 0) + Number(reportAllCompanies !== "all")}
+      activeCount={Number(reportSupplierKeys.length > 0) + Number(reportAllCompanies !== "all")}
       onClear={() => {
-        setReportSupplierIds([]);
+        setReportSupplierKeys([]);
         setReportAllCompanies("all");
       }}
       className="mb-6"
@@ -66,20 +67,16 @@ export function ContainerReportFilters({
           <div className="flex flex-col gap-1.5 min-w-[160px]">
             <Label>{t("analytics.supplier")}</Label>
             {(() => {
-              const supplierOptions = Array.from(
-                new Map(
-                  (containerData?.containers ?? []).map((c) => [
-                    c.supplierId,
-                    { id: c.supplierId, name: c.supplierName },
-                  ])
-                ).values()
-              ).sort((a, b) => a.name.localeCompare(b.name));
+              const supplierOptions = reportSupplierOptions(
+                containerData?.containers ?? [],
+                t("analytics.noSupplier")
+              ).map(([id, name]) => ({ id, name }));
               const label =
-                reportSupplierIds.length === 0
+                reportSupplierKeys.length === 0
                   ? t("analytics.allSuppliers")
-                  : reportSupplierIds.length === 1
-                    ? (supplierOptions.find((s) => s.id === reportSupplierIds[0])?.name ?? "1 supplier")
-                    : `${reportSupplierIds.length} suppliers`;
+                  : reportSupplierKeys.length === 1
+                    ? (supplierOptions.find((s) => s.id === reportSupplierKeys[0])?.name ?? "1 supplier")
+                    : `${reportSupplierKeys.length} suppliers`;
               return (
                 <Popover>
                   <PopoverTrigger asChild>
@@ -90,18 +87,18 @@ export function ContainerReportFilters({
                   </PopoverTrigger>
                   <PopoverContent className="w-64 p-2 max-h-72 overflow-y-auto" align="start">
                     <AllSuppliersSection
-                      reportSupplierIds={reportSupplierIds}
-                      setReportSupplierIds={setReportSupplierIds}
+                      reportSupplierKeys={reportSupplierKeys}
+                      setReportSupplierKeys={setReportSupplierKeys}
                     />
                     <div className="border-t my-1" />
                     {supplierOptions.map((supplier) => (
                       <button
                         key={supplier.id}
                         type="button"
-                        aria-pressed={reportSupplierIds.includes(supplier.id)}
+                        aria-pressed={reportSupplierKeys.includes(supplier.id)}
                         className="flex items-center gap-2 w-full px-2 py-1.5 text-sm rounded-sm hover:bg-accent"
                         onClick={() =>
-                          setReportSupplierIds((prev) =>
+                          setReportSupplierKeys((prev) =>
                             prev.includes(supplier.id)
                               ? prev.filter((id) => id !== supplier.id)
                               : [...prev, supplier.id]
@@ -109,7 +106,7 @@ export function ContainerReportFilters({
                         }
                       >
                         <Check
-                          className={`h-4 w-4 shrink-0 ${reportSupplierIds.includes(supplier.id) ? "opacity-100" : "opacity-0"}`}
+                          className={`h-4 w-4 shrink-0 ${reportSupplierKeys.includes(supplier.id) ? "opacity-100" : "opacity-0"}`}
                         />
                         <span className="truncate">{supplier.name}</span>
                       </button>
@@ -154,21 +151,21 @@ export function ContainerReportFilters({
 }
 
 function AllSuppliersSection({
-  reportSupplierIds,
-  setReportSupplierIds,
+  reportSupplierKeys,
+  setReportSupplierKeys,
 }: {
-  reportSupplierIds: number[];
-  setReportSupplierIds: Dispatch<SetStateAction<number[]>>;
+  reportSupplierKeys: string[];
+  setReportSupplierKeys: Dispatch<SetStateAction<string[]>>;
 }) {
   const { t } = useModuleTranslation(analyticsCatalog);
   return (
     <button
       type="button"
-      aria-pressed={reportSupplierIds.length === 0}
+      aria-pressed={reportSupplierKeys.length === 0}
       className="flex items-center gap-2 w-full px-2 py-1.5 text-sm rounded-sm hover:bg-accent"
-      onClick={() => setReportSupplierIds([])}
+      onClick={() => setReportSupplierKeys([])}
     >
-      <Check className={`h-4 w-4 ${reportSupplierIds.length === 0 ? "opacity-100" : "opacity-0"}`} />
+      <Check className={`h-4 w-4 ${reportSupplierKeys.length === 0 ? "opacity-100" : "opacity-0"}`} />
       {t("analytics.allSuppliers")}
     </button>
   );

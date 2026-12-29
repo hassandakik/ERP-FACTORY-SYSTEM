@@ -15,14 +15,14 @@ import { analyticsCatalog } from "@/i18n/catalog/analytics";
 
 export function ContainerCostReport({
   containers,
-  supplierIds,
+  supplierKeys,
   status,
   allCompanies,
   scope,
   formatAmount,
 }: {
   containers: ReportContainer[];
-  supplierIds: number[];
+  supplierKeys: string[];
   status: string;
   allCompanies: string;
   scope: string;
@@ -30,7 +30,7 @@ export function ContainerCostReport({
 }) {
   const { t } = useModuleTranslation(analyticsCatalog);
   const cardLayout = useCardLayout(MOBILE_QUERY);
-  const report = useContainerCostReportRows({ containers, supplierIds, status, allCompanies, scope });
+  const report = useContainerCostReportRows({ containers, supplierKeys, status, allCompanies, scope });
   const getDate = (c: ReportContainer) => (report.dateCol === "Offload Date" ? c.offloadDate : c.importDate) || "-";
   return (
     <div className="space-y-4">

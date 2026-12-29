@@ -6,7 +6,7 @@ import { visibleVariants } from "./RetailCatalogList";
 import type { RetailCatalogState as State } from "./RetailCatalogItemParts";
 import { CatalogItem } from "./RetailCatalogItem";
 import { CatalogTable } from "./RetailCatalogTable";
-import { RetailCatalogColumnFilter } from "./RetailCatalogColumnFilter";
+
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
 
@@ -58,8 +58,7 @@ function CatalogEnd({ state }: { state: State }) {
 
 export function RetailInventoryCatalog({ state, view }: { state: State; view: "grid" | "table" }) {
   const { t } = useModuleTranslation(retailCatalog);
-  const selectionDisabled =
-    state.catalogPending || state.catalogFailed || state.bulkSelecting || !state.products.length;
+
   const renderCatalogTable = () =>
     state.catalogFailed ? (
       <ErrorText role="alert" className="rounded-xl border p-6 text-sm text-destructive">
@@ -92,7 +91,7 @@ export function RetailInventoryCatalog({ state, view }: { state: State; view: "g
           data-retail-price-editor-scope
           className={
             view === "grid"
-              ? "grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
+              ? "grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
               : "grid gap-2 md:grid-cols-2 lg:hidden"
           }
         >
@@ -108,27 +107,12 @@ export function RetailInventoryCatalog({ state, view }: { state: State; view: "g
       aria-label={t("retail.retailInventoryCatalog.inventoryResults")}
       aria-busy={state.catalogPending}
     >
-      <div
-        className={
-          view === "grid" || !state.products.length ? "flex flex-wrap gap-1" : "flex flex-wrap gap-1 lg:hidden"
-        }
-        aria-label={t("retail.retailInventoryCatalog.productInventoryColumnFilters")}
-      >
-        {(["product", "variants", "units", "location", "minSellingPrice", "maxSellingPrice"] as const).map((field) => (
-          <RetailCatalogColumnFilter key={field} state={state} field={field} surface="mobile" />
-        ))}
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">{t("retail.retailInventoryCatalog.products")}</h2>
-        <CatalogBulkActions state={state} selectionDisabled={selectionDisabled} />
-      </div>
-      {state.recordChanges.allowed && (
-        <p className="text-xs text-muted-foreground">
-          {t("retail.retailInventoryCatalog.editSellingPricesDirectlyMoveBetween")}
-        </p>
-      )}
       {renderCatalogTable()}
       <CatalogEnd state={state} />
+      <CatalogBulkActions
+        state={state}
+        selectionDisabled={state.catalogPending || state.catalogFailed || state.bulkSelecting || !state.products.length}
+      />
     </section>
   );
 }

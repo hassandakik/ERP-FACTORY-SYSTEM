@@ -4,8 +4,8 @@ import { useRetailCatalogFilterKey, useRetailSelectionReset } from "./useRetailI
 import { useRetailCompanyReset } from "./useRetailCompanyReset";
 
 /** Filter, editor and label-selection state for the retail inventory workspace; reset per company. */
-export function useRetailInventoryViewState(companyKey: number) {
-  const { filters, setDebouncedSearch } = useRetailInventoryFilterState();
+export function useRetailInventoryViewState(companyKey: number, storageKey?: string) {
+  const { filters, setDebouncedSearch } = useRetailInventoryFilterState(storageKey);
   const selection = useRetailInventorySelectionState();
   const filterKey = useRetailCatalogFilterKey(filters);
   useRetailCompanyReset(companyKey, filters, selection, setDebouncedSearch);

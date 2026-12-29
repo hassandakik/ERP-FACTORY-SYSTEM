@@ -413,6 +413,7 @@
   "location-inventory.stockGroupsViewHeader.totalValue": "{totalValue} valeur totale",
   "location-inventory.stockHasNotBeen": "Aucun stock n’a encore été enregistré dans un emplacement.",
   "location-inventory.stockIn": "Entrée de stock",
+  "location-inventory.stockQuery": "Consultation du stock",
   "location-inventory.stockMovement": "Mouvement de stock",
   "location-inventory.stockMovementTransactionColumn": "Commandes de colonnes des opérations de stock",
   "location-inventory.stockOutSales": "Stock sorti · Ventes",

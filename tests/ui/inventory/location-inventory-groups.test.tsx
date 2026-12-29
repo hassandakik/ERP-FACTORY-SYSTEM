@@ -123,6 +123,29 @@ describe("Location Inventory – locations and stock groups", () => {
     expect(await screen.findByText("2 of 2 locations")).toBeInTheDocument();
   });
 
+  it("opens location movement for a zero balance and offers the same item in a separate Stock Query tab", async () => {
+    const page = openLocationInventory({
+      stockQueryEnabled: true,
+      api: (api) => api.get("/api/inventory/movement", { months: [] }),
+    });
+    await openWarehouseGroups(page);
+    await page.user.click(screen.getByTestId("button-show-zero"));
+    await waitFor(() => expect(cells("row-group-1")[1]).toBe("3"));
+    await page.user.click(screen.getByTestId("button-view-all-items"));
+    await page.user.click(await screen.findByTestId("link-item-desktop-13"));
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("Pear");
+    expect(dialog).toHaveTextContent(WAREHOUSE.name);
+    const link = within(dialog).getByRole("link", { name: "Stock Query" });
+    expect(link).toHaveAttribute("href", "/stock-query/13");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    const [movement] = page.api.callsTo("GET", "/api/inventory/movement");
+    expect(movement.query.get("locationId")).toBe("5");
+    expect(movement.query.get("stockItemId")).toBe("13");
+    expect(page.path()).toBe("/location-inventory");
+  });
+
   it("opens an item's history from the item list", async () => {
     const page = openLocationInventory();
     await openWarehouseGroups(page);

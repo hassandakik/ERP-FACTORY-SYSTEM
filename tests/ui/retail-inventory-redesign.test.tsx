@@ -1,4 +1,7 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, renderHook } from "@testing-library/react";
+import { useRetailInventoryFilterState } from "@/pages/retail/useRetailInventoryFilterState";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { RetailInventoryFilters } from "@/pages/retail/RetailInventoryFilters";
 import { visibleVariants } from "@/pages/retail/RetailCatalogList";
@@ -66,7 +69,14 @@ describe("Retail inventory redesign", () => {
     };
     const state = double as InventoryState;
     const onView = vi.fn();
-    const { rerender } = render(<RetailInventoryFilters state={state} view="grid" onView={onView} />);
+    const client = new QueryClient();
+    const { rerender } = render(<RetailInventoryFilters state={state} view="grid" onView={onView} />, {
+      wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+    });
+    const mobileFilters = screen.getByRole("button", { name: "Filters" });
+    expect(mobileFilters.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(mobileFilters);
+    expect(mobileFilters.getAttribute("aria-expanded")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Show zero-stock items" }));
     expect(state.setStockStatus).toHaveBeenLastCalledWith("all");
     expect(setPage).toHaveBeenLastCalledWith(1);
@@ -77,10 +87,6 @@ describe("Retail inventory redesign", () => {
     fireEvent.click(screen.getByRole("button", { name: "Hide zero-stock items" }));
     expect(state.setStockStatus).toHaveBeenLastCalledWith("in");
     rerender(<RetailInventoryFilters state={state} view="grid" onView={onView} />);
-    const mobileFilters = screen.getByRole("button", { name: "Filters" });
-    expect(mobileFilters.getAttribute("aria-expanded")).toBe("false");
-    fireEvent.click(mobileFilters);
-    expect(mobileFilters.getAttribute("aria-expanded")).toBe("true");
     fireEvent.change(screen.getByLabelText("Location"), { target: { value: "12" } });
     expect(setLocationId).toHaveBeenCalledWith("12");
     expect(screen.getByRole("option", { name: "Test Brand" })).toBeTruthy();
@@ -113,13 +119,14 @@ describe("Retail inventory redesign", () => {
     fireEvent.change(screen.getByLabelText("Color"), { target: { value: "Red" } });
     expect(setColor).toHaveBeenCalledWith("Red");
     expect(setPage).toHaveBeenCalledWith(1);
-    fireEvent.click(screen.getByRole("button", { name: "Table" }));
-    expect(onView).toHaveBeenCalledWith("table");
-    fireEvent.click(screen.getByRole("button", { name: "Clear all" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Clear all" }));
     expect(setLocationId).toHaveBeenLastCalledWith("");
     expect(setColor).toHaveBeenLastCalledWith("");
     expect(state.setStockStatus).toHaveBeenLastCalledWith("in");
     expect(state.setPriceStatus).toHaveBeenLastCalledWith("all");
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    fireEvent.click(screen.getByRole("button", { name: "Table" }));
+    expect(onView).toHaveBeenCalledWith("table");
   });
 
   it("matches the same barcode variant and finds low stock at any location", () => {
@@ -185,4 +192,32 @@ describe("Retail inventory redesign", () => {
     expect(visibleVariants(product, { ...filters, stockStatus: "low" }).map((v) => v.id)).toEqual([1]);
     expect(visibleVariants(product, { ...filters, locationId: "2", stockStatus: "low" })).toEqual([]);
   });
+});
+
+it("restores saved filters only for the same scope and respects dashboard links", () => {
+  const key = "inventory-test-user-1-company-2";
+  const other = "inventory-test-user-1-company-3";
+  try {
+    const first = renderHook(() => useRetailInventoryFilterState(key));
+    act(() => {
+      first.result.current.filters.setColor("Blue");
+      first.result.current.filters.setSort("brand");
+      first.result.current.filters.setLocationId("2");
+    });
+    first.unmount();
+    const reopened = renderHook(() => useRetailInventoryFilterState(key));
+    expect(reopened.result.current.filters).toMatchObject({ color: "Blue", locationId: "2", sort: "brand", page: 1 });
+    reopened.unmount();
+    localStorage.setItem(other, "broken");
+    const separate = renderHook(() => useRetailInventoryFilterState(other));
+    expect(separate.result.current.filters).toMatchObject({ color: "", locationId: "", sort: "newest" });
+    separate.unmount();
+    window.history.replaceState(null, "", "/retail/inventory?stock=low");
+    const dashboard = renderHook(() => useRetailInventoryFilterState(key));
+    expect(dashboard.result.current.filters).toMatchObject({ color: "", stockStatus: "low", locationId: "" });
+    dashboard.unmount();
+  } finally {
+    localStorage.removeItem(key);
+    localStorage.removeItem(other);
+  }
 });

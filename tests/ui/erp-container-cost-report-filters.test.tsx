@@ -41,17 +41,17 @@ function container(id: number, supplierId: number, supplierName: string, company
 
 const CONTAINERS = [
   container(1, 1, "Alpha", "Main Co", "100.00"),
-  container(2, 1, "Alpha", "Second Co", "200.00"),
+  container(2, 31, " ALPHA  ", "Second Co", "200.00"),
   container(3, 2, "Beta", "Main Co", "400.00"),
 ];
 
 const formatAmount = (value: string | number | null | undefined) => "$" + Number(value ?? 0).toFixed(2);
 
-function renderReport(allCompanies = "all", supplierIds: number[] = []) {
+function renderReport(allCompanies = "all", supplierKeys: string[] = []) {
   return renderPage(
     <ContainerCostReport
       containers={CONTAINERS}
-      supplierIds={supplierIds}
+      supplierKeys={supplierKeys}
       status="Offloaded"
       allCompanies={allCompanies}
       scope="test"
@@ -75,6 +75,15 @@ async function keepOnly(
 }
 
 describe("ERP container cost report column filters", () => {
+  it("combines transferred and local supplier accounts in one subtotal", async () => {
+    renderReport("all", ["name:alpha"]);
+    expect(await screen.findByText(/Alpha — 2 containers/)).toBeInTheDocument();
+    expect(screen.getByText("CONT-1")).toBeInTheDocument();
+    expect(screen.getByText("CONT-2")).toBeInTheDocument();
+    expect(screen.queryByText("CONT-3")).toBeNull();
+    expect(within(screen.getByTestId("container-report-cost-summary")).getByText("$300.00")).toBeInTheDocument();
+  });
+
   it("filters by company without offering cost facets; groups and totals follow the visible containers", async () => {
     const page = renderReport();
     expect(await screen.findByText("CONT-2")).toBeInTheDocument();
@@ -135,7 +144,7 @@ describe("ERP container cost report column filters", () => {
   });
 
   it("runs after the supplier picker and offers no Company rule for a single company", async () => {
-    const page = renderReport("1", [1]);
+    const page = renderReport("1", ["name:alpha"]);
     expect(await screen.findByText("CONT-1")).toBeInTheDocument();
     expect(screen.queryByText("CONT-3")).toBeNull();
     expect(screen.queryByTestId("container-cost-report-desktop-company")).toBeNull();

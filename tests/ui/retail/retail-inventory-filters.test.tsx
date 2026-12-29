@@ -50,6 +50,7 @@ describe("Retail inventory filters", () => {
     const page = openInventory();
     await findCard("Linen Jacket");
     expect(lastCatalogQuery(page)).toEqual(BASE);
+    await page.user.click(screen.getByRole("button", { name: /^Filters/ }));
     await waitFor(() => expect(optionLabels("Color")).toEqual(["All colors", "Black", "Red", "White"]));
     // Sizes are ordered the shop-floor way.
     expect(optionLabels("Size")).toEqual(["All sizes", "S", "M", "L"]);
@@ -66,6 +67,7 @@ describe("Retail inventory filters", () => {
     await expectQuery(page, { category: "jackets", brandId: "7", color: "Black", size: "M" });
     await page.user.selectOptions(screen.getByLabelText("Photos"), "without");
     await page.user.selectOptions(screen.getByLabelText("Selling price"), "priced");
+    await page.user.click(screen.getByRole("button", { name: "Done" }));
     await page.user.selectOptions(screen.getByLabelText("Sort by"), "brand");
     await expectQuery(page, {
       category: "jackets",
@@ -90,9 +92,11 @@ describe("Retail inventory filters", () => {
 
     await page.user.click(screen.getByRole("button", { name: "Clear all" }));
     // Back on the first (cached) query: every control shows its default again.
+    await page.user.click(screen.getByRole("button", { name: /^Filters/ }));
     for (const label of ["Category", "Brand", "Color", "Size"]) {
       expect((screen.getByLabelText(label) as HTMLSelectElement).value).toBe("");
     }
+    await page.user.click(screen.getByRole("button", { name: "Done" }));
     expect((screen.getByLabelText("Sort by") as HTMLSelectElement).value).toBe("newest");
     expect(screen.getByRole("button", { name: "Filters" })).toBeTruthy();
   });
@@ -110,13 +114,18 @@ describe("Retail inventory filters", () => {
   it("includes zero stock and archived items on request and filters by supplier sack", async () => {
     const page = openInventory();
     expect((await findCard("Linen Jacket")).getByText("2 variants")).toBeTruthy();
+    await page.user.click(screen.getByRole("button", { name: /^Filters/ }));
     await page.user.click(screen.getByRole("button", { name: "Show zero-stock items" }));
     await expectQuery(page, { stockStatus: "all" });
+    await page.user.click(screen.getByRole("button", { name: "Done" }));
     // The out-of-stock Red M now counts as a variant of the card.
     expect((await findCard("Linen Jacket")).getByText("3 variants")).toBeTruthy();
+    await page.user.click(screen.getByRole("button", { name: /^Filters/ }));
     await page.user.click(screen.getByRole("checkbox", { name: "Show archived items" }));
     await expectQuery(page, { stockStatus: "all", archived: "include" });
+    await page.user.click(screen.getByRole("button", { name: "Done" }));
     await page.user.click(screen.getByRole("button", { name: "Archived included" }));
+    await page.user.click(screen.getByRole("button", { name: /^Filters/ }));
     expect(screen.getByRole("checkbox", { name: "Show archived items" }).getAttribute("aria-checked")).toBe("false");
 
     await page.user.type(screen.getByLabelText("Filter by sack reference"), " SACK-9 ");
@@ -143,6 +152,7 @@ describe("Retail inventory filters", () => {
         }),
     });
     await findCard("Linen Jacket");
+    await page.user.click(screen.getByRole("button", { name: /^Filters/ }));
     await waitFor(() => expect(optionLabels("Color")).toContain("Black"));
     await page.user.selectOptions(screen.getByLabelText("Color"), "Black");
     await page.user.selectOptions(screen.getByLabelText("Size"), "L");
@@ -169,6 +179,7 @@ describe("Retail inventory filters", () => {
     expect(await findCard("Linen Jacket")).toBeTruthy();
     expect(lastCatalogQuery(page).page).toBe("2");
     expect(screen.getByText("61 products found")).toBeTruthy();
+    await page.user.click(screen.getByRole("button", { name: /^Filters/ }));
     await page.user.selectOptions(screen.getByLabelText("Size"), "S");
     await expectQuery(page, { size: "S" });
     expect(lastCatalogQuery(page).page).toBe("1");

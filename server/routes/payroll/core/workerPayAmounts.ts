@@ -177,6 +177,23 @@ export function computeWorkerPayAmounts(input: WorkerPayInput): WorkerPayAmounts
   };
 }
 
+/**
+ * The parts of a month's transport earned before the period and by its end, or undefined
+ * for a worker with attendance, whose days decide it. The preview uses them to show an
+ * amount the user changes.
+ */
+export function calendarTransportShares(attendance: readonly PayrollAttendanceInput[], start: string, end: string) {
+  if (attendance.length > 0) return undefined;
+  const whole = new MoneyDecimal(1);
+  return {
+    before: whole
+      .times(Number(start.slice(8, 10)) - 1)
+      .div(daysInMonthOf(start))
+      .toNumber(),
+    byEnd: exactMonthlyPay(whole, start.slice(0, 7) + "-01", end).toNumber(),
+  };
+}
+
 // Round cumulative entitlements so adjacent partial runs share the last cent.
 function calendarTransport(monthly: Decimal, start: string, end: string) {
   const monthStart = start.slice(0, 7) + "-01";
