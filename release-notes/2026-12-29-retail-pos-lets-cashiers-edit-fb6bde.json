@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-29T07:31:01.864Z",
+  "changes": [
+    "Retail POS lets cashiers edit the rate directly in the cart without entering a reason. Discount and manager approval rules still apply."
+  ]
+}
