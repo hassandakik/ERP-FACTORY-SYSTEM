@@ -8,15 +8,15 @@ import type {
 } from "../../services/account-transaction-pagination/_helpersTypes";
 import { PAGE_SIZES } from "../../services/account-transaction-pagination/statementPages";
 
-export function wantsContinuous(req: Request): boolean {
+export function wantsContinuous(req: Pick<Request, "query">): boolean {
   return req.query.continuous === "1" || typeof req.query.cursor === "string";
 }
 
-export function parseContinuousWindow(req: Request): ContinuousWindow | undefined {
+export function parseContinuousWindow(req: Pick<Request, "query">): ContinuousWindow | undefined {
   if (!wantsContinuous(req)) return undefined;
   const token = typeof req.query.cursor === "string" && req.query.cursor.trim() ? req.query.cursor.trim() : undefined;
   return {
-    limit: parseListPagination(req.query, PAGE_SIZES).limit,
+    limit: parseListPagination(req.query, { ...PAGE_SIZES, maxPageSize: 750 }).limit,
     token,
   };
 }

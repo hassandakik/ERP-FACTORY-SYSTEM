@@ -21,7 +21,7 @@ export interface AccountStatementChunk<T> {
   nextCursor: string | null;
 }
 
-const STATEMENT_CHUNK_SIZE = 250;
+const STATEMENT_CHUNK_SIZE = 750;
 
 export async function fetchAccountStatementChunk<T>(
   baseUrl: string,

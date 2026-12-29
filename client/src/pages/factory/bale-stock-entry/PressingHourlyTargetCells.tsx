@@ -1,3 +1,4 @@
+import { pressingHourRow } from "./pressingHourIndex";
 // Extracted from ./PressingHourlyTargetsTable.tsx: the target input cell and the per-worker result cell of one hour.
 import { cn } from "@/lib/utils";
 import { Check } from "lucide-react";
@@ -99,7 +100,7 @@ function workerHourResult(
   hourTarget: number | undefined,
   timing: { started: boolean; complete: boolean }
 ) {
-  const row = data.hours.find((item) => item.hourStart === hour && item.userId === worker.userId);
+  const row = pressingHourRow(data.hours, hour, worker.userId);
   const kg = Number(row?.kg || 0);
   const bales = Number(row?.bales || 0);
   // Sundays without an explicit or historical target are off,

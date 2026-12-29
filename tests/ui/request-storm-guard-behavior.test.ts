@@ -425,3 +425,20 @@ describe("request storm guard — concurrency and hidden tabs", () => {
     await expect(stale.json()).resolves.toEqual([{ id: 1 }]);
   });
 });
+
+it("forwards background signals without flushing live business snapshots", async () => {
+  const underlying: Underlying = vi.fn(async () => json([]));
+  const guarded = await installGuard(underlying);
+  const orders = "/api/factory/customer-orders";
+  await guarded(orders);
+  await guarded("/api/user-presence", { method: "PATCH" });
+  await guarded("/api/screen-feed/control/tab-heartbeat", { method: "POST" });
+  await guarded("/api/client-metrics/web-vitals", { method: "POST" });
+  await guarded(orders);
+  expect(servedBy(underlying)).toEqual([
+    orders,
+    "/api/user-presence",
+    "/api/screen-feed/control/tab-heartbeat",
+    "/api/client-metrics/web-vitals",
+  ]);
+});

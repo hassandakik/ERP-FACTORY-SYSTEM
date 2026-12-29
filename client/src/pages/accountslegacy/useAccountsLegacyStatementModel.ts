@@ -1,3 +1,4 @@
+import { workerStatement } from "./workerStatement";
 // Extracted from ./useAccountsLegacyModel.ts: account list, filters and the continuous statement query.
 import { defined } from "@shared/defined";
 import { useMemo, useEffect } from "react";
@@ -141,7 +142,6 @@ export function useAccountsLegacyStatementModel() {
     isFetching: transactionsFetching,
     refetch: refetchTransactions,
     hasNextPage: statementHasNextPage,
-    isFetchingNextPage: statementFetchingNextPage,
     fetchNextPage: fetchNextStatementPage,
   } = useInfiniteQuery({
     queryKey: [...accountStatementBaseKey, "continuous-pages"],
@@ -156,43 +156,7 @@ export function useAccountsLegacyStatementModel() {
         ...context,
         queryKey: [accountStatementUrl],
       });
-      const workerTransactions = (
-        Array.isArray(payload)
-          ? payload
-          : payload && typeof payload === "object" && "transactions" in payload && Array.isArray(payload.transactions)
-            ? payload.transactions
-            : []
-      ) as Transaction[];
-      const preNetBalance =
-        payload && !Array.isArray(payload) && typeof payload === "object" && "preNetBalance" in payload
-          ? Number(payload.preNetBalance) || 0
-          : 0;
-      const periodDebitTotal = workerTransactions.reduce(
-        (sum, row) => sum + (Number.parseFloat(row.debitAmount) || 0),
-        0
-      );
-      const periodCreditTotal = workerTransactions.reduce(
-        (sum, row) => sum + (Number.parseFloat(row.creditAmount) || 0),
-        0
-      );
-      const buildQueryFnResult = (): AccountStatementChunk<Transaction> => ({
-        transactions: workerTransactions,
-        preNetBalance,
-        periodPreNetBalance: preNetBalance,
-        periodDebitTotal,
-        periodCreditTotal,
-        closingNetBalance: preNetBalance + periodDebitTotal - periodCreditTotal,
-        total: workerTransactions.length,
-        limit: Math.max(workerTransactions.length, 1),
-        asOfDate: d.periodFilter.toDate || "",
-        startDate: d.periodFilter.fromDate || null,
-        endDate: d.periodFilter.toDate || "",
-        continuous: true,
-        chunkOpeningNet: preNetBalance,
-        hasMore: false,
-        nextCursor: null,
-      });
-      return buildQueryFnResult();
+      return workerStatement(payload, d.periodFilter);
     },
     getNextPageParam: (lastPage: AccountStatementChunk<Transaction>) =>
       lastPage.hasMore && lastPage.nextCursor ? lastPage.nextCursor : undefined,
@@ -204,9 +168,17 @@ export function useAccountsLegacyStatementModel() {
   });
 
   useEffect(() => {
-    if (!statementHasNextPage || statementFetchingNextPage || transactionsQueryIsError) return;
-    void fetchNextStatementPage();
-  }, [statementHasNextPage, statementFetchingNextPage, transactionsQueryIsError, fetchNextStatementPage]);
+    if (!statementHasNextPage || transactionsFetching || transactionsQueryIsError) return;
+    if (!selectedAccount || !accountTabAccess.showViewAccounts) return;
+    void fetchNextStatementPage({ cancelRefetch: false });
+  }, [
+    selectedAccount,
+    accountTabAccess.showViewAccounts,
+    statementHasNextPage,
+    transactionsFetching,
+    transactionsQueryIsError,
+    fetchNextStatementPage,
+  ]);
 
   const statementCompletion = useMemo(() => completedStatement(statementPages?.pages ?? []), [statementPages?.pages]);
   const rawTransactionData = statementCompletion.data;

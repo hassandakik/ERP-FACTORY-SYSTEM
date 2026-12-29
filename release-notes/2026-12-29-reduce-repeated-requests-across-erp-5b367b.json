@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-29T08:21:18.588Z",
+  "changes": [
+    "Reduce repeated requests across ERP and Factory and speed up long account statements and hourly production reports."
+  ]
+}

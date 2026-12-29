@@ -1,3 +1,4 @@
+import { pressingHourRow } from "./pressingHourIndex";
 import type { RowsExportColumn } from "@/components/export/RowsExportMenu";
 import type { PressingUiTranslationKey } from "@/i18n/pressingUiTranslations";
 import type { PressingHourlySnapshot } from "../pressing-scanner/pressingHourlyKpi";
@@ -17,7 +18,7 @@ export function pressingHourlyExportColumns({
   t: (key: PressingUiTranslationKey) => string;
 }): RowsExportColumn<string>[] {
   const workerCell = (hour: string, userId: string, targetKgPerHour: number) => {
-    const row = data?.hours.find((item) => item.hourStart === hour && item.userId === userId);
+    const row = pressingHourRow(data?.hours, hour, userId);
     const kg = Number(row?.kg || 0);
     const hourTarget = configured(hour);
     const scheduled = data?.scheduledWorkday !== false || hourTarget !== undefined;

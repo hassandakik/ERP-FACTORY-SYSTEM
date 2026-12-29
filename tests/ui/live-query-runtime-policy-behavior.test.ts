@@ -100,3 +100,11 @@ describe("live query runtime policy", () => {
     modernObserver.unsubscribe();
   });
 });
+
+it("does not wake a disabled live query on mount", async () => {
+  seed(LIVE, 60_000);
+  const { queryFn, unsubscribe } = observe(LIVE, { enabled: false });
+  await tick();
+  expect(queryFn).not.toHaveBeenCalled();
+  unsubscribe();
+});
