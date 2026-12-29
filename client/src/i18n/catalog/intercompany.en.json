@@ -282,5 +282,18 @@
   "intercompany.partialReturnReferences": "Bale references",
   "intercompany.partialReturnSaved": "Paired partial return posted",
   "intercompany.partialReturnCredit": "Supplier credit",
-  "intercompany.partialReturnNetTotal": "Net landed total"
+  "intercompany.partialReturnNetTotal": "Net landed total",
+  "intercompany.historicalAmendmentApply": "Confirm original-date correction",
+  "intercompany.historicalAmendmentCogsDelta": "Sales cost correction",
+  "intercompany.historicalAmendmentCorrected": "Corrected landed value",
+  "intercompany.historicalAmendmentDate": "Original receipt date",
+  "intercompany.historicalAmendmentDescription": "The original receipt and purchase vouchers will be corrected on their original date. The returned bales will not be received again. Posted sales and cash are preserved; no new payment or accounting voucher is created. Type the container reference to confirm.",
+  "intercompany.historicalAmendmentOriginal": "Original landed value",
+  "intercompany.historicalAmendmentReason": "Reason for this historical correction",
+  "intercompany.historicalAmendmentRefs": "Returned bale references",
+  "intercompany.historicalAmendmentRefused": "Correction could not be confirmed. Refresh the receipt before retrying.",
+  "intercompany.historicalAmendmentRetired": "Superseded journals retained in audit",
+  "intercompany.historicalAmendmentReview": "Review historical receipt amendment",
+  "intercompany.historicalAmendmentSaved": "Original receipt corrected and reconciled",
+  "intercompany.historicalAmendmentStockDelta": "Stock value correction"
 }

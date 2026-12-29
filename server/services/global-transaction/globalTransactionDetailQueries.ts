@@ -1,3 +1,10 @@
+import {
+  effectivePurchaseItemsTotal,
+  effectivePurchaseDocumentCharges,
+  effectivePoLineQuantity,
+  effectivePoLineTotal,
+  effectivePoLineExists,
+} from "../intercompany/effectiveAmendmentPoFields";
 // Extracted from server/routes/global-transaction/globalTransactionRoutes.ts (voucher detail and view-entry queries).
 import { db } from "../../db";
 import {
@@ -23,7 +30,7 @@ import {
   factorySupplierMaster,
   factorySupplierMasterJoin,
 } from "../parties/supplierMasterJoins";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { toMoney } from "../../lib/money";
 
 export async function findVoucherDetailHeader(voucherId: number) {
@@ -166,11 +173,11 @@ async function findVoucherPurchaseOrder(voucherId: number) {
       supplierId: purchaseOrders.supplierId,
       containerId: purchaseOrders.containerId,
       currency: purchaseOrders.currency,
-      itemsTotal: purchaseOrders.itemsTotal,
+      itemsTotal: effectivePurchaseItemsTotal,
       freight: purchaseOrders.freight,
       fumigation: purchaseOrders.fumigation,
       surcharge: purchaseOrders.surcharge,
-      documentCharges: purchaseOrders.documentCharges,
+      documentCharges: effectivePurchaseDocumentCharges,
       otherCharges: purchaseOrders.otherCharges,
       discount: purchaseOrders.discount,
       status: purchaseOrders.status,
@@ -187,15 +194,15 @@ async function loadPurchaseLineViewRows(poId: number, voucherId: number) {
       poId: poLineItems.poId,
       stockItemId: poLineItems.stockItemId,
       itemName: poLineItems.itemName,
-      quantity: poLineItems.quantity,
+      quantity: effectivePoLineQuantity,
       rate: poLineItems.rate,
-      lineTotal: poLineItems.lineTotal,
+      lineTotal: effectivePoLineTotal,
       stockItemName: stockItems.name,
       stockItemCode: stockItems.code,
     })
     .from(poLineItems)
     .leftJoin(stockItems, eq(poLineItems.stockItemId, stockItems.id))
-    .where(eq(poLineItems.poId, poId));
+    .where(and(eq(poLineItems.poId, poId), effectivePoLineExists));
 
   return lines.map((l) => ({
     id: l.id,

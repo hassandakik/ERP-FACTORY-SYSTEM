@@ -44,3 +44,23 @@ describe("historical linked receipt replay", () => {
     ).toThrow("RECORDED_MOVEMENT_VALUE_MISMATCH");
   });
 });
+
+it("reuses ERP remaining-stock half-cent rounding and preserves cost memory", () => {
+  expect(
+    replayPartialReturnHistory({
+      opening: { quantity: "1", value: "5.00", rate: "5.0000000" },
+      amended: { quantity: "1", value: "5.01" },
+      current: { quantity: "1", value: "5.01", rate: "5.0050000" },
+      steps: [
+        { id: 1, type: "receipt", quantity: "1", value: "5.01" },
+        { id: 2, type: "sale", quantity: "1", value: "5.00", sale: { id: 1, cost: "5.00", revenue: "10.00" } },
+      ],
+    })
+  ).toMatchObject({
+    oldInventory: "5.01",
+    newInventory: "5.01",
+    oldRate: "5.0050000",
+    newRate: "5.0050000",
+    changes: [{ oldCost: "5.00", newCost: "5.00" }],
+  });
+});

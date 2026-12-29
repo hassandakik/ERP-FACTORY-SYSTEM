@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-29T14:41:10.320Z",
+  "changes": [
+    "Correct a reviewed linked receipt on its original date, preserving posted sales and the audit history without replacement payment vouchers."
+  ]
+}

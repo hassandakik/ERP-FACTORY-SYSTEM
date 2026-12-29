@@ -1,3 +1,7 @@
+import {
+  effectivePurchaseItemsTotal,
+  effectivePurchaseDocumentCharges,
+} from "../intercompany/effectiveAmendmentPoFields";
 import { db } from "../../db";
 import { purchaseOrders, companies, containers } from "@shared/schema";
 import { eq, desc, sql, type SQL } from "drizzle-orm";
@@ -28,11 +32,11 @@ export async function loadSupplierPurchaseOrdersPage({
         containerId: purchaseOrders.containerId,
         containerNumber: containers.containerNumber,
         importDate: containers.importDate,
-        itemsTotal: purchaseOrders.itemsTotal,
+        itemsTotal: effectivePurchaseItemsTotal,
         freight: purchaseOrders.freight,
         surcharge: purchaseOrders.surcharge,
         fumigation: purchaseOrders.fumigation,
-        documentCharges: purchaseOrders.documentCharges,
+        documentCharges: effectivePurchaseDocumentCharges,
         discount: purchaseOrders.discount,
         otherCharges: purchaseOrders.otherCharges,
         currency: purchaseOrders.currency,

@@ -48,6 +48,7 @@
         "POST /api/retail/online-orders/:id/decision [requireAuth > <anonymous> > validateRequest > <anonymous>]",
         "GET /api/chat/attachments/:id [requireAuth > <anonymous>]",
         "GET /api/intercompany-container-trading/linked-trades/:tradeId/partial-return-replay-preview [requireAuth > <anonymous> > <anonymous> > validateRequest > handlePreview]",
+        "POST /api/intercompany-container-trading/linked-trades/:tradeId/partial-return-replay-apply [requireAuth > <anonymous> > <anonymous> > <anonymous> > <anonymous> > <anonymous> > <anonymous> > <anonymous> > validateRequest > handleApply]",
         "GET /api/stock-query/directory [requireAuth > requireNonPOS > <anonymous>]",
         "GET /api/pos/retail/sales/search-page [requireAuth > <anonymous>]",
         "GET /api/pos/retail/stock-counts/page [requireAuth > <anonymous>]",

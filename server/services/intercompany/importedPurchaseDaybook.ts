@@ -21,6 +21,7 @@ export const revisedImportedPurchaseAmountSql = `CASE
     FROM intercompany_trades t
     ${linkedPurchase}
     WHERE t.state = 'active' AND po.company_id = v.company_id AND po.voucher_id = v.id
+      AND NOT EXISTS (SELECT 1 FROM public.ic_receipt_amendment_effective a WHERE a.trade_id=t.id)
       AND EXISTS (SELECT 1 FROM intercompany_trade_revisions r WHERE r.trade_id = t.id AND ${revisedTrade})
       AND EXISTS (
         SELECT 1 FROM accounting_posting_requests original

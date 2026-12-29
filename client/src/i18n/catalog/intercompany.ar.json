@@ -282,5 +282,18 @@
   "intercompany.partialReturnReferences": "مراجع البالات",
   "intercompany.partialReturnSaved": "تم ترحيل الإرجاع الجزئي المرتبط",
   "intercompany.partialReturnCredit": "ائتمان المورد",
-  "intercompany.partialReturnNetTotal": "إجمالي التكلفة الصافية"
+  "intercompany.partialReturnNetTotal": "إجمالي التكلفة الصافية",
+  "intercompany.historicalAmendmentApply": "تأكيد التصحيح بالتاريخ الأصلي",
+  "intercompany.historicalAmendmentCogsDelta": "تصحيح تكلفة المبيعات",
+  "intercompany.historicalAmendmentCorrected": "قيمة البضاعة المصححة مع التكاليف",
+  "intercompany.historicalAmendmentDate": "تاريخ الاستلام الأصلي",
+  "intercompany.historicalAmendmentDescription": "سيتم تصحيح الاستلام وسندات الشراء الأصلية في تاريخها الأصلي. لن يتم استلام البالات المرجعة مرة أخرى. تبقى المبيعات المسجلة والنقد كما هي، ولن يتم إنشاء سند دفع أو قيد محاسبي جديد. اكتب مرجع الحاوية للتأكيد.",
+  "intercompany.historicalAmendmentOriginal": "قيمة البضاعة الأصلية مع التكاليف",
+  "intercompany.historicalAmendmentReason": "سبب هذا التصحيح التاريخي",
+  "intercompany.historicalAmendmentRefs": "مراجع البالات المرجعة",
+  "intercompany.historicalAmendmentRefused": "تعذر تأكيد التصحيح. حدّث الاستلام قبل إعادة المحاولة.",
+  "intercompany.historicalAmendmentRetired": "القيود المستبدلة المحفوظة في سجل التدقيق",
+  "intercompany.historicalAmendmentReview": "مراجعة تصحيح الاستلام بتاريخ سابق",
+  "intercompany.historicalAmendmentSaved": "تم تصحيح الاستلام الأصلي وتسويته",
+  "intercompany.historicalAmendmentStockDelta": "تصحيح قيمة المخزون"
 }

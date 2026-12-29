@@ -3,6 +3,10 @@ import { db } from "../../db";
 import { roundCents, toMoney } from "../../lib/money";
 import { companyStockValue } from "../inventory/stock-valuation/stockValuation";
 
+const linkedCostMovementTypes = sql`('intercompany-receipt-settlement','intercompany-receipt-settlement-reversal','linked-periodic-original',
+  'intercompany-periodic-stock-hold','intercompany-periodic-stock-hold-restore','linked-receipt-partial-return',
+  'ic-receipt-amendment-receipt','ic-receipt-amendment-receipt-inverse','ic-receipt-amendment-return-inverse')`;
+
 /**
  * Periodic inventory: reconcile the saved document cost basis to the current
  * stock value. This is evidence, not a journal or a change to inventory.
@@ -26,8 +30,7 @@ export async function readErpInventoryCostBasis(companyId: number, asOf: string)
       FROM inventory_value_movements m
       JOIN locations l ON l.id=m.location_id AND l.company_id=${companyId} AND l.deleted_at IS NULL
       WHERE m.company_id=${companyId} AND m.movement_date<=${asOf}::date
-        AND m.source_type IN ('intercompany-receipt-settlement','linked-periodic-original',
-                              'intercompany-periodic-stock-hold','intercompany-periodic-stock-hold-restore','linked-receipt-partial-return')
+        AND m.source_type IN ${linkedCostMovementTypes}
       GROUP BY m.stock_item_id
     ), sold AS (
       SELECT i.stock_item_id AS id,SUM(i.quantity) AS qty,SUM(i.total_cost) AS value

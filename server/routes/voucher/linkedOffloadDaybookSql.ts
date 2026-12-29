@@ -27,7 +27,7 @@ export const linkedOffloadDaybookCte = `
       JOIN locations l ON l.id = r.location_id AND l.company_id = r.destination_company_id
       JOIN LATERAL (
         SELECT SUM(ri.quantity) AS bales, SUM(ri.value_moved) AS value
-        FROM intercompany_destination_receipt_items ri WHERE ri.receipt_id = r.id
+        FROM public.ic_effective_receipt_items ri WHERE ri.receipt_id = r.id
       ) totals ON totals.bales > 0
       WHERE r.destination_company_id = $1
         AND public.ic_linked_receipt_is_active(r.id)
