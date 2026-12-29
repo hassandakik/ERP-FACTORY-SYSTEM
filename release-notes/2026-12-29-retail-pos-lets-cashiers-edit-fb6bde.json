@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-29T07:31:01.864Z",
+  "changes": [
+    "Retail POS groups products into photo cards with category tabs, filters and a dedicated checkout panel. Cashiers can edit quantities and rates directly in the cart. Rate changes no longer require a reason. Discount and manager approval rules still apply."
+  ]
+}

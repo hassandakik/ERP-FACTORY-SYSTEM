@@ -1,10 +1,11 @@
+import { updateCartRate } from "./RetailRateInput";
 import { useUnsavedEdits } from "@/hooks/use-unsaved-edits";
 import { RotateCcw } from "lucide-react";
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
-import { PosSaleHeader, PosSaleSubmitButton } from "./pos-components/PosSaleHeader";
+import { PosSaleHeader } from "./pos-components/PosSaleHeader";
 import { PosSaleScreen } from "./pos-components/PosSaleLayout";
+import "./retailSale.css";
 import { RetailExchangeDialog } from "./RetailExchangeDialog";
 import { RetailReturnDialog } from "./RetailReturnDialog";
 import { RetailApprovalDialog } from "./RetailApprovalDialog";
@@ -77,7 +78,6 @@ export default function RetailPOS() {
     units,
   } = useGuardedRetailSale();
   const { t } = useApplicationLanguage();
-  const [editRate, setEditRate] = useState(false);
 
   if (selectedCompany?.companyType !== "retail") return null;
 
@@ -87,32 +87,15 @@ export default function RetailPOS() {
       {/* Retail shares the ERP POS header, fields, cart grid and buttons; posting stays on variant-aware retail services. */}
       <PosSaleHeader
         title={mt("pos.retailPOS.pointOfSale")}
-        subtitle={t("pos.modern.createSale")}
-        actions={
-          <>
-            <RetailReturnButton disabled={!selectedLocation?.id} onClick={() => setReturnDialogOpen(true)} />
-            <PosSaleSubmitButton
-              type="button"
-              disabled={!canCompleteSale}
-              onClick={() => saleMutation.mutate()}
-              data-testid="button-save-sale"
-              pending={saleMutation.isPending}
-              pendingLabel={mt("pos.saving")}
-              label={mt("pos.retailPOS.save")}
-            />
-          </>
-        }
+        actions={<RetailReturnButton disabled={!selectedLocation?.id} onClick={() => setReturnDialogOpen(true)} />}
       />
 
       <RetailPOSPosCheckoutPanel
-        creditAmount={creditAmount}
         customer={customer}
-        hasCreditTender={hasCreditTender}
         isPosRole={isPosRole}
         locations={locations}
         paymentAccounts={paymentAccounts}
         settlementAccount={settlementAccount}
-        selectCustomer={selectCustomer}
         selectedLocation={selectedLocation}
         setSettlementAccount={setSettlementAccount}
         setSelectedLocation={setSelectedLocation}
@@ -120,6 +103,8 @@ export default function RetailPOS() {
       />
 
       <RetailPOSPosWorkspaceColumnsSection
+        customerProps={{ creditAmount, customer, hasCreditTender, selectCustomer }}
+        extras={{ notes, setNotes, orderDiscount }}
         addItem={addItem}
         canCompleteSale={canCompleteSale}
         cart={cart}
@@ -128,8 +113,6 @@ export default function RetailPOS() {
         ladder={ladder}
         lastSale={lastSale}
         lastScan={lastScan}
-        notes={notes}
-        orderDiscount={orderDiscount}
         printReceipt={printReceipt}
         receiptPaperWidth={receiptPaperWidth}
         requiresApproval={requiresApproval}
@@ -138,17 +121,13 @@ export default function RetailPOS() {
         scanInputRef={scanInputRef}
         scanText={scanText}
         selectedLocation={selectedLocation}
-        setAdjustLine={(line) => {
-          setEditRate(false);
-          setAdjustLine(line);
-        }}
-        onRateAdjust={(line) => {
-          setEditRate(true);
-          setAdjustLine(line);
+        setAdjustLine={setAdjustLine}
+        onRateAdjust={(line, rate, resumeScan) => {
+          setCart((current) => updateCartRate(current, line.variantId, rate));
+          if (resumeScan) focusScan();
         }}
         setCart={setCart}
         setLastScan={setLastScan}
-        setNotes={setNotes}
         setReceiptPaperWidth={setReceiptPaperWidth}
         setScanText={setScanText}
         settings={settings}
@@ -168,7 +147,6 @@ export default function RetailPOS() {
 
       <RetailLineAdjustDialog
         line={adjustLine}
-        initialMode={editRate ? "override" : undefined}
         onClose={() => setAdjustLine(null)}
         onApply={(line, adjustment: LineAdjustment) => {
           setCart((current) =>

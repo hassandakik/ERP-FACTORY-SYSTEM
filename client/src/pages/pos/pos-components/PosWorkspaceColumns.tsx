@@ -17,12 +17,7 @@ type PosWorkspaceColumnsProps = {
  */
 export function PosWorkspaceColumns({ children, layout }: PosWorkspaceColumnsProps) {
   if (layout === "retail") {
-    // Phones put the item picker (scan and search) above the sale panel; from `sm` it follows it.
-    return (
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(360px,0.7fr)] max-sm:[&>:last-child]:order-first">
-        {children}
-      </div>
-    );
+    return <div className="retail-sale-columns grid min-w-0 gap-4">{children}</div>;
   }
 
   return (

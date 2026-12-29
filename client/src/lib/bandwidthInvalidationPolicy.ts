@@ -76,3 +76,15 @@ export function registerBandwidthCacheInvalidator(invalidator: BandwidthCacheInv
 export function invalidateBandwidthReadCaches(scope: BandwidthInvalidationScope): void {
   for (const invalidator of [...bandwidthCacheInvalidators]) invalidator(scope);
 }
+
+// These signals still reach the server, but never mutate cached business records.
+const backgroundSignals = new Set([
+  "PATCH /api/user-presence",
+  "POST /api/user-presence/leave",
+  "POST /api/screen-feed/control/tab-heartbeat",
+  "POST /api/client-metrics/web-vitals",
+]);
+
+export function preservesBusinessReads(method: string, pathname: string): boolean {
+  return method === "HEAD" || method === "OPTIONS" || backgroundSignals.has(`${method} ${pathname}`);
+}

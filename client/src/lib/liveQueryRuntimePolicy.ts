@@ -42,7 +42,7 @@ export function shouldRefreshLiveQueryOnObserverAdd(
   now = Date.now()
 ): boolean {
   if (!isLiveTransactionalQueryKey(queryKey)) return false;
-  if (state.fetchStatus === "fetching") return false;
+  if (state.fetchStatus !== "idle") return false;
   // A query with no data is already fetched by its observer's normal mount path.
   if (!state.dataUpdatedAt) return false;
   if (state.isInvalidated) return true;
@@ -71,17 +71,21 @@ export function installLiveQueryRuntimePolicy(): void {
   // local 10-minute staleTime values. The observer hook is a narrow compatibility
   // bridge: once their live snapshot is older than the central 15-second policy,
   // fetch it on the next mount despite that legacy local override.
+  const scheduled = new WeakSet<object>();
   queryClient.getQueryCache().subscribe((event) => {
     if (event.type !== "observerAdded") return;
     const query = event.query;
+    if (!query.isActive() || scheduled.has(query)) return;
     if (!shouldRefreshLiveQueryOnObserverAdd(query.queryKey, query.state)) return;
 
     // Let the observer finish mounting before the recovery fetch. Recheck state
     // so a normal query fetch that started in the meantime is never duplicated.
+    scheduled.add(query);
     setTimeout(() => {
-      if (query.getObserversCount() <= 0) return;
+      scheduled.delete(query);
+      if (!query.isActive() || queryClient.getQueryCache().get(query.queryHash) !== query) return;
       if (!shouldRefreshLiveQueryOnObserverAdd(query.queryKey, query.state)) return;
-      void query.fetch();
+      void query.fetch().catch(() => undefined);
     }, 0);
   });
 

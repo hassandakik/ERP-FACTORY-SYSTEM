@@ -1,4 +1,7 @@
 {
+  "pos.browsePrevious": "المنتجات السابقة",
+  "pos.browseNext": "المنتجات التالية",
+  "pos.browseAddNote": "إضافة ملاحظة",
   "pos.account": "على الحساب",
   "pos.accountBalance000": "رصيد الحساب: 0.00",
   "pos.accountBalanceOwed": "رصيد الحساب المستحق: {money}",
@@ -930,7 +933,7 @@
   "pos.tryClearingYourFilters": "جرّب مسح عوامل التصفية.",
   "pos.type": "النوع",
   "pos.typeToSearch": "اكتب للبحث...",
-  "pos.typeToSearchOr": "اكتب للبحث أو امسح صنفًا من الشريط الجانبي…",
+  "pos.typeToSearchOr": "امسح منتجًا أو اختره لبدء عملية البيع.",
   "pos.unableToCreateExcel": "تعذر إنشاء ملف إكسل",
   "pos.unableToExport": "تعذر التصدير",
   "pos.unhide": "إظهار",

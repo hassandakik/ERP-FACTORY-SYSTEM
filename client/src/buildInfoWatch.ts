@@ -57,17 +57,18 @@ export function isNewBuildVersion(ver: string, initialVersionRef: RefObject<stri
 export const BUILD_INFO_FALLBACK_POLL_MS = 60_000;
 
 export function subscribeBuildInfoChecks(checkVersion: () => Promise<void>): () => void {
+  let lastCheck = Date.now();
   const handleServiceWorkerUpdate = () => {
+    lastCheck = Date.now();
     void checkVersion();
   };
 
   void checkVersion();
-  const id = setInterval(() => {
-    if (document.visibilityState === "visible") void checkVersion();
-  }, BUILD_INFO_FALLBACK_POLL_MS);
   const checkOnResume = () => {
-    if (document.visibilityState === "visible") void checkVersion();
+    if (document.visibilityState !== "visible" || Date.now() - lastCheck < 5000) return;
+    handleServiceWorkerUpdate();
   };
+  const id = setInterval(checkOnResume, BUILD_INFO_FALLBACK_POLL_MS);
   window.addEventListener("erp:service-worker-updated", handleServiceWorkerUpdate);
   window.addEventListener("erp:check-build-info", handleServiceWorkerUpdate);
   window.addEventListener("focus", checkOnResume);

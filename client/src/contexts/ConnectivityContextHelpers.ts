@@ -17,19 +17,29 @@ export interface ConnectivityContextValue {
 
 const PING_TIMEOUT_MS = 5_000;
 
-export async function pingServer(): Promise<boolean> {
+let pendingPing: Promise<boolean> | undefined;
+
+export function pingServer(): Promise<boolean> {
+  pendingPing ??= checkHealth().finally(() => {
+    pendingPing = undefined;
+  });
+  return pendingPing;
+}
+
+async function checkHealth(): Promise<boolean> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), PING_TIMEOUT_MS);
   try {
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), PING_TIMEOUT_MS);
     const res = await fetch("/api/health", {
       credentials: "include",
       signal: controller.signal,
       cache: "no-store",
     });
-    window.clearTimeout(timer);
     return res.ok;
   } catch {
     return false;
+  } finally {
+    window.clearTimeout(timer);
   }
 }
 

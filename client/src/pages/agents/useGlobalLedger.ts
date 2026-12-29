@@ -49,6 +49,7 @@ type CatalogResult = { data?: AccountsAllPayload<CatalogAccount>; isError: boole
 
 /** Joins each required company's catalog with the shared pins and groups; failed catalogs contribute nothing. */
 function buildGlobalAccounts({
+  pickerId,
   requiredIds,
   catalogs,
   companies,
@@ -56,6 +57,7 @@ function buildGlobalAccounts({
   groupNames,
   canManage,
 }: {
+  pickerId: number | null;
   requiredIds: number[];
   catalogs: CatalogResult[];
   companies: LedgerCompany[];
@@ -71,6 +73,7 @@ function buildGlobalAccounts({
     const catalogGroupIds = getGlobalLedgerCatalogGroupIds(catalog);
     return catalog.flatMap((account) => {
       const key = globalLedgerAccountKey(id, account.type, account.accountId);
+      if (id !== pickerId && !pinGroups.has(key)) return [];
       if (!parseGlobalLedgerAccountKey(key)) return [];
       const groupId = pinGroups.get(key) ?? null;
       return [
@@ -263,10 +266,11 @@ export function useGlobalLedger(
   const companies = access.companies;
   const canManage = access.canManage && !!selections;
   const mutableCompanies = new Set(companies.filter((company) => company.canManage).map((company) => company.id));
-  const requiredIds = requiredCompanyIds(pins, companies, pickerOpen ? pickerCompanyId : null);
-
+  const pickerId = pickerOpen ? pickerCompanyId : null;
+  const requiredIds = requiredCompanyIds(pins, companies, pickerId);
   const catalogs = useGlobalLedgerCatalogs(requiredIds, activeCompanyId, access.userId);
-  const accounts = buildGlobalAccounts({ requiredIds, catalogs, companies, pinGroups, groupNames, canManage });
+  const sources = { requiredIds, catalogs, companies, pinGroups, groupNames, canManage, pickerId };
+  const accounts = buildGlobalAccounts(sources);
   const pinSet = new Set(pins.map((pin) => pin.accountKey));
   const { pinned, selected, available } = splitGlobalAccounts(accounts, pinSet, pickerCompanyId, selectedId);
   const pickerQuery = catalogs[requiredIds.indexOf(pickerCompanyId)];

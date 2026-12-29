@@ -154,7 +154,6 @@ export function usePaginatedGITContainers(filters: PaginatedContainerFilters) {
     hasNextPage,
     isError,
     isFetching,
-    isFetchingNextPage,
     isPlaceholderData,
     refetch,
   } = query;
@@ -163,9 +162,9 @@ export function usePaginatedGITContainers(filters: PaginatedContainerFilters) {
   // React Query passes an AbortSignal to every request, so changing scope/filters cancels
   // obsolete work instead of letting an old list keep downloading in the background.
   useEffect(() => {
-    if (!filters.enabled || !hasNextPage || isFetchingNextPage || isError || isPlaceholderData) return;
-    void fetchNextPage();
-  }, [filters.enabled, fetchNextPage, hasNextPage, isError, isFetchingNextPage, isPlaceholderData]);
+    if (!filters.enabled || !hasNextPage || isFetching || isError || isPlaceholderData) return;
+    void fetchNextPage({ cancelRefetch: false });
+  }, [filters.enabled, fetchNextPage, hasNextPage, isError, isFetching, isPlaceholderData]);
 
   // Tracking snapshots live in one server process and are intentionally bounded.
   // If a deploy, idle timeout, or process change invalidates the cursor mid-chain,

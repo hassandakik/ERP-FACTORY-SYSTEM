@@ -9,9 +9,20 @@ import { addRetailCartItem, retailCartWithinStock, useRetailCartState } from "@/
 vi.mock("@/pages/pos/RetailCameraScanner", () => ({ RetailCameraScanner: () => null }));
 
 const line: CartLine = {
-  variantId: 1, productId: 1, code: "P1", name: "In stock shirt",
-  brand: "Brand", category: "Tops", imageUrls: [], color: "Black", size: "M", sku: "P1-M",
-  barcode: "100001", price: 15, quantity: 2, cartQuantity: 1,
+  variantId: 1,
+  productId: 1,
+  code: "P1",
+  name: "In stock shirt",
+  brand: "Brand",
+  category: "Tops",
+  imageUrls: [],
+  color: "Black",
+  size: "M",
+  sku: "P1-M",
+  barcode: "100001",
+  price: 15,
+  quantity: 2,
+  cartQuantity: 1,
 };
 
 describe("Simplified Retail POS", () => {
@@ -47,11 +58,20 @@ describe("Simplified Retail POS", () => {
 
   it("disables the plus button at available stock and shows compact variant details", () => {
     const onIncrease = vi.fn();
-    render(<RetailErpPosSaleGrid
-      cart={[{ ...line, quantity: 1 }]} pricingLines={[]} units={1} total={15}
-      onDecrease={vi.fn()} onIncrease={onIncrease} onAdjust={vi.fn()}
-      onRateAdjust={vi.fn()} onRemove={vi.fn()}
-    />);
+    render(
+      <RetailErpPosSaleGrid
+        cart={[{ ...line, quantity: 1 }]}
+        pricingLines={[]}
+        units={1}
+        total={15}
+        onQuantityChange={vi.fn()}
+        onDecrease={vi.fn()}
+        onIncrease={onIncrease}
+        onAdjust={vi.fn()}
+        onRateAdjust={vi.fn()}
+        onRemove={vi.fn()}
+      />
+    );
     expect(screen.queryByText(line.name)).toBeNull();
     expect(screen.getByText("Brand · Tops")).toBeTruthy();
     expect(screen.getByText("Black / M")).toBeTruthy();
@@ -65,9 +85,15 @@ describe("Simplified Retail POS", () => {
   it("disables an exhausted sidebar variant and restores availability when removed", () => {
     const item = { ...line, quantity: 1 };
     const props = {
-      items: [item], searchText: "", onSearchChange: vi.fn(), onBarcodeSubmit: vi.fn(),
-      onPick: vi.fn(), scanInputRef: createRef<HTMLInputElement>(), loading: false,
-      hasLocation: true, lastScan: null,
+      items: [item],
+      searchText: "",
+      onSearchChange: vi.fn(),
+      onBarcodeSubmit: vi.fn(),
+      onPick: vi.fn(),
+      scanInputRef: createRef<HTMLInputElement>(),
+      loading: false,
+      hasLocation: true,
+      lastScan: null,
     };
     const { rerender } = render(<RetailErpPosItemPicker {...props} cart={[item]} />);
     const pick = screen.getByRole("button", { name: "Add In stock shirt, Black, size M to sale" }) as HTMLButtonElement;
@@ -83,15 +109,32 @@ describe("Simplified Retail POS", () => {
     expect(props.onPick).toHaveBeenCalledWith(item);
   });
 
-  it("opens a sale-specific price override directly from the rate column", () => {
+  it("edits the rate inline and discards invalid or cancelled changes", () => {
     const onRateAdjust = vi.fn();
-    render(<RetailErpPosSaleGrid
-      cart={[line]} pricingLines={[]} units={1} total={15}
-      onDecrease={vi.fn()} onIncrease={vi.fn()} onAdjust={vi.fn()}
-      onRateAdjust={onRateAdjust} onRemove={vi.fn()}
-    />);
-    fireEvent.click(screen.getByRole("button", { name: "Edit rate for In stock shirt" }));
-    expect(onRateAdjust).toHaveBeenCalledWith(line);
+    render(
+      <RetailErpPosSaleGrid
+        cart={[line]}
+        pricingLines={[]}
+        units={1}
+        total={15}
+        onQuantityChange={vi.fn()}
+        onDecrease={vi.fn()}
+        onIncrease={vi.fn()}
+        onAdjust={vi.fn()}
+        onRateAdjust={onRateAdjust}
+        onRemove={vi.fn()}
+      />
+    );
+    const rate = screen.getByRole("textbox", { name: "Edit rate for In stock shirt" });
+    fireEvent.change(rate, { target: { value: "0" } });
+    fireEvent.blur(rate);
+    fireEvent.change(rate, { target: { value: "12" } });
+    fireEvent.keyDown(rate, { key: "Escape" });
+    fireEvent.blur(rate);
+    expect(onRateAdjust).not.toHaveBeenCalled();
+    fireEvent.change(rate, { target: { value: "12,50" } });
+    fireEvent.blur(rate);
+    expect(onRateAdjust).toHaveBeenCalledWith(line, 12.5, false);
   });
 
   it("prefills the current unit price and applies an override without changing the catalog price", () => {
@@ -101,11 +144,14 @@ describe("Simplified Retail POS", () => {
     const apply = screen.getByTestId("retail-line-adjust-apply") as HTMLButtonElement;
     expect(value.value).toBe("15");
     fireEvent.change(value, { target: { value: "12" } });
-    expect(apply.disabled).toBe(true);
-    fireEvent.change(screen.getByTestId("retail-line-adjust-reason"), { target: { value: "Agreed rate" } });
+    expect(apply.disabled).toBe(false);
+    expect(screen.queryByTestId("retail-line-adjust-reason")).toBeNull();
     fireEvent.click(apply);
     expect(onApply).toHaveBeenCalledWith(line, {
-      priceOverride: 12, discountType: "none", discountValue: 0, discountReason: "Agreed rate",
+      priceOverride: 12,
+      discountType: "none",
+      discountValue: 0,
+      discountReason: null,
     });
     expect(line.price).toBe(15);
   });
@@ -114,20 +160,36 @@ describe("Simplified Retail POS", () => {
     const onPick = vi.fn();
     const empty = { ...line, variantId: 2, name: "Empty shirt", quantity: 0 };
     const negative = { ...line, variantId: 3, name: "Negative shirt", quantity: -1 };
-    const { rerender } = render(<RetailErpPosItemPicker
-      items={[line, empty, negative]} searchText="" onSearchChange={vi.fn()}
-      onBarcodeSubmit={vi.fn()} onPick={onPick} scanInputRef={createRef<HTMLInputElement>()}
-      loading={false} hasLocation lastScan={null}
-    />);
+    const { rerender } = render(
+      <RetailErpPosItemPicker
+        items={[line, empty, negative]}
+        searchText=""
+        onSearchChange={vi.fn()}
+        onBarcodeSubmit={vi.fn()}
+        onPick={onPick}
+        scanInputRef={createRef<HTMLInputElement>()}
+        loading={false}
+        hasLocation
+        lastScan={null}
+      />
+    );
     expect(screen.queryByText("Empty shirt")).toBeNull();
     expect(screen.queryByText("Negative shirt")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Add In stock shirt, Black, size M to sale" }));
     expect(onPick).toHaveBeenCalledWith(line);
-    rerender(<RetailErpPosItemPicker
-      items={[empty]} searchText="" onSearchChange={vi.fn()}
-      onBarcodeSubmit={vi.fn()} onPick={onPick} scanInputRef={createRef<HTMLInputElement>()}
-      loading={false} hasLocation lastScan={null}
-    />);
+    rerender(
+      <RetailErpPosItemPicker
+        items={[empty]}
+        searchText=""
+        onSearchChange={vi.fn()}
+        onBarcodeSubmit={vi.fn()}
+        onPick={onPick}
+        scanInputRef={createRef<HTMLInputElement>()}
+        loading={false}
+        hasLocation
+        lastScan={null}
+      />
+    );
     expect(screen.getByText("No matching retail variants.")).toBeTruthy();
   });
 });

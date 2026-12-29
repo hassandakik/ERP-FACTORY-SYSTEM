@@ -5,7 +5,7 @@
  * survives the screen switching between the desktop and phone layouts.
  */
 import { defined } from "@shared/defined";
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { respond } from "../pageHarness";
 import { addToSale, openPos, scanFieldFocused } from "./retailPosPage";
 import { JEANS, SHIRT } from "./retailPosFixtures";
@@ -56,17 +56,41 @@ describe("Retail POS search, scans and layout switches", () => {
       await page.user.type(input, `${code}{Enter}`);
       await waitFor(() => expect(input).toHaveValue(""));
     }
-    await waitFor(() => expect(screen.getByTestId(`retail-grid-quantity-${SHIRT.variantId}`)).toHaveTextContent("2"));
-    expect(screen.getByTestId(`retail-grid-quantity-${JEANS.variantId}`)).toHaveTextContent("1");
+    await waitFor(() => expect(screen.getByTestId(`retail-grid-quantity-${SHIRT.variantId}`)).toHaveValue("2"));
+    expect(screen.getByTestId(`retail-grid-quantity-${JEANS.variantId}`)).toHaveValue("1");
+  });
+
+  it("edits quantity with Enter or blur, keeps the rate and rejects unavailable units", async () => {
+    const page = openPos();
+    await addToSale(page, /Add Linen Shirt/);
+    const rate = screen.getByTestId(`retail-grid-rate-${SHIRT.variantId}`);
+    fireEvent.change(rate, { target: { value: "12.50" } });
+    fireEvent.blur(rate);
+    const qty = screen.getByRole("textbox", { name: "Quantity for Linen Shirt" });
+    await page.user.click(qty);
+    await page.user.keyboard("4{Enter}");
+    await waitFor(() => expect(screen.getByTestId("cart-total")).toHaveTextContent("50.00"));
+    expect(screen.getByRole("button", { name: "Increase Linen Shirt quantity" })).toBeDisabled();
+    for (const value of ["0", "-1", "1.5", "5", ""]) {
+      fireEvent.change(qty, { target: { value } });
+      fireEvent.blur(qty);
+      expect(qty).toHaveValue("4");
+    }
+    fireEvent.change(qty, { target: { value: "3" } });
+    fireEvent.keyDown(qty, { key: "Escape" });
+    expect(qty).toHaveValue("4");
+    fireEvent.change(qty, { target: { value: "2" } });
+    fireEvent.blur(qty);
+    await waitFor(() => expect(screen.getByTestId("cart-total")).toHaveTextContent("25.00"));
   });
 
   it("keeps a price override being typed when the layout switches between desktop and phone", async () => {
     const viewport = emulateViewport(1280, 900);
     const page = openPos();
     await addToSale(page, /Add Linen Shirt/);
-    await page.user.click(screen.getByTestId(`retail-grid-rate-${SHIRT.variantId}`));
-    const dialog = await screen.findByRole("dialog", { name: "Line discount / price override" });
-    const value = within(dialog).getByTestId("retail-line-adjust-value");
+    const value = screen.getByTestId(`retail-grid-rate-${SHIRT.variantId}`);
+    await page.user.click(value);
+    expect(screen.queryByRole("dialog")).toBeNull();
     await page.user.clear(value);
     await page.user.type(value, "21.5");
 
@@ -74,10 +98,8 @@ describe("Retail POS search, scans and layout switches", () => {
     act(() => viewport.resize(1280, 900));
     act(() => viewport.resize(390, 844));
 
-    const after = await screen.findByRole("dialog", { name: "Line discount / price override" });
-    expect(within(after).getByTestId("retail-line-adjust-value")).toHaveValue("21.5");
-    await page.user.type(within(after).getByTestId("retail-line-adjust-reason"), "Price match");
-    await page.user.click(within(after).getByTestId("retail-line-adjust-apply"));
+    expect(value).toHaveValue("21.5");
+    await page.user.keyboard("{Enter}");
     await scanFieldFocused();
     await waitFor(() => expect(screen.getByTestId("cart-total")).toHaveTextContent("21.50"));
   });

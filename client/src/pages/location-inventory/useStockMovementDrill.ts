@@ -20,6 +20,7 @@ export function useStockMovementDrill(): {
   const [drillMonth, setDrillMonth] = useState<StockMovementMonth | null>(null);
   return {
     openMovement: (item) => {
+      setDrillMonth(null);
       setStockMovementItem(item);
       setStockMovementOpen(true);
     },

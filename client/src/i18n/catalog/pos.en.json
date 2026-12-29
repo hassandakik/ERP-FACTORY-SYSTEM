@@ -1,4 +1,7 @@
 {
+  "pos.browsePrevious": "Previous products",
+  "pos.browseNext": "Next products",
+  "pos.browseAddNote": "Add note",
   "pos.account": "ON ACCOUNT",
   "pos.accountBalance000": "Account balance: 0.00",
   "pos.accountBalanceOwed": "Account balance owed: {money}",
@@ -930,7 +933,7 @@
   "pos.tryClearingYourFilters": "Try clearing your filters.",
   "pos.type": "Type",
   "pos.typeToSearch": "Type to search...",
-  "pos.typeToSearchOr": "Type to search or scan an item from the sidebar…",
+  "pos.typeToSearchOr": "Scan or select a product to start a sale.",
   "pos.unableToCreateExcel": "Unable to create Excel export",
   "pos.unableToExport": "Unable to export",
   "pos.unhide": "Unhide",

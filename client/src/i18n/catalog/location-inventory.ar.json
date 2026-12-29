@@ -413,6 +413,7 @@
   "location-inventory.stockGroupsViewHeader.totalValue": "{totalValue} القيمة الإجمالية",
   "location-inventory.stockHasNotBeen": "لم يُسجل أي مخزون في أي موقع بعد.",
   "location-inventory.stockIn": "إدخال مخزون",
+  "location-inventory.stockQuery": "استعلام المخزون",
   "location-inventory.stockMovement": "حركة المخزون",
   "location-inventory.stockMovementTransactionColumn": "أدوات أعمدة معاملات حركة المخزون",
   "location-inventory.stockOutSales": "المخزون الصادر · المبيعات",

@@ -1,4 +1,7 @@
 {
+  "pos.browsePrevious": "Produits précédents",
+  "pos.browseNext": "Produits suivants",
+  "pos.browseAddNote": "Ajouter une note",
   "pos.account": "SUR COMPTE",
   "pos.accountBalance000": "Solde du compte : 0.00",
   "pos.accountBalanceOwed": "Solde dû du compte : {money}",
@@ -930,7 +933,7 @@
   "pos.tryClearingYourFilters": "Essayez d’effacer les filtres.",
   "pos.type": "Type",
   "pos.typeToSearch": "Tapez pour rechercher...",
-  "pos.typeToSearchOr": "Saisissez pour chercher ou scannez un article du panneau latéral…",
+  "pos.typeToSearchOr": "Scannez ou sélectionnez un produit pour commencer une vente.",
   "pos.unableToCreateExcel": "Impossible de créer l’export Excel",
   "pos.unableToExport": "Impossible d’exporter",
   "pos.unhide": "Réafficher",
