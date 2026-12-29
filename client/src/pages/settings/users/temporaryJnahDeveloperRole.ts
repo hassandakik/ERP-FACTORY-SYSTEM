@@ -28,7 +28,10 @@ export function resolveTemporaryDeveloperOptions(
   const allowed = canAddTemporaryJnahDeveloperRole(actor, targetUserId, form.companyId, !!editingRole);
   return {
     roleOptions: allowed ? [...standardOptions, "Developer"] : standardOptions,
-    invalidTemporaryRole: form.role === "Developer" && !allowed && editingRole !== "Developer",
+    invalidTemporaryRole:
+      hasRolePermission(form.role, "system.developer") &&
+      !allowed &&
+      !hasRolePermission(editingRole, "system.developer"),
   };
 }
 
