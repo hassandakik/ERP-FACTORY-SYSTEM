@@ -3269,6 +3269,11 @@
       "userControlled": "no",
       "dynamicInputs": [
         {
+          "expression": "editable",
+          "source": "server/services/factory/bales/managerBaleDate.ts baleDateEditSql",
+          "validation": "Returns only TRUE, FALSE or the fixed manager eligibility predicate. No request text enters the statement."
+        },
+        {
           "expression": "productionDate",
           "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts productionBaleDateSql(\"fb\")",
           "validation": "The alias is a fixed literal and the date expression comes from the production scope helper."
@@ -13602,13 +13607,18 @@
       "reason": "The timestamp fallback is fixed SQL with one bound company comparison."
     },
     {
-      "id": "5aceaf927cf3008a211c",
+      "id": "bdc69adde81fdf2d97de",
       "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
       "kind": "assembled-sql-text",
       "context": "registerFactoryStockEntryHistoryPaginationRoutes",
       "classification": "trusted-sql-fragment",
       "userControlled": "no",
       "dynamicInputs": [
+        {
+          "expression": "editable",
+          "source": "server/services/factory/bales/managerBaleDate.ts baleDateEditSql",
+          "validation": "Returns only TRUE, FALSE or the fixed manager eligibility predicate. No request text enters the statement."
+        },
         {
           "expression": "finalizedAtJsonSql",
           "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts UTC projection of effectiveFinalizedAtSql",
@@ -16176,6 +16186,38 @@
         }
       ],
       "reason": "Table identifier is a literal written in this test file; ids are bound. Test file run only by vitest against the disposable test database (server/db.ts NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "267ab183961aa9baebd7",
+      "path": "server/services/factory/bales/managerBaleDate.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "productionBaleEligibleSql(\"fb\")",
+          "source": "server/services/factory/bales/managerBaleDate.ts module-level eligibility predicate",
+          "validation": "The alias is fixed to fb and the excluded status values are constants from productionBaleScope."
+        }
+      ],
+      "reason": "The manager date condition is a fixed SQL expression shared by the history projection and the company-scoped locking query."
+    },
+    {
+      "id": "d5c103a994a6834ba3b3",
+      "path": "server/services/factory/bales/managerBaleDate.ts",
+      "kind": "sql.raw",
+      "context": "lockManagerDateSelection",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "eligible",
+          "source": "server/services/factory/bales/managerBaleDate.ts module-level eligibility predicate",
+          "validation": "The expression contains only fixed column names, a literal alias, timestamp conversions and static tab names. Company and bale IDs are bound separately."
+        }
+      ],
+      "reason": "The manager date condition is a fixed SQL expression shared by the history projection and the company-scoped locking query."
     }
   ]
 }

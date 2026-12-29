@@ -1,0 +1,7 @@
+{
+  "bump": "minor",
+  "created": "2026-12-28T21:18:51.144Z",
+  "changes": [
+    "The Sales Report has a new look, with a sales and profit chart, your margin and a cleaner table."
+  ]
+}

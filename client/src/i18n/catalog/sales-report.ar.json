@@ -162,5 +162,6 @@
   "sales-report.voucher": "سند",
   "sales-report.yearly": "سنوي",
   "sales-report.avgPriceOf": "متوسط سعر {name}",
-  "sales-report.profitOf": "ربح {name}"
+  "sales-report.profitOf": "ربح {name}",
+  "sales-report.marginShare": "هامش {percent}"
 }

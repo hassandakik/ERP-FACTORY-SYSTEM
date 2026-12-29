@@ -34,6 +34,7 @@ export function factoryMutationGuard(db: Database): RequestHandler {
     try {
       const context = await getActiveCompanyPermissionContext(req);
       if (isPrivilegedRole(context.role)) return next();
+      if (isManagerDateCorrection(req, context.role)) return next();
       if (hasActiveOverride(req)) return next();
       return res.status(403).json({
         message: "Admin authorization required for this action.",
@@ -139,4 +140,8 @@ function hasActiveOverride(req: import("express").Request) {
 }
 function requiresFactoryAdmin(req: import("express").Request) {
   return ["PUT", "PATCH", "DELETE"].includes(req.method) && !!req.session?.userId && !isFactoryMutationExempt(req);
+}
+
+function isManagerDateCorrection(req: import("express").Request, role: string) {
+  return role === "Manager" && req.method === "PATCH" && req.path === "/bales/bulk-date";
 }

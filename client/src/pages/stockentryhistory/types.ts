@@ -5,6 +5,7 @@
  */
 
 export interface GroupRow {
+  canEditDate?: boolean;
   stockEntryDate: string;
   erpLocationId: number | null;
   locationName: string;
@@ -27,6 +28,7 @@ export interface BaleDetail {
   weightKg: string;
   status: string;
   finalizedAt: string | null;
+  canEditDate?: boolean;
   stockEntryDate: string;
   locationName: string;
   workerId: number | null;
