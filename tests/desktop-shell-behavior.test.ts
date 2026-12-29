@@ -495,7 +495,9 @@ describe("desktop shell menu", () => {
 
 describe("desktop preload bridge", () => {
   it("exposes only the platform and version, never an IPC or Node handle", () => {
+    vi.stubGlobal("location", { hostname: "www.hmdinternationalgroup.com" });
     loadShellFile(PRELOAD_PATH);
+    vi.unstubAllGlobals();
 
     const { exposeInMainWorld } = stub.electron.contextBridge;
     expect(exposeInMainWorld).toHaveBeenCalledTimes(1);
