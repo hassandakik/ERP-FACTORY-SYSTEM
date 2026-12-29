@@ -2,6 +2,6 @@
   "bump": "minor",
   "created": "2026-12-29T19:23:43.832Z",
   "changes": [
-    "The Dashboard has a new look: net position first, then the money available and to pay with full account names, then one simple breakdown."
+    "The Dashboard has a new look: net position first, then the money available and to pay with full account names, then one simple breakdown. The Import Cycle Balance is no longer on the Dashboard."
   ]
 }

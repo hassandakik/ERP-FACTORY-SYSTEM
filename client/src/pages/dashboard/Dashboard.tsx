@@ -13,14 +13,13 @@ import { DashboardOverview } from "./components/DashboardOverview";
 import { DashboardQuickActions } from "./components/DashboardQuickActions";
 import { FactoryProductionPanel } from "./components/FactoryProductionPanel";
 import { PropertiesRentalCashReconciliation } from "./components/PropertiesRentalCashReconciliation";
-import { DashboardCycleBreakdownPanel } from "./DashboardCycleBreakdownPanel";
 import { useDashboard } from "./useDashboard";
 import { getGreeting } from "./utils";
 
 export default function Dashboard() {
   const { t } = useModuleTranslation(dashboardCatalog);
   const dashboard = useDashboard();
-  const { selectedCompany, appMode, setLocation, isFactoryMode, importCycleData } = dashboard;
+  const { selectedCompany, appMode, setLocation, isFactoryMode } = dashboard;
   const isProperties = appMode === "properties";
 
   return (
@@ -45,14 +44,6 @@ export default function Dashboard() {
       )}
 
       <DashboardOverview dashboard={dashboard} />
-
-      {importCycleData && dashboard.importCycleExpanded && (
-        <DashboardCycleBreakdownPanel
-          setImportCycleExpanded={dashboard.setImportCycleExpanded}
-          importCycleData={importCycleData}
-          formatAmount={dashboard.formatAmount}
-        />
-      )}
 
       {isProperties && selectedCompany?.id === 13 && selectedCompany.companyType === "properties" && (
         <PropertiesRentalCashReconciliation

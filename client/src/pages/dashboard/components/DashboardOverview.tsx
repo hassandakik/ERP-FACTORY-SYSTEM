@@ -13,18 +13,19 @@ type DashboardProps = { dashboard: ReturnType<typeof useDashboard> };
 
 const FOCUS = "rounded-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
 
-/** Where the business stands: net position first, what it is made of, then income and the import cycle. */
+/** Where the business stands: net position first, what it is made of, then income. */
 export function DashboardOverview({ dashboard }: DashboardProps) {
   return (
-    <section className={cn("grid lg:grid-cols-[minmax(0,1fr)_20rem]", SURFACE_CLASS)}>
+    <section className={cn("grid", !dashboard.isFactoryMode && "lg:grid-cols-[minmax(0,1fr)_20rem]", SURFACE_CLASS)}>
       <div className="min-w-0 space-y-6 p-5 sm:p-7">
         <NetPosition dashboard={dashboard} />
         <PositionMakeup dashboard={dashboard} />
       </div>
-      <div className="flex flex-col justify-center gap-6 border-t border-border/60 bg-muted/30 p-5 sm:p-7 lg:border-s lg:border-t-0">
-        {!dashboard.isFactoryMode && <IncomeFigure dashboard={dashboard} />}
-        <ImportCycleFigure dashboard={dashboard} />
-      </div>
+      {!dashboard.isFactoryMode && (
+        <div className="flex flex-col justify-center border-t border-border/60 bg-muted/30 p-5 sm:p-7 lg:border-s lg:border-t-0">
+          <IncomeFigure dashboard={dashboard} />
+        </div>
+      )}
     </section>
   );
 }
@@ -138,24 +139,6 @@ function IncomeFigure({ dashboard }: DashboardProps) {
         setLocation(dashboard.appMode === "properties" ? "/properties/net-position-details" : "/sales-report")
       }
       testId="kpi-total-income"
-    />
-  );
-}
-
-function ImportCycleFigure({ dashboard }: DashboardProps) {
-  const { t } = useModuleTranslation(dashboardCatalog);
-  const { importCycleIsError, importCycleIsLoading, setImportCycleExpanded } = dashboard;
-  const ready = !importCycleIsError && !importCycleIsLoading;
-  return (
-    <SideFigure
-      label={t("dashboard.importCycleBalance")}
-      value={importCycleIsError ? t("dashboard.unavailable") : dashboard.formatAmount(0)}
-      loading={importCycleIsLoading}
-      note={
-        importCycleIsError ? t("dashboard.couldNotLoadCycle") : ready && t("dashboard.balancedTemporaryDisplayClick")
-      }
-      onClick={ready ? () => setImportCycleExpanded((open) => !open) : undefined}
-      testId="kpi-import-cycle-balance"
     />
   );
 }
