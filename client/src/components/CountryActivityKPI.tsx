@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, ChevronLeft, Container, ShoppingCart, Globe, Loader2 } from "lucide-react";
+import { SURFACE_CLASS } from "@/components/pageLook";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -165,7 +166,7 @@ export function CountryActivityKPI() {
   const { isLoading, companies, activityUnavailable, summary } = useCountryActivity(startStr, endStr);
 
   return (
-    <Card className="overflow-hidden">
+    <Card className={cn("border-0", SURFACE_CLASS)}>
       {/* Header row — always visible. The expand toggle and the day navigator are siblings,
           so no button sits inside another interactive control. */}
       <div className="w-full flex flex-wrap items-center gap-3 p-4">
