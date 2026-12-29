@@ -53,12 +53,15 @@ async function listStockTransfers(req: Request, res: Response) {
     const locationIds = transferLocationIds(rows);
     const access = await getActiveCompanyPermissionContext(req);
     const isPosUserList = hasRolePermission(access.role, "pos.terminal");
-    const assignedLocations = isPosUserList ? await getPosDaybookLocations(access) : new Map<number, string>();
+    const assignedLocations = isPosUserList
+      ? await getPosDaybookLocations(access, "orders")
+      : new Map<number, string>();
     const transferScopes = isPosUserList
       ? await getPosTransferScopes(
           companyId,
           rows.map((row) => row.voucherId),
-          assignedLocations
+          assignedLocations,
+          "orders"
         )
       : new Map();
     for (const locationId of assignedLocations.keys()) locationIds.add(locationId);
@@ -121,12 +124,12 @@ export function registerStockTransferReadRoutes(app: Express) {
         const detail = await readChargeLifecycleDetail(req, transfer.id, voucherId, access.role, access.userId);
         return res.json({ ...transfer, ...detail, editVersion });
       }
-      const scope = await getPosTransferScope(access, voucherId);
+      const scope = await getPosTransferScope(access, voucherId, "orders");
       if (!scope) return res.status(404).json({ message: posDaybookTransferText.notFound });
       return res.json({
         id: transfer.id,
         voucherId: transfer.voucherId,
-        sourceLocationId: scope.isDestination ? transfer.sourceLocationId : scope.displayLocationId,
+        sourceLocationId: scope.displayLocationId,
         destinationLocationId: transfer.destinationLocationId,
         notes: transfer.notes,
         inventoryApplied: transfer.inventoryApplied,

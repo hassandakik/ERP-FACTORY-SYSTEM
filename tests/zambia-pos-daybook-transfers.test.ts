@@ -73,16 +73,19 @@ beforeAll(async () => {
        VALUES ($1, $2, 'POS', $3, $4)`,
     [cashierId, ctx.companyId, ctx.locationId, ctx.cashAccountId]
   );
-  await pool.query(
-    "INSERT INTO user_locations (user_id, company_id, location_id) VALUES ($1, $2, $3)",
-    [cashierId, ctx.companyId, ctx.locationId]
-  );
+  await pool.query("INSERT INTO user_locations (user_id, company_id, location_id) VALUES ($1, $2, $3)", [
+    cashierId,
+    ctx.companyId,
+    ctx.locationId,
+  ]);
   cashier = request.agent(ctx.app) as ReturnType<typeof request.agent>;
   expect(
-    (await cashier.post("/api/auth/login").send({
-      username: `${PREFIX}_cashier`,
-      password: "testpassword123",
-    })).status
+    (
+      await cashier.post("/api/auth/login").send({
+        username: `${PREFIX}_cashier`,
+        password: "testpassword123",
+      })
+    ).status
   ).toBe(200);
   expect((await cashier.post("/api/auth/set-company").send({ companyId: ctx.companyId })).status).toBe(200);
 
@@ -187,25 +190,59 @@ describe("Zambia POS Daybook stock transfers", () => {
     expect(sourceTransfer).toMatchObject({ itemCount: 1, totalAmount: 0 });
   }, 60_000);
 
-  it("redacts financial fields in the older POS transfer-detail API too", async () => {
-    const result = await cashier.get("/api/pos-transfer-detail").query({ voucherId: incoming });
+  it("keeps destination-only receipts in Daybook and out of Orders", async () => {
+    const listed = await cashier.get("/api/stock-transfers/list").query({ startDate: today, endDate: today });
+    expect(listed.status, listed.text).toBe(200);
+    expect(ids(listed.body)).not.toContain(incoming);
+    for (const path of ["/api/pos-transfer-detail", "/api/stock-transfers"]) {
+      expect((await cashier.get(path).query({ voucherId: incoming })).status).toBe(404);
+    }
+  }, 60_000);
+
+  it("limits Orders to assigned sources even when the cashier also receives the transfer", async () => {
+    await pool.query("INSERT INTO user_locations (user_id, company_id, location_id) VALUES ($1, $2, $3)", [
+      cashierId,
+      ctx.companyId,
+      location3,
+    ]);
+    try {
+      const listed = await cashier.get("/api/stock-transfers/list").query({ startDate: today, endDate: today });
+      expect(listed.status, listed.text).toBe(200);
+      const summary = listed.body.find((row: { voucherId: number }) => row.voucherId === incoming);
+      expect(summary).toMatchObject({ sourceLocationId: location3, itemCount: 1, totalAmount: 0 });
+      expect(summary.stockItemNames).toHaveLength(1);
+      for (const path of ["/api/pos-transfer-detail", "/api/stock-transfers"]) {
+        const result = await cashier.get(path).query({ voucherId: incoming });
+        expect(result.status, result.text).toBe(200);
+        expect(result.body.items).toMatchObject([{ sourceLocationId: location3, stockItemId: ctx.stockItemIds[1] }]);
+      }
+      const both = await cashier.get("/api/pos-transfer-detail").query({ voucherId: multiSource });
+      expect(both.body.items).toHaveLength(2);
+    } finally {
+      await pool.query("DELETE FROM user_locations WHERE user_id = $1 AND company_id = $2 AND location_id = $3", [
+        cashierId,
+        ctx.companyId,
+        location3,
+      ]);
+    }
+  }, 60_000);
+
+  it("redacts financial fields on assigned order lines", async () => {
+    const result = await cashier.get("/api/pos-transfer-detail").query({ voucherId: multiSource });
     expect(result.status, result.text).toBe(200);
-    expect(result.body.items).toHaveLength(2);
+    expect(result.body.items).toHaveLength(1);
     expect(result.body.items[0].rate).toBeUndefined();
     expect(result.body.items[0].totalAmount).toBeUndefined();
     expect(result.body.revisions).toEqual([]);
   }, 60_000);
 
   it("honors live revocation without relogin and permits view-only reading", async () => {
-    await pool.query(
-      "UPDATE user_company_roles SET pos_view_only = true WHERE user_id = $1 AND company_id = $2",
-      [cashierId, ctx.companyId]
-    );
+    await pool.query("UPDATE user_company_roles SET pos_view_only = true WHERE user_id = $1 AND company_id = $2", [
+      cashierId,
+      ctx.companyId,
+    ]);
     expect((await cashier.get(`/api/vouchers/${incoming}`)).status).toBe(200);
-    await pool.query(
-      "DELETE FROM user_locations WHERE user_id = $1 AND company_id = $2",
-      [cashierId, ctx.companyId]
-    );
+    await pool.query("DELETE FROM user_locations WHERE user_id = $1 AND company_id = $2", [cashierId, ctx.companyId]);
     await pool.query(
       "UPDATE user_company_roles SET assigned_location_id = NULL WHERE user_id = $1 AND company_id = $2",
       [cashierId, ctx.companyId]
@@ -221,10 +258,11 @@ describe("Zambia POS Daybook stock transfers", () => {
         "UPDATE user_company_roles SET assigned_location_id = $1, pos_view_only = false WHERE user_id = $2 AND company_id = $3",
         [ctx.locationId, cashierId, ctx.companyId]
       );
-      await pool.query(
-        "INSERT INTO user_locations (user_id, company_id, location_id) VALUES ($1, $2, $3)",
-        [cashierId, ctx.companyId, ctx.locationId]
-      );
+      await pool.query("INSERT INTO user_locations (user_id, company_id, location_id) VALUES ($1, $2, $3)", [
+        cashierId,
+        ctx.companyId,
+        ctx.locationId,
+      ]);
     }
   }, 60_000);
 });

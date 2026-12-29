@@ -68,7 +68,7 @@ export function registerPosTransferDetailRoutes(app: Express) {
 
       const access = await getActiveCompanyPermissionContext(req);
       const isPosUser = hasRolePermission(access.role, "pos.terminal");
-      const posScope = isPosUser ? await getPosTransferScope(access, voucherId) : null;
+      const posScope = isPosUser ? await getPosTransferScope(access, voucherId, "orders") : null;
       if (isPosUser && !posScope) return sendTransferNotFound(res);
       const requestedPosLocationId = posScope?.displayLocationId ?? null;
 
@@ -98,22 +98,6 @@ export function registerPosTransferDetailRoutes(app: Express) {
         )
       );
 
-      const resolveLocationRole = () => {
-        for (const item of itemRows) {
-          if (item.sourceLocationId && item.sourceLocationName) {
-            locationMap.set(item.sourceLocationId, item.sourceLocationName);
-          }
-        }
-
-        // Destination-side POS users see all items (they receive everything).
-        // Source-side POS users see only items assigned to their specific location:
-        //   - Items with item-level sourceLocationId matching their location
-        //   - Items with no item-level sourceLocationId AND voucher-level source matches (true single-source)
-        const posLocationId = requestedPosLocationId;
-        const isDestinationUser = posScope?.isDestination ?? false;
-        return { isDestinationUser, posLocationId };
-      };
-      const { isDestinationUser, posLocationId } = resolveLocationRole();
       const transferItems = posScope ? posTransferVisibleItems(itemRows, posScope) : itemRows;
 
       const revisionRows = await db
@@ -169,16 +153,11 @@ export function registerPosTransferDetailRoutes(app: Express) {
             sourceLocationName: scopedSourceLocationName ?? storedSourceLocationName,
           })),
       }));
-      const resolveSourceLocationName = () =>
-        isDestinationUser
-          ? transferRow.sourceLocationId
-            ? (locationMap.get(transferRow.sourceLocationId) ?? "Unknown")
-            : "Multi-source"
-          : posLocationId
-            ? (locationMap.get(posLocationId) ?? "Unknown")
-            : transferRow.sourceLocationId
-              ? (locationMap.get(transferRow.sourceLocationId) ?? "Unknown")
-              : "Multi-source";
+      const orderSource = () => {
+        const sourceLocationId = requestedPosLocationId ?? transferRow.sourceLocationId;
+        const sourceLocationName = sourceLocationId ? (locationMap.get(sourceLocationId) ?? "Unknown") : "Multi-source";
+        return { sourceLocationId, sourceLocationName };
+      };
       const buildTransferIdIdVoucherResponse = () => ({
         transferId: transferRow.id,
         voucherId,
@@ -186,10 +165,7 @@ export function registerPosTransferDetailRoutes(app: Express) {
         voucherDate: transferRow.voucherDate,
         optional: transferRow.optional,
         inventoryApplied: transferRow.inventoryApplied,
-        sourceLocationId: isDestinationUser
-          ? transferRow.sourceLocationId
-          : (posLocationId ?? transferRow.sourceLocationId),
-        sourceLocationName: resolveSourceLocationName(),
+        ...orderSource(),
         destinationLocationId: transferRow.destinationLocationId,
         destinationLocationName: locationMap.get(transferRow.destinationLocationId) ?? "Unknown",
         notes: transferRow.notes,
