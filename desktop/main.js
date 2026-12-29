@@ -1,7 +1,9 @@
-const { app, BrowserWindow, Menu, shell, dialog, ipcMain } = require('electron');
+const { app, BrowserWindow, Menu, net, shell, dialog, ipcMain } = require('electron');
 const path = require('path');
+const { createCloudWatch } = require('./offline/cloudWatch');
 const { createLocalMode } = require('./offline/localMode');
 const { buildApplicationMenu } = require('./mainMenu');
+const { createUpdates, loadUpdater } = require('./updates');
 
 const APP_URL = 'https://www.hmdinternationalgroup.com';
 const APP_NAME = 'ERP Warehouse';
@@ -16,10 +18,11 @@ const localMode = createLocalMode({
   cloudUrl: APP_URL,
   onStatus: (event) => {
     if (event.event === 'login' && pendingConnect) {
-      pendingConnect({ ok: event.ok === true });
+      pendingConnect(event);
       pendingConnect = null;
     }
     if (event.event === 'status') updateTitle();
+    if (event.event === 'ready') leaveOfflinePage();
     if (event.event === 'decision' && !event.ok && mainWindow) {
       dialog.showMessageBox(mainWindow, {
         type: 'warning',
@@ -33,6 +36,22 @@ const localMode = createLocalMode({
     }
   },
 });
+
+const cloudWatch = createCloudWatch({
+  cloudUrl: APP_URL,
+  localMode,
+  getMainWindow: () => mainWindow,
+  dialog,
+  probe: (url) => net.fetch(url, { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(8_000) }),
+});
+
+const updates = createUpdates({ app, updater: loadUpdater({ app }), localMode, dialog, getMainWindow: () => mainWindow });
+
+/** Opened without internet: leave the No Connection page once the copy is up. */
+function leaveOfflinePage() {
+  if (mainWindow && mainWindow.webContents.getURL().endsWith('/offline.html')) mainWindow.loadURL(localMode.localUrl);
+  cloudWatch.copyReady();
+}
 
 function updateTitle() {
   if (!mainWindow) return;
@@ -93,7 +112,7 @@ function openConnectWindow() {
   if (connectWindow) return connectWindow.focus();
   connectWindow = new BrowserWindow({
     width: 420,
-    height: 380,
+    height: 460,
     parent: mainWindow || undefined,
     title: 'Connect this PC',
     backgroundColor: '#0f172a',
@@ -212,6 +231,7 @@ function buildMenu() {
     localMode,
     openConnectWindow,
     reviewHeldEntries,
+    updates,
     APP_URL,
     ICON_PATH,
   });
@@ -220,6 +240,8 @@ function buildMenu() {
 app.setName(APP_NAME);
 
 app.whenReady().then(() => {
+  cloudWatch.start(app);
+  updates.start();
   createWindow();
   localMode.start().catch((error) => console.error('Offline copy failed to start:', error && error.message));
 });
@@ -228,8 +250,13 @@ app.on('window-all-closed', () => {
   app.quit();
 });
 
-app.on('before-quit', () => {
-  localMode.stop();
+let localModeStopped = false;
+app.on('before-quit', (event) => {
+  if (!localMode.enabled || localModeStopped) return;
+  // Wait for the local server and database to close, then quit.
+  event.preventDefault();
+  localModeStopped = true;
+  localMode.stop().finally(() => app.quit());
 });
 
 app.on('activate', () => {

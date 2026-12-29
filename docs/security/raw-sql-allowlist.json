@@ -11885,22 +11885,6 @@
       "reason": "ADD CONSTRAINT text is compiled from a committed manifest: quoted identifiers plus pg_get_constraintdef() output of constraints created by committed migrations. The definition body is reviewed DDL, not data. scripts/db/lib/schemaDdl.mjs is imported only by the operator CLI scripts/db/migrate.mjs (and isLosslessTypeChange by its test); no server route or request can supply manifest entries, and the live database's own catalog text never becomes DDL."
     },
     {
-      "id": "ee9418b406fceb6ec7e6",
-      "path": "scripts/pc-sync/changeFeedSql.mjs",
-      "kind": "assembled-sql-text",
-      "context": "renderChangeFeedInstallSql",
-      "classification": "developer-script",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "literal(grantTo)",
-          "source": "--grant-to=<role> command-line option of scripts/pc-sync/render-change-feed-sql.mjs, typed by the DBA generating the install file",
-          "validation": "renderChangeFeedInstallSql refuses any value outside ^[a-z_][a-z0-9_]*$ before rendering; the role then reaches GRANT only through format('%I')"
-        }
-      ],
-      "reason": "The application role name comes from the DBA's command line, is pattern-checked, sits in a quoted constant and becomes an identifier only through format('%I') inside the generated DO block; no application user can supply it."
-    },
-    {
       "id": "eec42e33025620e3bd89",
       "path": "tests/db/report-builder-schema.node.test.mjs",
       "kind": "query-text",
@@ -15934,6 +15918,101 @@
         }
       ],
       "reason": "CREATE/ALTER ROLE accepts no bound parameters, so the password verifier is a literal. The verb is one of two literals and the role name is a module constant. Runs only in the release step (scripts/db/migrate.mjs deploy) before the server starts; no request data reaches it."
+    },
+    {
+      "id": "7a60a5a328d762a9e84f",
+      "path": "scripts/pc-sync/changeFeedSql.mjs",
+      "kind": "plpgsql-execute",
+      "context": "<module>",
+      "classification": "developer-script",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "format('SELECT to_jsonb(p) FROM public.%I p WHERE %s', parent->>'table', id_match) INTO parent_row USING link",
+          "source": "the parent table name comes from the DBA-installed pc_sync.table_policy row; id_match is one of four constants written in this function, chosen by the type of the parent's id column in the catalog",
+          "validation": "the table name goes through format('%I'); no row value enters the text: the linked id is the bound parameter $1, and must be digits before it is cast to bigint"
+        }
+      ],
+      "reason": "Finds the parent row inside the change-feed trigger and first-copy filter. Only a quoted policy table name and a constant comparison are dynamic; the id is bound."
+    },
+    {
+      "id": "7f04350b9d5e3b1d1d9f",
+      "path": "scripts/pc-sync/local/localStore.mjs",
+      "kind": "plpgsql-execute",
+      "context": "<module>",
+      "classification": "developer-script",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "format( 'INSERT INTO public.%I (%s) OVERRIDING SYSTEM VALUE SELECT %s FROM jsonb_array_elements($1) AS e(item), jsonb_populate_record(NULL::public.%I, e.item->''row'') AS r ON CONFLICT (%s) DO UPDATE ",
+          "source": "p_table and the first row's column names come from the cloud's full copy for the signed-in user; the column list is read from this PC's own catalog (pg_attribute) for that table",
+          "validation": "to_regclass(format('public.%I')) must find the table on this PC; only columns that exist in the PC's table are used, each quoted with format('%I'); the page of rows is one bound jsonb parameter cast through jsonb_populate_record"
+        }
+      ],
+      "reason": "Stores one page of the first copy in the PC's own database, the page form of apply_row. Identifiers are catalog-checked and quoted; all row values are bound."
+    },
+    {
+      "id": "45b15e7ff74a4c91734c",
+      "path": "scripts/pc-sync/changeFeedMaintenanceSql.mjs",
+      "kind": "sql-array-join",
+      "context": "renderFeedGrants",
+      "classification": "developer-script",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "grantTo",
+          "source": "grantTo is the application role name: the DBA's --grant-to option, or on a deploy the value that install recorded in pc_sync.install_info, a table only the schema owner can write",
+          "validation": "renderFeedGrants throws unless it matches ^[a-z_][a-z0-9_]*$ (one unquoted identifier)"
+        },
+        {
+          "expression": "...APPLICATION_FUNCTIONS.map((fn) => `GRANT EXECUTE ON FUNCTION pc_sync.${fn} TO ${grantTo};`)",
+          "source": "grantTo is the application role name: the DBA's --grant-to option, or on a deploy the value that install recorded in pc_sync.install_info, a table only the schema owner can write",
+          "validation": "renderFeedGrants throws unless it matches ^[a-z_][a-z0-9_]*$ (one unquoted identifier)"
+        }
+      ],
+      "reason": "Part of the change-feed installation script, run by the schema owner (a DBA, or the deploy step after its migrations). No request, import or external data reaches it."
+    },
+    {
+      "id": "328f0b6d2db38b82b0ac",
+      "path": "scripts/pc-sync/changeFeedMaintenanceSql.mjs",
+      "kind": "assembled-sql-text",
+      "context": "renderFeedGrants",
+      "classification": "developer-script",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "fn",
+          "source": "APPLICATION_FUNCTIONS, a constant list of function signatures in this file",
+          "validation": "fixed text; nothing outside the file reaches it"
+        },
+        {
+          "expression": "grantTo",
+          "source": "grantTo is the application role name: the DBA's --grant-to option, or on a deploy the value that install recorded in pc_sync.install_info, a table only the schema owner can write",
+          "validation": "renderFeedGrants throws unless it matches ^[a-z_][a-z0-9_]*$ (one unquoted identifier)"
+        }
+      ],
+      "reason": "Part of the change-feed installation script, run by the schema owner (a DBA, or the deploy step after its migrations). No request, import or external data reaches it."
+    },
+    {
+      "id": "76a3d012f72bfee76656",
+      "path": "scripts/pc-sync/changeFeedMaintenanceSql.mjs",
+      "kind": "assembled-sql-text",
+      "context": "renderInstallRecord",
+      "classification": "developer-script",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "literal(feedSqlHash(sql))",
+          "source": "the SHA-256 of the generated script (hex) and the application role name or null",
+          "validation": "literal() doubles every single quote and renders null as NULL, so each is one SQL string constant"
+        },
+        {
+          "expression": "literal(grantTo)",
+          "source": "the SHA-256 of the generated script (hex) and the application role name or null",
+          "validation": "literal() doubles every single quote and renders null as NULL, so each is one SQL string constant"
+        }
+      ],
+      "reason": "Part of the change-feed installation script, run by the schema owner (a DBA, or the deploy step after its migrations). No request, import or external data reaches it."
     },
     {
       "id": "fd6016a54f812c15607d",

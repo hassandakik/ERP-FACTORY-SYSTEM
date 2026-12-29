@@ -1,6 +1,8 @@
+import { endWithDesktopApp } from "../offline/pcLocal/pcLocalMode";
 import { logger } from "../lib/logger";
 
 export function registerProcessErrorHandlers() {
+  endWithDesktopApp();
   const isProduction = process.env.NODE_ENV === "production";
 
   process.on("unhandledRejection", (reason: unknown) => {

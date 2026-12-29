@@ -490,9 +490,24 @@ async function cmdDeploy() {
     process.env.MIGRATION_CONFIRMATION = APPLY_CONFIRMATION;
     await cmdApply();
     if (restrictedLoginRequested()) await cmdRestrictedLogin();
+    await refreshOfflinePcFeed();
   } finally {
     if (previous === undefined) delete process.env.MIGRATION_CONFIRMATION;
     else process.env.MIGRATION_CONFIRMATION = previous;
+  }
+}
+
+/** Offline PCs wait until this works, so a failure is logged and does not stop the release. */
+async function refreshOfflinePcFeed() {
+  const client = await connect();
+  try {
+    const { refreshChangeFeed } = await import("../pc-sync/refreshChangeFeed.mjs");
+    const result = await withLock(client, () => refreshChangeFeed(client));
+    if (result !== "not-installed") log(`Offline PC change feed: ${result}.`);
+  } catch (error) {
+    log("Offline PC change feed was not refreshed; offline PCs wait until it is.", { error: String(error?.message ?? error) });
+  } finally {
+    await client.end();
   }
 }
 

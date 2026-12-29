@@ -8,6 +8,8 @@
  * another company reaches the old one as a key-only removal, a transaction
  * that commits late is never skipped, and paging returns every change once.
  */
+import { cleanPcSyncChanges } from "../server/offline/pcSync/changeFeedCleanup";
+import { refreshChangeFeed } from "../scripts/pc-sync/refreshChangeFeed.mjs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import request from "supertest";
 import { pool } from "../server/db";
@@ -250,5 +252,77 @@ describe("PC sync change feed: installed", () => {
     const res = await page("bm90LWEtY3Vyc29y");
     expect(res.status).toBe(422);
     expect(res.body).toEqual({ code: "OFFLINE_PC_SYNC_CURSOR_INVALID" });
+  });
+
+  it("removes changes older than a week and tells a PC that still needed them to copy again", async () => {
+    await insertVoucher(ctx.companyId);
+    const { cursor: old } = await readAll(cursor);
+    await insertVoucher(ctx.companyId);
+    await pool.query("UPDATE pc_sync.changes SET changed_at = now() - interval '8 days'");
+    const recent = await insertVoucher(ctx.companyId);
+    const { cursor: current } = await readAll(old);
+
+    const { rows } = await pool.query(
+      "SELECT count(*)::int AS n FROM pc_sync.changes WHERE changed_at < now() - interval '7 days'"
+    );
+    expect(rows[0].n).toBeGreaterThan(2);
+    expect(await cleanPcSyncChanges(pool, 300)).toBe(rows[0].n); // in batches
+    const left = await pool.query(
+      "SELECT DISTINCT row_key->>'id' AS id FROM pc_sync.changes WHERE table_name = 'vouchers'"
+    );
+    expect(left.rows.map((r) => Number(r.id))).toEqual([recent]);
+
+    const expired = await page(old);
+    expect(expired.status).toBe(410);
+    expect(expired.body).toEqual({ code: "OFFLINE_PC_SYNC_CURSOR_EXPIRED" });
+    expect((await page(current)).status).toBe(200);
+    expect(await cleanPcSyncChanges(pool)).toBe(0);
+  });
+
+  it("refuses to remove changes a PC may still need", async () => {
+    await expect(pool.query("SELECT pc_sync.clean_up(2, 10)")).rejects.toThrow("PC_SYNC_KEEP_DAYS_TOO_FEW");
+  });
+});
+
+describe("PC sync change feed: after a release changed the schema", () => {
+  it("is refreshed by the deploy, keeps its history and records the new table", async () => {
+    const client = await pool.connect();
+    const triggers = async () =>
+      (await client.query("SELECT tgrelid::regclass::text AS t, oid FROM pg_trigger WHERE tgname = 'pc_sync_capture'"))
+        .rows;
+    try {
+      await client.query(
+        "UPDATE pc_sync.install_info SET sql_sha256 = 'an older release', schema_version = '0001_older'"
+      );
+      const outdated = await client.query("SELECT pc_sync.schema_version() AS v");
+      expect(outdated.rows[0].v).toContain("(feed: 0001_older)"); // no PC has this version: all wait
+      const before = await triggers();
+      const kept = (await client.query("SELECT max(seq) AS seq, max(txid::text) AS t FROM pc_sync.changes")).rows[0];
+
+      expect(await refreshChangeFeed(client)).toBe("refreshed");
+
+      const after = await triggers();
+      expect(after.length).toBeGreaterThan(before.length);
+      expect(after).toEqual(expect.arrayContaining(before)); // not created again
+      const now = await client.query("SELECT max(seq) AS seq, max(txid::text) AS t FROM pc_sync.changes");
+      expect(now.rows[0]).toEqual(kept);
+      const version = await client.query("SELECT pc_sync.schema_version() AS v, pc_sync.cleaned_through() AS cleaned");
+      expect(version.rows[0].v).toMatch(/^\d{4}_\w+$/);
+      expect(version.rows[0].cleaned).not.toBeNull();
+      expect(await refreshChangeFeed(client)).toBe("current");
+    } finally {
+      client.release();
+    }
+  });
+
+  it("does nothing where the feed was never installed", async () => {
+    const client = await pool.connect();
+    try {
+      await client.query("DROP SCHEMA pc_sync CASCADE");
+      expect(await refreshChangeFeed(client)).toBe("not-installed");
+      expect(await cleanPcSyncChanges(pool)).toBe(0);
+    } finally {
+      client.release();
+    }
   });
 });

@@ -7,6 +7,7 @@
 import { throwIfResNotOk } from "@/lib/queryClientGetQueryFn";
 import { API } from "@/lib/api/endpoints";
 import { panelsText } from "@/i18n/catalog/panels";
+import { shellText } from "@/i18n/catalog/shell";
 
 /** Paths the Location Inventory page reads, keys and writes (one place, so keys match URLs). */
 export const LOCATION_INVENTORY_PATHS = {
@@ -111,11 +112,11 @@ export async function fetchCompanyStock(companyId: number, signal: AbortSignal) 
     await throwIfResNotOk(response);
     const page: StockSlice & { next: number | null } = await response.json();
     if (page.companyId !== companyId || !Array.isArray(page.rows) || !Array.isArray(page.columns))
-      throw new Error("INVALID_STOCK_SCOPE");
+      throw new Error(shellText("shell.couldNotLoadTheData"));
     stock.columns.push(...page.columns);
     stock.rows.push(...page.rows);
     if (page.next === null) return stock;
-    if (!Number.isSafeInteger(page.next) || page.next <= after) throw new Error("INVALID_STOCK_CURSOR");
+    if (!Number.isSafeInteger(page.next) || page.next <= after) throw new Error(shellText("shell.couldNotLoadTheData"));
     after = page.next;
   }
 }

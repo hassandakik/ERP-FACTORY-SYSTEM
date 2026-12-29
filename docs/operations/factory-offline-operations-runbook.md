@@ -188,11 +188,19 @@ The plan document lists the phases.
   trigger per synced table that records each insert, update or delete with its
   transaction id and companies, secret columns removed before storage. The
   application role may only call `pc_sync.watermark()` and
-  `pc_sync.read_changes(...)`. Re-generate and re-run after every schema change.
+  the other functions listed in `changeFeedMaintenanceSql.mjs`. After that,
+  every deploy refreshes the installed feed right after its migrations
+  (`refreshChangeFeed.mjs`): new tables get their trigger, existing triggers are
+  not touched. If the refresh fails the deploy continues, the log says so, and
+  every PC waits (its schema check fails) until a later deploy refreshes it.
 - `GET /api/offline/pc-sync/changes?cursor=&limit=` returns pages for every
   company the signed-in user may open (`authorized-companies` in the route
   access manifest). It answers 404 unless `OFFLINE_PC_SYNC_ENABLED=1` and 503
   until the feed is installed.
+- A daily job (02:20 UTC, `changeFeedCleanup.ts`) removes changes older than 7
+  days. A save writes about 10 to 20 rows (about 20 KB), so the list holds about
+  a week of saves. A PC that did not sync for longer gets 410
+  `OFFLINE_PC_SYNC_CURSOR_EXPIRED`, sends its waiting entries and copies again.
 
 **Initial full copy (Phase A2, switched off).** A new PC first calls
 `GET /api/offline/pc-sync/snapshot/start`, which returns the feed cursor at the
@@ -208,6 +216,19 @@ repaired by the applying rule below. The installer adds
 `tests/pc-sync-snapshot.test.ts` (off by default, not installed, company
 isolation, child rows through their parent, no password, paging, refusals, and
 copy + replay ending equal to the cloud while rows change).
+
+**Automatic app updates.** A merge to main that changes migrations, the desktop
+app or the sync code builds a new Windows installer
+(`native-builds.yml`, about 30 minutes), updates an installed older version to it
+on a Windows runner, and only then publishes it in the `desktop-updates` GitHub
+release. The installed app (`desktop/updates.js`) looks there every hour, every 5
+minutes while syncing waits for an update, downloads only the changed parts, and
+installs when the person agrees or closes the app. A version made for another
+database schema than the cloud's waits. `updates.log` in the app's data folder
+says what happened. To stop a bad version, delete `latest.yml` from the release;
+to replace it, merge the fix or run `desktop-update` from main. The update is
+trusted because it comes from this repository over HTTPS with its SHA-512; the
+installer is not signed for Windows.
 
 **Applying rule for every PC.** Changes arrive in transaction order, which is
 not always commit order. The later write to a row always has the higher `seq`
@@ -245,7 +266,11 @@ cloud keeps working offline on that PC until the next online sign-in there.
 The copy belongs to the cloud account that connected the PC: connecting a
 different account empties it and copies that account's companies again. Every
 sync checks the schema version again, so after a cloud migration the PC stops
-syncing (`PC_LOCAL_SCHEMA_MISMATCH`) until the desktop app is updated.
+syncing (`PC_LOCAL_SCHEMA_MISMATCH`) until the desktop app is updated; it then
+sends its waiting entries and copies again only the tables that are new or have
+other columns (`schemaUpgrade.mjs`); rows a migration changed are in the feed.
+If a migration cannot run on the PC's partial copy, the copy starts again;
+entries not sent yet are kept.
 `pcSyncFreshness` gives the owner's rule: warning after 24 hours without a
 completed sync, new entries stopped after 2 days (reading always works).
 `createCloudClient` signs in over HTTPS and keeps only the session cookie.
@@ -260,13 +285,18 @@ migrations as the PC).
 
 **Desktop app (Phase A3b, off unless enabled on the PC).** The desktop app
 (`desktop/`, Windows and Mac) reads `<userData>/offline-pc.json`; with
-`"enabled": true` it starts, all on 127.0.0.1 only: an embedded PostgreSQL in
+`"enabled": true` (set by **Offline copy → Use this PC offline**, which restarts
+the app) it starts, all on 127.0.0.1 only: an embedded PostgreSQL in
 `<userData>/pc-database`, the sync process (`scripts/pc-sync/local/run-agent.mjs`,
 which builds the schema from `migrations/` and syncs every minute), and, once
 the first copy is complete, the ERP server in read-only local mode (it binds to
 127.0.0.1 in that mode). The window keeps using the cloud; when the cloud cannot
-be reached it opens the local copy instead of the offline page. The **Offline
-copy** menu has *Connect this PC…* (sign in once; the password is never written
+be reached it opens the local copy instead of the offline page. The website's
+saved page can hide a lost connection, so the app also asks the cloud itself: a
+page opened without internet moves to the copy, and a page in use is replaced
+only if the person agrees. The **Offline
+copy** menu has *Status…* (last sync and any failure code; the sync process's own
+messages are in `<userData>/offline-pc.log`), *Connect this PC…* (sign in once; the password is never written
 anywhere except as the local bcrypt hash), *Sync now*, *Open offline copy* and
 *Back to the cloud*. The title shows how old the copy is when it is over 24
 hours or when the local copy is open. The database password, session secret and
@@ -277,10 +307,14 @@ Building it: `npm run build` in the repository root, then in `desktop/`
 `build/erp-server` and installs their packages and the embedded PostgreSQL
 for the operating system it runs on), then `npm run build:all` on Windows or
 `npm run build:mac` on a Mac. Without the staging step the build is the
-cloud-only app, exactly as before.
+cloud-only app, exactly as before. The `build-msix` job in `native-builds.yml`
+builds the Store package without the local server and an unsigned `.exe`
+installer with it. The PC database is always UTF-8 with the built-in `C.UTF-8`
+locale, so it does not depend on the PC's language; lists the database sorts can
+be ordered differently from the cloud.
 
-**Offline entries on a PC (Phase B1, off unless enabled per PC).** With
-`"entries": true` in `offline-pc.json` the local server runs in
+**Offline entries on a PC (Phase B1, on with the offline copy).** Unless
+`offline-pc.json` says `"entries": false`, the local server runs in
 `OFFLINE_PC_LOCAL_MODE=entry`: besides reading, it accepts the entries the cloud
 can apply exactly once (payment/receipt, stock adjustment, stock transfer, new
 stock item, POS sale). Each runs against the local copy as usual, so the PC sees
@@ -703,9 +737,10 @@ change lands between the check and the replay's write.
 Phase E is complete.
 
 **Not installed anywhere and not verified on real Windows or Mac PCs.** The
-sync process and the staged server were exercised on Linux only; the Electron
-wiring, the embedded PostgreSQL on Windows/Mac and the packaged installers need
-a test on one PC of each kind before any rollout.
+packaged app was started, closed and restarted with its database, sync process
+and read-only server on Linux only, without a cloud to sync with; the embedded
+PostgreSQL on Windows/Mac and the packaged installers need a test on one PC of
+each kind before any rollout.
 
 ### Entries left in the old browser queues
 

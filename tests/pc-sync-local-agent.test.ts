@@ -9,7 +9,8 @@
  * the table, offline sign-in uses only hashes made on this PC, the 24h/2-day
  * freshness rule, and the local server refuses writes.
  */
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { EventEmitter } from "node:events";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import express from "express";
 import bcrypt from "bcryptjs";
@@ -24,11 +25,12 @@ import {
   rememberLocalLogin,
   syncOnce,
 } from "../scripts/pc-sync/local/syncAgent.mjs";
-import { createCloudClient } from "../scripts/pc-sync/local/cloudClient.mjs";
+import { createCloudClient, createPacedReader } from "../scripts/pc-sync/local/cloudClient.mjs";
 import type { AddressInfo } from "node:net";
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import { applyPcLocalModeEnvironment } from "../server/offline/pcLocal/localReadOnlyGuard";
+import { endWithDesktopApp } from "../server/offline/pcLocal/pcLocalMode";
 import { applyMigrations, databaseUrlFor } from "./helpers/migrateDisposableDatabase.mjs";
 import { cleanupTestData, closeTestServer, seedTestData, setupTestApp, type TestContext } from "./setup";
 import { defined } from "@shared/defined";
@@ -237,6 +239,57 @@ describe("PC local copy: sync agent", () => {
     expect(after.rows[0].cursor).toBe(before.rows[0].cursor); // nothing applied
   });
 
+  it("after an update copies again only the tables that changed, and follows the feed for the rest", async () => {
+    const unchanged = await local.query("SELECT ctid::text AS place, id FROM vouchers ORDER BY id LIMIT 1");
+    // As if the update had added a column to locations and the table users.
+    await local.query("UPDATE pc_local.table_shapes SET shape = 'before' WHERE table_name = 'locations'");
+    await local.query(
+      "UPDATE pc_local.state SET schema_version = '0000_before', tables = array_remove(tables, 'users')"
+    );
+    const added = await insertVoucher(ctx.companyId);
+
+    const report = await syncOnce(local, cloud);
+
+    const counts =
+      "SELECT (SELECT count(*)::int FROM locations) AS locations, (SELECT count(*)::int FROM users) AS users";
+    const { rows } = await local.query(counts);
+    expect(rows[0].locations).toBeGreaterThan(0);
+    expect(report.copiedRows).toBe(rows[0].locations + rows[0].users);
+    expect((await localVouchers()).map((v) => v.id)).toContain(added);
+    expect((await local.query("SELECT ctid::text AS place, id FROM vouchers ORDER BY id LIMIT 1")).rows).toEqual(
+      unchanged.rows
+    );
+    expect(await localVouchers()).toEqual(await cloudVouchers());
+  });
+
+  it("copies everything again when the cloud no longer keeps the changes it missed", async () => {
+    let refused = false;
+    const cleaned: Cloud = {
+      async get(path, query) {
+        if (!refused && path.endsWith("/changes")) {
+          refused = true;
+          return { status: 410, body: { changes: [], code: "OFFLINE_PC_SYNC_CURSOR_EXPIRED" } };
+        }
+        return cloud.get(path, query);
+      },
+    };
+    const report = await syncOnce(local, cleaned);
+    expect(report.copiedRows).toBeGreaterThan(0);
+    expect(report.upToDate).toBe(true);
+    expect(await localVouchers()).toEqual(await cloudVouchers());
+  });
+
+  it("copies everything again when the copy does not say what its tables looked like", async () => {
+    await local.query("DELETE FROM pc_local.table_shapes");
+    await local.query("UPDATE pc_local.state SET schema_version = '0000_before_the_update'");
+    const report = await syncOnce(local, cloud);
+    expect(report.copiedRows).toBeGreaterThan(0);
+    const { rows } = await local.query("SELECT copy_complete, schema_version FROM pc_local.state");
+    expect(rows[0].copy_complete).toBe(true);
+    expect(rows[0].schema_version).not.toBe("0000_before_the_update");
+    expect((await syncOnce(local, cloud)).copiedRows).toBe(0);
+  });
+
   it("lets only someone who signed in on this PC sign in offline, and keeps that hash across syncs", async () => {
     await rememberLocalLogin(local, ctx.userId, "testpassword123");
     await pool.query("UPDATE users SET active = true WHERE id = $1", [ctx.userId]);
@@ -290,6 +343,22 @@ describe("PC local copy: cloud connection", () => {
     } finally {
       await new Promise((resolve) => server.close(resolve));
     }
+  });
+
+  it("paces the first copy and waits when the cloud says to slow down", async () => {
+    let clock = 0;
+    const waited: number[] = [];
+    const wait = async (ms: number) => {
+      waited.push(ms);
+      clock += ms;
+    };
+    const paced = createPacedReader({ intervalMs: 200, wait, now: () => clock });
+    const answers = [200, 429, 200];
+    const read = async () => ({ status: answers.shift() });
+    expect(await paced(read)).toEqual({ status: 200 });
+    expect(await paced(read)).toEqual({ status: 200 });
+    expect(waited).toEqual([200, 15_000]);
+    expect(await paced(async () => ({ status: 429 }))).toEqual({ status: 429 });
   });
 
   it("refuses a plain-http cloud address and paths outside the API", () => {
@@ -352,7 +421,7 @@ describe("PC local copy: the agent process the desktop app runs", () => {
       defined(child.stdin, "child.stdin").write(
         `${JSON.stringify({ cmd: "login", username: `${PREFIX}_testuser`, password: "testpassword123" })}\n`
       );
-      expect(await next((e) => e.event === "login")).toMatchObject({ event: "login", ok: true });
+      expect(await next((e) => e.event === "login")).toMatchObject({ event: "login", ok: true, code: null });
       const done = await next((e) => e.event === "status" && e.copyComplete && e.lastSyncAt);
       expect(done.freshness.level).toBe("current");
       expect(raw).not.toContain("testpassword123");
@@ -397,6 +466,17 @@ describe("PC local copy: freshness and read-only server", () => {
     const pcEnv: NodeJS.ProcessEnv = { OFFLINE_PC_LOCAL_MODE: "read-only", ENABLE_SCHEDULERS: "true" };
     expect(applyPcLocalModeEnvironment(pcEnv)).toBe(true);
     expect(pcEnv.ENABLE_SCHEDULERS).toBe("false");
+  });
+
+  it("ends the PC's server when the desktop app is gone, and never the cloud's", () => {
+    const start = (env: NodeJS.ProcessEnv) => {
+      const parent = Object.assign(new EventEmitter(), { exit: vi.fn() });
+      endWithDesktopApp(env, parent);
+      parent.emit("disconnect");
+      return parent.exit;
+    };
+    expect(start({ OFFLINE_PC_LOCAL_MODE: "entry" })).toHaveBeenCalledWith(0);
+    expect(start({})).not.toHaveBeenCalled();
   });
 
   it("sends the session cookie over the PC's plain-http loopback, and only there", async () => {
