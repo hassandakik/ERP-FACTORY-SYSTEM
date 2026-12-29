@@ -1,3 +1,4 @@
+import { cartQuantityActions } from "./RetailQuantityInput";
 import type { ChangeRate } from "./RetailRateInput";
 // Extracted from ./RetailPOS.tsx to keep that module under the source-size cap.
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
@@ -91,13 +92,7 @@ export function RetailPOSPosWorkspaceColumnsSection({
             pricingLines={ladder?.lines ?? []}
             units={units}
             total={total}
-            onDecrease={(variantId) =>
-              setCart((current) =>
-                current.map((line) =>
-                  line.variantId === variantId ? { ...line, cartQuantity: Math.max(1, line.cartQuantity - 1) } : line
-                )
-              )
-            }
+            {...cartQuantityActions(setCart, focusScan)}
             onIncrease={addAndReport}
             onAdjust={setAdjustLine}
             onRateAdjust={onRateAdjust}
