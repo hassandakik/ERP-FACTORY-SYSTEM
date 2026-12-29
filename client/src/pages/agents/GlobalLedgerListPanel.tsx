@@ -1,3 +1,4 @@
+import { LedgerDragHandle, type MoveAccount } from "./LedgerDragHandle";
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -34,7 +35,7 @@ interface Props {
   selectedAccountId: string | null;
   onSelect: (account: Account) => void;
   onRemove: (accountId: string) => Promise<void>;
-  onMove: (accountId: string, groupId: string | null) => Promise<void>;
+  onMove: MoveAccount;
   formatAmount: (value: number) => string;
   onOpenAddDialog: () => void;
   groups: GlobalLedgerGroup[];
@@ -76,9 +77,12 @@ function AccountRow({
           ? "border-primary/70 bg-primary/10 shadow-sm ring-1 ring-primary/30"
           : "border-transparent hover:border-primary/30 hover:bg-primary/5")
       }
+      data-ledger-key={account.id}
+      data-ledger-group={account.groupId ?? ""}
       data-testid={"agent-row-" + account.id}
     >
       <div className="flex min-w-0 items-center gap-1">
+        {account.canManage && <LedgerDragHandle {...{ account, busy, onMove }} />}
         <button
           type="button"
           className="flex min-w-0 flex-1 items-center gap-2 rounded-lg text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"

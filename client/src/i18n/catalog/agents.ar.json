@@ -74,6 +74,7 @@
   "agents.loadingAccounts": "جارٍ تحميل الحسابات…",
   "agents.loadingAgents": "جارٍ تحميل الوكلاء…",
   "agents.loadingAgentStatement": "جارٍ تحميل كشف الوكيل…",
+  "agents.moveAccountShared": "اسحب لتغيير الترتيب للجميع أو استخدم السهمين للأعلى والأسفل",
   "agents.moveGroup": "نقل إلى مجموعة",
   "agents.nativeCurrencyBalanceIsSeparateFrom": "رصيد العملة الأصلية منفصل عن إجماليات القيود التاريخية بالدولار الأمريكي المحوّلة المعروضة أدناه.",
   "agents.nativeEurBalance": "الرصيد الأصلي باليورو",

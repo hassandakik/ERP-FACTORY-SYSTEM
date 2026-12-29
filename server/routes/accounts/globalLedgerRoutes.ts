@@ -69,7 +69,17 @@ const pinInput = {
 } satisfies RequestSchemas;
 const movePinInput = {
   query: emptyQuery,
-  body: z.strictObject({ accountKey: accountKeySchema, groupId: groupIdSchema.nullable() }),
+  body: z.strictObject({
+    accountKey: accountKeySchema,
+    groupId: groupIdSchema.nullable(),
+    placement: z
+      .strictObject({
+        anchor: accountKeySchema,
+        after: z.boolean(),
+        initialOrder: z.array(accountKeySchema).max(5000),
+      })
+      .optional(),
+  }),
 } satisfies RequestSchemas;
 const groupInput = {
   query: emptyQuery,
@@ -175,19 +185,14 @@ export function registerGlobalLedgerRoutes(app: Express) {
     try {
       const accessible = await accessibleFromActive(req);
       if (!accessible || !canManagePins(req)) return deny(res);
-      const { accountKey, groupId } = validatedInput(req, movePinInput).body;
+      const { accountKey, groupId, placement } = validatedInput(req, movePinInput).body;
+      if (placement && !(await canReadPlacement(req, accessible, placement))) return deny(res);
       const pin = defined(parseGlobalLedgerAccountKey(accountKey), "validated global ledger account key");
       const result = await withSource(req, pin.companyId, accessible, {}, async (scoped) =>
-        canManagePins(scoped) ? changeSharedGlobalLedgerPin(accountKey, { groupId }) : "denied"
+        canManagePins(scoped) ? changeSharedGlobalLedgerPin(accountKey, { groupId, placement }) : "denied"
       );
       if (result === null || result === "denied") return deny(res);
-      if (result !== "saved")
-        return res.status(404).json({
-          message:
-            result === "missing-group"
-              ? "This group no longer exists."
-              : "This account is no longer on the Global Ledger.",
-        });
+      if (result !== "saved") return res.status(404).json({ message: missingPinMessage(result) });
       return res.json({ success: true });
     } catch (error) {
       return fail(res, error);
@@ -257,4 +262,22 @@ export function registerGlobalLedgerRoutes(app: Express) {
       if (!res.headersSent) return fail(res, error);
     }
   });
+}
+
+async function canReadPlacement(
+  req: Request,
+  accessible: ReadonlySet<number>,
+  placement: { anchor: string; initialOrder: string[] }
+) {
+  const keys = [placement.anchor, ...placement.initialOrder];
+  for (const id of new Set(keys.map((key) => Number(key.split(":")[0])))) {
+    if (!(await withSource(req, id, accessible, {}, async () => true))) return false;
+  }
+  return true;
+}
+
+function missingPinMessage(result: "missing-group" | "missing") {
+  return result === "missing-group"
+    ? "This group no longer exists."
+    : "This account is no longer on the Global Ledger.";
 }

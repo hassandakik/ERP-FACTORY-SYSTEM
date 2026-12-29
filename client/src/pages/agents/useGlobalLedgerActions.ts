@@ -87,9 +87,10 @@ export function useGlobalLedgerActions({
     await ledger.changeGroup(change);
     toast({ title: t("agents.sharedAccountGroups") });
   }
-  async function moveAccount(id: string, groupId: string | null) {
+  async function moveAccount(id: string, groupId: string | null, target?: { anchor: string; after: boolean }) {
     try {
-      await ledger.movePin(id, groupId);
+      const initialOrder = ledger.pinned.filter((account) => account.groupId === groupId).map((account) => account.id);
+      await ledger.movePin(id, groupId, target && { ...target, initialOrder });
     } catch (error) {
       failure(toast, agentsText("agents.couldNotMoveAccount"), error);
       throw error;
