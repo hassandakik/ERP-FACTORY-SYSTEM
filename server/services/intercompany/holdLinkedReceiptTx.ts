@@ -59,6 +59,13 @@ export async function loadLinkedReceiptHoldStateTx(
   `)
   );
   if (found.length !== 1) throw new Error("Linked receipt not found in the active company");
+  const returned = rowsOf<{ returned: boolean }>(
+    await tx.execute(
+      sql`SELECT EXISTS (SELECT 1 FROM public.intercompany_trade_revisions WHERE trade_id=${found[0].tradeId} AND kind='partial_return' AND state='completed') AS returned`
+    )
+  );
+  if (returned[0]?.returned)
+    throw new Error("A posted partial return prevents changing the original receipt lifecycle");
   return { ...found[0], version: Number(found[0].version) };
 }
 

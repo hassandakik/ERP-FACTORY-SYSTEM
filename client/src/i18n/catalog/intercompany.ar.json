@@ -270,5 +270,17 @@
   "intercompany.viewEquivalent": "· ما يعادل العرض {viewAmount}",
   "intercompany.viewEquivalentOf": "ما يعادل العرض: {viewAmount} من {viewAmount2}.",
   "intercompany.viewEquivalentOf2": "ما يعادل العرض: {projection} من {projection2}.",
-  "intercompany.theSelectedAccount": "الحساب المحدد"
+  "intercompany.theSelectedAccount": "الحساب المحدد",
+  "intercompany.partialReturn": "إرجاع جزئي",
+  "intercompany.partialReturnConfirm": "أؤكد هذه البالات الفعلية وإشعار دائن المورد.",
+  "intercompany.partialReturnDescription": "إرجاع البالات المتاحة مقابل الاستلام الأصلي مع الحفاظ على المبيعات المرحّلة والاستلام الأصلي. يلزم مرجع فعلي فريد لكل بالة.",
+  "intercompany.partialReturnDocument": "مرجع إشعار دائن المورد",
+  "intercompany.partialReturnDocumentCharges": "رسوم المستندات المعدّلة",
+  "intercompany.partialReturnPost": "ترحيل الإرجاع المرتبط",
+  "intercompany.partialReturnQuantity": "الكمية المرتجعة",
+  "intercompany.partialReturnReason": "سبب الإرجاع",
+  "intercompany.partialReturnReferences": "مراجع البالات",
+  "intercompany.partialReturnSaved": "تم ترحيل الإرجاع الجزئي المرتبط",
+  "intercompany.partialReturnCredit": "ائتمان المورد",
+  "intercompany.partialReturnNetTotal": "إجمالي التكلفة الصافية"
 }

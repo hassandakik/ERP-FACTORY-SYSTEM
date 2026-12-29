@@ -1,3 +1,4 @@
+import { projectPartialReturnDetail } from "../../services/containers/projectPartialReturnDetail";
 import { browserReceivingFingerprint } from "../../offline/browserSync/browserReceivingSnapshot";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { RequestHandler } from "express";
@@ -158,14 +159,22 @@ export const getContainerDetail: RequestHandler = async (req, res, next) => {
     const evidence = await linkedTradeEvidence(trade, destinationView);
     const charges = await storage.getChargesByContainer(containerId);
     const allLineItems = await Promise.all(pos.map((po) => storage.getLineItemsByPO(po.id)));
-    const posWithItems = pos.map((po, index) => ({ ...po, items: allLineItems[index] }));
+    const projection = await projectPartialReturnDetail({
+      container,
+      pos,
+      allLineItems,
+      charges,
+      trade,
+      destinationView,
+    });
+    const posWithItems = projection.pos;
     // The offload id lets the frontend link to the offload detail page.
     const offloadId = await detailOffloadId(container, evidence.receipt, destinationView);
 
     res.json({
-      container: visibleContainer(container, pos, evidence, destinationView),
+      container: { ...visibleContainer(container, pos, evidence, destinationView), ...projection.containerFields },
       pos: posWithItems,
-      charges,
+      charges: projection.charges,
       // Only ordinary, own-company, prepared USD receipts get this
       // precondition. The server verifies it again while holding write locks.
       ...(process.env.OFFLINE_BROWSER_SYNC_ENABLED === "1" &&

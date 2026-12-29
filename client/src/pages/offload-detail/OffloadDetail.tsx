@@ -1,3 +1,4 @@
+import { LinkedReceiptPartialReturn, PartialReturnSummary } from "./LinkedReceiptPartialReturn";
 import { GoldenCoastReverseOffload } from "./GoldenCoastReverseOffload";
 import { ClosedOffloadCostCorrection } from "./ClosedOffloadCostCorrection";
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
@@ -60,18 +61,7 @@ export default function OffloadDetail() {
       backButtonTestId="button-back-offload"
       meta={<OffloadDetailStatusBadges offload={offload} anyVoucherUpdated={anyVoucherUpdated} />}
     >
-      {offload && !offload.goldenCoastOffload && recordChanges.allowed && (
-        <ClosedOffloadCostCorrection offload={offload} />
-      )}
-      {offload &&
-        !offload.goldenCoastOffload &&
-        !offload.linkedReceipt &&
-        !offload.managementCostCorrection &&
-        recordChanges.allowed && (
-          <OffloadDetailSuspendToggle offload={offload} toggleOptionalMutation={toggleOptionalMutation} />
-        )}
-      {offload?.goldenCoastOffload && recordChanges.allowed && <GoldenCoastReverseOffload offload={offload} />}
-      {offload?.linkedReceipt && recordChanges.allowed && <LinkedReceiptCorrectionControls offload={offload} />}
+      <ReceiptActions {...{ offload, recordChanges, toggleOptionalMutation }} />
       <OffloadStockExport {...{ offload, sortedItems, itemsTotal, copy }} />
     </PageHeader>
   );
@@ -88,6 +78,7 @@ export default function OffloadDetail() {
       ) : offload ? (
         <>
           <OffloadDetailReceiptNotes offload={offload} />
+          <PartialReturnSummary offload={offload} />
           {(offload.linkedReceipt || offload.goldenCoastOffload) && offload.receiptJournalId != null && (
             <OffloadReceiptJournal
               key={offload.receiptJournalId}
@@ -195,5 +186,24 @@ function renderLoading(isLoading: boolean, isError: boolean, id: string, error: 
         <OffloadDetailMessage k="offload-detail.goBack" />
       </Button>
     </div>
+  );
+}
+
+function ReceiptActions({
+  offload,
+  recordChanges,
+  toggleOptionalMutation,
+}: Pick<ReturnType<typeof useOffloadDetailData>, "offload" | "recordChanges" | "toggleOptionalMutation">) {
+  if (!offload || !recordChanges.allowed) return null;
+  return (
+    <>
+      {!offload.goldenCoastOffload && <ClosedOffloadCostCorrection offload={offload} />}
+      {!offload.goldenCoastOffload && !offload.linkedReceipt && !offload.managementCostCorrection && (
+        <OffloadDetailSuspendToggle offload={offload} toggleOptionalMutation={toggleOptionalMutation} />
+      )}
+      {offload.goldenCoastOffload && <GoldenCoastReverseOffload offload={offload} />}
+      {offload.linkedReceipt && <LinkedReceiptCorrectionControls offload={offload} />}
+      {offload.linkedPartialReturnAvailable && <LinkedReceiptPartialReturn offload={offload} />}
+    </>
   );
 }

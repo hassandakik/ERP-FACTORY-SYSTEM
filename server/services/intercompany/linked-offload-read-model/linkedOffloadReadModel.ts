@@ -1,3 +1,4 @@
+import { readLinkedPartialReturn } from "../linkedReceiptPartialReturnEvidence";
 import { activeLinkedReceipt } from "../activeLinkedReceipt";
 import { companyBusinessDate } from "../../accounting/companyBusinessDate";
 import {
@@ -34,13 +35,14 @@ export async function hasLinkedOffloadReadSchema() {
   return found.rows[0]?.present === true;
 }
 
-export async function readLinkedOffloadDetail(receiptId: number, companyId: number) {
-  if (!(await hasLinkedOffloadReadSchema())) return null;
+async function loadReceipt(receiptId: number, companyId: number) {
   const [receipt] = await db
     .select({
       containerId: containers.id,
       sourceCompanyId: t.sourceCompanyId,
       tradeId: t.id,
+      tradeVersion: t.version,
+      excelReceipt: sql<boolean>`EXISTS (SELECT 1 FROM public.intercompany_import_batch_containers bc JOIN public.intercompany_import_batches b ON b.id=bc.batch_id WHERE bc.trade_id=${t.id} AND b.origin_kind='excel')`,
       destinationPoId: t.destinationPoId,
       receiptJournalId: r.receiptVoucherId,
       localVoucherId: sql<number | null>`(to_jsonb(${r})->>'local_charge_voucher_id')::int`,
@@ -110,16 +112,17 @@ export async function readLinkedOffloadDetail(receiptId: number, companyId: numb
       )
     )
     .limit(1);
-  if (!receipt) return null;
+  return receipt;
+}
 
+export async function readLinkedOffloadDetail(receiptId: number, companyId: number) {
+  if (!(await hasLinkedOffloadReadSchema())) return null;
+  const receipt = await loadReceipt(receiptId, companyId);
+  if (!receipt) return null;
   const rows = await loadRows(companyId, receiptId);
   if (rows.length === 0 || rows.some((row) => !toMoney(row.quantity).greaterThan(0))) return null;
-  const items = sortOffloadItemsByName(
-    rows.map((row) => ({
-      ...row,
-      rate: toMoney(row.totalValue).dividedBy(row.quantity).toFixed(6),
-    }))
-  );
+  const partial = await readLinkedPartialReturn(db, receipt.tradeId);
+  const items = projectReceiptItems(rows, partial);
   const totalBales = sumMoney(items.map((row) => row.quantity)).toString();
   const breakdown = await readLinkedOffloadCharges({
     ...receipt,
@@ -136,35 +139,20 @@ export async function readLinkedOffloadDetail(receiptId: number, companyId: numb
     locationName: receipt.locationName,
     offloadedAt: receipt.offloadedAt ?? receipt.heldOffloadedAt ?? receipt.originalOffloadedAt,
     linkedReceipt: true,
+    linkedTradeId: receipt.tradeId,
+    linkedTradeVersion: receipt.tradeVersion,
+    ...partialReturnView({ receipt, partial, items }),
     receiptJournalId: receipt.receiptJournalId,
     companyId,
     optional: receipt.suspended,
-    linkedReceiptLifecycleVersion: receipt.lifecycleVersion,
-    linkedReceiptCorrectionAvailable:
-      process.env.LINKED_RECEIPT_CORRECTION_ENABLED !== "0" && receipt.hasExactCorrectionEvidence,
-    linkedReceiptGitDateOnlyAvailable:
-      process.env.LINKED_RECEIPT_CORRECTION_ENABLED !== "0" &&
-      receipt.lifecycleVersion === 1 &&
-      receipt.hasGitDateOnlyEvidence,
-    linkedReceiptHoldAvailable:
-      process.env.LINKED_RECEIPT_CORRECTION_ENABLED !== "0" &&
-      !receipt.gitDateOnlyApplied &&
-      !receipt.chargedExcelReceipt,
-    linkedReceiptHold: receipt.hold === true,
-    linkedReceiptPeriodic: receipt.accountingBasis === "historical-periodic",
-    linkedReceiptReverseAvailable:
-      process.env.LINKED_RECEIPT_CORRECTION_ENABLED !== "0" &&
-      (receipt.accountingBasis === "historical-periodic" || receipt.zeroVarianceExcelReceipt) &&
-      !receipt.suspended &&
-      receipt.offloadedAt === receipt.originalOffloadedAt &&
-      receipt.originalOffloadedAt <= (await companyBusinessDate(companyId)) &&
-      (receipt.lifecycleVersion === 1 || receipt.hold === true),
+    ...(await receiptCapabilities(receipt, partial, companyId)),
     linkedReceiptStockSuspended: receipt.stockSuspended,
     totalBales,
     items,
     officeCharges: "0",
     transferCharges: "0",
     ...breakdown,
+    ...(partial ? { liveLandedValue: partial.netLandedCost } : {}),
   };
 }
 
@@ -182,4 +170,105 @@ async function loadRows(companyId: number, receiptId: number) {
     .innerJoin(r, and(eq(r.id, ri.receiptId), eq(r.destinationCompanyId, companyId)))
     .leftJoin(stockItems, and(eq(stockItems.id, ri.stockItemId), eq(stockItems.companyId, companyId)))
     .where(eq(ri.receiptId, receiptId));
+}
+
+async function receiptCapabilities(
+  receipt: NonNullable<Awaited<ReturnType<typeof loadReceipt>>>,
+  partial: Awaited<ReturnType<typeof readLinkedPartialReturn>>,
+  companyId: number
+) {
+  if (partial)
+    return {
+      linkedReceiptLifecycleVersion: receipt.lifecycleVersion,
+      linkedReceiptCorrectionAvailable: false,
+      linkedReceiptGitDateOnlyAvailable: false,
+      linkedReceiptHoldAvailable: false,
+      linkedReceiptHold: receipt.hold === true,
+      linkedReceiptPeriodic: receipt.accountingBasis === "historical-periodic",
+      linkedReceiptReverseAvailable: false,
+    };
+  return {
+    linkedReceiptLifecycleVersion: receipt.lifecycleVersion,
+    ...receiptCorrectionCapabilities(receipt),
+    linkedReceiptReverseAvailable: await canReverseReceipt(receipt, companyId),
+  };
+}
+function receiptCorrectionCapabilities(receipt: NonNullable<Awaited<ReturnType<typeof loadReceipt>>>) {
+  const enabled = process.env.LINKED_RECEIPT_CORRECTION_ENABLED !== "0";
+  return {
+    linkedReceiptCorrectionAvailable: enabled && receipt.hasExactCorrectionEvidence,
+    linkedReceiptGitDateOnlyAvailable: enabled && receipt.lifecycleVersion === 1 && receipt.hasGitDateOnlyEvidence,
+    linkedReceiptHoldAvailable: enabled && !receipt.gitDateOnlyApplied && !receipt.chargedExcelReceipt,
+    linkedReceiptHold: receipt.hold === true,
+    linkedReceiptPeriodic: receipt.accountingBasis === "historical-periodic",
+  };
+}
+async function canReverseReceipt(receipt: NonNullable<Awaited<ReturnType<typeof loadReceipt>>>, companyId: number) {
+  return (
+    process.env.LINKED_RECEIPT_CORRECTION_ENABLED !== "0" &&
+    (receipt.accountingBasis === "historical-periodic" || receipt.zeroVarianceExcelReceipt) &&
+    !receipt.suspended &&
+    receipt.offloadedAt === receipt.originalOffloadedAt &&
+    receipt.originalOffloadedAt <= (await companyBusinessDate(companyId)) &&
+    (receipt.lifecycleVersion === 1 || receipt.hold === true)
+  );
+}
+
+function projectReceiptItems(
+  rows: Awaited<ReturnType<typeof loadRows>>,
+  partial: Awaited<ReturnType<typeof readLinkedPartialReturn>>
+) {
+  const returned = new Map((partial?.rows ?? []).map((row) => [row.receiptItemId, row.quantity]));
+  const items = sortOffloadItemsByName(
+    rows.map((row) => ({
+      ...row,
+      ...(partial
+        ? {
+            returnedQty: returned.get(row.id) ?? "0",
+            netQty: toMoney(row.quantity)
+              .minus(returned.get(row.id) ?? "0")
+              .toFixed(3),
+          }
+        : {}),
+      rate: toMoney(row.totalValue).dividedBy(row.quantity).toFixed(6),
+    }))
+  );
+  return items;
+}
+
+function partialReturnView({
+  receipt,
+  partial,
+  items,
+}: {
+  receipt: NonNullable<Awaited<ReturnType<typeof loadReceipt>>>;
+  partial: Awaited<ReturnType<typeof readLinkedPartialReturn>>;
+  items: ReturnType<typeof projectReceiptItems>;
+}) {
+  return {
+    linkedPartialReturnAvailable:
+      !partial &&
+      receipt.excelReceipt &&
+      receipt.accountingBasis === "git" &&
+      toMoney(receipt.charges).isZero() &&
+      !receipt.suspended &&
+      receipt.lifecycleVersion === 1,
+    ...(partial
+      ? {
+          linkedPartialReturn: {
+            documentReference: partial.documentReference,
+            documentCharges: partial.documentCharges,
+            totalCredit: partial.totalCredit,
+            netLandedCost: partial.netLandedCost,
+            inventoryRelief: partial.inventoryRelief,
+            rows: partial.rows.map(({ receiptItemId, reference, quantity }) => ({
+              receiptItemId,
+              reference,
+              quantity,
+            })),
+          },
+          netTotalBales: sumMoney(items.map((row) => row.netQty ?? row.quantity)).toString(),
+        }
+      : {}),
+  };
 }
