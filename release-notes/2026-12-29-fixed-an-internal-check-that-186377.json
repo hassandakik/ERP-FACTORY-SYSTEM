@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-29T07:24:07.157Z",
+  "changes": [
+    "Fixed an internal check that went red for every change after the label logo fix."
+  ]
+}
