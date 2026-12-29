@@ -72,6 +72,18 @@ export interface OffloadDetailData {
   goldenCoastOffload?: boolean;
   postedLandedValue?: string;
   linkedReceipt?: boolean;
+  linkedTradeId?: number;
+  linkedTradeVersion?: number;
+  linkedPartialReturnAvailable?: boolean;
+  linkedPartialReturn?: {
+    reference?: string;
+    documentReference: string;
+    totalCredit: string;
+    netLandedCost: string;
+    documentCharges: string;
+    inventoryRelief: string;
+    rows: { receiptItemId: number; reference: string; quantity: string }[];
+  };
   receiptJournalId?: number | null;
   linkedReceiptLifecycleVersion?: number;
   linkedReceiptCorrectionAvailable?: boolean;

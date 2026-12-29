@@ -13,3 +13,5 @@ The qualification test uses a synthetic Eurogulf-style workbook only. Two existi
 This slice does not support production, non-USD or historical-FX imports, new stock or alias creation, Factory dispatch, post-import offload, linked correction/replacement, returns, backfill or repair. Those remain separate reviewed workflows.
 
 The reviewed linked-PO UI correction can append one verified mirrored article to an unreceived single-PO Excel trade with a supplier document reference and adjust its original document charge. This does not expand connector permissions or the workbook-import tool: post-import article corrections remain a separate, non-tool operation pending dedicated connector qualification and approval.
+
+The separate ERP linked-receipt partial-return operation requires a netted single-PO Excel receipt, verified available stock, unique physical bale references and an explicit supplier credit. It preserves historical receipt and purchase rows and records a dated stock issue and balanced paired credits; it is not exposed via the connector. The original receipt cannot be reversed via its normal lifecycle after the return.
