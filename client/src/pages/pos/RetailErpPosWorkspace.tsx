@@ -1,11 +1,13 @@
+import { BrowseCategories, BrowseFilters, BrowsePages } from "./RetailBrowseControls";
+import type { Browse } from "./useRetailBrowse";
 import { RetailQuantityInput, type ChangeQuantity } from "./RetailQuantityInput";
 import { RetailRateInput, type ChangeRate } from "./RetailRateInput";
 import { useCallback, useEffect, useRef, type RefObject } from "react";
-import { Minus, Percent, Plus, ScanLine, ShoppingCart, Trash2 } from "lucide-react";
+import { Minus, Percent, Plus, ScanLine, Trash2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { PosCartCell, PosCartGrid, PosCartRow, PosCartSummary, type PosCartColumn } from "./pos-components/PosCartGrid";
+import { PosCartCell, PosCartGrid, PosCartRow, type PosCartColumn } from "./pos-components/PosCartGrid";
 import { RetailPhotoGallery } from "@/pages/retail/RetailProductImage";
 import { RetailCameraScanner } from "./RetailCameraScanner";
 import { RetailScanFeedback } from "./RetailScanFeedback";
@@ -35,14 +37,14 @@ const RETAIL_CART_COLUMNS: PosCartColumn[] = [
     get label() {
       return posText("pos.item2");
     },
-    width: "flex-1 min-w-[220px]",
+    width: "flex-1 min-w-0",
   },
   {
     key: "quantity",
     get label() {
       return posText("pos.qty");
     },
-    width: "w-[124px] shrink-0",
+    width: "w-[114px] shrink-0",
     headerClassName: "justify-center",
   },
   {
@@ -50,15 +52,15 @@ const RETAIL_CART_COLUMNS: PosCartColumn[] = [
     get label() {
       return posText("pos.rate");
     },
-    width: "w-[85px] shrink-0",
+    width: "w-[83px] shrink-0",
     headerClassName: "justify-end",
   },
   {
     key: "amount",
     get label() {
-      return posText("pos.amt");
+      return posText("pos.amount");
     },
-    width: "w-[100px] shrink-0",
+    width: "w-[81px] shrink-0",
     headerClassName: "justify-end",
   },
   {
@@ -66,7 +68,7 @@ const RETAIL_CART_COLUMNS: PosCartColumn[] = [
     get label() {
       return posText("pos.actions");
     },
-    width: "w-[82px] shrink-0",
+    width: "w-[66px] shrink-0",
     headerClassName: "justify-center",
   },
 ];
@@ -75,8 +77,6 @@ const RETAIL_CART_COLUMNS: PosCartColumn[] = [
 export function RetailErpPosSaleGrid({
   cart,
   pricingLines,
-  units,
-  total,
   onQuantityChange,
   onDecrease,
   onIncrease,
@@ -90,9 +90,9 @@ export function RetailErpPosSaleGrid({
     <PosCartGrid
       id="retail-pos-cart"
       columns={RETAIL_CART_COLUMNS}
-      minWidthClassName="min-w-[600px]"
-      emptyMessage={t("pos.typeToSearchOr")}
-      summary={<PosCartSummary itemCount={cart.length} quantity={units} total={money(total)} />}
+      minWidthClassName="retail-lines"
+      emptyMessage={cart.length ? null : t("pos.typeToSearchOr")}
+      summary={null}
     >
       {cart.map((line, rowIndex) => {
         const priced = pricingLines.find((entry) => entry.variantId === line.variantId);
@@ -194,6 +194,7 @@ export function RetailErpPosSaleGrid({
 }
 
 interface RetailErpPosItemPickerProps {
+  browse?: Browse;
   items: RetailPosItem[];
   cart?: CartLine[];
   searchText: string;
@@ -213,6 +214,7 @@ const NO_CART_LINES: CartLine[] = [];
 
 export function RetailErpPosItemPicker({
   items,
+  browse,
   cart = NO_CART_LINES,
   searchText,
   onSearchChange,
@@ -235,16 +237,10 @@ export function RetailErpPosItemPicker({
   const pick = useCallback((item: RetailPosItem) => onPickRef.current(item), []);
   return (
     <Card
-      className="flex min-h-[340px] flex-col overflow-hidden xl:sticky xl:top-3 xl:max-h-[min(76vh,760px)]"
+      className="retail-products flex min-w-0 flex-col overflow-hidden rounded-2xl"
       aria-label={t("pos.retailErpPosWorkspace.retailPosItemSelection")}
     >
       <div className="border-b p-3">
-        <div className="mb-2 flex items-center gap-2 text-sm font-semibold">
-          <ScanLine className="h-4 w-4" /> {t("pos.retailErpPosWorkspace.items")}
-          <span className="ms-auto text-xs font-normal text-muted-foreground">
-            {t("pos.retailErpPosWorkspace.exactColorSize")}
-          </span>
-        </div>
         <form
           className="flex gap-2"
           onSubmit={(event) => {
@@ -263,15 +259,19 @@ export function RetailErpPosItemPicker({
               value={searchText}
               onChange={(event) => onSearchChange(event.target.value)}
               placeholder={t("pos.retailErpPosWorkspace.scanBarcodeOrSearch")}
-              className="ps-9"
+              className="h-11 rounded-xl ps-9"
+              aria-keyshortcuts="F2"
+              title="F2"
               aria-label={t("pos.retailErpPosWorkspace.scanBarcodeOrSearchRetailItems")}
               data-testid="retail-pos-scan"
             />
           </div>
           <RetailCameraScanner onScan={onBarcodeSubmit} />
+          {browse && <BrowseFilters browse={browse} />}
         </form>
+        {browse && <BrowseCategories browse={browse} />}
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain" aria-live="polite">
+      <div key={browse?.page} className="min-h-0 flex-1 overflow-y-auto overscroll-contain" aria-live="polite">
         <RetailPickerResults
           items={items}
           cart={cart}
@@ -286,10 +286,7 @@ export function RetailErpPosItemPicker({
           <RetailScanFeedback outcome={lastScan} />
         </div>
       )}
-      <div className="flex items-center justify-between border-t px-3 py-2 text-xs text-muted-foreground">
-        <span>{t("pos.retailErpPosWorkspace.scanOrSelectAVariantTo")}</span>
-        <ShoppingCart className="h-4 w-4" />
-      </div>
+      {browse && <BrowsePages browse={browse} />}
     </Card>
   );
 }
