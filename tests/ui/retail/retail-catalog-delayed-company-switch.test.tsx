@@ -113,11 +113,14 @@ function open() {
 
 /** Keep only Zara under the Product column; company A's answer is held. */
 async function filterProductToZara(user: User) {
+  await user.click(screen.getByRole("button", { name: /^Filters/ }));
+  await user.click(screen.getByText("Product inventory column filters"));
   await user.click(screen.getByTestId("retail-catalog-mobile-product"));
   const picker = await screen.findByRole("dialog", { name: "Product column filter" });
   await user.click(within(picker).getByRole("button", { name: "Deselect all" }));
   await user.click(within(picker).getByRole("checkbox", { name: ZARA.name }));
   await user.click(within(picker).getByRole("button", { name: "Apply" }));
+  await user.click(screen.getByRole("button", { name: "Done" }));
 }
 
 const results = () => screen.getByRole("region", { name: "Inventory results" });
@@ -169,7 +172,9 @@ describe("Retail catalog delayed filtered request", () => {
     const page = open();
     await findCard("Linen Jacket");
     expect(await within(overview()).findByText("18")).toBeInTheDocument();
+    await page.user.click(screen.getByRole("button", { name: /^Filters/ }));
     await waitFor(() => expect(colorOptions()).toEqual(["All colors", "Black", "Red", "White"]));
+    await page.user.click(screen.getByRole("button", { name: "Done" }));
     expect(screen.getByText("2 products found")).toBeInTheDocument();
 
     await filterProductToZara(page.user);
@@ -185,7 +190,9 @@ describe("Retail catalog delayed filtered request", () => {
     expect(within(overview()).queryByText("18")).toBeNull();
     expect(within(overview()).queryByText("$1,234.50")).toBeNull();
     expect(screen.queryByText("2 products found")).toBeNull();
+    await page.user.click(screen.getByRole("button", { name: /^Filters/ }));
     expect(colorOptions()).not.toContain("Black");
+    await page.user.click(screen.getByRole("button", { name: "Done" }));
     expect(screen.getByText("Bulk actions · 0 selected")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Select loaded products" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Select all matching" })).toBeDisabled();
@@ -194,7 +201,9 @@ describe("Retail catalog delayed filtered request", () => {
     await act(async () => page.gates.catalogB.release());
     await findCard("Wool Scarf");
     expect(await within(overview()).findByText("5")).toBeInTheDocument();
+    await page.user.click(screen.getByRole("button", { name: /^Filters/ }));
     await waitFor(() => expect(colorOptions()).toEqual(["All colors", "Grey"]));
+    await page.user.click(screen.getByRole("button", { name: "Done" }));
     await waitFor(() => expect(screen.getByText("1 products found")).toBeInTheDocument());
     const companyBRequests = page.api.callsTo("GET", "/api/retail/products-page").slice(companyARequests);
     expect(companyBRequests.at(-1)?.query.get("headerFilters")).toBeNull();

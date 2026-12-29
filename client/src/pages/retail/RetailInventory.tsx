@@ -1,9 +1,13 @@
+import { PageHeader } from "@/components/PageHeader";
 import type { Location } from "./retailInventoryTypes";
 import { RetailOnlineOrdersButton } from "./RetailOnlineOrdersButton";
 import { ShareRetailCatalog } from "./ShareRetailCatalog";
 import { useState } from "react";
-import { ArrowLeft, Boxes, Plus } from "lucide-react";
-import { PageHeader } from "@/components/PageHeader";
+import { ArrowLeft, MoreHorizontal, Plus } from "lucide-react";
+import { useCompany } from "@/contexts/CompanyContext";
+import { useQueryClient } from "@tanstack/react-query";
+import { sessionKeys } from "@/lib/queryKeys";
+import { InventoryDisclosure } from "./InventoryDisclosure";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ProductEditor } from "./RetailProductEditor";
@@ -20,9 +24,18 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
 
 export default function RetailInventory() {
+  const { selectedCompany } = useCompany();
+  const user = useQueryClient().getQueryData<{ id: string | number }>(sessionKeys.authenticatedUser());
+  const company = selectedCompany?.id;
+  const storageKey =
+    user?.id && company ? "retail.catalog.v1." + encodeURIComponent(String(user.id)) + "." + company : undefined;
+  return <InventoryWorkspace key={storageKey ?? company} storageKey={storageKey} />;
+}
+
+function InventoryWorkspace({ storageKey }: { storageKey?: string }) {
   const { t } = useModuleTranslation(retailCatalog);
 
-  const state = useRetailInventoryState();
+  const state = useRetailInventoryState(storageKey);
   const [sackView, setSackView] = useState<{ companyId: number; location: string; reference: string } | null>(null);
   const canViewSacks = useSackOperatorAccess(state.companyKey).intake;
   const activeSackView = canViewSacks && sackView?.companyId === state.companyKey ? sackView : null;
@@ -163,23 +176,29 @@ function InventoryHeader({ state, canViewSacks }: { state: InventoryState; canVi
   const { recordChanges, setEditingProduct, setEditorOpen } = state;
   return (
     <PageHeader
-      title={t("retail.retailInventory.retailInventory")}
-      subtitle={t("retail.manageProductsVariantsAnd")}
-      icon={<Boxes className="h-6 w-6" />}
+      showBackButton={false}
+      title={<span className="text-2xl sm:text-3xl xl:text-4xl">{t("retail.retailInventory.retailInventory")}</span>}
     >
-      <ShareRetailCatalog key={state.companyKey} companyId={state.companyKey} />
-      <RetailOnlineOrdersButton key={`orders-${state.companyKey}`} companyId={state.companyKey} />
-      {canViewSacks && <RetailSackManagementButton key={state.companyKey} companyId={state.companyKey} />}
-      {!recordChanges.isCreateOnly && <RetailSackHistoryButton key={state.companyKey} companyId={state.companyKey} />}
-      <Button
-        className="gap-2"
-        onClick={() => {
-          setEditingProduct(null);
-          setEditorOpen(true);
-        }}
-      >
-        <Plus className="h-4 w-4" /> {t("retail.retailInventory.addProduct")}
-      </Button>
+      <div className="relative flex min-w-0 max-w-full flex-wrap items-center gap-2 [&_button]:rounded-lg [&>details]:static sm:[&>details]:relative">
+        <RetailOnlineOrdersButton key={`orders-${state.companyKey}`} companyId={state.companyKey} />
+        {canViewSacks && <RetailSackManagementButton key={state.companyKey} companyId={state.companyKey} />}
+        {!recordChanges.isCreateOnly && (
+          <InventoryDisclosure label={t("retail.actions")} icon={MoreHorizontal}>
+            <ShareRetailCatalog key={"share-" + state.companyKey} companyId={state.companyKey} />
+
+            <RetailSackHistoryButton key={state.companyKey} companyId={state.companyKey} />
+          </InventoryDisclosure>
+        )}
+        <Button
+          className="gap-2"
+          onClick={() => {
+            setEditingProduct(null);
+            setEditorOpen(true);
+          }}
+        >
+          <Plus className="h-4 w-4" /> {t("retail.retailInventory.addProduct")}
+        </Button>
+      </div>
     </PageHeader>
   );
 }

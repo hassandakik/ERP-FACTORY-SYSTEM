@@ -15,10 +15,11 @@ describe("Retail inventory location management", () => {
         });
       },
     });
+    await page.user.click(await screen.findByLabelText("Inventory by location"));
     await page.user.click(await screen.findByTestId("button-create-retail-location"));
     await page.user.type(await screen.findByTestId("input-create-location-name"), "City Mall");
     await page.user.click(screen.getByTestId("button-confirm-create-location"));
-    expect(await screen.findByRole("option", { name: "City Mall" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /^City Mall/ })).toBeTruthy();
     expect(page.sent("POST", "/api/locations")).toEqual([{ name: "City Mall" }]);
   });
 
@@ -33,6 +34,7 @@ describe("Retail inventory location management", () => {
         });
       },
     });
+    await page.user.click(await screen.findByLabelText("Inventory by location"));
     await page.user.click(await screen.findByTestId("manage-retail-location-2"));
     const dialog = within(screen.getByRole("dialog"));
     await page.user.clear(dialog.getByLabelText("Location name"));
@@ -40,7 +42,7 @@ describe("Retail inventory location management", () => {
     await page.user.click(dialog.getByRole("button", { name: "Save name" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(page.sent("PATCH", "/api/locations/2")).toEqual([{ name: "New Mall" }]);
-    expect(await screen.findByRole("option", { name: "New Mall" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /^New Mall/ })).toBeTruthy();
   });
 
   it("requires explicit confirmation, then resets the filter when an empty location is deleted", async () => {
@@ -54,8 +56,8 @@ describe("Retail inventory location management", () => {
         });
       },
     });
-    await screen.findByRole("option", { name: "City Mall" });
-    await page.user.selectOptions(screen.getByLabelText("Location"), "2");
+    await page.user.click(await screen.findByRole("button", { name: /^City Mall/ }));
+    await page.user.click(await screen.findByLabelText("Inventory by location"));
     await page.user.click(screen.getByTestId("manage-retail-location-2"));
     const dialog = within(screen.getByRole("dialog"));
     await page.user.click(dialog.getByRole("button", { name: "Delete location" }));
@@ -65,13 +67,14 @@ describe("Retail inventory location management", () => {
     await page.user.click(confirm);
     await waitFor(() => expect(screen.queryByTestId("manage-retail-location-2")).toBeNull());
     expect(page.api.callsTo("DELETE", "/api/locations/2")).toHaveLength(1);
-    expect((screen.getByLabelText("Location") as HTMLSelectElement).value).toBe("");
+    expect(screen.getByRole("button", { name: /^All locations/ })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("keeps a location when the server refuses deletion", async () => {
     const page = openInventory({
       api: (api) => api.delete("/api/locations/2", respond(409, { message: "This location still has stock." })),
     });
+    await page.user.click(await screen.findByLabelText("Inventory by location"));
     await page.user.click(await screen.findByTestId("manage-retail-location-2"));
     const dialog = within(screen.getByRole("dialog"));
     await page.user.click(dialog.getByRole("button", { name: "Delete location" }));
@@ -83,7 +86,7 @@ describe("Retail inventory location management", () => {
 
   it.each(["View Only", "Create Only"])("hides location management for %s", async (role) => {
     openInventory({ role });
-    await screen.findByRole("option", { name: "City Mall" });
+    await screen.findByRole("button", { name: /^City Mall/ });
     expect(screen.queryByTestId("manage-retail-location-2")).toBeNull();
     expect(screen.queryByTestId("button-create-retail-location")).toBeNull();
   });

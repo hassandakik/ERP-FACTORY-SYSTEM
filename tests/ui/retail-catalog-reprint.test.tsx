@@ -71,14 +71,15 @@ describe("compact retail inventory catalog", () => {
     const card = within(screen.getByTestId("retail-catalog-item"));
     const camera = card.getByTestId("retail-photo-action");
     expect(camera.getAttribute("data-placement")).toBe("overlay");
-    expect(camera.parentElement?.classList.contains("relative")).toBe(true);
+    expect(camera.parentElement?.parentElement?.classList.contains("relative")).toBe(true);
     expect(camera.classList.contains("absolute")).toBe(true);
     expect(card.getByRole("button", { name: "ZAVETTI CANADA" })).toBeTruthy();
     expect(card.getByText("MEN JACKET")).toBeTruthy();
     expect(card.getByText("BLACK")).toBeTruthy();
     expect(card.getByText("M")).toBeTruthy();
-    expect(card.queryByText(product.name)).toBeNull();
-    expect(card.queryByText(product.code, { exact: false })).toBeNull();
+    expect(card.getByText(product.name)).toBeVisible();
+    expect(card.getByText(product.code, { exact: false })).toBeVisible();
+    fireEvent.click(card.getByLabelText("Actions"));
     expect(card.queryByText("RED")).toBeNull();
     expect(card.queryByText("L")).toBeNull();
     fireEvent.click(card.getByRole("button", { name: "Reprint label" }));

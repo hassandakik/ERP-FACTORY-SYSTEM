@@ -24,7 +24,7 @@ import {
 } from "./retailInventoryTypes";
 import { API } from "@/lib/api/endpoints";
 
-export function useRetailInventoryState() {
+export function useRetailInventoryState(storageKey?: string) {
   const { selectedCompany } = useCompany();
   const [, navigate] = useLocation();
   // View Only and Create Only roles cannot edit, archive or import into existing products.
@@ -32,7 +32,7 @@ export function useRetailInventoryState() {
   const [detailMatch, detailParams] = useRoute("/retail/products/:id");
   const retailEnabled = selectedCompany?.companyType === "retail";
   const companyKey = selectedCompany?.id ?? 0;
-  const view = useRetailInventoryViewState(companyKey);
+  const view = useRetailInventoryViewState(companyKey, storageKey);
   const { search, debouncedSearch, color, size, locationId, categoryKey, expandedBrandKey, stockStatus } = view;
   const { showArchived, viewAll, photoStatus, priceStatus, sort, receiptFilters, page, selected } = view;
   const { setLocationId, setExpandedBrandKey, setCategoryKey, setColor, setSize, setPage } = view;

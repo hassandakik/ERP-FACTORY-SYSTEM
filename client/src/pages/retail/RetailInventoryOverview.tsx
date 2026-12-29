@@ -1,6 +1,7 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { saveErrorToast } from "@/lib/saveErrorToast";
-import { Boxes, Coins, MapPin, Pencil } from "lucide-react";
+import { Boxes, Wallet, Settings2, Pencil } from "lucide-react";
+import { InventoryDisclosure } from "./InventoryDisclosure";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -79,25 +80,21 @@ export function RetailInventoryOverview(props: {
       label: t("retail.stockUnits"),
       value: props.overview && units(props.overview.stockUnits),
       icon: Boxes,
-      tone: "text-warning-soft-foreground bg-warning-soft",
+      tone: "text-primary bg-primary/10",
     },
     {
       label: t("retail.inventoryValueCost"),
       value: props.overview && formatDisplayUsd(props.overview.inventoryValue, 2),
-      icon: Coins,
+      icon: Wallet,
       tone: "text-success-soft-foreground bg-success-soft",
     },
   ];
   return (
-    <section className="space-y-3" aria-label={t("retail.retailInventoryOverview.companyInventoryOverview")}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          {t("retail.retailInventoryOverview.companyOverview")}
-        </span>
-        <span className="text-xs text-muted-foreground">
-          {t("retail.retailInventoryOverview.allLocationsStockIncludesArchivedItems")}
-        </span>
-      </div>
+    <section
+      className="flex flex-wrap items-center gap-3 rounded-2xl border bg-card p-3 sm:gap-5 sm:p-4"
+      aria-label={t("retail.retailInventoryOverview.companyInventoryOverview")}
+    >
+      <span className="sr-only">{t("retail.retailInventoryOverview.allLocationsStockIncludesArchivedItems")}</span>
       {props.failed && (
         <ErrorText role="alert" className="text-sm text-destructive">
           {t("retail.retailInventoryOverview.inventorySummaryUnavailableUseRefreshTo")}
@@ -139,9 +136,8 @@ function renderRenameOrDeleteLocation({
   setDeleteMode,
 }: LocationActions) {
   return (
-    <div className="rounded-xl border bg-card p-3 sm:p-4">
-      <LocationsHeading companyId={companyId} canManageLocations={canManageLocations} />
-      <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+    <div className="flex min-w-0 flex-auto items-center gap-2 lg:border-s lg:ps-4">
+      <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto py-1">
         {[
           { id: 0, name: retailText("retail.allLocations"), code: retailText("retail.companyTotal") },
           ...locations,
@@ -151,64 +147,31 @@ function renderRenameOrDeleteLocation({
             location.id === 0 ? overview : overview?.locations.find((entry) => entry.locationId === location.id);
           const isActive = locationId === id;
           return (
-            <div key={location.id} className="relative min-w-0">
+            <div key={location.id} className="shrink-0">
               <button
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => onLocation(id)}
                 className={cn(
-                  "w-full min-w-0 rounded-lg border p-3 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  canManageLocations && location.id !== 0 && "pe-12",
-                  isActive ? "border-primary bg-primary/10" : "bg-background/50 hover:bg-muted"
+                  "flex items-center gap-3 rounded-xl border px-3 py-2.5 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+
+                  isActive
+                    ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                    : "bg-background/50 hover:bg-muted"
                 )}
               >
                 <span className="block truncate text-sm font-semibold">{location.name}</span>
-                <span className="block truncate text-xs text-muted-foreground">{location.code}</span>
-                <span className="mt-2 block text-sm font-semibold tabular-nums">
+                <span className="sr-only">{location.code}</span>
+                <span className="rounded-md bg-foreground/10 px-2 py-0.5 text-sm font-semibold tabular-nums">
                   {overview ? retailText("retail.valueUnits", { value: units(stock?.stockUnits ?? 0) }) : "—"}
                 </span>
-                <span className="block break-words text-xs font-medium tabular-nums text-success-soft-foreground">
-                  {overview ? formatDisplayUsd(stock?.inventoryValue ?? 0, 2) : "—"}
-                </span>
+                <span className="sr-only">{overview ? formatDisplayUsd(stock?.inventoryValue ?? 0, 2) : "—"}</span>
               </button>
-              {canManageLocations && location.id !== 0 && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="absolute end-1 top-1 h-8 w-8"
-                  aria-label={t("retail.inventory.manageLocation", {
-                    name: location.name,
-                    code: location.code,
-                  })}
-                  title={t("retail.inventory.renameOrDelete")}
-                  data-testid={`manage-retail-location-${location.id}`}
-                  onClick={() => {
-                    setEditing(location);
-                    setDeleteMode(false);
-                  }}
-                >
-                  <Pencil className="h-4 w-4" />
-                </Button>
-              )}
             </div>
           );
         })}
       </div>
-    </div>
-  );
-}
-
-function LocationsHeading({
-  companyId,
-  canManageLocations,
-}: Pick<LocationActions, "companyId" | "canManageLocations">) {
-  const { t } = useModuleTranslation(retailCatalog);
-  return (
-    <div className="mb-3 flex items-center gap-2">
-      <MapPin className="h-4 w-4 text-primary" />
-      <h2 className="font-semibold">{t("retail.retailInventoryOverview.inventoryByLocation")}</h2>
-      {canManageLocations && <AddRetailLocationButton companyId={companyId} />}
+      {canManageLocations && <LocationSettings {...{ companyId, locations, t, setEditing, setDeleteMode }} />}
     </div>
   );
 }
@@ -218,10 +181,10 @@ function renderRetailInventoryOverviewDiv(
   loading: boolean
 ) {
   return (
-    <div className="grid grid-cols-2 gap-2 sm:gap-3">
+    <div className="flex flex-wrap gap-4 sm:gap-7">
       {metrics.map(({ label, value, icon: Icon, tone }) => (
-        <div key={label} className="min-w-0 rounded-xl border bg-card p-3 sm:p-4">
-          <span className={cn("mb-2 inline-flex rounded-lg p-2", tone)}>
+        <div key={label} className="grid min-w-0 grid-cols-[auto_1fr] items-center gap-x-3">
+          <span className={cn("row-span-2 inline-flex rounded-xl p-2.5", tone)}>
             <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
           </span>
           <p className="text-xs text-muted-foreground">{label}</p>
@@ -252,3 +215,37 @@ type LocationActions = {
   setEditing: React.Dispatch<React.SetStateAction<Location | null>>;
   setDeleteMode: React.Dispatch<React.SetStateAction<boolean>>;
 };
+function LocationSettings({
+  companyId,
+  locations,
+  t,
+  setEditing,
+  setDeleteMode,
+}: Pick<LocationActions, "companyId" | "locations" | "t" | "setEditing" | "setDeleteMode">) {
+  return (
+    <InventoryDisclosure label={t("retail.retailInventoryOverview.inventoryByLocation")} icon={Settings2}>
+      <AddRetailLocationButton companyId={companyId} />
+      {locations.map((location) => (
+        <Button
+          key={location.id}
+          type="button"
+          variant="ghost"
+          className="justify-start gap-2"
+          aria-label={t("retail.inventory.manageLocation", {
+            name: location.name,
+            code: location.code,
+          })}
+          title={t("retail.inventory.renameOrDelete")}
+          data-testid={`manage-retail-location-${location.id}`}
+          onClick={() => {
+            setEditing(location);
+            setDeleteMode(false);
+          }}
+        >
+          <Pencil className="h-4 w-4" />
+          {location.name}
+        </Button>
+      ))}
+    </InventoryDisclosure>
+  );
+}

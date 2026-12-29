@@ -23,10 +23,12 @@ describe("Retail inventory list", () => {
         }),
     });
     await findCard("Linen Jacket");
+    await page.user.click(screen.getByLabelText("Select variants of Cotton Tee"));
+    await page.user.click(screen.getByRole("button", { name: /^Filters/ }));
+    await page.user.click(screen.getByText("Product inventory column filters"));
     for (const field of ["product", "variants", "units", "location"]) {
       expect(screen.getByTestId(`retail-catalog-mobile-${field}`)).toBeInTheDocument();
     }
-    await page.user.click(screen.getByLabelText("Select variants of Cotton Tee"));
     await page.user.click(screen.getByTestId("retail-catalog-mobile-product"));
     const picker = await screen.findByRole("dialog", { name: "Product column filter" });
     await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
@@ -37,6 +39,7 @@ describe("Retail inventory list", () => {
         '"product"'
       )
     );
+    await page.user.click(screen.getByRole("button", { name: "Done" }));
     expect(await findCard("Linen Jacket")).toBeTruthy();
     expect(screen.queryByTitle("Cotton Tee")).toBeNull();
     expect(screen.getByRole("button", { name: "Load more" })).toBeTruthy();
@@ -186,6 +189,7 @@ describe("Retail inventory list", () => {
       expect(screen.getByRole("button", { name: label })).toBeInTheDocument();
     }
     await page.user.click(await screen.findByRole("button", { name: /Main Store\s*MAIN/ }));
+    await page.user.click(screen.getByRole("button", { name: /^Filters/ }));
     await page.user.type(screen.getByLabelText("Filter by sack reference"), "SACK-9");
     await page.user.click(screen.getByRole("button", { name: "Apply" }));
     await page.user.click(await screen.findByRole("button", { name: "Open exact sack stock" }));
