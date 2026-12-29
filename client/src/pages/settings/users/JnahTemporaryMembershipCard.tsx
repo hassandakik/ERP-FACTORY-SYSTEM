@@ -25,6 +25,7 @@ import {
   type OwnRole,
   type TemporaryMembershipMarkers,
   isRecordedTemporaryRole,
+  canRestoreOriginalMemberships,
   readTemporaryMemberships,
 } from "./jnahTemporaryMembershipStore";
 import {
@@ -129,7 +130,7 @@ function MembershipConfirmation({
 function VerifiedMemberships({ actorId, activeCompanyId }: { actorId: string; activeCompanyId: number }) {
   const { t } = useModuleTranslation(settingsUsersCatalog);
   const [action, setAction] = useState<TemporaryMembershipAction | null>(null);
-  const rolesKey = [COMPANY_ROLE_PATHS.ofUser(actorId), "jnah-temporary", activeCompanyId] as const;
+  const rolesKey = [COMPANY_ROLE_PATHS.ownJnahCorrection, actorId, "jnah-temporary", activeCompanyId] as const;
   const roles = useQuery({
     queryKey: rolesKey,
     queryFn: () => loadOwnCorrectionRoles(actorId),
@@ -155,6 +156,7 @@ function VerifiedMemberships({ actorId, activeCompanyId }: { actorId: string; ac
       </div>
     );
   if (!roles.data || roles.isFetching) return <p role="status">{t("settings-users.jnahTemporaryLoading")}</p>;
+  const restorable = canRestoreOriginalMemberships(roles.data, markers);
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground">
@@ -166,17 +168,19 @@ function VerifiedMemberships({ actorId, activeCompanyId }: { actorId: string; ac
               .join(", ") || "—",
         })}
       </p>
+      {!restorable && <p role="alert">{t("settings-users.jnahTemporaryRestoreBlocked")}</p>}
       {!markers && <p role="alert">{t("settings-users.jnahTemporaryStorageUnavailable")}</p>}
-      {JNAH_CORRECTION_COMPANIES.map((company) => (
-        <MembershipRow
-          key={company.id}
-          company={company}
-          role={roles.data.find((role) => role.companyId === company.id)}
-          markers={markers}
-          busy={save.isPending}
-          onAction={setAction}
-        />
-      ))}
+      {restorable &&
+        JNAH_CORRECTION_COMPANIES.map((company) => (
+          <MembershipRow
+            key={company.id}
+            company={company}
+            role={roles.data.find((role) => role.companyId === company.id)}
+            markers={markers}
+            busy={save.isPending}
+            onAction={setAction}
+          />
+        ))}
       <MembershipConfirmation
         action={action}
         busy={save.isPending}
@@ -191,7 +195,12 @@ export function JnahTemporaryMembershipCard() {
   const { t } = useModuleTranslation(settingsUsersCatalog);
   const { selectedCompany } = useCompany();
   const { data: actor } = useQuery<AuthMe>({ queryKey: [API.auth.me.path] });
-  if (!actor || !selectedCompany || !hasRolePermission(actor.currentRole ?? actor.role, "system.developer"))
+  if (
+    !actor ||
+    actor.username !== "dev" ||
+    !selectedCompany ||
+    !hasRolePermission(actor.currentRole ?? actor.role, "system.developer")
+  )
     return null;
   return (
     <Card data-testid="jnah-temporary-memberships">

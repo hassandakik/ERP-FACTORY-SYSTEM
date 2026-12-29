@@ -465,7 +465,8 @@
   "settings-users.jnahTemporaryRemove": "Remove temporary Developer role",
   "settings-users.jnahTemporarySaved": "Temporary membership updated.",
   "settings-users.jnahTemporaryStorageUnavailable": "The browser cannot safely record temporary role identities. No role changes are allowed.",
-  "settings-users.jnahTemporarySwitchCompany": "Your actual company roles could not be verified. Switch to the company where your original Developer membership is assigned and try again. Nothing can be added or removed until the role list is verified. You can find your original login company in Settings → Sessions & Users → Login History, using your own latest sign-in entry.",
+  "settings-users.jnahTemporarySwitchCompany": "Your actual company roles could not be verified. Retry without changing memberships.",
+  "settings-users.jnahTemporaryRestoreBlocked": "Your original Developer membership cannot be restored safely. No temporary roles can be added or removed. Contact the account administrator.",
   "settings-users.jnahTemporaryTitle": "My temporary Jnah correction memberships",
   "settings-users.jnahTemporaryUnverified": "Your own role or company identity could not be verified."
 }

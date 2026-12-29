@@ -14,18 +14,34 @@ export const ownRoleSchema = z.object({
   companyId: positiveId,
   role: z.string().min(1),
 });
-export type OwnRole = z.infer<typeof ownRoleSchema>;
+const ownMembershipSchema = ownRoleSchema.extend({ companyActive: z.boolean() }).strict();
+export type OwnRole = z.infer<typeof ownMembershipSchema>;
 const markersSchema = z.object({ "13": positiveId.optional(), "17": positiveId.optional() }).strict();
 export type TemporaryMembershipMarkers = z.infer<typeof markersSchema>;
 
 export function parseOwnRoles(value: unknown, actorId: string) {
-  const roles = z.array(ownRoleSchema).parse(value);
-  if (
-    roles.some((role) => role.userId !== actorId) ||
-    new Set(roles.map((role) => role.companyId)).size !== roles.length
-  )
-    throw new Error(settingsUsersText("settings-users.jnahTemporaryUnverified"));
+  const roles = z.array(ownMembershipSchema).parse(value);
+  const ids = new Set<number>();
+  const byCompany = new Map<number, OwnRole>();
+  for (const role of roles) {
+    const previous = byCompany.get(role.companyId);
+    if (role.userId !== actorId || ids.has(role.id) || (previous && !compatibleOriginalRole(previous, role)))
+      throw new Error(settingsUsersText("settings-users.jnahTemporaryUnverified"));
+    ids.add(role.id);
+    byCompany.set(role.companyId, role);
+  }
   return roles;
+}
+
+/** Historical duplicates outside the correction pair are read evidence only.
+ * Never collapse their identities, and never treat duplicate target rows as a
+ * uniquely removable role. Contradictory original rows still fail closed. */
+function compatibleOriginalRole(previous: OwnRole, role: OwnRole) {
+  return (
+    !JNAH_CORRECTION_COMPANIES.some((company) => company.id === role.companyId) &&
+    previous.role === role.role &&
+    previous.companyActive === role.companyActive
+  );
 }
 
 function markerKey(actorId: string) {
@@ -54,4 +70,10 @@ export function isRecordedTemporaryRole(role: OwnRole, markers: TemporaryMembers
     hasRolePermission(role.role, "system.developer") &&
     JNAH_CORRECTION_COMPANIES.some((company) => company.id === role.companyId && markers?.[company.id] === role.id)
   );
+}
+
+/** Only proceed when every protected original row permits an independent Developer login. */
+export function canRestoreOriginalMemberships(roles: OwnRole[], markers: TemporaryMembershipMarkers | null) {
+  const original = roles.filter((role) => !isRecordedTemporaryRole(role, markers));
+  return original.length > 0 && original.every((role) => role.role === "Developer" && role.companyActive);
 }

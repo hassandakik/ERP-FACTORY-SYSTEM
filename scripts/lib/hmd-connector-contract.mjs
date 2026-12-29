@@ -466,3 +466,29 @@ export function verifyPartialReturnReplayApplyDelta(review,earlier,read){
     }
   };
 }
+
+// Exact self-only identity check, never a connector tool or role mutation.
+const JNAH_SELF_ROLE_READ_ID="GET /api/auth/me/jnah-correction-memberships#1";
+export function verifyJnahSelfRoleReadDelta(review,earlier,read){
+  assert.equal(review.enabled,false);
+  assert.equal(review.base,"e0c712077443f5f70c45c0f2657d236311d5b734");
+  assert.deepEqual(review.ids,[JNAH_SELF_ROLE_READ_ID]);
+  assert.deepEqual(review.sources.map(entry=>entry.path),[ACCESS_MANIFEST]);
+  const text=read(ACCESS_MANIFEST);
+  assert.equal(blob(text),review.sources[0].blobSha);
+  assert.deepEqual(JSON.parse(text).routes.filter(row=>row.id===JNAH_SELF_ROLE_READ_ID),[{
+    id:JNAH_SELF_ROLE_READ_ID,
+    guards:"requireAuth > <anonymous> > validateRequest > readOwnCorrectionMemberships",
+    auth:"session",companyScope:"context-optional",roles:{session:{allow:["Developer"]}},permission:"none"
+  }]);
+  const prior=undoRouteDelta(text,true,{additions:review.ids,guardChanges:[]});
+  assert.equal(blob(prior),sourceBlob(earlier,ACCESS_MANIFEST));
+  return {
+    read:file=>file===ACCESS_MANIFEST?prior:read(file),
+    apply(lock,reconciliation){
+      for(const evidence of [lock,reconciliation])evidence.sources.find(entry=>entry.path===ACCESS_MANIFEST).blobSha=review.sources[0].blobSha;
+      reconciliation.accessRegistrations+=1;
+      reconciliation.reviewedAdditions+=1;
+    }
+  };
+}

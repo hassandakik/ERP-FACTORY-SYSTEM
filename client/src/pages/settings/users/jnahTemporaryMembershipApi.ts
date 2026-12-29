@@ -13,10 +13,12 @@ import {
   persistTemporaryMemberships,
   requireTemporaryMembershipStorage,
   isRecordedTemporaryRole,
+  canRestoreOriginalMemberships,
 } from "./jnahTemporaryMembershipStore";
 
 const actorSchema = z.object({
   id: z.string(),
+  username: z.string(),
   currentRole: z.string().nullish(),
   role: z.string().nullish(),
   currentCompanyId: z.number().nullish(),
@@ -30,6 +32,7 @@ async function verifyActor(actorId: string, activeCompanyId: number) {
   const actor = actorSchema.parse(await (await apiRequest("GET", API.auth.me.path)).json());
   if (
     actor.id !== actorId ||
+    actor.username !== "dev" ||
     actor.currentCompanyId !== activeCompanyId ||
     !hasRolePermission(actor.currentRole ?? actor.role, "system.developer")
   )
@@ -37,7 +40,7 @@ async function verifyActor(actorId: string, activeCompanyId: number) {
 }
 export async function loadOwnCorrectionRoles(actorId: string) {
   assertOnline();
-  return parseOwnRoles(await (await apiRequest("GET", COMPANY_ROLE_PATHS.ofUser(actorId))).json(), actorId);
+  return parseOwnRoles(await (await apiRequest("GET", COMPANY_ROLE_PATHS.ownJnahCorrection)).json(), actorId);
 }
 function assertCorrectionCompany(companyId: CorrectionCompanyId) {
   if (!JNAH_CORRECTION_COMPANIES.some((company) => company.id === companyId))
@@ -46,10 +49,12 @@ function assertCorrectionCompany(companyId: CorrectionCompanyId) {
 export type TemporaryMembershipAction = { companyId: CorrectionCompanyId; kind: "add" | "remove" };
 
 async function createTemporaryMembership(actorId: string, companyId: CorrectionCompanyId) {
-  requireTemporaryMembershipStorage(actorId);
+  const markers = requireTemporaryMembershipStorage(actorId);
   const roles = await loadOwnCorrectionRoles(actorId);
   if (roles.some((role) => role.companyId === companyId))
     throw new Error(settingsUsersText("settings-users.jnahTemporaryAlreadyAssigned"));
+  if (!canRestoreOriginalMemberships(roles, markers))
+    throw new Error(settingsUsersText("settings-users.jnahTemporaryRestoreBlocked"));
   assertOnline();
   const response = await apiRequest("POST", COMPANY_ROLE_PATHS.assignments, {
     userId: actorId,
@@ -73,6 +78,8 @@ async function createTemporaryMembership(actorId: string, companyId: CorrectionC
 async function removeTemporaryMembership(actorId: string, companyId: CorrectionCompanyId) {
   const markers = requireTemporaryMembershipStorage(actorId);
   const roles = await loadOwnCorrectionRoles(actorId);
+  if (!canRestoreOriginalMemberships(roles, markers))
+    throw new Error(settingsUsersText("settings-users.jnahTemporaryRestoreBlocked"));
   const role = roles.find((row) => row.companyId === companyId);
   if (!role || !isRecordedTemporaryRole(role, markers))
     throw new Error(settingsUsersText("settings-users.jnahTemporaryCannotRemove"));

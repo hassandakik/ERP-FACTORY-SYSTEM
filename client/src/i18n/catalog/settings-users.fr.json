@@ -465,7 +465,8 @@
   "settings-users.jnahTemporaryRemove": "Supprimer le rôle Développeur temporaire",
   "settings-users.jnahTemporarySaved": "Affiliation temporaire mise à jour.",
   "settings-users.jnahTemporaryStorageUnavailable": "Le navigateur ne peut pas enregistrer les identifiants des rôles temporaires de manière sûre. Aucune modification de rôle n’est autorisée.",
-  "settings-users.jnahTemporarySwitchCompany": "Impossible de vérifier vos rôles réels. Sélectionnez la société où votre rôle Développeur d’origine est attribué, puis réessayez. Aucun ajout ni suppression avant vérification de la liste. Retrouvez la société de connexion d’origine dans Paramètres → Sessions et utilisateurs → Historique des connexions, dans votre propre dernière connexion.",
+  "settings-users.jnahTemporarySwitchCompany": "Impossible de vérifier vos rôles réels. Réessayez sans modifier les affectations.",
+  "settings-users.jnahTemporaryRestoreBlocked": "Votre affectation Developer d'origine ne peut pas être restaurée en toute sécurité. Aucun rôle temporaire ne peut être ajouté ou supprimé. Contactez l'administrateur du compte.",
   "settings-users.jnahTemporaryTitle": "Mes affiliations temporaires pour la correction Jnah",
   "settings-users.jnahTemporaryUnverified": "Impossible de vérifier votre rôle ou votre société."
 }

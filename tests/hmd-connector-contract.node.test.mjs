@@ -7,8 +7,9 @@ import {
   verifyAccountTwoFactorDelta,
   verifyAttendanceDelta,
   verifyLabelArtworkCompany,
-  verifyPartialReturnReplayApplyDelta,
   verifyPartialReturnReplayPreviewDelta,
+  verifyPartialReturnReplayApplyDelta,
+  verifyJnahSelfRoleReadDelta,
   verifyPosTempPdfRemoval,
   verifyPrintSettingsAuthorizationDelta,
   verifyRouteGuardTightening,
@@ -116,7 +117,58 @@ for (const [name, mutate] of [
     assert.throws(() => checkConnectorContract(input));
   });
 
-const read = (file) => readFileSync(new URL("../" + file, import.meta.url), "utf8");
+const readCurrent = (file) => readFileSync(new URL("../" + file, import.meta.url), "utf8");
+const accessPath = "config/route-access-manifest.json";
+const historicalBase = "5a48dff5533d58a62ae341d3f5b3c86d89ba3191";
+const artworkAccess = {
+  base: historicalBase,
+  sources: [{ path: accessPath, blobSha: "573eadd218404aee7056645f7a4706692189b66a" }],
+};
+const replayPreview = {
+  base: historicalBase,
+  enabled: false,
+  ids: ["GET /api/intercompany-container-trading/linked-trades/:tradeId/partial-return-replay-preview#1"],
+  sources: [{ path: accessPath, blobSha: "60f2743236a9e501ffedc4f01a29b73c70710fe7" }],
+};
+const replayApply = {
+  base: historicalBase,
+  enabled: false,
+  ids: ["POST /api/intercompany-container-trading/linked-trades/:tradeId/partial-return-replay-apply#1"],
+  sources: [{ path: accessPath, blobSha: "8ae845567d6d744da4b606c468b4fd91f4e69b00" }],
+};
+const ownRoleRead = {
+  base: "e0c712077443f5f70c45c0f2657d236311d5b734",
+  enabled: false,
+  ids: ["GET /api/auth/me/jnah-correction-memberships#1"],
+  sources: [{ path: accessPath, blobSha: "49b8e20bddc231ce58181e9640de79b453f66f49" }],
+};
+const beforeOwnRole = verifyJnahSelfRoleReadDelta(ownRoleRead, replayApply, readCurrent);
+const beforeApply = verifyPartialReturnReplayApplyDelta(replayApply, replayPreview, beforeOwnRole.read);
+// Older exact fixtures operate against their verified prior bytes, after undoing
+// each subsequently reviewed non-tool route in reverse order.
+const read = verifyPartialReturnReplayPreviewDelta(replayPreview, artworkAccess, beforeApply.read).read;
+test("private Jnah own-role read rejects any unreviewed route or enabled connector action", () => {
+  const lock = { sources: structuredClone(replayApply.sources) };
+  const reconciliation = {
+    sources: structuredClone(replayApply.sources),
+    reviewedAdditions: 35,
+    accessRegistrations: 2693,
+  };
+  beforeOwnRole.apply(lock, reconciliation);
+  assert.deepEqual(lock.sources, ownRoleRead.sources);
+  assert.equal(reconciliation.reviewedAdditions, 36);
+  assert.equal(reconciliation.accessRegistrations, 2694);
+  assert.throws(() => verifyJnahSelfRoleReadDelta({ ...ownRoleRead, enabled: true }, replayApply, readCurrent));
+  assert.throws(() =>
+    verifyJnahSelfRoleReadDelta({ ...ownRoleRead, ids: ["GET /api/users#1"] }, replayApply, readCurrent)
+  );
+  assert.throws(() =>
+    verifyJnahSelfRoleReadDelta(ownRoleRead, replayApply, (file) =>
+      readCurrent(file).replace("readOwnCorrectionMemberships", "unverifiedHandler")
+    )
+  );
+});
+
 const ids = JSON.parse(read("config/route-access-manifest.json"))
   .routes.map((r) => r.id)
   .filter(
@@ -353,42 +405,8 @@ const labelArtworkReview = {
   ],
   sources: [{ path: "config/route-access-manifest.json", blobSha: "573eadd218404aee7056645f7a4706692189b66a" }],
 };
-/** The private preview of a linked partial return: added to the server, never a connector tool. */
-const replayPreviewReview = {
-  base: "fixture",
-  enabled: false,
-  ids: ["GET /api/intercompany-container-trading/linked-trades/:tradeId/partial-return-replay-preview#1"],
-  sources: [{ path: "config/route-access-manifest.json", blobSha: "60f2743236a9e501ffedc4f01a29b73c70710fe7" }],
-};
-/** The private correction of that receipt: off by default, never a connector tool either. */
-const replayApplyReview = {
-  base: "fixture",
-  enabled: false,
-  ids: ["POST /api/intercompany-container-trading/linked-trades/:tradeId/partial-return-replay-apply#1"],
-  sources: [{ path: "config/route-access-manifest.json", blobSha: "8ae845567d6d744da4b606c468b4fd91f4e69b00" }],
-};
-/** Reads today's files, with the route rules as they were before the correction, then before the preview. */
-const readBeforeApply = verifyPartialReturnReplayApplyDelta(replayApplyReview, replayPreviewReview, read).read;
-const readBeforePreview = verifyPartialReturnReplayPreviewDelta(
-  replayPreviewReview,
-  labelArtworkReview,
-  readBeforeApply
-).read;
-for (const [name, verify, own, earlier, reader] of [
-  ["preview", verifyPartialReturnReplayPreviewDelta, replayPreviewReview, labelArtworkReview, readBeforeApply],
-  ["correction", verifyPartialReturnReplayApplyDelta, replayApplyReview, replayPreviewReview, read],
-])
-  test(`accepts only the reviewed private partial return ${name}`, () => {
-    const refused = (change, from = reader) => assert.throws(() => verify({ ...own, ...change }, earlier, from));
-    assert.doesNotThrow(() => verify(own, earlier, reader));
-    refused({ enabled: true });
-    refused({ base: "other" });
-    refused({ ids: [] });
-    refused({ sources: [{ ...own.sources[0], blobSha: sha }] });
-    refused({}, (file) => reader(file) + " ");
-  });
-/** Reads those files, with the route rules as they were before the label artwork change. */
-const readBeforeArtwork = verifyLabelArtworkCompany(labelArtworkReview, [posTempPdfReview], readBeforePreview).read;
+/** Reads today's files, with the route rules as they were before that change. */
+const readBeforeArtwork = verifyLabelArtworkCompany(labelArtworkReview, [posTempPdfReview], read).read;
 /** Reads those files, with the route manifests as they were before that route was removed. */
 const readBeforeRemoval = verifyPosTempPdfRemoval(
   posTempPdfReview,
@@ -510,11 +528,9 @@ function check(
     reviewedGuardReplacements: 70,
   };
   const evidence = intelligenceReview.sourceChanges.map(({ path }) => [{ path, blobSha: sha }]);
-  // Newest first: the private partial return correction and its preview, the company of the label artwork, the removed POS PDF route, staff chat files, company reach, shop till refusals, rules moved in front of handlers, print settings approval, account two-step sign-in, two-step sign-in, then Factory Intelligence, then attendance.
+  // Newest first: the company of the label artwork, the removed POS PDF route, staff chat files, company reach, shop till refusals, rules moved in front of handlers, print settings approval, account two-step sign-in, two-step sign-in, then Factory Intelligence, then attendance.
   const older = [account, signIn, intelligence, delta];
-  const applied = verifyPartialReturnReplayApplyDelta(replayApplyReview, replayPreviewReview, reader);
-  const previewed = verifyPartialReturnReplayPreviewDelta(replayPreviewReview, artwork, applied.read);
-  const drawn = verifyLabelArtworkCompany(artwork, [removal], previewed.read);
+  const drawn = verifyLabelArtworkCompany(artwork, [removal], reader);
   const removed = verifyPosTempPdfRemoval(removal, [chat, printSettings], drawn.read);
   const opened = verifyChatAttachmentDelta(chat, reach, removed.read);
   const reached = verifyCompanyReach(reach, [shopTill, tightening, printSettings, ...older], opened.read);
@@ -535,18 +551,16 @@ function check(
   opened.apply(lock, reconciliation);
   removed.apply(lock, reconciliation);
   drawn.apply(lock, reconciliation);
-  previewed.apply(lock, reconciliation);
-  applied.apply(lock, reconciliation);
   return { reconciliation, evidence, lock };
 }
 test("attendance exclusions preserve the original manifests and reject changed scope", () => {
   const { reconciliation, lock } = check(review);
-  assert.equal(reconciliation.accessRegistrations, 2693);
+  assert.equal(reconciliation.accessRegistrations, 2691);
   assert.equal(reconciliation.baselineRegistrations, 2658);
   assert.equal(reconciliation.reviewedGuardReplacements, 118);
   assert.deepEqual(
     new Set(lock.sources.map((entry) => entry.path + entry.blobSha)),
-    new Set([replayApplyReview.sources[0], posTempPdfReview.sources[1]].map((entry) => entry.path + entry.blobSha))
+    new Set([labelArtworkReview.sources[0], posTempPdfReview.sources[1]].map((entry) => entry.path + entry.blobSha))
   );
   assert.throws(() => check({ ...review, enabled: true }));
   assert.throws(() => check({ ...review, ids: ids.slice(1) }));
@@ -556,7 +570,7 @@ test("attendance exclusions preserve the original manifests and reject changed s
 
 test("Factory Intelligence exclusions undo exactly the reviewed routes and page sources", () => {
   const { reconciliation, evidence } = check(review);
-  assert.equal(reconciliation.reviewedAdditions, 35);
+  assert.equal(reconciliation.reviewedAdditions, 33);
   assert.deepEqual(
     evidence.flat().map((entry) => entry.blobSha),
     ["b".repeat(40), "c".repeat(40)]
@@ -760,7 +774,7 @@ test("the POS PDF removal puts back exactly its one reviewed route", () => {
 });
 
 test("the label artwork review only changes the company of its one route", () => {
-  const verify = (edit = {}, earlier = [posTempPdfReview], reader = readBeforePreview) =>
+  const verify = (edit = {}, earlier = [posTempPdfReview], reader = read) =>
     verifyLabelArtworkCompany({ ...labelArtworkReview, ...edit }, earlier, reader);
   assert.doesNotThrow(() => verify());
   const [change] = labelArtworkReview.changes;
