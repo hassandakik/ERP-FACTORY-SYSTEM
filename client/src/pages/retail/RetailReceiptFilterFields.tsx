@@ -100,7 +100,7 @@ export function RetailReceiptFilterFields({
   const invalidRange = Boolean(draft.receivedFrom && draft.receivedTo && draft.receivedFrom > draft.receivedTo);
   return (
     <div className="space-y-1">
-      <div className="grid items-end gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto]">
+      <div className="grid items-end gap-2 sm:grid-cols-2">
         <BrowseRangeNavigation
           from={draft.receivedFrom}
           to={draft.receivedTo}
