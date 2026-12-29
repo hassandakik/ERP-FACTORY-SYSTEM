@@ -241,6 +241,27 @@ it(
         actor
       );
       await client.query("SET CONSTRAINTS ic_partial_return_commit IMMEDIATE");
+      const partialDetail = await scoped(() => readLinkedOffloadDetail(receipt.receiptId, companyId));
+      expect(partialDetail).toMatchObject({ totalBales: "9", netTotalBales: "4", liveLandedValue: "102.40" });
+      expect(partialDetail?.items).toHaveLength(2);
+      expect(partialDetail?.items).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            id: expect.any(Number),
+            stockItemId,
+            quantity: "8.000",
+            returnedQty: "4.000",
+            netQty: "4.000",
+          }),
+          expect.objectContaining({
+            id: expect.any(Number),
+            stockItemId: second,
+            quantity: "1.000",
+            returnedQty: "1.000",
+            netQty: "0.000",
+          }),
+        ])
+      );
       const report = await previewPartialReturnReceiptAmendment(
         { tradeId: t.tradeId, expectedVersion: returned.version, receiptId: receipt.receiptId },
         actor
@@ -421,7 +442,14 @@ it(
         linkedReceiptHistoricalAmendment: true,
       });
       expect(detail?.items).toHaveLength(1);
-      expect(detail?.items[0]).toMatchObject({ stockItemId, quantity: "4.000", totalValue: "102.40" });
+      expect(detail?.items[0]).toMatchObject({
+        id: expect.any(Number),
+        stockItemId,
+        quantity: "4.000",
+        totalValue: "102.40",
+      });
+      expect(detail).not.toHaveProperty("netTotalBales");
+      expect(detail?.items[0]).not.toHaveProperty("returnedQty");
       const movements = await scoped(() =>
         readPostedStockMovements({
           companyId,

@@ -1,0 +1,8 @@
+{
+  "bump": "patch",
+  "created": "2026-12-29T15:33:55.789Z",
+  "changes": [
+    "Correct the remaining bale count and returned quantities on linked partial returns.",
+    "Allow an existing Developer to add their own explicit role in the two reviewed Jnah receipt companies using User Management."
+  ]
+}
