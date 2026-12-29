@@ -15,6 +15,11 @@ import {
   readLinkedContainerReportRows,
 } from "../../services/stats/readLinkedContainerReportRows";
 import { defined } from "@shared/defined";
+import {
+  effectiveContainerItemsTotal,
+  effectiveContainerChargesTotal,
+  effectiveContainerGrandTotal,
+} from "../../services/intercompany/effectiveAmendmentPoFields";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 async function memberCompanyIds(user: { id: string } | undefined): Promise<number[]> {
@@ -104,9 +109,9 @@ export function registerContainerReportRoutes(app: Express) {
           status: containers.status,
           importDate: containers.importDate,
           offloadDate: containers.offloadDate,
-          itemsTotal: containers.itemsTotal,
-          chargesTotal: containers.chargesTotal,
-          grandTotal: containers.grandTotal,
+          itemsTotal: effectiveContainerItemsTotal,
+          chargesTotal: effectiveContainerChargesTotal,
+          grandTotal: effectiveContainerGrandTotal,
           companyId: containers.companyId,
           companyName: companies.name,
         })

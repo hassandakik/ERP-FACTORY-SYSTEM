@@ -439,3 +439,30 @@ export function verifyPartialReturnReplayPreviewDelta(review,earlier,read){
     },
   };
 }
+
+// Private, default-disabled mutation, not a connector tool or exposed action.
+const RETURN_REPLAY_APPLY_ID="POST /api/intercompany-container-trading/linked-trades/:tradeId/partial-return-replay-apply#1";
+export function verifyPartialReturnReplayApplyDelta(review,earlier,read){
+  assert.equal(review.enabled,false);
+  assert.equal(review.base,earlier.base);
+  assert.deepEqual(review.ids,[RETURN_REPLAY_APPLY_ID]);
+  assert.deepEqual(review.sources.map(entry=>entry.path),[ACCESS_MANIFEST]);
+  const text=read(ACCESS_MANIFEST);
+  assert.equal(blob(text),review.sources[0].blobSha);
+  assert.deepEqual(JSON.parse(text).routes.filter(row=>row.id===RETURN_REPLAY_APPLY_ID),[{
+    id:RETURN_REPLAY_APPLY_ID,
+    guards:"requireAuth > <anonymous> > <anonymous> > <anonymous> > <anonymous> > <anonymous> > <anonymous> > <anonymous> > validateRequest > handleApply",
+    auth:"session",companyScope:"active-company",roles:{session:{allow:["Developer","Owner"]}},
+    permission:["mod_accounting","act_create_voucher","act_adjust_stock","fld_cost_price"]
+  }]);
+  const prior=undoRouteDelta(text,true,{additions:review.ids,guardChanges:[]});
+  assert.equal(blob(prior),sourceBlob(earlier,ACCESS_MANIFEST));
+  return {
+    read:file=>file===ACCESS_MANIFEST?prior:read(file),
+    apply(lock,reconciliation){
+      for(const evidence of [lock,reconciliation])evidence.sources.find(entry=>entry.path===ACCESS_MANIFEST).blobSha=review.sources[0].blobSha;
+      reconciliation.accessRegistrations+=1;
+      reconciliation.reviewedAdditions+=1;
+    }
+  };
+}

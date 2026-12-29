@@ -12707,7 +12707,7 @@
       "reason": "Same reviewed supplier brought-forward query after the handler moved into readAgentSupplierTransactions; the fragment is '<alias>.<col> IS NULL' over a code-owned const column list with a literal alias and no request value."
     },
     {
-      "id": "4ebaa618b9e6823a9306",
+      "id": "c8a8fa5082746a3e3391",
       "path": "server/routes/voucher/linkedOffloadDaybookSql.ts",
       "kind": "assembled-sql-text",
       "context": "<module>",
@@ -12720,7 +12720,7 @@
           "validation": "The text is a constant; it only reads the correlated r/t rows and intercompany_audit_events, and every caller-supplied value in the surrounding query is a bound $n parameter."
         }
       ],
-      "reason": "Reuses the one linked-receipt lifecycle projection (effective state, posting and held dates) inside a correlated LATERAL join of a module-level CTE. The two new JSON fields select fixed destination company and receipt voucher columns."
+      "reason": "Reuses the one linked-receipt lifecycle projection (effective state, posting and held dates) inside a correlated LATERAL join of a module-level CTE. The two new JSON fields select fixed destination company and receipt voucher columns. The aggregate reads the security-invoker effective receipt-items view, scoped to the same receipt ID; its amended rows exist only for an exact committed immutable audit event. No dynamic input or permission predicate changed."
     },
     {
       "id": "97d146f832a8a2bbf020",
@@ -13002,7 +13002,7 @@
       "reason": "The facet list reads the toolbar-scoped bales of the session company with the same fixed joins as the history query. The text holds only code-owned group-key expressions, the route's $n-bound conditions and the columnFacetSql page; company, dates, ids, statuses, search, rule values, facet search and offset are all bound parameters."
     },
     {
-      "id": "b5c328bda71eda99d107",
+      "id": "75ae98e657336f8cd009",
       "path": "server/routes/global/allDaybookCte.ts",
       "kind": "assembled-sql-text",
       "context": "linkedOffloadUnion",
@@ -13025,7 +13025,7 @@
           "validation": "The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL."
         }
       ],
-      "reason": "The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL. The receipt journal ID comes from the fixed r.receipt_voucher_id column."
+      "reason": "The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL. The receipt journal ID comes from the fixed r.receipt_voucher_id column. The aggregate reads the security-invoker effective receipt-items view, scoped to the same receipt ID; its amended rows exist only for an exact committed immutable audit event. No dynamic input or permission predicate changed."
     },
     {
       "id": "ba8c8ab99ea2f9cc6014",
@@ -16218,6 +16218,38 @@
         }
       ],
       "reason": "The manager date condition is a fixed SQL expression shared by the history projection and the company-scoped locking query."
+    },
+    {
+      "id": "7ed5a771bd22e0e18d89",
+      "path": "tests/partial-return-ledger-amendment.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "linkedOffloadDaybookCte",
+          "source": "server/routes/voucher/linkedOffloadDaybookSql.ts:8 imported module-level linkedOffloadDaybookCte constant; nested linkedReceiptEffectiveSql is a fixed SQL module literal.",
+          "validation": "Static reviewed fragment with fixed SQL; all fixture values passed as bound parameters."
+        }
+      ],
+      "reason": "Exercises reviewed module constant CTE with three parameter-bound synthetic company/date fixture values; no request-controlled SQL."
+    },
+    {
+      "id": "2a6c1231207d5696265d",
+      "path": "tests/partial-return-ledger-amendment.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "revisedImportedPurchaseAmountSql",
+          "source": "server/services/intercompany/importedPurchaseDaybook.ts:16 imported module-level revisedImportedPurchaseAmountSql constant; fixed correlated voucher expression.",
+          "validation": "Static reviewed fragment with fixed SQL; all fixture values passed as bound parameters."
+        }
+      ],
+      "reason": "Tests reviewed module static SQL fragment in a SELECT with a bound fixture voucher ID; no request-controlled SQL."
     }
   ]
 }

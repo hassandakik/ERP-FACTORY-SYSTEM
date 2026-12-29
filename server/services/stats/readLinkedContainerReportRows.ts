@@ -1,3 +1,7 @@
+import {
+  effectivePurchaseItemsTotal,
+  effectivePurchaseDocumentCharges,
+} from "../intercompany/effectiveAmendmentPoFields";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import {
@@ -54,7 +58,7 @@ export async function readLinkedContainerReportRows(companyIds: number[], filter
   const date = filters.status === "OFFLOADED" ? linkedReceiptEffectiveDate : containers.importDate;
   const netPurchaseCharges = sql<string>`(
     COALESCE(${purchaseOrders.freight},0) + COALESCE(${purchaseOrders.surcharge},0) +
-    COALESCE(${purchaseOrders.fumigation},0) + COALESCE(${purchaseOrders.documentCharges},0) +
+    COALESCE(${purchaseOrders.fumigation},0) + COALESCE(${effectivePurchaseDocumentCharges},0) +
     COALESCE(${purchaseOrders.otherCharges},0) - COALESCE(${purchaseOrders.discount},0))`;
 
   const rows = await db
@@ -68,9 +72,9 @@ export async function readLinkedContainerReportRows(companyIds: number[], filter
       status: effectiveStatus,
       importDate: containers.importDate,
       offloadDate: linkedReceiptEffectiveDate,
-      itemsTotal: sql<string>`COALESCE(${purchaseOrders.itemsTotal},0)::text`,
+      itemsTotal: sql<string>`COALESCE(${effectivePurchaseItemsTotal},0)::text`,
       chargesTotal: sql<string>`${netPurchaseCharges}::text`,
-      grandTotal: sql<string>`(COALESCE(${purchaseOrders.itemsTotal},0) + ${netPurchaseCharges})::text`,
+      grandTotal: sql<string>`(COALESCE(${effectivePurchaseItemsTotal},0) + ${netPurchaseCharges})::text`,
       companyId: trade.destinationCompanyId,
       companyName: companies.name,
       linkedReceiptLocalCharges: sql<string>`CASE WHEN ${linkedReceiptEffectiveDate} IS NOT NULL

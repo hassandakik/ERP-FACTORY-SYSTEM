@@ -75,6 +75,7 @@ export interface OffloadDetailData {
   linkedTradeId?: number;
   linkedTradeVersion?: number;
   linkedPartialReturnAvailable?: boolean;
+  linkedReceiptHistoricalAmendmentAvailable?: boolean;
   linkedPartialReturn?: {
     reference?: string;
     documentReference: string;

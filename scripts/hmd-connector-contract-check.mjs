@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { checkConnectorContract, verifyAccountTwoFactorDelta, verifyAttendanceDelta, verifyChatAttachmentDelta, verifyCompanyReach, verifyFactoryIntelligenceDelta, verifyLabelArtworkCompany, verifyPartialReturnReplayPreviewDelta, verifyPosTempPdfRemoval, verifySignInDelta, verifyPrintSettingsAuthorizationDelta, verifyRouteGuardTightening, verifyShopTillRefusals } from "./lib/hmd-connector-contract.mjs";
+import { checkConnectorContract, verifyAccountTwoFactorDelta, verifyAttendanceDelta, verifyChatAttachmentDelta, verifyCompanyReach, verifyFactoryIntelligenceDelta, verifyLabelArtworkCompany, verifyPartialReturnReplayPreviewDelta, verifyPartialReturnReplayApplyDelta, verifyPosTempPdfRemoval, verifySignInDelta, verifyPrintSettingsAuthorizationDelta, verifyRouteGuardTightening, verifyShopTillRefusals } from "./lib/hmd-connector-contract.mjs";
 
 const [erp, connector] = process.argv.slice(2);
 assert.ok(erp && connector && process.argv.length === 4, "Usage: node scripts/hmd-connector-contract-check.mjs ERP_DIR CONNECTOR_DIR");
@@ -30,7 +30,9 @@ const companyReachReview = read(connector,"audit/company-reach.json");
 const chatAttachmentReview = read(connector,"audit/chat-attachment-exclusion.json");
 const posTempPdfReview = read(connector,"audit/pos-temp-pdf-removal.json");
 const labelArtworkReview = read(connector,"audit/label-artwork-company.json");
-const replayPreview = verifyPartialReturnReplayPreviewDelta(read(connector,"audit/partial-return-replay-preview-exclusion.json"),labelArtworkReview,file=>readFileSync(path.join(erp,file),"utf8"));
+const replayPreviewReview=read(connector,"audit/partial-return-replay-preview-exclusion.json");
+const replayApply=verifyPartialReturnReplayApplyDelta(read(connector,"audit/partial-return-replay-apply-exclusion.json"),replayPreviewReview,file=>readFileSync(path.join(erp,file),"utf8"));
+const replayPreview=verifyPartialReturnReplayPreviewDelta(replayPreviewReview,labelArtworkReview,replayApply.read);
 const labelArtwork = verifyLabelArtworkCompany(labelArtworkReview,[posTempPdfReview],replayPreview.read);
 const posTempPdf = verifyPosTempPdfRemoval(posTempPdfReview,[chatAttachmentReview,printSettingsReview],labelArtwork.read);
 const chatAttachment = verifyChatAttachmentDelta(chatAttachmentReview,companyReachReview,posTempPdf.read);
@@ -53,6 +55,7 @@ chatAttachment.apply(sourceLock,reconciliation);
 posTempPdf.apply(sourceLock,reconciliation);
 labelArtwork.apply(sourceLock,reconciliation);
 replayPreview.apply(sourceLock,reconciliation);
+replayApply.apply(sourceLock,reconciliation);
 const facts = checkConnectorContract({
   pin,
   sourceLock,

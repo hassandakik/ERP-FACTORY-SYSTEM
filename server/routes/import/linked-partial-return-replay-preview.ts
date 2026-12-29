@@ -6,6 +6,8 @@ import { validateRequest, validatedInput, emptyBody, type RequestSchemas } from 
 import { privilegedReadRateLimit } from "../../middleware/privilegedEndpointSecurity";
 import { logger } from "../../lib/logger";
 import { IntercompanyEditError, type EditIdentity } from "../../services/intercompany/tradeSyncLoadTradeTx";
+import { qualifyPartialReturnReplay } from "../../services/intercompany/partialReturnReplayQualification";
+import { planPartialReturnLedgerAmendment } from "../../services/intercompany/partialReturnLedgerAmendmentPlan";
 import { previewPartialReturnReceiptAmendment } from "../../services/intercompany/previewPartialReturnReceiptAmendment";
 
 const positiveId = z
@@ -28,6 +30,20 @@ function actor(req: Request): EditIdentity {
     actorRole: String(req.session.currentRole || ""),
   };
 }
+function amendmentReview(result: Awaited<ReturnType<typeof previewPartialReturnReceiptAmendment>>) {
+  if (result.accountingMode !== "periodic") return null;
+  try {
+    const stock = qualifyPartialReturnReplay(result, "periodic");
+    const ledger = planPartialReturnLedgerAmendment(result);
+    return {
+      inventoryDelta: stock.inventoryDelta,
+      cogsDelta: stock.cogsDelta,
+      retireCount: ledger.supersedeVoucherIds.length,
+    };
+  } catch {
+    return null;
+  }
+}
 async function handlePreview(req: Request, res: Response) {
   res.set("Cache-Control", "no-store");
   if (process.env.ERP_LINKED_RETURN_REPLAY_PREVIEW_ENABLED !== "1")
@@ -47,7 +63,7 @@ async function handlePreview(req: Request, res: Response) {
       receiptId: result.receiptId,
       reviewFingerprint: result.reviewFingerprint,
     });
-    return res.json(result);
+    return res.json({ ...result, amendmentReview: amendmentReview(result) });
   } catch (error) {
     if (error instanceof IntercompanyEditError)
       return res.status(error.status).json({ code: error.code, message: error.message });
