@@ -273,7 +273,7 @@
   "retail.invoiceGrandTotalDoes": "Le total de la facture ne concorde pas avec marchandises et frais supplémentaires",
   "retail.invoiceImport.clearInvoice": "Effacer la facture",
   "retail.invoiceImport.editBarcodes": "Modifiez les codes-barres générés pour les faire correspondre aux sacs physiques si nécessaire. Les frais supplémentaires sont répartis également entre les sacs physiques. L’importation comptabilise immédiatement la dette fournisseur et le stock en attente. Aucun produit n’est ajouté avant la saisie et la soumission du contenu réel.",
-  "retail.invoiceImport.factoryScope": "Pour les factures de l’usine, recherchez et réservez chaque balle physique à l’aide de son code-barres réel ci-dessous. Le coût vérifié de l’usine fait foi. Ne comptabilisez pas de nouveau la même facture comme achat externe.",
+  "retail.invoiceImport.factoryScope": "Les factures de l’usine sont en lecture seule. Ne comptabilisez pas la même facture une seconde fois comme achat externe.",
   "retail.invoiceImport.goodsChargesTotal": "Marchandises {usd} · Frais {usd2} · Total",
   "retail.invoiceImport.readingInvoice": "Lecture de la facture…",
   "retail.invoiceImport.sackScope": "Chaque unité de la quantité facturée devient un sac physique distinct. Chaque sac possède son propre code-barres, nom et coût attribué. Ajoutez ses pièces de détail réelles après l’enregistrement.",
