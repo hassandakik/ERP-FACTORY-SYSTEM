@@ -5,6 +5,8 @@ import { COMPANY_LOGO_PATH } from "./companyLogo";
 import { contentDisposition } from "./contentDisposition";
 
 const ARABIC_FONT_PATH = path.join(process.cwd(), "server", "fonts", "Amiri-Regular.ttf");
+/** Where the drawn part of the logo ends, as a share of its width. */
+const LOGO_TEXT_START = 0.48;
 const ARABIC_LETTERS = /\p{Script=Arabic}/u;
 const bidi = bidiFactory();
 
@@ -32,12 +34,14 @@ export function streamPdf(res: PdfResponse, doc: PDFKit.PDFDocument, fileName: s
 
 /**
  * Draws the company logo in the middle of the page, at `y` or where the text has
- * reached. False when it cannot be read: a report is still made without it.
+ * reached, and moves `doc.y` below it: the bottom of the picture is empty, so the
+ * text starts there. False when it cannot be read: a report is still made without it.
  */
 export function drawCompanyLogo(doc: PDFKit.PDFDocument, { width = 220, y = doc.y } = {}): boolean {
   if (!fs.existsSync(COMPANY_LOGO_PATH)) return false;
   try {
     doc.image(COMPANY_LOGO_PATH, (doc.page.width - width) / 2, y, { width });
+    doc.y = Math.max(doc.y, y + width * LOGO_TEXT_START);
     return true;
   } catch {
     return false;

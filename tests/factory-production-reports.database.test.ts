@@ -1,5 +1,6 @@
 /** Production planning, daily targets, raw usage reports, the French catalogue, the monthly matrix and the pressing history. */
 import type { Response as AgentResponse } from "superagent";
+import { PDFParse } from "pdf-parse";
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { rowInserter } from "./helpers/insertRow";
@@ -20,6 +21,20 @@ const otherCompany = (w: FactoryWorld) =>
   ]);
 const product = (w: FactoryWorld, code: string, name: string, extra: Record<string, unknown> = {}) =>
   rowInserter(w.one)("factory_bale_products", { company_id: w.companyId, code, article_code: code, name, ...extra });
+
+const pdfBody = (res: AgentResponse, done: (error: Error | null, body: Buffer) => void) => {
+  const chunks: Buffer[] = [];
+  res.on("data", (chunk: Buffer) => chunks.push(Buffer.from(chunk)));
+  res.on("end", () => done(null, Buffer.concat(chunks)));
+};
+async function pdfText(body: Buffer) {
+  const parser = new PDFParse({ data: new Uint8Array(body) });
+  try {
+    return (await parser.getText()).pages.map((page) => page.text);
+  } finally {
+    await parser.destroy();
+  }
+}
 
 describe("the production plan", () => {
   const url = (date: string) => `/api/factory/production-planner/${date}`;
@@ -98,7 +113,52 @@ describe("default daily targets", () => {
     }));
 });
 
+describe("the payroll report PDF", () => {
+  it("repeats its headings on each page and ends with the totals", () =>
+    withFactoryWorld(async (w) => {
+      for (let i = 0; i < 60; i += 1)
+        await w.q(
+          `INSERT INTO factory_payrolls (company_id, worker_id, period_start, period_end, total_working_days,
+             present_days, absent_days, base_salary, bonuses, net_salary)
+           VALUES ($1, $2, '2026-05-01', '2026-05-31', 26, 25.5, 0.5, 100, 5, 105)`,
+          [w.companyId, await worker(w, i ? `Worker ${i}` : "محمد علي")]
+        );
+      const pdf = await w.agent
+        .post("/api/factory/payroll/export-pdf")
+        .send({ companyId: w.companyId, startDate: "2026-05-01", endDate: "2026-05-31" })
+        .buffer(true)
+        .parse(pdfBody);
+      const pages = await pdfText(pdf.body);
+      expect(pages.length).toBeGreaterThan(1);
+      for (const page of pages) expect(page).toMatch(/Code\s+Name\s+Days\s+Absent/);
+      expect(pages.join(" ")).toContain("25.5/26");
+      expect(pages.at(-1)).toMatch(/TOTALS\s+6000\.00.*300\.00\s+0\.00\s+6300\.00/s);
+    }));
+});
+
 describe("raw material usage", () => {
+  it("shows the cost in the PDF only when the factory does not hide it", () =>
+    withFactoryWorld(async (w) => {
+      const batch = await w.one(
+        `INSERT INTO factory_mix_batches (company_id, batch_code, name, batch_date, cost_per_kg, total_cost, total_weight_kg)
+         VALUES ($1, 'MB-9', 'Winter', '2026-05-04', 0.75, 75, 100) RETURNING id`,
+        [w.companyId]
+      );
+      await w.q(
+        `INSERT INTO factory_daily_usages (company_id, mix_batch_id, kg_used, used_date) VALUES ($1, $2, 30, '2026-05-04')`,
+        [w.companyId, batch]
+      );
+      const text = async () => {
+        const request = w.agent.get("/api/factory/daily-report/export").query({ date: "2026-05-04", format: "pdf" });
+        return (await pdfText((await request.buffer(true).parse(pdfBody)).body)).join(" ");
+      };
+      expect(await text()).toMatch(/Cost\/KG.*\$0\.75/s);
+      await w.q(`INSERT INTO factory_settings (company_id, hide_avg_cost) VALUES ($1, TRUE)`, [w.companyId]);
+      const hidden = await text();
+      expect(hidden).toContain("MB-9");
+      expect(hidden).not.toMatch(/Cost|\$/);
+    }));
+
   it("is exported for a day or for all time as Excel or PDF", () =>
     withFactoryWorld(async (w) => {
       const batch = await w.one(
@@ -120,11 +180,7 @@ describe("raw material usage", () => {
           .get(url)
           .query({ ...query, format: "pdf" })
           .buffer(true)
-          .parse((res: AgentResponse, done: (error: Error | null, body: Buffer) => void) => {
-            const chunks: Buffer[] = [];
-            res.on("data", (chunk: Buffer) => chunks.push(Buffer.from(chunk)));
-            res.on("end", () => done(null, Buffer.concat(chunks)));
-          });
+          .parse(pdfBody);
         expect(pdf.headers["content-type"]).toContain("application/pdf");
         expect(pdf.body.subarray(0, 4).toString()).toBe("%PDF");
         expect((await w.agent.get(url).query({ ...query, format: "excel" })).headers["content-type"]).toContain(

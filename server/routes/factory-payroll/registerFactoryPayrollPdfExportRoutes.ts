@@ -1,5 +1,6 @@
 // Extracted from ./exports.ts
 import { drawCompanyLogo, streamPdf } from "../../lib/pdfDocument";
+import { createPdfTable } from "../../lib/pdfTable";
 import type { Database } from "../../db";
 import type { Express, Request, Response, RequestHandler } from "express";
 import { validateRequest } from "../../lib/validateRequest";
@@ -92,37 +93,27 @@ export function registerFactoryPayrollPdfExportRoutes(app: Express, requireAuth:
         doc.fontSize(9).text(`Period: ${startDate} to ${endDate}`, { align: "center" });
         doc.moveDown(1);
 
-        const headers = [
-          "Code",
-          "Name",
-          "Days",
-          "Absent",
-          "Base",
-          "Bale",
-          "KG",
-          "OT",
-          "Prod Bonus",
-          "Other Bonus",
-          "Deduct",
-          "Net",
-        ];
-        const colWidths = [45, 105, 50, 45, 55, 50, 50, 45, 62, 62, 50, 60];
-        const startX = 30;
-        let y = doc.y;
-
-        doc.fontSize(7).font("Helvetica-Bold");
-        let x = startX;
-        headers.forEach((header, index) => {
-          doc.text(header, x, y, { width: colWidths[index], align: index >= 2 ? "right" : "left" });
-          x += colWidths[index];
+        const amount = (header: string, width: number) => ({ header, width, align: "right" as const });
+        const table = createPdfTable(doc, {
+          columns: [
+            { header: "Code", width: 45 },
+            { header: "Name", width: 208 },
+            amount("Days", 50),
+            amount("Absent", 45),
+            amount("Base", 55),
+            amount("Bale", 50),
+            amount("KG", 50),
+            amount("OT", 45),
+            amount("Prod Bonus", 62),
+            amount("Other Bonus", 62),
+            amount("Deduct", 50),
+            amount("Net", 60),
+          ],
+          fontSize: 7,
+          rowHeight: 12,
+          paddingY: 3,
+          header: { height: 15, line: "#000000" },
         });
-        y += 15;
-        doc
-          .moveTo(startX, y)
-          .lineTo(startX + colWidths.reduce((sum, width) => sum + width, 0), y)
-          .stroke();
-        y += 5;
-        doc.font("Helvetica").fontSize(7);
 
         const totals = { base: 0, bale: 0, kg: 0, ot: 0, prodBonus: 0, otherBonus: 0, deduct: 0, net: 0 };
         for (const row of payrollData) {
@@ -146,19 +137,11 @@ export function registerFactoryPayrollPdfExportRoutes(app: Express, requireAuth:
           totals.otherBonus += otherBonus;
           totals.deduct += deduct;
           totals.net += net;
-          if (y > 550) {
-            doc.addPage();
-            y = 30;
-          }
           const daysLabel = getDaysLabel(totalDays, present);
-          const resolveAbsentLabel = () =>
-            totalDays > 0 ? (absent % 1 === 0 ? absent.toFixed(0) : String(absent)) : "—";
-          const absentLabel = resolveAbsentLabel();
-          const resolveValues = () => [
-            row.workerCode || "-",
-            row.workerName || "-",
+          table.row([
+            ...getWorkerCells(row),
             daysLabel,
-            absentLabel,
+            getAbsentLabel(totalDays, absent),
             base.toFixed(2),
             bale.toFixed(2),
             kg.toFixed(2),
@@ -167,42 +150,26 @@ export function registerFactoryPayrollPdfExportRoutes(app: Express, requireAuth:
             otherBonus.toFixed(2),
             deduct.toFixed(2),
             net.toFixed(2),
-          ];
-          const values = resolveValues();
-          x = startX;
-          values.forEach((value, index) => {
-            doc.text(value, x, y, { width: colWidths[index], align: index >= 2 ? "right" : "left" });
-            x += colWidths[index];
-          });
-          y += 12;
+          ]);
         }
 
-        y += 5;
-        doc
-          .moveTo(startX, y)
-          .lineTo(startX + colWidths.reduce((sum, width) => sum + width, 0), y)
-          .stroke();
-        y += 5;
-        doc.font("Helvetica-Bold").fontSize(7);
-        const totalValues = [
-          "",
-          "TOTALS",
-          "",
-          "",
-          totals.base.toFixed(2),
-          totals.bale.toFixed(2),
-          totals.kg.toFixed(2),
-          totals.ot.toFixed(2),
-          totals.prodBonus.toFixed(2),
-          totals.otherBonus.toFixed(2),
-          totals.deduct.toFixed(2),
-          totals.net.toFixed(2),
-        ];
-        x = startX;
-        totalValues.forEach((value, index) => {
-          doc.text(value, x, y, { width: colWidths[index], align: index >= 2 ? "right" : "left" });
-          x += colWidths[index];
-        });
+        table.row(
+          [
+            "",
+            "TOTALS",
+            "",
+            "",
+            totals.base.toFixed(2),
+            totals.bale.toFixed(2),
+            totals.kg.toFixed(2),
+            totals.ot.toFixed(2),
+            totals.prodBonus.toFixed(2),
+            totals.otherBonus.toFixed(2),
+            totals.deduct.toFixed(2),
+            totals.net.toFixed(2),
+          ],
+          { bold: true, gap: 10, line: "#000000" }
+        );
         doc.end();
       } catch (error: unknown) {
         logger.error("Error exporting payroll PDF", { error });
@@ -214,4 +181,13 @@ export function registerFactoryPayrollPdfExportRoutes(app: Express, requireAuth:
 
 function getDaysLabel(totalDays: number, present: number) {
   return totalDays > 0 ? `${present % 1 === 0 ? present.toFixed(0) : present}/${totalDays}` : "—";
+}
+
+function getAbsentLabel(totalDays: number, absent: number) {
+  if (totalDays <= 0) return "—";
+  return absent % 1 === 0 ? absent.toFixed(0) : String(absent);
+}
+
+function getWorkerCells(row: { workerCode: string | null; workerName: string | null }) {
+  return [row.workerCode || "-", row.workerName || "-"];
 }

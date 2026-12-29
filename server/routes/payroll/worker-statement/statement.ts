@@ -24,6 +24,7 @@ import {
 import { buildWorkerStatementEntries } from "../../../services/payroll/workerStatementEntries";
 import { PayrollServiceError } from "../../../services/payroll/payrollServiceError";
 import { renderWorkerStatementPdf } from "./renderWorkerStatementPdf";
+import { createPdfTable } from "../../../lib/pdfTable";
 
 /** The statement request's worker, company and period; a 400 refusal for a bad id or no company. */
 function statementQuery(req: Request): WorkerStatementQuery {
@@ -158,87 +159,58 @@ export function registerWorkerStatementReadRoutes(app: Express) {
       const { startDate, endDate, workerName, ...entries } = await loadWorkerStatementData(statementQuery(req));
       const { rowsWithBalance, co } = await buildWorkerStatementEntries(entries);
       const fileDates = await loadFileDates(req.session.userId);
-      const { sym, fmtAmt, fmtDate, doc, wRenderText } = await renderWorkerStatementPdf(
+      const { sym, fmtAmt, fmtDate, doc } = await renderWorkerStatementPdf(
         { co, startDate, endDate, workerName, fileDates },
         res
       );
 
-      const PAGE_H = 841.89;
-      const MARGIN_BOTTOM = 60;
-      const colX = [40, 110, 205, 370, 435, 500];
-      const colW = [70, 95, 165, 65, 65, 55];
-      const colHdr = ["DATE", "TYPE", "PARTICULARS", "DEBIT", "CREDIT", "BALANCE"];
-      const colAln: Array<"left" | "right"> = ["left", "left", "left", "right", "right", "right"];
-      const ROW_H = 14;
-      const HDR_H = 15;
-
-      const drawHdr = (yh: number) => {
-        doc.rect(40, yh, 515, HDR_H).fill("#1F3864");
-        doc.fillColor("#ffffff").font("Helvetica-Bold").fontSize(7.5);
-        colHdr.forEach((h, i) => doc.text(h, colX[i] + 2, yh + 3.5, { width: colW[i] - 4, align: colAln[i] }));
-        doc.fillColor("#000000").font("Helvetica").fontSize(7.5);
-      };
-
-      const tableY = doc.y + 4;
-      drawHdr(tableY);
-      let y = tableY + HDR_H;
-
-      // Opening row
-      doc.rect(40, y, 515, ROW_H).fill("#F0F4FF");
-      doc.fillColor("#000000").font("Helvetica").fontSize(7.5);
-      doc.text("Opening Balance", colX[2] + 2, y + 3, { width: colW[2] - 4, align: "left" });
-      doc.text("-", colX[3] + 2, y + 3, { width: colW[3] - 4, align: "right" });
-      doc.text("-", colX[4] + 2, y + 3, { width: colW[4] - 4, align: "right" });
-      doc.text(`${sym}0.00 Dr`, colX[5] + 2, y + 3, { width: colW[5] - 4, align: "right" });
-      y += ROW_H;
-
-      // Rows
-      rowsWithBalance.forEach((row, idx) => {
-        if (y + ROW_H > PAGE_H - MARGIN_BOTTOM) {
-          doc.addPage();
-          y = 40;
-          drawHdr(y);
-          y += HDR_H;
-        }
-        if (idx % 2 === 1) {
-          doc.rect(40, y, 515, ROW_H).fill("#F8F8F8");
-          doc.fillColor("#000000");
-        }
-        const bal = row.runningBalance;
-        const balSide = bal >= 0 ? "Dr" : "Cr";
-        wRenderText(fmtDate(row.date), colX[0] + 2, y + 3, colW[0] - 4, "left");
-        wRenderText(row.type, colX[1] + 2, y + 3, colW[1] - 4, "left");
-        wRenderText(row.description, colX[2] + 2, y + 3, colW[2] - 4, "left");
-        doc.font("Helvetica").fontSize(7.5);
-        doc.text(row.debit > 0 ? fmtAmt(row.debit) : "-", colX[3] + 2, y + 3, { width: colW[3] - 4, align: "right" });
-        doc.text(row.credit > 0 ? fmtAmt(row.credit) : "-", colX[4] + 2, y + 3, { width: colW[4] - 4, align: "right" });
-        doc.text(`${fmtAmt(bal)} ${balSide}`, colX[5] + 2, y + 3, { width: colW[5] - 4, align: "right" });
-        y += ROW_H;
+      doc.y += 4;
+      const table = createPdfTable(doc, {
+        columns: [
+          { header: "DATE", width: 70 },
+          { header: "TYPE", width: 95 },
+          { header: "PARTICULARS", width: 165 },
+          { header: "DEBIT", width: 60, align: "right" },
+          { header: "CREDIT", width: 60, align: "right" },
+          { header: "BALANCE", width: 65, align: "right" },
+        ],
+        bottom: 781,
+        fontSize: 7.5,
+        header: { fill: "#1F3864", color: "#ffffff" },
+        stripe: "#F8F8F8",
       });
+      const balance = (amount: number) => `${fmtAmt(amount)} ${amount >= 0 ? "Dr" : "Cr"}`;
 
-      // Footer
-      y += 3;
-      doc.moveTo(40, y).lineTo(555, y).lineWidth(0.5).strokeColor("#888888").stroke();
-      y += 5;
+      table.row(["", "", "Opening Balance", "-", "-", `${sym}0.00 Dr`], { fill: "#F0F4FF" });
+      for (const row of rowsWithBalance) {
+        table.row([
+          fmtDate(row.date),
+          row.type,
+          row.description,
+          row.debit > 0 ? fmtAmt(row.debit) : "-",
+          row.credit > 0 ? fmtAmt(row.credit) : "-",
+          balance(row.runningBalance),
+        ]);
+      }
+
       const totD = rowsWithBalance.reduce((s, r) => s + r.debit, 0);
       const totC = rowsWithBalance.reduce((s, r) => s + r.credit, 0);
       const closing = rowsWithBalance.length > 0 ? rowsWithBalance[rowsWithBalance.length - 1].runningBalance : 0;
-      const closingSide = closing >= 0 ? "Dr" : "Cr";
-
-      if (y + 52 > PAGE_H - 20) {
-        doc.addPage();
-        y = 40;
-      }
-      doc.rect(40, y, 515, 16).fill("#EFF3FB");
-      doc.fillColor("#000000").font("Helvetica").fontSize(8);
-      doc.text("Current Period Total", colX[2] + 2, y + 4, { width: colW[2] - 4, align: "left" });
-      doc.text(fmtAmt(totD), colX[3] + 2, y + 4, { width: colW[3] - 4, align: "right" });
-      doc.text(fmtAmt(totC), colX[4] + 2, y + 4, { width: colW[4] - 4, align: "right" });
-      y += 17;
-      doc.rect(40, y, 515, 16).fill("#1F3864");
-      doc.fillColor("#ffffff").font("Helvetica-Bold").fontSize(8);
-      doc.text("Closing Balance", colX[2] + 2, y + 4, { width: colW[2] - 4, align: "left" });
-      doc.text(`${fmtAmt(closing)} ${closingSide}`, colX[5] + 2, y + 4, { width: colW[5] - 4, align: "right" });
+      table.row(["", "", "Current Period Total", fmtAmt(totD), fmtAmt(totC)], {
+        fill: "#EFF3FB",
+        fontSize: 8,
+        height: 17,
+        gap: 8,
+        line: "#888888",
+        keepWithNext: 16,
+      });
+      table.row(["", "", "Closing Balance", "", "", balance(closing)], {
+        fill: "#1F3864",
+        color: "#ffffff",
+        bold: true,
+        fontSize: 8,
+        height: 16,
+      });
 
       doc.end();
     } catch (err: unknown) {

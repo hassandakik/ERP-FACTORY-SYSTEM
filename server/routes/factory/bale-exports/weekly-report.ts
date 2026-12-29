@@ -5,6 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import { drawCompanyLogo, streamPdf } from "../../../lib/pdfDocument";
+import { createPdfTable } from "../../../lib/pdfTable";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -44,7 +45,6 @@ export function registerFactoryWeeklyReportExportRoutes(app: Express) {
         streamPdf(res, doc, "weekly-production-report.pdf");
 
         const pageW = doc.page.width - 60;
-        const rowH = 14;
 
         // Show "no data" page when the selected period has no weeks
         if (displayWeekKeys.length === 0) {
@@ -69,44 +69,23 @@ export function registerFactoryWeeklyReportExportRoutes(app: Express) {
           const nDays = 7;
           const fixedW = 120 + 65 + 55 + 58 + 65;
           const dayW = Math.max(36, Math.floor((pageW - fixedW) / nDays));
-          const colWidths = [120, 65, 55, ...Array(nDays).fill(dayW), 58, 65];
-          const colX: number[] = [30];
-          const updateColX = () => {
-            for (let i = 1; i < colWidths.length; i++) colX.push(colX[i - 1] + colWidths[i - 1]);
-          };
-          updateColX();
-
           const titleText = `Week ${wk}  |  ${fmtDate(monDate)} – ${fmtDate(weekDaysMoSa[6])}`;
           doc.fontSize(11).font("Helvetica-Bold").text(titleText, 30, startY, { width: pageW, align: "center" });
           doc.moveDown(0.3);
 
-          const headers = [
-            "CATEGORY",
-            "Balance",
-            "Stock In",
-            ...weekDaysMoSa.map((d) => `${dayName(d)}\n${fmtDate(d)}`),
-            "TOTAL",
-            "REMAINS",
-          ];
-          const hy = doc.y;
-          doc.fontSize(7).font("Helvetica-Bold");
-          headers.forEach((h, i) => {
-            const lines = h.split("\n");
-            lines.forEach((line, li) => {
-              doc.text(line, colX[i], hy + li * 8, {
-                width: colWidths[i] - 2,
-                align: i === 0 ? "left" : "right",
-                lineBreak: false,
-              });
-            });
+          const amount = (header: string, width: number) => ({ header, width, align: "right" as const });
+          const table = createPdfTable(doc, {
+            columns: [
+              { header: "CATEGORY", width: 120 },
+              amount("Balance", 65),
+              amount("Stock In", 55),
+              ...weekDaysMoSa.map((d) => amount(`${dayName(d)}\n${fmtDate(d)}`, dayW)),
+              amount("TOTAL", 58),
+              amount("REMAINS", 65),
+            ],
+            fontSize: 7,
+            header: { height: 14, line: "#000000" },
           });
-          const resolveHeadersIncludes = () => (headers.some((h) => h.includes("\n")) ? 8 : 0);
-          const hh = rowH + resolveHeadersIncludes();
-          const lineY = hy + hh;
-          doc
-            .moveTo(30, lineY)
-            .lineTo(30 + colWidths.reduce((a, b) => a + b, 0), lineY)
-            .stroke();
           const opening = defined(openingBalances.get(wk), "week opening balances");
           const sMap = defined(weekStockIn.get(wk), "week stock-in");
           const activeCats = allCatKeys
@@ -120,8 +99,6 @@ export function registerFactoryWeeklyReportExportRoutes(app: Express) {
             weekTotalTotal = 0,
             weekTotalRemains = 0;
           const weekTotalByDay = Array(nDays).fill(0);
-          let rowY = lineY + 3;
-          doc.font("Helvetica").fontSize(7);
           const processActiveCats = () => {
             for (const ck of activeCats) {
               const info = defined(catBalMap.get(ck), "category balance");
@@ -139,49 +116,30 @@ export function registerFactoryWeeklyReportExportRoutes(app: Express) {
                 weekTotalByDay[i] += v;
               });
 
-              const rowVals = [
+              table.row([
                 info.name,
                 Math.round(openBal).toLocaleString(),
                 stockIn > 0.5 ? Math.round(stockIn).toLocaleString() : "-",
                 ...dayVals.map((v) => (v > 0.5 ? Math.round(v).toLocaleString() : "-")),
                 total > 0.5 ? Math.round(total).toLocaleString() : "-",
                 Math.round(remains).toLocaleString(),
-              ];
-              rowVals.forEach((v, i) => {
-                doc.text(String(v), colX[i], rowY, {
-                  width: colWidths[i] - 2,
-                  align: i === 0 ? "left" : "right",
-                  lineBreak: false,
-                });
-              });
-              rowY += rowH;
+              ]);
             }
           };
           processActiveCats();
-          doc
-            .moveTo(30, rowY)
-            .lineTo(30 + colWidths.reduce((a, b) => a + b, 0), rowY)
-            .strokeColor("#000000")
-            .stroke();
-          rowY += 3;
-          doc.font("Helvetica-Bold").fontSize(7);
           const resolveWeekTotalStockRound = () =>
             weekTotalStockIn > 0.5 ? Math.round(weekTotalStockIn).toLocaleString() : "-";
-          const totVals = [
-            "TOTAL",
-            Math.round(weekTotalBalance).toLocaleString(),
-            resolveWeekTotalStockRound(),
-            ...weekTotalByDay.map((v) => (v > 0.5 ? Math.round(v).toLocaleString() : "-")),
-            weekTotalTotal > 0.5 ? Math.round(weekTotalTotal).toLocaleString() : "-",
-            Math.round(weekTotalRemains).toLocaleString(),
-          ];
-          totVals.forEach((v, i) => {
-            doc.text(String(v), colX[i], rowY, {
-              width: colWidths[i] - 2,
-              align: i === 0 ? "left" : "right",
-              lineBreak: false,
-            });
-          });
+          table.row(
+            [
+              "TOTAL",
+              Math.round(weekTotalBalance).toLocaleString(),
+              resolveWeekTotalStockRound(),
+              ...weekTotalByDay.map((v) => (v > 0.5 ? Math.round(v).toLocaleString() : "-")),
+              weekTotalTotal > 0.5 ? Math.round(weekTotalTotal).toLocaleString() : "-",
+              Math.round(weekTotalRemains).toLocaleString(),
+            ],
+            { bold: true, gap: 3, line: "#000000" }
+          );
         }
 
         doc.end();
@@ -204,5 +162,5 @@ function addReportLogo(doc: PDFKit.PDFDocument) {
 
 /** Where a week starts: at the top margin, or below the logo on the first page. */
 function weekTop(doc: PDFKit.PDFDocument, firstPage: boolean): number {
-  return firstPage && drawCompanyLogo(doc, { y: 10 }) ? Math.max(doc.y + 8, 130) : 30;
+  return firstPage && drawCompanyLogo(doc, { y: 10 }) ? Math.max(doc.y, 130) : 30;
 }

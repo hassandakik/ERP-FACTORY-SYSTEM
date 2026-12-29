@@ -4,15 +4,15 @@ import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { requireAuth } from "../../../auth";
 import { writeStatementCustomerLegalName } from "./writeStatementCustomerLegalName";
-import { startCustomerStatementPdf } from "./startCustomerStatementPdf";
-import { createStatementCellHelpers } from "./createStatementCellHelpers";
+import { statementPdfStep } from "./statementPdfStep";
+import { createPdfTable, type PdfTable } from "../../../lib/pdfTable";
 import { statementPeriod } from "../../../services/factory/customers-core/statement-pdf-helpers";
 
 export function registerFactoryCustomerStatementPdfRoutes(app: Express) {
   // ── Customer Statement: PDF Export ──────────────────────────────────────
   app.get("/api/factory/customers/:id/statement/export-pdf", requireAuth, async (req: Request, res: Response) => {
     try {
-      const statementPdf = await startCustomerStatementPdf(req, res);
+      const statementPdf = await statementPdfStep({ req, res });
       if (statementPdf.done) return statementPdf.value;
       const {
         doc,
@@ -24,54 +24,12 @@ export function registerFactoryCustomerStatementPdfRoutes(app: Express) {
         dateToParam,
         destFilterParam,
         fmtDate,
-        bfRunning,
-        fmtAmt,
-        rows,
-        txLabel,
-        totalDr,
-        totalCr,
-        fmtBalance,
-        closingBalance,
-        closingBalanceSide,
-        PAGE_W,
-        MARGIN,
-        CONTENT_W,
-        SAFE_BOT,
-        colX,
-        colW,
-        colHdr,
-        colAlignArr,
-        CP,
-        ROW_PAD,
       } = statementPdf;
-      const MIN_ROW = 14; // minimum row height
-      const HDR_H = 16; // table column-header height
-      const FS = 7.5; // body font size
+      const PAGE_W = doc.page.width; // 595
+      const MARGIN = 40;
+      const CONTENT_W = PAGE_W - MARGIN * 2; // 515
 
       let y = MARGIN;
-
-      const statementCellHelpers = createStatementCellHelpers({ custHasArabicFont, doc }, FS);
-      const { cellRender, cellH } = statementCellHelpers;
-
-      // ── Helper: draw table column header (updates y) ──
-      const drawTableHdr = () => {
-        doc.rect(MARGIN, y, CONTENT_W, HDR_H).fill("#1F3864");
-        doc.fillColor("#FFFFFF").font("Helvetica-Bold").fontSize(FS);
-        colHdr.forEach((h, i) => {
-          doc.text(h, colX[i] + CP, y + 4, { width: colW[i] - CP * 2, align: colAlignArr[i], lineBreak: false });
-        });
-        doc.fillColor("#000000").font("Helvetica").fontSize(FS);
-        y += HDR_H;
-      };
-
-      // ── Helper: ensure vertical space; add page + redraw header if needed ──
-      const ensureSpace = (needed: number) => {
-        if (y + needed > SAFE_BOT) {
-          doc.addPage();
-          y = MARGIN;
-          drawTableHdr();
-        }
-      };
 
       // ── Logo — centered, max 180 × 80, aspect-ratio preserved ──
       const LOGO_MAX_W = 180;
@@ -118,166 +76,10 @@ export function registerFactoryCustomerStatementPdfRoutes(app: Express) {
         y += 12;
       }
       y += 4;
-      // ── Table header ──
-      drawTableHdr();
-      // ── Balance B/F row (only when date-filtered and there's a prior balance) ──
-      const matchesParamAbsBfRunning = () => dateFromParam && Math.abs(bfRunning) > 0.005;
-      if (matchesParamAbsBfRunning()) {
-        const bfAbs = Math.abs(bfRunning);
-        const resolveBfSide = () => (bfRunning >= 0 ? "Dr" : "Cr");
-        const bfSide = resolveBfSide();
-        const bfRowH = MIN_ROW + ROW_PAD * 2;
-        ensureSpace(bfRowH);
-        doc.rect(MARGIN, y, CONTENT_W, bfRowH - 1).fill("#EFF3FB");
-        doc.fillColor("#000000").font("Helvetica-Bold").fontSize(FS);
-        doc.text("Balance B/F", colX[3] + CP, y + ROW_PAD, { width: colW[3] - CP * 2, lineBreak: false });
-        if (bfSide === "Dr") {
-          doc.text(fmtAmt(bfAbs), colX[4] + CP, y + ROW_PAD, {
-            width: colW[4] - CP * 2,
-            align: "right",
-            lineBreak: false,
-          });
-        } else {
-          doc.text(fmtAmt(bfAbs), colX[5] + CP, y + ROW_PAD, {
-            width: colW[5] - CP * 2,
-            align: "right",
-            lineBreak: false,
-          });
-        }
-        doc.fillColor("#000000").font("Helvetica").fontSize(FS);
-        y += bfRowH;
-      }
-
-      // ── Data rows ──
-      rows.forEach((row, idx: number) => {
-        const cTxt = row.container || "";
-        const pTxt = row.particulars || "";
-
-        // Calculate row height from the two wrapping columns
-        const rowH = Math.max(MIN_ROW, cellH(cTxt, colW[2] - CP * 2), cellH(pTxt, colW[3] - CP * 2)) + ROW_PAD * 2;
-
-        ensureSpace(rowH);
-
-        // Alternating row background
-        if (idx % 2 === 1) {
-          doc.rect(MARGIN, y, CONTENT_W, rowH).fill("#F7F8FC");
-          doc.fillColor("#000000");
-        }
-
-        // Bottom separator
-        doc
-          .moveTo(MARGIN, y + rowH - 0.5)
-          .lineTo(MARGIN + CONTENT_W, y + rowH - 0.5)
-          .lineWidth(0.2)
-          .strokeColor("#DADADA")
-          .stroke();
-
-        doc.font("Helvetica").fontSize(FS).fillColor("#000000");
-
-        // Date
-        doc.text(fmtDate(row.transactionDate), colX[0] + CP, y + ROW_PAD, {
-          width: colW[0] - CP * 2,
-          lineBreak: false,
-        });
-        // Type
-        doc.text(txLabel(row.transactionType), colX[1] + CP, y + ROW_PAD, {
-          width: colW[1] - CP * 2,
-          lineBreak: false,
-        });
-        // Container — only for INVOICE rows
-        cellRender(cTxt, colX[2] + CP, y + ROW_PAD, colW[2] - CP * 2);
-        // Particulars — destination (INVOICE) or narration (others)
-        cellRender(pTxt, colX[3] + CP, y + ROW_PAD, colW[3] - CP * 2);
-        // Reset font after possible Arabic
-        doc.font("Helvetica").fontSize(FS).fillColor("#000000");
-        // Debit
-        if (row.debit > 0)
-          doc.text(fmtAmt(row.debit), colX[4] + CP, y + ROW_PAD, {
-            width: colW[4] - CP * 2,
-            align: "right",
-            lineBreak: false,
-          });
-        // Credit
-        if (row.credit > 0)
-          doc.text(fmtAmt(row.credit), colX[5] + CP, y + ROW_PAD, {
-            width: colW[5] - CP * 2,
-            align: "right",
-            lineBreak: false,
-          });
-        // Row note (kept for backward compat)
-        if (row.rowNote) {
-          doc
-            .fillColor("#666666")
-            .font("Helvetica-Oblique")
-            .fontSize(6)
-            .text(`↳ ${row.rowNote}`, colX[2] + CP + 2, y + rowH - 9, {
-              width: colW[2] + colW[3] + colW[4] + colW[5] - CP * 2,
-              lineBreak: false,
-            });
-          doc.fillColor("#000000");
-        }
-
-        y += rowH;
-      });
-
-      // ── Separator ──
-      ensureSpace(55);
-      y += 4;
-      doc
-        .moveTo(MARGIN, y)
-        .lineTo(MARGIN + CONTENT_W, y)
-        .lineWidth(0.75)
-        .strokeColor("#888888")
-        .stroke();
-      y += 6;
-
-      // ── TOTAL row ──
-      ensureSpace(18);
-      doc.rect(MARGIN, y, CONTENT_W, 16).fill("#1F3864");
-      doc.fillColor("#FFFFFF").font("Helvetica-Bold").fontSize(FS);
-      doc.text("TOTAL", colX[2] + CP, y + 4, { width: colW[2] - CP * 2, lineBreak: false });
-      doc.text(fmtAmt(totalDr) || "$0", colX[4] + CP, y + 4, {
-        width: colW[4] - CP * 2,
-        align: "right",
-        lineBreak: false,
-      });
-      doc.text(fmtAmt(totalCr) || "$0", colX[5] + CP, y + 4, {
-        width: colW[5] - CP * 2,
-        align: "right",
-        lineBreak: false,
-      });
-      y += 18;
-
-      // ── Closing Balance row ──
-      ensureSpace(18);
-      doc.rect(MARGIN, y, CONTENT_W, 16).fill("#EFF3FB");
-      doc.fillColor("#000000").font("Helvetica-Bold").fontSize(FS);
-      doc.text("Closing Balance", colX[2] + CP, y + 4, { width: colW[2] - CP * 2, lineBreak: false });
-      const closingStr = fmtBalance(closingBalance, closingBalanceSide);
-      if (closingBalanceSide === "Dr") {
-        doc.text(closingStr, colX[4] + CP, y + 4, { width: colW[4] - CP * 2, align: "right", lineBreak: false });
-      } else {
-        doc.text(closingStr, colX[5] + CP, y + 4, { width: colW[5] - CP * 2, align: "right", lineBreak: false });
-      }
-      y += 20;
-
-      // ── Statement note ──
-      if (customer.statementNote) {
-        doc.font("Helvetica").fontSize(FS);
-        const noteH = Math.max(16, doc.heightOfString(customer.statementNote, { width: CONTENT_W - 50 }) + 8);
-        ensureSpace(noteH);
-        doc.rect(MARGIN, y, CONTENT_W, noteH).fill("#F4F6FB");
-        doc
-          .fillColor("#333333")
-          .font("Helvetica-Bold")
-          .fontSize(FS)
-          .text("Note:", MARGIN + 2, y + 4, { width: 38, lineBreak: false });
-        doc
-          .font("Helvetica")
-          .fontSize(FS)
-          .text(customer.statementNote, MARGIN + 42, y + 4, { width: CONTENT_W - 50, lineBreak: true });
-        doc.fillColor("#000000");
-      }
+      doc.y = y;
+      const table = startStatementTable(doc);
+      drawStatementRows(table, statementPdf);
+      drawStatementTotals(table, statementPdf);
 
       doc.end();
     } catch (error: unknown) {
@@ -285,4 +87,97 @@ export function registerFactoryCustomerStatementPdfRoutes(app: Express) {
       sendHttpError(res, error);
     }
   });
+}
+
+type StatementPdf = Extract<Awaited<ReturnType<typeof statementPdfStep>>, { done: false }>;
+
+/** The amount in the debit or the credit column. */
+const onSide = (amount: string, isDebit: boolean) => (isDebit ? [amount, ""] : ["", amount]);
+
+function startStatementTable(doc: PDFKit.PDFDocument): PdfTable {
+  return createPdfTable(doc, {
+    columns: [
+      { header: "Date", width: 75 },
+      { header: "Type", width: 70 },
+      { header: "Container", width: 100 },
+      { header: "Particulars", width: 95 },
+      { header: "Debit (Dr)", width: 88, align: "right" },
+      { header: "Credit (Cr)", width: 87, align: "right" },
+    ],
+    bottom: doc.page.height - 55,
+    fontSize: 7.5,
+    rowHeight: 20,
+    paddingX: 3,
+    header: { fill: "#1F3864", color: "#FFFFFF", height: 16 },
+    stripe: "#F7F8FC",
+    rowLine: "#DADADA",
+  });
+}
+
+function drawStatementRows(
+  table: PdfTable,
+  { dateFromParam, bfRunning, rows, fmtAmt, fmtDate, txLabel }: StatementPdf
+) {
+  // Balance B/F: only for a start date, when there is an earlier balance.
+  if (dateFromParam && Math.abs(bfRunning) > 0.005) {
+    table.row(["", "", "", "Balance B/F", ...onSide(fmtAmt(Math.abs(bfRunning)), bfRunning >= 0)], {
+      fill: "#EFF3FB",
+      bold: true,
+    });
+  }
+  for (const row of rows) {
+    table.row(
+      [
+        fmtDate(row.transactionDate),
+        txLabel(row.transactionType),
+        row.container || "",
+        row.particulars || "",
+        fmtAmt(row.debit),
+        fmtAmt(row.credit),
+      ],
+      { keepWithNext: row.rowNote ? 12 : 0 }
+    );
+    if (row.rowNote) {
+      table.row(["", "", { text: row.rowNote, span: 4 }], {
+        fill: "#FFFFFF",
+        color: "#666666",
+        fontSize: 6.5,
+        height: 12,
+      });
+    }
+  }
+}
+
+function drawStatementTotals(
+  table: PdfTable,
+  { customer, totalDr, totalCr, closingBalance, closingBalanceSide, fmtAmt, fmtBalance }: StatementPdf
+) {
+  const totals = { bold: true, height: 16 };
+  table.row(["", "", "TOTAL", "", fmtAmt(totalDr) || "$0", fmtAmt(totalCr) || "$0"], {
+    ...totals,
+    fill: "#1F3864",
+    color: "#FFFFFF",
+    gap: 10,
+    line: "#888888",
+    keepWithNext: 18,
+  });
+  const closing = fmtBalance(closingBalance, closingBalanceSide);
+  table.row(["", "", "Closing Balance", "", ...onSide(closing, closingBalanceSide === "Dr")], {
+    ...totals,
+    fill: "#EFF3FB",
+    gap: 2,
+  });
+  if (customer.statementNote) {
+    table.row(
+      [
+        { text: "Note:", bold: true },
+        { text: customer.statementNote, span: 5 },
+      ],
+      {
+        fill: "#F4F6FB",
+        color: "#333333",
+        gap: 4,
+      }
+    );
+  }
 }

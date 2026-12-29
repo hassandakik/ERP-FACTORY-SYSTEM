@@ -1,5 +1,6 @@
 // Extracted from ./costCenterReportingRoutes.ts
 import { streamPdf } from "../../lib/pdfDocument";
+import { createPdfTable } from "../../lib/pdfTable";
 import { writeWorkbookBuffer } from "../../lib/exportWorker/workbookWorker";
 import { sendWorkbookBytes } from "../../excelHelper";
 import { contentDisposition } from "../../lib/contentDisposition";
@@ -148,24 +149,12 @@ export async function exportReport(res: Response, scope: Scope, filters: Filters
     const widths = selectReportColumns();
     const pageW = pdf.page.width - 68;
     const scale = pageW / widths.reduce((s, v) => s + v, 0);
-    let y = pdf.y;
-    function draw(line: string[], header = false) {
-      if (y > pdf.page.height - 45) {
-        pdf.addPage();
-        y = 38;
-      }
-      let x = 34;
-      if (header) pdf.font("Helvetica-Bold");
-      else pdf.font("Helvetica");
-      for (let i = 0; i < line.length; i++) {
-        const w = widths[i] * scale;
-        pdf.fontSize(7.5).text(line[i].slice(0, 38), x, y, { width: w - 4, height: 16, ellipsis: true });
-        x += w;
-      }
-      y += 19;
-    }
-    draw(cols, true);
-    rowData.forEach((row) => draw(row));
+    const table = createPdfTable(pdf, {
+      columns: cols.map((header, index) => ({ header, width: widths[index] * scale })),
+      fontSize: 7.5,
+      rowHeight: 19,
+    });
+    rowData.forEach((row) => table.row(row));
     pdf.end();
     return;
 

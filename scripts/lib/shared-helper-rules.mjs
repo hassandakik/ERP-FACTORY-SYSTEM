@@ -237,6 +237,14 @@ export const SHARED_HELPER_RULES = [
     use: "pdfBytes, streamPdf, drawCompanyLogo, registerArabicFont and createArabicLayout from server/lib/pdfDocument.ts",
   },
   {
+    id: "pdf-table",
+    roots: ["server"],
+    homes: ["server/lib/pdfTable.ts"],
+    // A table drawn cell by cell: text as wide as one column of a list.
+    pattern: /\.text\([^;]{0,200}?\bwidth:\s*\w*(?:[cC]ol|[wW]idth)\w*\[/g,
+    use: "createPdfTable(doc, { columns }) from server/lib/pdfTable.ts; it repeats the headings on each page",
+  },
+  {
     id: "company-lock",
     roots: ["server"],
     homes: ["server/lib/companyLocks.ts"],
