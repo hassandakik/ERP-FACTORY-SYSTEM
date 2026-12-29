@@ -5,7 +5,17 @@ import { describe, expect, it } from "vitest";
 import type { Candidate } from "@/pages/retail/useBaleSearch";
 import { FactorySackIntakeLookup } from "@/pages/retail/FactorySackIntakeLookup";
 import { renderPage, respond, type RenderedPage } from "../pageHarness";
-import { WithFactory, SUPPLIER, RECEIVING, RETAIL_COMPANY, answer, openSacks, sack, SACKS } from "./retail-sack-page";
+import {
+  WithFactory,
+  SUPPLIER,
+  RECEIVING,
+  RETAIL_COMPANY,
+  answer,
+  openExternalDraft,
+  openSacks,
+  sack,
+  SACKS,
+} from "./retail-sack-page";
 
 const CANDIDATES = `${SACKS}/factory-candidates`;
 const LINK = `${SACKS}/factory-link`;
@@ -44,6 +54,8 @@ describe("Factory bale lookup", () => {
     expect(
       screen.queryByText(/find dispatched factory bale|reserved factory bale|no factory reservations/i)
     ).toBeNull();
+    expect(screen.queryByRole("button", { name: "External supplier" })).toBeNull();
+    expect(screen.getByLabelText("Import commercial invoice by sack")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Find bale" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Import sack / save draft" })).toBeNull();
   });
@@ -159,14 +171,13 @@ describe("a commercial invoice", () => {
       ...fields,
     }));
   async function loadInvoice(page: RenderedPage) {
-    await page.user.click(screen.getByRole("button", { name: "External supplier" }));
     await page.user.upload(screen.getByLabelText("Import commercial invoice by sack"), await invoiceFile());
     return screen.findByRole("textbox", { name: "Barcode for sack 1" });
   }
 
   it("is imported as one sack per bale with its landed cost and the Factory's own cost", async () => {
     const sacks = [sack({ operationId: 1, sackReference: "OLD" })];
-    const page = await openSacks(sacks, {
+    const page = await openExternalDraft(sacks, {
       api: (api) => {
         api.get(CANDIDATES, costs());
         api.post(SACKS, () => {
@@ -223,7 +234,7 @@ describe("a commercial invoice", () => {
     ["shows none when the charges are missing", costs({ charges: "n/a" }), "—"],
     ["says so when the Factory cannot answer", respond(500, { message: "boom" }), "navailable"],
   ])("%s", async (_, reply, text) => {
-    const page = await openSacks([], {
+    const page = await openExternalDraft([], {
       api: (api) => {
         api.get(CANDIDATES, reply);
       },
@@ -235,7 +246,7 @@ describe("a commercial invoice", () => {
   });
 
   it("can be cleared, and is refused when it is not an invoice", async () => {
-    const page = await openSacks([], {
+    const page = await openExternalDraft([], {
       api: (api) => {
         api.get(CANDIDATES, []);
       },
