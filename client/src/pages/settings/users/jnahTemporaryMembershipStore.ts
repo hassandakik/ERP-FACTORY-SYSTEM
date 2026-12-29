@@ -13,12 +13,13 @@ export const ownRoleSchema = z.object({
   companyId: positiveId,
   role: z.string().min(1),
 });
-export type OwnRole = z.infer<typeof ownRoleSchema>;
+const ownMembershipSchema = ownRoleSchema.extend({ companyActive: z.boolean() }).strict();
+export type OwnRole = z.infer<typeof ownMembershipSchema>;
 const markersSchema = z.object({ "13": positiveId.optional(), "17": positiveId.optional() }).strict();
 export type TemporaryMembershipMarkers = z.infer<typeof markersSchema>;
 
 export function parseOwnRoles(value: unknown, actorId: string) {
-  const roles = z.array(ownRoleSchema).parse(value);
+  const roles = z.array(ownMembershipSchema).parse(value);
   if (
     roles.some((role) => role.userId !== actorId) ||
     new Set(roles.map((role) => role.companyId)).size !== roles.length
@@ -53,4 +54,10 @@ export function isRecordedTemporaryRole(role: OwnRole, markers: TemporaryMembers
     role.role === "Developer" &&
     JNAH_CORRECTION_COMPANIES.some((company) => company.id === role.companyId && markers?.[company.id] === role.id)
   );
+}
+
+/** Only proceed when every protected original row permits an independent Developer login. */
+export function canRestoreOriginalMemberships(roles: OwnRole[], markers: TemporaryMembershipMarkers | null) {
+  const original = roles.filter((role) => !isRecordedTemporaryRole(role, markers));
+  return original.length > 0 && original.every((role) => role.role === "Developer" && role.companyActive);
 }

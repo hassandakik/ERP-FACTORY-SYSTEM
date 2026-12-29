@@ -7,6 +7,9 @@ import {
   verifyAccountTwoFactorDelta,
   verifyAttendanceDelta,
   verifyLabelArtworkCompany,
+  verifyPartialReturnReplayPreviewDelta,
+  verifyPartialReturnReplayApplyDelta,
+  verifyJnahSelfRoleReadDelta,
   verifyPosTempPdfRemoval,
   verifyPrintSettingsAuthorizationDelta,
   verifyRouteGuardTightening,
@@ -114,7 +117,58 @@ for (const [name, mutate] of [
     assert.throws(() => checkConnectorContract(input));
   });
 
-const read = (file) => readFileSync(new URL("../" + file, import.meta.url), "utf8");
+const readCurrent = (file) => readFileSync(new URL("../" + file, import.meta.url), "utf8");
+const accessPath = "config/route-access-manifest.json";
+const historicalBase = "5a48dff5533d58a62ae341d3f5b3c86d89ba3191";
+const artworkAccess = {
+  base: historicalBase,
+  sources: [{ path: accessPath, blobSha: "573eadd218404aee7056645f7a4706692189b66a" }],
+};
+const replayPreview = {
+  base: historicalBase,
+  enabled: false,
+  ids: ["GET /api/intercompany-container-trading/linked-trades/:tradeId/partial-return-replay-preview#1"],
+  sources: [{ path: accessPath, blobSha: "60f2743236a9e501ffedc4f01a29b73c70710fe7" }],
+};
+const replayApply = {
+  base: historicalBase,
+  enabled: false,
+  ids: ["POST /api/intercompany-container-trading/linked-trades/:tradeId/partial-return-replay-apply#1"],
+  sources: [{ path: accessPath, blobSha: "8ae845567d6d744da4b606c468b4fd91f4e69b00" }],
+};
+const ownRoleRead = {
+  base: "e0c712077443f5f70c45c0f2657d236311d5b734",
+  enabled: false,
+  ids: ["GET /api/auth/me/jnah-correction-memberships#1"],
+  sources: [{ path: accessPath, blobSha: "49b8e20bddc231ce58181e9640de79b453f66f49" }],
+};
+const beforeOwnRole = verifyJnahSelfRoleReadDelta(ownRoleRead, replayApply, readCurrent);
+const beforeApply = verifyPartialReturnReplayApplyDelta(replayApply, replayPreview, beforeOwnRole.read);
+// Older exact fixtures operate against their verified prior bytes, after undoing
+// each subsequently reviewed non-tool route in reverse order.
+const read = verifyPartialReturnReplayPreviewDelta(replayPreview, artworkAccess, beforeApply.read).read;
+test("private Jnah own-role read rejects any unreviewed route or enabled connector action", () => {
+  const lock = { sources: structuredClone(replayApply.sources) };
+  const reconciliation = {
+    sources: structuredClone(replayApply.sources),
+    reviewedAdditions: 35,
+    accessRegistrations: 2693,
+  };
+  beforeOwnRole.apply(lock, reconciliation);
+  assert.deepEqual(lock.sources, ownRoleRead.sources);
+  assert.equal(reconciliation.reviewedAdditions, 36);
+  assert.equal(reconciliation.accessRegistrations, 2694);
+  assert.throws(() => verifyJnahSelfRoleReadDelta({ ...ownRoleRead, enabled: true }, replayApply, readCurrent));
+  assert.throws(() =>
+    verifyJnahSelfRoleReadDelta({ ...ownRoleRead, ids: ["GET /api/users#1"] }, replayApply, readCurrent)
+  );
+  assert.throws(() =>
+    verifyJnahSelfRoleReadDelta(ownRoleRead, replayApply, (file) =>
+      readCurrent(file).replace("readOwnCorrectionMemberships", "unverifiedHandler")
+    )
+  );
+});
+
 const ids = JSON.parse(read("config/route-access-manifest.json"))
   .routes.map((r) => r.id)
   .filter(

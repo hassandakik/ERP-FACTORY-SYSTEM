@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-29T16:29:26.764Z",
+  "changes": [
+    "Allow the authorized Jnah correction operator to verify only their own actual roles and refuse temporary assignments when original access cannot be restored."
+  ]
+}
