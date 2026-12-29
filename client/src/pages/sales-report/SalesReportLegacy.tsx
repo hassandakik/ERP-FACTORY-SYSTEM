@@ -115,17 +115,17 @@ function SalesReportFilterBar({ sr }: { sr: SalesReportLegacyModel }) {
             {/* Report options move to their own row together when the page is narrow */}
             <div className="flex min-w-0 flex-wrap items-center gap-1.5">
               <SalesReportFilterControls {...sr.salesReportFilterControls} />
-            </div>
 
-            {/* Clear — only when filters are active */}
-            {(sr.searchTerm ||
-              sr.selectedLocations.length > 0 ||
-              sr.selectedStockGroups.length > 0 ||
-              sr.profitFilter !== "all") && (
-              <Button variant="ghost" size="sm" onClick={sr.handleClearFilters} data-testid="button-clear-filters">
-                {t("sales-report.clear")}
-              </Button>
-            )}
+              {/* Clear — only when filters are active */}
+              {(sr.searchTerm ||
+                sr.selectedLocations.length > 0 ||
+                sr.selectedStockGroups.length > 0 ||
+                sr.profitFilter !== "all") && (
+                <Button variant="ghost" size="sm" onClick={sr.handleClearFilters} data-testid="button-clear-filters">
+                  {t("sales-report.clear")}
+                </Button>
+              )}
+            </div>
           </div>
         )
       }
