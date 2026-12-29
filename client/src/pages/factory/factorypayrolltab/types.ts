@@ -63,6 +63,8 @@ export interface PreviewWorkerRow {
   bonus: number;
   transport: number;
   transportMonthly: number;
+  /** Set when the worker has no attendance: the parts of a month earned before the period and by its end. */
+  transportShares?: { before: number; byEnd: number };
   advanceDeduction: number;
   totalAdvanceBalance: number;
   pendingAdvances: PendingAdvance[];

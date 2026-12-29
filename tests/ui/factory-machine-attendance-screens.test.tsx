@@ -395,9 +395,12 @@ describe("payroll preview totals", () => {
     ]);
   });
 
-  it("pays full transport when there is no attendance at all", () => {
-    const none = { ...preview, machineAttendanceFingerprint: undefined, presentDays: 0 };
-    expect(previewRowTotals(none, { transportOverrides: {}, advanceOverrides: {} }).transportPaid).toBe(30);
+  it("shows the server's transport until the monthly amount is changed", () => {
+    const row = { ...preview, transport: 14.99 };
+    expect(previewRowTotals(row, { transportOverrides: { 1: "30.00" }, advanceOverrides: {} }).transportPaid).toBe(
+      14.99
+    );
+    expect(previewRowTotals(row, { transportOverrides: { 1: "" }, advanceOverrides: {} }).transportPaid).toBe(0);
   });
 });
 

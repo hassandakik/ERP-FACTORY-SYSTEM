@@ -43,7 +43,7 @@ export const preview = (id: number, changes = {}) => ({
   base: 200,
   bonus: 0,
   transportMonthly: 0,
-  transportProrated: 0,
+  transport: 0,
   pendingAdvances: [],
   totalAdvanceBalance: 0,
   pendingDeductions: 0,
