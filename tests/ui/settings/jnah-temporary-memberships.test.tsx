@@ -4,6 +4,7 @@ import { JnahTemporaryMembershipCard } from "@/pages/settings/users/JnahTemporar
 import {
   readTemporaryMemberships,
   persistTemporaryMemberships,
+  parseOwnRoles,
   type OwnRole,
 } from "@/pages/settings/users/jnahTemporaryMembershipStore";
 import { renderPage, respond, type RenderPageOptions } from "../pageHarness";
@@ -33,6 +34,61 @@ async function confirm(page: ReturnType<typeof open>, action: "Add" | "Remove") 
   );
   await page.user.click(screen.getByRole("button", { name: "Confirm" }));
 }
+
+const legacyOriginals: OwnRole[] = [
+  { id: 100, userId: actor, companyId: 1, role: "Developer", companyActive: true },
+  { id: 101, userId: actor, companyId: 1, role: "Developer", companyActive: true },
+];
+
+describe("preserving historical original role rows", () => {
+  it("accepts two distinct original Developer rows in the same non-target company", () => {
+    expect(parseOwnRoles(legacyOriginals, actor)).toEqual(legacyOriginals);
+  });
+  it.each([
+    ["repeated ID", [legacyOriginals[0], { ...legacyOriginals[1], id: 100 }]],
+    ["repeated ID across companies", [legacyOriginals[0], { ...legacyOriginals[1], companyId: 2, id: 100 }]],
+    ["conflicting role", [legacyOriginals[0], { ...legacyOriginals[1], role: "Owner" }]],
+    ["conflicting activity", [legacyOriginals[0], { ...legacyOriginals[1], companyActive: false }]],
+    ["duplicate Hassan Trading", legacyOriginals.map((role) => ({ ...role, companyId: 13 }))],
+    ["duplicate Jnah", legacyOriginals.map((role) => ({ ...role, companyId: 17 }))],
+  ] as const)("rejects %s instead of guessing which role to use", (_name, rows) => {
+    expect(() => parseOwnRoles(rows, actor)).toThrow();
+  });
+  it("displays both protected original IDs and permits a missing exact-target grant without editing either", async () => {
+    let roles = [...legacyOriginals];
+    const added = { id: 131, userId: actor, companyId: 13, role: "Developer", companyActive: true };
+    const page = open(() => roles, {
+      api: (api) => {
+        api.post(POST, () => {
+          roles = [...roles, added];
+          return respond(201, added);
+        });
+        api.delete(`${POST}/131`, () => {
+          roles = roles.filter((role) => role.id !== 131);
+          return respond(204);
+        });
+      },
+    });
+    expect(await screen.findByText(/#100 \(1, Developer\), #101 \(1, Developer\)/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Remove temporary Developer role" })).toBeNull();
+    const add = screen.getAllByRole("button", { name: "Add temporary Developer role" });
+    expect(add).toHaveLength(2);
+    await page.user.click(add[0]);
+    await page.user.click(screen.getByRole("button", { name: "Confirm" }));
+    expect(await screen.findByText(/Temporary Developer role #131 created by this panel/)).toBeInTheDocument();
+    expect(page.sent("POST", POST)).toEqual([{ userId: actor, companyId: 13, role: "Developer" }]);
+    expect(readTemporaryMemberships(actor)).toEqual({ "13": 131 });
+    expect(roles.slice(0, 2)).toEqual(legacyOriginals);
+    const remove = screen.getAllByRole("button", { name: "Remove temporary Developer role" });
+    expect(remove).toHaveLength(1);
+    await confirm(page, "Remove");
+    await waitFor(() => expect(page.api.callsTo("DELETE", `${POST}/131`)).toHaveLength(1));
+    await waitFor(() => expect(readTemporaryMemberships(actor)).toEqual({}));
+    expect(roles).toEqual(legacyOriginals);
+    expect(page.api.callsTo("DELETE", `${POST}/100`)).toHaveLength(0);
+    expect(page.api.callsTo("DELETE", `${POST}/101`)).toHaveLength(0);
+  });
+});
 
 describe("self-only tracked Jnah temporary memberships", () => {
   it.each(["Admin", "Owner"] as const)("does not expose roles or reads to %s", async (role) => {
