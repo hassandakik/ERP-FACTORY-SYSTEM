@@ -14,7 +14,7 @@ import { firstRow } from "../../../../lib/queryResult";
 import { toMoney } from "../../../../lib/money";
 import { hasAnyPhysicalDispatchTx } from "../../../../services/factory/dispatchTripFinancialGuards";
 import type { DbTransaction } from "../../../../db";
-import { reopenedInvoiceBusinessDate } from "./reopenedInvoiceBusinessDate";
+import { reopenedInvoiceBusinessDate } from "../../../../services/factory/customer-orders/finalize-loading/reopenedInvoiceBusinessDate";
 import { transitionFactoryBalesTx } from "../../../../services/factory/factoryStockState";
 
 export async function prepareOrderInvoiceTx(tx: DbTransaction, orderId: number, companyId: number, req: Request) {

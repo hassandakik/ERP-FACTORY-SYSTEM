@@ -5,6 +5,7 @@ import { FormDialog } from "@/components/form-dialog/FormDialog";
 import { FormTextField, FormCheckboxField } from "@/components/form-dialog/FormDialogFields";
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import { useSaveAction } from "@/hooks/use-save-action";
+import { API } from "@/lib/api/endpoints";
 import { apiRequest } from "@/lib/queryClient";
 import { getAppDate } from "@/lib/queryClientGetAppDate";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -49,7 +50,7 @@ function usePartialReturn(offload: OffloadDetailData) {
     mutationFn: async (submitted: ReturnValues) => {
       const response = await apiRequest(
         "PATCH",
-        `/api/intercompany-container-trading/linked-trades/${offload.linkedTradeId}`,
+        `${API.intercompanyContainerTrading.linkedTrades.path}/${offload.linkedTradeId}`,
         {
           expectedVersion: offload.linkedTradeVersion,
           requestKey: key.current,

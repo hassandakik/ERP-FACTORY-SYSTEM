@@ -155,6 +155,7 @@ export const API = {
   },
   intercompanyContainerTrading: {
     lifecycle: resource("/api/intercompany-container-trading/lifecycle"),
+    linkedTrades: resource("/api/intercompany-container-trading/linked-trades"),
   },
   ledgerAccounts: {
     list: list("/api/ledger-accounts"),

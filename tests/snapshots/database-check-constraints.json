@@ -284,7 +284,7 @@
     "intercompany_trade_line_links.ic_trade_line_original_po_check": "CHECK (((original_po_line_id IS NULL) OR (original_po_line_id = destination_line_id)))",
     "intercompany_trade_revisions.ic_trade_revision_amounts": "CHECK (((amount_before > (0)::numeric) AND (amount_after > (0)::numeric)))",
     "intercompany_trade_revisions.ic_trade_revision_completion": "CHECK ((((state)::text <> 'completed'::text) OR (completed_at IS NOT NULL)))",
-    "intercompany_trade_revisions.ic_trade_revision_kind": "CHECK (((kind)::text = ANY ((ARRAY['line_edit'::character varying, 'shared_invoice_confirm'::character varying, 'shared_invoice_reallocate'::character varying])::text[])))",
+    "intercompany_trade_revisions.ic_trade_revision_kind": "CHECK (((kind)::text = ANY ((ARRAY['line_edit'::character varying, 'shared_invoice_confirm'::character varying, 'shared_invoice_reallocate'::character varying, 'partial_return'::character varying])::text[])))",
     "intercompany_trade_revisions.ic_trade_revision_state": "CHECK (((state)::text = ANY ((ARRAY['posting'::character varying, 'completed'::character varying])::text[])))",
     "intercompany_trade_revisions.ic_trade_revision_version_positive": "CHECK ((revision_number > 1))",
     "intercompany_trades.intercompany_trade_active_has_both_pos": "CHECK ((((state)::text <> 'active'::text) OR ((original_supplier_po_id IS NOT NULL) AND (destination_po_id IS NOT NULL))))",

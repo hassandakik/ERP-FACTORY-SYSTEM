@@ -14,7 +14,7 @@ import { db } from "../server/db";
 import {
   captureOriginalInvoiceDateTx,
   reopenedInvoiceBusinessDate,
-} from "../server/routes/factory/customer-orders/finalize-loading/reopenedInvoiceBusinessDate";
+} from "../server/services/factory/customer-orders/finalize-loading/reopenedInvoiceBusinessDate";
 
 describe("reopened invoice historical business date", () => {
   it("preserves the exact SALE date, recovers legacy retired charge evidence, and refuses missing or conflicting evidence", async () => {
