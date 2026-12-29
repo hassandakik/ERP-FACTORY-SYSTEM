@@ -20,7 +20,12 @@ const queryErrorSurface = createQueryErrorSurface({
   isSuppressed: () => _sessionExpiredHandled,
 });
 
-export const globalQueryCache = new QueryCache({
+const recovering = new WeakSet<object>();
+
+export const globalQueryCache: QueryCache = new QueryCache({
+  onSuccess: (_, query) => {
+    recovering.delete(query);
+  },
   onError: (error: ClientErrorLike, query) => {
     // NOTE: 401 handling is intentionally NOT here. The global fetch interceptor
     // is the single source of session-expiry detection; it verifies /api/auth/me
@@ -33,13 +38,14 @@ export const globalQueryCache = new QueryCache({
     // A confirmed expired session intentionally cancels active queries. Do not
     // convert those cancellations back into refetches while the login redirect
     // is in progress.
-    if (_sessionExpiredHandled) return;
-    // Swallow — schedule a transparent recovery refetch if the component is still mounted
-    const observerCount = query.getObserversCount();
+    if (_sessionExpiredHandled || recovering.has(query)) return;
+    // Only one extra attempt per failure sequence, even if recovery itself aborts.
     setTimeout(() => {
-      if (observerCount > 0 && query.state.status === "error") {
-        void query.fetch();
-      }
+      if (_sessionExpiredHandled || recovering.has(query) || !query.isActive()) return;
+      if (globalQueryCache.get(query.queryHash) !== query || query.state.error !== error) return;
+      if (query.state.fetchStatus !== "idle") return;
+      recovering.add(query);
+      void query.fetch().catch(() => undefined);
     }, 50);
   },
 });

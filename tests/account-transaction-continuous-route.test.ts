@@ -74,6 +74,7 @@ vi.mock("drizzle-orm", async (importOriginal) => ({
   isNull: (column: unknown) => ({ isNull: column }),
 }));
 
+import { parseContinuousWindow } from "../server/routes/account-transaction-pagination/_helpers";
 import { registerAccountTransactionPaginationRoutes } from "../server/routes/account-transaction-pagination";
 
 const previousNodeEnv = process.env.NODE_ENV;
@@ -221,4 +222,10 @@ describe("account transaction continuous chunks", () => {
       })
     );
   });
+});
+
+it("only raises the bounded window for continuous statements", () => {
+  const query = { limit: "10000" };
+  expect(parseContinuousWindow({ query })).toBeUndefined();
+  expect(parseContinuousWindow({ query: { ...query, continuous: "1" } })?.limit).toBe(750);
 });
