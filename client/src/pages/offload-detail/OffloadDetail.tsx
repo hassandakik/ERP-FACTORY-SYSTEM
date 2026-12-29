@@ -2,6 +2,7 @@ import { LinkedReceiptPartialReturn, PartialReturnSummary } from "./LinkedReceip
 import { GoldenCoastReverseOffload } from "./GoldenCoastReverseOffload";
 import { ClosedOffloadCostCorrection } from "./ClosedOffloadCostCorrection";
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
+import { LinkedHistoricalReceiptAmendment } from "./LinkedHistoricalReceiptAmendment";
 import { LinkedReceiptCorrectionControls } from "../LinkedReceiptCorrectionControls";
 import { offloadItemDisplayName } from "@shared/offloadItemSort";
 import { ArrowLeft } from "lucide-react";
@@ -203,6 +204,7 @@ function ReceiptActions({
       )}
       {offload.goldenCoastOffload && <GoldenCoastReverseOffload offload={offload} />}
       {offload.linkedReceipt && <LinkedReceiptCorrectionControls offload={offload} />}
+      <LinkedHistoricalReceiptAmendment offload={offload} />
       {offload.linkedPartialReturnAvailable && <LinkedReceiptPartialReturn offload={offload} />}
     </>
   );

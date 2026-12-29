@@ -282,5 +282,18 @@
   "intercompany.partialReturnReferences": "Références des balles",
   "intercompany.partialReturnSaved": "Retour partiel lié comptabilisé",
   "intercompany.partialReturnCredit": "Avoir fournisseur",
-  "intercompany.partialReturnNetTotal": "Coût total rendu net"
+  "intercompany.partialReturnNetTotal": "Coût total rendu net",
+  "intercompany.historicalAmendmentApply": "Confirmer la correction à la date d’origine",
+  "intercompany.historicalAmendmentCogsDelta": "Correction du coût des ventes",
+  "intercompany.historicalAmendmentCorrected": "Valeur rendue corrigée",
+  "intercompany.historicalAmendmentDate": "Date de réception d’origine",
+  "intercompany.historicalAmendmentDescription": "La réception et les pièces d’achat d’origine seront corrigées à leur date d’origine. Les balles retournées ne seront pas réceptionnées de nouveau. Les ventes comptabilisées et la trésorerie sont conservées ; aucune nouvelle pièce comptable ou de paiement ne sera créée. Saisissez la référence du conteneur pour confirmer.",
+  "intercompany.historicalAmendmentOriginal": "Valeur rendue d’origine",
+  "intercompany.historicalAmendmentReason": "Motif de cette correction historique",
+  "intercompany.historicalAmendmentRefs": "Références des balles retournées",
+  "intercompany.historicalAmendmentRefused": "Impossible de confirmer la correction. Actualisez la réception avant de réessayer.",
+  "intercompany.historicalAmendmentRetired": "Écritures remplacées conservées dans l’audit",
+  "intercompany.historicalAmendmentReview": "Examiner la correction historique de réception",
+  "intercompany.historicalAmendmentSaved": "Réception d’origine corrigée et rapprochée",
+  "intercompany.historicalAmendmentStockDelta": "Correction de la valeur du stock"
 }

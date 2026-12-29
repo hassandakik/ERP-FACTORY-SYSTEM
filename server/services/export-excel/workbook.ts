@@ -62,9 +62,9 @@ export async function streamCompanyWorkbookDirect(
       COALESCE(sa.total_sale_amount, 0) AS total_sale_amount, COALESCE(sa.total_paid, 0) AS total_paid,
       COALESCE(sa.total_commission, 0) AS total_commission, COALESCE(sa.sale_count, 0) AS sale_count,
       COALESCE(oi.offload_qty, 0) AS offload_qty_items, COALESCE(oi.offload_value, 0) AS offload_value
-    FROM containers c
+    FROM ic_effective_containers c
     LEFT JOIN suppliers s ON s.id = c.supplier_id
-    LEFT JOIN LATERAL (SELECT SUM(cc.amount) AS total_charges, STRING_AGG(cc.charge_name||': '||cc.amount::text,' | ' ORDER BY cc.id) AS charge_breakdown FROM container_charges cc WHERE cc.container_id=c.id) ch ON true
+    LEFT JOIN LATERAL (SELECT SUM(cc.amount) AS total_charges, STRING_AGG(cc.charge_name||': '||cc.amount::text,' | ' ORDER BY cc.id) AS charge_breakdown FROM ic_effective_container_charges cc WHERE cc.container_id=c.id) ch ON true
     LEFT JOIN LATERAL (SELECT SUM(CASE WHEN cf.currency='USD' THEN cf.freight_amount ELSE 0 END) AS freight_amount_usd, SUM(CASE WHEN cf.currency!='USD' THEN cf.freight_amount ELSE 0 END) AS freight_amount_local FROM container_freight cf WHERE cf.container_id=c.id) fr ON true
     LEFT JOIN LATERAL (SELECT SUM(co.total_bales) AS total_bales, SUM(co.duties) AS duties, SUM(co.office_charges) AS office_charges, SUM(co.transfer_charges) AS transfer_charges, SUM(co.transport_fees) AS transport_fees, SUM(co.total_charges) AS total_charges FROM container_offloads co WHERE co.container_id=c.id) off ON true
     LEFT JOIN LATERAL (SELECT SUM(cs.total_amount) AS total_sale_amount, SUM(cs.paid_amount) AS total_paid, SUM(cs.commission) AS total_commission, COUNT(cs.id) AS sale_count FROM container_sales cs WHERE cs.container_id=c.id) sa ON true
@@ -73,11 +73,11 @@ export async function streamCompanyWorkbookDirect(
   );
   await fetch1(
     "Containers",
-    `SELECT * FROM containers WHERE company_id = ${cid} ${df("import_date")} ORDER BY import_date DESC, id`
+    `SELECT * FROM ic_effective_containers WHERE company_id = ${cid} ${df("import_date")} ORDER BY import_date DESC, id`
   );
   await fetch1(
     "Container Charges",
-    `SELECT cc.* FROM container_charges cc INNER JOIN containers c ON c.id = cc.container_id WHERE c.company_id = ${cid} ORDER BY cc.id`
+    `SELECT cc.* FROM ic_effective_container_charges cc INNER JOIN containers c ON c.id = cc.container_id WHERE c.company_id = ${cid} ORDER BY cc.id`
   );
   await fetch1(
     "Container Offloads",
@@ -98,11 +98,11 @@ export async function streamCompanyWorkbookDirect(
   // ── Purchase Orders ────────────────────────────────────────────────────────
   await fetch1(
     "Purchase Orders",
-    `SELECT po.* FROM purchase_orders po WHERE po.company_id = ${cid} ${df("po.created_at::date")} ORDER BY po.created_at, po.id`
+    `SELECT po.* FROM ic_effective_purchase_orders po WHERE po.company_id = ${cid} ${df("po.created_at::date")} ORDER BY po.created_at, po.id`
   );
   await fetch1(
     "PO Line Items",
-    `SELECT pli.* FROM po_line_items pli INNER JOIN purchase_orders po ON po.id = pli.po_id WHERE po.company_id = ${cid} ORDER BY pli.id`
+    `SELECT pli.* FROM ic_effective_po_line_items pli INNER JOIN ic_effective_purchase_orders po ON po.id = pli.po_id WHERE po.company_id = ${cid} ORDER BY pli.id`
   );
 
   // ── POS ────────────────────────────────────────────────────────────────────
@@ -170,11 +170,11 @@ export async function streamCompanyWorkbookDirect(
   // ── ERP Enriched Detail Views ──────────────────────────────────────────────
   await fetch1(
     "Voucher Lines Detail",
-    `SELECT v.voucher_number, v.voucher_type, v.voucher_date, v.description AS voucher_narration, v.currency, v.exchange_rate, v.location_name, la.code AS account_code, la.name AS account_name, la.account_type, CASE WHEN COALESCE(ve.debit_amount,0) > 0 THEN 'DR' ELSE 'CR' END AS dr_cr, COALESCE(ve.debit_amount,0) AS debit_amount, COALESCE(ve.credit_amount,0) AS credit_amount, ve.transaction_currency, ve.transaction_debit_amount, ve.transaction_credit_amount, ve.base_debit_amount, ve.base_credit_amount, ve.historical_exchange_rate, ve.rate_convention, ve.narration AS entry_narration, TRIM(COALESCE(e.first_name,'') || ' ' || COALESCE(e.last_name,'')) AS employee_name, c.legal_name AS customer_name, s.legal_name AS supplier_name FROM vouchers v LEFT JOIN voucher_entries ve ON ve.voucher_id = v.id LEFT JOIN ledger_accounts la ON la.id = ve.ledger_account_id LEFT JOIN employees e ON e.id = ve.employee_id LEFT JOIN customers c ON c.id = ve.customer_id LEFT JOIN suppliers s ON s.id = ve.supplier_id WHERE v.company_id = ${cid} ${df("v.voucher_date")} ORDER BY v.voucher_date, v.id, ve.id`
+    `SELECT v.voucher_number, v.voucher_type, v.voucher_date, v.description AS voucher_narration, v.currency, v.exchange_rate, v.location_name, la.code AS account_code, la.name AS account_name, la.account_type, CASE WHEN COALESCE(ve.debit_amount,0) > 0 THEN 'DR' ELSE 'CR' END AS dr_cr, COALESCE(ve.debit_amount,0) AS debit_amount, COALESCE(ve.credit_amount,0) AS credit_amount, ve.transaction_currency, ve.transaction_debit_amount, ve.transaction_credit_amount, ve.base_debit_amount, ve.base_credit_amount, ve.historical_exchange_rate, ve.rate_convention, ve.narration AS entry_narration, TRIM(COALESCE(e.first_name,'') || ' ' || COALESCE(e.last_name,'')) AS employee_name, c.legal_name AS customer_name, s.legal_name AS supplier_name FROM vouchers v LEFT JOIN voucher_entries ve ON ve.voucher_id = v.id LEFT JOIN ledger_accounts la ON la.id = ve.ledger_account_id LEFT JOIN employees e ON e.id = ve.employee_id LEFT JOIN customers c ON c.id = ve.customer_id LEFT JOIN suppliers s ON s.id = ve.supplier_id WHERE v.company_id = ${cid} AND NOT EXISTS(SELECT 1 FROM ic_receipt_amendment_retired_vouchers retired WHERE retired.id=v.id AND retired.company_id=v.company_id) ${df("v.voucher_date")} ORDER BY v.voucher_date, v.id, ve.id`
   );
   await fetch1(
     "PO Detail",
-    `SELECT po.po_number, po.status, po.currency, po.created_at AS po_date, s.legal_name AS supplier_name, COALESCE(si.code,'') AS item_code, pol.item_name, pol.quantity, pol.rate, pol.line_total, po.freight, po.other_charges, po.surcharge, po.fumigation, po.document_charges, po.discount, po.items_total FROM purchase_orders po LEFT JOIN suppliers s ON s.id = po.supplier_id LEFT JOIN po_line_items pol ON pol.po_id = po.id LEFT JOIN stock_items si ON si.id = pol.stock_item_id WHERE po.company_id = ${cid} ORDER BY po.created_at DESC, po.id, pol.id`
+    `SELECT po.po_number, po.status, po.currency, po.created_at AS po_date, s.legal_name AS supplier_name, COALESCE(si.code,'') AS item_code, pol.item_name, pol.quantity, pol.rate, pol.line_total, po.freight, po.other_charges, po.surcharge, po.fumigation, po.document_charges, po.discount, po.items_total FROM ic_effective_purchase_orders po LEFT JOIN suppliers s ON s.id = po.supplier_id LEFT JOIN ic_effective_po_line_items pol ON pol.po_id = po.id LEFT JOIN stock_items si ON si.id = pol.stock_item_id WHERE po.company_id = ${cid} ORDER BY po.created_at DESC, po.id, pol.id`
   );
   await fetch1(
     "Stock Transfer Detail",
@@ -182,11 +182,11 @@ export async function streamCompanyWorkbookDirect(
   );
   await fetch1(
     "Supplier Balances",
-    `SELECT s.code AS supplier_code, s.legal_name AS supplier_name, s.phone, s.email, s.payment_terms, COALESCE(s.opening_balance,0) AS opening_balance, COALESCE(SUM(ve.debit_amount),0) AS total_debits, COALESCE(SUM(ve.credit_amount),0) AS total_credits FROM suppliers s INNER JOIN ledger_accounts la ON la.id = s.ledger_account_id LEFT JOIN voucher_entries ve ON ve.supplier_id = s.id WHERE la.company_id = ${cid} AND s.deleted_at IS NULL GROUP BY s.id, s.code, s.legal_name, s.phone, s.email, s.payment_terms, s.opening_balance ORDER BY s.legal_name`
+    `SELECT s.code AS supplier_code, s.legal_name AS supplier_name, s.phone, s.email, s.payment_terms, COALESCE(s.opening_balance,0) AS opening_balance, COALESCE(SUM(ve.debit_amount),0) AS total_debits, COALESCE(SUM(ve.credit_amount),0) AS total_credits FROM suppliers s INNER JOIN ledger_accounts la ON la.id = s.ledger_account_id LEFT JOIN voucher_entries ve ON ve.supplier_id = s.id AND NOT EXISTS(SELECT 1 FROM ic_receipt_amendment_retired_vouchers retired WHERE retired.id=ve.voucher_id AND retired.company_id=ve.company_id) WHERE la.company_id = ${cid} AND s.deleted_at IS NULL GROUP BY s.id, s.code, s.legal_name, s.phone, s.email, s.payment_terms, s.opening_balance ORDER BY s.legal_name`
   );
   await fetch1(
     "Supplier Txn Detail",
-    `SELECT s.legal_name AS supplier_name, s.code AS supplier_code, v.voucher_number, v.voucher_type, v.voucher_date, la.code AS account_code, la.name AS account_name, CASE WHEN COALESCE(ve.debit_amount,0) > 0 THEN 'DR' ELSE 'CR' END AS dr_cr, COALESCE(ve.debit_amount,0) AS debit_amount, COALESCE(ve.credit_amount,0) AS credit_amount, ve.transaction_currency, ve.transaction_debit_amount, ve.transaction_credit_amount, ve.base_debit_amount, ve.base_credit_amount, ve.historical_exchange_rate, ve.rate_convention, ve.narration, v.description AS voucher_narration FROM voucher_entries ve INNER JOIN vouchers v ON v.id = ve.voucher_id INNER JOIN suppliers s ON s.id = ve.supplier_id LEFT JOIN ledger_accounts la ON la.id = ve.ledger_account_id WHERE v.company_id = ${cid} ${df("v.voucher_date")} ORDER BY s.legal_name, v.voucher_date, ve.id`
+    `SELECT s.legal_name AS supplier_name, s.code AS supplier_code, v.voucher_number, v.voucher_type, v.voucher_date, la.code AS account_code, la.name AS account_name, CASE WHEN COALESCE(ve.debit_amount,0) > 0 THEN 'DR' ELSE 'CR' END AS dr_cr, COALESCE(ve.debit_amount,0) AS debit_amount, COALESCE(ve.credit_amount,0) AS credit_amount, ve.transaction_currency, ve.transaction_debit_amount, ve.transaction_credit_amount, ve.base_debit_amount, ve.base_credit_amount, ve.historical_exchange_rate, ve.rate_convention, ve.narration, v.description AS voucher_narration FROM voucher_entries ve INNER JOIN vouchers v ON v.id = ve.voucher_id INNER JOIN suppliers s ON s.id = ve.supplier_id LEFT JOIN ledger_accounts la ON la.id = ve.ledger_account_id WHERE v.company_id = ${cid} AND NOT EXISTS(SELECT 1 FROM ic_receipt_amendment_retired_vouchers retired WHERE retired.id=v.id AND retired.company_id=v.company_id) ${df("v.voucher_date")} ORDER BY s.legal_name, v.voucher_date, ve.id`
   );
   await fetch1(
     "Customer Balances Detail",

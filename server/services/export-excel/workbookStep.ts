@@ -81,11 +81,11 @@ export async function workbookStep({
   // ── Vouchers ───────────────────────────────────────────────────────────────
   await fetch1(
     "Vouchers",
-    `SELECT * FROM vouchers WHERE company_id = ${cid} ${df("voucher_date")} ORDER BY voucher_date, id`
+    `SELECT * FROM vouchers WHERE company_id = ${cid} AND NOT EXISTS(SELECT 1 FROM ic_receipt_amendment_retired_vouchers retired WHERE retired.id=vouchers.id AND retired.company_id=vouchers.company_id) ${df("voucher_date")} ORDER BY voucher_date, id`
   );
   await fetch1(
     "Voucher Entries",
-    `SELECT ve.* FROM voucher_entries ve INNER JOIN vouchers v ON v.id = ve.voucher_id WHERE v.company_id = ${cid} ${df("v.voucher_date")} ORDER BY ve.id`
+    `SELECT ve.* FROM voucher_entries ve INNER JOIN vouchers v ON v.id = ve.voucher_id WHERE v.company_id = ${cid} AND NOT EXISTS(SELECT 1 FROM ic_receipt_amendment_retired_vouchers retired WHERE retired.id=v.id AND retired.company_id=v.company_id) ${df("v.voucher_date")} ORDER BY ve.id`
   );
 
   // ── Suppliers ──────────────────────────────────────────────────────────────
@@ -95,7 +95,7 @@ export async function workbookStep({
   );
   await fetch1(
     "Supplier Transactions",
-    `SELECT ve.*, v.voucher_number, v.voucher_type, v.voucher_date, v.description AS voucher_narration FROM voucher_entries ve INNER JOIN vouchers v ON v.id = ve.voucher_id WHERE v.company_id = ${cid} AND ve.supplier_id IS NOT NULL ${df("v.voucher_date")} ORDER BY v.voucher_date, ve.id`
+    `SELECT ve.*, v.voucher_number, v.voucher_type, v.voucher_date, v.description AS voucher_narration FROM voucher_entries ve INNER JOIN vouchers v ON v.id = ve.voucher_id WHERE v.company_id = ${cid} AND NOT EXISTS(SELECT 1 FROM ic_receipt_amendment_retired_vouchers retired WHERE retired.id=v.id AND retired.company_id=v.company_id) AND ve.supplier_id IS NOT NULL ${df("v.voucher_date")} ORDER BY v.voucher_date, ve.id`
   );
   await fetch1("Supplier Proformas", `SELECT * FROM supplier_proformas WHERE company_id = ${cid} ORDER BY id DESC`);
   await fetch1(

@@ -1,3 +1,4 @@
+import { receiptAmendmentEnabledFor } from "../receiptAmendmentFeatureGate";
 import { readLinkedPartialReturn } from "../linkedReceiptPartialReturnEvidence";
 import { activeLinkedReceipt } from "../activeLinkedReceipt";
 import { companyBusinessDate } from "../../accounting/companyBusinessDate";
@@ -11,20 +12,12 @@ import {
 } from "../linkedReceiptEffectiveFields";
 import { readLinkedOffloadCharges } from "./readLinkedOffloadCharges";
 import { and, eq, sql } from "drizzle-orm";
-import {
-  containers,
-  intercompanyDestinationReceiptItems,
-  intercompanyDestinationReceipts,
-  intercompanyTrades,
-  locations,
-  stockItems,
-} from "@shared/schema";
+import { containers, intercompanyDestinationReceipts, intercompanyTrades, locations } from "@shared/schema";
 import { sortOffloadItemsByName } from "@shared/offloadItemSort";
 import { db } from "../../../db";
 import { sumMoney, toMoney } from "../../../lib/money";
 
 const r = intercompanyDestinationReceipts;
-const ri = intercompanyDestinationReceiptItems;
 const t = intercompanyTrades;
 
 export async function hasLinkedOffloadReadSchema() {
@@ -35,6 +28,14 @@ export async function hasLinkedOffloadReadSchema() {
   return found.rows[0]?.present === true;
 }
 
+function receiptReadScope(receiptId: number, companyId: number) {
+  return and(
+    eq(r.id, receiptId),
+    eq(r.destinationCompanyId, companyId),
+    activeLinkedReceipt(),
+    sql`NOT EXISTS (SELECT 1 FROM container_offloads existing WHERE existing.container_id = ${containers.id})`
+  );
+}
 async function loadReceipt(receiptId: number, companyId: number) {
   const [receipt] = await db
     .select({
@@ -45,6 +46,7 @@ async function loadReceipt(receiptId: number, companyId: number) {
       excelReceipt: sql<boolean>`EXISTS (SELECT 1 FROM public.intercompany_import_batch_containers bc JOIN public.intercompany_import_batches b ON b.id=bc.batch_id WHERE bc.trade_id=${t.id} AND b.origin_kind='excel')`,
       destinationPoId: t.destinationPoId,
       receiptJournalId: r.receiptVoucherId,
+      historicalAmendment: sql<boolean>`EXISTS(SELECT 1 FROM public.ic_receipt_amendment_effective a WHERE a.receipt_id=${r.id} AND a.destination_company_id=${r.destinationCompanyId})`,
       localVoucherId: sql<number | null>`(to_jsonb(${r})->>'local_charge_voucher_id')::int`,
       containerNumber: containers.containerNumber,
       locationId: r.locationId,
@@ -103,26 +105,19 @@ async function loadReceipt(receiptId: number, companyId: number) {
     )
     .innerJoin(containers, and(eq(containers.id, t.physicalContainerId), eq(containers.companyId, t.sourceCompanyId)))
     .innerJoin(locations, and(eq(locations.id, r.locationId), eq(locations.companyId, r.destinationCompanyId)))
-    .where(
-      and(
-        eq(r.id, receiptId),
-        eq(r.destinationCompanyId, companyId),
-        activeLinkedReceipt(),
-        sql`NOT EXISTS (SELECT 1 FROM container_offloads existing WHERE existing.container_id = ${containers.id})`
-      )
-    )
+    .where(receiptReadScope(receiptId, companyId))
     .limit(1);
   return receipt;
 }
 
-export async function readLinkedOffloadDetail(receiptId: number, companyId: number) {
-  if (!(await hasLinkedOffloadReadSchema())) return null;
-  const receipt = await loadReceipt(receiptId, companyId);
-  if (!receipt) return null;
-  const rows = await loadRows(companyId, receiptId);
-  if (rows.length === 0 || rows.some((row) => !toMoney(row.quantity).greaterThan(0))) return null;
+async function projectedReceipt(
+  receipt: NonNullable<Awaited<ReturnType<typeof loadReceipt>>>,
+  receiptId: number,
+  companyId: number,
+  rows: Awaited<ReturnType<typeof loadRows>>
+) {
   const partial = await readLinkedPartialReturn(db, receipt.tradeId);
-  const items = projectReceiptItems(rows, partial);
+  const items = projectReceiptItems(rows, receipt.historicalAmendment ? null : partial);
   const totalBales = sumMoney(items.map((row) => row.quantity)).toString();
   const breakdown = await readLinkedOffloadCharges({
     ...receipt,
@@ -130,7 +125,30 @@ export async function readLinkedOffloadDetail(receiptId: number, companyId: numb
     companyId,
     totalBales,
     bookedLocalTotal: toMoney(receipt.charges).toFixed(2),
+    amendedPurchase: receipt.historicalAmendment && partial ? partial : undefined,
   });
+  return { partial, items, totalBales, breakdown };
+}
+function amendmentAvailability(
+  receipt: NonNullable<Awaited<ReturnType<typeof loadReceipt>>>,
+  receiptId: number,
+  partial: Awaited<ReturnType<typeof readLinkedPartialReturn>>
+) {
+  return (
+    !!partial &&
+    !receipt.historicalAmendment &&
+    !receipt.suspended &&
+    process.env.ERP_LINKED_RETURN_REPLAY_PREVIEW_ENABLED === "1" &&
+    receiptAmendmentEnabledFor(receipt.tradeId, receiptId)
+  );
+}
+export async function readLinkedOffloadDetail(receiptId: number, companyId: number) {
+  if (!(await hasLinkedOffloadReadSchema())) return null;
+  const receipt = await loadReceipt(receiptId, companyId);
+  if (!receipt) return null;
+  const rows = await loadRows(companyId, receiptId);
+  if (rows.length === 0 || rows.some((row) => !toMoney(row.quantity).greaterThan(0))) return null;
+  const { partial, items, totalBales, breakdown } = await projectedReceipt(receipt, receiptId, companyId, rows);
   return {
     id: -receiptId,
     containerId: receipt.containerId,
@@ -141,7 +159,10 @@ export async function readLinkedOffloadDetail(receiptId: number, companyId: numb
     linkedReceipt: true,
     linkedTradeId: receipt.tradeId,
     linkedTradeVersion: receipt.tradeVersion,
-    ...partialReturnView({ receipt, partial, items }),
+    linkedReceiptHistoricalAmendmentAvailable: amendmentAvailability(receipt, receiptId, partial),
+    ...(receipt.historicalAmendment
+      ? { linkedPartialReturnAvailable: false, linkedReceiptHistoricalAmendment: true }
+      : partialReturnView({ receipt, partial, items })),
     receiptJournalId: receipt.receiptJournalId,
     companyId,
     optional: receipt.suspended,
@@ -157,19 +178,22 @@ export async function readLinkedOffloadDetail(receiptId: number, companyId: numb
 }
 
 async function loadRows(companyId: number, receiptId: number) {
-  return await db
-    .select({
-      id: ri.id,
-      stockItemId: ri.stockItemId,
-      stockItemName: stockItems.name,
-      stockItemCode: stockItems.code,
-      quantity: ri.quantity,
-      totalValue: ri.valueMoved,
-    })
-    .from(ri)
-    .innerJoin(r, and(eq(r.id, ri.receiptId), eq(r.destinationCompanyId, companyId)))
-    .leftJoin(stockItems, and(eq(stockItems.id, ri.stockItemId), eq(stockItems.companyId, companyId)))
-    .where(eq(ri.receiptId, receiptId));
+  const result = await db.execute<{
+    id: number;
+    stockItemId: number;
+    stockItemName: string | null;
+    stockItemCode: string | null;
+    quantity: string;
+    totalValue: string;
+  }>(sql`
+    SELECT ri.id,ri.stock_item_id AS "stockItemId",s.name AS "stockItemName",s.code AS "stockItemCode",
+      ri.quantity::text AS quantity,ri.value_moved::text AS "totalValue"
+    FROM public.ic_effective_receipt_items ri
+    JOIN public.intercompany_destination_receipts r ON r.id=ri.receipt_id AND r.destination_company_id=${companyId}
+    LEFT JOIN stock_items s ON s.id=ri.stock_item_id AND s.company_id=${companyId}
+    WHERE ri.receipt_id=${receiptId}
+  `);
+  return result.rows;
 }
 
 async function receiptCapabilities(

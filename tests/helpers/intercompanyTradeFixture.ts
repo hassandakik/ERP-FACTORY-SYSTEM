@@ -18,6 +18,7 @@ export async function createIntercompanyTradeWorld(
     landed?: string;
     quantity?: number;
     separateSourceStock?: boolean;
+    originalPurchaseDate?: string;
     fixedCompanyIds?: { source: number; destination: number };
   } = {}
 ) {
@@ -104,8 +105,8 @@ export async function createIntercompanyTradeWorld(
   const voucher = (companyId: number, kind: string, type: string) =>
     one(
       `INSERT INTO vouchers (company_id, voucher_number, voucher_type, voucher_date, total_amount)
-       VALUES ($1, $2, $3, '2026-06-01', $4) RETURNING id`,
-      [companyId, `${tag}-${kind}`, type, landed]
+       VALUES ($1, $2, $3, $5::date, $4) RETURNING id`,
+      [companyId, `${tag}-${kind}`, type, landed, options.originalPurchaseDate ?? "2026-06-01"]
     );
 
   /**
@@ -131,6 +132,21 @@ export async function createIntercompanyTradeWorld(
       sale: await voucher(sourceCompanyId, `SL${suffix}`, "Sales"),
       cost: await voucher(sourceCompanyId, `CO${suffix}`, "Journal"),
     };
+    if (options.originalPurchaseDate) {
+      for (const [companyId, voucherId, debitAccount, creditSupplier] of [
+        [sourceCompanyId, vouchers.sourcePurchase, accounts.sourceReceivableAccountId, externalSupplierId],
+        [destinationCompanyId, vouchers.destinationPurchase, accounts.destinationGitAccountId, partnerSupplierId],
+      ]) {
+        await q(
+          "INSERT INTO voucher_entries(company_id,voucher_id,ledger_account_id,debit_amount,credit_amount) VALUES($1,$2,$3,$4,0)",
+          [companyId, voucherId, debitAccount, landed]
+        );
+        await q(
+          "INSERT INTO voucher_entries(company_id,voucher_id,supplier_id,debit_amount,credit_amount) VALUES($1,$2,$3,0,$4)",
+          [companyId, voucherId, creditSupplier, landed]
+        );
+      }
+    }
     const po = (companyId: number, supplierId: number, voucherId: number, number: string) =>
       one(
         `INSERT INTO purchase_orders (company_id, container_id, supplier_id, voucher_id, po_number, items_total, freight,

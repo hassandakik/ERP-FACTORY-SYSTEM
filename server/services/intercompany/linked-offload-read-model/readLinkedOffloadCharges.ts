@@ -22,22 +22,12 @@ type LinkedOffloadChargeInput = {
   bookedLocalTotal: string;
   localVoucherId: number | null;
   totalBales: string;
+  amendedPurchase?: { goodsCredit: string; documentCharges: string };
 };
 
-export async function readLinkedOffloadCharges(input: LinkedOffloadChargeInput) {
-  const {
-    receiptId,
-    companyId,
-    sourceCompanyId,
-    tradeId,
-    destinationPoId,
-    containerId,
-    containerNumber,
-    bookedLocalTotal,
-    localVoucherId,
-    totalBales,
-  } = input;
-  const [po] =
+async function readEffectivePurchase(input: LinkedOffloadChargeInput) {
+  const { destinationPoId, companyId, containerId } = input;
+  const [rawPo] =
     destinationPoId === null
       ? []
       : await db
@@ -61,6 +51,28 @@ export async function readLinkedOffloadCharges(input: LinkedOffloadChargeInput) 
           )
           .limit(1);
 
+  return rawPo && input.amendedPurchase
+    ? {
+        ...rawPo,
+        goods: toMoney(rawPo.goods).minus(input.amendedPurchase.goodsCredit).toFixed(2),
+        documentCharges: input.amendedPurchase.documentCharges,
+      }
+    : rawPo;
+}
+
+export async function readLinkedOffloadCharges(input: LinkedOffloadChargeInput) {
+  const {
+    receiptId,
+    companyId,
+    sourceCompanyId,
+    tradeId,
+    containerId,
+    containerNumber,
+    bookedLocalTotal,
+    localVoucherId,
+    totalBales,
+  } = input;
+  const po = await readEffectivePurchase(input);
   const imports = linkedPoChargeRows(po);
   const importTotal = sumMoney(imports.map((row) => row.amount));
   const [event] =

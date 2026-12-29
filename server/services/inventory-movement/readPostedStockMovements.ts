@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { db, type DatabaseOrTransaction } from "../../db";
 import { MoneyDecimal as D, toMoney } from "../../lib/money";
 import type { StockMovementTx } from "./fetchStockMovementRows";
+import { receiptAmendmentMovementSql } from "./receiptAmendmentMovementSql";
 
 type PostedLine = {
   day: string;
@@ -67,16 +68,20 @@ const receiptEvidence = sql`
     ),
     -- Restores can use the same source type as holds. Match by signed
     -- quantity and exact value within this item, location, receipt and day.
+    ${receiptAmendmentMovementSql},
     report_evidence AS (
       SELECT e.movement_date, e.source_number, e.source_type, e.quantity_delta, e.value_delta,
              r.id AS receipt_id, r.relationship_id, r.destination_company_id,
              r.id IS NOT NULL AND e.source_type IN
                ('intercompany-periodic-stock-hold', 'intercompany-periodic-stock-hold-restore') AS is_hold
         FROM dated_evidence e
+        LEFT JOIN public.ic_receipt_amendment_effective amendment
+          ON e.source_type='ic-receipt-amendment-receipt' AND e.source_id=amendment.partial_revision_id::text
+          AND e.company_id=amendment.destination_company_id AND e.location_id=amendment.location_id
         LEFT JOIN intercompany_destination_receipts r
-          ON e.source_type IN ('intercompany-receipt-settlement', 'linked-periodic-original',
+          ON (e.source_type IN ('intercompany-receipt-settlement', 'linked-periodic-original',
                                'intercompany-periodic-stock-hold', 'intercompany-periodic-stock-hold-restore')
-          AND r.id::text = e.source_id AND r.destination_company_id = e.company_id AND r.location_id = e.location_id
+          AND r.id::text = e.source_id OR r.id=amendment.receipt_id) AND r.destination_company_id = e.company_id AND r.location_id = e.location_id
         LEFT JOIN canceled_receipt_evidence c
           ON c.source_id = e.source_id AND c.location_id = e.location_id AND c.movement_date = e.movement_date
           AND r.id IS NOT NULL
@@ -84,6 +89,7 @@ const receiptEvidence = sql`
           ON s.source_id = e.source_id AND s.location_id = e.location_id AND s.movement_date = e.movement_date
           AND e.source_type IN ('intercompany-receipt-settlement', 'intercompany-receipt-settlement-reversal')
        WHERE c.source_id IS NULL AND s.source_id IS NULL
+         AND NOT EXISTS(SELECT 1 FROM amendment_incomplete_or_unique a WHERE e.id IN(a.original_id,a.inverse_id))
     ),
     visible_evidence AS (
       SELECT movement_date, source_number, source_type, quantity_delta, value_delta,

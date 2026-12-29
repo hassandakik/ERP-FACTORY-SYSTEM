@@ -67,6 +67,7 @@ export async function readInventoryReconciliationReceipts(tx: DatabaseOrTransact
       THEN coalesce(latest.body,e.payload)->'stockEvidence' ELSE '[]'::jsonb END) detail(body)
       ON detail.body->>'stockItemId' = i.stock_item_id::text
     WHERE r.destination_company_id = ${company} AND r.posting_date = ${day}::date
+      AND NOT EXISTS (SELECT 1 FROM public.ic_receipt_amendment_effective amendment WHERE amendment.receipt_id=r.id)
     ORDER BY r.id, s.id LIMIT 2001
   `);
   return result.rows as ReceiptRow[];

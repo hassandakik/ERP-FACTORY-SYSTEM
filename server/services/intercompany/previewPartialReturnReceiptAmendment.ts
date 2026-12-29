@@ -17,9 +17,10 @@ import { readLinkedPartialReturn } from "./linkedReceiptPartialReturnEvidence";
 import { planPartialReturnReplay } from "./partialReturnReplayPlan";
 import { readPartialReturnStockEvidence } from "./partialReturnReplayStockEvidence";
 import { readPartialReturnFinancialEvidence } from "./partialReturnReplayFinancialEvidence";
+import { isPerpetualInventoryActive } from "../accounting/perpetualInventory/cutover";
 import { auditDigest } from "./cutoverAuditJson";
 
-type PreviewInput = { tradeId: number; expectedVersion: number; receiptId: number };
+export type PreviewInput = { tradeId: number; expectedVersion: number; receiptId: number };
 async function confirmPairOwnerMembership(tx: DbTransaction, actor: EditIdentity, trade: Trade) {
   if (hasRolePermission(actor.actorRole, "system.developer")) return;
   const companies = [trade.sourceCompanyId, trade.destinationCompanyId];
@@ -30,9 +31,15 @@ async function confirmPairOwnerMembership(tx: DbTransaction, actor: EditIdentity
   if (!companies.every((id) => memberships.some((row) => row.companyId === id && row.role === "Owner")))
     rejectEdit("Owner membership in both companies is required", "IC_EDIT_SCOPE", 403);
 }
-async function loadPreviewTrade(tx: DbTransaction, input: PreviewInput, actor: EditIdentity, trade: Trade) {
+async function loadPreviewTrade(
+  tx: DbTransaction,
+  input: PreviewInput,
+  actor: EditIdentity,
+  trade: Trade,
+  lock: boolean
+) {
   await confirmPairOwnerMembership(tx, actor, trade);
-  const data = await loadTradeTx(tx, input.tradeId, false);
+  const data = await loadTradeTx(tx, input.tradeId, lock);
   if (data.trade.version !== input.expectedVersion || data.received?.id !== input.receiptId)
     rejectEdit("The requested linked receipt is stale");
   if (data.originKind !== "excel" || data.source.length !== 1) rejectEdit("Unsupported receipt origin");
@@ -40,14 +47,27 @@ async function loadPreviewTrade(tx: DbTransaction, input: PreviewInput, actor: E
     rejectEdit("Unsupported trade");
   return data;
 }
-async function collectPreview(tx: DbTransaction, input: PreviewInput, actor: EditIdentity, trade: Trade) {
-  const data = await loadPreviewTrade(tx, input, actor, trade);
+export async function collectPartialReturnReplayEvidence(
+  tx: DbTransaction,
+  input: PreviewInput,
+  actor: EditIdentity,
+  trade: Trade,
+  lock = false
+) {
+  const data = await loadPreviewTrade(tx, input, actor, trade, lock);
   const partial = await readLinkedPartialReturn(tx, trade.id);
   if (!partial || partial.receiptId !== input.receiptId)
     rejectEdit("No exact posted partial return matches the selected receipt");
   const plan = planPartialReturnReplay(data, partial);
   const stock = await readPartialReturnStockEvidence(tx, data);
   const financial = await readPartialReturnFinancialEvidence(tx, data, stock);
+  const accountingMode = (await isPerpetualInventoryActive(
+    tx,
+    trade.destinationCompanyId,
+    defined(data.received, "active receipt").postingDate
+  ))
+    ? ("perpetual" as const)
+    : ("periodic" as const);
   return {
     tradeId: trade.id,
     receiptId: input.receiptId,
@@ -60,20 +80,25 @@ async function collectPreview(tx: DbTransaction, input: PreviewInput, actor: Edi
     plan,
     stock,
     financial,
+    accountingMode,
   };
 }
 /** Private exact evidence inspection only. Even a successful read does not permit apply. */
-export async function previewPartialReturnReceiptAmendment(input: PreviewInput, actor: EditIdentity) {
+export async function authorizePartialReturnReplay(input: PreviewInput, actor: EditIdentity) {
   if (actor.actorRole !== "Owner" && !hasRolePermission(actor.actorRole, "system.developer"))
     rejectEdit("Owner or Developer permission is required", "IC_EDIT_SCOPE", 403);
   const trade = await assertTradeAccess(input.tradeId, actor);
   if (actor.initiatingCompanyId !== trade.destinationCompanyId)
     rejectEdit("Preview requires the receiving company", "IC_EDIT_SCOPE", 403);
   await requireReceivingPairPermission(trade, actor);
+  return trade;
+}
+export async function previewPartialReturnReceiptAmendment(input: PreviewInput, actor: EditIdentity) {
+  const trade = await authorizePartialReturnReplay(input, actor);
   return withTradeScope(actor, [trade.sourceCompanyId, trade.destinationCompanyId], () =>
     db.transaction(
       async (tx) => {
-        const result = await collectPreview(tx, input, actor, trade);
+        const result = await collectPartialReturnReplayEvidence(tx, input, actor, trade);
         return {
           ...result,
           status: "evidence-only" as const,
