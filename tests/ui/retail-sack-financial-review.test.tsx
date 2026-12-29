@@ -1,3 +1,4 @@
+import { ExternalDraftFixture } from "./retail/retail-sack-page";
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -231,9 +232,7 @@ describe("Sack accounting operator reviews", () => {
             ? [{ id: 4, name: "Shop" }]
             : []
     );
-    harness(<RetailSackManagementButton companyId={7} />);
-    fireEvent.click(screen.getByRole("button", { name: "Sack Management" }));
-    fireEvent.click(screen.getByRole("button", { name: "External supplier" }));
+    harness(<ExternalDraftFixture />);
     await screen.findByRole("option", { name: "Textiles" });
     for (const [label, value] of [
       ["Supplier", "21"],
