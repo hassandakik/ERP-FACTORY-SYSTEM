@@ -136,7 +136,7 @@ describe("Retail inventory list", () => {
     });
     const alert = await screen.findByText(/Could not load products/);
     expect(screen.getByText("Unavailable")).toBeTruthy();
-    expect(await screen.findByText("Inventory summary unavailable. Use Refresh to retry.")).toBeTruthy();
+    expect(await screen.findByText("Inventory summary unavailable.")).toBeTruthy();
     const before = page.api.callsTo("GET", "/api/retail/products-page").length;
     fail = false;
     await page.user.click(
@@ -144,10 +144,10 @@ describe("Retail inventory list", () => {
     );
     expect(await findCard("Cotton Tee")).toBeTruthy();
     expect(page.api.callsTo("GET", "/api/retail/products-page").length).toBeGreaterThan(before);
-    await waitFor(() => expect(screen.queryByText("Inventory summary unavailable. Use Refresh to retry.")).toBeNull());
+    await waitFor(() => expect(screen.queryByText("Inventory summary unavailable.")).toBeNull());
   });
 
-  it("carries the selected location and sack into the exact stock view and refreshes it", async () => {
+  it("carries the selected location and sack into the exact stock view without extra header actions", async () => {
     const stockUrl = "/api/retail/sack-location-inventory";
     const optionsUrl = stockUrl + "/options";
     const page = openInventory({
@@ -178,13 +178,13 @@ describe("Retail inventory list", () => {
       },
     });
     await findCard("Linen Jacket");
-    const refresh = screen.getByRole("button", { name: "Refresh" });
-    const toggle = screen.getByRole("button", { name: "Location Inventory by Sack" });
-    await page.user.click(toggle);
-    expect(await screen.findByText("Remaining pieces")).toBeInTheDocument();
-    expect(page.api.callsTo("GET", stockUrl).at(-1)?.query.has("sackReference")).toBe(false);
-    await page.user.click(toggle);
-
+    for (const label of ["Refresh", "Location Inventory by Sack", "Supplier Stock Import", "Sack Profitability"]) {
+      expect(screen.queryByRole("button", { name: label })).toBeNull();
+      expect(screen.queryByRole("link", { name: label })).toBeNull();
+    }
+    for (const label of ["Sack Management", "Add Product", "Sacks / Receipt History"]) {
+      expect(screen.getByRole("button", { name: label })).toBeInTheDocument();
+    }
     await page.user.click(await screen.findByRole("button", { name: /Main Store\s*MAIN/ }));
     await page.user.type(screen.getByLabelText("Filter by sack reference"), "SACK-9");
     await page.user.click(screen.getByRole("button", { name: "Apply" }));
@@ -193,20 +193,8 @@ describe("Retail inventory list", () => {
     const filters = page.api.callsTo("GET", stockUrl).at(-1)?.query;
     expect(filters?.get("sackReference")).toBe("SACK-9");
     expect(filters?.get("locationId")).toBe("1");
-    const stockReads = page.api.callsTo("GET", stockUrl).length;
-    const optionReads = page.api.callsTo("GET", optionsUrl).length;
-    await page.user.click(refresh);
-    await waitFor(() => {
-      expect(page.api.callsTo("GET", stockUrl).length).toBeGreaterThan(stockReads);
-      expect(page.api.callsTo("GET", optionsUrl).length).toBeGreaterThan(optionReads);
-    });
     await page.user.click(screen.getByRole("button", { name: "All product inventory" }));
     expect(await screen.findByRole("region", { name: "Company inventory overview" })).toBeInTheDocument();
-    const catalogReads = page.api.callsTo("GET", "/api/retail/products-page").length;
-    await page.user.click(refresh);
-    await waitFor(() =>
-      expect(page.api.callsTo("GET", "/api/retail/products-page").length).toBeGreaterThan(catalogReads)
-    );
   });
 
   it("refuses to show the workspace for a non-retail company", () => {
