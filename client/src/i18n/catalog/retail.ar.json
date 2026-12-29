@@ -682,7 +682,7 @@
   "retail.retailInventoryOverview.companyInventoryOverview": "نظرة عامة على مخزون الشركة",
   "retail.retailInventoryOverview.companyOverview": "نظرة عامة على الشركة",
   "retail.retailInventoryOverview.inventoryByLocation": "المخزون حسب الموقع",
-  "retail.retailInventoryOverview.inventorySummaryUnavailableUseRefreshTo": "ملخص المخزون غير متاح. استخدم تحديث لإعادة المحاولة.",
+  "retail.retailInventoryOverview.inventorySummaryUnavailableUseRefreshTo": "ملخص المخزون غير متاح.",
   "retail.retailInventoryRecordActions.couldNotDeleteItem": "تعذّر حذف الصنف",
   "retail.retailInventoryRecordActions.couldNotUpdateStyle": "تعذّر تحديث الموديل",
   "retail.retailInventoryRecordActions.couldNotUpdateVariant": "تعذّر تحديث المتغير",
