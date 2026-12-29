@@ -7,6 +7,7 @@ import {
   verifyAccountTwoFactorDelta,
   verifyAttendanceDelta,
   verifyLabelArtworkCompany,
+  verifyPartialReturnReplayPreviewDelta,
   verifyPosTempPdfRemoval,
   verifyPrintSettingsAuthorizationDelta,
   verifyRouteGuardTightening,
@@ -351,8 +352,28 @@ const labelArtworkReview = {
   ],
   sources: [{ path: "config/route-access-manifest.json", blobSha: "573eadd218404aee7056645f7a4706692189b66a" }],
 };
-/** Reads today's files, with the route rules as they were before that change. */
-const readBeforeArtwork = verifyLabelArtworkCompany(labelArtworkReview, [posTempPdfReview], read).read;
+/** The private preview of a linked partial return: added to the server, never a connector tool. */
+const replayPreviewReview = {
+  base: "fixture",
+  enabled: false,
+  ids: ["GET /api/intercompany-container-trading/linked-trades/:tradeId/partial-return-replay-preview#1"],
+  sources: [{ path: "config/route-access-manifest.json", blobSha: "60f2743236a9e501ffedc4f01a29b73c70710fe7" }],
+};
+/** Reads today's files, with the route rules as they were before that route was added. */
+const readBeforePreview = verifyPartialReturnReplayPreviewDelta(replayPreviewReview, labelArtworkReview, read).read;
+test("accepts only the reviewed private partial return preview", () => {
+  const refused = (change, reader = read) =>
+    assert.throws(() =>
+      verifyPartialReturnReplayPreviewDelta({ ...replayPreviewReview, ...change }, labelArtworkReview, reader)
+    );
+  refused({ enabled: true });
+  refused({ base: "other" });
+  refused({ ids: [] });
+  refused({ sources: [{ ...replayPreviewReview.sources[0], blobSha: sha }] });
+  refused({}, (file) => read(file) + " ");
+});
+/** Reads those files, with the route rules as they were before the label artwork change. */
+const readBeforeArtwork = verifyLabelArtworkCompany(labelArtworkReview, [posTempPdfReview], readBeforePreview).read;
 /** Reads those files, with the route manifests as they were before that route was removed. */
 const readBeforeRemoval = verifyPosTempPdfRemoval(
   posTempPdfReview,
