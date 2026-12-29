@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { settingsUsersText } from "@/i18n/catalog/settings-users";
 
 export const JNAH_CORRECTION_COMPANIES = [
@@ -50,7 +51,7 @@ export function requireTemporaryMembershipStorage(actorId: string) {
 }
 export function isRecordedTemporaryRole(role: OwnRole, markers: TemporaryMembershipMarkers | null) {
   return (
-    role.role === "Developer" &&
+    hasRolePermission(role.role, "system.developer") &&
     JNAH_CORRECTION_COMPANIES.some((company) => company.id === role.companyId && markers?.[company.id] === role.id)
   );
 }

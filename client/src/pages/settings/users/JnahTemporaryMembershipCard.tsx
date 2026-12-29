@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
+import { COMPANY_ROLE_PATHS } from "@/lib/api/companyRolePaths";
 import { API } from "@/lib/api/endpoints";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
@@ -29,7 +30,6 @@ import {
 import {
   changeTemporaryMembership,
   loadOwnCorrectionRoles,
-  ownCompanyRolesPath,
   type TemporaryMembershipAction,
 } from "./jnahTemporaryMembershipApi";
 
@@ -129,7 +129,7 @@ function MembershipConfirmation({
 function VerifiedMemberships({ actorId, activeCompanyId }: { actorId: string; activeCompanyId: number }) {
   const { t } = useModuleTranslation(settingsUsersCatalog);
   const [action, setAction] = useState<TemporaryMembershipAction | null>(null);
-  const rolesKey = [ownCompanyRolesPath(actorId), "jnah-temporary", activeCompanyId] as const;
+  const rolesKey = [COMPANY_ROLE_PATHS.ofUser(actorId), "jnah-temporary", activeCompanyId] as const;
   const roles = useQuery({
     queryKey: rolesKey,
     queryFn: () => loadOwnCorrectionRoles(actorId),
