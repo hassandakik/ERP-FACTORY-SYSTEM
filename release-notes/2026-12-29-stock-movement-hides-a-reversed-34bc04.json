@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-29T06:43:17.177Z",
+  "changes": [
+    "Stock Movement hides a reversed intercompany Excel container offload and its matching reversal while keeping any corrected offload."
+  ]
+}
