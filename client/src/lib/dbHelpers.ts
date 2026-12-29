@@ -151,7 +151,7 @@ export class ERPDatabase extends Dexie {
   factoryRawStock!: Table<CachedEntity, string | number>;
   // Offline prep metadata
   offlineMeta!: Table<OfflineMeta, number>;
-  // Pre-allocated label reference number pool
+  // Label reference numbers older versions reserved; no longer filled or read
   refPool!: Table<PooledRef, number>;
   // Bulk FX offline preview cache
   bulkFxCache!: Table<BulkFxCacheEntry, [number, string]>;
@@ -265,10 +265,12 @@ export class ERPDatabase extends Dexie {
     });
     // Both predecessor branches used v12. Reapply the draft schema and purge
     // only raw read caches at v13 so either predecessor can upgrade safely.
-    this.version(13).stores({
-      browserReviewDrafts: "&id, [companyId+userId], updatedAt",
-    }).upgrade(async (tx) => {
-      for (const store of LEGACY_RAW_READ_CACHE_STORES) await tx.table(store).clear();
-    });
+    this.version(13)
+      .stores({
+        browserReviewDrafts: "&id, [companyId+userId], updatedAt",
+      })
+      .upgrade(async (tx) => {
+        for (const store of LEGACY_RAW_READ_CACHE_STORES) await tx.table(store).clear();
+      });
   }
 }

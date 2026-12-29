@@ -1,4 +1,5 @@
 import express from "express";
+import session from "express-session";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { browserMutationFailClosedBoundary } from "../server/security/browserMutationBoundary";
@@ -169,6 +170,27 @@ describe("Phase 5 server company mutation scope", () => {
 
     expect(response.status).toBe(503);
     expect(response.body.code).toBe("COMPANY_SESSION_UNVERIFIED");
+  });
+
+  it("answers 401 when the session was signed out in another tab", async () => {
+    const app = express();
+    const store = new session.MemoryStore();
+    app.use(session({ secret: "test-secret", resave: false, saveUninitialized: true, store }));
+    app.use((req, _res, next) => {
+      Object.assign(req.session, { userId: "fixture-user", currentCompanyId: 1, companyRevision: "revision-A" });
+      // The sign-out removes the stored session after this request loaded it.
+      store.destroy(req.sessionID, () => next());
+    });
+    app.use(browserMutationFailClosedBoundary);
+    app.post("/api/vouchers", (_req, res) => res.json({ ok: true }));
+
+    const response = await request(app)
+      .post("/api/vouchers")
+      .set("X-Expected-Company-Id", "1")
+      .set("X-Expected-Company-Revision", "revision-A");
+
+    expect(response.status).toBe(401);
+    expect(response.body.code).toBe("SESSION_EXPIRED");
   });
 
   it("does not allow a valid company ID to bypass a mismatched revision", () => {
