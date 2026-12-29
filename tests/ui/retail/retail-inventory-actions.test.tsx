@@ -112,7 +112,7 @@ describe("Retail inventory actions", () => {
     for (const name of ["Edit product", "Archive product", "Add photo"]) {
       expect((jacket.getByRole("button", { name }) as HTMLButtonElement).disabled).toBe(true);
     }
-    expect((screen.getByRole("button", { name: "Supplier Stock Import" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "Supplier Stock Import" })).toBeNull();
     // Reprinting existing barcodes is not a change to the record.
     expect((jacket.getByRole("button", { name: "Reprint label" }) as HTMLButtonElement).disabled).toBe(false);
     expect(page.writes()).toEqual([]);
