@@ -1,12 +1,11 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { FileSpreadsheet } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
-import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { REPORT_BUILDER_USE_PERMISSION } from "@shared/reportBuilder/pilotRoles";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { settingsUsersCatalog, settingsUsersText } from "@/i18n/catalog/settings-users";
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 interface Props {
   userId: string;
@@ -24,7 +23,6 @@ interface SecurityPermissionsResponse {
  * unrestricted Admin or Developer role. */
 export function ReportBuilderAccessToggle({ userId, companyId }: Props) {
   const { t } = useModuleTranslation(settingsUsersCatalog);
-  const { toast } = useToast();
   const endpoint = `/api/admin/users/${userId}/security-permissions`;
   const queryKey = [endpoint, companyId] as const;
 
@@ -42,7 +40,7 @@ export function ReportBuilderAccessToggle({ userId, companyId }: Props) {
   // parsed as JSON, or a test double) is treated as "not loaded", never as a crash.
   const permissions = Array.isArray(data?.permissions) ? data.permissions : null;
 
-  const mutation = useMutation({
+  const mutation = useSaveAction({
     mutationFn: async (enabled: boolean) => {
       if (!data || !permissions) throw new Error(settingsUsersText("settings-users.permissionsAreStillLoading"));
       if (data.companyId !== companyId) throw new Error(settingsUsersText("settings-users.switchToThisCompany2"));
@@ -52,15 +50,12 @@ export function ReportBuilderAccessToggle({ userId, companyId }: Props) {
       const res = await apiRequest("PUT", endpoint, { permissions: Array.from(next).sort() });
       return res.json() as Promise<SecurityPermissionsResponse>;
     },
-    onSuccess: (updated) => {
-      queryClient.setQueryData(queryKey, updated);
-      toast({
-        title: updated.permissions?.includes(REPORT_BUILDER_USE_PERMISSION)
-          ? t("settings-users.reportBuilderTurnedOn")
-          : t("settings-users.reportBuilderTurnedOff"),
-      });
-    },
-    onError: saveErrorToast(toast, { title: t("settings-users.couldNotUpdateReport") }),
+    success: (updated) =>
+      updated.permissions?.includes(REPORT_BUILDER_USE_PERMISSION)
+        ? t("settings-users.reportBuilderTurnedOn")
+        : t("settings-users.reportBuilderTurnedOff"),
+    onSaved: (updated) => queryClient.setQueryData(queryKey, updated),
+    errorTitle: t("settings-users.couldNotUpdateReport"),
   });
 
   if (isError) {

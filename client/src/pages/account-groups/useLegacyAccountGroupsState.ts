@@ -1,20 +1,21 @@
 // Extracted from ./AccountGroups.tsx to keep that module under the source-size cap.
 import { useMemo, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { accountsApi } from "@/api/accountsApi";
-import { useToast } from "@/hooks/use-toast";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useAppMode } from "@/contexts/AppModeContext";
 import type { LedgerAccount } from "@shared/schema";
 import { API } from "@/lib/api/endpoints";
 import { accountsText as text } from "@/i18n/catalog/accounts";
 import { doneToast } from "@/lib/errorToast";
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
+
+/** Every change here moves accounts between groups, so the screen waits for the new list. */
+const reloadAccounts = { invalidate: [[API.ledgerAccounts.list.path]], waitForRefresh: true };
 
 export function useLegacyAccountGroupsState() {
   const isErp = useAppMode() === "erp";
-  const { toast } = useToast();
   const { selectedCompany } = useCompany();
 
   const [selectedGroupId, setSelectedGroupId] = useState<number | null>(null);
@@ -93,7 +94,7 @@ export function useLegacyAccountGroupsState() {
   }, [allAccounts, selectedGroupId, childrenOfSelected, accountSearch, groupIds]);
 
   // --- Mutations ---
-  const createGroupMutation = useMutation({
+  const createGroupMutation = useSaveAction({
     mutationFn: async ({ name, accountType }: { name: string; accountType: string }) => {
       if (!selectedCompany?.id) throw new Error(text("accounts.noCompanySelected"));
       const res = await accountsApi.createLedgerAccount({
@@ -104,18 +105,19 @@ export function useLegacyAccountGroupsState() {
       });
       return (await res.json()) as LedgerAccount;
     },
-    onSuccess: async (data) => {
-      await queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
+    ...reloadAccounts,
+    success: (data) =>
+      doneToast(text("accounts.groupCreated"), text("accounts.isReadyAddAccounts", { name: data.name })),
+    onSaved: (data) => {
       setCreateOpen(false);
       setNewGroupName("");
       setNewGroupType("");
       setSelectedGroupId(data.id);
-      toast(doneToast(text("accounts.groupCreated"), text("accounts.isReadyAddAccounts", { name: data.name })));
     },
-    onError: saveErrorToast(toast, { title: text("accounts.failedToCreateGroup") }),
+    errorTitle: text("accounts.failedToCreateGroup"),
   });
 
-  const renameMutation = useMutation({
+  const renameMutation = useSaveAction({
     mutationFn: async ({ id, name }: { id: number; name: string }) => {
       if (!selectedGroup) throw new Error(text("accounts.noGroupSelected"));
       return accountsApi.updateLedgerAccount(id, {
@@ -126,38 +128,34 @@ export function useLegacyAccountGroupsState() {
         companyId: selectedCompany?.id,
       });
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
-      setRenameOpen(false);
-      toast({ title: text("accounts.groupRenamed") });
-    },
-    onError: saveErrorToast(toast, { title: text("accounts.failedToRename") }),
+    ...reloadAccounts,
+    success: text("accounts.groupRenamed"),
+    onSaved: () => setRenameOpen(false),
+    errorTitle: text("accounts.failedToRename"),
   });
 
-  const assignMutation = useMutation({
+  const assignMutation = useSaveAction({
     mutationFn: async ({ accountIds, parentId }: { accountIds: number[]; parentId: number | null }) =>
       accountsApi.bulkAssignParent(accountIds, parentId),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
+    ...reloadAccounts,
+    success: text("accounts.accountsAddedToGroup"),
+    onSaved: () => {
       setAddAccountsOpen(false);
       setSelectedToAdd(new Set());
       setAccountSearch("");
-      toast({ title: text("accounts.accountsAddedToGroup") });
     },
-    onError: saveErrorToast(toast, { title: text("accounts.failedToAssignAccounts") }),
+    errorTitle: text("accounts.failedToAssignAccounts"),
   });
 
-  const removeMutation = useMutation({
+  const removeMutation = useSaveAction({
     mutationFn: async (accountId: number) => accountsApi.bulkAssignParent([accountId], null),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
-      toast({ title: text("accounts.accountRemovedFromGroup") });
-    },
-    onError: saveErrorToast(toast, { title: text("accounts.failedToRemoveAccount") }),
+    ...reloadAccounts,
+    success: text("accounts.accountRemovedFromGroup"),
+    errorTitle: text("accounts.failedToRemoveAccount"),
   });
 
   // Dissolve = unlink all children + remove Group subType so it disappears from the groups list
-  const dissolveMutation = useMutation({
+  const dissolveMutation = useSaveAction({
     mutationFn: async (groupId: number) => {
       const children = allAccounts.filter((a) => a.parentId === groupId);
       if (children.length > 0) {
@@ -176,13 +174,13 @@ export function useLegacyAccountGroupsState() {
         companyId: selectedCompany?.id,
       });
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
+    ...reloadAccounts,
+    success: doneToast(text("accounts.groupDissolved"), text("accounts.allAccountsHaveBeen")),
+    onSaved: () => {
       setDissolveConfirmId(null);
       setSelectedGroupId(null);
-      toast(doneToast(text("accounts.groupDissolved"), text("accounts.allAccountsHaveBeen")));
     },
-    onError: saveErrorToast(toast, { title: text("accounts.failedToDissolveGroup") }),
+    errorTitle: text("accounts.failedToDissolveGroup"),
   });
 
   const handleCreateGroup = () => {

@@ -10,7 +10,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { panelsCatalog } from "@/i18n/catalog/panels";
 
-import { type UseMutationResult } from "@tanstack/react-query";
+import type { SaveActionResult } from "@/hooks/use-save-action";
 
 export function NotificationsCenterPopoverSection({
   activeTab,
@@ -233,11 +233,7 @@ export function NotificationsCenterPopoverSection({
   );
 }
 
-function MarkAllAsReadButton({
-  markAllReadMutation,
-}: {
-  markAllReadMutation: UseMutationResult<Response, Error, void, unknown>;
-}) {
+function MarkAllAsReadButton({ markAllReadMutation }: { markAllReadMutation: SaveActionResult<Response> }) {
   const { t } = useModuleTranslation(panelsCatalog);
   return (
     <Button

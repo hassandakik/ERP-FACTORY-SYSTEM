@@ -8,8 +8,7 @@ import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
  * The report date range chooses the month, while the server remains the source
  * of truth for readiness, totals, and the final accounting posting.
  */
-import type { ClientErrorLike } from "@/lib/clientError";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { CalendarCheck2, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -22,7 +21,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { apiRequest } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import {
   MONTHLY_CLOSE_CONFIRMATION,
@@ -35,6 +33,7 @@ import {
 import { ReadinessState, errorMessage, makeRequestId, money, readJson, useReadinessInvalidation } from "./shared";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { spCatalog, SpMessage, type SpMessageKey } from "@/i18n/catalog/sp";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 function monthLabel(periodMonth: string): string {
   const [year, month] = periodMonth.split("-").map(Number);
@@ -69,9 +68,7 @@ function CloseDateHint() {
 
 export function QuickMonthlyClose({ periodMonth, companyKey }: { periodMonth: string; companyKey: CompanyKey }) {
   const { t, tNode } = useModuleTranslation(spCatalog);
-  const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
-  const queryClient = useQueryClient();
   const invalidateReadiness = useReadinessInvalidation();
   const [reviewedPlan, setReviewedPlan] = useState<Phase11Readiness["plan"]>();
   const [requestId, setRequestId] = useState(() => makeRequestId("gc-p11"));
@@ -95,7 +92,7 @@ export function QuickMonthlyClose({ periodMonth, companyKey }: { periodMonth: st
   const phase11 = readinessQuery.data;
   const { canOpen, reviewCurrent } = monthlyReview(phase11, periodMonth, companyKey, readinessQuery, reviewedPlan);
 
-  const closeMutation = useMutation({
+  const closeMutation = useSaveAction({
     mutationFn: async () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       if (!reviewCurrent) throw new Error(t("sp.reviewCurrentSplit"));
@@ -109,27 +106,21 @@ export function QuickMonthlyClose({ periodMonth, companyKey }: { periodMonth: st
       });
       return (await response.json()) as MutationResult;
     },
-    onSuccess: (result) => {
+    invalidate: [["/api/sp/profit-splits"], ["/api/sp/report/profit"]],
+    success: (result) => ({
+      title: t("sp.monthlyCloseFinalized"),
+      description: splitPostedText(t, periodMonth, result.voucher),
+    }),
+    onSaved: (result) => {
       setPostedVoucher(result.voucher ?? null);
       setReviewedPlan(undefined);
       setRequestId(makeRequestId("gc-p11"));
       invalidateReadiness();
-      void queryClient.invalidateQueries({ queryKey: ["/api/sp/profit-splits"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/sp/report/profit"] });
       // Keep the report's period visibly current after the server closes it.
       void readinessQuery.refetch();
-      toast({
-        title: t("sp.monthlyCloseFinalized"),
-        description: splitPostedText(t, periodMonth, result.voucher),
-      });
     },
-    onError: (error: ClientErrorLike) => {
-      toast({
-        title: t("sp.monthlyCloseFailed"),
-        description: errorMessage(error),
-        variant: "destructive",
-      });
-    },
+    errorTitle: t("sp.monthlyCloseFailed"),
+    errorText: (error) => errorMessage(error),
   });
 
   if (!validMonth) {

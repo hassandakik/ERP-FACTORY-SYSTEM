@@ -121,6 +121,23 @@ describe("purgeOldSoftDeletes and records still in use", () => {
     });
   });
 
+  it("reads a large table without an index once for all due locations", async () => {
+    await withRolledBackPool(async (client) => {
+      const w = await seed(client);
+      const due = [await w.location("A"), await w.location("B"), await w.location("C")];
+      const query = vi.spyOn(client, "query");
+
+      await purgeOldSoftDeletes();
+
+      const reads = query.mock.calls
+        .map(([text]) => String(text))
+        .filter((text) => text.includes("sales_cost_repair_rows"));
+      expect(reads).toHaveLength(1);
+      expect(reads[0].match(/EXISTS/g)).toHaveLength(1);
+      expect(await remaining(client, "locations", due)).toEqual([]);
+    });
+  });
+
   it("keeps orders with loaded or removed bales and removes one that only has planned lines", async () => {
     await withRolledBackPool(async (client) => {
       const w = await seed(client);

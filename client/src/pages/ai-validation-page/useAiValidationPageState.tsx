@@ -1,15 +1,13 @@
 // Extracted from ./AiValidationPage.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useCallback, useRef, useState } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { useToast } from "@/hooks/use-toast";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { exportFileName } from "@/lib/exportFile";
 import { FileSpreadsheet, Upload, X } from "lucide-react";
 import { activationProps } from "@/lib/keyboardActivation";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { aiValidationPageCatalog, aiValidationPageText } from "@/i18n/catalog/ai-validation-page";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -192,7 +190,6 @@ export interface SummaryCardProps {
 
 export function useAiValidationPageState() {
   const { t: mt } = useModuleTranslation(aiValidationPageCatalog);
-  const { toast } = useToast();
   const [file1, setFile1] = useState<File | null>(null);
   const [file2, setFile2] = useState<File | null>(null);
   const [validationType, setValidationType] = useState<string>("");
@@ -201,12 +198,10 @@ export function useAiValidationPageState() {
   const selectedType = VALIDATION_TYPES.find((t) => t.value === validationType);
   const needsTwoFiles = selectedType?.twoFiles ?? false;
 
-  const runMutation = useMutation({
+  const runMutation = useSaveAction({
     mutationFn: async () => sendValidation(file1, validationType, file2, needsTwoFiles),
-    onSuccess: (data) => {
-      setResult(data);
-    },
-    onError: saveErrorToast(toast, { title: mt("ai-validation-page.validationFailed") }),
+    onSaved: (data) => setResult(data),
+    errorTitle: mt("ai-validation-page.validationFailed"),
   });
 
   const downloadCleaned = () => {

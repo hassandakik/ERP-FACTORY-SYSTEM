@@ -91,12 +91,12 @@ const PURGE_TABLES: PurgeTable[] = [
 ];
 
 /**
- * SQL condition (alias `t`) that is true while another row still names this
- * one, or null when nothing can. It is read from the database's own foreign
- * keys, so a table added later is covered without a change here. Without
- * `ownRows` only the links that would make the delete fail count.
+ * SQL conditions (alias `t`), one per link, that are true while another row
+ * still names this one. They are read from the database's own foreign keys, so
+ * a table added later is covered without a change here. Without `ownRows` only
+ * the links that would make the delete fail count.
  */
-async function stillReferencedCondition(client: PoolClient, target: PurgeTable): Promise<string | null> {
+async function referenceConditions(client: PoolClient, target: PurgeTable): Promise<string[]> {
   const links = await client.query<{ condition: string }>(
     `SELECT format('EXISTS (SELECT 1 FROM %s r WHERE %s)', fk.conrelid::regclass,
                    (SELECT string_agg(format('r.%I = t.%I', child.attname, parent.attname), ' AND ')
@@ -112,13 +112,30 @@ async function stillReferencedCondition(client: PoolClient, target: PurgeTable):
       ORDER BY fk.conname`,
     [target.table, target.ownRows !== undefined, (target.ownRows ?? []).map((link) => link.table)]
   );
-  const conditions = [
+  return [
     ...links.rows.map((link) => link.condition),
     ...(target.unlinkedReferences ?? []).map(
       (link) => `EXISTS (SELECT 1 FROM ${link.table} r WHERE r.${link.column} = t.id)`
     ),
   ];
-  return conditions.length > 0 ? conditions.join(" OR ") : null;
+}
+
+/**
+ * The ids no other row names. Each link is its own statement over all remaining
+ * ids, so the database reads a large table without an index once, not once per
+ * id: one of them holds millions of rows and a combined condition timed out.
+ */
+async function unreferencedIds(client: PoolClient, target: PurgeTable, due: number[]): Promise<number[]> {
+  let ids = due;
+  for (const referenced of await referenceConditions(client, target)) {
+    if (ids.length === 0) break;
+    const free = await client.query<{ id: number }>(
+      `SELECT t.id FROM ${target.table} t WHERE t.id = ANY($1::int[]) AND NOT ${referenced} ORDER BY t.id`,
+      [ids]
+    );
+    ids = free.rows.map((row) => row.id);
+  }
+  return ids;
 }
 
 async function countDue(client: PoolClient, table: string, where: string, cutoff: string): Promise<number> {
@@ -140,22 +157,22 @@ async function purgeTable(client: PoolClient, target: PurgeTable, cutoff: string
     }
     removable += ` AND NOT (${keep})`;
   }
-  const referenced = await stillReferencedCondition(client, target);
-  if (referenced) {
-    const retained = await countDue(client, table, `${removable} AND (${referenced})`, cutoff);
-    if (retained > 0) {
-      logger.info(`[Purge] Deleted ${table} rows that other records still use were retained.`, { retained });
-    }
-    removable += ` AND NOT (${referenced})`;
-  }
 
   // The lock keeps a new record from naming one of these rows until they are gone.
   const due = await client.query<{ id: number }>(
     `SELECT t.id FROM ${table} t WHERE ${removable} ORDER BY t.id FOR UPDATE`,
     [cutoff]
   );
-  if (due.rows.length === 0) return;
-  const ids = due.rows.map((row) => row.id);
+  const ids = await unreferencedIds(
+    client,
+    target,
+    due.rows.map((row) => row.id)
+  );
+  const retained = due.rows.length - ids.length;
+  if (retained > 0) {
+    logger.info(`[Purge] Deleted ${table} rows that other records still use were retained.`, { retained });
+  }
+  if (ids.length === 0) return;
   for (const link of target.ownRows ?? []) {
     await auditedPurgeDelete(client, link.table, `t.${link.column} = ANY($1::int[])`, [ids]);
   }

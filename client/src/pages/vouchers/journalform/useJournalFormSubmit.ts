@@ -20,6 +20,8 @@ import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { exportJournalVoucher } from "./exportJournalVoucher";
 import { vouchersCatalog } from "@/i18n/catalog/vouchers";
+import { useSaveAction } from "@/hooks/use-save-action";
+import { isHandledGlobally } from "@/lib/saveErrorToast";
 
 export function useJournalFormSubmit({
   appMode,
@@ -133,7 +135,7 @@ export function useJournalFormSubmit({
     },
   });
 
-  const sendWaStatementMutation = useMutation({
+  const sendWaStatementMutation = useSaveAction({
     mutationFn: async ({
       accountId,
       accountType,
@@ -148,17 +150,12 @@ export function useJournalFormSubmit({
       if (!response.ok) throw new Error(json.message || mt("vouchers.failedToSendWhatsapp"));
       return json;
     },
-    onSuccess: () => {
-      toast({ title: mt("vouchers.statementSentToWhatsapp") });
-      setWaPendingPrompt(null);
-    },
-    onError: (error: unknown) => {
-      if (isGloballyHandled(error)) return;
-      toast({
-        title: mt("vouchers.whatsappSendFailed"),
-        description: errorMessage(error, mt("vouchers.failedToSendWhatsapp")),
-        variant: "destructive",
-      });
+    success: mt("vouchers.statementSentToWhatsapp"),
+    onSaved: () => setWaPendingPrompt(null),
+    errorTitle: mt("vouchers.whatsappSendFailed"),
+    errorText: (error) => errorMessage(error, mt("vouchers.failedToSendWhatsapp")),
+    onFailed: (error) => {
+      if (isHandledGlobally(error)) return;
       setWaPendingPrompt(null);
     },
   });

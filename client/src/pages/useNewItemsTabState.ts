@@ -2,11 +2,12 @@
 import { getErrorDetails } from "@shared/errorUtils";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { API } from "@/lib/api/endpoints";
 import { importStockItemsText as text } from "@/i18n/catalog/import-stock-items";
 import { doneToast, errorToast } from "@/lib/errorToast";
+import { refreshGroups, refreshLists } from "@/lib/refreshGroups";
 
 // ─── New Items tab types ──────────────────────────────────────────────────────
 
@@ -140,8 +141,7 @@ export function useNewItemsTabState() {
         return item;
       });
       await apiRequest("POST", "/api/stock-items/import", { items: itemsToImport });
-      void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
+      refreshLists(refreshGroups.stockItems);
       setImportComplete(true);
       toast(
         doneToast(

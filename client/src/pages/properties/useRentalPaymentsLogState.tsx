@@ -1,9 +1,7 @@
 // Extracted from ./RentalPaymentsLog.tsx
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { getRentalModulePolicy } from "@/pages/properties/config/rentalModulePolicy";
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
@@ -22,6 +20,7 @@ import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRule
 import { rentalPaymentsLogColumns } from "./rentalPaymentsLogColumns";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { propertiesCatalog, propertiesText } from "@/i18n/catalog/properties";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 function usePaymentsLogColumnRules(
   rows: PaymentRow[],
@@ -159,7 +158,6 @@ export function useRentalPaymentsLogState({
   const rentalPolicy = getRentalModulePolicy(rentalModule);
   const apiBase = rentalPolicy.apiBase;
   const { selectedCompany } = useCompany();
-  const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
   // Phones restack the payments table as cards in every mode.
   const { tableProps: cardTableProps } = useMobileCardTable();
@@ -191,21 +189,16 @@ export function useRentalPaymentsLogState({
   const columnRules = usePaymentsLogColumnRules(toolbarFiltered, rentalModule, selectedCompany?.id, testIdPrefix);
   const filtered = columnRules.filteredRows;
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useSaveAction({
     mutationFn: async (id: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return apiRequest("DELETE", `${apiBase}/payments/${id}`);
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [apiBase + "/payments"] });
-      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
-      toast(paymentDeletedMessage());
-      setDeleteTarget(null);
-    },
-    onError: (e: Error) => {
-      saveErrorToast(toast, { title: propertiesText("properties.deleteFailed") })(e);
-      setDeleteTarget(null);
-    },
+    invalidate: [[apiBase + "/payments"], [apiBase + "/units"]],
+    success: paymentDeletedMessage(),
+    onSaved: () => setDeleteTarget(null),
+    errorTitle: propertiesText("properties.deleteFailed"),
+    onFailed: () => setDeleteTarget(null),
   });
   // Keep recorded billing allocations visible, but do NOT count them as cash.
   // All amounts come from the visible records and are accumulated in cents.

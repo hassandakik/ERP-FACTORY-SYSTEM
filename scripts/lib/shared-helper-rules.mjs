@@ -195,7 +195,15 @@ export const SHARED_HELPER_RULES = [
     // The failure message of a save that shows the server's reason and nothing else.
     pattern:
       /\bonError:\s*\(\s*(\w+)[^()]*\)\s*=>\s*(?:\{\s*(?:if\s*\([^\n;{}]*andledGlobally[^\n;{}]*\)\s*(?:\{\s*)?return;\s*(?:\}\s*)?)?)?toast\(\{\s*(?:variant:\s*"destructive",\s*)?title:[^\n]*?,\s*description:\s*\1\.message\s*,?\s*(?:variant:\s*"destructive"\s*,?\s*)?\}\)/g,
-    use: "onError: saveErrorToast(toast, { title }) from client/src/lib/saveErrorToast.ts",
+    use: "useSaveAction({ mutationFn, invalidate, success, errorTitle }) from client/src/hooks/use-save-action.ts; for a failure outside a save, saveErrorToast(toast, { title }) from client/src/lib/saveErrorToast.ts",
+  },
+  {
+    id: "save-action",
+    roots: ["client/src"],
+    homes: ["client/src/hooks/use-save-action.ts", "client/src/lib/saveErrorToast.ts"],
+    // A save whose failure is only the message. One that also undoes an early change has more in its onError.
+    pattern: /\bonError:\s*saveErrorToast\(/g,
+    use: "useSaveAction({ mutationFn, invalidate, success, onSaved, errorTitle }) from client/src/hooks/use-save-action.ts",
   },
   {
     id: "content-disposition",

@@ -1,4 +1,5 @@
 import { getErrorDetails } from "@shared/errorUtils";
+import { refreshGroups, refreshLists } from "@/lib/refreshGroups";
 /**
  * BulkMergeStockItemsCard — extracted sub-component.
  *
@@ -12,10 +13,9 @@ import { DataTable } from "@/components/ui/data-table";
 
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { Loader2, AlertTriangle, Upload, Check, X, FileSpreadsheet, FileDown } from "lucide-react";
 import type { BulkMergePairRow, BulkMergeResult } from "../types";
-import { API } from "@/lib/api/endpoints";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { settingsDataToolsCatalog, settingsDataToolsText } from "@/i18n/catalog/settings-data-tools";
@@ -116,8 +116,7 @@ export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || settingsDataToolsText("settings-data-tools.bulkMergeFailed"));
       setResults(data.results ?? []);
-      void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
+      refreshLists(refreshGroups.stockItems);
       const succeeded = (data.results as BulkMergeResult[]).filter((r) => r.status === "success").length;
       toast({
         title: t("settings-data-tools.bulkMergeDoneOf", {

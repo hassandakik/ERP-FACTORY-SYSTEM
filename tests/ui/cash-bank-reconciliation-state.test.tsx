@@ -51,7 +51,10 @@ vi.mock("@tanstack/react-query", () => ({
   useQueryClient: () => ({ invalidateQueries: harness.invalidateQueries }),
 }));
 vi.mock("wouter", () => ({ useLocation: () => [harness.location, vi.fn()] }));
-vi.mock("@/lib/queryClient", () => ({ apiRequest: harness.apiRequest }));
+vi.mock("@/lib/queryClient", () => ({
+  apiRequest: harness.apiRequest,
+  queryClient: { invalidateQueries: harness.invalidateQueries },
+}));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: harness.toast }) }));
 vi.mock("@/pages/cash-bank-reconciliation/CashBankReconciliationTypes", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/pages/cash-bank-reconciliation/CashBankReconciliationTypes")>();

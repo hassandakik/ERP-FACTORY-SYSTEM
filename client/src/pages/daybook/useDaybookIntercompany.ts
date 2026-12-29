@@ -3,7 +3,7 @@ import { gcChargeIdFromView } from "@shared/goldenCoastDaybookIds";
 import { defined } from "@shared/defined";
 import type { Dispatch, SetStateAction } from "react";
 import { useMemo } from "react";
-import { useMutation, useQueries, type UseQueryResult } from "@tanstack/react-query";
+import { useQueries, type UseQueryResult } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { invalidateCompanyApiFamily } from "@/lib/frontendDataArchitecture";
 import { isVoucherMutationBlocked } from "@/lib/migratedVoucherGuard";
@@ -14,6 +14,7 @@ import { voucherEditPath } from "./voucherEditRoute";
 import { API } from "@/lib/api/endpoints";
 import { daybookText, daybookText as t, daybookCatalog } from "@/i18n/catalog/daybook";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 const LINKED_IDS_PER_REQUEST = 100;
 type LinkedVouchersResponse = { linked: Record<number, { tradeId: number; version: number }> };
@@ -98,18 +99,16 @@ export function useDaybookDeleteMutation({
   voucherToDelete,
   companyId,
   refreshBalances,
-  toast,
   setDeleteDialogOpen,
 }: {
   recordChanges: ReturnType<typeof useExistingRecordChangeAccess>;
   voucherToDelete: Voucher | null;
   companyId: number | undefined;
   refreshBalances: () => void;
-  toast: ReturnType<typeof useToast>["toast"];
   setDeleteDialogOpen: Dispatch<SetStateAction<boolean>>;
 }) {
   const { t: mt } = useModuleTranslation(daybookCatalog);
-  return useMutation({
+  return useSaveAction({
     mutationFn: async (id: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       if (gcChargeIdFromView(id) !== null) throw new Error(mt("daybook.useTheOriginalGolden"));
@@ -154,19 +153,18 @@ export function useDaybookDeleteMutation({
       await apiRequest("DELETE", `${API.vouchers.root.path}/${id}`);
       return { linked: false };
     },
-    onSuccess: ({ linked, retailTransfer, removedFromDaybook }) => {
+    success: ({ linked, retailTransfer, removedFromDaybook }) =>
+      deleteToast({ linked, retailTransfer, removedFromDaybook }),
+    onSaved: ({ retailTransfer }) => {
       void invalidateCompanyApiFamily(queryClient, API.vouchers.root.path, companyId);
       void invalidateCompanyApiFamily(queryClient, API.daybook.root.path, companyId);
       const keys = retailTransfer ? [...RETAIL_TRANSFER_KEYS, ...DELETE_KEYS] : DELETE_KEYS;
       for (const key of keys) void queryClient.invalidateQueries({ queryKey: [key] });
       refreshBalances();
-      toast(deleteToast({ linked, retailTransfer, removedFromDaybook }));
       setDeleteDialogOpen(false);
     },
-    onError: (error: Error) => {
-      toast({ title: t("daybook.deletionRefused"), description: error.message, variant: "destructive" });
-      setDeleteDialogOpen(false);
-    },
+    errorTitle: t("daybook.deletionRefused"),
+    onFailed: () => setDeleteDialogOpen(false),
   });
 }
 

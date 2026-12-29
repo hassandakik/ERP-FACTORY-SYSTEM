@@ -1,7 +1,6 @@
 // Extracted from ./useFactoryDaybookModel.ts
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useEffect } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { getDefaultPeriodValue } from "@/components/ui/period-filter";
@@ -11,7 +10,13 @@ import { useFactoryDaybookFiltersModel } from "./useFactoryDaybookFiltersModel";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryBooksCatalog } from "@/i18n/catalog/factory-books";
-import { saveErrorToast } from "@/lib/saveErrorToast";
+
+const LISTS_AFTER_VOID = [
+  [API.factory.daybook.path],
+  [API.accounts.all.path],
+  ["/api/factory/vouchers"],
+  [API.vouchers.root.path],
+];
 
 export function useFactoryDaybookActions(transactionsActive: boolean) {
   const { t } = useModuleTranslation(factoryBooksCatalog);
@@ -114,29 +119,30 @@ export function useFactoryDaybookActions(transactionsActive: boolean) {
       const res = await factoryApiRequest("PUT", `/api/factory/daybook/${entryId}`, data);
       return res.json();
     },
-    invalidate: [
-      [API.factory.daybook.path],
-      [API.accounts.all.path],
-      ["/api/factory/vouchers"],
-      [API.vouchers.root.path],
-    ],
+    invalidate: LISTS_AFTER_VOID,
     success: { title: t("factory-books.entryUpdated"), description: t("factory-books.descriptionSyncedToSource") },
     onSaved: () => fd.setEditEntry(null),
     errorTitle: t("factory-books.updateFailed"),
   });
 
-  const voidMutation = useMutation({
+  const voidMutation = useSaveAction({
     mutationFn: async (entryId: number) => {
       const res = await factoryApiRequest("DELETE", `/api/factory/daybook/entry/${entryId}/void`);
       return res.json();
     },
-    onSuccess: (result: { fxPaymentCancelled?: boolean }) => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/vouchers"] });
-      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
+    invalidate: [
+      [API.factory.daybook.path],
+      [API.accounts.all.path],
+      ["/api/factory/vouchers"],
+      [API.vouchers.root.path],
+      ["/api/factory/advances"],
+      [API.factory.workers.path],
+    ],
+    success: (result: { fxPaymentCancelled?: boolean }) =>
+      result.fxPaymentCancelled
+        ? { title: t("factory-books.fxPaymentDeleted"), description: t("factory-books.eurRestoredUsdReversed") }
+        : { title: t("factory-books.voucherVoided"), description: t("factory-books.allAccountingEntriesHave") },
+    onSaved: (result: { fxPaymentCancelled?: boolean }) => {
       if (result.fxPaymentCancelled) {
         void queryClient.invalidateQueries({ queryKey: ["/api/factory/fx-agent-wallets"] });
         void queryClient.invalidateQueries({ queryKey: ["fx-agent-eur-statement"] });
@@ -145,13 +151,8 @@ export function useFactoryDaybookActions(transactionsActive: boolean) {
         void queryClient.invalidateQueries({ queryKey: ["/api/accounts/voucher-sidebar"] });
       }
       fd.setVoidEntry(null);
-      fd.toast(
-        result.fxPaymentCancelled
-          ? { title: t("factory-books.fxPaymentDeleted"), description: t("factory-books.eurRestoredUsdReversed") }
-          : { title: t("factory-books.voucherVoided"), description: t("factory-books.allAccountingEntriesHave") }
-      );
     },
-    onError: saveErrorToast(fd.toast, { title: t("factory-books.voidFailed") }),
+    errorTitle: t("factory-books.voidFailed"),
   });
   return { fd, clearFilters, handleExportToExcel, handleExportDetailedToExcel, editMutation, voidMutation };
 }

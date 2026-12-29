@@ -9,6 +9,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { combinedImportCatalog } from "@/i18n/catalog/combined-import";
+import { refreshGroups, refreshLists } from "@/lib/refreshGroups";
 
 interface OpeningBalanceImportResult {
   message?: string;
@@ -47,8 +48,7 @@ export function useCombinedImportDialogState({ onOpenChange }: Pick<CombinedImpo
         description: result.message,
         variant: noneUpdated ? "destructive" : "default",
       });
-      void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
+      refreshLists(refreshGroups.stockItems);
       void queryClient.invalidateQueries({ queryKey: ["/api/stock-item-location-prices"] });
       setPricesFile(null);
       setIsProcessing(false);
@@ -76,8 +76,7 @@ export function useCombinedImportDialogState({ onOpenChange }: Pick<CombinedImpo
         title: t("combined-import.imported"),
         description: result.message || t("combined-import.openingBalances"),
       });
-      void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
+      refreshLists(refreshGroups.stockItems);
       void queryClient.invalidateQueries({ queryKey: ["/api/reports/net-profit-statement"] });
       setOpeningFile(null);
       setIsProcessingOpening(false);

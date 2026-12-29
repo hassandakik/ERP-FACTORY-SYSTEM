@@ -1,12 +1,10 @@
 // Extracted from ./CostCenterHistorical.tsx to keep that module under the source-size cap.
 import { useMemo, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
 import Decimal from "decimal.js";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useAppMode } from "@/contexts/AppModeContext";
-import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
 import { type CostCenter, readCostCenterApi, writeCostCenterApi } from "@/api/costCentersApi";
 import {
   MAX_BATCH,
@@ -23,11 +21,11 @@ import {
 } from "./CostCenterHistoricalTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { financialCatalog, financialText } from "@/i18n/catalog/financial";
+
 export function useCostCenterHistoricalState({ baseUrl, centers }: { baseUrl: string; centers: CostCenter[] }) {
   const { t } = useModuleTranslation(financialCatalog);
   const { selectedCompany } = useCompany();
   const isFactory = useAppMode() === "factory";
-  const { toast } = useToast();
   const companyId = selectedCompany?.id;
   const canWrite = ["Admin", "Owner", "Developer"].includes(selectedCompany?.role || "");
   const [kind, setKind] = useState<Kind>("VOUCHER_ENTRY");
@@ -120,7 +118,7 @@ export function useCostCenterHistoricalState({ baseUrl, centers }: { baseUrl: st
     errorTitle: t("financial.previewUnavailable"),
     errorFallback: t("financial.historicalAllocationOperationF"),
   });
-  const applyWrite = useMutation({
+  const applyWrite = useSaveAction({
     mutationFn: () => {
       if (!canWrite || !preview || !preview.candidateCount) throw new Error(financialText("financial.createANewDry"));
       return writeCostCenterApi<{ sourceCount: number; allocatedUsdTotal: string }>(
@@ -129,17 +127,17 @@ export function useCostCenterHistoricalState({ baseUrl, centers }: { baseUrl: st
         { confirmation: "APPLY" }
       );
     },
-    onSuccess: async (result) => {
+    invalidate: [[baseUrl, companyId]],
+    waitForRefresh: true,
+    success: { title: t("financial.historicalAllocation"), description: t("financial.analyticalTagsAdded") },
+    onSaved: (result) => {
       setApplied(result);
       setPreview(null);
-      await queryClient.invalidateQueries({ queryKey: [baseUrl, companyId] });
-      toast({ title: t("financial.historicalAllocation"), description: t("financial.analyticalTagsAdded") });
       void refreshRecon();
       void refreshHistory();
     },
-    onError: (e) => {
-      toast({ title: t("financial.batchRejectedNothing"), description: err(e), variant: "destructive" });
-    },
+    errorTitle: t("financial.batchRejectedNothing"),
+    errorText: (e) => err(e),
   });
   const samePreview = !!preview && !previewWrite.isPending && !applyWrite.isPending;
   return {

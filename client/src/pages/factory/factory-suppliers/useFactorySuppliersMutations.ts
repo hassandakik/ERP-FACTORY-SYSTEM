@@ -34,7 +34,6 @@ export function useFactorySuppliersMutations({
   showInactive,
   statementData,
   suppliers,
-  toast,
 }: Pick<
   Awaited<ReturnType<typeof useFactorySuppliersDataModel>>,
   | "activeFilter"
@@ -53,7 +52,6 @@ export function useFactorySuppliersMutations({
   | "showInactive"
   | "statementData"
   | "suppliers"
-  | "toast"
 >) {
   const { t } = useModuleTranslation(factorySuppliersCatalog);
   const fxConversionMutation = useSaveAction({
@@ -177,9 +175,7 @@ export function useFactorySuppliersMutations({
     },
     success: (_data, variables) =>
       variables.isBroker ? t("factory-suppliers.supplierMarkedAsBroker") : t("factory-suppliers.brokerFlagRemoved"),
-    onSaved: () => {
-      refreshSuppliers();
-    },
+    onSaved: () => refreshSuppliers(),
     errorTitle: t("factory-suppliers.failedToUpdateSupplier"),
   });
 
@@ -189,7 +185,6 @@ export function useFactorySuppliersMutations({
       setAssignTarget,
       setEditObComm,
       setMoveContainerDialog,
-      toast,
     });
 
   const {

@@ -2,9 +2,8 @@
 import { defined } from "@shared/defined";
 import { useEffect, useMemo, useState } from "react";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
-import { useToast } from "@/hooks/use-toast";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { bonusText, type ProductionBonusTranslationKey } from "@/i18n/factoryProductionBonusCheckoutTranslations";
 import { queryClient } from "@/lib/queryClient";
@@ -50,7 +49,6 @@ function filterVisibleBonusGroups(
 }
 
 export function useProductionBonusCheckoutPanelState({ initialDate }: { initialDate: string }) {
-  const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
   const { language } = useApplicationLanguage();
   const t = (key: ProductionBonusTranslationKey) => bonusText(key, language);
@@ -146,7 +144,7 @@ export function useProductionBonusCheckoutPanelState({ initialDate }: { initialD
   const allSelected =
     selectableGroups.length > 0 && selectableGroups.every((group) => activeSelection.includes(group.workerId));
   const tooMany = chosen.length > 100;
-  const pay = useMutation({
+  const pay = useSaveAction({
     mutationFn: () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return request<{ posted: number; replayed: number }>("POST", endpoint + "/pay", {
@@ -165,21 +163,23 @@ export function useProductionBonusCheckoutPanelState({ initialDate }: { initialD
         })),
       });
     },
-    onSuccess: (result) => {
+    invalidate: [
+      [endpoint],
+      ["/api/factory/staff-tracking/production-bonuses"],
+      ["/api/factory/production-target-bonuses/report"],
+      ["/api/factory/worker-bonuses"],
+    ],
+    success: (result) => ({
+      title: t("paidToast"),
+      description: result.posted + " " + t("paidDesc") + " " + result.replayed + " " + t("retryDesc"),
+    }),
+    onSaved: () => {
       setConfirmPay(false);
       setSelected([]);
-      toast({
-        title: t("paidToast"),
-        description: result.posted + " " + t("paidDesc") + " " + result.replayed + " " + t("retryDesc"),
-      });
-      void queryClient.invalidateQueries({ queryKey: [endpoint] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/staff-tracking/production-bonuses"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/production-target-bonuses/report"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-bonuses"] });
     },
-    onError: (error: Error) => {
+    errorTitle: t("payFailed"),
+    onFailed: () => {
       setConfirmPay(false);
-      toast({ title: t("payFailed"), description: error.message, variant: "destructive" });
       void queryClient.invalidateQueries({ queryKey: [endpoint] });
     },
   });
@@ -194,9 +194,7 @@ export function useProductionBonusCheckoutPanelState({ initialDate }: { initialD
     },
     invalidate: [[endpoint]],
     success: t("rateSaved"),
-    onSaved: () => {
-      setEditingRate(null);
-    },
+    onSaved: () => setEditingRate(null),
     errorTitle: t("rateFailed"),
   });
   const reverseMutation = useSaveAction({

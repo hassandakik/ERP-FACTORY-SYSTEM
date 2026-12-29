@@ -13,6 +13,7 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { aiCommandCenterCatalog, aiCommandCenterText } from "@/i18n/catalog/ai-command-center";
 import { doneToast, errorToast } from "@/lib/errorToast";
 import { saveErrorToast } from "@/lib/saveErrorToast";
+
 export { ApprovalCard } from "./ApprovalCard";
 export { StepRow } from "./StepRow";
 
@@ -111,9 +112,9 @@ export function useAICommandCenterState() {
   }, [activeTask?.status]);
 
   // ── Mutations ────────────────────────────────────────────────────────────
-  const createTask = useMutation({
+  const createTask = useSaveAction({
     mutationFn: createJob,
-    onSuccess: (task) => {
+    onSaved: (task) => {
       setActiveTaskId(task.id);
       setInstruction("");
       setUploadedFile(null);
@@ -121,12 +122,13 @@ export function useAICommandCenterState() {
       refreshTasks();
       runTask.mutate({ taskId: task.id });
     },
-    onError: saveErrorToast(toast, { title: mt("ai-command-center.failedToCreateTask") }),
+    errorTitle: mt("ai-command-center.failedToCreateTask"),
   });
 
-  const cancelTask = useMutation({
+  const cancelTask = useSaveAction({
     mutationFn: (taskId: number) => apiRequest("DELETE", `/api/ai-agent/tasks/${taskId}`),
-    onSuccess: refreshTasks,
+    onSaved: refreshTasks,
+    errorTitle: mt("ai-command-center.cancelFailed"),
   });
 
   const approveAction = useSaveAction({
@@ -142,12 +144,11 @@ export function useAICommandCenterState() {
     errorTitle: mt("ai-command-center.approvalFailed"),
   });
 
-  const rejectAction = useMutation({
+  const rejectAction = useSaveAction({
     mutationFn: (approvalId: number) => apiRequest("POST", `/api/ai-agent/approvals/${approvalId}/reject`, {}),
-    onSuccess: () => {
-      refreshTasks();
-      toast(doneToast(mt("ai-command-center.rejected"), mt("ai-command-center.actionRejectedTaskCancelled")));
-    },
+    success: doneToast(mt("ai-command-center.rejected"), mt("ai-command-center.actionRejectedTaskCancelled")),
+    onSaved: refreshTasks,
+    errorTitle: mt("ai-command-center.rejectFailed"),
   });
 
   // ── Handlers ─────────────────────────────────────────────────────────────

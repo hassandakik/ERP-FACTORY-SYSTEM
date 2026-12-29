@@ -1,23 +1,20 @@
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 // Extracted from ./useFactorySuppliersMutations.ts
-import { useMutation } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { changeExisting, refreshSuppliers } from "./refreshSuppliers";
 import type { MoveResult, OpeningCommissionUpdatePayload } from "./useFactorySuppliersModelTypes";
 import type { useFactorySuppliersDataModel } from "./useFactorySuppliersDataModel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySuppliersCatalog } from "@/i18n/catalog/factory-suppliers";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function useFactorySupplierContainerMutations({
   recordChanges,
   setAssignTarget,
   setEditObComm,
   setMoveContainerDialog,
-  toast,
 }: Pick<
   Awaited<ReturnType<typeof useFactorySuppliersDataModel>>,
-  "recordChanges" | "setAssignTarget" | "setEditObComm" | "setMoveContainerDialog" | "toast"
+  "recordChanges" | "setAssignTarget" | "setEditObComm" | "setMoveContainerDialog"
 >) {
   const { t } = useModuleTranslation(factorySuppliersCatalog);
   const moveContainerMutation = useSaveAction({
@@ -33,7 +30,7 @@ export function useFactorySupplierContainerMutations({
     errorTitle: t("factory-suppliers.moveFailed"),
   });
 
-  const assignContainersMutation = useMutation({
+  const assignContainersMutation = useSaveAction({
     mutationFn: async ({ containerIds, targetSupplierId }: { containerIds: number[]; targetSupplierId: number }) => {
       const results: MoveResult[] = [];
       for (const containerId of containerIds) {
@@ -49,32 +46,29 @@ export function useFactorySupplierContainerMutations({
       }
       return results;
     },
-    onSuccess: (results) => {
+    success: (results) =>
+      t("factory-suppliers.containersAssignedTo", {
+        count: results.length,
+        count2: String(results.length),
+        toSupplierName: String(results[0]?.toSupplierName),
+      }),
+    onSaved: () => {
       setAssignTarget(null);
       refreshSuppliers();
-      toast({
-        title: t("factory-suppliers.containersAssignedTo", {
-          count: results.length,
-          count2: String(results.length),
-          toSupplierName: String(results[0]?.toSupplierName),
-        }),
-      });
     },
-    onError: (error: Error) => {
-      refreshSuppliers();
-      toast({ title: t("factory-suppliers.assignmentFailed"), description: error.message, variant: "destructive" });
-    },
+    errorTitle: t("factory-suppliers.assignmentFailed"),
+    onFailed: () => refreshSuppliers(),
   });
 
-  const updateObCommissionMutation = useMutation({
+  const updateObCommissionMutation = useSaveAction({
     mutationFn: async (data: OpeningCommissionUpdatePayload) => {
       return changeExisting(recordChanges, "PATCH", `/api/factory/raw-stock/opening-balance/${data.rawStockId}`, data);
     },
-    onSuccess: () => {
+    onSaved: () => {
       setEditObComm(null);
       refreshSuppliers();
     },
-    onError: saveErrorToast(toast, { title: t("factory-suppliers.failedToSaveCommission") }),
+    errorTitle: t("factory-suppliers.failedToSaveCommission"),
   });
   return { moveContainerMutation, assignContainersMutation, updateObCommissionMutation };
 }

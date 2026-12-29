@@ -76,7 +76,7 @@ function CatalogItemMedia({
           view === "grid" ? "aspect-[16/9]" : "aspect-square rounded-lg"
         )}
       />
-      <div className="absolute start-2 top-2 z-20 rounded-md bg-background/95 p-1.5 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 touch:opacity-100 has-[[data-state=checked]]:opacity-100">
+      <div className="absolute start-2 top-2 z-20 rounded-md bg-background/95 p-1.5 md:opacity-0 touch:opacity-100 md:group-hover:opacity-100 md:group-focus-within:opacity-100 has-[[data-state=checked]]:opacity-100">
         <Checkbox
           aria-label={t("retail.retailInventoryCatalog.selectVariantsOf", { name: product.name })}
           checked={ids.length > 0 && ids.every((id) => state.selected.has(id))}
@@ -85,7 +85,7 @@ function CatalogItemMedia({
         />
       </div>
       {view === "grid" && (
-        <div className="absolute bottom-14 start-12 z-20 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 touch:opacity-100">
+        <div className="absolute bottom-14 start-12 z-20 md:opacity-0 touch:opacity-100 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
           <RetailQuickPhotoButton product={product} variants={rows} disabledReason={photoDisabledReason(state)} />
         </div>
       )}

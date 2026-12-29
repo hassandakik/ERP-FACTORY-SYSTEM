@@ -2,7 +2,7 @@ import { useDashboardQuery } from "./useDashboardQuery";
 // Extracted from ./useDashboard.ts
 import { visibleTabInterval } from "@/lib/queryPolicies";
 import { authenticatedUserQueryOptions } from "@/contracts/sessionQueryContracts";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { useAppMode, useModePrefix } from "@/contexts/AppModeContext";
@@ -23,6 +23,7 @@ import { API } from "@/lib/api/endpoints";
 import { getDashboardFinancialStatus } from "./dashboardFinancialStatus";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { dashboardCatalog, dashboardText } from "@/i18n/catalog/dashboard";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 type GlobalErrorMarker = {
   _handledGlobally?: unknown;
@@ -140,68 +141,49 @@ export function useDashboardData() {
     refetchInterval: visibleTabInterval(5 * 60_000),
   });
 
-  const addAccountMutation = useMutation({
+  const addAccountMutation = useSaveAction({
     mutationFn: async (data: { accountType: string; accountId: number }) => {
       return await modeApiRequest("POST", "/api/dashboard-cash-accounts", data);
     },
-    onSuccess: () => {
+    success: { title: t("dashboard.added"), description: t("dashboard.accountAdded") },
+    onSaved: () => {
       void queryClient.refetchQueries({
         queryKey: ["/api/dashboard-cash-accounts", selectedCompany?.id],
       });
       model.setIsAddDialogOpen(false);
       model.setSelectedAccountId("");
-      toast({ title: t("dashboard.added"), description: t("dashboard.accountAdded") });
     },
-    onError: (error: unknown) => {
-      if (isGloballyHandled(error)) return;
-      toast({
-        title: t("dashboard.saveFailed"),
-        description: getErrorMessage(error, dashboardText("dashboard.failedToAddAccount")),
-        variant: "destructive",
-      });
-    },
+    errorTitle: t("dashboard.saveFailed"),
+    errorText: (error) => getErrorMessage(error, dashboardText("dashboard.failedToAddAccount")),
   });
 
-  const removeAccountMutation = useMutation({
+  const removeAccountMutation = useSaveAction({
     mutationFn: async (id: number) => {
       return await modeApiRequest("DELETE", `/api/dashboard-cash-accounts/${id}`);
     },
-    onSuccess: () => {
+    success: { title: t("dashboard.removed"), description: t("dashboard.accountRemoved") },
+    onSaved: () =>
       void queryClient.refetchQueries({
         queryKey: ["/api/dashboard-cash-accounts", selectedCompany?.id],
-      });
-      toast({ title: t("dashboard.removed"), description: t("dashboard.accountRemoved") });
-    },
-    onError: (error: unknown) => {
-      if (isGloballyHandled(error)) return;
-      toast({
-        title: t("dashboard.deleteFailed"),
-        description: getErrorMessage(error, dashboardText("dashboard.failedToRemoveAccount")),
-        variant: "destructive",
-      });
-    },
+      }),
+    errorTitle: t("dashboard.deleteFailed"),
+    errorText: (error) => getErrorMessage(error, dashboardText("dashboard.failedToRemoveAccount")),
   });
 
-  const addPayableAccountMutation = useMutation({
+  const addPayableAccountMutation = useSaveAction({
     mutationFn: async (data: { accountId: number }) => {
       return await modeApiRequest("POST", "/api/dashboard-payable-accounts", data);
     },
-    onSuccess: () => {
+    success: { title: t("dashboard.added"), description: t("dashboard.payableAccountAdded") },
+    onSaved: () => {
       void queryClient.refetchQueries({
         queryKey: ["/api/dashboard-payable-accounts", selectedCompany?.id],
       });
       model.setIsAddPayableDialogOpen(false);
       model.setSelectedPayableAccountId(0);
-      toast({ title: t("dashboard.added"), description: t("dashboard.payableAccountAdded") });
     },
-    onError: (error: unknown) => {
-      if (isGloballyHandled(error)) return;
-      toast({
-        title: t("dashboard.saveFailed"),
-        description: getErrorMessage(error, dashboardText("dashboard.failedToAddPayable")),
-        variant: "destructive",
-      });
-    },
+    errorTitle: t("dashboard.saveFailed"),
+    errorText: (error) => getErrorMessage(error, dashboardText("dashboard.failedToAddPayable")),
   });
   const modeContext = { selectedCompany, appMode, modePrefix, modeApiRequest, isFactoryMode, isViewer };
   return {

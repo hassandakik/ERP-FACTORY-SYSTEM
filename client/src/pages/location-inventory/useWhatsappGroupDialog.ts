@@ -1,10 +1,9 @@
 // Owns the Location WhatsApp stock-report dialog: the location, the group list read,
 // the chosen group, the enabled switch and the save/test requests.
 import { type SetStateAction, type Dispatch, useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
 import { type ExistingRecordChangeAccess, useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { API } from "@/lib/api/endpoints";
 import { fetchLocationWhatsappGroups, LOCATION_INVENTORY_PATHS as PATHS } from "@/lib/api/locationInventoryReads";
 import type {
@@ -16,7 +15,8 @@ import type {
 import type { OpenLocationDialog } from "./locationInventoryFeatureTypes";
 import { locationInventoryText, locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { doneToast } from "@/lib/errorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 export interface WhatsappGroupChats {
   rows: WhatsappGroup[];
@@ -82,7 +82,6 @@ export function useWhatsappGroupDialog(
   canManageWhatsapp: boolean,
   onLocationUpdated: (loc: InventoryLocation) => void
 ) {
-  const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
   const [open, setOpen] = useState(false);
   const [location, setLocation] = useState<InventoryLocation | null>(null);
@@ -96,27 +95,26 @@ export function useWhatsappGroupDialog(
     setEnabled(Boolean(location?.whatsappStockReportsEnabled ?? location?.whatsappGroupChatId));
   }, [open, location]);
 
-  const saveMutation = useMutation({
+  const saveMutation = useSaveAction({
     mutationFn: async ({ id, whatsappGroupChatId, enabled: reportsEnabled }: WhatsappGroupVariables) =>
       saveGroupLink(recordChanges, id, whatsappGroupChatId, reportsEnabled),
-    onSuccess: (updated) => {
-      toast(whatsappSavedToast(updated));
-      void queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
+    invalidate: [[API.locations.list.path]],
+    success: (updated) => whatsappSavedToast(updated),
+    onSaved: (updated) => {
       onLocationUpdated(updated);
       setOpen(false);
     },
-    onError: saveErrorToast(toast, { title: locationInventoryText("location-inventory.updateFailed") }),
+    errorTitle: locationInventoryText("location-inventory.updateFailed"),
   });
 
-  const testMutation = useMutation({
+  const testMutation = useSaveAction({
     mutationFn: async ({ id, whatsappGroupChatId }: WhatsappTestVariables) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await apiRequest("POST", PATHS.whatsappTest(id), { whatsappGroupChatId });
       return res.json();
     },
-    onSuccess: (result) =>
-      toast({ title: locationInventoryText("location-inventory.whatsappTestSent"), description: result.message }),
-    onError: saveErrorToast(toast, { title: locationInventoryText("location-inventory.whatsappTestFailed") }),
+    success: (result) => doneToast(locationInventoryText("location-inventory.whatsappTestSent"), result.message),
+    errorTitle: locationInventoryText("location-inventory.whatsappTestFailed"),
   });
 
   const openFor: OpenLocationDialog = (loc, e) => {

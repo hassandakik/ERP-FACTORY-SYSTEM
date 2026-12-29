@@ -1,21 +1,20 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { CheckCircle2, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
-import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { readJson, type Location } from "@/pages/pos/retailPosTypes";
 import { RetailLedgerPanel } from "./RetailLedgerPanel";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailText, retailCatalog } from "@/i18n/catalog/retail";
 import { type ReconciliationRow, RetailReconciliationProblems } from "./RetailReconciliationProblems";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 interface AccountOption {
   id: number;
@@ -127,8 +126,6 @@ function RetailFinancialReconciliationCard({
 
 export function RetailFinancialPanel({ companyKey }: { companyKey: number }) {
   const { t } = useModuleTranslation(retailCatalog);
-
-  const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
   const [locationId, setLocationId] = useState("");
   const [draft, setDraft] = useState<RetailAccountingSettings | null>(null);
@@ -163,7 +160,7 @@ export function RetailFinancialPanel({ companyKey }: { companyKey: number }) {
     staleTime: 15_000,
   });
 
-  const saveMutation = useMutation({
+  const saveMutation = useSaveAction({
     mutationFn: async () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       if (!draft) throw new Error(t("retail.retailAccountingSettingsAre"));
@@ -173,14 +170,10 @@ export function RetailFinancialPanel({ companyKey }: { companyKey: number }) {
       });
       return response.json();
     },
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["retail-financial-settings"] }),
-        queryClient.invalidateQueries({ queryKey: ["retail-financial-reconciliation"] }),
-      ]);
-      toast({ title: t("retail.retailFinancialPanel.retailAccountingSettingsSaved") });
-    },
-    onError: saveErrorToast(toast, { title: t("retail.retailFinancialPanel.couldNotSaveRetailAccounting") }),
+    invalidate: [["retail-financial-settings"], ["retail-financial-reconciliation"]],
+    waitForRefresh: true,
+    success: t("retail.retailFinancialPanel.retailAccountingSettingsSaved"),
+    errorTitle: t("retail.retailFinancialPanel.couldNotSaveRetailAccounting"),
   });
 
   const summary = reconciliationQuery.data?.summary;

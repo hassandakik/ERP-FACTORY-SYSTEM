@@ -1,5 +1,4 @@
 // Extracted from ./NotificationsCenter.tsx to keep that module under the source-size cap.
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
@@ -171,12 +170,11 @@ export function useNotificationsCenterState() {
     onSuccess: () => invalidateNotifs(),
   });
 
-  const markAllReadMutation = useMutation({
+  const markAllReadMutation = useSaveAction({
     mutationFn: () => apiRequest("POST", "/api/notifications/read-all", {}),
-    onSuccess: () => {
-      invalidateNotifs();
-      toast({ title: t("panels.allNotifications") });
-    },
+    success: t("panels.allNotifications"),
+    onSaved: () => invalidateNotifs(),
+    errorTitle: t("panels.saveFailed"),
   });
 
   const invalidateIC = () => invalidateIntercompanyRequestQueries(queryClient);
@@ -209,28 +207,26 @@ export function useNotificationsCenterState() {
 
   // Reuse the existing, individually authorized dismissal endpoint. Each request
   // is claimed only while pending; no source or destination vouchers are changed.
-  const dismissAllICMutation = useMutation({
+  const dismissAllICMutation = useSaveAction({
     mutationFn: (ids: number[]) =>
       dismissIntercompanyRequestsInBatches(ids, (id) =>
         apiRequest("POST", `/api/intercompany-requests/${id}/dismiss`, {
           note: "Bulk dismissed from notification center",
         })
       ),
-    onSuccess: ({ dismissed, failed }) => {
+    success: ({ dismissed, failed }) => ({
+      title: failed ? t("panels.someRequestsCouldNot") : t("panels.intercompanyRequests"),
+      description: failed
+        ? t("panels.dismissedCouldNot", { dismissed, failed })
+        : t("panels.pendingRequests", { count: Number(dismissed), dismissed }),
+      variant: failed ? "destructive" : "default",
+    }),
+    onSaved: () => {
       setConfirmBulkDismiss(false);
       invalidateIC();
-      toast({
-        title: failed ? t("panels.someRequestsCouldNot") : t("panels.intercompanyRequests"),
-        description: failed
-          ? t("panels.dismissedCouldNot", { dismissed, failed })
-          : t("panels.pendingRequests", { count: Number(dismissed), dismissed }),
-        variant: failed ? "destructive" : "default",
-      });
     },
-    onError: (err: ClientErrorLike) => {
-      invalidateIC();
-      toast({ title: t("panels.dismissAllFailed"), description: err.message, variant: "destructive" });
-    },
+    errorTitle: t("panels.dismissAllFailed"),
+    onFailed: () => invalidateIC(),
   });
 
   // ── Notification item click ───────────────────────────────────────────────────

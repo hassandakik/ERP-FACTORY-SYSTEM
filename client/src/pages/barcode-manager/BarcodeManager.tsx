@@ -16,7 +16,7 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { barcodeManagerCatalog, barcodeManagerText, BarcodeManagerMessage } from "@/i18n/catalog/barcode-manager";
 import { type PendingBarcode } from "@/pages/barcode-manager/barcodeLabelDocument";
 
-import { type UseMutationResult } from "@tanstack/react-query";
+import type { SaveActionResult } from "@/hooks/use-save-action";
 
 export default function BarcodeManager() {
   const { t, tNode } = useModuleTranslation(barcodeManagerCatalog);
@@ -250,7 +250,7 @@ function BarcodeRow({
   deleteBarcode,
 }: {
   barcode: PendingBarcode;
-  deleteBarcode: UseMutationResult<Response, Error, number, unknown>;
+  deleteBarcode: SaveActionResult<Response, number>;
 }) {
   const { t } = useModuleTranslation(barcodeManagerCatalog);
   return (

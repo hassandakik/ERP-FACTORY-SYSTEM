@@ -8,6 +8,7 @@ import type { ExecuteResult, PendingMigration, PreviewResult } from "./AccountMu
 import { accountMigrationText as text } from "@/i18n/catalog/account-migration";
 import { doneToast, errorToast } from "@/lib/errorToast";
 import { isHandledGlobally, saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 export function useAccountMigrationState() {
   const { toast } = useToast();
@@ -92,7 +93,7 @@ export function useAccountMigrationState() {
     ? pendingMigrationsResponse
     : [];
 
-  const previewMutation = useMutation({
+  const previewMutation = useSaveAction({
     mutationFn: async () => {
       const res = await apiRequest("POST", "/api/admin/account-migration/preview", {
         accountIds: selectedAccountIds,
@@ -102,8 +103,8 @@ export function useAccountMigrationState() {
       });
       return res.json() as Promise<PreviewResult>;
     },
-    onSuccess: (data) => matchesSelection(data, srcCompanyId, destCompanyId, selectedAccountIds) && setPreview(data),
-    onError: saveErrorToast(toast, { title: text("account-migration.previewFailed") }),
+    onSaved: (data) => matchesSelection(data, srcCompanyId, destCompanyId, selectedAccountIds) && setPreview(data),
+    errorTitle: text("account-migration.previewFailed"),
   });
 
   const executeMutation = useMutation({

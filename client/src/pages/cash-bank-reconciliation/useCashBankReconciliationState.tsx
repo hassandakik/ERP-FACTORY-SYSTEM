@@ -3,7 +3,7 @@ import { confirmAction } from "@/components/ConfirmHost";
 import { defined } from "@shared/defined";
 import { useMemo, useState } from "react";
 import { useLocation } from "wouter";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -26,7 +26,7 @@ import {
   type CashBankReconciliationMessageKey,
 } from "@/i18n/catalog/cash-bank-reconciliation";
 import { doneToast } from "@/lib/errorToast";
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 export function useCashBankReconciliationState() {
   const { t } = useModuleTranslation(cashBankReconciliationCatalog);
@@ -40,7 +40,6 @@ export function useCashBankReconciliationState() {
       : properties
         ? `/properties/voucher-detail/${voucherId}`
         : `/voucher-detail/${voucherId}`;
-  const queryClient = useQueryClient();
   const { toast } = useToast();
   const accounts = useQuery<Account[]>({
     queryKey: ["/api/accounting/cash-bank/accounts"],
@@ -82,30 +81,30 @@ export function useCashBankReconciliationState() {
     enabled: !!statementId,
     retry: false,
   });
-  const previewMutation = useMutation({
+  const previewMutation = useSaveAction({
     mutationFn: () =>
       upload("/api/accounting/cash-bank/preview", statementFormData(current, file, form)) as Promise<Preview>,
-    onSuccess: (out) => setPreview(out),
-    onError: saveErrorToast(toast, { title: t("cash-bank-reconciliation.statementPreviewFailed") }),
+    onSaved: (out) => setPreview(out),
+    errorTitle: t("cash-bank-reconciliation.statementPreviewFailed"),
   });
-  const importMutation = useMutation({
+  const importMutation = useSaveAction({
     mutationFn: () =>
       upload("/api/accounting/cash-bank/import", statementFormData(current, file, form)) as Promise<{
         statementId: number;
       }>,
-    onSuccess: async (out) => {
-      toast({ title: t("cash-bank-reconciliation.statementImportedNoLedger") });
+    invalidate: [["cash-bank-statements"], ["cash-bank-detail"]],
+    waitForRefresh: true,
+    success: t("cash-bank-reconciliation.statementImportedNoLedger"),
+    onSaved: (out) => {
       setStatementId(out.statementId);
       setPreview(null);
       setFile(null);
-      await queryClient.invalidateQueries({ queryKey: ["cash-bank-statements"] });
-      await queryClient.invalidateQueries({ queryKey: ["cash-bank-detail"] });
     },
-    onError: saveErrorToast(toast, { title: t("cash-bank-reconciliation.importRefused") }),
+    errorTitle: t("cash-bank-reconciliation.importRefused"),
   });
   const announce = (title: CashBankReconciliationMessageKey, description: CashBankReconciliationMessageKey) =>
     toast(doneToast(t(title), t(description)));
-  const matchMutation = useMutation({
+  const matchMutation = useSaveAction({
     mutationFn: async () => {
       if (!selectedLine || !selectedEntry) throw new Error(t("cash-bank-reconciliation.selectOneStatementLine"));
       const response = await apiRequest("POST", "/api/accounting/cash-bank/matches", {
@@ -115,7 +114,9 @@ export function useCashBankReconciliationState() {
       });
       return response.json();
     },
-    onSuccess: async () => {
+    invalidate: [["cash-bank-detail"]],
+    waitForRefresh: true,
+    onSaved: () => {
       announce(
         "cash-bank-reconciliation.bankMovementMatched",
         "cash-bank-reconciliation.existingAccountingVouchersWere"
@@ -123,11 +124,10 @@ export function useCashBankReconciliationState() {
       setSelectedLine(null);
       setSelectedEntry(null);
       setReason("");
-      await queryClient.invalidateQueries({ queryKey: ["cash-bank-detail"] });
     },
-    onError: saveErrorToast(toast, { title: t("cash-bank-reconciliation.matchRefused") }),
+    errorTitle: t("cash-bank-reconciliation.matchRefused"),
   });
-  const reviewMutation = useMutation({
+  const reviewMutation = useSaveAction({
     mutationFn: async () => {
       if (!selectedLine) throw new Error(t("cash-bank-reconciliation.selectAStatementMovement"));
       const result = await apiRequest("POST", `/api/accounting/cash-bank/lines/${selectedLine}/review`, {
@@ -136,22 +136,22 @@ export function useCashBankReconciliationState() {
       });
       return result.json();
     },
-    onSuccess: async () => {
+    invalidate: [["cash-bank-detail"]],
+    waitForRefresh: true,
+    onSaved: () =>
       announce(
         "cash-bank-reconciliation.bankTransactionReviewed",
         "cash-bank-reconciliation.thisClassificationDoesNot"
-      );
-      await queryClient.invalidateQueries({ queryKey: ["cash-bank-detail"] });
-    },
-    onError: saveErrorToast(toast, { title: t("cash-bank-reconciliation.reviewNotSaved") }),
+      ),
+    errorTitle: t("cash-bank-reconciliation.reviewNotSaved"),
   });
-  const unmatchMutation = useMutation({
+  const unmatchMutation = useSaveAction({
     mutationFn: async (matchId: number) => sendUnmatch(matchId),
-    onSuccess: async () => {
-      announce("cash-bank-reconciliation.matchCancelled", "cash-bank-reconciliation.theStatementAndVoucher");
-      await queryClient.invalidateQueries({ queryKey: ["cash-bank-detail"] });
-    },
-    onError: saveErrorToast(toast, { title: t("cash-bank-reconciliation.unmatchRefused") }),
+    invalidate: [["cash-bank-detail"]],
+    waitForRefresh: true,
+    onSaved: () =>
+      announce("cash-bank-reconciliation.matchCancelled", "cash-bank-reconciliation.theStatementAndVoucher"),
+    errorTitle: t("cash-bank-reconciliation.unmatchRefused"),
   });
 
   const selected = detail.data?.lines.find((l) => l.id === selectedLine);

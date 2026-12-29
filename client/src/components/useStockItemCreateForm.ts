@@ -5,13 +5,14 @@ import { useForm, type SubmitErrorHandler } from "react-hook-form";
 import { zodResolver } from "@/lib/form-resolver";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { insertStockItemSchema, type InsertStockItem } from "@shared/schema";
 import { useCompany } from "@/contexts/CompanyContext";
 import { z } from "zod";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { stockItemsCatalog, stockItemsText } from "@/i18n/catalog/stock-items";
+import { refreshGroups, refreshLists } from "@/lib/refreshGroups";
 
 export interface StockItemCreateDialogProps {
   open: boolean;
@@ -100,8 +101,7 @@ export function useStockItemCreateForm(
       return await apiRequest("POST", API.stockItems.list.path, data);
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
+      refreshLists(refreshGroups.stockItems);
       toast({ title: t("stock-items.stockItemCreated"), description: t("stock-items.stockItemCreatedSuccessfully") });
       form.reset();
       onOpenChange(false);

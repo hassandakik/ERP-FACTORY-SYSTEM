@@ -1,7 +1,6 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import type { Dispatch, SetStateAction } from "react";
 import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Languages } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -10,13 +9,12 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { productNamesCatalog, productNamesText } from "@/i18n/catalog/product-names";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 interface ProductOption {
   id: number;
@@ -53,7 +51,6 @@ export function FactoryCatalogTranslationEditor() {
   const [productNameAr, setProductNameAr] = useState("");
   const [descriptionAr, setDescriptionAr] = useState("");
   const [categoryNameAr, setCategoryNameAr] = useState("");
-  const { toast } = useToast();
   const companyId = useOptionalCompany()?.selectedCompany?.id;
   const { data: products = [] } = useQuery<ProductOption[]>({
     queryKey: companyQueryKey(API.factory.baleProducts.path, companyId, "translation-editor"),
@@ -89,30 +86,27 @@ export function FactoryCatalogTranslationEditor() {
   }, [selectedProduct]);
   useEffect(() => setCategoryNameAr(selectedCategory?.nameAr ?? ""), [selectedCategory]);
 
-  const productMutation = useMutation({
+  const productMutation = useSaveAction({
     mutationFn: () =>
       patchJson(`/api/factory/bale-products/${productId}`, {
         nameAr: productNameAr.trim() || null,
         descriptionAr: descriptionAr.trim() || null,
       }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
-      toast({ title: t("product-names.arabicProduct") });
-    },
-    onError: saveErrorToast(toast, { title: t("product-names.updateFailed") }),
+    invalidate: [[API.factory.baleProducts.path]],
+    waitForRefresh: true,
+    success: t("product-names.arabicProduct"),
+    errorTitle: t("product-names.updateFailed"),
   });
 
-  const categoryMutation = useMutation({
+  const categoryMutation = useSaveAction({
     mutationFn: () =>
       patchJson(`/api/factory/categories/${categoryId}`, {
         nameAr: categoryNameAr.trim() || null,
       }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: [API.factory.categories.path] });
-      await queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
-      toast({ title: t("product-names.arabicCategory") });
-    },
-    onError: saveErrorToast(toast, { title: t("product-names.updateFailed") }),
+    invalidate: [[API.factory.categories.path], [API.factory.baleProducts.path]],
+    waitForRefresh: true,
+    success: t("product-names.arabicCategory"),
+    errorTitle: t("product-names.updateFailed"),
   });
 
   return (

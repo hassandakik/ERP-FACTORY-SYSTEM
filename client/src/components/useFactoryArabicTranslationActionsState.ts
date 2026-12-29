@@ -1,14 +1,13 @@
 // Extracted from ./FactoryArabicTranslationActions.tsx
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useRef, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { productNamesCatalog, productNamesText } from "@/i18n/catalog/product-names";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 export type FactoryArabicImportMode = "fill-missing" | "replace-existing";
 
@@ -99,7 +98,7 @@ export function useFactoryArabicTranslationActionsState() {
     if (inputRef.current) inputRef.current.value = "";
   };
 
-  const previewMutation = useMutation({
+  const previewMutation = useSaveAction({
     mutationFn: async () => {
       if (!file) throw new Error(productNamesText("product-names.chooseAnXlsxWorkbook"));
       const response = await fetch("/api/factory/bale-products/arabic-import/preview", {
@@ -111,11 +110,11 @@ export function useFactoryArabicTranslationActionsState() {
       if (!response.ok) throw new Error(payload.message || productNamesText("product-names.previewFailed"));
       return payload as TranslationPreview;
     },
-    onSuccess: setPreview,
-    onError: saveErrorToast(toast, { title: t("product-names.previewFailed") }),
+    onSaved: setPreview,
+    errorTitle: t("product-names.previewFailed"),
   });
 
-  const applyMutation = useMutation({
+  const applyMutation = useSaveAction({
     mutationFn: async () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       if (!file || !preview) {
@@ -138,40 +137,25 @@ export function useFactoryArabicTranslationActionsState() {
       }
       return payload;
     },
-    onSuccess: async (result) => {
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: [API.factory.baleProducts.path],
-          exact: false,
-          refetchType: "active",
-        }),
-        queryClient.invalidateQueries({
-          queryKey: [API.factory.categories.path],
-          exact: false,
-          refetchType: "active",
-        }),
-        queryClient.invalidateQueries({
-          queryKey: ["/api/factory/bale-products/lookup"],
-          exact: false,
-          refetchType: "active",
-        }),
-        queryClient.invalidateQueries({
-          queryKey: ["/api/bale-products"],
-          exact: false,
-          refetchType: "active",
-        }),
-      ]);
-      toast({
-        title: t("product-names.arabicTranslations"),
-        description: t("product-names.productsCategoriesChanged", {
-          count: String(result.changedProductIds?.length || 0),
-          count2: result.changedCategoryIds?.length || 0,
-        }),
-      });
+    invalidate: [
+      [API.factory.baleProducts.path],
+      [API.factory.categories.path],
+      ["/api/factory/bale-products/lookup"],
+      ["/api/bale-products"],
+    ],
+    waitForRefresh: true,
+    success: (result) => ({
+      title: t("product-names.arabicTranslations"),
+      description: t("product-names.productsCategoriesChanged", {
+        count: String(result.changedProductIds?.length || 0),
+        count2: result.changedCategoryIds?.length || 0,
+      }),
+    }),
+    onSaved: () => {
       setOpen(false);
       resetSelection();
     },
-    onError: saveErrorToast(toast, { title: t("product-names.importFailed") }),
+    errorTitle: t("product-names.importFailed"),
   });
 
   const exportTemplate = async () => {

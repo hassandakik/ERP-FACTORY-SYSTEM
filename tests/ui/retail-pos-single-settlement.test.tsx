@@ -3,8 +3,8 @@ import { useState } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { buildRetailCheckoutPayment, type RetailPaymentAccounts } from "@/pages/pos/RetailPaymentAccountSelect";
-import { RetailSaleTitle } from "@/pages/pos/RetailSaleExtras";
 import { RetailPOSPosCheckoutPanel } from "@/pages/pos/RetailPOSPosCheckoutPanel";
+import { RetailSaleTitle } from "@/pages/pos/RetailSaleExtras";
 import type { RetailCustomerSummary } from "@/pages/pos/retailTypes";
 
 const accounts: RetailPaymentAccounts = {
@@ -41,13 +41,6 @@ function HeaderHarness({ total }: { total: number }) {
   const payment = buildRetailCheckoutPayment(selection, total, accounts, selectedCustomer?.id);
   return (
     <>
-      <RetailSaleTitle
-        units={1}
-        customer={selectedCustomer}
-        selectCustomer={setCustomer}
-        creditAmount={selection === "credit" ? total : 0}
-        hasCreditTender={selection === "credit"}
-      />
       <RetailPOSPosCheckoutPanel
         customer={selectedCustomer}
         isPosRole={false}
@@ -58,6 +51,13 @@ function HeaderHarness({ total }: { total: number }) {
         settlementAccount={selection}
         setSettlementAccount={setSelection}
         t={(key) => key}
+      />
+      <RetailSaleTitle
+        units={1}
+        creditAmount={selection === "credit" ? total : 0}
+        customer={selectedCustomer}
+        hasCreditTender={selection === "credit"}
+        selectCustomer={setCustomer}
       />
       <button type="button" disabled={!payment}>
         Complete Sale

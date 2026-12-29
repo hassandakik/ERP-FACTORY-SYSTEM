@@ -1,7 +1,6 @@
 // Extracted from ./LocationWhatsappScheduleDialogView.tsx
 import { useEffect, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import {
@@ -12,7 +11,7 @@ import {
 } from "./scheduleStatus";
 import { API } from "@/lib/api/endpoints";
 import { locationInventoryText } from "@/i18n/catalog/location-inventory";
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
 
@@ -20,7 +19,6 @@ export function useLocationWhatsappScheduleState(
   location: LocationWhatsappScheduleDialogProps["location"],
   companyId: LocationWhatsappScheduleDialogProps["companyId"]
 ) {
-  const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
   const [open, setOpen] = useState(false);
   const [enabled, setEnabled] = useState(false);
@@ -93,7 +91,7 @@ export function useLocationWhatsappScheduleState(
     setCategoryId(schedule.categoryId == null ? "all" : String(schedule.categoryId));
   }, [open, scheduleQuery.data]);
 
-  const saveMutation = useMutation({
+  const saveMutation = useSaveAction({
     mutationFn: async () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const response = await apiRequest("PUT", `/api/locations/${location.id}/whatsapp-schedule`, {
@@ -110,12 +108,12 @@ export function useLocationWhatsappScheduleState(
       });
       return response.json();
     },
-    onSuccess: (saved: ScheduleConfig) => {
+    success: (saved: ScheduleConfig) => scheduleSavedMessage(saved, location.name),
+    onSaved: (saved: ScheduleConfig) => {
       queryClient.setQueryData([API.locations.list.path, location.id, "whatsapp-schedule", companyId], saved);
-      toast(scheduleSavedMessage(saved, location.name));
       setOpen(false);
     },
-    onError: saveErrorToast(toast, { title: locationInventoryText("location-inventory.scheduleSaveFailed") }),
+    errorTitle: locationInventoryText("location-inventory.scheduleSaveFailed"),
   });
   return {
     recordChanges,

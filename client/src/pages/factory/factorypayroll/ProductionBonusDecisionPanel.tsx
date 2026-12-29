@@ -1,14 +1,13 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { Check, Loader2, Target, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { useToast } from "@/hooks/use-toast";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryPayrollCatalog, FactoryPayrollMessage } from "@/i18n/catalog/factory-payroll";
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 interface Allocation {
   allocationId: number;
@@ -87,9 +86,7 @@ export function ProductionBonusDecisionPanel({
   onChanged?: (result: ProductionBonusDecisionResult) => void;
 }) {
   const { t, tNode } = useModuleTranslation(factoryPayrollCatalog);
-  const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
-  const queryClient = useQueryClient();
   const queryKey = ["/api/factory/payroll", payrollId, "production-bonuses"];
 
   const { data, isLoading, isError, error } = useQuery<BonusDetails>({
@@ -103,7 +100,7 @@ export function ProductionBonusDecisionPanel({
     staleTime: 0,
   });
 
-  const decisionMutation = useMutation({
+  const decisionMutation = useSaveAction({
     mutationFn: async ({
       decision,
       items,
@@ -119,18 +116,14 @@ export function ProductionBonusDecisionPanel({
       if (!response.ok) throw new Error(body?.message || t("factory-payroll.failedToUpdateProduction"));
       return body as ProductionBonusDecisionResult;
     },
-    onSuccess: async (result, variables) => {
-      await queryClient.invalidateQueries({ queryKey });
-      await queryClient.invalidateQueries({ queryKey: ["/api/factory/payroll"] });
-      onChanged?.(result);
-      toast({
-        title:
-          variables.decision === "APPROVED"
-            ? t("factory-payroll.productionBonusApproved")
-            : t("factory-payroll.productionBonusRejected"),
-      });
-    },
-    onError: saveErrorToast(toast, { title: t("factory-payroll.productionBonusUpdateFailed") }),
+    invalidate: [{ queryKey }, ["/api/factory/payroll"]],
+    waitForRefresh: true,
+    success: (_data, variables) =>
+      variables.decision === "APPROVED"
+        ? t("factory-payroll.productionBonusApproved")
+        : t("factory-payroll.productionBonusRejected"),
+    onSaved: (result) => onChanged?.(result),
+    errorTitle: t("factory-payroll.productionBonusUpdateFailed"),
   });
 
   if (isLoading) {

@@ -4,12 +4,13 @@ import type { ClientErrorLike } from "@/lib/clientError";
 import { useState, useEffect } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { stockItemEditPayload } from "@/lib/stockItemEditPayload";
 import { missingStockItemText } from "@/lib/stockItemRequiredText";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { stockItemsCatalog } from "@/i18n/catalog/stock-items";
+import { refreshGroups, refreshLists } from "@/lib/refreshGroups";
 
 export interface StockItemEditDialogProps {
   open: boolean;
@@ -81,16 +82,9 @@ export function useStockItemEditDialogState({
     mutationFn: async (data: Partial<StockItem>) => {
       return await apiRequest("PATCH", `/api/stock-items/${stockItemId}`, data);
     },
-    invalidate: [
-      [API.stockItems.list.path],
-      [API.stockItems.light.path],
-      [`/api/stock-items/${stockItemId}`],
-      ["/api/pos/stock-items"],
-    ],
+    invalidate: [...refreshGroups.stockItems, [`/api/stock-items/${stockItemId}`], ["/api/pos/stock-items"]],
     success: { title: t("stock-items.stockItemUpdated"), description: t("stock-items.stockItemUpdatedSuccessfully") },
-    onSaved: () => {
-      onOpenChange(false);
-    },
+    onSaved: () => onOpenChange(false),
     errorTitle: t("stock-items.updateFailed"),
     errorFallback: t("stock-items.failedUpdateStock"),
   });
@@ -101,8 +95,7 @@ export function useStockItemEditDialogState({
       return await apiRequest("DELETE", `/api/stock-items/${stockItemId}`);
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
+      refreshLists(refreshGroups.stockItems);
       toast({ title: t("stock-items.stockItemDeleted"), description: t("stock-items.stockItemDeletedSuccessfully") });
       setShowDeleteDialog(false);
       onOpenChange(false);

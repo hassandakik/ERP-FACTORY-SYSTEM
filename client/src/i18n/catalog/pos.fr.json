@@ -1019,6 +1019,7 @@
   "pos.usePosInvoiceActions.summaryExported": "Résumé exporté",
   "pos.usePosKeyboardNavigation.invalidItem": "Article invalide",
   "pos.usePosKeyboardNavigation.pleaseSelectAnItemFromThe": "Veuillez sélectionner un article dans la liste.",
+  "pos.usePosMutations.deleteFailed": "Échec de la suppression",
   "pos.usePosMutations.draftDeleted": "Brouillon supprimé",
   "pos.usePosMutations.draftHasBeenDeletedSuccessfully": "Le brouillon a été supprimé",
   "pos.usePosMutations.draftSaved": "Brouillon enregistré",

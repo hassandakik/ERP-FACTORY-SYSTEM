@@ -1,5 +1,11 @@
 import type { ReactNode } from "react";
-import { useMutation, type InvalidateQueryFilters, type QueryKey, type UseMutationResult } from "@tanstack/react-query";
+import {
+  useMutation,
+  type InvalidateQueryFilters,
+  type NetworkMode,
+  type QueryKey,
+  type UseMutationResult,
+} from "@tanstack/react-query";
 
 import { useSaveErrorText } from "@/hooks/use-save-error-text";
 import { useToast } from "@/hooks/use-toast";
@@ -10,6 +16,8 @@ import { isHandledGlobally } from "@/lib/saveErrorToast";
 interface SaveMessage {
   title: string;
   description?: ReactNode;
+  /** Red, for a save that worked but leaves something to look at. */
+  variant?: "default" | "destructive";
 }
 
 /** Query keys, or filters for anything else, to load again after a save. */
@@ -18,16 +26,24 @@ export type RefreshTargets = readonly (QueryKey | InvalidateQueryFilters)[];
 export interface SaveActionOptions<TData, TVariables> {
   /** Sends the change. Throw (or reject) to report a failure. */
   mutationFn: (variables: TVariables) => Promise<TData>;
+  /** "always" for a save that must be tried, and may fail, while the device is offline. */
+  networkMode?: NetworkMode;
   /** What to load again after a save: query keys, or filters for anything else. */
   invalidate?: RefreshTargets | ((data: TData, variables: TVariables) => RefreshTargets);
-  /** The message after a save. Leave it out when the screen itself shows the result. */
-  success?: string | SaveMessage | ((data: TData, variables: TVariables) => string | SaveMessage);
+  /** Keep the save running until the lists are loaded again, so nobody acts on an old row. */
+  waitForRefresh?: boolean;
+  /** The message after a save. Leave it out, or return nothing, when the screen itself shows the result. */
+  success?: string | SaveMessage | ((data: TData, variables: TVariables) => string | SaveMessage | undefined);
   /** Runs last after a save: close the dialog, clear the form. */
   onSaved?: (data: TData, variables: TVariables) => void;
   /** Title of the message when the save fails; the server's reason goes under it. */
   errorTitle: string;
   /** Shown when the failure carries no reason of its own. */
   errorFallback?: string;
+  /** The reason to show, when the server's own words need changing first. */
+  errorText?: (error: ClientErrorLike) => string | undefined;
+  /** Runs after any failure, also one the app already explained: close the question, reset the scan. */
+  onFailed?: (error: ClientErrorLike, variables: TVariables) => void;
 }
 
 /** What useSaveAction returns, for a component that is handed the save. */
@@ -48,30 +64,38 @@ const resolve = <T, TData, TVariables>(
  */
 export function useSaveAction<TData = unknown, TVariables = void>({
   mutationFn,
+  networkMode,
   invalidate = [],
+  waitForRefresh = false,
   success,
   onSaved,
   errorTitle,
   errorFallback,
+  errorText,
+  onFailed,
 }: SaveActionOptions<TData, TVariables>) {
   const { toast } = useToast();
   const saveErrorText = useSaveErrorText();
   return useMutation<TData, ClientErrorLike, TVariables>({
     mutationFn: (variables) => mutationFn(variables),
+    networkMode,
     onSuccess: (data, variables) => {
-      for (const target of resolve(invalidate, data, variables)) {
-        const filters = Array.isArray(target) ? { queryKey: target } : (target as InvalidateQueryFilters);
-        void queryClient.invalidateQueries(filters);
-      }
-      if (success !== undefined) {
+      const refreshes = resolve(invalidate, data, variables).map((target) =>
+        queryClient.invalidateQueries(Array.isArray(target) ? { queryKey: target } : (target as InvalidateQueryFilters))
+      );
+      const finish = () => {
         const message = resolve(success, data, variables);
-        toast(typeof message === "string" ? { title: message } : message);
-      }
-      onSaved?.(data, variables);
+        if (message !== undefined) toast(typeof message === "string" ? { title: message } : message);
+        onSaved?.(data, variables);
+      };
+      if (!waitForRefresh) return finish();
+      return Promise.all(refreshes).then(finish);
     },
-    onError: (error) => {
+    onError: (error, variables) => {
+      onFailed?.(error, variables);
       if (isHandledGlobally(error)) return;
-      toast({ title: errorTitle, description: saveErrorText(error ?? {}, errorFallback), variant: "destructive" });
+      const reason = errorText ? errorText(error) : saveErrorText(error ?? {}, errorFallback);
+      toast({ title: errorTitle, description: reason, variant: "destructive" });
     },
   });
 }

@@ -1,4 +1,5 @@
 import { useSaveAction } from "@/hooks/use-save-action";
+import { refreshGroups } from "@/lib/refreshGroups";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -87,11 +88,9 @@ export function StockNameUpdateImport() {
       });
       return response.json() as Promise<RenameResult>;
     },
-    invalidate: [[API.stockItems.list.path], [API.stockItems.light.path]],
+    invalidate: refreshGroups.stockItems,
     success: (data) => ({ title: t("stock.rename.namesUpdated"), description: data.message }),
-    onSaved: (data) => {
-      setResult(data);
-    },
+    onSaved: (data) => setResult(data),
     errorTitle: t("stock.rename.updateFailed"),
   });
 
