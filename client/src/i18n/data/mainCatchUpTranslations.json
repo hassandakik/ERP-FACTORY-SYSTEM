@@ -6845,6 +6845,11 @@
     "fr": "Réception liée introuvable dans la société active"
   },
   {
+    "en": "A posted partial return prevents changing the original receipt lifecycle",
+    "ar": "يمنع الإرجاع الجزئي المرحّل تغيير حالة الاستلام الأصلي",
+    "fr": "Un retour partiel comptabilisé empêche de modifier le cycle de vie de la réception d’origine"
+  },
+  {
     "en": "A reason is required",
     "ar": "السبب مطلوب",
     "fr": "Un motif est requis"
