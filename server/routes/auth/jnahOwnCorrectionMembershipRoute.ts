@@ -1,12 +1,10 @@
 import type { Express, Request, Response } from "express";
-import { eq } from "drizzle-orm";
-import { companies, userCompanyRoles, userCredentialVersions, users } from "@shared/schema";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { requireAuth, requireRole } from "../../auth";
-import { db } from "../../db";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { emptyBody, emptyQuery, validateRequest } from "../../lib/validateRequest";
 import { resolveCanonicalContext } from "../../security/access/companyScopeStageHelpers";
+import { listStoredMemberships, loadStoredIdentity } from "../../services/auth/ownCorrectionMemberships";
 import type { CredentialVersionSession } from "../../services/security/credentialVersionService";
 
 async function readVerifiedIdentity(req: Request) {
@@ -14,17 +12,7 @@ async function readVerifiedIdentity(req: Request) {
   const userId = session.userId;
   if (!userId || req.user?.id !== userId || !hasRolePermission(req.session.currentRole, "system.developer"))
     return null;
-  const [identity] = await db
-    .select({
-      id: users.id,
-      username: users.username,
-      active: users.active,
-      credentialVersion: userCredentialVersions.credentialVersion,
-    })
-    .from(users)
-    .innerJoin(userCredentialVersions, eq(userCredentialVersions.userId, users.id))
-    .where(eq(users.id, userId))
-    .limit(1);
+  const identity = await loadStoredIdentity(userId);
   if (!identity?.active || identity.username !== "dev" || identity.credentialVersion !== session.credentialVersion)
     return null;
   const context = await resolveCanonicalContext(req, false);
@@ -36,20 +24,7 @@ async function readOwnCorrectionMemberships(req: Request, res: Response) {
   try {
     const userId = await readVerifiedIdentity(req);
     if (!userId) return res.status(403).json({ message: "Access denied" });
-    // Read the authenticated account's actual assignments, never synthetic picker roles.
-    const roles = await db
-      .select({
-        id: userCompanyRoles.id,
-        userId: userCompanyRoles.userId,
-        companyId: userCompanyRoles.companyId,
-        role: userCompanyRoles.role,
-        companyActive: companies.active,
-      })
-      .from(userCompanyRoles)
-      .innerJoin(companies, eq(companies.id, userCompanyRoles.companyId))
-      .where(eq(userCompanyRoles.userId, userId))
-      .orderBy(userCompanyRoles.id);
-    return res.json(roles);
+    return res.json(await listStoredMemberships(userId));
   } catch (error: unknown) {
     return sendHttpError(res, error);
   }
