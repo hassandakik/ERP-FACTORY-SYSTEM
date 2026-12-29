@@ -682,7 +682,7 @@
   "retail.retailInventoryOverview.companyInventoryOverview": "Company inventory overview",
   "retail.retailInventoryOverview.companyOverview": "Company overview",
   "retail.retailInventoryOverview.inventoryByLocation": "Inventory by location",
-  "retail.retailInventoryOverview.inventorySummaryUnavailableUseRefreshTo": "Inventory summary unavailable. Use Refresh to retry.",
+  "retail.retailInventoryOverview.inventorySummaryUnavailableUseRefreshTo": "Inventory summary unavailable.",
   "retail.retailInventoryRecordActions.couldNotDeleteItem": "Could not delete item",
   "retail.retailInventoryRecordActions.couldNotUpdateStyle": "Could not update style",
   "retail.retailInventoryRecordActions.couldNotUpdateVariant": "Could not update variant",

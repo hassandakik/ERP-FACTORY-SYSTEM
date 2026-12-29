@@ -682,7 +682,7 @@
   "retail.retailInventoryOverview.companyInventoryOverview": "Aperçu de l’inventaire de l’entreprise",
   "retail.retailInventoryOverview.companyOverview": "Aperçu de l’entreprise",
   "retail.retailInventoryOverview.inventoryByLocation": "Inventaire par emplacement",
-  "retail.retailInventoryOverview.inventorySummaryUnavailableUseRefreshTo": "Résumé de l’inventaire indisponible. Utilisez Actualiser pour réessayer.",
+  "retail.retailInventoryOverview.inventorySummaryUnavailableUseRefreshTo": "Résumé de l’inventaire indisponible.",
   "retail.retailInventoryRecordActions.couldNotDeleteItem": "Impossible de supprimer l’article",
   "retail.retailInventoryRecordActions.couldNotUpdateStyle": "Impossible de mettre à jour le modèle",
   "retail.retailInventoryRecordActions.couldNotUpdateVariant": "Impossible de mettre à jour la variante",

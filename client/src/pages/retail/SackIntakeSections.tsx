@@ -13,39 +13,12 @@ import { SackCommercialInvoiceImport } from "./SackCommercialInvoiceImport";
 export function SackDraftSection({ model }: { model: SackManagementModel }) {
   const { t } = useModuleTranslation(retailCatalog);
 
-  const {
-    error,
-    suppliers,
-    locations,
-    source,
-    setSource,
-    external,
-    save,
-    valid,
-    disabled,
-    invoiceBatch,
-    importNotice,
-  } = model;
+  const { error, suppliers, locations, source, external, save, valid, disabled, invoiceBatch, importNotice } = model;
   const invoiceMode = source === "external" && invoiceBatch !== null;
   return (
     <section className="space-y-3 rounded-lg border p-4">
       <h3 className="font-semibold">{t("retail.sackIntakeSections.importSack")}</h3>
-      <div className="flex flex-wrap gap-2">
-        <Button
-          variant={source === "factory" ? "default" : "outline"}
-          disabled={disabled}
-          onClick={() => setSource("factory")}
-        >
-          {t("retail.sackIntakeSections.factoryDispatch")}
-        </Button>
-        <Button
-          variant={source === "external" ? "default" : "outline"}
-          disabled={disabled}
-          onClick={() => setSource("external")}
-        >
-          {t("retail.sackIntakeSections.externalSupplier")}
-        </Button>
-      </div>
+      <h4 className="text-sm font-medium">{t("retail.sackIntakeSections.factoryDispatch")}</h4>
       <SackCommercialInvoiceImport model={model} />
       {source === "external" && (
         <>

@@ -101,15 +101,34 @@ async function exerciseSack(page, fixture, queryOne, outputDir) {
     assert.deepEqual([result.receiving, result.shop, Number(result.payable)], [receiving, shop, payable]);
   }
 
+  // Seed the external draft through the API. The operator reopens it in Saved sacks.
+  const draft = await postFromUi(page, intakePath, () =>
+    page.evaluate(
+      async ({ url, supplierId, receivingId }) => {
+        await fetch(url, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            sourceType: "external",
+            idempotencyKey: "sack-intake-" + crypto.randomUUID(),
+            supplierId,
+            locationId: receivingId,
+            sackReference: "P7-SACK-200",
+            baleType: "Browser mixed sack",
+            invoiceReference: "P7-SACK-INVOICE",
+            invoiceDate: new Date(Date.now() - 86400000).toISOString().slice(0, 10),
+            currency: "USD",
+            exchangeRate: "1",
+            totalCost: "200",
+          }),
+        });
+      },
+      { url: intakePath, supplierId, receivingId }
+    )
+  );
   await clickButton(page, "Sack Management");
-  await clickButton(page, "External supplier");
-  await select(page, "Supplier", supplierId);
-  await select(page, "Receiving location", receivingId);
-  await fill(page, "Sack barcode / reference", "P7-SACK-200");
-  await fill(page, "Sack item name", "Browser mixed sack");
-  await fill(page, "Supplier invoice reference", "P7-SACK-INVOICE");
-  await fill(page, "Total sack cost (USD)", "200");
-  const draft = await postFromUi(page, intakePath, () => clickButton(page, "Import sack / save draft"));
+  await select(page, "Status", "draft");
+  await clickButton(page, "P7-SACK-200");
   assert.equal(draft.status, "draft");
   await checkBalances(0, 0, 0);
 

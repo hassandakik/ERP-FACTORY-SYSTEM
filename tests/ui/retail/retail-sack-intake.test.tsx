@@ -2,14 +2,14 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { respond } from "../pageHarness";
-import { answer, openSack, openSacks, sack, SACK, SACKS } from "./retail-sack-page";
+import { answer, openExternalDraft, openSack, openSacks, sack, SACK, SACKS } from "./retail-sack-page";
 
 const field = (name: RegExp | string) => screen.getByLabelText(name);
 
 describe("drafting an external sack", () => {
   it("sends what was typed and opens the saved draft", async () => {
     const sacks = [sack({ operationId: 3, sackReference: "OLD-3" })];
-    const page = await openSacks(sacks, {
+    const page = await openExternalDraft(sacks, {
       api: (api) => {
         api.post(SACKS, () => {
           sacks.unshift(sack({ sackReference: "BC-1" }));
@@ -17,7 +17,6 @@ describe("drafting an external sack", () => {
         });
       },
     });
-    await page.user.click(screen.getByRole("button", { name: "External supplier" }));
     const save = screen.getByRole("button", { name: "Import sack / save draft" });
     expect(save).toBeDisabled();
     await page.user.selectOptions(field("Supplier"), "Atlas Textile");
@@ -54,12 +53,11 @@ describe("drafting an external sack", () => {
   });
 
   it("keeps the form when the server refuses", async () => {
-    const page = await openSacks([], {
+    const page = await openExternalDraft([], {
       api: (api) => {
         api.post(SACKS, respond(409, { message: "That barcode is already registered" }));
       },
     });
-    await page.user.click(screen.getByRole("button", { name: "External supplier" }));
     await page.user.selectOptions(await screen.findByLabelText("Supplier"), "2");
     await page.user.selectOptions(field("Receiving location"), "5");
     await page.user.type(screen.getByLabelText("Sack barcode / reference"), "BC-1");
