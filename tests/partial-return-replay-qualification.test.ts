@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { defined } from "@shared/defined";
 import {
   qualifyPartialReturnReplay,
   type Diagnostic,
@@ -79,7 +80,7 @@ function fixture(): Diagnostic {
         leg(20, 2, 100, "0.00", "30.00", "30.00"),
       ],
     },
-  } as unknown as Diagnostic;
+  } as Diagnostic;
 }
 it("qualifies exact source movement, current inventory and sale COGS proof", () => {
   expect(qualifyPartialReturnReplay(fixture())).toMatchObject({
@@ -107,7 +108,7 @@ it("refuses mismatch between source return and exact dated value movement", () =
 });
 it("refuses a current stock discrepancy", () => {
   const data = fixture();
-  data.stock[0].current!.totalValue = "89.00";
+  defined(data.stock[0].current, "current stock").totalValue = "89.00";
   expect(() => qualifyPartialReturnReplay(data)).toThrow("UNRECONCILED_CURRENT_STOCK");
 });
 

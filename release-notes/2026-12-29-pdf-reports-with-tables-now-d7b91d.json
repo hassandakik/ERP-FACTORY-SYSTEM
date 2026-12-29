@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-29T11:58:50.867Z",
+  "changes": [
+    "PDF reports with tables now repeat their headings on every page, and long names, references and notes no longer print over the next row. The company logo no longer covers the title or the first rows, and Arabic names print correctly in the payroll, attendance and other lists. The daily raw production PDF no longer shows the cost when it is hidden."
+  ]
+}

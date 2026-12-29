@@ -52,6 +52,8 @@ describe("shared PDF helpers", () => {
     expect(image).toHaveBeenLastCalledWith(expect.stringContaining("hmd-logo.png"), (doc.page.width - 220) / 2, 20, {
       width: 220,
     });
+    // The text that follows starts below the logo, not on top of it.
+    expect(doc.y).toBeCloseTo(125.6);
     image.mockImplementation(() => {
       throw new Error("unreadable");
     });

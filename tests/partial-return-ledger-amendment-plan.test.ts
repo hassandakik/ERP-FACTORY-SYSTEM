@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { defined } from "@shared/defined";
 import { planPartialReturnLedgerAmendment } from "../server/services/intercompany/partialReturnLedgerAmendmentPlan";
 import type { Diagnostic } from "../server/services/intercompany/partialReturnReplayQualification";
 const day = "2026-12-28";
@@ -26,6 +27,8 @@ function leg(
     voucherDate,
   };
 }
+/** Stored as free-form JSON, so it is read without a type. */
+const nothingReleased: unknown = { released: "0.00", details: [] };
 function fixture(): Diagnostic {
   return {
     companyIds: [1, 2],
@@ -34,8 +37,8 @@ function fixture(): Diagnostic {
     plan: { landedBefore: "110.00", landedAfter: "85.00" },
     financial: {
       originalIds: [12, 11, 10],
-      closedPeriods: [],
-      payments: [],
+      closedPeriods: [] as Diagnostic["financial"]["closedPeriods"],
+      payments: [] as Diagnostic["financial"]["payments"],
       revision: {
         rows: [
           {
@@ -57,7 +60,7 @@ function fixture(): Diagnostic {
         ],
         audits: [8, 9].map((id) => ({
           eventKey: "ic-trade-revision:" + id,
-          releasedCredit: { released: "0.00", details: [] },
+          releasedCredit: nothingReleased,
         })),
       },
       ledger: [
@@ -78,7 +81,7 @@ function fixture(): Diagnostic {
         leg(15, 17, 2, 13, null, "5.00", "0", "2026-12-29"),
       ],
     },
-  } as unknown as Diagnostic;
+  } as Diagnostic;
 }
 it("plans net commercial original restatement and exact same-day revision/return supersession", () => {
   expect(planPartialReturnLedgerAmendment(fixture())).toMatchObject({
@@ -130,6 +133,9 @@ it("qualifies four exact source/destination technical adjustment journals with c
   d.financial.ledger = d.financial.ledger.filter((row) => row.voucherId !== 13);
   d.financial.ledger.push(...(clearing as typeof d.financial.ledger));
   expect(planPartialReturnLedgerAmendment(d).supersedeVoucherIds).toEqual([13, 18, 19, 14, 16, 17]);
-  d.financial.ledger.find((row) => row.id === 21)!.ledgerAccountId = 555;
+  defined(
+    d.financial.ledger.find((row) => row.id === 21),
+    "ledger leg 21"
+  ).ledgerAccountId = 555;
   expect(() => planPartialReturnLedgerAmendment(d)).toThrow("AMENDMENT_PRIOR_CLEARING_NOT_ZERO");
 });

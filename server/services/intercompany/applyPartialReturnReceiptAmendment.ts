@@ -1,9 +1,10 @@
 import { and, eq, sql } from "drizzle-orm";
-import { intercompanyAuditEvents, vouchers, voucherEntries } from "@shared/schema";
+import { intercompanyAuditEvents, vouchers } from "@shared/schema";
 import { db, type DbTransaction } from "../../db";
 import { defined } from "@shared/defined";
 import { lockCompany } from "../../lib/companyLocks";
 import { resultRows } from "../../lib/queryResult";
+import { updateCompanyVoucherLineTx } from "../accounting/voucher-entry-writes/voucherEntryWrites";
 import { auditDigest } from "./cutoverAuditJson";
 import { rejectEdit, withTradeScope, type EditIdentity, type Trade } from "./tradeSyncLoadTradeTx";
 import {
@@ -43,25 +44,19 @@ async function writeLedgerTx(tx: DbTransaction, transitions: Transitions, eventI
     if (after.deletedAt) continue;
     for (const entry of row.entries) {
       const a = entry.after;
-      const updated = await tx
-        .update(voucherEntries)
-        .set({
+      const updated = await updateCompanyVoucherLineTx(
+        tx,
+        { id: a.id, companyId: before.companyId, voucherId: before.id },
+        {
           debitAmount: a.debitAmount,
           creditAmount: a.creditAmount,
           baseDebitAmount: a.baseDebitAmount,
           baseCreditAmount: a.baseCreditAmount,
           transactionDebitAmount: a.transactionDebitAmount,
           transactionCreditAmount: a.transactionCreditAmount,
-        })
-        .where(
-          and(
-            eq(voucherEntries.id, a.id),
-            eq(voucherEntries.companyId, before.companyId),
-            eq(voucherEntries.voucherId, before.id)
-          )
-        )
-        .returning({ id: voucherEntries.id });
-      if (updated.length !== 1) rejectEdit("Historical amendment entry changed");
+        }
+      );
+      if (!updated) rejectEdit("Historical amendment entry changed");
     }
   }
   await tx.execute(sql`SELECT set_config('app.ic_receipt_amendment_event_id','',true)`);

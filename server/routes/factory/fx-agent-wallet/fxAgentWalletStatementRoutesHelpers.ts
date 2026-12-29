@@ -1,5 +1,6 @@
 // Extracted from ./fxAgentWalletStatementRoutes.ts
 import { pdfBytes } from "../../../lib/pdfDocument";
+import { createPdfTable } from "../../../lib/pdfTable";
 import PDFDocument from "pdfkit";
 
 export type EurRow = {
@@ -49,77 +50,43 @@ export async function pdf(s: EurStatement): Promise<Buffer> {
     .fillColor("#0f172a")
     .text("Opening: EUR " + money(s.openingEur) + "    Closing: EUR " + money(s.closingEur));
   doc.moveDown();
-  let y = doc.y + 9;
-  const x = [36, 93, 265, 385, 443, 501];
-  const widths = [54, 167, 116, 54, 54, 58];
-  const heading = () => {
-    doc.rect(36, y - 4, 523, 20).fill("#e9eef5");
-    doc.font("Helvetica-Bold").fontSize(7.5).fillColor("#334155");
-    ["DATE", "PARTICULARS", "NOTES", "DEBIT", "CREDIT", "BALANCE"].forEach((t, i) =>
-      doc.text(t, x[i], y + 2, { width: widths[i], align: i >= 3 ? "right" : "left" })
-    );
-    y += 24;
-  };
-  const line = ({ date, particulars, notes, debit, credit, balance, deleted = false }: StatementLine) => {
-    if (y > 733) {
-      doc.addPage();
-      y = 42;
-      heading();
-    }
-    doc
-      .font("Helvetica")
-      .fontSize(7.8)
-      .fillColor(deleted ? "#94a3b8" : "#1e293b");
-    [date, particulars, notes, debit, credit, balance].forEach((v, i) =>
-      doc.text(v, x[i], y, { width: widths[i], height: 30, ellipsis: true, align: i >= 3 ? "right" : "left" })
-    );
-    y += 36;
-    doc
-      .moveTo(36, y - 5)
-      .lineTo(559, y - 5)
-      .strokeColor("#e2e8f0")
-      .stroke();
-  };
-  heading();
-  line({
-    date: s.fromDate || s.activatedOn,
-    particulars: "Opening Balance",
-    notes: "",
-    debit: "",
-    credit: "",
-    balance: money(s.openingEur),
+  doc.y += 5;
+  const table = createPdfTable(doc, {
+    columns: [
+      { header: "DATE", width: 57 },
+      { header: "PARTICULARS", width: 171 },
+      { header: "NOTES", width: 119 },
+      { header: "DEBIT", width: 58, align: "right" },
+      { header: "CREDIT", width: 58, align: "right" },
+      { header: "BALANCE", width: 60, align: "right" },
+    ],
+    fontSize: 7.8,
+    rowHeight: 22,
+    paddingY: 5,
+    color: "#1e293b",
+    header: { fill: "#e9eef5", color: "#334155", fontSize: 7.5, height: 20 },
+    rowLine: "#e2e8f0",
   });
+  table.row([s.fromDate || s.activatedOn, "Opening Balance", "", "", "", money(s.openingEur)]);
   for (const row of s.rows) {
-    const notes = [
-      row.detail,
-      row.rateUsdPerEur ? "USD/EUR " + row.rateUsdPerEur : "",
-      row.voucherId ? "Voucher #" + row.voucherId : "",
-      row.deleted ? "DELETED — excluded from balance" : "",
-    ]
-      .filter(Boolean)
-      .join(" · ");
-    const buildLineInput = () => ({
-      date: row.date,
-      particulars: row.description,
-      notes,
-      debit: row.eurIn === "0.000000" ? "" : money(row.eurIn),
-      credit: row.eurOut === "0.000000" ? "" : money(row.eurOut),
-      balance: row.deleted ? "—" : money(row.balance),
-      deleted: row.deleted,
-    });
-    line(buildLineInput());
+    table.row(
+      [
+        row.date,
+        row.description,
+        rowNotes(row),
+        row.eurIn === "0.000000" ? "" : money(row.eurIn),
+        row.eurOut === "0.000000" ? "" : money(row.eurOut),
+        row.deleted ? "—" : money(row.balance),
+      ],
+      { color: row.deleted ? "#94a3b8" : undefined }
+    );
   }
-  if (y > 732) {
-    doc.addPage();
-    y = 42;
-    heading();
-  }
-  doc.font("Helvetica-Bold").fontSize(8).fillColor("#0f172a");
-  doc
-    .text("CLOSING TOTAL", 93, y)
-    .text(money(s.totalEurIn), 385, y, { width: 54, align: "right" })
-    .text(money(s.totalEurOut), 443, y, { width: 54, align: "right" })
-    .text(money(s.closingEur), 501, y, { width: 58, align: "right" });
+  table.row(["", "CLOSING TOTAL", "", money(s.totalEurIn), money(s.totalEurOut), money(s.closingEur)], {
+    bold: true,
+    fontSize: 8,
+    color: "#0f172a",
+    keepWithNext: 30,
+  });
   doc
     .font("Helvetica")
     .fontSize(8)
@@ -127,19 +94,20 @@ export async function pdf(s: EurStatement): Promise<Buffer> {
     .text(
       "All amounts in EUR. Deleted payments (if shown) are excluded from balances. Historical USD vouchers are separate.",
       36,
-      y + 27,
+      doc.y + 4,
       { width: 523 }
     );
   doc.end();
   return bytes;
 }
 
-type StatementLine = {
-  date: string;
-  particulars: string;
-  notes: string;
-  debit: string;
-  credit: string;
-  balance: string;
-  deleted?: boolean;
-};
+function rowNotes(row: EurRow): string {
+  return [
+    row.detail,
+    row.rateUsdPerEur ? "USD/EUR " + row.rateUsdPerEur : "",
+    row.voucherId ? "Voucher #" + row.voucherId : "",
+    row.deleted ? "DELETED — excluded from balance" : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}

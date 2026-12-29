@@ -1,5 +1,6 @@
 // Extracted from ./_helpers.ts to keep that module under the source-size cap.
 import { drawCompanyLogo, streamPdf } from "../../lib/pdfDocument";
+import { createPdfTable, type PdfTable } from "../../lib/pdfTable";
 import PDFDocument from "pdfkit";
 
 /**
@@ -79,108 +80,63 @@ export async function generatePdf(
   doc.fontSize(12).text("Supplier Summary", { underline: true });
   doc.moveDown(0.5);
 
-  const summaryHeaders = hideAllCosts
-    ? ["Supplier", "Opening (KG)", "Purchased (KG)", "Used (KG)", "Remaining (KG)", "Total Bales"]
-    : [
-        "Supplier",
-        "Opening (KG)",
-        "Purchased (KG)",
-        "Used (KG)",
-        "Remaining (KG)",
-        "Cost/KG",
-        "Cost/Bale",
-        "Total Bales",
-      ];
-  const colWidths = hideAllCosts ? [160, 100, 105, 95, 105, 90] : [140, 85, 90, 80, 90, 70, 70, 70];
-  const startX = 40;
-  let y = doc.y;
-
-  doc.fontSize(8);
-  doc.font("Helvetica-Bold");
-  let x = startX;
-  for (let i = 0; i < summaryHeaders.length; i++) {
-    doc.text(summaryHeaders[i], x, y, { width: colWidths[i] });
-    x += colWidths[i];
-  }
-  y += 15;
-
-  doc.font("Helvetica");
-  doc.fontSize(7);
+  const cost = (header: string) => (hideAllCosts ? [] : [{ header, width: 70 }]);
+  const table = usageTable(doc, [
+    { header: "Supplier", width: hideAllCosts ? 160 : 140 },
+    { header: "Opening (KG)", width: hideAllCosts ? 100 : 85 },
+    { header: "Purchased (KG)", width: hideAllCosts ? 105 : 90 },
+    { header: "Used (KG)", width: hideAllCosts ? 95 : 80 },
+    { header: "Remaining (KG)", width: hideAllCosts ? 105 : 90 },
+    ...cost("Cost/KG"),
+    ...cost("Cost/Bale"),
+    { header: "Total Bales", width: hideAllCosts ? 90 : 70 },
+  ]);
 
   for (const s of supplierSummaries) {
-    if (y > 520) {
-      doc.addPage();
-      y = 40;
-    }
-    x = startX;
-    const row = hideAllCosts
-      ? [
-          s.supplierName,
-          s.openingBalance.toFixed(3),
-          s.totalPurchasedKg.toFixed(3),
-          s.totalUsedKg.toFixed(3),
-          s.remaining.toFixed(3),
-          String(s.totalBales),
-        ]
-      : [
-          s.supplierName,
-          s.openingBalance.toFixed(3),
-          s.totalPurchasedKg.toFixed(3),
-          s.totalUsedKg.toFixed(3),
-          s.remaining.toFixed(3),
-          `$${s.avgCostPerKg.toFixed(4)}`,
-          `$${s.costPerBale.toFixed(2)}`,
-          String(s.totalBales),
-        ];
-    for (let i = 0; i < row.length; i++) {
-      doc.text(row[i], x, y, { width: colWidths[i] });
-      x += colWidths[i];
-    }
-    y += 13;
+    table.row([
+      s.supplierName,
+      s.openingBalance.toFixed(3),
+      s.totalPurchasedKg.toFixed(3),
+      s.totalUsedKg.toFixed(3),
+      s.remaining.toFixed(3),
+      ...(hideAllCosts ? [] : [`$${s.avgCostPerKg.toFixed(4)}`, `$${s.costPerBale.toFixed(2)}`]),
+      String(s.totalBales),
+    ]);
   }
 
   if (baleBreakdown.length > 0) {
-    drawBaleBreakdown(doc, startX, baleBreakdown);
+    drawBaleBreakdown(doc, baleBreakdown);
   }
 
   doc.end();
 }
 
-function drawBaleBreakdown(doc: PDFKit.PDFDocument, startX: number, baleBreakdown: SupplierUsageBaleRow[]) {
+function usageTable(doc: PDFKit.PDFDocument, columns: { header: string; width: number }[]): PdfTable {
+  return createPdfTable(doc, { columns, fontSize: 7, rowHeight: 13, paddingX: 1, header: { fontSize: 8 } });
+}
+
+function drawBaleBreakdown(doc: PDFKit.PDFDocument, baleBreakdown: SupplierUsageBaleRow[]) {
   doc.addPage();
-  let y = 40;
+  doc.fontSize(12).font("Helvetica-Bold").fillColor("#000000");
+  doc.text("Mixing Breakdown per Bale", 40, 40, { underline: true });
+  doc.y = 65;
 
-  doc.fontSize(12).font("Helvetica-Bold").text("Mixing Breakdown per Bale", startX, y, { underline: true });
-  y += 25;
-
-  const baleHeaders = ["Bale ID", "Bale Code", "Materials", "KG Each", "Total Weight", "Date"];
-  const baleColWidths = [60, 80, 220, 130, 90, 100];
-
-  doc.fontSize(8).font("Helvetica-Bold");
-  let x = startX;
-  for (let i = 0; i < baleHeaders.length; i++) {
-    doc.text(baleHeaders[i], x, y, { width: baleColWidths[i] });
-    x += baleColWidths[i];
-  }
-  y += 15;
-
-  doc.font("Helvetica").fontSize(7);
-
+  const table = usageTable(doc, [
+    { header: "Bale ID", width: 60 },
+    { header: "Bale Code", width: 80 },
+    { header: "Materials", width: 220 },
+    { header: "KG Each", width: 130 },
+    { header: "Total Weight", width: 90 },
+    { header: "Date", width: 100 },
+  ]);
   for (const bale of baleBreakdown) {
-    if (y > 520) {
-      doc.addPage();
-      y = 40;
-    }
-
-    const materialsStr = bale.materials.map((m) => m.containerNumber).join(", ") || "N/A";
-    const kgEachStr = bale.materials.map((m) => m.weightKg.toFixed(3)).join(", ") || "N/A";
-
-    x = startX;
-    const baleRow = [String(bale.baleId), bale.baleCode, materialsStr, kgEachStr, bale.weightKg.toFixed(3), bale.date];
-    for (let i = 0; i < baleRow.length; i++) {
-      doc.text(baleRow[i] ?? "", x, y, { width: baleColWidths[i] });
-      x += baleColWidths[i];
-    }
-    y += 13;
+    table.row([
+      String(bale.baleId),
+      bale.baleCode ?? "",
+      bale.materials.map((m) => m.containerNumber).join(", ") || "N/A",
+      bale.materials.map((m) => m.weightKg.toFixed(3)).join(", ") || "N/A",
+      bale.weightKg.toFixed(3),
+      bale.date,
+    ]);
   }
 }

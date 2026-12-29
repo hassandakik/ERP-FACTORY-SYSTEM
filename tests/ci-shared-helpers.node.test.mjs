@@ -76,6 +76,10 @@ const EXAMPLES = {
     "const shown = paging.paginate(rows);",
   ],
   "pdf-document": ['doc.on("data", (chunk) => chunks.push(chunk));', "const bytes = pdfBytes(doc);"],
+  "pdf-table": [
+    'row.forEach((value, i) => doc.text(value, colX[i] + 2, y + 3, { width: colW[i] - 4, align: "left" }));',
+    "table.row([worker.name, amount]);",
+  ],
   "company-lock": [
     "await tx.execute(sql`SELECT pg_advisory_xact_lock(84023, ${companyId})`);",
     'await lockCompany(tx, "productionBonus", companyId);',

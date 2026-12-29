@@ -1,4 +1,5 @@
 import { drawCompanyLogo, streamPdf } from "../../../lib/pdfDocument";
+import { createPdfTable } from "../../../lib/pdfTable";
 import { sendWorkbook } from "../../../excelHelper";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { buildUniversalExcelWorkbook, type UniversalExcelColumn } from "@shared/universal-excel/engine";
@@ -134,43 +135,7 @@ export function registerFactoryDailyReportRoutes(app: Express) {
         addReportTitle(doc, allTime, dateParam);
         doc.moveDown();
 
-        const columnX = [40, 120, 230, 380, 470, 545, 620];
-        const columnWidth = [75, 105, 145, 85, 70, 70, 120];
-        const headers = ["Date", "Batch Code", "Batch Name", "Operator", "KG Used", "Cost/KG", "Notes"];
-        doc.fontSize(9).font("Helvetica-Bold");
-        headers.forEach((header, index) =>
-          doc.text(header, columnX[index], doc.y, { continued: index < headers.length - 1, width: columnWidth[index] })
-        );
-        doc.moveDown(0.3);
-        doc.moveTo(40, doc.y).lineTo(752, doc.y).stroke();
-        doc.moveDown(0.3);
-        doc.font("Helvetica").fontSize(8);
-        for (const usage of usages) {
-          const y = doc.y;
-          const resolveValues = () => [
-            usage.usedDate || "—",
-            usage.batchCode,
-            usage.batchName || "—",
-            usage.operatorUser || "—",
-            `${inventoryQuantity(usage.kgUsed)} kg`,
-            `$${inventoryUnitCost(usage.costPerKg)}`,
-            usage.notes || "—",
-          ];
-          const values = resolveValues();
-          values.forEach((value, index) =>
-            doc.text(String(value), columnX[index], y, { width: columnWidth[index], lineBreak: false })
-          );
-          doc.moveDown(1);
-          if (doc.y > doc.page.height - 80) doc.addPage({ layout: "landscape" });
-        }
-
-        doc.moveDown(0.5);
-        doc.moveTo(40, doc.y).lineTo(752, doc.y).stroke();
-        doc.moveDown(0.3);
-        doc
-          .font("Helvetica-Bold")
-          .fontSize(10)
-          .text(`Total KG Consumed: ${inventoryQuantity(totalKgUsed)} kg`, { align: "right" });
+        drawUsageTable(doc, usages, totalKgUsed, showCost);
         doc.end();
         return;
       }
@@ -190,4 +155,50 @@ function addReportTitle(doc: PDFKit.PDFDocument, allTime: boolean, dateParam: st
     .font("Helvetica-Bold")
     .text(allTime ? "Raw Production Report — All Time" : "Raw Production Report", { align: "center" });
   if (!allTime) doc.fontSize(11).font("Helvetica").text(`Date: ${dateParam}`, { align: "center" });
+}
+
+type DailyUsage = Awaited<ReturnType<typeof loadDailyReportUsage>>;
+
+function usageCells(usage: DailyUsage["usages"][number], showCost: boolean): string[] {
+  return [
+    usage.usedDate || "—",
+    usage.batchCode,
+    usage.batchName || "—",
+    usage.operatorUser || "—",
+    `${inventoryQuantity(usage.kgUsed)} kg`,
+    ...(showCost ? [`$${inventoryUnitCost(usage.costPerKg)}`] : []),
+    usage.notes || "—",
+  ];
+}
+
+/** Same columns as the Excel file: no cost for a user who may not see it. */
+function drawUsageTable(
+  doc: PDFKit.PDFDocument,
+  usages: DailyUsage["usages"],
+  totalKgUsed: DailyUsage["totalKgUsed"],
+  showCost: boolean
+) {
+  const table = createPdfTable(doc, {
+    columns: [
+      { header: "Date", width: 80 },
+      { header: "Batch Code", width: 110 },
+      { header: "Batch Name", width: 150 },
+      { header: "Operator", width: 90 },
+      { header: "KG Used", width: 75, align: "right" },
+      ...(showCost ? [{ header: "Cost/KG", width: 75, align: "right" as const }] : []),
+      { header: "Notes", width: showCost ? 132 : 207 },
+    ],
+    rowHeight: 18,
+    paddingX: 4,
+    paddingY: 4,
+    header: { fontSize: 9, line: "#000000" },
+  });
+  for (const usage of usages) table.row(usageCells(usage, showCost));
+  const total = `Total KG Consumed: ${inventoryQuantity(totalKgUsed)} kg`;
+  table.row(["", "", "", "", { text: total, span: showCost ? 3 : 2 }], {
+    bold: true,
+    fontSize: 10,
+    gap: 8,
+    line: "#000000",
+  });
 }

@@ -50,20 +50,13 @@ export async function renderWorkerStatementPdf(
 
   const arabicLayout = createArabicLayout(doc);
 
-  // Render text with automatic Arabic font switching per cell
-  const wRenderText = (text: string, x: number, yPos: number, w: number, align: "left" | "right") => {
-    doc.fontSize(7.5);
-    if (hasArabicFont && containsArabic(text)) arabicLayout(text, w, "right", { x, y: yPos });
-    else doc.font("Helvetica").text(text, x, yPos, { width: w, align });
-  };
-
   // Header
-  drawCompanyLogo(doc, { y: 20 });
+  const titleY = drawCompanyLogo(doc, { y: 20 }) ? doc.y + 4 : 102;
   const wNameHasAr = hasArabicFont && containsArabic(workerName);
   doc.fontSize(10).fillColor("#555555");
-  if (wNameHasAr) arabicLayout(`كشف حساب: ${workerName}`, 515, "right", { x: 40, y: 102 });
-  else doc.font("Helvetica").text(`Account Statement: ${workerName}`, 40, 102, { width: 515, align: "center" });
-  const headerBottom = 110;
+  if (wNameHasAr) arabicLayout(`كشف حساب: ${workerName}`, 515, "right", { x: 40, y: titleY });
+  else doc.font("Helvetica").text(`Account Statement: ${workerName}`, 40, titleY, { width: 515, align: "center" });
+  const headerBottom = titleY + 8;
   doc
     .moveTo(40, headerBottom + 4)
     .lineTo(555, headerBottom + 4)
@@ -77,5 +70,5 @@ export async function renderWorkerStatementPdf(
   doc.text(`Period: ${periodStr}`, 40, metaY);
   doc.text(`Generated: ${generatedStr}`, 40, doc.y + 2);
   doc.moveDown(0.5);
-  return { sym, fmtAmt, fmtDate, doc, wRenderText };
+  return { sym, fmtAmt, fmtDate, doc };
 }

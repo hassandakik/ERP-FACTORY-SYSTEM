@@ -28,7 +28,11 @@ async function confirmPairOwnerMembership(tx: DbTransaction, actor: EditIdentity
     .select({ companyId: userCompanyRoles.companyId, role: userCompanyRoles.role })
     .from(userCompanyRoles)
     .where(and(eq(userCompanyRoles.userId, actor.actorUserId), inArray(userCompanyRoles.companyId, companies)));
-  if (!companies.every((id) => memberships.some((row) => row.companyId === id && row.role === "Owner")))
+  if (
+    !companies.every((id) =>
+      memberships.some((row) => row.companyId === id && hasRolePermission(row.role, "company.owner"))
+    )
+  )
     rejectEdit("Owner membership in both companies is required", "IC_EDIT_SCOPE", 403);
 }
 async function loadPreviewTrade(
@@ -85,7 +89,7 @@ export async function collectPartialReturnReplayEvidence(
 }
 /** Private exact evidence inspection only. Even a successful read does not permit apply. */
 export async function authorizePartialReturnReplay(input: PreviewInput, actor: EditIdentity) {
-  if (actor.actorRole !== "Owner" && !hasRolePermission(actor.actorRole, "system.developer"))
+  if (!hasRolePermission(actor.actorRole, "company.owner") && !hasRolePermission(actor.actorRole, "system.developer"))
     rejectEdit("Owner or Developer permission is required", "IC_EDIT_SCOPE", 403);
   const trade = await assertTradeAccess(input.tradeId, actor);
   if (actor.initiatingCompanyId !== trade.destinationCompanyId)

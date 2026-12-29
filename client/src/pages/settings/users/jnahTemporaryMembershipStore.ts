@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { settingsUsersText } from "@/i18n/catalog/settings-users";
 
 export const JNAH_CORRECTION_COMPANIES = [
@@ -66,7 +67,7 @@ export function requireTemporaryMembershipStorage(actorId: string) {
 }
 export function isRecordedTemporaryRole(role: OwnRole, markers: TemporaryMembershipMarkers | null) {
   return (
-    role.role === "Developer" &&
+    hasRolePermission(role.role, "system.developer") &&
     JNAH_CORRECTION_COMPANIES.some((company) => company.id === role.companyId && markers?.[company.id] === role.id)
   );
 }
@@ -74,5 +75,8 @@ export function isRecordedTemporaryRole(role: OwnRole, markers: TemporaryMembers
 /** Only proceed when every protected original row permits an independent Developer login. */
 export function canRestoreOriginalMemberships(roles: OwnRole[], markers: TemporaryMembershipMarkers | null) {
   const original = roles.filter((role) => !isRecordedTemporaryRole(role, markers));
-  return original.length > 0 && original.every((role) => role.role === "Developer" && role.companyActive);
+  return (
+    original.length > 0 &&
+    original.every((role) => hasRolePermission(role.role, "system.developer") && role.companyActive)
+  );
 }

@@ -1,33 +1,32 @@
 import { drawCompanyLogo } from "../../../lib/pdfDocument";
+import { createPdfTable } from "../../../lib/pdfTable";
 import { normalizeSearchText } from "@shared/searchNormalization";
 import type { Request } from "express";
 import { sql } from "drizzle-orm";
 
-export function layoutHistoryTable(search: string, doc: PDFKit.PDFDocument, subY: number, pageW: number, NAVY: string) {
+export function startHistoryTable(search: string, doc: PDFKit.PDFDocument, subY: number, NAVY: string) {
   if (search)
     doc
       .font("Helvetica")
       .fontSize(8)
       .fillColor("#555555")
       .text(`Search filter: "${search}"`, 40, subY + 26);
-  doc.fillColor("#000000");
-
-  // ── Column layout ────────────────────────────────────────────────────
-  // Date | Location | Worker | Product | Bales | Total KG | Avg KG
-  const colX = [40, 118, 218, 318, 420, 458, 500];
-  const colW = [78, 100, 100, 102, 38, 42, 55];
-  const colHdr = ["Date", "Location", "Worker", "Product", "Bales", "Total KG", "Avg KG"];
-  const colAln: Array<"left" | "right"> = ["left", "left", "left", "left", "right", "right", "right"];
-
-  const tableTop = subY + (search ? 44 : 32);
-
-  // header row
-  doc.rect(40, tableTop, pageW, 14).fill(NAVY);
-  doc.fillColor("#FFFFFF").font("Helvetica-Bold").fontSize(7.5);
-  colHdr.forEach((h, i) => {
-    doc.text(h, colX[i] + 2, tableTop + 3, { width: colW[i] - 4, align: colAln[i] });
+  doc.y = subY + (search ? 44 : 32);
+  return createPdfTable(doc, {
+    columns: [
+      { header: "Date", width: 78 },
+      { header: "Location", width: 100 },
+      { header: "Worker", width: 100 },
+      { header: "Product", width: 102 },
+      { header: "Bales", width: 38, align: "right" },
+      { header: "Total KG", width: 42, align: "right" },
+      { header: "Avg KG", width: 55, align: "right" },
+    ],
+    fontSize: 7,
+    rowHeight: 12,
+    header: { fill: NAVY, color: "#FFFFFF", fontSize: 7.5, height: 14 },
+    stripe: "#F8F8F8",
   });
-  return { colX, colW, tableTop };
 }
 
 export function pageLayout(doc: PDFKit.PDFDocument, NAVY: string, search: string, period: string, printedOn: string) {
@@ -47,7 +46,7 @@ export function pageLayout(doc: PDFKit.PDFDocument, NAVY: string, search: string
   const subY = 154;
   doc.fillColor("#000000").font("Helvetica").fontSize(9);
   doc.text(search ? "Period: All dates (reference search)" : `Period: ${period}`, 40, subY);
-  return { pageW, subY };
+  return { subY };
 }
 
 export function buildSearchFilter(

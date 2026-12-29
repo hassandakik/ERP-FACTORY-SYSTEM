@@ -109,5 +109,7 @@ export function LedgerDragHandle({
 function restoreFocus(panel: Element | null, id: string) {
   if (!panel || document.activeElement !== document.body) return;
   const handles = panel.querySelectorAll<HTMLButtonElement>("[data-ledger-handle]");
-  Array.from(handles).find((handle) => handle.dataset.ledgerHandle === id)?.focus();
+  Array.from(handles)
+    .find((handle) => handle.dataset.ledgerHandle === id)
+    ?.focus();
 }

@@ -69,6 +69,26 @@ export async function updateVoucherLineTx(
     .where(and(eq(voucherEntries.id, line.id), eq(voucherEntries.voucherId, line.voucherId)));
 }
 
+/** Changes one line, only while it belongs to the company's voucher. Returns false when it does not. */
+export async function updateCompanyVoucherLineTx(
+  tx: Updater,
+  line: { id: number; companyId: number; voucherId: number },
+  changes: VoucherEntryChanges
+): Promise<boolean> {
+  const updated = await tx
+    .update(voucherEntries)
+    .set(changes)
+    .where(
+      and(
+        eq(voucherEntries.id, line.id),
+        eq(voucherEntries.companyId, line.companyId),
+        eq(voucherEntries.voucherId, line.voucherId)
+      )
+    )
+    .returning({ id: voucherEntries.id });
+  return updated.length === 1;
+}
+
 /** Makes the same change to several lines. */
 export async function updateVoucherEntriesTx(
   tx: Updater,

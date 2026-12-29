@@ -2,13 +2,8 @@
  * payrollCoreRoutes: PayrollPaymentSummaryPdf endpoints.
  */
 import { loadFileDates } from "../../../lib/fileDates";
-import {
-  containsArabic,
-  createArabicLayout,
-  drawCompanyLogo,
-  pdfBytes,
-  registerArabicFont,
-} from "../../../lib/pdfDocument";
+import { drawCompanyLogo, pdfBytes } from "../../../lib/pdfDocument";
+import { createPdfTable } from "../../../lib/pdfTable";
 import { contentDisposition } from "../../../lib/contentDisposition";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
@@ -59,22 +54,7 @@ export function registerPayrollPaymentSummaryPdfRoutes(app: Express) {
         const printedOn = (await loadFileDates(req.session.userId)).day(new Date());
         const PDFDocument = (await import("pdfkit")).default;
         const doc = new PDFDocument({ margin: 40, size: "A4" });
-        const hasArabicFont = registerArabicFont(doc);
         const bytes = pdfBytes(doc);
-        const arabicLayout = createArabicLayout(doc);
-
-        const renderText = (
-          text: string,
-          x: number,
-          y: number,
-          width: number,
-          align: "left" | "right" | "center",
-          size = 8
-        ) => {
-          doc.fontSize(size);
-          if (hasArabicFont && containsArabic(text)) arabicLayout(text, width, "right", { x, y });
-          else doc.font("Helvetica").text(text, x, y, { width, align });
-        };
 
         if (drawCompanyLogo(doc)) doc.moveDown(0.5);
         doc
@@ -92,26 +72,29 @@ export function registerPayrollPaymentSummaryPdfRoutes(app: Express) {
           .text(`Period: ${periods.join(", ")}`);
         doc.moveDown(0.5);
 
-        // Name | Present | Absent | Production Bonus | Other Bonus | Net | Signature
-        const COL = { name: 40, present: 210, absent: 247, prod: 284, other: 345, amount: 406, signature: 474 };
-        const COL_W = { name: 162, present: 32, absent: 32, prod: 56, other: 56, amount: 62, signature: 81 };
-        const rowH = 20;
-        const tableTop = doc.y;
-        doc.rect(40, tableTop, 515, rowH).fill("#1F3864");
-        doc.fillColor("#ffffff").fontSize(7).font("Helvetica-Bold");
-        doc.text("Worker Name", COL.name, tableTop + 6, { width: COL_W.name });
-        doc.text("Pres.", COL.present, tableTop + 6, { width: COL_W.present, align: "center" });
-        doc.text("Abs.", COL.absent, tableTop + 6, { width: COL_W.absent, align: "center" });
-        doc.text("Prod Bonus", COL.prod, tableTop + 6, { width: COL_W.prod, align: "right" });
-        doc.text("Other Bonus", COL.other, tableTop + 6, { width: COL_W.other, align: "right" });
-        doc.text("Net", COL.amount, tableTop + 6, { width: COL_W.amount, align: "right" });
-        doc.text("Signature", COL.signature, tableTop + 6, { width: COL_W.signature, align: "center" });
+        const signatureWidth = 81;
+        const table = createPdfTable(doc, {
+          columns: [
+            { header: "Worker Name", width: 168 },
+            { header: "Pres.", width: 37, align: "center" },
+            { header: "Abs.", width: 37, align: "center" },
+            { header: "Prod Bonus", width: 60, align: "right" },
+            { header: "Other Bonus", width: 60, align: "right" },
+            { header: "Net", width: 66, align: "right" },
+            { header: "Signature", width: signatureWidth + 6, align: "center" },
+          ],
+          fontSize: 7,
+          rowHeight: 20,
+          paddingY: 6,
+          header: { fill: "#1F3864", color: "#ffffff", height: 20 },
+          stripe: "#f5f7fa",
+        });
+        const days = (value: number | null) => (value == null ? "—" : value.toFixed(value % 1 === 0 ? 0 : 1));
 
-        let y = tableTop + rowH;
         let totalNet = 0;
         let totalProduction = 0;
         let totalOther = 0;
-        payrollRows.forEach((payroll, index: number) => {
+        payrollRows.forEach((payroll) => {
           const name = (workerMap.get(payroll.workerId) as string) || `Worker #${payroll.workerId}`;
           const present = payroll.presentDays != null ? Number(payroll.presentDays) : null;
           const absent = payroll.absentDays != null ? Number(payroll.absentDays) : null;
@@ -122,39 +105,34 @@ export function registerPayrollPaymentSummaryPdfRoutes(app: Express) {
           totalProduction = plusMoney(totalProduction, production);
           totalOther = plusMoney(totalOther, other);
 
-          if (index % 2 === 1) doc.rect(40, y, 515, rowH).fill("#f5f7fa");
-          doc.fillColor("#000000");
-          renderText(name, COL.name, y + 6, COL_W.name, "left", 7);
-          doc.font("Helvetica").fontSize(7);
-          doc.text(
-            present == null ? "—" : present % 1 === 0 ? present.toFixed(0) : present.toFixed(1),
-            COL.present,
-            y + 6,
-            { width: COL_W.present, align: "center" }
-          );
-          doc.text(absent == null ? "—" : absent % 1 === 0 ? absent.toFixed(0) : absent.toFixed(1), COL.absent, y + 6, {
-            width: COL_W.absent,
-            align: "center",
-          });
-          doc.text(toMoney(production).toFixed(2), COL.prod, y + 6, { width: COL_W.prod, align: "right" });
-          doc.text(toMoney(other).toFixed(2), COL.other, y + 6, { width: COL_W.other, align: "right" });
-          doc.text(toMoney(net).toFixed(2), COL.amount, y + 6, { width: COL_W.amount, align: "right" });
-          const sigY = y + rowH - 5;
+          const { y, height } = table.row([
+            name,
+            days(present),
+            days(absent),
+            toMoney(production).toFixed(2),
+            toMoney(other).toFixed(2),
+            toMoney(net).toFixed(2),
+          ]);
+          const signatureY = y + height - 5;
           doc
-            .moveTo(COL.signature + 5, sigY)
-            .lineTo(COL.signature + COL_W.signature - 5, sigY)
+            .moveTo(555 - signatureWidth, signatureY)
+            .lineTo(550, signatureY)
             .strokeColor("#aaaaaa")
             .lineWidth(0.5)
             .stroke();
-          y += rowH;
         });
 
-        doc.rect(40, y + 2, 515, rowH).fill("#1F3864");
-        doc.fillColor("#ffffff").fontSize(7).font("Helvetica-Bold");
-        doc.text("TOTAL", COL.name, y + 7, { width: COL_W.name });
-        doc.text(toMoney(totalProduction).toFixed(2), COL.prod, y + 7, { width: COL_W.prod, align: "right" });
-        doc.text(toMoney(totalOther).toFixed(2), COL.other, y + 7, { width: COL_W.other, align: "right" });
-        doc.text(toMoney(totalNet).toFixed(2), COL.amount, y + 7, { width: COL_W.amount, align: "right" });
+        table.row(
+          [
+            "TOTAL",
+            "",
+            "",
+            toMoney(totalProduction).toFixed(2),
+            toMoney(totalOther).toFixed(2),
+            toMoney(totalNet).toFixed(2),
+          ],
+          { fill: "#1F3864", color: "#ffffff", bold: true, gap: 2 }
+        );
         doc.end();
         const pdf = await bytes;
         res.setHeader("Content-Type", "application/pdf");

@@ -1,6 +1,6 @@
 // Extracted from ./statement-pdf.ts
 import { containsArabic, createArabicLayout } from "../../../lib/pdfDocument";
-import type { prepareCustomerStatementPdf } from "./prepareCustomerStatementPdf";
+import type { statementPdfStep } from "./statementPdfStep";
 
 export function writeStatementCustomerLegalName({
   customer,
@@ -10,7 +10,7 @@ export function writeStatementCustomerLegalName({
   y,
   width,
 }: Pick<
-  Extract<Awaited<ReturnType<typeof prepareCustomerStatementPdf>>, { done: false }>,
+  Extract<Awaited<ReturnType<typeof statementPdfStep>>, { done: false }>,
   "customer" | "custHasArabicFont" | "doc"
 > & { x: number; y: number; width: number }) {
   const label = "Customer:  ";

@@ -1,4 +1,5 @@
 import { drawCompanyLogo, streamPdf } from "../../lib/pdfDocument";
+import { createPdfTable } from "../../lib/pdfTable";
 import { registerMachineAttendanceRoutes } from "./machineAttendanceRoutes";
 import { registerAttendanceDeviceManagement } from "./attendanceDeviceManagementRoutes";
 import type { Database } from "../../db";
@@ -169,67 +170,46 @@ export function registerFactoryAttendanceRoutes(app: Express, requireAuth: Reque
       doc.text(`Unmarked: ${unmarked}`, 410, summaryY);
       doc.moveDown(1.2);
 
-      // Table header
-      const colX = [40, 200, 300, 390, 480];
-      const headers = ["Worker Name", "Employee Code", "Department", "Status"];
-      const colW = [155, 95, 85, 85];
-
-      doc.fontSize(9).font("Helvetica-Bold");
-      const headerY = doc.y;
-      doc.rect(40, headerY - 4, 515, 18).fill("#e5e7eb");
-      doc.fillColor("#111827");
-      headers.forEach((h, i) => {
-        doc.text(h, colX[i], headerY, { width: colW[i] });
-      });
-      doc.moveDown(0.4);
-
-      // Table rows
-      doc.font("Helvetica").fontSize(9);
-      for (let i = 0; i < rows.length; i++) {
-        const row = rows[i];
-        const y = doc.y;
-
-        if (i % 2 === 1) {
-          doc.rect(40, y - 2, 515, 16).fill("#f9fafb");
-        }
-        const resolveStatusColor = () =>
-          row.status === "Present"
-            ? "#15803d"
-            : row.status === "Absent"
-              ? "#b91c1c"
-              : row.status === "Late"
-                ? "#b45309"
-                : "#374151";
-        const statusColor = resolveStatusColor();
-        const resolveDocFillColor111827 = () =>
-          doc.fillColor("#111827").text(row.fullName || "", colX[0], y, { width: colW[0] });
-        resolveDocFillColor111827();
-        const resolveDocEmployeeCodeCol = () => doc.text(row.employeeCode || "—", colX[1], y, { width: colW[1] });
-        resolveDocEmployeeCodeCol();
-        const resolveDocDepartmentColWidth = () => doc.text(row.department || "—", colX[2], y, { width: colW[2] });
-        resolveDocDepartmentColWidth();
-        doc.fillColor(statusColor).text(row.status, colX[3], y, { width: colW[3] });
-        doc.fillColor("#111827");
-        doc.moveDown(0.4);
-        // New page if needed
-        if (doc.y > 750) {
-          doc.addPage();
-          doc.fontSize(9).font("Helvetica-Bold");
-          const nextHeaderY = doc.y;
-          doc
-            .rect(40, nextHeaderY - 4, 515, 18)
-            .fill("#e5e7eb")
-            .fillColor("#111827");
-          headers.forEach((h, hi) => {
-            doc.text(h, colX[hi], nextHeaderY, { width: colW[hi] });
-          });
-          doc.font("Helvetica").moveDown(0.4);
-        }
-      }
-
+      drawAttendanceTable(doc, rows);
       doc.end();
     } catch (err: unknown) {
       if (!res.headersSent) sendHttpError(res, err);
     }
   });
+}
+
+interface AttendanceReportRow {
+  fullName: string | null;
+  employeeCode: string | null;
+  department: string | null;
+  status: string;
+}
+
+function drawAttendanceTable(doc: PDFKit.PDFDocument, rows: AttendanceReportRow[]) {
+  const table = createPdfTable(doc, {
+    columns: [
+      { header: "Worker Name", width: 160 },
+      { header: "Employee Code", width: 100 },
+      { header: "Department", width: 90 },
+      { header: "Status", width: 165 },
+    ],
+    fontSize: 9,
+    rowHeight: 16,
+    color: "#111827",
+    header: { fill: "#e5e7eb", height: 18 },
+    stripe: "#f9fafb",
+  });
+  const statusColors = new Map([
+    ["Present", "#15803d"],
+    ["Absent", "#b91c1c"],
+    ["Late", "#b45309"],
+  ]);
+  for (const row of rows) {
+    table.row([
+      row.fullName || "",
+      row.employeeCode || "—",
+      row.department || "—",
+      { text: row.status, color: statusColors.get(row.status) ?? "#374151" },
+    ]);
+  }
 }

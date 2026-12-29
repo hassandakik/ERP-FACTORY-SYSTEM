@@ -2,6 +2,7 @@
 import type { FileDates } from "./fileDates";
 import { COMPANY_LOGO_PATH } from "./companyLogo";
 import { containsArabic, createArabicLayout, pdfBytes, registerArabicFont } from "./pdfDocument";
+import { createPdfTable, type PdfRowStyle } from "./pdfTable";
 import type { buildAccountStatementRows } from "./buildAccountStatementRows";
 import type { loadAccountStatementCompanyInfo } from "./loadAccountStatementCompanyInfo";
 
@@ -59,33 +60,9 @@ export async function renderAccountStatementPdf({
     } else doc.font(font).text(value, x, y, { width, align });
   }
 
-  // ── Column layout (5 cols) ──
-  // Left margin=36, right margin=36, page width=595 → usable=523
-  // DATE(72) | PARTICULARS(258) | DEBIT(64) | CREDIT(64) | BALANCE(65) = 523
   const LM = 36;
   const RM = 559; // 595 - 36
   const USABLE = RM - LM; // 523
-  const colDefs = isRTL
-    ? [
-        { label: t.colBalance, x: LM, w: 65, align: "right" as const },
-        { label: t.colCredit, x: LM + 65, w: 64, align: "right" as const },
-        { label: t.colDebit, x: LM + 129, w: 64, align: "right" as const },
-        { label: t.colParticulars, x: LM + 193, w: 258, align: "right" as const },
-        { label: t.colDate, x: LM + 451, w: 72, align: "right" as const },
-      ]
-    : [
-        { label: t.colDate, x: LM, w: 72, align: "left" as const },
-        { label: t.colParticulars, x: LM + 72, w: 258, align: "left" as const },
-        { label: t.colDebit, x: LM + 330, w: 64, align: "right" as const },
-        { label: t.colCredit, x: LM + 394, w: 64, align: "right" as const },
-        { label: t.colBalance, x: LM + 458, w: 65, align: "right" as const },
-      ];
-
-  const PAGE_H = 841.89;
-  const MARGIN_BOTTOM = 56;
-  const FONT_SIZE = 8;
-  const HDR_H = 16;
-  const MIN_ROW_H = 14;
 
   const bytes = pdfBytes(doc);
 
@@ -123,25 +100,30 @@ export async function renderAccountStatementPdf({
   drawText(`${t.period}: ${periodStr}`, LM, metaY, USABLE, align, normalFont);
   drawText(`${t.generated}: ${generatedStr}`, LM, doc.y + 2, USABLE, align, normalFont);
   doc.moveDown(0.6);
-  return {
-    fmtDate,
-    hasArabicFont,
-    doc,
-    boldFont,
-    normalFont,
-    containsArabic,
-    arabicLayout,
-    drawText,
-    LM,
-    USABLE,
-    colDefs,
-    PAGE_H,
-    MARGIN_BOTTOM,
-    FONT_SIZE,
-    HDR_H,
-    MIN_ROW_H,
-    bytes,
-  };
+  doc.y += 4;
+
+  const columns = [
+    { header: t.colDate, width: 72, align },
+    { header: t.colParticulars, width: 258, align },
+    { header: t.colDebit, width: 64, align: "right" as const },
+    { header: t.colCredit, width: 64, align: "right" as const },
+    { header: t.colBalance, width: 65, align: "right" as const },
+  ] as const;
+  const table = createPdfTable(doc, {
+    columns: isRTL ? columns.toReversed() : [...columns],
+    bottom: 785,
+    rowHeight: 15,
+    header: { fill: "#1F3864", color: "#ffffff", height: 16 },
+    stripe: "#F8F8F8",
+    fonts: { normal: normalFont, bold: boldFont },
+    direction: isRTL ? "rtl" : "ltr",
+  });
+  /** One row, given from the date to the balance; an Arabic statement shows it from the right. */
+  const drawRow = (
+    cells: [date: string, particulars: string, debit: string, credit: string, balance: string],
+    style?: PdfRowStyle
+  ) => table.row(isRTL ? cells.toReversed() : cells, style);
+  return { fmtDate, doc, drawRow, bytes };
 
   function drawFallbackLogo() {
     if (logoWidth === 0) {

@@ -1,9 +1,10 @@
+import type { PdfTable } from "../../../lib/pdfTable";
 import { loadFileDates } from "../../../lib/fileDates";
 import { streamPdf } from "../../../lib/pdfDocument";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import {
-  layoutHistoryTable,
+  startHistoryTable,
   pageLayout,
   buildSearchFilter,
   buildStatusFilter,
@@ -97,36 +98,6 @@ export function registerBaleStockEntryHistoryPdfRoute(app: Express) {
         ORDER BY fb.stock_entry_date DESC, l.name NULLS LAST, fw.full_name NULLS LAST, fbp.name NULLS LAST
       `);
 
-      type StockEntryHistoryBaleRow = {
-        id: number;
-        referenceNumber: string | null;
-        weightKg: string | number;
-        status: string;
-        finalizedAt: string | null;
-        stockEntryDate: string | null;
-        locationName: string;
-        workerName: string | null;
-        productName: string | null;
-        articleCode: string | null;
-      };
-
-      type StockEntryHistoryGroupRow = {
-        stockEntryDate: string;
-        erpLocationId: number | null;
-        locationName: string;
-        workerId: number | null;
-        workerName: string | null;
-        productId: number | null;
-        productName: string | null;
-        articleCode: string | null;
-        baleCount: number;
-        totalWeight: string | number;
-        avgWeight: string | number;
-        firstFinalizedAt: string | Date | null;
-        lastFinalizedAt: string | Date | null;
-        bales: StockEntryHistoryBaleRow[] | null;
-      };
-
       const groups: StockEntryHistoryGroupRow[] = resultRows<StockEntryHistoryGroupRow>(rows);
       const totalBales = groups.reduce((s: number, g) => s + (g.baleCount || 0), 0);
       const totalWeight = groups.reduce((s: number, g) => s + Number(g.totalWeight || 0), 0);
@@ -138,9 +109,7 @@ export function registerBaleStockEntryHistoryPdfRoute(app: Express) {
       const fmtN = (v: string | number | null | undefined, dec = 3) =>
         Number(v || 0).toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
       const NAVY = "#1F3864";
-      const STRIPE = "#F8F8F8";
-      const GROUP_BG = "#E8ECF4";
-      const { pageW, subY } = pageLayout(doc, NAVY, search, `${effectiveStart}  →  ${effectiveEnd}`, printedOn);
+      const { subY } = pageLayout(doc, NAVY, search, `${effectiveStart}  →  ${effectiveEnd}`, printedOn);
       doc
         .font("Helvetica-Bold")
         .text(
@@ -148,87 +117,86 @@ export function registerBaleStockEntryHistoryPdfRoute(app: Express) {
           40,
           subY + 13
         );
-      const { colX, colW, tableTop } = layoutHistoryTable(search, doc, subY, pageW, NAVY);
-      doc.fillColor("#000000");
-      let y = tableTop + 16;
+      const table = startHistoryTable(search, doc, subY, NAVY);
       for (const g of groups) {
-        // page break check — need room for group row + at least one bale row
-        if (y > 780) {
-          doc.addPage();
-          y = 40;
-        }
-        // group summary row
-        doc.rect(40, y, pageW, 14).fill(GROUP_BG);
-        doc.fillColor("#000000").font("Helvetica-Bold").fontSize(7.5);
-        const resolveDocStockEntryCol = () =>
-          doc.text(g.stockEntryDate || "—", colX[0] + 2, y + 3, { width: colW[0] - 4 });
-        resolveDocStockEntryCol();
-        const resolveDocLocationNameCol = () =>
-          doc.text(g.locationName || "—", colX[1] + 2, y + 3, { width: colW[1] - 4 });
-        resolveDocLocationNameCol();
-        const resolveDocWorkerNameUnassigned = () =>
-          doc.text(g.workerName || "Unassigned", colX[2] + 2, y + 3, { width: colW[2] - 4 });
-        resolveDocWorkerNameUnassigned();
-        const resolveArticleCode = () => (g.articleCode ? `(${g.articleCode})` : "");
-        const prodLabel = [g.productName, resolveArticleCode()].filter(Boolean).join(" ");
-        const resolveDocProdLabelCol = () => doc.text(prodLabel || "—", colX[3] + 2, y + 3, { width: colW[3] - 4 });
-        resolveDocProdLabelCol();
-        const resolveDocBaleCountCol = () =>
-          doc.text(String(g.baleCount || 0), colX[4] + 2, y + 3, { width: colW[4] - 4, align: "right" });
-        resolveDocBaleCountCol();
-        doc.text(fmtN(g.totalWeight, 3), colX[5] + 2, y + 3, { width: colW[5] - 4, align: "right" });
-        doc.text(fmtN(g.avgWeight, 3), colX[6] + 2, y + 3, { width: colW[6] - 4, align: "right" });
-        y += 14;
-        // bale detail rows
-        const resolveBales = () => g.bales || [];
-        const bales: StockEntryHistoryBaleRow[] = resolveBales();
-        for (let bi = 0; bi < bales.length; bi++) {
-          if (y > 790) {
-            doc.addPage();
-            y = 40;
-          }
-          const b = bales[bi];
-          if (bi % 2 === 1) {
-            doc.rect(40, y, pageW, 12).fill(STRIPE);
-            doc.fillColor("#000000");
-          }
-          // indent indicator stripe on left
-          doc.rect(40, y, 3, 12).fill("#9CB2D8");
-          doc.font("Helvetica").fontSize(7).fillColor("#333333");
-          // Reference number in mono-style slot (Date col)
-          const resolveDocReferenceColWidth = () =>
-            doc.text(b.referenceNumber || "—", colX[0] + 5, y + 3, { width: colW[0] - 7 });
-          resolveDocReferenceColWidth();
-          // Location (same as group, skip repeat)
-          doc.text("", colX[1] + 2, y + 3, { width: colW[1] - 4 });
-          // Worker (same as group)
-          doc.text("", colX[2] + 2, y + 3, { width: colW[2] - 4 });
-          // Status
-          const resolveDocColWidth = () => doc.text(b.status || "—", colX[3] + 2, y + 3, { width: colW[3] - 4 });
-          resolveDocColWidth();
-          doc.text("1", colX[4] + 2, y + 3, { width: colW[4] - 4, align: "right" });
-          doc.text(fmtN(b.weightKg, 3), colX[5] + 2, y + 3, { width: colW[5] - 4, align: "right" });
-          doc.fillColor("#000000");
-          y += 12;
-        }
+        drawHistoryGroup(doc, table, g, fmtN);
       }
-      // ── Totals footer ─────────────────────────────────────────────────────
-      if (y > 770) {
-        doc.addPage();
-        y = 40;
-      }
-      y += 4;
-      doc.moveTo(40, y).lineTo(555, y).lineWidth(0.5).strokeColor("#888888").stroke();
-      y += 5;
-      doc.rect(40, y, pageW, 16).fill(NAVY);
-      doc.fillColor("#FFFFFF").font("Helvetica-Bold").fontSize(8);
-      doc.text("TOTAL", colX[0] + 2, y + 4, { width: 200 });
-      doc.text(String(totalBales), colX[4] + 2, y + 4, { width: colW[4] - 4, align: "right" });
-      doc.text(fmtN(totalWeight, 3), colX[5] + 2, y + 4, { width: colW[5] - 4, align: "right" });
+      table.row([{ text: "TOTAL", span: 4 }, String(totalBales), fmtN(totalWeight, 3)], {
+        fill: NAVY,
+        color: "#FFFFFF",
+        bold: true,
+        fontSize: 8,
+        height: 16,
+        gap: 9,
+        line: "#888888",
+      });
       doc.end();
     } catch (error: unknown) {
       logger.error("Error exporting stock entry history PDF:", { error: error });
       sendHttpError(res, error);
     }
   });
+}
+
+type StockEntryHistoryBaleRow = {
+  id: number;
+  referenceNumber: string | null;
+  weightKg: string | number;
+  status: string;
+  finalizedAt: string | null;
+  stockEntryDate: string | null;
+  locationName: string;
+  workerName: string | null;
+  productName: string | null;
+  articleCode: string | null;
+};
+
+type StockEntryHistoryGroupRow = {
+  stockEntryDate: string;
+  erpLocationId: number | null;
+  locationName: string;
+  workerId: number | null;
+  workerName: string | null;
+  productId: number | null;
+  productName: string | null;
+  articleCode: string | null;
+  baleCount: number;
+  totalWeight: string | number;
+  avgWeight: string | number;
+  firstFinalizedAt: string | Date | null;
+  lastFinalizedAt: string | Date | null;
+  bales: StockEntryHistoryBaleRow[] | null;
+};
+
+/** The group's own row, then one row for each of its bales. */
+function drawHistoryGroup(
+  doc: PDFKit.PDFDocument,
+  table: PdfTable,
+  g: StockEntryHistoryGroupRow,
+  fmtN: (value: string | number | null | undefined, decimals?: number) => string
+) {
+  table.row(
+    [
+      g.stockEntryDate || "—",
+      g.locationName || "—",
+      g.workerName || "Unassigned",
+      groupProduct(g),
+      String(g.baleCount || 0),
+      fmtN(g.totalWeight, 3),
+      fmtN(g.avgWeight, 3),
+    ],
+    { fill: "#E8ECF4", bold: true, fontSize: 7.5, height: 14, keepWithNext: 12 }
+  );
+  for (const b of g.bales ?? []) {
+    // The location and worker are in the group row above, so the reference takes their place.
+    const { y, height } = table.row(
+      [{ text: ` ${b.referenceNumber || "—"}`, span: 3 }, b.status || "—", "1", fmtN(b.weightKg, 3)],
+      { color: "#333333" }
+    );
+    doc.rect(40, y, 3, height).fill("#9CB2D8");
+  }
+}
+
+function groupProduct(g: StockEntryHistoryGroupRow): string {
+  return [g.productName, g.articleCode ? `(${g.articleCode})` : ""].filter(Boolean).join(" ") || "—";
 }

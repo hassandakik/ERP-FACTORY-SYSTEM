@@ -29,7 +29,7 @@ import {
   sessionRetirementActor,
 } from "../../../../services/accounting/voucher-retirement/voucherRetirement";
 import { z } from "zod";
-import { captureOriginalInvoiceDateTx } from "./reopenedInvoiceBusinessDate";
+import { captureOriginalInvoiceDateTx } from "../../../../services/factory/customer-orders/finalize-loading/reopenedInvoiceBusinessDate";
 import {
   emptyBody,
   emptyQuery,

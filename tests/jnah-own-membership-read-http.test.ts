@@ -19,7 +19,9 @@ async function logInDev(w: FactoryWorld) {
   return signInDev();
 }
 async function addCompany(w: FactoryWorld, suffix = "NEW") {
-  return w.one("INSERT INTO companies (code,name,active) VALUES ($1::varchar,$1::text,true) RETURNING id", [`${w.tag}${suffix}`]);
+  return w.one("INSERT INTO companies (code,name,active) VALUES ($1::varchar,$1::text,true) RETURNING id", [
+    `${w.tag}${suffix}`,
+  ]);
 }
 
 describe("exact dev self-only actual membership read", () => {

@@ -1,6 +1,7 @@
 // Extracted from ./exports.ts
 import { loadFileDates } from "../../../lib/fileDates";
 import { drawCompanyLogo, streamPdf } from "../../../lib/pdfDocument";
+import { createPdfTable } from "../../../lib/pdfTable";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
@@ -101,7 +102,6 @@ export function registerProformaPdfExportRoute(app: Express) {
       const headerY = 40;
 
       drawCompanyLogo(doc, { y: headerY });
-      // Title goes below the logo — use doc.y which pdfkit advances after placing the image
       const titleY = Math.max(doc.y, headerY + 10) + 6;
       doc
         .fontSize(10)
@@ -140,32 +140,22 @@ export function registerProformaPdfExportRoute(app: Express) {
       doc.moveDown(1);
 
       // ── Table ──
-      // Columns: # | Article Code | Product Name | Qty | Kg/Bale | [Price/Bale] | Total KG | [Total Price]
-      // x positions (left edge), total usable width = 515 (40..555)
-      let colX: number[], colW: number[], colHdr: string[], colAlign: Array<"left" | "right" | "center">;
-      if (hideSellingPdf) {
-        colX = [40, 62, 132, 310, 355, 403];
-        colW = [22, 70, 178, 45, 48, 152];
-        colHdr = ["#", "Code", "Product Name", "Qty", "Kg/Bale", "Total KG"];
-        colAlign = ["center", "center", "center", "center", "center", "center"];
-      } else {
-        colX = [40, 62, 132, 310, 355, 403, 455, 508];
-        colW = [22, 70, 178, 45, 48, 52, 53, 47];
-        colHdr = ["#", "Code", "Product Name", "Qty", "Kg/Bale", "Pr/Bale", "Total KG", "Total Price"];
-        colAlign = ["center", "center", "center", "center", "center", "center", "center", "center"];
-      }
-
-      const tableTop = doc.y + 4;
-
-      // Header row background
-      doc.rect(40, tableTop, 515, 14).fill("#1F3864");
-      doc.fillColor("#ffffff").font("Helvetica-Bold").fontSize(8);
-      colHdr.forEach((h, i) => {
-        doc.text(h, colX[i] + 2, tableTop + 3, { width: colW[i] - 4, align: colAlign[i] });
+      const centered = (header: string, width: number) => ({ header, width, align: "center" as const });
+      doc.y += 4;
+      const table = createPdfTable(doc, {
+        columns: [
+          centered("#", 22),
+          centered("Code", 70),
+          centered("Product Name", 178),
+          centered("Qty", 45),
+          centered("Kg/Bale", 48),
+          ...(hideSellingPdf
+            ? [centered("Total KG", 152)]
+            : [centered("Pr/Bale", 52), centered("Total KG", 53), centered("Total Price", 47)]),
+        ],
+        header: { fill: "#1F3864", color: "#ffffff", height: 16 },
+        stripe: "#F8F8F8",
       });
-
-      doc.fillColor("#000000").font("Helvetica").fontSize(8);
-      let y = tableTop + 16;
       let totalQty = 0,
         totalKgAll = 0,
         totalPriceAll = 0;
@@ -179,17 +169,6 @@ export function registerProformaPdfExportRoute(app: Express) {
         totalQty += qty;
         totalKgAll += totalKg;
         totalPriceAll += totalPrice;
-
-        if (y > 770) {
-          doc.addPage();
-          y = 40;
-        }
-
-        const rowH = 14;
-        if (idx % 2 === 1) {
-          doc.rect(40, y, 515, rowH).fill("#F8F8F8");
-          doc.fillColor("#000000");
-        }
 
         const vals = hideSellingPdf
           ? [
@@ -210,27 +189,13 @@ export function registerProformaPdfExportRoute(app: Express) {
               fmtKgPdf(totalKg),
               fmtPricePdf(totalPrice),
             ];
-        vals.forEach((v, i) => {
-          doc.text(v, colX[i] + 2, y + 3, { width: colW[i] - 4, align: colAlign[i] });
-        });
-        y += rowH;
+        table.row(vals);
       });
 
-      // Separator line
-      y += 2;
-      doc.moveTo(40, y).lineTo(555, y).lineWidth(0.5).strokeColor("#888888").stroke();
-      y += 6;
-      doc.lineWidth(1).strokeColor("#000000");
-
-      // Grand total row
-      doc.rect(40, y, 515, 16).fill("#EFF3FB");
-      doc.fillColor("#000000").font("Helvetica-Bold").fontSize(8);
       const totVals = hideSellingPdf
         ? ["", "", "GRAND TOTAL", String(totalQty), "", fmtKgPdf(totalKgAll)]
         : ["", "", "GRAND TOTAL", String(totalQty), "", "", fmtKgPdf(totalKgAll), fmtPricePdf(totalPriceAll)];
-      totVals.forEach((v, i) => {
-        if (v) doc.text(v, colX[i] + 2, y + 4, { width: colW[i] - 4, align: colAlign[i] });
-      });
+      table.row(totVals, { fill: "#EFF3FB", bold: true, height: 16, gap: 8, line: "#888888" });
 
       doc.end();
     } catch (error: unknown) {
