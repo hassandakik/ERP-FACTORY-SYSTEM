@@ -1,3 +1,4 @@
+import { reportSupplierKey, reportSupplierOptions, withReportSupplierNames } from "./reportSupplier";
 // Extracted from ./FactoryAllContainersReport.tsx
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -70,7 +71,7 @@ function containerTotals(visible: ContainerRow[]) {
 function supplierGroups(visible: ContainerRow[]) {
   const bySupplier = new Map<string, { name: string; rows: ContainerRow[]; weight: number }>();
   for (const container of visible) {
-    const key = String(container.supplierId ?? "none");
+    const key = reportSupplierKey(container);
     const group = bySupplier.get(key) ?? {
       name: container.supplierName || analyticsText("analytics.noSupplier"),
       rows: [],
@@ -140,14 +141,7 @@ export function useFactoryAllContainersReportState() {
     refetchOnWindowFocus: false,
   });
 
-  // Exclude synthetic opening-balance container records from this report
-  // entirely, including the supplier/status filters and total denominator.
-  const reportContainers = useMemo(
-    () => containers.filter((container) => isFactoryReportContainer(container.status)),
-    [containers]
-  );
-
-  const suppliers = useMemo(() => supplierOptions(reportContainers), [reportContainers]);
+  const { reportContainers, suppliers } = useFactoryReportSuppliers(containers);
 
   // Group report labels only; keep their original warehouse lifecycle statuses.
   const statuses = useMemo(
@@ -159,7 +153,7 @@ export function useFactoryAllContainersReportState() {
     const searchText = search.trim().toLowerCase();
     return reportContainers
       .filter((c) => {
-        if (supplier !== "all" && String(c.supplierId ?? "none") !== supplier) return false;
+        if (supplier !== "all" && reportSupplierKey(c) !== supplier) return false;
         if (status !== "all" && factoryReportStatus(c.status) !== status) return false;
         const date = dateValue(c);
         if (period.fromDate && (!date || date < period.fromDate)) return false;
@@ -211,13 +205,19 @@ export function useFactoryAllContainersReportState() {
   };
 }
 
-function supplierOptions(reportContainers: ContainerRow[]): [string, string][] {
-  return Array.from(
-    new Map(
-      reportContainers.map((c) => [
-        String(c.supplierId ?? "none"),
-        c.supplierName || analyticsText("analytics.noSupplier"),
-      ])
-    ).entries()
-  ).sort((a, b) => a[1].localeCompare(b[1]));
+function useFactoryReportSuppliers(containers: ContainerRow[]) {
+  const { t } = useModuleTranslation(analyticsCatalog);
+  // Exclude synthetic opening-balance container records from this report
+  // entirely, including the supplier/status filters and total denominator.
+  const reportContainers = useMemo(
+    () => withReportSupplierNames(containers.filter((container) => isFactoryReportContainer(container.status))),
+    [containers]
+  );
+
+  const suppliers = useMemo(
+    () => reportSupplierOptions(reportContainers, t("analytics.noSupplier")),
+    [reportContainers, t]
+  );
+
+  return { reportContainers, suppliers };
 }

@@ -1,3 +1,4 @@
+import { reportSupplierKey, withReportSupplierNames } from "./reportSupplier";
 import { useMemo } from "react";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import type { ReportContainer } from "../types";
@@ -45,9 +46,10 @@ const money = (value: string | null | undefined) => parseFloat(value || "0");
 
 /** Visible containers grouped by supplier A–Z, newest first inside each group, with subtotals. */
 function groupBySupplier(visible: ReportContainer[], getDate: (c: ReportContainer) => string): SupplierGroup[] {
-  const bySupplier = new Map<number, SupplierGroup>();
+  const bySupplier = new Map<string, SupplierGroup>();
   for (const c of visible) {
-    const group = bySupplier.get(c.supplierId) ?? {
+    const key = reportSupplierKey(c);
+    const group = bySupplier.get(key) ?? {
       supplierId: c.supplierId,
       supplierName: c.supplierName,
       containers: [],
@@ -59,7 +61,7 @@ function groupBySupplier(visible: ReportContainer[], getDate: (c: ReportContaine
     group.grandTotal += money(c.grandTotal);
     group.offloadingCharges += money(c.offloadingCharges);
     group.totalContainerCost += money(c.totalContainerCost);
-    bySupplier.set(c.supplierId, group);
+    bySupplier.set(key, group);
   }
   const groups = [...bySupplier.values()].sort((a, b) => a.supplierName.localeCompare(b.supplierName));
   for (const group of groups) group.containers.sort((a, b) => getDate(b).localeCompare(getDate(a)));
@@ -73,13 +75,13 @@ function groupBySupplier(visible: ReportContainer[], getDate: (c: ReportContaine
  */
 export function useContainerCostReportRows({
   containers,
-  supplierIds,
+  supplierKeys,
   status,
   allCompanies,
   scope,
 }: {
   containers: ReportContainer[];
-  supplierIds: number[];
+  supplierKeys: string[];
   status: string;
   allCompanies: string;
   scope: string;
@@ -90,8 +92,11 @@ export function useContainerCostReportRows({
   // Rebuilt with the language, so headers follow a language switch.
   const columns = useMemo(() => costColumns(t, dateCol, isAllCompanies), [t, dateCol, isAllCompanies]);
   const toolbarRows = useMemo(
-    () => (supplierIds.length === 0 ? containers : containers.filter((c) => supplierIds.includes(c.supplierId))),
-    [containers, supplierIds]
+    () =>
+      withReportSupplierNames(
+        supplierKeys.length === 0 ? containers : containers.filter((c) => supplierKeys.includes(reportSupplierKey(c)))
+      ),
+    [containers, supplierKeys]
   );
   const rules = useLoadedTableColumnMenus(toolbarRows, columns, scope, "container-cost-report");
   const visible = rules.filteredRows;
