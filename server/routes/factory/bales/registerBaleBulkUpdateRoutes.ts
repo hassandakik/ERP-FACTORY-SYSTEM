@@ -23,6 +23,7 @@ import { registerBaleListRoute } from "./registerBaleListRoute";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { lockManagerDateSelection } from "../../../services/factory/bales/managerBaleDate";
 import { correctFactoryBalesTx } from "../../../services/factory/factory-stock-writes/factoryBaleDetailWrites";
 import { transitionFactoryBalesTx } from "../../../services/factory/factoryStockState";
 
@@ -153,11 +154,9 @@ export function registerBaleBulkUpdateRoutes(app: Express) {
           return res.status(400).json({ message: "stockEntryDate must be YYYY-MM-DD" });
 
         const result = await db.transaction(async (tx) => {
-          const updatedBales = await correctFactoryBalesTx(
-            tx,
-            { companyId, baleIds: ids.map(Number) },
-            { stockEntryDate }
-          );
+          const baleIds = ids.map(Number);
+          await lockManagerDateSelection(tx, req, companyId, baleIds);
+          const updatedBales = await correctFactoryBalesTx(tx, { companyId, baleIds }, { stockEntryDate });
 
           const updatedIds = updatedBales.map((bale) => bale.id);
           if (updatedIds.length > 0) {

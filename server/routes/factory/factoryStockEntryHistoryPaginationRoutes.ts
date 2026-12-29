@@ -5,6 +5,7 @@ import type { Express, NextFunction, Request, Response } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { requireAuth } from "../../auth";
 import { pool } from "../../db";
+import { baleDateEditSql } from "../../services/factory/bales/managerBaleDate";
 import { productionBaleDateSql, productionBaleEligibleSql } from "../../services/factory/productionBaleScope";
 import {
   hasStockEntryHistoryHeaderParams,
@@ -58,7 +59,7 @@ export function registerFactoryStockEntryHistoryPaginationRoutes(app: Express): 
     async (req: Request, res: Response, next: NextFunction) => {
       if (!wantsListPagination(req.query)) return handleLegacyHistory(req, res, next);
       try {
-        const companyId = historyCompany(req);
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return sendNoCompanySelected(res);
 
         const history = readHistoryRequest(req);
@@ -67,12 +68,7 @@ export function registerFactoryStockEntryHistoryPaginationRoutes(app: Express): 
         const header = parseStockEntryHistoryHeaders(req.query);
         if (!header) return res.status(400).json({ message: "Invalid column filters" });
 
-        const values: unknown[] = [];
-        const bind = (value: unknown): string => {
-          values.push(value);
-          return `$${values.length}`;
-        };
-
+        const { values, bind } = historyParameters();
         const companyParam = bind(companyId);
         const productionDate = productionBaleDateSql("fb");
         const parsedConditions = parseGroupConditions(req.query, bind);
@@ -142,10 +138,12 @@ export function registerFactoryStockEntryHistoryPaginationRoutes(app: Express): 
         // factory_bales timestamps are stored as UTC clock values without a timezone.
         // Attach UTC explicitly so browsers convert them to the user's local time correctly.
         const finalizedAtJsonSql = `(${effectiveFinalizedAtSql}) AT TIME ZONE 'UTC'`;
+        const editable = await baleDateEditSql(req, companyId);
         const balesProjection = lite
           ? `'[]'::jsonb AS bales`
           : `JSONB_AGG(JSONB_BUILD_OBJECT(
               'id', fb.id,
+              'canEditDate', ${editable},
               'referenceNumber', fb.reference_number,
               'weightKg', fb.weight_kg,
               'status', fb.status,
@@ -217,6 +215,7 @@ export function registerFactoryStockEntryHistoryPaginationRoutes(app: Express): 
                 FROM page_rows
                 CROSS JOIN LATERAL (
                   SELECT
+                    BOOL_AND(${editable}) AS "canEditDate",
                     (MIN(${effectiveFinalizedAtSql}) AT TIME ZONE 'UTC') AS "firstFinalizedAt",
                     (MAX(${effectiveFinalizedAtSql}) AT TIME ZONE 'UTC') AS "lastFinalizedAt",
                     ${balesProjection}
@@ -272,9 +271,6 @@ function handleLegacyHistory(req: Request, res: Response, next: NextFunction) {
   return next();
 }
 
-function historyCompany(req: Request) {
-  return resolveActiveCompanyId(req);
-}
 function useProductionDates(req: Request, search: string) {
   return !search || req.query.scopeDate === "1";
 }
@@ -291,4 +287,14 @@ function filterSearchText(search: string, bind: (value: unknown) => string, cond
             OR regexp_replace(lower(COALESCE(fb.reference_number, '')), '[^[:alnum:]]+', '', 'g') LIKE ${compactParam}
           )`);
   }
+}
+
+function historyParameters() {
+  const values: unknown[] = [];
+  const bind = (value: unknown): string => {
+    values.push(value);
+    return `$${values.length}`;
+  };
+
+  return { values, bind };
 }

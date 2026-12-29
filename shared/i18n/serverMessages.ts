@@ -31,6 +31,11 @@ function ticketNotice(en: string, ar: string, fr: string): ServerMessage {
 
 export const SERVER_MESSAGES = {
   ...AI_WORKER_MESSAGES,
+  BALE_DATE_LOCKED: {
+    en: "Managers need both Stock Entry tabs and can only change bales pressed and dated today.",
+    ar: "يحتاج المدير إلى صلاحية تبويبَي إدخال المخزون والسجل، ويمكنه فقط تعديل تاريخ البالات المكبوسة والمؤرخة اليوم.",
+    fr: "Les responsables doivent avoir accès aux deux onglets de saisie du stock et ne peuvent modifier que les balles pressées et datées du jour.",
+  },
   ...OFFLINE_COPY_MESSAGES,
   GOLDEN_COAST_CORRECTION_ONLY: {
     en: "Monthly profit correction is available for Golden Coast only",
