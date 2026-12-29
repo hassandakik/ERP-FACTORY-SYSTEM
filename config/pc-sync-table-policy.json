@@ -2,6 +2,7 @@
   "description": "Full offline mode (Phase A): which rows of each table a PC may hold. A table with a company_id column belongs to that company unless it is excluded. Every other table needs an explicit rule here. scripts/pc-sync/audit-table-policy.mjs checks this file against the live schema; the change-feed installer reads it.",
   "version": 1,
   "excludedPrefixes": {
+    "backup_": "Rows copied by hand on the live server before a repair; no release creates them and the app never reads them.",
     "_orphan_archive_": "Archived orphan rows kept for audit, not used by the app.",
     "factory_edge_": "Factory server sync bookkeeping (cursors, outboxes, receipts); cloud-side state only.",
     "sp_migration_": "One-off supplier/payables migration runs.",
