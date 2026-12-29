@@ -1,0 +1,87 @@
+import { and, eq, inArray } from "drizzle-orm";
+import { userCompanyRoles } from "@shared/schema";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
+import { db, type DbTransaction } from "../../db";
+import { defined } from "@shared/defined";
+import { assertTradeAccess } from "./tradeSyncHelpers";
+import {
+  loadTradeTx,
+  isNettedIntercompanyTradeTx,
+  rejectEdit,
+  withTradeScope,
+  type EditIdentity,
+  type Trade,
+} from "./tradeSyncLoadTradeTx";
+import { requireReceivingPairPermission } from "./receivingAccess";
+import { readLinkedPartialReturn } from "./linkedReceiptPartialReturnEvidence";
+import { planPartialReturnReplay } from "./partialReturnReplayPlan";
+import { readPartialReturnStockEvidence } from "./partialReturnReplayStockEvidence";
+import { readPartialReturnFinancialEvidence } from "./partialReturnReplayFinancialEvidence";
+import { auditDigest } from "./cutoverAuditJson";
+
+type PreviewInput = { tradeId: number; expectedVersion: number; receiptId: number };
+async function confirmPairOwnerMembership(tx: DbTransaction, actor: EditIdentity, trade: Trade) {
+  if (hasRolePermission(actor.actorRole, "system.developer")) return;
+  const companies = [trade.sourceCompanyId, trade.destinationCompanyId];
+  const memberships = await tx
+    .select({ companyId: userCompanyRoles.companyId, role: userCompanyRoles.role })
+    .from(userCompanyRoles)
+    .where(and(eq(userCompanyRoles.userId, actor.actorUserId), inArray(userCompanyRoles.companyId, companies)));
+  if (!companies.every((id) => memberships.some((row) => row.companyId === id && row.role === "Owner")))
+    rejectEdit("Owner membership in both companies is required", "IC_EDIT_SCOPE", 403);
+}
+async function loadPreviewTrade(tx: DbTransaction, input: PreviewInput, actor: EditIdentity, trade: Trade) {
+  await confirmPairOwnerMembership(tx, actor, trade);
+  const data = await loadTradeTx(tx, input.tradeId, false);
+  if (data.trade.version !== input.expectedVersion || data.received?.id !== input.receiptId)
+    rejectEdit("The requested linked receipt is stale");
+  if (data.originKind !== "excel" || data.source.length !== 1) rejectEdit("Unsupported receipt origin");
+  if (data.physical.deletedAt || !data.policy.tradeEnabled || !(await isNettedIntercompanyTradeTx(tx, trade.id)))
+    rejectEdit("Unsupported trade");
+  return data;
+}
+async function collectPreview(tx: DbTransaction, input: PreviewInput, actor: EditIdentity, trade: Trade) {
+  const data = await loadPreviewTrade(tx, input, actor, trade);
+  const partial = await readLinkedPartialReturn(tx, trade.id);
+  if (!partial || partial.receiptId !== input.receiptId)
+    rejectEdit("No exact posted partial return matches the selected receipt");
+  const plan = planPartialReturnReplay(data, partial);
+  const stock = await readPartialReturnStockEvidence(tx, data);
+  const financial = await readPartialReturnFinancialEvidence(tx, data, stock);
+  return {
+    tradeId: trade.id,
+    receiptId: input.receiptId,
+    tradeVersion: data.trade.version,
+    companyIds: [trade.sourceCompanyId, trade.destinationCompanyId],
+    originalSourcePoIds: data.source.map((row) => row.po.id),
+    originalDestinationPoId: data.destination.po.id,
+    originalPostingDate: defined(data.received, "active receipt").postingDate,
+    partial,
+    plan,
+    stock,
+    financial,
+  };
+}
+/** Private exact evidence inspection only. Even a successful read does not permit apply. */
+export async function previewPartialReturnReceiptAmendment(input: PreviewInput, actor: EditIdentity) {
+  if (actor.actorRole !== "Owner" && !hasRolePermission(actor.actorRole, "system.developer"))
+    rejectEdit("Owner or Developer permission is required", "IC_EDIT_SCOPE", 403);
+  const trade = await assertTradeAccess(input.tradeId, actor);
+  if (actor.initiatingCompanyId !== trade.destinationCompanyId)
+    rejectEdit("Preview requires the receiving company", "IC_EDIT_SCOPE", 403);
+  await requireReceivingPairPermission(trade, actor);
+  return withTradeScope(actor, [trade.sourceCompanyId, trade.destinationCompanyId], () =>
+    db.transaction(
+      async (tx) => {
+        const result = await collectPreview(tx, input, actor, trade);
+        return {
+          ...result,
+          status: "evidence-only" as const,
+          applyAvailable: false,
+          reviewFingerprint: auditDigest(result),
+        };
+      },
+      { isolationLevel: "repeatable read", accessMode: "read only" }
+    )
+  );
+}
