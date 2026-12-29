@@ -1,13 +1,14 @@
+import { useEffect } from "react";
 import { cartQuantityActions } from "./RetailQuantityInput";
 import type { ChangeRate } from "./RetailRateInput";
 // Extracted from ./RetailPOS.tsx to keep that module under the source-size cap.
-import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
+import { RetailSaleExtras, RetailSaleTitle, useRetailShortcuts, type CustomerProps } from "./RetailSaleExtras";
 import { PosWorkspaceColumns } from "./pos-components/PosWorkspaceColumns";
 import { PosSaleSubmitButton } from "./pos-components/PosSaleHeader";
-import { PosSaleGridWrap, PosSaleNotes, PosSalePanel } from "./pos-components/PosSaleLayout";
+import { PosSaleGridWrap, PosSalePanel } from "./pos-components/PosSaleLayout";
 import { RetailErpPosItemPicker, RetailErpPosSaleGrid } from "./RetailErpPosWorkspace";
 import { RetailLastSaleSummary } from "./RetailPOSPanels";
-import { RetailOrderDiscountControl } from "./RetailOrderDiscountControl";
+
 import { RetailCheckoutTotals } from "./RetailCheckoutTotals";
 import { money, scanBeep, type RetailPosItem } from "./retailPosTypes";
 import { useRetailPOSState } from "./useRetailPOSState";
@@ -45,39 +46,46 @@ export function RetailPOSPosWorkspaceColumnsSection({
   settings,
   total,
   units,
-}: Pick<
-  ReturnType<typeof useRetailPOSState>,
-  | "addItem"
-  | "canCompleteSale"
-  | "cart"
-  | "focusScan"
-  | "itemsQuery"
-  | "ladder"
-  | "lastSale"
-  | "lastScan"
-  | "notes"
-  | "orderDiscount"
-  | "printReceipt"
-  | "receiptPaperWidth"
-  | "requiresApproval"
-  | "saleMutation"
-  | "scanBarcode"
-  | "scanInputRef"
-  | "scanText"
-  | "selectedLocation"
-  | "setAdjustLine"
-  | "setCart"
-  | "setLastScan"
-  | "setNotes"
-  | "setReceiptPaperWidth"
-  | "setScanText"
-  | "settings"
-  | "total"
-  | "units"
-> & { onRateAdjust: ChangeRate }) {
+  ...customerProps
+}: CustomerProps &
+  Pick<
+    ReturnType<typeof useRetailPOSState>,
+    | "addItem"
+    | "canCompleteSale"
+    | "cart"
+    | "focusScan"
+    | "itemsQuery"
+    | "ladder"
+    | "lastSale"
+    | "lastScan"
+    | "notes"
+    | "orderDiscount"
+    | "printReceipt"
+    | "receiptPaperWidth"
+    | "requiresApproval"
+    | "saleMutation"
+    | "scanBarcode"
+    | "scanInputRef"
+    | "scanText"
+    | "selectedLocation"
+    | "setAdjustLine"
+    | "setCart"
+    | "setLastScan"
+    | "setNotes"
+    | "setReceiptPaperWidth"
+    | "setScanText"
+    | "settings"
+    | "total"
+    | "units"
+  > & { onRateAdjust: ChangeRate }) {
   const { t: mt } = useModuleTranslation(posCatalog);
 
-  const { t } = useApplicationLanguage();
+  useRetailShortcuts();
+  useEffect(() => {
+    if (lastScan?.status !== "added" || lastScan.warning) return;
+    const timer = window.setTimeout(() => setLastScan(null), 2800);
+    return () => window.clearTimeout(timer);
+  }, [lastScan, setLastScan]);
   const addAndReport = (item: Parameters<typeof addItem>[0]) => {
     const outcome = addItem(item);
     setLastScan(outcome);
@@ -85,7 +93,25 @@ export function RetailPOSPosWorkspaceColumnsSection({
   };
   return (
     <PosWorkspaceColumns layout="retail">
+      <RetailErpPosItemPicker
+        browse={itemsQuery.browse}
+        items={itemsQuery.data ?? NO_ITEMS}
+        cart={cart}
+        loading={itemsQuery.isLoading}
+        onRetry={itemsQuery.isError ? () => void itemsQuery.refetch() : undefined}
+        hasLocation={Boolean(selectedLocation?.id)}
+        searchText={scanText}
+        onSearchChange={setScanText}
+        onBarcodeSubmit={(barcode) => void scanBarcode(barcode)}
+        scanInputRef={scanInputRef}
+        lastScan={lastScan}
+        onPick={(item) => {
+          addAndReport(item);
+          focusScan();
+        }}
+      />
       <PosSalePanel className="gap-1">
+        <RetailSaleTitle units={units} {...customerProps} />
         <PosSaleGridWrap>
           <RetailErpPosSaleGrid
             cart={cart}
@@ -99,33 +125,25 @@ export function RetailPOSPosWorkspaceColumnsSection({
             onRemove={(variantId) => setCart((current) => current.filter((line) => line.variantId !== variantId))}
           />
         </PosSaleGridWrap>
-        <PosSaleNotes
-          id="retail-pos-notes"
-          label={t("pos.modern.notes")}
-          optionalLabel={t("pos.modern.optional")}
-          placeholder={t("pos.modern.notesPlaceholder")}
-          value={notes}
-          maxLength={2000}
-          onChange={setNotes}
-          testId="retail-pos-notes"
-          className="px-3"
-        />
         <div
-          className="mx-3 mb-3 rounded-lg border bg-background p-3"
+          className="retail-payment px-4 pb-4"
           aria-label={mt("pos.retailPOSPosWorkspaceColumnsSection.retailCheckout")}
         >
-          <div className="space-y-2 border-t pt-3">
-            <RetailOrderDiscountControl
-              value={orderDiscount.draft}
-              open={orderDiscount.open}
-              onChange={orderDiscount.setDraft}
-              onOpenChange={orderDiscount.setOpen}
-              disabled={saleMutation.isPending}
+          <div className="space-y-2">
+            <RetailSaleExtras
+              notes={notes}
+              setNotes={setNotes}
+              orderDiscount={orderDiscount}
+              pending={saleMutation.isPending}
             />
-            <RetailCheckoutTotals cart={cart} ladder={ladder} settings={settings} />
-            <div className="flex items-center justify-between border-t pt-2 text-lg font-semibold">
+            {(settings?.taxEnabled || !!ladder?.discountTotal) && (
+              <RetailCheckoutTotals cart={cart} ladder={ladder} settings={settings} />
+            )}
+            <div className="flex items-center justify-between border-t pt-2 text-xl font-semibold">
               <span>{mt("pos.retailPOSPosWorkspaceColumnsSection.total")}</span>
-              <span data-testid="cart-total">{money(total)}</span>
+              <span className="text-3xl font-bold tabular-nums" data-testid="cart-total">
+                {money(total)}
+              </span>
             </div>
             {requiresApproval && (
               <div
@@ -140,7 +158,8 @@ export function RetailPOSPosWorkspaceColumnsSection({
           <PosSaleSubmitButton
             type="button"
             size="lg"
-            className="mt-3 h-11 w-full"
+            data-testid="button-save-sale"
+            className="mt-3 hidden h-14 w-full rounded-xl text-lg xl:flex"
             disabled={!canCompleteSale}
             onClick={() => saleMutation.mutate()}
             pending={saleMutation.isPending}
@@ -157,22 +176,6 @@ export function RetailPOSPosWorkspaceColumnsSection({
           )}
         </div>
       </PosSalePanel>
-      <RetailErpPosItemPicker
-        items={itemsQuery.data ?? NO_ITEMS}
-        cart={cart}
-        loading={itemsQuery.isLoading}
-        onRetry={itemsQuery.isError ? () => void itemsQuery.refetch() : undefined}
-        hasLocation={Boolean(selectedLocation?.id)}
-        searchText={scanText}
-        onSearchChange={setScanText}
-        onBarcodeSubmit={(barcode) => void scanBarcode(barcode)}
-        scanInputRef={scanInputRef}
-        lastScan={lastScan}
-        onPick={(item) => {
-          addAndReport(item);
-          focusScan();
-        }}
-      />
     </PosWorkspaceColumns>
   );
 }
