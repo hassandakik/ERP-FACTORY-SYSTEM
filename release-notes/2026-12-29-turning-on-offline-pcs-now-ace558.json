@@ -2,6 +2,7 @@
   "bump": "patch",
   "created": "2026-12-29T07:35:44.528Z",
   "changes": [
-    "Turning on offline PCs now sets up change recording by itself during a deploy, and it also works for saves made without a selected company."
+    "Turning on offline PCs now sets up change recording by itself during a deploy, and it also works for saves made without a selected company.",
+    "On tablets, the select box and action button on each item in Retail are visible again."
   ]
 }
