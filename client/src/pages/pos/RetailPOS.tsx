@@ -3,8 +3,9 @@ import { useUnsavedEdits } from "@/hooks/use-unsaved-edits";
 import { RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
-import { PosSaleHeader, PosSaleSubmitButton } from "./pos-components/PosSaleHeader";
+import { PosSaleHeader } from "./pos-components/PosSaleHeader";
 import { PosSaleScreen } from "./pos-components/PosSaleLayout";
+import "./retailSale.css";
 import { RetailExchangeDialog } from "./RetailExchangeDialog";
 import { RetailReturnDialog } from "./RetailReturnDialog";
 import { RetailApprovalDialog } from "./RetailApprovalDialog";
@@ -86,32 +87,15 @@ export default function RetailPOS() {
       {/* Retail shares the ERP POS header, fields, cart grid and buttons; posting stays on variant-aware retail services. */}
       <PosSaleHeader
         title={mt("pos.retailPOS.pointOfSale")}
-        subtitle={t("pos.modern.createSale")}
-        actions={
-          <>
-            <RetailReturnButton disabled={!selectedLocation?.id} onClick={() => setReturnDialogOpen(true)} />
-            <PosSaleSubmitButton
-              type="button"
-              disabled={!canCompleteSale}
-              onClick={() => saleMutation.mutate()}
-              data-testid="button-save-sale"
-              pending={saleMutation.isPending}
-              pendingLabel={mt("pos.saving")}
-              label={mt("pos.retailPOS.save")}
-            />
-          </>
-        }
+        actions={<RetailReturnButton disabled={!selectedLocation?.id} onClick={() => setReturnDialogOpen(true)} />}
       />
 
       <RetailPOSPosCheckoutPanel
-        creditAmount={creditAmount}
         customer={customer}
-        hasCreditTender={hasCreditTender}
         isPosRole={isPosRole}
         locations={locations}
         paymentAccounts={paymentAccounts}
         settlementAccount={settlementAccount}
-        selectCustomer={selectCustomer}
         selectedLocation={selectedLocation}
         setSettlementAccount={setSettlementAccount}
         setSelectedLocation={setSelectedLocation}
@@ -119,6 +103,10 @@ export default function RetailPOS() {
       />
 
       <RetailPOSPosWorkspaceColumnsSection
+        creditAmount={creditAmount}
+        customer={customer}
+        hasCreditTender={hasCreditTender}
+        selectCustomer={selectCustomer}
         addItem={addItem}
         canCompleteSale={canCompleteSale}
         cart={cart}
