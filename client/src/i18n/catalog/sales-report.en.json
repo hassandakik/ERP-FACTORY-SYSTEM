@@ -162,5 +162,6 @@
   "sales-report.voucher": "Voucher",
   "sales-report.yearly": "Yearly",
   "sales-report.avgPriceOf": "{name} Av Price",
-  "sales-report.profitOf": "{name} Profit"
+  "sales-report.profitOf": "{name} Profit",
+  "sales-report.marginShare": "{percent} margin"
 }
