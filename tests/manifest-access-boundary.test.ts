@@ -506,6 +506,7 @@ describe("role and permission decisions on the committed manifest", () => {
       ["/api/customers", "mod_erp", undefined],
       ["/api/reports/sales", "mod_analytics", undefined],
       ["/api/factory/bales", "mod_factory", 10],
+      ["/labels/hmd-purple.jpg", "mod_factory", 10],
     ] as const) {
       disable("Manager", key);
       const refused = await send(committed, { path, role: "Manager", factoryCompanyId });

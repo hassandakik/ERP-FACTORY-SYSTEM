@@ -1,6 +1,5 @@
 /**
- * The access boundary: one middleware that authorizes every API request from
- * the rule its route declares in config/route-access-manifest.json.
+ * Authorizes API and private Factory label images using config/route-access-manifest.json.
  *
  * For each request it
  *   1. resolves the declared rule (no rule -> 404; nothing undeclared is served),
@@ -31,6 +30,7 @@ import { apiError } from "@shared/i18n/serverMessages";
 import { storage } from "../../storage";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { enforcePermissionKey } from "../../lib/permissionMiddleware";
+import { isFactoryLabelBannerPath } from "../../services/security/activeCompanyPermissionPolicy";
 import type { ActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import { ACCESS_POLICIES, type AccessPolicy } from "./accessPolicies";
 import { authorizePathCompanyIdsAndActions, establishCompanyScope } from "./companyScopeStage";
@@ -62,11 +62,11 @@ export interface ManifestAccessBoundaryOptions {
   policies?: Readonly<Record<AccessPolicyName, AccessPolicy>>;
 }
 
-function isApiPath(path: string): boolean {
-  // Compared without case so a differently-cased URL can never skip the
-  // boundary; rules themselves match case-sensitively, like the router.
+function isProtectedRequestPath(path: string): boolean {
+  // Private banner files are database-backed, not public static assets.
+  // Compare without case so a differently-cased URL cannot skip the boundary.
   const lower = path.toLowerCase();
-  return lower === "/api" || lower.startsWith("/api/");
+  return lower === "/api" || lower.startsWith("/api/") || isFactoryLabelBannerPath(lower);
 }
 
 function logDenial(
@@ -238,7 +238,7 @@ export function createManifestAccessBoundary(options: ManifestAccessBoundaryOpti
   }
 
   return function manifestAccessBoundary(req: Request, res: Response, next: NextFunction): void {
-    if (!isApiPath(req.path)) {
+    if (!isProtectedRequestPath(req.path)) {
       next();
       return;
     }
