@@ -29,20 +29,20 @@ export function RetailOrderDiscountControl({
   const { t } = useModuleTranslation(posCatalog);
 
   return (
-    <div className="rounded-lg border p-2">
+    <div className="rounded-lg p-2">
       <button
         type="button"
-        className="flex w-full items-center justify-between gap-2 text-sm"
+        className="flex w-full items-center gap-2 text-sm font-medium"
         onClick={() => onOpenChange(!open)}
         disabled={disabled}
         aria-expanded={open}
         data-testid="retail-order-discount-toggle"
       >
         <span className="flex items-center gap-1.5">
-          <Percent className="h-3.5 w-3.5" /> {t("pos.retailOrderDiscountControl.wholeSaleDiscount")}
+          <Percent className="size-4 text-primary" /> {t("pos.retailCheckoutTotals.discount")}
         </span>
         <span className="text-muted-foreground">
-          {value.type === "none" ? t("pos.none") : value.type === "percent" ? `${value.value}%` : money(value.value)}
+          {value.type === "none" ? null : value.type === "percent" ? `${value.value}%` : money(value.value)}
         </span>
       </button>
       {open && <RetailOrderDiscountEditor value={value} onChange={onChange} disabled={disabled} />}
