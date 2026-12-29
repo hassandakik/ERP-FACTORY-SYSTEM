@@ -14,8 +14,6 @@ import {
 } from "./InlineRoleEditorROLE_PRESETS";
 import { applyEditingRole, resetRoleForm, saveRoleAssignment, type RoleSaveInput } from "./inlineRoleEditorForm";
 import { API } from "@/lib/api/endpoints";
-import type { AuthMe } from "@shared/apiTypes";
-import { resolveTemporaryDeveloperOptions, isRoleSaveUnavailable } from "./temporaryJnahDeveloperRole";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { settingsUsersCatalog, settingsUsersText } from "@/i18n/catalog/settings-users";
 
@@ -172,16 +170,13 @@ function useSaveRoleMutation(input: RoleSaveInput, { onSaved }: { onSaved: () =>
   });
 }
 
-function applyRolePreset(form: ReturnType<typeof useRoleFormState>, values: RolePreset["values"]) {
-  if (values.daybookEditDays !== undefined) form.setDaybookEditDays(values.daybookEditDays);
-  if (values.canSellNegativeStock !== undefined) form.setCanSellNegativeStock(values.canSellNegativeStock);
-  if (values.canDeleteRecords !== undefined) form.setCanDeleteRecords(values.canDeleteRecords);
-}
-
-function saveRoleEditor(invalid: boolean, dangerous: boolean, confirm: () => void, save: () => void) {
-  if (invalid) return;
-  if (dangerous) confirm();
-  else save();
+function isRoleSaveUnavailable(
+  pending: boolean,
+  outsideActiveCompany: boolean,
+  isPOS: boolean,
+  form: { selectedLocationIds: number[]; posViewOnly: boolean }
+) {
+  return pending || outsideActiveCompany || (isPOS && form.selectedLocationIds.length === 0 && !form.posViewOnly);
 }
 
 export function useInlineRoleEditorState({
@@ -191,39 +186,38 @@ export function useInlineRoleEditorState({
   onSaved,
 }: Pick<InlineRoleEditorProps, "userId" | "companies" | "editingRole" | "onSaved">) {
   const { selectedCompany } = useCompany();
-  const { data: currentUser } = useQuery<AuthMe>({
+  const { data: currentUser } = useQuery<{ role?: string; currentRole?: string }>({
     queryKey: [API.auth.me.path],
   });
   const isEditing = !!editingRole;
   const activeCompanyId = Number(selectedCompany?.id ?? 0);
   const isDeveloper = (currentUser?.currentRole ?? currentUser?.role) === "Developer";
+
   const form = useRoleFormState(activeCompanyId, companies);
-  const { companyId, role, canDeleteRecords } = form;
+  const { companyId, role, canDeleteRecords, setDaybookEditDays, setCanSellNegativeStock, setCanDeleteRecords } = form;
   const outsideActiveCompany = activeCompanyId > 0 && companyId !== activeCompanyId && !isDeveloper;
 
   const isPOS = hasRolePermission(role, "pos.terminal");
   const isTester = hasRolePermission(role, "restricted.erp_tester");
   const isCreateOnly = role === CREATE_ONLY_ROLE;
-  const standardRoleOptions = useRoleOptions(activeCompanyId, editingRole);
-  const { roleOptions, invalidTemporaryRole } = resolveTemporaryDeveloperOptions(
-    currentUser,
-    userId,
-    editingRole?.role,
-    form,
-    standardRoleOptions
-  );
+  const roleOptions = useRoleOptions(activeCompanyId, editingRole);
   const isDangerousSave =
     hasRolePermission(role, "company.admin") ||
     ((hasRolePermission(role, "company.manager") || isTester) && canDeleteRecords);
 
-  const handleSave = () =>
-    saveRoleEditor(
-      invalidTemporaryRole,
-      isDangerousSave,
-      () => form.setConfirmPasswordOpen(true),
-      () => saveMutation.mutate()
-    );
-  const applyPreset = (values: RolePreset["values"]) => applyRolePreset(form, values);
+  const handleSave = () => {
+    if (isDangerousSave) {
+      form.setConfirmPasswordOpen(true);
+    } else {
+      saveMutation.mutate();
+    }
+  };
+
+  const applyPreset = (values: RolePreset["values"]) => {
+    if (values.daybookEditDays !== undefined) setDaybookEditDays(values.daybookEditDays);
+    if (values.canSellNegativeStock !== undefined) setCanSellNegativeStock(values.canSellNegativeStock);
+    if (values.canDeleteRecords !== undefined) setCanDeleteRecords(values.canDeleteRecords);
+  };
 
   const activePresets = ROLE_PRESETS[role] ?? [];
 
@@ -250,12 +244,6 @@ export function useInlineRoleEditorState({
     locations,
     cashAccounts,
     saveMutation,
-    saveUnavailable: isRoleSaveUnavailable(
-      saveMutation.isPending,
-      outsideActiveCompany,
-      invalidTemporaryRole,
-      isPOS,
-      form
-    ),
+    saveUnavailable: isRoleSaveUnavailable(saveMutation.isPending, outsideActiveCompany, isPOS, form),
   };
 }

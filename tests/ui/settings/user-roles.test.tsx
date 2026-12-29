@@ -78,8 +78,6 @@ function companies() {
     JSON.stringify([
       { id: 1, name: "North Trading", ...common },
       { id: 2, name: "South Trading", ...common },
-      { id: 13, name: "HASSAN TRADING", ...common },
-      { id: 17, name: "JNAH", ...common },
     ])
   );
 }
@@ -93,33 +91,6 @@ const save = (page: Page) => page.user.click(screen.getByTestId("button-save-rol
 const locationBox = (id: number) => within(screen.getByTestId(`checkbox-location-${id}`)).getByRole("checkbox");
 
 describe("adding a role", () => {
-  it("offers only the exact temporary Developer self-assignment and uses the existing role API", async () => {
-    const page = open([], { role: "Developer", user: { id: "u1" }, company: { id: 13 } });
-    await page.user.click(await screen.findByTestId("button-add-role-u1"));
-    await choose(page, "Role", "Developer");
-    await choose(page, "Company", "South Trading");
-    expect(screen.getByTestId("button-save-role")).toBeDisabled();
-    await choose(page, "Company", "JNAH");
-    await choose(page, "Role", "Developer");
-    await save(page);
-    await waitFor(() => expect(page.sent("POST", ROLES)).toHaveLength(1));
-    expect(page.sent("POST", ROLES)[0]).toMatchObject({ userId: "u1", companyId: 17, role: "Developer" });
-  });
-
-  it.each(["Admin", "Owner"] as const)("never offers Developer to a %s actor", async (role) => {
-    const page = open([], { role, user: { id: "u1" }, company: { id: 13 } });
-    await page.user.click(await screen.findByTestId("button-add-role-u1"));
-    await page.user.click(screen.getByRole("combobox", { name: "Role" }));
-    expect(screen.queryByRole("option", { name: "Developer" })).toBeNull();
-  });
-
-  it("never offers Developer to another user's editor", async () => {
-    const page = open([], { role: "Developer", user: { id: "different-user" }, company: { id: 17 } });
-    await page.user.click(await screen.findByTestId("button-add-role-u1"));
-    await page.user.click(screen.getByRole("combobox", { name: "Role" }));
-    expect(screen.queryByRole("option", { name: "Developer" })).toBeNull();
-  });
-
   it("adds a manager with a preset and asks for the password before allowing deletions", async () => {
     const page = open([]);
     expect(await screen.findByText("No company roles assigned yet.")).toBeInTheDocument();

@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-29T16:02:30.111Z",
+  "changes": [
+    "Provide a protected self-only temporary membership panel for the Jnah correction with exact cleanup tracking."
+  ]
+}
