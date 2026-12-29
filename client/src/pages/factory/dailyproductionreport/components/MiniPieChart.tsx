@@ -5,9 +5,9 @@
  */
 
 import { useMemo, type ReactNode } from "react";
-import { Boxes } from "lucide-react";
 import { ProductionDonutLegend } from "./ProductionDonutLegend";
 import { ProductionDonutPlot } from "./ProductionDonutPlot";
+import { CHART_PANEL_CLASS, CHART_TITLE_CLASS } from "./productionLook";
 import { ResponsiveChartPanel, ResponsiveChartViewport, ResponsiveLegendList } from "@/components/ui/responsive-report";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
@@ -49,23 +49,26 @@ function MiniPieChart({
   if (total === 0) return null;
 
   return (
-    <ResponsiveChartPanel data-testid={testId} aria-label={t("factory-production.chart", { title: String(title) })}>
-      <div className="production-premium-chart-title">
-        <Boxes className="h-4 w-4" aria-hidden="true" />
-        {title}
-      </div>
-      <div className="production-premium-chart-content grid min-w-0">
-        <ResponsiveLegendList aria-label={t("factory-production.legend", { title: String(title) })}>
-          <ProductionDonutLegend slices={slices} total={total} />
-        </ResponsiveLegendList>
-
+    <ResponsiveChartPanel
+      className={CHART_PANEL_CLASS}
+      data-testid={testId}
+      aria-label={t("factory-production.chart", { title: String(title) })}
+    >
+      <h3 className={CHART_TITLE_CLASS}>{title}</h3>
+      <div className="production-premium-chart-content grid min-w-0 gap-4">
         <ResponsiveChartViewport
           label={t("factory-production.pieChart", { title: String(title) })}
-          className="w-full min-w-0 max-w-[9rem]"
+          className="mx-auto min-h-[10.75rem] w-full min-w-0 max-w-[9rem] text-center"
         >
           <ProductionDonutPlot slices={slices} total={total} />
           {belowPie}
         </ResponsiveChartViewport>
+        <ResponsiveLegendList
+          className="grid-cols-1 gap-0 divide-y divide-border/50 min-[420px]:grid-cols-1"
+          aria-label={t("factory-production.legend", { title: String(title) })}
+        >
+          <ProductionDonutLegend slices={slices} total={total} />
+        </ResponsiveLegendList>
       </div>
     </ResponsiveChartPanel>
   );

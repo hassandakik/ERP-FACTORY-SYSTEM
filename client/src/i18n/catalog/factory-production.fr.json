@@ -1013,7 +1013,7 @@
   "factory-production.productName2": "Nom du produit",
   "factory-production.productName3": "Nom du produit...",
   "factory-production.production": "Production",
-  "factory-production.production3dPieChart": "Graphique circulaire 3D de la production",
+  "factory-production.productionPieChart": "Graphique circulaire de la production",
   "factory-production.productionBonusHistory": "Historique des primes de production",
   "factory-production.productionBonusHistoryExported": "Historique des primes de production exporté",
   "factory-production.productionBonuses": "Primes de production",

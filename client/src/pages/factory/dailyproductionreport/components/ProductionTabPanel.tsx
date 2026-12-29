@@ -1,12 +1,13 @@
+import { SURFACE_CLASS } from "@/components/pageLook";
+import { cn } from "@/lib/utils";
+import { FIGURE_GRID_CLASS, SECTION_TRIGGER_CLASS } from "./productionLook";
 import type { ReportData } from "@/pages/factory/dailyproductionreport/types";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ChevronDown } from "lucide-react";
-import "./production-overview-premium-skin.css";
 import "./production-overview-premium-kpis.css";
 import { EditMixBatchDialog } from "@/components/EditMixBatchDialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TabsContent } from "@/components/ui/tabs";
-import { Tag } from "lucide-react";
 import { GRADE_COLORS, GRADE_ORDER, classifyByGrade } from "../utils";
 import { ExpandableCard } from "./ExpandableCard";
 import { CategoryProductBreakdown } from "./CategoryProductBreakdown";
@@ -54,10 +55,35 @@ export function ProductionTabPanel(props: { report: DailyProductionReportState }
       {/* ── Production tab ── */}
       <TabsContent
         value="production"
-        className="factory-production-premium flex-1 overflow-y-auto p-4 gap-3 flex flex-col mt-0 data-[state=inactive]:hidden"
+        className="factory-production-premium mt-0 flex flex-1 flex-col gap-5 data-[state=inactive]:hidden"
       >
         {/* Presentation-only controls: existing date and valuation handlers are unchanged. */}
         <ProductionControls state={panelState} />
+
+        {/* ── Top Summary Bar ── */}
+        <ProductionTabPanelCardSummaryBar
+          data={data}
+          isLoading={isLoading}
+          productionProfitMarginPct={productionProfitMarginPct}
+          productionProfitValue={productionProfitValue}
+          showMoneySummary={showMoneySummary}
+          valuationMode={valuationMode}
+        />
+
+        <Collapsible defaultOpen className="space-y-3">
+          <CollapsibleTrigger className={SECTION_TRIGGER_CLASS}>
+            <ChevronDown size={16} /> {t("factory-production.productionKpis")}
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <ProductionTabPanelSection
+              costsHidden={costsHidden}
+              data={data}
+              isLoading={isLoading}
+              isOwner={isOwner}
+              valuationMode={valuationMode}
+            />
+          </CollapsibleContent>
+        </Collapsible>
 
         {/* Production charts — derived from exactly the same report data as before. */}
         {!isLoading &&
@@ -79,50 +105,25 @@ export function ProductionTabPanel(props: { report: DailyProductionReportState }
             const hasData = gradeRows.some((r) => r.totalWeightKg > 0);
             if (!hasData) return null;
             return (
-              <div className="production-premium-chart-grid">
-                <CategoryPieChart
-                  byCategory={data.production.byCategory}
-                  wipersGarbageKg={data.wipersGarbage.totalWeightKg}
-                />
-                <ProductionByGradeSection gradeRows={gradeRows} />
-                <ProductionByGradeExclSection
-                  gradeRows={gradeRows}
-                  costsHidden={costsHidden}
-                  isOwner={isOwner}
-                  data={data}
-                />
+              <div className={SURFACE_CLASS}>
+                <div className={cn("production-premium-chart-grid", FIGURE_GRID_CLASS, "grid-cols-1 md:grid-cols-3")}>
+                  <CategoryPieChart
+                    byCategory={data.production.byCategory}
+                    wipersGarbageKg={data.wipersGarbage.totalWeightKg}
+                  />
+                  <ProductionByGradeSection gradeRows={gradeRows} />
+                  <ProductionByGradeExclSection
+                    gradeRows={gradeRows}
+                    costsHidden={costsHidden}
+                    isOwner={isOwner}
+                    data={data}
+                  />
+                </div>
               </div>
             );
           })()}
 
-        {/* ── Top Summary Bar ── */}
-        <ProductionTabPanelCardSummaryBar
-          data={data}
-          isLoading={isLoading}
-          isOwner={isOwner}
-          productionProfitMarginPct={productionProfitMarginPct}
-          productionProfitValue={productionProfitValue}
-          showMoneySummary={showMoneySummary}
-          valuationMode={valuationMode}
-        />
-
         <SalaryOverviewSection report={report} />
-
-        {/* Four matching KPI cards. The fourth contains both table balances. */}
-        <Collapsible defaultOpen className="space-y-2">
-          <CollapsibleTrigger className="flex w-full items-center gap-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground [&[data-state=closed]>svg]:-rotate-90">
-            <ChevronDown size={16} /> {t("factory-production.productionKpis")}
-          </CollapsibleTrigger>
-          <CollapsibleContent>
-            <ProductionTabPanelSection
-              costsHidden={costsHidden}
-              data={data}
-              isLoading={isLoading}
-              isOwner={isOwner}
-              valuationMode={valuationMode}
-            />
-          </CollapsibleContent>
-        </Collapsible>
 
         {/* ── Expandable detail rows ── */}
 
@@ -162,7 +163,6 @@ export function ProductionTabPanel(props: { report: DailyProductionReportState }
                       count2: String(mergedProducts.length),
                     })
               }
-              icon={Tag}
               testId="card-category-breakdown"
             >
               {isLoading ? (

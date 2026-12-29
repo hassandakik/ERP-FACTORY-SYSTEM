@@ -1,76 +1,57 @@
 // Extracted from ./ProductionTabPanel.tsx to keep that module under the source-size cap.
 import { formatKg } from "@/lib/format";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Filter, FlaskConical, Minus, Scale, Trash2, TrendingDown, TrendingUp } from "lucide-react";
+import { Minus, TrendingDown, TrendingUp } from "lucide-react";
+import { SURFACE_CLASS } from "@/components/pageLook";
 import { useCompactDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { cn } from "@/lib/utils";
 import { StatRow } from "./StatRow";
 import { BalanceOnTableCostRows } from "./BalanceOnTableCostRows";
-import { SkeletonBox } from "./SkeletonBox";
 import { type ProductionPanelProps, BalesProducedCard } from "./BalesProducedCard";
+import { ProductionFigure } from "./ProductionFigure";
+import { FIGURE_GRID_CLASS } from "./productionLook";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 export { useProductionTabPanelState } from "./useProductionTabPanelState";
 
+type FigureProps = Pick<ProductionPanelProps, "costsHidden" | "data" | "isLoading">;
+
+/** What went in, what came out, what was wasted and what is left, side by side. */
 export function ProductionTabPanelSection(props: ProductionPanelProps) {
   return (
-    <div className="production-premium-kpis grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-      <OriginalBatchesCard {...props} />
-      <BalesProducedCard {...props} />
-      <WipersGarbageCard {...props} />
-      <BalanceOnTableCard {...props} />
+    <div className={SURFACE_CLASS}>
+      <div className={cn(FIGURE_GRID_CLASS, "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5")}>
+        <OriginalBatchesCard {...props} />
+        <BalesProducedCard {...props} />
+        <WipersGarbageCard {...props} />
+        <BalanceOnTableCard {...props} />
+        <FilteredTableBalance {...props} />
+      </div>
     </div>
   );
 }
 
-function OriginalBatchesCard({
-  costsHidden,
-  data,
-  isLoading,
-}: Pick<ProductionPanelProps, "costsHidden" | "data" | "isLoading">) {
+function OriginalBatchesCard({ costsHidden, data, isLoading }: FigureProps) {
   const { t } = useModuleTranslation(factoryProductionCatalog);
   const fmtMoney = useCompactDisplayUsdFormatter();
-  const fmtRate = (value: number) => fmtMoney(value, 3, 4);
   return (
-    <Card
-      className="border-warning-soft-border bg-amber-50/60 dark:bg-amber-950/20"
-      data-testid="card-original-batches"
+    <ProductionFigure
+      title={t("factory-production.originalBatches")}
+      value={formatKg(data?.rawMaterial.totalWeightKg ?? 0)}
+      note={data && t("factory-production.mixBatchCount", { count: data.rawMaterial.totalBatches })}
+      isLoading={isLoading}
+      testId="card-original-batches"
     >
-      <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
-        <CardTitle className="text-xs font-bold uppercase tracking-wide text-warning-soft-foreground flex items-center gap-1.5">
-          <FlaskConical className="h-3.5 w-3.5" />
-          {t("factory-production.originalBatches")}
-        </CardTitle>
-        {!isLoading && data && (
-          <Badge
-            variant="secondary"
-            className="text-xs bg-warning-soft text-warning-soft-foreground no-default-active-elevate"
-          >
-            {data.rawMaterial.totalBatches}{" "}
-            {data.rawMaterial.totalBatches === 1 ? t("factory-production.batch") : t("factory-production.batches")}
-          </Badge>
-        )}
-      </CardHeader>
-      <CardContent className="pt-0 space-y-0.5">
-        {isLoading ? (
-          <SkeletonBox />
-        ) : (
-          <>
-            <StatRow label={t("factory-production.weight")} value={formatKg(data?.rawMaterial.totalWeightKg ?? 0)} />
-            {!costsHidden && (
-              <>
-                <StatRow
-                  label={t("factory-production.batchRate")}
-                  value={fmtRate(data?.rawMaterial.blendedCostPerKg ?? 0)}
-                  sub={t("factory-production.perKg")}
-                />
-                <StatRow label={t("factory-production.value")} value={fmtMoney(data?.rawMaterial.totalCost ?? 0)} />
-              </>
-            )}
-          </>
-        )}
-      </CardContent>
-    </Card>
+      {!costsHidden && (
+        <>
+          <StatRow
+            label={t("factory-production.batchRate")}
+            value={fmtMoney(data?.rawMaterial.blendedCostPerKg ?? 0, 3, 4)}
+            sub={t("factory-production.perKg")}
+          />
+          <StatRow label={t("factory-production.value")} value={fmtMoney(data?.rawMaterial.totalCost ?? 0)} />
+        </>
+      )}
+    </ProductionFigure>
   );
 }
 
@@ -86,14 +67,14 @@ function WasteInputPercentage({ data }: Pick<ProductionPanelProps, "data">) {
         ? "text-warning-soft-foreground"
         : "text-success-soft-foreground";
   return (
-    <div className="flex flex-col items-center justify-center py-3 mt-1 border-t border-destructive-soft-border">
-      <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-0.5">
-        {t("factory-production.ofInput")}
-      </span>
-      <span className={`text-3xl font-extrabold tabular-nums ${color}`} data-testid="text-wg-pct">
-        {pct.toFixed(1)}%
-      </span>
-    </div>
+    <StatRow
+      label={t("factory-production.ofInput")}
+      value={
+        <span className={cn("font-semibold", color)} data-testid="text-wg-pct">
+          {pct.toFixed(1)}%
+        </span>
+      }
+    />
   );
 }
 
@@ -102,162 +83,91 @@ function WipersGarbageCard({
   data,
   isLoading,
   valuationMode,
-}: Pick<ProductionPanelProps, "costsHidden" | "data" | "isLoading" | "valuationMode">) {
+}: FigureProps & Pick<ProductionPanelProps, "valuationMode">) {
   const { t } = useModuleTranslation(factoryProductionCatalog);
   const fmtMoney = useCompactDisplayUsdFormatter();
+  const waste = data?.wipersGarbage;
+  const totalQty = (waste?.totalWipersQty ?? 0) + (waste?.totalGarbageQty ?? 0);
   return (
-    <Card className="border-destructive-soft-border bg-red-50/60 dark:bg-red-950/20" data-testid="card-wipers-garbage">
-      <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
-        <CardTitle className="text-xs font-bold uppercase tracking-wide text-destructive-soft-foreground flex items-center gap-1.5">
-          <Trash2 className="h-3.5 w-3.5" />
-          {t("factory-production.wipersGarbage2")}
-        </CardTitle>
-        {!isLoading && data && (
-          <Badge
-            variant="secondary"
-            className="text-xs bg-destructive-soft text-destructive-soft-foreground no-default-active-elevate"
-          >
-            QTY
-          </Badge>
-        )}
-      </CardHeader>
-      <CardContent className="pt-0 space-y-0.5">
-        {isLoading ? (
-          <SkeletonBox />
-        ) : (
-          <>
-            <WasteQuantityRows data={data} />
-            {!costsHidden && (
-              <StatRow
-                label={
-                  valuationMode === "selling" ? t("factory-production.sellingValue") : t("factory-production.costValue")
-                }
-                value={fmtMoney(data?.wipersGarbage.totalValue ?? 0)}
-              />
-            )}
-            <div className="mt-2 pt-2 border-t border-destructive-soft-border flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wide text-destructive-soft-foreground">
-                {t("factory-production.totalWiperGarbage")}
-              </span>
-              <span className="text-sm font-extrabold tabular-nums">
-                {(data?.wipersGarbage.totalWipersQty ?? 0) + (data?.wipersGarbage.totalGarbageQty ?? 0)}
-                <span className="text-xs font-normal text-muted-foreground ms-3">
-                  {formatKg(data?.wipersGarbage.totalWeightKg ?? 0)}
-                </span>
-              </span>
-            </div>
-            <WasteInputPercentage data={data} />
-          </>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
-
-function BalanceOnTableCard({
-  costsHidden,
-  data,
-  isLoading,
-}: Pick<ProductionPanelProps, "costsHidden" | "data" | "isLoading">) {
-  const { t } = useModuleTranslation(factoryProductionCatalog);
-  return (
-    <Card
-      className="min-w-0 border-violet-200 dark:border-violet-800/50 bg-violet-50/60 dark:bg-violet-950/20"
-      data-testid="card-balance-on-table"
+    <ProductionFigure
+      title={t("factory-production.wipersGarbage2")}
+      value={formatKg(waste?.totalWeightKg ?? 0)}
+      note={t("factory-production.totalBales", { totalQty: String(totalQty) })}
+      isLoading={isLoading}
+      testId="card-wipers-garbage"
     >
-      <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
-        <CardTitle className="text-xs font-bold uppercase tracking-wide text-violet-700 dark:text-violet-400 flex items-center gap-1.5">
-          <Scale className="h-3.5 w-3.5" />
-          {t("factory-production.overallBalanceOnTable3")}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="pt-0 space-y-2">
-        {isLoading ? (
-          <SkeletonBox />
-        ) : (
-          <>
-            <div className="space-y-0.5" data-testid="section-overall-balance-on-table">
-              <StatRow label={t("factory-production.weight")} value={formatKg(data?.balanceOnTable.weightKg ?? 0)} />
-              {!costsHidden && <BalanceOnTableCostRows balance={data?.balanceOnTable} />}
-            </div>
-            <FilteredTableBalance costsHidden={costsHidden} data={data} />
-          </>
-        )}
-      </CardContent>
-    </Card>
+      <WasteInputPercentage data={data} />
+      <StatRow
+        label={t("factory-production.wipers")}
+        value={waste?.totalWipersQty ?? 0}
+        sub={formatKg(waste?.totalWipersKg ?? 0)}
+      />
+      <StatRow
+        label={t("factory-production.garbage")}
+        value={waste?.totalGarbageQty ?? 0}
+        sub={formatKg(waste?.totalGarbageKg ?? 0)}
+      />
+      {!costsHidden && (
+        <StatRow
+          label={valuationMode === "selling" ? t("factory-production.sellingValue") : t("factory-production.costValue")}
+          value={fmtMoney(waste?.totalValue ?? 0)}
+        />
+      )}
+    </ProductionFigure>
   );
 }
 
-function WasteQuantityRows({ data }: Pick<ProductionPanelProps, "data">) {
+function BalanceOnTableCard({ costsHidden, data, isLoading }: FigureProps) {
   const { t } = useModuleTranslation(factoryProductionCatalog);
   return (
-    <>
-      <div className="flex items-center justify-between py-1">
-        <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          {t("factory-production.wipers")}
-        </span>
-        <span className="text-sm font-bold">
-          <span className="font-bold">{data?.wipersGarbage.totalWipersQty ?? 0}</span>
-          <span className="text-xs font-normal text-muted-foreground ms-3">
-            {formatKg(data?.wipersGarbage.totalWipersKg ?? 0)}
-          </span>
-        </span>
-      </div>
-      <div className="flex items-center justify-between py-1">
-        <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          {t("factory-production.garbage")}
-        </span>
-        <span className="text-sm font-bold flex items-center gap-2">
-          <span className="font-bold">{data?.wipersGarbage.totalGarbageQty ?? 0}</span>
-          <span className="text-xs font-normal text-muted-foreground">
-            {formatKg(data?.wipersGarbage.totalGarbageKg ?? 0)}
-          </span>
-        </span>
-      </div>
-    </>
+    <ProductionFigure
+      title={t("factory-production.overallBalanceOnTable3")}
+      value={formatKg(data?.balanceOnTable.weightKg ?? 0)}
+      isLoading={isLoading}
+      testId="card-balance-on-table"
+    >
+      {!costsHidden && <BalanceOnTableCostRows balance={data?.balanceOnTable} />}
+    </ProductionFigure>
   );
 }
 
-function FilteredTableBalance({ costsHidden, data }: Pick<ProductionPanelProps, "costsHidden" | "data">) {
+function FilteredTableBalance({ costsHidden, data, isLoading }: FigureProps) {
   const { t } = useModuleTranslation(factoryProductionCatalog);
   const fmtMoney = useCompactDisplayUsdFormatter();
-  const fmtRate = (value: number) => fmtMoney(value, 3, 4);
+  const balance = data?.filteredBalanceOnTable;
   return (
-    <div
-      className="space-y-0.5 border-t border-violet-200 dark:border-violet-800/50 pt-2"
-      data-testid="card-filtered-balance-on-table"
+    <ProductionFigure
+      title={t("factory-production.filteredBalanceOnTable")}
+      value={
+        <span className="flex items-center gap-2">
+          {formatKg(balance?.weightKg ?? 0)}
+          <FilteredBalanceDirection data={data} />
+        </span>
+      }
+      note={data?.from && data?.to ? `${data.from} – ${data.to}` : t("factory-production.allTime")}
+      isLoading={isLoading}
+      testId="card-filtered-balance-on-table"
     >
-      <div className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-teal-700 dark:text-teal-400">
-        <Filter className="h-3 w-3 shrink-0" />
-        {t("factory-production.filteredBalanceOnTable")}
-        <FilteredBalanceDirection data={data} />
-      </div>
-      <StatRow label={t("factory-production.weight")} value={formatKg(data?.filteredBalanceOnTable?.weightKg ?? 0)} />
       {!costsHidden && (
         <>
-          <StatRow
-            label={t("factory-production.periodBatchRate")}
-            value={fmtRate(data?.filteredBalanceOnTable?.costPerKg ?? 0)}
-          />
-          <StatRow label={t("factory-production.value")} value={fmtMoney(data?.filteredBalanceOnTable?.value ?? 0)} />
+          <StatRow label={t("factory-production.periodBatchRate")} value={fmtMoney(balance?.costPerKg ?? 0, 3, 4)} />
+          <StatRow label={t("factory-production.value")} value={fmtMoney(balance?.value ?? 0)} />
         </>
       )}
-      <div className="truncate text-[10px] text-muted-foreground">
-        {data?.from && data?.to ? `${data.from} – ${data.to}` : t("factory-production.allTime")}
-      </div>
-    </div>
+    </ProductionFigure>
   );
 }
 
 function FilteredBalanceDirection({ data }: Pick<ProductionPanelProps, "data">) {
+  const direction = data?.filteredBalanceOnTable?.direction;
   return (
-    <span className="ms-auto text-muted-foreground" title={data?.filteredBalanceOnTable?.direction}>
-      {data?.filteredBalanceOnTable?.direction === "decrease" ? (
-        <TrendingDown className="h-3.5 w-3.5 text-destructive-soft-foreground" />
-      ) : data?.filteredBalanceOnTable?.direction === "increase" ? (
-        <TrendingUp className="h-3.5 w-3.5 text-success-soft-foreground" />
+    <span className="text-muted-foreground" title={direction}>
+      {direction === "decrease" ? (
+        <TrendingDown className="h-4 w-4 text-destructive-soft-foreground" />
+      ) : direction === "increase" ? (
+        <TrendingUp className="h-4 w-4 text-success-soft-foreground" />
       ) : (
-        <Minus className="h-3.5 w-3.5" />
+        <Minus className="h-4 w-4" />
       )}
     </span>
   );

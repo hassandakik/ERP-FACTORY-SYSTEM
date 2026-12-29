@@ -1,3 +1,5 @@
+import { PLAIN_HEADER_CLASS } from "@/components/pageLook";
+import { cn } from "@/lib/utils";
 import { Suspense } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -191,7 +193,7 @@ function DailyProductionOverview({
         className={
           activeTab === "shipping"
             ? "shipping-overview-header shrink-0 px-5 pt-5 pb-4"
-            : "shrink-0 border-b px-4 pt-4 pb-3"
+            : cn("shrink-0 px-4 pt-4", PLAIN_HEADER_CLASS)
         }
       >
         <PageHeader

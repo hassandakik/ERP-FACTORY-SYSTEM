@@ -1,17 +1,14 @@
-/**
- * StatRow — extracted sub-component.
- *
- * Extracted from DailyProductionReport.tsx during the Phase 4 god-file split.
- */
+import type { ReactNode } from "react";
 
-export function StatRow({ label, value, sub }: { label: string; value: string; sub?: string }) {
+/** One label and its figure on a line. */
+export function StatRow({ label, value, sub }: { label: string; value: ReactNode; sub?: string }) {
   return (
-    <div className="flex items-center justify-between py-1">
-      <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</span>
-      <div className="text-end">
-        <div className="text-sm font-bold">{value}</div>
-        {sub && <div className="text-xs text-muted-foreground">{sub}</div>}
-      </div>
+    <div className="flex items-baseline justify-between gap-3 py-2 text-sm">
+      <span className="min-w-0 text-muted-foreground">{label}</span>
+      <span className="text-end font-medium tabular-nums">
+        {value}
+        {sub && <span className="ms-1 text-xs font-normal text-muted-foreground">{sub}</span>}
+      </span>
     </div>
   );
 }

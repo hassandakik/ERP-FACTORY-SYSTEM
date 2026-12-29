@@ -1021,7 +1021,7 @@
   "factory-production.productName2": "اسم المنتج",
   "factory-production.productName3": "اسم المنتج...",
   "factory-production.production": "الإنتاج",
-  "factory-production.production3dPieChart": "مخطط دائري ثلاثي الأبعاد للإنتاج",
+  "factory-production.productionPieChart": "مخطط دائري للإنتاج",
   "factory-production.productionBonusHistory": "سجل مكافآت الإنتاج",
   "factory-production.productionBonusHistoryExported": "تم تصدير سجل مكافآت الإنتاج",
   "factory-production.productionBonuses": "مكافآت الإنتاج",
