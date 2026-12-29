@@ -60,7 +60,7 @@ export function RetailSaleExtras({
         data-retail-note
         aria-expanded={open}
         aria-keyshortcuts="Alt+n"
-        title="Alt+N"
+        title={mt("pos.notes") + " (Alt+N)"}
         onClick={() => setOpen(!open)}
       >
         <NotebookPen className="size-4 text-primary" />
