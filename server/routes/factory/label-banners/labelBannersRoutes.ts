@@ -55,7 +55,7 @@ export function registerLabelBannersRoutes(app: Express, requireAuth: RequestHan
   // ── Serve only uploaded banner artwork ──────────────────────────────────────
   app.get("/labels/hmd-:slug.jpg", requireAuth, async (req: Request, res: Response) => {
     const { slug } = req.params;
-    const companyId = req._activeCompanyPermissionContext?.companyId ?? req.session.currentCompanyId ?? 0;
+    const companyId = pinnedCompany(req);
     res.setHeader("Cache-Control", "no-store");
     if (!companyId || (req.query.c !== undefined && req.query.c !== String(companyId))) return res.status(404).end();
     if (!/^[a-z0-9-]+$/.test(slug)) return res.status(404).end();

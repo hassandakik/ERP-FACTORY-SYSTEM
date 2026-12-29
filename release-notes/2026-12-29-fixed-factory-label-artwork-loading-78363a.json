@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-29T06:23:18.761Z",
+  "changes": [
+    "Fixed Factory label artwork loading for A4, A5 and sticker printing by using the authenticated Factory company and database scope."
+  ]
+}

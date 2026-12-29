@@ -11,11 +11,16 @@ function positiveId(value: unknown): number | null {
   return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
 }
 
+export function isFactoryLabelBannerPath(path: string): boolean {
+  return /^\/labels\/hmd-[^/]+\.jpg\/?$/i.test(path.split("?", 1)[0]);
+}
+
 export function isPinnedCompanyRoute(path: string): boolean {
   const normalized = (path.split("?", 1)[0] || "/").toLowerCase();
   if (isErpContainerFactoryAlias(normalized)) return false;
-  // Private Factory training media must use the pinned Factory company, not an ERP tab.
+  // Private Factory artwork and training media must use the pinned Factory company, not an ERP tab.
   return (
+    isFactoryLabelBannerPath(normalized) ||
     normalized.startsWith("/api/training/media/factory-") ||
     normalized === "/api/factory" ||
     normalized.startsWith("/api/factory/") ||

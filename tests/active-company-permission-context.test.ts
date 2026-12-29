@@ -53,6 +53,13 @@ describe("active company permission context", () => {
     ).toBe(20);
   });
 
+  it("resolves private label artwork to the same pinned company as the print metadata", () => {
+    const session = { currentCompanyId: 10, factoryCompanyId: 20 };
+    expect(resolveActiveCompanyId({ path: "/labels/hmd-purple.jpg", session })).toBe(20);
+    expect(resolveActiveCompanyId({ path: "/labels/hmd-purple.jpg", session: { currentCompanyId: 10 } })).toBe(10);
+    expect(resolveActiveCompanyId({ path: "/labels/public.jpg", session })).toBe(10);
+  });
+
   it("keeps ERP and POS permissions on currentCompanyId across tabs", () => {
     expect(
       resolvePermissionCompanyId({
