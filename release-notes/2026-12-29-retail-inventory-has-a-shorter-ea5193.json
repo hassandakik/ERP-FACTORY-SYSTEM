@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-29T07:06:44.693Z",
+  "changes": [
+    "Retail Inventory has a shorter toolbar and Sack Management no longer offers external supplier entry."
+  ]
+}
