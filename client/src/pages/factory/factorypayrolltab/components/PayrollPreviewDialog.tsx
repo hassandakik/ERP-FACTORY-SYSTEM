@@ -80,13 +80,11 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
                       className="w-20 h-6 text-xs font-mono px-1"
                       data-testid={`input-transport-${r.id}`}
                     />
-                    {hasAtt && r.totalWorkingDays > 0 && (
-                      <span className="text-xs text-warning-soft-foreground font-mono whitespace-nowrap">
-                        {r.presentDays % 1 === 0 ? r.presentDays.toFixed(0) : r.presentDays}/{r.totalWorkingDays}d
-                        {" = "}
-                        {formatUsd(proratedTransport, 2)}
-                      </span>
-                    )}
+                    <span className="text-xs text-warning-soft-foreground font-mono whitespace-nowrap">
+                      {hasAtt && `${r.presentDays}/${r.totalWorkingDays}d`}
+                      {" = "}
+                      {formatUsd(proratedTransport, 2)}
+                    </span>
                   </span>
                 )}
                 <span className="font-semibold">

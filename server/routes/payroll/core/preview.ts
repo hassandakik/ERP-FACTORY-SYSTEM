@@ -16,7 +16,7 @@ import { factoryWorkers, factoryWorkerAdvances, factoryWorkerDeductions, factory
 import type Decimal from "decimal.js";
 import { MoneyDecimal, parseMoneyInput, toMoney } from "../../../lib/money";
 import { getFactoryCompanyId } from "./_helpers";
-import { computeWorkerPayAmounts, daysInMonthOf } from "./workerPayAmounts";
+import { calendarTransportShares, computeWorkerPayAmounts, daysInMonthOf } from "./workerPayAmounts";
 import { summarizePayrollPreview } from "./summarizePayrollPreview";
 import { registerPayrollPreviewExcelRoutes } from "./registerPayrollPreviewExcelRoutes";
 import { loadApprovedMachinePayroll } from "../../../services/payroll/approvedMachinePayroll";
@@ -60,6 +60,11 @@ function loadPendingAdjustments(companyId: number, workerIds?: number[]) {
         )
       ),
   ]);
+}
+
+function advanceSummary(advance: typeof factoryWorkerAdvances.$inferSelect) {
+  const { id, advanceDate, amount, remainingBalance, notes, repaymentType } = advance;
+  return { id, advanceDate, amount, remainingBalance, notes, repaymentType };
 }
 
 type AttendanceDay = { date: string; status: string };
@@ -227,22 +232,8 @@ export function registerPayrollPreviewRoutes(app: Express) {
             advanceOverride: null,
             pendingDeductions: pendingDeductionByWorker[worker.id] ?? new MoneyDecimal(0),
           });
-          const pendingAdvances = (advanceListByWorker[worker.id] || []).map((a) => ({
-            id: a.id,
-            advanceDate: a.advanceDate,
-            amount: a.amount,
-            remainingBalance: a.remainingBalance,
-            notes: a.notes,
-            repaymentType: a.repaymentType,
-          }));
-          const outstandingLoans = (loanListByWorker[worker.id] || []).map((a) => ({
-            id: a.id,
-            advanceDate: a.advanceDate,
-            amount: a.amount,
-            remainingBalance: a.remainingBalance,
-            notes: a.notes,
-            repaymentType: a.repaymentType,
-          }));
+          const pendingAdvances = (advanceListByWorker[worker.id] || []).map(advanceSummary);
+          const outstandingLoans = (loanListByWorker[worker.id] || []).map(advanceSummary);
           const totalLoanBalance = loanBalByWorker[worker.id] ?? new MoneyDecimal(0);
 
           return {
@@ -262,6 +253,7 @@ export function registerPayrollPreviewRoutes(app: Express) {
             bonus: bonus.toNumber(),
             transport: pay.transport.toNumber(),
             transportMonthly: pay.transportMonthly.toNumber(),
+            transportShares: calendarTransportShares(workerAttRecs, periodStart, periodEnd),
             advanceDeduction: pay.advanceDeduction.toNumber(),
             totalAdvanceBalance: totalAdvanceBalance.toNumber(),
             pendingAdvances,
