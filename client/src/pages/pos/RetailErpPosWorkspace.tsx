@@ -1,3 +1,4 @@
+import { RetailQuantityInput, type ChangeQuantity } from "./RetailQuantityInput";
 import { RetailRateInput, type ChangeRate } from "./RetailRateInput";
 import { useCallback, useEffect, useRef, type RefObject } from "react";
 import { Minus, Percent, Plus, ScanLine, ShoppingCart, Trash2 } from "lucide-react";
@@ -20,6 +21,7 @@ interface RetailErpPosSaleGridProps {
   pricingLines: RetailPricedLinePreview[];
   units: number;
   total: number;
+  onQuantityChange: ChangeQuantity;
   onDecrease: (variantId: number) => void;
   onIncrease: (line: CartLine) => void;
   onAdjust: (line: CartLine) => void;
@@ -40,7 +42,7 @@ const RETAIL_CART_COLUMNS: PosCartColumn[] = [
     get label() {
       return posText("pos.qty");
     },
-    width: "w-[98px] shrink-0",
+    width: "w-[124px] shrink-0",
     headerClassName: "justify-center",
   },
   {
@@ -75,6 +77,7 @@ export function RetailErpPosSaleGrid({
   pricingLines,
   units,
   total,
+  onQuantityChange,
   onDecrease,
   onIncrease,
   onAdjust,
@@ -131,9 +134,7 @@ export function RetailErpPosSaleGrid({
               >
                 <Minus className="h-3.5 w-3.5" />
               </Button>
-              <span className="min-w-5 text-center font-mono" data-testid={`retail-grid-quantity-${line.variantId}`}>
-                {line.cartQuantity}
-              </span>
+              <RetailQuantityInput line={line} onChange={onQuantityChange} />
               <Button
                 type="button"
                 size="icon"
