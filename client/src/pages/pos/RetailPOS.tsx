@@ -1,6 +1,6 @@
+import { updateCartRate } from "./RetailRateInput";
 import { useUnsavedEdits } from "@/hooks/use-unsaved-edits";
 import { RotateCcw } from "lucide-react";
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { PosSaleHeader, PosSaleSubmitButton } from "./pos-components/PosSaleHeader";
@@ -77,7 +77,6 @@ export default function RetailPOS() {
     units,
   } = useGuardedRetailSale();
   const { t } = useApplicationLanguage();
-  const [editRate, setEditRate] = useState(false);
 
   if (selectedCompany?.companyType !== "retail") return null;
 
@@ -138,13 +137,10 @@ export default function RetailPOS() {
         scanInputRef={scanInputRef}
         scanText={scanText}
         selectedLocation={selectedLocation}
-        setAdjustLine={(line) => {
-          setEditRate(false);
-          setAdjustLine(line);
-        }}
-        onRateAdjust={(line) => {
-          setEditRate(true);
-          setAdjustLine(line);
+        setAdjustLine={setAdjustLine}
+        onRateAdjust={(line, rate, resumeScan) => {
+          setCart((current) => updateCartRate(current, line.variantId, rate));
+          if (resumeScan) focusScan();
         }}
         setCart={setCart}
         setLastScan={setLastScan}
@@ -168,7 +164,6 @@ export default function RetailPOS() {
 
       <RetailLineAdjustDialog
         line={adjustLine}
-        initialMode={editRate ? "override" : undefined}
         onClose={() => setAdjustLine(null)}
         onApply={(line, adjustment: LineAdjustment) => {
           setCart((current) =>
