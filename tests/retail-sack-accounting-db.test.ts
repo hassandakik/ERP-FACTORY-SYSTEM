@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { db } from "../server/db";
 import { companyBusinessDate } from "../server/services/accounting/companyBusinessDate";
@@ -194,5 +194,57 @@ describe("multiple unopened external sacks for one supplier", () => {
         expected: "96.00",
         reconciled: true,
       });
+    }));
+});
+
+describe("restore an unopened external receipt", () => {
+  it("restores the same pending receipt and original credit, with no new cash or stock, and supports reversal again", () =>
+    withFactoryWorld(async (w) => {
+      vi.stubEnv("RETAIL_SACK_REVERSAL_ENABLED", "true");
+      try {
+        const first = await fixture(w, "96");
+        const second = await fixture(w, "96", first.supplierId, "C");
+        const reversed = await first.reverse();
+        const version = first.version + 1;
+        const reversalId = Number("reversalVoucherId" in reversed ? reversed.reversalVoucherId : undefined);
+        const payload = {
+          action: "restore",
+          expectedVersion: version,
+          reason: "Return original unopened sack to supplier receipt",
+          confirmSupplierCredit: true,
+        };
+        const url = `/api/retail/sack-intake/${first.id}/reverse`;
+        expect((await w.agent.post(url).send(payload)).status).toBe(403);
+        const owner = await w.agentFor("Owner");
+        expect((await owner.get("/api/retail/sack-intake").query({ status: "reversed" })).body.rows).toEqual([
+          expect.objectContaining({ operationId: first.id }),
+        ]);
+        const restored = await owner.post(url).send(payload);
+        expect(restored.status, restored.text).toBe(201);
+        expect(restored.body).toMatchObject({
+          operationId: first.id,
+          status: "pending",
+          voucherId: first.pendingVoucherId,
+          version: version + 1,
+        });
+        expect(await first.balance()).toBe(192);
+        expect(await first.stock()).toBe(0);
+        expect(await getSackIntake(w.companyId, second.id)).toMatchObject({ status: "pending" });
+        expect(await readPendingSackControl(db, w.companyId)).toMatchObject({
+          pendingSacks: 2,
+          expected: "192.00",
+          ledger: "192.00",
+          reconciled: true,
+        });
+        expect((await w.q("SELECT deleted_at FROM vouchers WHERE id=$1", [reversalId]))[0].deleted_at).not.toBeNull();
+        expect((await owner.post(url).send(payload)).status).toBe(200);
+        expect(await first.balance()).toBe(192);
+        await expect(first.reverse({ ...first.input, expectedVersion: version + 1 })).resolves.toMatchObject({
+          status: "reversed",
+        });
+        expect(await first.balance()).toBe(96);
+      } finally {
+        vi.unstubAllEnvs();
+      }
     }));
 });

@@ -154,7 +154,7 @@ function SavedSackHeader({ model }: { model: SackManagementModel }) {
           model.setSelected(null);
         }}
       >
-        {["pending", "draft", "awaiting_receipt", "submitted"].map((status) => (
+        {["pending", "draft", "awaiting_receipt", "submitted", "reversed"].map((status) => (
           <option key={status} value={status}>
             <CodeLabel code={status} />
           </option>

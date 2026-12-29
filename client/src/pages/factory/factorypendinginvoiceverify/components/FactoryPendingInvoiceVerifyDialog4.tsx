@@ -75,11 +75,7 @@ export function FactoryPendingInvoiceVerifyDialog4({ model }: { model: Model }) 
               </>
             )}
 
-            {finalizePreview.baleCount === 0 && (
-              <p className="text-sm text-muted-foreground" data-testid="text-preview-none">
-                {t("factory-sales.noBalesAreCurrently")}
-              </p>
-            )}
+            <NoStockRemovalMessage preview={finalizePreview} />
 
             <div className="space-y-3 pt-1">
               <div className="space-y-1">
@@ -136,5 +132,16 @@ function BalesInOrderSection({ finalizePreview }: { finalizePreview: FinalizePre
         </span>
       </div>
     </div>
+  );
+}
+
+function NoStockRemovalMessage({ preview }: { preview: FinalizePreview }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  if (preview.baleCount !== 0) return null;
+  const verified = preview.verifiedLoadingBales === preview.totalBalesInOrder && preview.totalBalesInOrder > 0;
+  return (
+    <p className="text-sm text-muted-foreground" data-testid="text-preview-none">
+      {verified ? t("factory-sales.verifiedBalesAlreadySold") : t("factory-sales.noBalesAreCurrently")}
+    </p>
   );
 }

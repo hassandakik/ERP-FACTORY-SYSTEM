@@ -16,6 +16,7 @@ export interface FinalizePreviewBale {
 export interface FinalizePreview {
   baleCount: number;
   totalBalesInOrder: number;
+  verifiedLoadingBales?: number;
   bales: FinalizePreviewBale[];
 }
 

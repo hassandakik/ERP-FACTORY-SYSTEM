@@ -91,6 +91,7 @@ export function SackReceiptHistory({ model, record }: { model: SackManagementMod
             </p>
           )}
           <p>{record.reversalReason}</p>
+          <SackReceiptRestore model={model} record={record} />
         </div>
       )}
       {record.status === "submitted" && (
@@ -107,5 +108,43 @@ export function SackReceiptHistory({ model, record }: { model: SackManagementMod
         </>
       )}
     </>
+  );
+}
+
+function canRestore(model: SackManagementModel, record: Intake) {
+  return (
+    record.receiptKind === "external" &&
+    record.sourceType === "external" &&
+    record.reversedFromStatus === "pending" &&
+    !record.contents?.length &&
+    model.canReverse &&
+    record.reversalAvailable
+  );
+}
+function SackReceiptRestore({ model, record }: { model: SackManagementModel; record: Intake }) {
+  const { t } = useModuleTranslation(retailCatalog);
+  if (!canRestore(model, record)) return null;
+  const request = async () => {
+    const approved = await confirmAction({
+      title: t("retail.restoreOriginalSackReceipt"),
+      description: t("retail.restoreOriginalSackReceiptDescription"),
+      details: [
+        { label: t("retail.sack"), value: record.sackReference },
+        { label: t("retail.cost"), value: `${record.totalCost} ${record.currency}` },
+      ],
+      confirmText: t("retail.restoreOriginalSackReceipt"),
+      tone: "warning",
+    });
+    if (approved && (await model.reversalReviewIsCurrent()))
+      model.reverse.mutate({
+        record,
+        restore: true,
+        reason: `Restore original unopened external sack receipt #${record.operationId}`,
+      });
+  };
+  return (
+    <Button variant="outline" disabled={model.disabled || model.detail.isFetching} onClick={voidAsync(request)}>
+      {t("retail.restoreOriginalSackReceipt")}
+    </Button>
   );
 }

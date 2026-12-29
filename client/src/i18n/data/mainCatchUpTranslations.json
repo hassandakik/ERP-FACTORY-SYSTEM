@@ -15088,5 +15088,90 @@
     "en": "Compare production with targets by item, review categories and bale counts by worker, and track daily trends.",
     "ar": "قارن الإنتاج بالأهداف حسب الصنف، وراجع الفئات وعدد البالات لكل عامل، وتابع الاتجاهات اليومية.",
     "fr": "Comparez la production aux objectifs par article, examinez les catégories et le nombre de balles par ouvrier, et suivez les tendances quotidiennes."
+  },
+  {
+    "en": "Original invoice finalization date is missing",
+    "ar": "تاريخ الإنهاء الأصلي للفاتورة مفقود",
+    "fr": "La date de finalisation originale de la facture est manquante."
+  },
+  {
+    "en": "Only an original external sack receipt can be restored",
+    "ar": "يمكن استعادة إيصال الكيس الخارجي الأصلي فقط",
+    "fr": "Seule une réception originale de sac externe peut être restaurée."
+  },
+  {
+    "en": "Only a reversed unopened external receipt can be restored",
+    "ar": "يمكن استعادة إيصال الكيس الخارجي غير المفتوح الذي تم عكسه فقط",
+    "fr": "Seule une réception externe contrepassée et non ouverte peut être restaurée."
+  },
+  {
+    "en": "Sack changed; reload before restoring",
+    "ar": "تم تغيير الكيس؛ أعد تحميل الصفحة قبل الاستعادة",
+    "fr": "Le sac a changé ; actualisez avant de le restaurer."
+  },
+  {
+    "en": "Restoration requires an empty, positively valued original receipt",
+    "ar": "تتطلب الاستعادة إيصالًا أصليًا فارغًا بقيمة موجبة",
+    "fr": "La restauration exige une réception originale vide et de valeur positive."
+  },
+  {
+    "en": "Original active supplier and location require reconciliation",
+    "ar": "يلزم مطابقة المورد والموقع الأصليين النشطين",
+    "fr": "Le fournisseur et l’emplacement actifs d’origine doivent être rapprochés."
+  },
+  {
+    "en": "Cannot restore a reversal in a closed accounting period",
+    "ar": "لا يمكن استعادة عكس القيد في فترة محاسبية مغلقة",
+    "fr": "Impossible de restaurer une contrepassation dans une période comptable clôturée."
+  },
+  {
+    "en": "Original sack reversal evidence does not reconcile",
+    "ar": "أدلة عكس إيصال الكيس الأصلي غير متطابقة",
+    "fr": "Les justificatifs de contrepassation du sac original ne concordent pas."
+  },
+  {
+    "en": "Sack reversal was not retired",
+    "ar": "لم يتم إلغاء قيد عكس الكيس",
+    "fr": "La contrepassation du sac n’a pas été annulée."
+  },
+  {
+    "en": "QZ request is outside the authorized label print.",
+    "ar": "طلب QZ خارج عملية طباعة الملصق المصرح بها.",
+    "fr": "La demande QZ ne correspond pas à l’impression d’étiquette autorisée."
+  },
+  {
+    "en": "Set up a trusted workstation signing certificate in Print Settings first.",
+    "ar": "قم أولاً بإعداد شهادة توقيع موثوقة لمحطة العمل في إعدادات الطباعة.",
+    "fr": "Configurez d’abord un certificat de signature de poste de travail approuvé dans les paramètres d’impression."
+  },
+  {
+    "en": "QZ print authorization expired.",
+    "ar": "انتهت صلاحية تفويض طباعة QZ.",
+    "fr": "L’autorisation d’impression QZ a expiré."
+  },
+  {
+    "en": "QZ signature was not authorized.",
+    "ar": "لم يتم التصريح بتوقيع QZ.",
+    "fr": "La signature QZ n’a pas été autorisée."
+  },
+  {
+    "en": "Print workstation or company changed.",
+    "ar": "تغيّرت محطة الطباعة أو الشركة.",
+    "fr": "Le poste d’impression ou l’entreprise a changé."
+  },
+  {
+    "en": "Native ZPL is restricted to the assigned sticker printer and verified sticker graphics.",
+    "ar": "يقتصر ZPL الأصلي على طابعة الملصقات المخصصة والرسومات المعتمدة للملصقات.",
+    "fr": "Le ZPL natif est limité à l’imprimante d’étiquettes attribuée et aux graphiques d’étiquettes vérifiés."
+  },
+  {
+    "en": "Choose different printers for concurrent label jobs.",
+    "ar": "اختر طابعات مختلفة لمهام طباعة الملصقات المتزامنة.",
+    "fr": "Choisissez des imprimantes différentes pour les impressions d’étiquettes simultanées."
+  },
+  {
+    "en": "QZ Tray did not acknowledge the test print.",
+    "ar": "لم يؤكد QZ Tray استلام أمر الطباعة التجريبية.",
+    "fr": "QZ Tray n’a pas confirmé l’impression de test."
   }
 ]

@@ -158,6 +158,18 @@ describe("factory loading to invoice lifecycle", () => {
       expect(charge.voucher_id).toBeNull();
       const [voucher] = await w.q(`SELECT deleted_at FROM vouchers WHERE id = $1`, [voucherId]);
       expect(voucher.deleted_at).not.toBeNull();
+      const sequenceBefore = (
+        await w.q("SELECT next_number FROM customer_invoice_sequences WHERE company_id=$1", [w.companyId])
+      )[0].next_number;
+      expect((await w.agent.post(`${base(orderId)}/finalize-loading`).send({ txDate: "2026-03-05" })).status).toBe(200);
+      const refinalized = await w.agent.post(`${base(orderId)}/finalize`).send({});
+      expect(refinalized.status, refinalized.text).toBe(200);
+      expect(await row(w, orderId)).toMatchObject({ status: "FINALIZED", invoice_number: invoiceNumber });
+      expect(await saleRows(w, orderId)).toBe(1);
+      expect(
+        (await w.q("SELECT next_number FROM customer_invoice_sequences WHERE company_id=$1", [w.companyId]))[0]
+          .next_number
+      ).toBe(sequenceBefore);
     }));
 
   it("returns a direct invoice to Draft, and legacy rows to the workflow their timestamps show", () =>

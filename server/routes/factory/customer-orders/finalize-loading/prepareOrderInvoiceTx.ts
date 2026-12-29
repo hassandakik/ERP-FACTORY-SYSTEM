@@ -14,6 +14,7 @@ import { firstRow } from "../../../../lib/queryResult";
 import { toMoney } from "../../../../lib/money";
 import { hasAnyPhysicalDispatchTx } from "../../../../services/factory/dispatchTripFinancialGuards";
 import type { DbTransaction } from "../../../../db";
+import { dateOnly } from "../../../../services/accounting/voucherCorrectionHelpers";
 import { transitionFactoryBalesTx } from "../../../../services/factory/factoryStockState";
 
 export async function prepareOrderInvoiceTx(tx: DbTransaction, orderId: number, companyId: number, req: Request) {
@@ -40,6 +41,75 @@ export async function prepareOrderInvoiceTx(tx: DbTransaction, orderId: number, 
   }
   if (!["DRAFT", "VERIFIED"].includes(order.status)) throw new Error("Only DRAFT or VERIFIED orders can be finalized");
 
+  const baleIds = await readInvoiceBaleIds(tx, companyId, orderId);
+  const invoiceNumber = order.invoiceNumber ?? (await allocateInvoiceNumberTx(tx, companyId));
+  if (order.invoiceNumber && !order.finalizedAt) throw new Error("Original invoice finalization date is missing");
+
+  // One set-based status write replaces the previous per-bale UPDATE loop.
+  if (baleIds.length > 0) {
+    await transitionFactoryBalesTx(tx, { companyId, baleIds, toStatus: "SOLD" });
+  }
+
+  await recalculateOrderTotals(tx, orderId);
+
+  const [recalcOrder] = await tx.select().from(customerOrders).where(eq(customerOrders.id, orderId));
+
+  const finalizedAt = order.invoiceNumber && order.finalizedAt ? order.finalizedAt : new Date();
+
+  await tx
+    .update(customerOrders)
+    .set({
+      invoiceNumber,
+      status: "FINALIZED",
+      // A loading order reaches this endpoint as VERIFIED, but
+      // finalize-loading has already recorded LOADING as its workflow
+      // origin. Direct draft invoices record DRAFT here.
+      previousStatus: order.previousStatus === "LOADING" ? "LOADING" : "DRAFT",
+      finalizedAt,
+      updatedAt: new Date(),
+    })
+    .where(eq(customerOrders.id, orderId));
+
+  const grandTotal = toMoney(recalcOrder.grandTotal).toFixed();
+  // Use the client's current date (finalization date) as the statement date,
+  // not the orderDate (which is the loading/shipment date).
+  const today = order.invoiceNumber && order.finalizedAt ? dateOnly(order.finalizedAt)! : getClientDate(req);
+
+  await tx.insert(customerBalances).values({
+    companyId,
+    customerId: order.customerId,
+    transactionDate: today,
+    transactionType: "SALE",
+    debitAmount: grandTotal,
+    creditAmount: "0",
+    balance: grandTotal,
+    referenceType: "INVOICE",
+    referenceId: order.id,
+    description: `Invoice ${invoiceNumber}`,
+    currency: "USD",
+  });
+  return { order, invoiceNumber, today };
+}
+
+async function allocateInvoiceNumberTx(tx: DbTransaction, companyId: number) {
+  const seqRows = await tx.execute(
+    sql`SELECT * FROM customer_invoice_sequences WHERE company_id = ${companyId} FOR UPDATE`
+  );
+  // The raw row is snake_case; the insert fallback returns the camelCase column.
+  let seqRow = firstRow<{ next_number: number }>(seqRows) as { next_number: number; nextNumber?: number } | undefined;
+  if (!seqRow) {
+    const [inserted] = await tx.insert(customerInvoiceSequences).values({ companyId, nextNumber: 1 }).returning();
+    seqRow = { next_number: inserted.nextNumber, nextNumber: inserted.nextNumber };
+  }
+  const invoiceNum = seqRow.nextNumber || seqRow.next_number;
+  await tx
+    .update(customerInvoiceSequences)
+    .set({ nextNumber: invoiceNum + 1 })
+    .where(eq(customerInvoiceSequences.companyId, companyId));
+  return `INV-${String(invoiceNum).padStart(6, "0")}`;
+}
+
+async function readInvoiceBaleIds(tx: DbTransaction, companyId: number, orderId: number) {
   const bales = await tx.select().from(customerOrderBales).where(eq(customerOrderBales.orderId, orderId));
   if (bales.length === 0) throw new Error("Order has no bales");
 
@@ -74,64 +144,5 @@ export async function prepareOrderInvoiceTx(tx: DbTransaction, orderId: number, 
     }
   }
 
-  const seqRows = await tx.execute(
-    sql`SELECT * FROM customer_invoice_sequences WHERE company_id = ${companyId} FOR UPDATE`
-  );
-  // The raw row is snake_case; the insert fallback returns the camelCase column.
-  let seqRow = firstRow<{ next_number: number }>(seqRows) as { next_number: number; nextNumber?: number } | undefined;
-  if (!seqRow) {
-    const [inserted] = await tx.insert(customerInvoiceSequences).values({ companyId, nextNumber: 1 }).returning();
-    seqRow = { next_number: inserted.nextNumber, nextNumber: inserted.nextNumber };
-  }
-  const invoiceNum = seqRow.nextNumber || seqRow.next_number;
-  await tx
-    .update(customerInvoiceSequences)
-    .set({ nextNumber: invoiceNum + 1 })
-    .where(eq(customerInvoiceSequences.companyId, companyId));
-  const invoiceNumber = `INV-${String(invoiceNum).padStart(6, "0")}`;
-
-  // One set-based status write replaces the previous per-bale UPDATE loop.
-  if (baleIds.length > 0) {
-    await transitionFactoryBalesTx(tx, { companyId, baleIds, toStatus: "SOLD" });
-  }
-
-  await recalculateOrderTotals(tx, orderId);
-
-  const [recalcOrder] = await tx.select().from(customerOrders).where(eq(customerOrders.id, orderId));
-
-  const finalizedAt = new Date();
-
-  await tx
-    .update(customerOrders)
-    .set({
-      invoiceNumber,
-      status: "FINALIZED",
-      // A loading order reaches this endpoint as VERIFIED, but
-      // finalize-loading has already recorded LOADING as its workflow
-      // origin. Direct draft invoices record DRAFT here.
-      previousStatus: order.previousStatus === "LOADING" ? "LOADING" : "DRAFT",
-      finalizedAt,
-      updatedAt: finalizedAt,
-    })
-    .where(eq(customerOrders.id, orderId));
-
-  const grandTotal = toMoney(recalcOrder.grandTotal).toFixed();
-  // Use the client's current date (finalization date) as the statement date,
-  // not the orderDate (which is the loading/shipment date).
-  const today = getClientDate(req);
-
-  await tx.insert(customerBalances).values({
-    companyId,
-    customerId: order.customerId,
-    transactionDate: today,
-    transactionType: "SALE",
-    debitAmount: grandTotal,
-    creditAmount: "0",
-    balance: grandTotal,
-    referenceType: "INVOICE",
-    referenceId: order.id,
-    description: `Invoice ${invoiceNumber}`,
-    currency: "USD",
-  });
-  return { order, invoiceNumber, today };
+  return baleIds;
 }

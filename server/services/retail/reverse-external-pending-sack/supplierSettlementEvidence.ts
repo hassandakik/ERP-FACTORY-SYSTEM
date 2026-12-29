@@ -29,7 +29,12 @@ const verifiedExternalSackReversal = sql`EXISTS (
       AND undo.deleted_at IS NULL AND NOT COALESCE(undo.optional,FALSE))
 )`;
 
-export async function verifySupplierSettlement({ tx, companyId, meta, verifiedFactory }: ReversalReceipt) {
+export async function verifySupplierSettlement({
+  tx,
+  companyId,
+  meta,
+  verifiedFactory,
+}: Pick<ReversalReceipt, "tx" | "companyId" | "meta" | "verifiedFactory">) {
   if (meta.voucherId) {
     const allowed = verifiedFactory?.allowedDebitVoucherIds ?? [];
     if (allowed.some((id) => !Number.isSafeInteger(id) || id < 1)) throw Error("Invalid settlement voucher identity");

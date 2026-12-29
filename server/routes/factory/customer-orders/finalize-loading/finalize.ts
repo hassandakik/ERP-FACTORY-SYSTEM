@@ -53,12 +53,7 @@ export function registerOrderFinalizeRoutes(app: Express) {
 
         const orderId = validatedInput(req, finalizeOrderInput).params.id;
 
-        const result = await db.transaction(async (tx) => {
-          const orderInvoice = await prepareOrderInvoiceTx(tx, orderId, companyId, req);
-          const { order, invoiceNumber, today } = orderInvoice;
-
-          return await completeOrderFinalizationTx({ order, invoiceNumber, today }, tx, orderId, companyId, req);
-        });
+        const { result, today } = await finalizeOrderTransaction(orderId, companyId, req);
 
         // Freeze the exact commercial document immediately after finalization.
         // Exporters will keep using this snapshot even if catalog names, category
@@ -75,7 +70,6 @@ export function registerOrderFinalizeRoutes(app: Express) {
           });
         }
 
-        const today = req.body.txDate || req.body.invoiceDate || getClientDate(req);
         // The transaction result spreads a customer_orders row, which keys the order
         // by `id`; the old `result.orderId` lookup was always undefined.
         const invoiceRefId = orderId;
@@ -155,6 +149,7 @@ export function registerOrderFinalizeRoutes(app: Express) {
           : [];
       const locationMap = new Map(locationRecords.map((l) => [l.id, l.name]));
 
+      const soldBales = baleRows.filter((b) => b.status === "SOLD");
       const availableBales = baleRows.filter((b: { status: string }) =>
         ["IN_STOCK", "RESERVED_FOR_ORDER"].includes(b.status)
       );
@@ -162,6 +157,7 @@ export function registerOrderFinalizeRoutes(app: Express) {
       res.json({
         baleCount: availableBales.length,
         totalBalesInOrder: orderBales.length,
+        verifiedLoadingBales: order.status === "VERIFIED" && order.proformaIdUsed ? soldBales.length : 0,
         bales: availableBales.map(
           (b: {
             id: number;
@@ -199,4 +195,15 @@ async function loadBaleRows(baleIds: number[]) {
     })
     .from(factoryBales)
     .where(inArray(factoryBales.id, baleIds));
+}
+
+async function finalizeOrderTransaction(orderId: number, companyId: number, req: Request) {
+  return db.transaction(async (tx) => {
+    const orderInvoice = await prepareOrderInvoiceTx(tx, orderId, companyId, req);
+    const result = await completeOrderFinalizationTx(orderInvoice, tx, orderId, companyId, req);
+    const today = orderInvoice.order.invoiceNumber
+      ? orderInvoice.today
+      : req.body.txDate || req.body.invoiceDate || getClientDate(req);
+    return { result, today };
+  });
 }

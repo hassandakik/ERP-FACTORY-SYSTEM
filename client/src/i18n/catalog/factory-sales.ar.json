@@ -636,6 +636,7 @@
   "factory-sales.noAgreedPricesSaved2": "لا توجد أسعار متفق عليها محفوظة لهذا العميل بعد",
   "factory-sales.noBaleRecordsFound": "لم يتم العثور على سجلات بالات لهذا الطلب",
   "factory-sales.noBaleReferencesFound": "لم يتم العثور على مراجع بالات لهذا الصنف.",
+  "factory-sales.verifiedBalesAlreadySold": "تم تعليم جميع البالات كمباعة عند التحقق من التحميل. لا يعيد الإنهاء المالي إخراجها من المخزون.",
   "factory-sales.noBalesAreCurrently": "لا توجد بالات في المخزون لهذا الطلب حاليًا. ربما وُضعت عليها علامة مباعة (SOLD).",
   "factory-sales.noBalesScannedYet": "لم يتم مسح أي بالات بعد",
   "factory-sales.noChanges": "لا توجد تغييرات",

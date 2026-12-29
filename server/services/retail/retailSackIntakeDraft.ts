@@ -26,7 +26,7 @@ export const SACK_INTAKE_DRAFT = "sack_intake_draft";
 const kind = SACK_INTAKE_DRAFT;
 export const discardSackIntakeSchema = z.strictObject({ expectedVersion: z.number().int().nonnegative() });
 export const sackIntakeListSchema = z.strictObject({
-  status: z.enum(["pending", "draft", "awaiting_receipt", "submitted"]).optional(),
+  status: z.enum(["pending", "draft", "awaiting_receipt", "submitted", "reversed"]).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(30),
   offset: z.coerce.number().int().min(0).max(10000).default(0),
 });
