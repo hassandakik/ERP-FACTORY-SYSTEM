@@ -511,7 +511,7 @@ describeWithDatabase("Retail Wave 2 — customers, pricing, discounts and tax", 
     await updateSettings({ discountLimitPercent: 50, priceOverrideRequiresApproval: true });
     const cart = {
       locationId,
-      items: [{ variantId: variantBId, quantity: 1, priceOverride: 25, discountReason: "Price match" }],
+      items: [{ variantId: variantBId, quantity: 1, priceOverride: 25 }],
     };
 
     const blocked = await cashier
@@ -538,6 +538,7 @@ describeWithDatabase("Retail Wave 2 — customers, pricing, discounts and tax", 
       unitPrice: 25,
       grossUnitPrice: 25,
       priceOverride: true,
+      discountReason: null,
       lineDiscountType: "override",
       lineDiscountAmount: 25,
       approvedByUserId: managerId,
