@@ -1,7 +1,7 @@
 // Extracted from ./registerRetailCartRoutes.ts
 import { punctuationInsensitiveSearch } from "../../lib/searchNormalization";
 import { requireRetailLocationScope } from "./retailLocationAccess";
-import type { Express } from "express";
+import type { Express, Request } from "express";
 import { and, eq, or, sql } from "drizzle-orm";
 import { retailBrands, retailProducts, retailProductVariants, retailVariantInventory } from "@shared/schema";
 import { requireAuth } from "../../auth";
@@ -28,95 +28,31 @@ export function registerRetailItemRoutes(app: Express) {
       const scope = await requireRetailLocationScope(req, res, companyId, locationId);
       if (!scope) return;
       await ensureCompanyLocation(companyId, locationId);
-      const search = String(req.query.search ?? "").trim();
-      const limit = Math.min(Math.max(Number(req.query.limit) || 40, 1), 100);
-      const inStockOnly = req.query.inStockOnly === "true";
-
-      const sellable = retailSellableQuantitySql(
-        companyId,
-        sql`${retailProductVariants.id}`,
-        sql`${locationId}`,
-        sql`${retailVariantInventory.quantity}`
-      );
-      const rows = await db
-        .select({
-          variantId: retailProductVariants.id,
-          productId: retailProducts.id,
-          code: retailProducts.code,
-          name: retailProducts.name,
-          category: retailProducts.category,
-          brand: retailBrands.name,
-          brandId: retailProducts.brandId,
-          color: retailProductVariants.color,
-          variantImageUrls: retailProductVariants.imageUrls,
-          productImageUrls: retailProducts.imageUrls,
-          size: retailProductVariants.size,
-          sku: retailProductVariants.sku,
-          barcode: retailProductVariants.barcode,
-          price: retailProductVariants.sellingPrice,
-          quantity: sellable,
-        })
-        .from(retailProductVariants)
-        .innerJoin(retailProducts, eq(retailProducts.id, retailProductVariants.productId))
-        .leftJoin(retailBrands, eq(retailBrands.id, retailProducts.brandId))
-        .leftJoin(
-          retailVariantInventory,
-          and(
-            eq(retailVariantInventory.variantId, retailProductVariants.id),
-            eq(retailVariantInventory.locationId, locationId),
-            eq(retailVariantInventory.companyId, companyId)
-          )
-        )
-        .where(
-          and(
-            eq(retailProductVariants.companyId, companyId),
-            eq(retailProducts.companyId, companyId),
-            eq(retailProductVariants.active, true),
-            eq(retailProducts.active, true),
-            // Apply before LIMIT; missing inventory rows and nonpositive quantities are excluded.
-            inStockOnly ? sql`${sellable} > 0` : undefined,
-            search
-              ? or(
-                  punctuationInsensitiveSearch(retailProducts.name, search),
-                  punctuationInsensitiveSearch(retailProducts.category, search),
-                  punctuationInsensitiveSearch(retailProducts.code, search),
-                  punctuationInsensitiveSearch(retailProductVariants.sku, search),
-                  punctuationInsensitiveSearch(retailProductVariants.barcode, search),
-                  punctuationInsensitiveSearch(retailProductVariants.color, search),
-                  punctuationInsensitiveSearch(retailProductVariants.size, search),
-                  punctuationInsensitiveSearch(retailBrands.name, search)
-                )
-              : undefined
-          )
-        )
-        .orderBy(retailProducts.name, retailProductVariants.color, retailProductVariants.size)
-        .limit(limit);
-
+      const { rows, facets, browse, limit } = await browseItems(companyId, locationId, req.query);
       const promotions = await listActiveRetailPromotions(companyId);
-      res.json(
-        rows.map((row) => {
-          const { variantImageUrls, productImageUrls, ...rest } = row;
-          const price = toNumber(row.price);
-          const { promotion, promotionPrice, promotionRow } = promotionForRetailItem(promotions, row, price);
-          return {
-            ...rest,
-            imageUrls: resolveRetailItemImages(variantImageUrls, productImageUrls),
-            brand: row.brand ?? "Other / No Brand",
-            price,
-            quantity: toNumber(row.quantity),
-            promotion:
-              promotion && promotionPrice !== null
-                ? {
-                    id: promotion.id,
-                    name: promotionRow?.name ?? "Promotion",
-                    discountType: promotion.discountType,
-                    value: promotion.value,
-                    promotionPrice,
-                  }
-                : null,
-          };
-        })
-      );
+      const items = rows.slice(0, limit).map((row) => {
+        const { variantImageUrls, productImageUrls, ...rest } = row;
+        const price = toNumber(row.price);
+        const { promotion, promotionPrice, promotionRow } = promotionForRetailItem(promotions, row, price);
+        return {
+          ...rest,
+          imageUrls: resolveRetailItemImages(variantImageUrls, productImageUrls),
+          brand: row.brand ?? "Other / No Brand",
+          price,
+          quantity: toNumber(row.quantity),
+          promotion:
+            promotion && promotionPrice !== null
+              ? {
+                  id: promotion.id,
+                  name: promotionRow?.name ?? "Promotion",
+                  discountType: promotion.discountType,
+                  value: promotion.value,
+                  promotionPrice,
+                }
+              : null,
+        };
+      });
+      res.json(browse ? { items, facets: facets[0], more: rows.length > limit } : items);
     } catch (error) {
       res.status(400).json({ message: getErrorMessage(error) });
     }
@@ -142,4 +78,105 @@ function promotionForRetailItem(
       : Math.max(0, roundRetailMoney(price - promotion.value, 2))
     : null;
   return { promotion, promotionPrice, promotionRow };
+}
+
+function scopedItems(companyId: number, locationId: number, sellable: ReturnType<typeof retailSellableQuantitySql>) {
+  return db
+    .select({
+      variantId: sql<number>`${retailProductVariants.id}`.as("variant_id"),
+      productId: retailProducts.id,
+      code: retailProducts.code,
+      name: retailProducts.name,
+      category: retailProducts.category,
+      brand: sql<string | null>`${retailBrands.name}`.as("brand_name"),
+      brandId: retailProducts.brandId,
+      color: retailProductVariants.color,
+      variantImageUrls: sql<string[]>`${retailProductVariants.imageUrls}`.as("variant_images"),
+      productImageUrls: retailProducts.imageUrls,
+      size: retailProductVariants.size,
+      sku: retailProductVariants.sku,
+      barcode: retailProductVariants.barcode,
+      price: retailProductVariants.sellingPrice,
+      quantity: sellable.as("sellable"),
+    })
+    .from(retailProductVariants)
+    .innerJoin(retailProducts, eq(retailProducts.id, retailProductVariants.productId))
+    .leftJoin(retailBrands, eq(retailBrands.id, retailProducts.brandId))
+    .leftJoin(
+      retailVariantInventory,
+      and(
+        eq(retailVariantInventory.variantId, retailProductVariants.id),
+        eq(retailVariantInventory.locationId, locationId),
+        eq(retailVariantInventory.companyId, companyId)
+      )
+    );
+}
+type Stock = ReturnType<typeof stockTable>;
+function browseFilters(stock: Stock, query: Request["query"], search: string) {
+  return and(
+    query.category ? eq(stock.category, String(query.category)) : undefined,
+    query.color ? eq(stock.color, String(query.color)) : undefined,
+    query.size ? eq(stock.size, String(query.size)) : undefined,
+    query.brand ? sql`coalesce(${stock.brand}, 'Other / No Brand') = ${String(query.brand)}` : undefined,
+    search
+      ? or(
+          punctuationInsensitiveSearch(stock.name, search),
+          punctuationInsensitiveSearch(stock.category, search),
+          punctuationInsensitiveSearch(stock.code, search),
+          punctuationInsensitiveSearch(stock.sku, search),
+          punctuationInsensitiveSearch(stock.barcode, search),
+          punctuationInsensitiveSearch(stock.color, search),
+          punctuationInsensitiveSearch(stock.size, search),
+          punctuationInsensitiveSearch(stock.brand, search)
+        )
+      : undefined
+  );
+}
+function browseFacets(stock: Stock) {
+  return db
+    .select({
+      category: sql<string[]>`array_agg(distinct ${stock.category})`,
+      color: sql<string[]>`array_agg(distinct ${stock.color})`,
+      size: sql<string[]>`array_agg(distinct ${stock.size})`,
+      brand: sql<string[]>`array_agg(distinct coalesce(${stock.brand}, 'Other / No Brand'))`,
+    })
+    .from(stock);
+}
+
+async function browseItems(companyId: number, locationId: number, query: Request["query"]) {
+  const search = String(query.search ?? "").trim();
+  const limit = Math.floor(Math.min(Math.max(Number(query.limit) || 40, 1), 100));
+  const inStockOnly = query.inStockOnly === "true";
+
+  const browse = query.browse === "true";
+  const offset = browse ? Number(query.offset ?? 0) : 0;
+  if (!Number.isSafeInteger(offset) || offset < 0) throw new Error("Invalid offset");
+  const stock = stockTable(companyId, locationId, inStockOnly);
+  const facets = browse && query.facets === "true" ? await browseFacets(stock) : [];
+  const rows = await db
+    .select()
+    .from(stock)
+    .where(browseFilters(stock, query, search))
+    .orderBy(stock.name, stock.color, stock.size, stock.variantId)
+    .offset(offset)
+    .limit(browse ? limit + 1 : limit);
+
+  return { rows, facets, browse, limit };
+}
+function stockTable(companyId: number, locationId: number, inStockOnly: boolean) {
+  const sellable = retailSellableQuantitySql(
+    companyId,
+    sql`${retailProductVariants.id}`,
+    sql`${locationId}`,
+    sql`${retailVariantInventory.quantity}`
+  );
+  const stockScope = and(
+    eq(retailProductVariants.companyId, companyId),
+    eq(retailProducts.companyId, companyId),
+    eq(retailProductVariants.active, true),
+    eq(retailProducts.active, true),
+    // Apply before LIMIT; missing inventory rows and nonpositive quantities are excluded.
+    inStockOnly ? sql`${sellable} > 0` : undefined
+  );
+  return scopedItems(companyId, locationId, sellable).where(stockScope).as("stock");
 }
