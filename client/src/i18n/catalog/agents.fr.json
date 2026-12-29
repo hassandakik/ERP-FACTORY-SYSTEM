@@ -74,6 +74,7 @@
   "agents.loadingAccounts": "Chargement des comptes…",
   "agents.loadingAgents": "Chargement des agents…",
   "agents.loadingAgentStatement": "Chargement du relevé de l’agent…",
+  "agents.moveAccountShared": "Glissez pour réorganiser pour tous ou utilisez les flèches haut et bas",
   "agents.moveGroup": "Déplacer vers un groupe",
   "agents.nativeCurrencyBalanceIsSeparateFrom": "Le solde en devise d’origine est distinct des totaux historiques des écritures en USD convertis ci-dessous.",
   "agents.nativeEurBalance": "solde natif en EUR",
