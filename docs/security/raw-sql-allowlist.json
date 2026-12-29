@@ -16052,10 +16052,10 @@
       "reason": "Private helper invoked only with four literal voucher_entries column names; no external input."
     },
     {
-      "id": "0471b0864580526f8a6f",
+      "id": "4e3fc4ca6146af68ba47",
       "path": "server/services/scheduler/maintenancePurgeTables.ts",
       "kind": "assembled-sql-text",
-      "context": "stillReferencedCondition",
+      "context": "referenceConditions",
       "classification": "allowlisted-identifier",
       "userControlled": "no",
       "dynamicInputs": [
@@ -16073,6 +16073,27 @@
       "reason": "Both identifiers come from the module-private literal array; no external input."
     },
     {
+      "id": "32a7b8aa702323873903",
+      "path": "server/services/scheduler/maintenancePurgeTables.ts",
+      "kind": "query-text",
+      "context": "unreferencedIds",
+      "classification": "allowlisted-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "target.table",
+          "source": "PURGE_TABLES literal array in server/services/scheduler/maintenancePurgeTables.ts",
+          "validation": "module-private function; literal table names"
+        },
+        {
+          "expression": "referenced",
+          "source": "referenceConditions: PostgreSQL builds the foreign-key part from pg_constraint/pg_attribute with regclass output and format('%I'); the rest are unlinkedReferences literals",
+          "validation": "code-owned or quoted by PostgreSQL; ids bound as $1"
+        }
+      ],
+      "reason": "Identifiers are literals or catalog names quoted by PostgreSQL; the ids are bound."
+    },
+    {
       "id": "d1cce5a2bfa50f0e6b22",
       "path": "server/services/scheduler/maintenancePurgeTables.ts",
       "kind": "query-text",
@@ -16087,11 +16108,11 @@
         },
         {
           "expression": "where",
-          "source": "purgeTable: literal due condition, accountHistoryKeep literals, and stillReferencedCondition, whose foreign-key part PostgreSQL builds from pg_constraint/pg_attribute with regclass output and format('%I')",
-          "validation": "code-owned or quoted by PostgreSQL; cutoff bound as $1"
+          "source": "purgeTable: literal due condition and accountHistoryKeep literals",
+          "validation": "code-owned; cutoff bound as $1"
         }
       ],
-      "reason": "Identifiers are literals or catalog names quoted by PostgreSQL; the cutoff is bound."
+      "reason": "Table and condition are code-owned literals; the cutoff is bound."
     },
     {
       "id": "254f7c593b3270a0ef2c",
@@ -16108,11 +16129,11 @@
         },
         {
           "expression": "removable",
-          "source": "literal due condition, accountHistoryKeep literals, and stillReferencedCondition, whose foreign-key part PostgreSQL builds from pg_constraint/pg_attribute with regclass output and format('%I')",
-          "validation": "code-owned or quoted by PostgreSQL; cutoff bound as $1"
+          "source": "literal due condition and accountHistoryKeep literals",
+          "validation": "code-owned; cutoff bound as $1"
         }
       ],
-      "reason": "Identifiers are literals or catalog names quoted by PostgreSQL; the cutoff is bound."
+      "reason": "Table and condition are code-owned literals; the cutoff is bound."
     },
     {
       "id": "c3a630dfc91b6ff418c0",
