@@ -1,6 +1,7 @@
 // Extracted from ../routes/factory/factoryRoutes.ts
 import type { Database } from "../db";
 import type { RequestHandler } from "express";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { hasLiveFinancialTripTx } from "../services/factory/dispatchTripFinancialGuards";
 import { getActiveCompanyPermissionContext } from "../services/security/activeCompanyPermissionContext";
 import { isPrivilegedRole } from "../lib/privilegedRoles";
@@ -143,5 +144,5 @@ function requiresFactoryAdmin(req: import("express").Request) {
 }
 
 function isManagerDateCorrection(req: import("express").Request, role: string) {
-  return role === "Manager" && req.method === "PATCH" && req.path === "/bales/bulk-date";
+  return hasRolePermission(role, "company.manager") && req.method === "PATCH" && req.path === "/bales/bulk-date";
 }
