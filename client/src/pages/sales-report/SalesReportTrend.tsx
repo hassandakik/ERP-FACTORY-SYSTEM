@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { formatQuantity } from "@/lib/format";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { salesReportCatalog } from "@/i18n/catalog/sales-report";
@@ -52,16 +53,7 @@ export function SalesReportTrend({
               fontSize={11}
               stroke="hsl(var(--muted-foreground))"
             />
-            <YAxis
-              domain={[(low: number) => Math.min(0, low), "auto"]}
-              tickLine={false}
-              axisLine={false}
-              width={48}
-              tickCount={4}
-              fontSize={11}
-              stroke="hsl(var(--muted-foreground))"
-              tickFormatter={(value: number) => formatQuantity(value, 0)}
-            />
+            <AmountAxis />
             <Tooltip
               formatter={(value) => formatAmount(Number(value))}
               contentStyle={{
@@ -96,6 +88,23 @@ export function SalesReportTrend({
         </ResponsiveContainer>
       </div>
     </figure>
+  );
+}
+
+/** The amount scale in the display currency, as in the tooltip and the totals. */
+function AmountAxis() {
+  const { convertToDisplay } = useCurrencyContext();
+  return (
+    <YAxis
+      domain={[(low: number) => Math.min(0, low), "auto"]}
+      tickLine={false}
+      axisLine={false}
+      width="auto"
+      tickCount={4}
+      fontSize={11}
+      stroke="hsl(var(--muted-foreground))"
+      tickFormatter={(value: number) => formatQuantity(convertToDisplay(value), 0)}
+    />
   );
 }
 

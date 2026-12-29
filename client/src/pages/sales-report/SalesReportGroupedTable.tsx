@@ -118,13 +118,7 @@ export function SalesReportGroupedTable({ sr }: { sr: ReturnType<typeof useSales
               ) : sr.filteredGroupedData.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={9}>
-                    <div className="flex flex-col items-center gap-2 py-10 text-center">
-                      <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
-                        <TrendingUp className="h-5 w-5 text-muted-foreground" />
-                      </div>
-                      <p className="text-sm font-medium">{t("sales-report.noSalesFound")}</p>
-                      <p className="text-xs text-muted-foreground">{t("sales-report.tryAdjustingYourDate")}</p>
-                    </div>
+                    <NoSales />
                   </TableCell>
                 </TableRow>
               ) : (
@@ -134,7 +128,8 @@ export function SalesReportGroupedTable({ sr }: { sr: ReturnType<typeof useSales
                     <TableRow
                       key={group.date}
                       data-testid={`row-sale-${group.date}`}
-                      className={`cursor-pointer hover:bg-muted/40${sr.selectedRowDate === group.date ? " bg-muted/40" : ""}`}
+                      data-state={sr.selectedRowDate === group.date ? "selected" : undefined}
+                      className="cursor-pointer hover:bg-muted/40"
                       onClick={() => sr.handleRowClick(group)}
                     >
                       <TableCell className="font-medium py-3">
@@ -188,6 +183,19 @@ export function SalesReportGroupedTable({ sr }: { sr: ReturnType<typeof useSales
     </div>
   );
 }
+function NoSales() {
+  const { t } = useModuleTranslation(salesReportCatalog);
+  return (
+    <div className="flex flex-col items-center gap-2 py-10 text-center">
+      <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
+        <TrendingUp className="h-5 w-5 text-muted-foreground" />
+      </div>
+      <p className="text-sm font-medium">{t("sales-report.noSalesFound")}</p>
+      <p className="text-xs text-muted-foreground">{t("sales-report.tryAdjustingYourDate")}</p>
+    </div>
+  );
+}
+
 function CreditSaleBadge() {
   const { t } = useModuleTranslation(salesReportCatalog);
   return (

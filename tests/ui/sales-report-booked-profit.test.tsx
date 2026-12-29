@@ -152,6 +152,10 @@ describe("Sales Report period column filters", () => {
     renderWithProviders(<SalesReport />);
 
     await screen.findByTestId("row-sale-2026-11-28-credit");
+    await userEvent.keyboard("{ArrowDown}");
+    const selected = document.querySelectorAll('tr[data-state="selected"]');
+    expect(selected).toHaveLength(1);
+    expect(selected[0].getAttribute("data-testid")).toMatch(/^row-sale-/);
     expect(screen.queryByTestId("sales-report-groups-desktop-cost")).toBeNull();
     await userEvent.click(screen.getByTestId("sales-report-groups-desktop-type"));
     const filter = await screen.findByRole("dialog", { name: "Type column filter" });
