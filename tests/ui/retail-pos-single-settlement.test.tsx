@@ -4,6 +4,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { buildRetailCheckoutPayment, type RetailPaymentAccounts } from "@/pages/pos/RetailPaymentAccountSelect";
 import { RetailPOSPosCheckoutPanel } from "@/pages/pos/RetailPOSPosCheckoutPanel";
+import { RetailSaleTitle } from "@/pages/pos/RetailSaleExtras";
 import type { RetailCustomerSummary } from "@/pages/pos/retailTypes";
 
 const accounts: RetailPaymentAccounts = {
@@ -49,8 +50,14 @@ function HeaderHarness({ total }: { total: number }) {
         paymentAccounts={accounts}
         settlementAccount={selection}
         setSettlementAccount={setSelection}
-        selectCustomer={setCustomer}
         t={(key) => key}
+      />
+      <RetailSaleTitle
+        units={1}
+        creditAmount={selection === "credit" ? total : 0}
+        customer={selectedCustomer}
+        hasCreditTender={selection === "credit"}
+        selectCustomer={setCustomer}
       />
       <button type="button" disabled={!payment}>
         Complete Sale
