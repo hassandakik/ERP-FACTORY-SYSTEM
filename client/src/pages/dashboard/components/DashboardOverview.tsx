@@ -49,7 +49,7 @@ function NetPosition({ dashboard }: DashboardProps) {
         {isLoading ? (
           <Skeleton className="h-11 w-44" />
         ) : (
-          <span className="text-4xl font-semibold tracking-tight sm:text-5xl">
+          <span className="text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl">
             {known ? formatAmount(known.netPosition) : t("dashboard.unavailable")}
           </span>
         )}
@@ -188,7 +188,9 @@ function SideFigure(props: {
       {props.loading ? (
         <Skeleton className="mt-1 h-8 w-32" />
       ) : (
-        <span className="mt-0.5 block text-2xl font-semibold tracking-tight tabular-nums">{props.value}</span>
+        <span className="mt-0.5 block">
+          <span className="text-2xl font-semibold tracking-tight tabular-nums">{props.value}</span>
+        </span>
       )}
       <span className="mt-1 block text-xs text-muted-foreground">{props.note}</span>
     </button>
