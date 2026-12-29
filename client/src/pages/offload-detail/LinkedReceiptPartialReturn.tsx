@@ -5,7 +5,7 @@ import { FormDialog } from "@/components/form-dialog/FormDialog";
 import { FormTextField, FormCheckboxField } from "@/components/form-dialog/FormDialogFields";
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import { useSaveAction } from "@/hooks/use-save-action";
-import { linkedTradePath } from "@/lib/api/linkedTradePaths";
+import { INTERCOMPANY_TRADE_PATHS } from "@/lib/api/intercompanyTradePaths";
 import { apiRequest } from "@/lib/queryClient";
 import { getAppDate } from "@/lib/queryClientGetAppDate";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -48,7 +48,7 @@ function usePartialReturn(offload: OffloadDetailData) {
   const valid = isValidReturn({ offload, selected, quantity, ...values });
   const mutation = useSaveAction({
     mutationFn: async (submitted: ReturnValues) => {
-      const response = await apiRequest("PATCH", linkedTradePath(offload.linkedTradeId), {
+      const response = await apiRequest("PATCH", INTERCOMPANY_TRADE_PATHS.linkedTrade(offload.linkedTradeId), {
         expectedVersion: offload.linkedTradeVersion,
         requestKey: key.current,
         postingDate: getAppDate(),

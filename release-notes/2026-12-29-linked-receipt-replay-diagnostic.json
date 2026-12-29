@@ -1,0 +1,5 @@
+{
+  "bump": "patch",
+  "created": "2026-12-29T13:09:00.000Z",
+  "changes": ["Prepare a private, disabled historical receipt replay diagnostic without changing any posted accounting or stock."]
+}

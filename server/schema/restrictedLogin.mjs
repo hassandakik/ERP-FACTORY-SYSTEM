@@ -15,7 +15,7 @@ import { createHash, createHmac, pbkdf2Sync, randomBytes } from "node:crypto";
 import process from "node:process";
 
 export const RESTRICTED_LOGIN = "erp_app_login";
-const RESTRICTED_ROLE = "erp_app";
+export const RESTRICTED_ROLE = "erp_app";
 const SCRAM_ITERATIONS = 4096;
 
 export function restrictedLoginRequested(env = process.env) {

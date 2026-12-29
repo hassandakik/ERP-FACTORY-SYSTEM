@@ -1,7 +1,7 @@
 // Extracted from ./usePurchaseOrderEditState.ts
 import { useEditSourceQuery } from "@/hooks/use-edit-source-query";
 import { useSaveAction } from "@/hooks/use-save-action";
-import { linkedTradePath } from "@/lib/api/linkedTradePaths";
+import { INTERCOMPANY_TRADE_PATHS } from "@/lib/api/intercompanyTradePaths";
 import { type ParentFreightAccount, fetchParentFreightAccounts } from "@/lib/api/parentFreightAccounts";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useRoute } from "wouter";
@@ -183,7 +183,7 @@ export function usePurchaseOrderEditData() {
         linkedSaveKey.current = { fingerprint, key: crypto.randomUUID() };
       return apiRequest(
         "PATCH",
-        linkedTradePath(linked.tradeId),
+        INTERCOMPANY_TRADE_PATHS.linkedTrade(linked.tradeId),
         { ...payload, requestKey: linkedSaveKey.current.key },
         false,
         180000

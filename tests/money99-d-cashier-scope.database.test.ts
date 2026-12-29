@@ -38,37 +38,40 @@ describe("a cashier", () => {
       ]);
     }));
 
-  it("sees a transfer to the shop, and nothing of one between other shops", () =>
+  it("sees an order leaving the shop, and none that only arrives or is between other shops", () =>
     erp(async (w) => {
       const s = await stockRows(w);
       const item = await s.item("Bale");
       const [store, shop] = [await s.place("Store"), await s.place("Shop")];
-      const transferTo = async (destination_location_id: number) => {
+      const transfer = async (source_location_id: number, destination_location_id: number) => {
         const voucher_id = await s.voucher("StockTransfer");
         const transfer_id = await s.insert("stock_transfer_vouchers", {
           voucher_id,
-          source_location_id: store,
+          source_location_id,
           destination_location_id,
         });
         await s.insert("stock_transfer_items", {
           transfer_id,
           stock_item_id: item,
-          source_location_id: store,
+          source_location_id,
           quantity: 3,
           rate: 7,
           total_amount: 21,
         });
         return { voucher_id, transfer_id };
       };
-      const mine = await transferTo(w.locationId);
-      const other = await transferTo(shop);
+      const mine = await transfer(w.locationId, shop);
+      const arriving = await transfer(store, w.locationId);
+      const other = await transfer(store, shop);
       const { agent } = await cashierAt(w, w.locationId);
       const read = await ok({ agent }, "get", `/api/stock-transfers?voucherId=${mine.voucher_id}`);
-      expect(read).toMatchObject({ voucherId: mine.voucher_id, sourceLocationId: store });
+      expect(read).toMatchObject({ voucherId: mine.voucher_id, sourceLocationId: w.locationId });
       expect(read.items).toHaveLength(1);
       expect(read.items[0]).not.toHaveProperty("rate");
       expect(read.items[0]).not.toHaveProperty("totalAmount");
       await expectReplies({ agent }, [
+        // The Daybook shows what arrives (tests/zambia-pos-daybook-transfers.test.ts); Orders does not.
+        ["get", `/api/stock-transfers?voucherId=${arriving.voucher_id}`, null, 404],
         ["get", `/api/stock-transfers?voucherId=${other.voucher_id}`, null, 404],
         ["get", "/api/offloads/-5", null, 404, "Offload not found"],
       ]);

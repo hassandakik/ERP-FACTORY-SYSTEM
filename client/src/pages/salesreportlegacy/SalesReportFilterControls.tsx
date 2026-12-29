@@ -85,8 +85,6 @@ export interface SalesReportFilterControlsProps {
   stockGroups: ApiListRow[];
   selectedStockGroups: string[];
   setSelectedStockGroups: Setter<string[]>;
-  /** The inline bar separates company scope from the report options. */
-  showSeparator?: boolean;
 }
 
 /**
@@ -114,7 +112,6 @@ export function SalesReportFilterControls({
   stockGroups,
   selectedStockGroups,
   setSelectedStockGroups,
-  showSeparator = false,
 }: SalesReportFilterControlsProps) {
   const { t } = useModuleTranslation(salesReportCatalog);
   return (
@@ -160,8 +157,6 @@ export function SalesReportFilterControls({
           </PopoverContent>
         </Popover>
       )}
-
-      {showSeparator && <div className="h-5 w-px bg-border" />}
 
       {/* Grouping */}
       <Select value={grouping} onValueChange={(value) => setGrouping(value as GroupingType)}>

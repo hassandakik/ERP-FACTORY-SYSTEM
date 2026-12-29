@@ -1,9 +1,9 @@
 // Extracted from ../routes/factory/factoryRoutes.ts
 import type { Database } from "../db";
 import type { RequestHandler } from "express";
-import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { hasLiveFinancialTripTx } from "../services/factory/dispatchTripFinancialGuards";
 import { getActiveCompanyPermissionContext } from "../services/security/activeCompanyPermissionContext";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { isPrivilegedRole } from "../lib/privilegedRoles";
 import { isFactoryMutationExempt } from "../routes/factory/factoryMutationExceptions";
 import { replyToPermissionContextError } from "../lib/permissionContextReply";
