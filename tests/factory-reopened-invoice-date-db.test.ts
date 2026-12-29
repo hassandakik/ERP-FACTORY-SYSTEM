@@ -79,18 +79,25 @@ describe("reopened invoice historical business date", () => {
           .values({ orderId: order.id, name: "Freight", amount: "25", chargeType: "OTHER" })
           .returning();
         const originalNumber = `CHARGE-${order.invoiceNumber}-${charge.id}-1`;
-        const insertRetiredCharge = (date: string, number: string) =>
-          tx.insert(vouchers).values({
-            companyId: company.id,
-            voucherNumber: number,
-            originalVoucherNumber: originalNumber,
-            voucherType: "Journal",
-            voucherDate: date,
-            currency: "USD",
-            sourceModule: "FACTORY",
-            totalAmount: "25",
-            deletedAt: new Date(),
-          });
+        // The database keeps the original number only when a posted voucher is retired.
+        const insertRetiredCharge = async (date: string, number: string) => {
+          const [posted] = await tx
+            .insert(vouchers)
+            .values({
+              companyId: company.id,
+              voucherNumber: originalNumber,
+              voucherType: "Journal",
+              voucherDate: date,
+              currency: "USD",
+              sourceModule: "FACTORY",
+              totalAmount: "25",
+            })
+            .returning();
+          await tx
+            .update(vouchers)
+            .set({ voucherNumber: number, deletedAt: new Date() })
+            .where(eq(vouchers.id, posted.id));
+        };
         await insertRetiredCharge("2026-03-05", originalNumber + "~DEL1");
         expect(await reopenedInvoiceBusinessDate(tx, order)).toBe("2026-03-05");
         await insertRetiredCharge("2026-03-07", originalNumber + "~DEL2");
