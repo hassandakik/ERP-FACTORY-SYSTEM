@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { defined } from "@shared/defined";
 import { planPartialReturnLedgerAmendment } from "../server/services/intercompany/partialReturnLedgerAmendmentPlan";
 import type { Diagnostic } from "../server/services/intercompany/partialReturnReplayQualification";
 const day = "2026-12-28";
@@ -132,6 +133,9 @@ it("qualifies four exact source/destination technical adjustment journals with c
   d.financial.ledger = d.financial.ledger.filter((row) => row.voucherId !== 13);
   d.financial.ledger.push(...(clearing as typeof d.financial.ledger));
   expect(planPartialReturnLedgerAmendment(d).supersedeVoucherIds).toEqual([13, 18, 19, 14, 16, 17]);
-  d.financial.ledger.find((row) => row.id === 21)!.ledgerAccountId = 555;
+  defined(
+    d.financial.ledger.find((row) => row.id === 21),
+    "ledger leg 21"
+  ).ledgerAccountId = 555;
   expect(() => planPartialReturnLedgerAmendment(d)).toThrow("AMENDMENT_PRIOR_CLEARING_NOT_ZERO");
 });

@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { cents, requireCostEqual } from "./payment-core/tradeRevisionMath";
 import { sumMoney } from "../../lib/money";
 import type { Diagnostic } from "./partialReturnReplayQualification";
@@ -127,7 +128,7 @@ function verifyPriorChain(d: Diagnostic, original: Original) {
     const next = cents(revision.amountAfter);
     const delta = next.minus(running);
     const [source, destination] = d.companyIds;
-    const destId = revision.postedVoucherIds.at(-1)!;
+    const destId = defined(revision.postedVoucherIds.at(-1), "destination voucher of the revision");
     const sourceIds = revision.postedVoucherIds.slice(0, -1);
     const sourceLegs = sourceIds.flatMap((id) => ledger(d.financial, id, source));
     const destinationLegs = ledger(d.financial, destId, destination);
