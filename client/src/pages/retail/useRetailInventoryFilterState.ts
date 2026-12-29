@@ -1,5 +1,6 @@
 // Extracted from ./useRetailInventoryState.tsx to keep that module under the source-size cap.
-import { useRef, useState } from "react";
+import { readInventoryPreferences, saveInventoryPreferences, inventorySnapshot } from "./inventoryPreferences";
+import { useEffect, useRef, useState } from "react";
 import { useDebouncedState } from "@/hooks/use-debounce";
 import { linkedId, useLinkParams } from "@/hooks/use-link-params";
 import type { RetailLabelRequestItem } from "./retailLabels";
@@ -13,30 +14,31 @@ import {
 } from "./retailInventoryTypes";
 
 /** Editor, filter and paging state of the retail inventory workspace. */
-export function useRetailInventoryFilterState() {
+export function useRetailInventoryFilterState(storageKey?: string) {
   // The Low stock and Out of stock dashboard cards open this list already narrowed.
   const link = useLinkParams(["stock", "location"]);
+  const [saved] = useState(() => initialPreferences(link, storageKey));
   const [editorOpen, setEditorOpen] = useState(false);
   const [supplierImportOpen, setSupplierImportOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<RetailProduct | null>(null);
   const [viewAll, setViewAll] = useState(true);
-  const [sort, setSort] = useState<RetailCatalogSort>("newest");
-  const [photoStatus, setPhotoStatus] = useState<RetailPhotoStatus>("all");
-  const [priceStatus, setPriceStatus] = useState<RetailPriceStatus>("all");
-  const [receiptFilters, setReceiptFilters] = useState(EMPTY_RECEIPT_FILTERS);
-  const [search, setSearch] = useState("");
-  const [color, setColor] = useState("");
-  const [size, setSize] = useState("");
-  const [locationId, setLocationId] = useState(linkedId(link.location));
-  const [categoryKey, setCategoryKey] = useState<string | null>(null);
-  const [expandedBrandKey, setExpandedBrandKey] = useState<string | null>(null);
+  const [sort, setSort] = useState<RetailCatalogSort>(saved.sort);
+  const [photoStatus, setPhotoStatus] = useState<RetailPhotoStatus>(saved.photoStatus);
+  const [priceStatus, setPriceStatus] = useState<RetailPriceStatus>(saved.priceStatus);
+  const [receiptFilters, setReceiptFilters] = useState(saved.receiptFilters);
+  const [search, setSearch] = useState<string>(saved.search);
+  const [color, setColor] = useState<string>(saved.color);
+  const [size, setSize] = useState<string>(saved.size);
+  const [locationId, setLocationId] = useState(saved.locationId);
+  const [categoryKey, setCategoryKey] = useState<string | null>(saved.categoryKey);
+  const [expandedBrandKey, setExpandedBrandKey] = useState<string | null>(saved.expandedBrandKey);
   const [stockStatus, setStockStatus] = useState<string>(
-    link.stock === "low" || link.stock === "out" ? link.stock : DEFAULT_RETAIL_STOCK_STATUS
+    link.stock === "low" || link.stock === "out" ? link.stock : saved.stockStatus
   );
   const [page, setPage] = useState(1);
   const [debouncedSearch, setDebouncedSearch] = useDebouncedState(search.trim(), 250);
-  const [showArchived, setShowArchived] = useState(false);
-  const [headerFilters, setHeaderFilters] = useState("");
+  const [showArchived, setShowArchived] = useState<boolean>(saved.showArchived);
+  const [headerFilters, setHeaderFilters] = useState<string>(saved.headerFilters);
   const filters = {
     editorOpen,
     setEditorOpen,
@@ -76,6 +78,8 @@ export function useRetailInventoryFilterState() {
     headerFilters,
     setHeaderFilters,
   };
+  const snapshot = inventorySnapshot(filters);
+  useEffect(() => saveInventoryPreferences(storageKey, snapshot), [storageKey, snapshot]);
   return { filters, setDebouncedSearch };
 }
 
@@ -105,3 +109,23 @@ export function useRetailInventorySelectionState() {
 
 export type RetailInventoryFilters = ReturnType<typeof useRetailInventoryFilterState>["filters"];
 export type RetailInventorySelection = ReturnType<typeof useRetailInventorySelectionState>;
+
+function initialPreferences(link: { stock: string | null; location: string | null }, key?: string) {
+  const saved = readInventoryPreferences(link.stock !== null || link.location !== null ? undefined : key);
+  return {
+    sort: "newest",
+    photoStatus: "all",
+    priceStatus: "all",
+    receiptFilters: EMPTY_RECEIPT_FILTERS,
+    search: "",
+    color: "",
+    size: "",
+    locationId: linkedId(link.location),
+    categoryKey: null,
+    expandedBrandKey: null,
+    stockStatus: DEFAULT_RETAIL_STOCK_STATUS,
+    showArchived: false,
+    headerFilters: "",
+    ...saved,
+  } as const;
+}
