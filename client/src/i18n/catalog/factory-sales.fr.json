@@ -634,6 +634,7 @@
   "factory-sales.noAgreedPricesSaved2": "Aucun prix convenu enregistré pour ce client",
   "factory-sales.noBaleRecordsFound": "Aucune balle enregistrée pour cette commande",
   "factory-sales.noBaleReferencesFound": "Aucune référence de balle pour cet article.",
+  "factory-sales.verifiedBalesAlreadySold": "Toutes les balles ont été marquées vendues lors de la vérification du chargement. La finalisation financière ne les retire pas à nouveau du stock.",
   "factory-sales.noBalesAreCurrently": "Aucune balle en stock pour cette commande. Elles ont peut-être déjà été marquées SOLD.",
   "factory-sales.noBalesScannedYet": "Aucune balle scannée",
   "factory-sales.noChanges": "Aucun changement",

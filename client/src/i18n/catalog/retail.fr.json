@@ -1111,6 +1111,8 @@
   "retail.reverseBothPaymentVouchers": "Contrepasser les deux pièces de paiement ?",
   "retail.reverseBothVouchers": "Contrepasser les deux pièces",
   "retail.reverseFactoryDispatchAnd": "Annuler l’expédition usine n° {dispatchId} et ses réceptions Détail ?",
+  "retail.restoreOriginalSackReceipt": "Restaurer la réception originale du sac",
+  "retail.restoreOriginalSackReceiptDescription": "Rétablir la réception du sac non ouvert et le crédit fournisseur initial en annulant exactement sa contrepassation. Aucune nouvelle réception ni mouvement de trésorerie ne sera créé.",
   "retail.reversePendingSack": "Contrepasser le sac en attente",
   "retail.reverseReceipt": "Annuler la réception",
   "retail.reverseSubmittedExternalSack": "Contrepasser le sac externe soumis",

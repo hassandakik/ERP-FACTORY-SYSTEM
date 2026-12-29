@@ -22,35 +22,51 @@ export function isStockTransferVoucherType(voucherType: string): boolean {
   return ["stocktransfer", "transfer"].includes(voucherType.toLowerCase().replace(/\s+/g, ""));
 }
 
+type TransferView = "daybook" | "orders";
+
 export async function getPosDaybookLocations(
-  context: Pick<ActiveCompanyPermissionContext, "userId" | "companyId" | "assignedLocationId">
+  context: Pick<ActiveCompanyPermissionContext, "userId" | "companyId" | "assignedLocationId">,
+  view: TransferView = "daybook"
 ): Promise<Map<number, string>> {
   const assigned = await db
     .select({ locationId: userLocations.locationId })
     .from(userLocations)
     .where(and(eq(userLocations.userId, context.userId), eq(userLocations.companyId, context.companyId)));
   const candidateIds = [
-    ...new Set([...assigned.map((row) => row.locationId), context.assignedLocationId].filter(
-      (id): id is number => id != null && Number.isSafeInteger(id) && id > 0
-    )),
+    ...new Set(
+      [...assigned.map((row) => row.locationId), context.assignedLocationId].filter(
+        (id): id is number => id != null && Number.isSafeInteger(id) && id > 0
+      )
+    ),
   ];
   if (!candidateIds.length) return new Map();
   const companyLocations = await db
-    .select({ id: locations.id, name: locations.name })
+    .select({ id: locations.id, name: locations.name, active: locations.active })
     .from(locations)
     .where(and(eq(locations.companyId, context.companyId), inArray(locations.id, candidateIds)));
+  // Orders follows /api/my-locations. The role location is a fallback only.
+  if (view === "orders") {
+    const explicit = new Set(assigned.map((row) => row.locationId));
+    const active = companyLocations.filter((location) => location.active);
+    const selected = active.filter((location) => explicit.has(location.id));
+    const allowed = selected.length
+      ? selected
+      : active.filter((location) => location.id === context.assignedLocationId);
+    return new Map(allowed.map((location) => [location.id, location.name]));
+  }
   return new Map(companyLocations.map((location) => [location.id, location.name]));
 }
 
 /**
  * One batch lookup for transfer headers and line-source locations. A source
  * cashier sees a transfer only if one of its actual item legs came from an
- * assigned location. A receiving cashier sees every incoming line.
+ * assigned location. Only Daybook includes all incoming lines for a receiver.
  */
 export async function getPosTransferScopes(
   companyId: number,
   voucherIds: readonly number[],
-  assignedLocations: ReadonlyMap<number, string>
+  assignedLocations: ReadonlyMap<number, string>,
+  view: TransferView = "daybook"
 ): Promise<Map<number, PosTransferScope>> {
   const ids = [...new Set(voucherIds)].filter((id) => Number.isSafeInteger(id) && id > 0);
   if (!ids.length || assignedLocations.size === 0) return new Map();
@@ -73,10 +89,7 @@ export async function getPosTransferScopes(
         lineSourceId: stockTransferItems.sourceLocationId,
       })
       .from(stockTransferVouchers)
-      .innerJoin(
-        vouchers,
-        and(eq(vouchers.id, stockTransferVouchers.voucherId), eq(vouchers.companyId, companyId))
-      )
+      .innerJoin(vouchers, and(eq(vouchers.id, stockTransferVouchers.voucherId), eq(vouchers.companyId, companyId)))
       .innerJoin(
         locations,
         and(eq(locations.id, stockTransferVouchers.destinationLocationId), eq(locations.companyId, companyId))
@@ -86,11 +99,14 @@ export async function getPosTransferScopes(
     rows.push(...page);
   }
 
-  const transfers = new Map<number, {
-    destinationId: number;
-    headerSourceId: number | null;
-    sources: Set<number>;
-  }>();
+  const transfers = new Map<
+    number,
+    {
+      destinationId: number;
+      headerSourceId: number | null;
+      sources: Set<number>;
+    }
+  >();
   for (const row of rows) {
     let transfer = transfers.get(row.voucherId);
     if (!transfer) {
@@ -101,18 +117,24 @@ export async function getPosTransferScopes(
       };
       transfers.set(row.voucherId, transfer);
     }
-    const resolveSource = () => row.lineId === null ? row.headerSourceId : (row.lineSourceId ?? row.headerSourceId);
+    const resolveSource = () => (row.lineId === null ? row.headerSourceId : (row.lineSourceId ?? row.headerSourceId));
     const source = resolveSource();
     if (source != null) transfer.sources.add(source);
   }
+  return scopeTransferSources(transfers, assignedLocations, view);
+}
+
+function scopeTransferSources(
+  transfers: ReadonlyMap<number, { destinationId: number; headerSourceId: number | null; sources: Set<number> }>,
+  assignedLocations: ReadonlyMap<number, string>,
+  view: TransferView
+) {
   const result = new Map<number, PosTransferScope>();
   for (const [voucherId, transfer] of transfers) {
-    const isDestination = assignedLocations.has(transfer.destinationId);
+    const isDestination = view === "daybook" && assignedLocations.has(transfer.destinationId);
     const visibleSources = new Set([...transfer.sources].filter((id) => assignedLocations.has(id)));
     if (!isDestination && visibleSources.size === 0) continue;
-    const displayLocationId = isDestination
-      ? transfer.destinationId
-      : [...visibleSources][0];
+    const displayLocationId = isDestination ? transfer.destinationId : [...visibleSources][0];
     result.set(voucherId, {
       voucherId,
       destinationLocationId: transfer.destinationId,
@@ -128,10 +150,11 @@ export async function getPosTransferScopes(
 
 export async function getPosTransferScope(
   context: Pick<ActiveCompanyPermissionContext, "userId" | "companyId" | "assignedLocationId">,
-  voucherId: number
+  voucherId: number,
+  view: TransferView = "daybook"
 ): Promise<PosTransferScope | null> {
-  const locations = await getPosDaybookLocations(context);
-  return (await getPosTransferScopes(context.companyId, [voucherId], locations)).get(voucherId) ?? null;
+  const locations = await getPosDaybookLocations(context, view);
+  return (await getPosTransferScopes(context.companyId, [voucherId], locations, view)).get(voucherId) ?? null;
 }
 
 export function posTransferVisibleItems<T extends { sourceLocationId: number | null }>(
@@ -165,12 +188,14 @@ export async function scopePosDaybookVouchers<
     if (isStockTransferVoucherType(row.voucherType)) {
       const transfer = scopes.get(row.id);
       if (!transfer) return [];
-      return [{
-        ...row,
-        locationId: transfer.displayLocationId,
-        locationName: transfer.displayLocationName,
-        totalAmount: "0",
-      }];
+      return [
+        {
+          ...row,
+          locationId: transfer.displayLocationId,
+          locationName: transfer.displayLocationName,
+          totalAmount: "0",
+        },
+      ];
     }
     // POS Daybook is sales plus authorized physical stock transfers, never
     // a side channel for Purchase, Payment, Journal or other ERP records.

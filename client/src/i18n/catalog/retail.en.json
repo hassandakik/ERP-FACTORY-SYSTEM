@@ -1111,6 +1111,8 @@
   "retail.reverseBothPaymentVouchers": "Reverse both payment vouchers?",
   "retail.reverseBothVouchers": "Reverse both vouchers",
   "retail.reverseFactoryDispatchAnd": "Reverse Factory dispatch #{dispatchId} and its Retail receipts?",
+  "retail.restoreOriginalSackReceipt": "Restore original sack receipt",
+  "retail.restoreOriginalSackReceiptDescription": "Restore the original unopened receipt and its original supplier credit by retiring its exact reversal. No new receipt or cash movement will be created.",
   "retail.reversePendingSack": "Reverse pending sack",
   "retail.reverseReceipt": "Reverse receipt",
   "retail.reverseSubmittedExternalSack": "Reverse submitted external sack",

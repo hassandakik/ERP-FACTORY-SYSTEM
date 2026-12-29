@@ -149,6 +149,13 @@ describe("factory loading to invoice lifecycle", () => {
       ]);
       expect(voucherId).not.toBeNull();
 
+      const [originalSale] = await w.q(
+        `SELECT transaction_date::text AS date FROM customer_balances
+          WHERE company_id=$1 AND reference_id=$2 AND reference_type='INVOICE' AND transaction_type='SALE'`,
+        [w.companyId, orderId]
+      );
+      // Reproduce an original finalization timestamp on a different UTC day.
+      await w.q("UPDATE customer_orders SET finalized_at = '2026-03-06 00:30:00' WHERE id=$1", [orderId]);
       const reverted = await w.agent.post(`${base(orderId)}/unfinalize`).send({});
       expect(reverted.status, reverted.text).toBe(200);
       expect(await row(w, orderId)).toMatchObject({ status: "LOADING", invoice_number: invoiceNumber });
@@ -158,6 +165,43 @@ describe("factory loading to invoice lifecycle", () => {
       expect(charge.voucher_id).toBeNull();
       const [voucher] = await w.q(`SELECT deleted_at FROM vouchers WHERE id = $1`, [voucherId]);
       expect(voucher.deleted_at).not.toBeNull();
+      const sequenceBefore = (
+        await w.q("SELECT next_number FROM customer_invoice_sequences WHERE company_id=$1", [w.companyId])
+      )[0].next_number;
+      expect((await w.agent.post(`${base(orderId)}/finalize-loading`).send({ txDate: "2026-03-05" })).status).toBe(200);
+      const refinalized = await w.agent.post(`${base(orderId)}/finalize`).send({ txDate: "2026-03-20" });
+      expect(refinalized.status, refinalized.text).toBe(200);
+      expect(await row(w, orderId)).toMatchObject({ status: "FINALIZED", invoice_number: invoiceNumber });
+      expect(await saleRows(w, orderId)).toBe(1);
+      expect(
+        (
+          await w.q(
+            `SELECT transaction_date::text AS date FROM customer_balances
+          WHERE company_id=$1 AND reference_id=$2 AND reference_type='INVOICE' AND transaction_type='SALE'`,
+            [w.companyId, orderId]
+          )
+        )[0]
+      ).toEqual(originalSale);
+      expect(
+        (
+          await w.q(
+            "SELECT v.voucher_date::text AS date FROM vouchers v JOIN customer_order_charges c ON c.voucher_id=v.id WHERE c.id=$1",
+            [chargeId]
+          )
+        )[0]
+      ).toEqual(originalSale);
+      expect(
+        (
+          await w.q(
+            "SELECT tx_date::text AS date FROM factory_daybook_entries WHERE company_id=$1 AND reference_id=$2 AND tx_type='INVOICE'",
+            [w.companyId, orderId]
+          )
+        )[0]
+      ).toEqual(originalSale);
+      expect(
+        (await w.q("SELECT next_number FROM customer_invoice_sequences WHERE company_id=$1", [w.companyId]))[0]
+          .next_number
+      ).toBe(sequenceBefore);
     }));
 
   it("returns a direct invoice to Draft, and legacy rows to the workflow their timestamps show", () =>

@@ -634,6 +634,7 @@
   "factory-sales.noAgreedPricesSaved2": "No agreed prices saved for this customer yet",
   "factory-sales.noBaleRecordsFound": "No bale records found for this order",
   "factory-sales.noBaleReferencesFound": "No bale references found for this item.",
+  "factory-sales.verifiedBalesAlreadySold": "All bales were marked sold during loading verification. Financial finalization does not remove them from stock again.",
   "factory-sales.noBalesAreCurrently": "No bales are currently in stock for this order. They may have already been marked as SOLD.",
   "factory-sales.noBalesScannedYet": "No bales scanned yet",
   "factory-sales.noChanges": "No changes",

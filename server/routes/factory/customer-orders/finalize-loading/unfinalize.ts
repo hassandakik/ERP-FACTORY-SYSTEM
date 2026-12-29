@@ -29,6 +29,7 @@ import {
   sessionRetirementActor,
 } from "../../../../services/accounting/voucher-retirement/voucherRetirement";
 import { z } from "zod";
+import { captureOriginalInvoiceDateTx } from "./reopenedInvoiceBusinessDate";
 import {
   emptyBody,
   emptyQuery,
@@ -185,16 +186,7 @@ export async function revertFactoryInvoiceTx(
   }
 
   // Delete the SALE balance entry for this invoice
-  await tx
-    .delete(customerBalances)
-    .where(
-      and(
-        eq(customerBalances.companyId, companyId),
-        eq(customerBalances.referenceId, orderId),
-        eq(customerBalances.referenceType, "INVOICE"),
-        eq(customerBalances.transactionType, "SALE")
-      )
-    );
+  const dateEvidence = await captureOriginalInvoiceDateTx(tx, companyId, orderId);
 
   // Phase 6: delete charge journal vouchers via FK linkage; fall back to invoice-number
   // pattern for legacy unbacked rows. After delete, clear the FK on the charge rows so
@@ -276,6 +268,8 @@ export async function revertFactoryInvoiceTx(
     txDate: unfToday,
     txType: "INVOICE_REVERTED",
     referenceId: orderId,
+    referenceTable: "customer_orders",
+    metaJson: dateEvidence,
     description: `Invoice ${order.invoiceNumber} reverted to ${restoreStatus} – ${unfCustomer?.legalName || "Customer"}`,
   });
 

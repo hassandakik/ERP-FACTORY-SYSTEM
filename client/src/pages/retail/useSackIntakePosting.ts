@@ -56,9 +56,9 @@ function useConfirmIntake({ companyId, selected, canPostReceipt, setError }: Con
   });
 }
 function useReverseIntake({ companyId, selected, canReverse, setError }: Context) {
-  return useMutation<Intake, Error, { record: Intake; reason: string }>({
-    mutationFn: async ({ record, reason }) => {
-      const reversible = record.status === "pending" || record.status === "submitted";
+  return useMutation<Intake, Error, { record: Intake; reason: string; restore?: boolean }>({
+    mutationFn: async ({ record, reason, restore }) => {
+      const reversible = validReversalStatus(record, restore);
       if (!canReverse || !reversible || record.receiptKind !== "external" || !record.reversalAvailable)
         throw Error(retailText("retail.sackReversalIsUnavailable"));
       return (
@@ -66,6 +66,7 @@ function useReverseIntake({ companyId, selected, canReverse, setError }: Context
           expectedVersion: record.version,
           reason,
           confirmSupplierCredit: true,
+          ...(restore ? { action: "restore" } : {}),
           ...(record.status === "submitted" ? { confirmStockRemoval: true } : {}),
         })
       ).json();
@@ -97,4 +98,10 @@ export function useSackIntakePosting(context: Context) {
   const confirm = useConfirmIntake(context);
   const reverse = useReverseIntake(context);
   return { discard, confirm, reverse };
+}
+
+function validReversalStatus(record: Intake, restore?: boolean) {
+  if (restore)
+    return record.status === "reversed" && record.reversedFromStatus === "pending" && !record.contents?.length;
+  return record.status === "pending" || record.status === "submitted";
 }
