@@ -49,6 +49,7 @@ function HeaderHarness({ total }: { total: number }) {
         hasCreditTender={selection === "credit"}
       />
       <RetailPOSPosCheckoutPanel
+        customer={selectedCustomer}
         isPosRole={false}
         locations={[]}
         selectedLocation={null}
