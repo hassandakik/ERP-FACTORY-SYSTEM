@@ -179,7 +179,7 @@ export async function readLinkedOffloadDetail(receiptId: number, companyId: numb
 
 async function loadRows(companyId: number, receiptId: number) {
   const result = await db.execute<{
-    id: number;
+    id: string;
     stockItemId: number;
     stockItemName: string | null;
     stockItemCode: string | null;
@@ -193,7 +193,9 @@ async function loadRows(companyId: number, receiptId: number) {
     LEFT JOIN stock_items s ON s.id=ri.stock_item_id AND s.company_id=${companyId}
     WHERE ri.receipt_id=${receiptId}
   `);
-  return result.rows;
+  const rows = result.rows.map((row) => ({ ...row, id: Number(row.id) }));
+  if (rows.some((row) => !Number.isSafeInteger(row.id) || row.id < 1)) throw new Error("Invalid receipt item identity");
+  return rows;
 }
 
 async function receiptCapabilities(

@@ -65,6 +65,23 @@ describe("GET /api/users/:userId/company-roles", () => {
 });
 
 describe("POST /api/user-company-roles", () => {
+  it("allows a Developer's explicit self-grant without overwriting an existing assignment and removes only the new row", async () => {
+    await withFactoryWorld(async (w) => {
+      await asDeveloper(w);
+      const destination = await otherCompany(w);
+      const original = await rolesOf(w, w.userId);
+      const body = { userId: w.userId, companyId: destination, role: "Developer" };
+      const created = await w.agent.post("/api/user-company-roles").send(body);
+      expect(created.status).toBe(201);
+      expect(created.body).toMatchObject(body);
+      expect((await w.agent.post("/api/user-company-roles").send(body)).status).toBe(409);
+      expect(await rolesOf(w, w.userId)).toEqual([...original, { company_id: destination, role: "Developer" }]);
+      expect((await w.agent.delete(`/api/user-company-roles/${created.body.id}`)).status).toBe(204);
+      expect(await rolesOf(w, w.userId)).toEqual(original);
+      expect((await roleAudits(w)).map((row) => row.action)).toEqual(["create", "delete"]);
+    });
+  });
+
   it("refuses wrong company, Developer, Create Only, POS without location, duplicates and bad bodies", async () => {
     await withFactoryWorld(async (w) => {
       const other = await otherCompany(w);
