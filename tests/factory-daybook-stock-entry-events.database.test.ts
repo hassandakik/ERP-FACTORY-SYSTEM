@@ -1,7 +1,7 @@
 /**
- * The Factory Daybook links each live bale to its latest stock-entry event
- * through an index over the ids in the event's JSON. The links must equal what
- * parsing every event gave, for the owner and for a role under row security.
+ * The Factory Daybook links each live bale to its latest stock-entry event,
+ * read from the event's JSON. The links must be the same for the owner and for
+ * a role under row security, whatever text an event holds.
  */
 import { describe, expect, it } from "vitest";
 import { linkedProductionBalesSql } from "../server/routes/factory/pagination/linkedProductionBalesSql";

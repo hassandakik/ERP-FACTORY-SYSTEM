@@ -1,7 +1,6 @@
 import type { Express, Request, Response } from "express";
 
 import { requireAuth, requirePasswordConfirmation, requireRole } from "../../../auth";
-import { getErrorMessage } from "../../../lib/httpHandlers";
 import { validateRequest } from "../../../lib/validateRequest";
 import { logger } from "../../../lib/logger";
 import { sendInventoryCutoverRefusal } from "../../../services/accounting/perpetualInventory/cutoverRefusal";
@@ -27,6 +26,7 @@ import {
   repairConcurrency,
   actor,
   parseCompanyIds,
+  sendRepairFailure,
   dryRunInput,
   applyInput,
   partialApplyInput,
@@ -64,7 +64,7 @@ export function registerHistoricalSalesCostRepairRoutes(app: Express): void {
           action: "dry-run-route",
           error,
         });
-        return res.status(500).json({ code: getErrorMessage(error) });
+        return sendRepairFailure(res, error);
       }
     }
   );
@@ -89,7 +89,7 @@ export function registerHistoricalSalesCostRepairRoutes(app: Express): void {
           action: "report-route",
           error,
         });
-        return res.status(500).json({ code: getErrorMessage(error) });
+        return sendRepairFailure(res, error);
       }
     }
   );
@@ -138,7 +138,7 @@ export function registerHistoricalSalesCostRepairRoutes(app: Express): void {
           runId: req.params.runId,
           error,
         });
-        return res.status(500).json({ code: getErrorMessage(error) });
+        return sendRepairFailure(res, error);
       }
     }
   );
@@ -165,7 +165,7 @@ export function registerHistoricalSalesCostRepairRoutes(app: Express): void {
           action: "partial-preview-route",
           error,
         });
-        return res.status(500).json({ code: getErrorMessage(error) });
+        return sendRepairFailure(res, error);
       }
     }
   );
@@ -188,7 +188,7 @@ export function registerHistoricalSalesCostRepairRoutes(app: Express): void {
           action: "partial-verify-route",
           error,
         });
-        return res.status(500).json({ code: getErrorMessage(error) });
+        return sendRepairFailure(res, error);
       }
     }
   );
@@ -233,7 +233,7 @@ export function registerHistoricalSalesCostRepairRoutes(app: Express): void {
           runId: req.params.runId,
           error,
         });
-        return res.status(500).json({ code: getErrorMessage(error) });
+        return sendRepairFailure(res, error);
       }
     }
   );
@@ -271,7 +271,7 @@ export function registerHistoricalSalesCostRepairRoutes(app: Express): void {
           runId: req.params.runId,
           error,
         });
-        return res.status(500).json({ code: getErrorMessage(error) });
+        return sendRepairFailure(res, error);
       }
     }
   );
