@@ -8,69 +8,8 @@ import type { SackManagementModel } from "./useSackManagement";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
-import { FactorySackIntakeLookup } from "./FactorySackIntakeLookup";
 import { ExternalSackReceiptFields } from "./ExternalSackReceiptFields";
 import { SackCommercialInvoiceImport } from "./SackCommercialInvoiceImport";
-const fieldClass = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
-function FactoryReservationFields({ model }: { model: SackManagementModel }) {
-  const { t, tNode } = useModuleTranslation(retailCatalog);
-
-  const {
-    companyId,
-    reservations,
-    suppliers,
-    locations,
-    supplierName,
-    locationName,
-    reservation,
-    setReservation,
-    availableReservations,
-    chosen,
-    disabled,
-  } = model;
-  return (
-    <>
-      <FactorySackIntakeLookup
-        companyId={companyId}
-        suppliers={suppliers.data ?? []}
-        locations={locations.data ?? []}
-        disabled={disabled}
-        onReserved={(id) => setReservation(String(id))}
-      />
-      <label className="block text-sm">
-        {t("retail.sackIntakeSections.reservedFactoryBale")}
-        <select
-          className={fieldClass}
-          value={reservation}
-          disabled={disabled}
-          onChange={(e) => setReservation(e.target.value)}
-        >
-          <option value="">{t("retail.sackIntakeSections.selectAReservation")}</option>
-          {availableReservations?.map((r) => (
-            <option key={r.reservationId} value={r.reservationId}>
-              {t("retail.usd", { sackReference: r.sackReference, totalCost: r.totalCost })}
-            </option>
-          ))}
-        </select>
-      </label>
-      {reservations.isError && <p role="alert">{t("retail.sackIntakeSections.couldNotLoadFactoryReservations")}</p>}
-      {reservations.isSuccess && !availableReservations?.length && (
-        <p className="text-sm text-muted-foreground">
-          {t("retail.sackIntakeSections.noFactoryReservationsAreAvailable")}
-        </p>
-      )}
-      {chosen && (
-        <p className="text-sm">
-          {tNode("retail.sackIntakeSections.supplierReceivingUsd", {
-            supplierName: supplierName(chosen.supplierId),
-            locationName: locationName(chosen.locationId),
-            totalCost: chosen.totalCost,
-          })}
-        </p>
-      )}
-    </>
-  );
-}
 export function SackDraftSection({ model }: { model: SackManagementModel }) {
   const { t } = useModuleTranslation(retailCatalog);
 
@@ -108,26 +47,26 @@ export function SackDraftSection({ model }: { model: SackManagementModel }) {
         </Button>
       </div>
       <SackCommercialInvoiceImport model={model} />
-      {source === "factory" ? (
-        <FactoryReservationFields model={model} />
-      ) : (
-        <ExternalSackReceiptFields
-          form={external}
-          invoiceMode={invoiceMode}
-          disabled={disabled}
-          suppliers={suppliers.data ?? []}
-          locations={locations.data ?? []}
-        />
+      {source === "external" && (
+        <>
+          <ExternalSackReceiptFields
+            form={external}
+            invoiceMode={invoiceMode}
+            disabled={disabled}
+            suppliers={suppliers.data ?? []}
+            locations={locations.data ?? []}
+          />
+          {invoiceMode && !model.access.postReceipt && <p role="alert">{t("retail.intake.invoicePermission")}</p>}
+          <Button disabled={!valid || disabled} onClick={() => save.mutate()}>
+            <Plus className="me-2 h-4 w-4" />
+            {save.isPending
+              ? t("retail.saving")
+              : invoiceMode
+                ? t("retail.importSeparateSacks", { count: String(invoiceBatch.sacks.length) })
+                : t("retail.importSackSaveDraft")}
+          </Button>
+        </>
       )}
-      {invoiceMode && !model.access.postReceipt && <p role="alert">{t("retail.intake.invoicePermission")}</p>}
-      <Button disabled={!valid || disabled} onClick={() => save.mutate()}>
-        <Plus className="me-2 h-4 w-4" />
-        {save.isPending
-          ? t("retail.saving")
-          : invoiceMode
-            ? t("retail.importSeparateSacks", { count: String(invoiceBatch.sacks.length) })
-            : t("retail.importSackSaveDraft")}
-      </Button>
       {importNotice && (
         <p role="status" className="text-sm">
           {importNotice}
@@ -147,7 +86,7 @@ export function SavedSacksSection({ model }: { model: SackManagementModel }) {
   const { setSelected, page, setPage, contentsBusy, offloadSack, list, supplierName, locationName } = model;
   return (
     <section className="space-y-3 rounded-lg border p-4">
-      <h3 className="font-semibold">{t("retail.sackIntakeSections.savedSacks")}</h3>
+      <SavedSackHeader model={model} />
       <p className="text-xs text-muted-foreground">{t("retail.intake.catalogueCostNote")}</p>
       {list.isLoading ? (
         <p>{t("retail.sackIntakeSections.loading")}</p>
@@ -223,5 +162,31 @@ function renderSavedSackProductionCost(
       index={row.invoiceBatchIndex}
       quantity={row.invoiceBatchSize}
     />
+  );
+}
+
+function SavedSackHeader({ model }: { model: SackManagementModel }) {
+  const { t } = useModuleTranslation(retailCatalog);
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h3 className="font-semibold">{t("retail.sackIntakeSections.savedSacks")}</h3>
+      <select
+        aria-label={t("retail.status")}
+        className="rounded-md border bg-background px-2 py-1 text-sm"
+        disabled={model.disabled}
+        value={model.status}
+        onChange={(event) => {
+          model.setStatus(event.target.value);
+          model.setPage(1);
+          model.setSelected(null);
+        }}
+      >
+        {["pending", "draft", "awaiting_receipt", "submitted"].map((status) => (
+          <option key={status} value={status}>
+            <CodeLabel code={status} />
+          </option>
+        ))}
+      </select>
+    </div>
   );
 }
