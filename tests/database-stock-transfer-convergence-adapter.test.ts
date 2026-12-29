@@ -44,14 +44,14 @@ describe("mergeStockTransferConvergenceEvidence", () => {
     ]);
   });
 
-  it("fails closed when canonical movement evidence is missing", () => {
-    expect(() =>
+  it("flags a document whose canonical movement evidence is missing", () => {
+    expect(
       mergeStockTransferConvergenceEvidence({
         companyId: 7,
         documents: [document],
         evidence: [],
       })
-    ).toThrowError(expect.objectContaining({ code: "CONVERGENCE_STOCK_EVIDENCE_MISSING" }));
+    ).toEqual([expect.objectContaining({ movementQuantity: "0", movementValue: "0", movementEvidenceMissing: true })]);
   });
 
   it("rejects duplicate authoritative documents and duplicate canonical evidence", () => {

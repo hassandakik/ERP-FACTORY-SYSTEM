@@ -48,6 +48,7 @@ const accountingRow = {
   ledgerBaseCredit: "120.000000",
   daybookCount: 1,
   daybookBaseAmount: "120.000000",
+  keepsFactoryDaybook: true,
 };
 
 describe("database accounting convergence snapshots", () => {
@@ -82,6 +83,16 @@ describe("database accounting convergence snapshots", () => {
     expect(payment.expectsDaybook).toBe(true);
     expect(journal.expectsDaybook).toBe(false);
     expect(journal.daybookBaseAmount).toBeNull();
+  });
+
+  it("requires no Daybook mirror from a company without factory settings", async () => {
+    const [payment] = await loadDatabaseAccountingConvergenceSnapshots({
+      tx: selectTx([{ ...accountingRow, keepsFactoryDaybook: false, daybookCount: 0, daybookBaseAmount: null }]),
+      companyId: 9,
+    });
+
+    expect(payment.expectsDaybook).toBe(false);
+    expect(payment.allowsDaybook).toBe(true);
   });
 
   it("fails closed on a duplicate Daybook mirror instead of hiding it in an aggregate", async () => {

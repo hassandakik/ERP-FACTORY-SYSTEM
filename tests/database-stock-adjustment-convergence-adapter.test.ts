@@ -62,14 +62,14 @@ describe("ERP stock-adjustment edit lifecycle reconciliation", () => {
     expect(queries[0].params).toContain("12886");
   });
 
-  it("fails closed when original evidence is missing instead of allowing an edited document to look clean", () => {
-    expect(() =>
+  it("flags a document whose original evidence is missing instead of allowing an edited document to look clean", () => {
+    expect(
       mergeStockAdjustmentConvergenceEvidence({
         companyId: 1,
         documents: [document],
         evidence: [],
       })
-    ).toThrowError(expect.objectContaining({ code: "CONVERGENCE_STOCK_EVIDENCE_MISSING" }));
+    ).toEqual([expect.objectContaining({ movementQuantity: "0", movementValue: "0", movementEvidenceMissing: true })]);
   });
 
   it("keeps mismatched inventory movement values visible to the convergence engine", () => {

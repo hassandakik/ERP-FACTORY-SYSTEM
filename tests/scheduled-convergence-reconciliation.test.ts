@@ -72,6 +72,7 @@ describe("scheduled convergence reconciliation", () => {
         companyId: 2,
         discrepancyCount: 2,
         discrepancyCodes: ["DAYBOOK_MISSING", "STOCK_VALUE_MISMATCH"],
+        discrepancyCounts: { DAYBOOK_MISSING: 1, STOCK_VALUE_MISMATCH: 1 },
       })
     );
     expect(error).not.toHaveBeenCalled();

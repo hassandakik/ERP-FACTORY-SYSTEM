@@ -1,5 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
-import { factoryDaybookEntries, voucherEntries, vouchers } from "@shared/schema";
+import { factoryDaybookEntries, factorySettings, voucherEntries, vouchers } from "@shared/schema";
 import type { db } from "../../db";
 
 /** The concrete drizzle transaction handle, inferred from the shared client. */
@@ -32,9 +32,11 @@ const asDecimalString = requiredTextCheck(
  * discrepancies are returned to the reconciler and are never repaired here.
  *
  * The voucher total is the source-document expectation. VoucherEntry rows are the
- * canonical ledger posting evidence. Payment/Receipt vouchers must have exactly one
- * factory Daybook mirror; duplicate mirrors fail closed rather than being hidden by
- * aggregation.
+ * canonical ledger posting evidence. The writers mirror a Payment/Receipt into the
+ * factory Daybook only for a company with factory settings, so only there must such a
+ * voucher have exactly one mirror. Journals are mirrored on a best-effort basis: a
+ * mirror may be absent, but one that exists must agree. Duplicate mirrors fail closed
+ * rather than being hidden by aggregation.
  */
 export async function loadDatabaseAccountingConvergenceSnapshots(input: {
   tx: DrizzleTransaction;
@@ -56,6 +58,9 @@ export async function loadDatabaseAccountingConvergenceSnapshots(input: {
         when count(distinct ${factoryDaybookEntries.id}) = 0 then null
         else max(${factoryDaybookEntries.amountUsd})
       end`,
+      keepsFactoryDaybook: sql<boolean>`exists (
+        select 1 from ${factorySettings} where ${factorySettings.companyId} = ${companyId}
+      )`,
     })
     .from(vouchers)
     .leftJoin(voucherEntries, eq(voucherEntries.voucherId, vouchers.id))
@@ -85,7 +90,8 @@ export async function loadDatabaseAccountingConvergenceSnapshots(input: {
       );
     }
 
-    const expectsDaybook = row.voucherType === "Payment" || row.voucherType === "Receipt";
+    const isPaymentOrReceipt = row.voucherType === "Payment" || row.voucherType === "Receipt";
+    const expectsDaybook = isPaymentOrReceipt && row.keepsFactoryDaybook === true;
     const daybookCount = Number(row.daybookCount ?? 0);
     if (!Number.isInteger(daybookCount) || daybookCount < 0) {
       throw new ConvergenceReconciliationError(
@@ -111,6 +117,7 @@ export async function loadDatabaseAccountingConvergenceSnapshots(input: {
       daybookBaseAmount:
         row.daybookBaseAmount == null ? null : asDecimalString(row.daybookBaseAmount, "daybookBaseAmount"),
       expectsDaybook,
+      allowsDaybook: isPaymentOrReceipt || row.voucherType === "Journal",
       ledgerExpectation: classifyVoucherLedgerExpectation(row.voucherType),
       voucherCancelled: row.voucherDeletedAt != null,
     };
