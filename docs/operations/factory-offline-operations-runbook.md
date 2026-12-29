@@ -182,7 +182,11 @@ The plan document lists the phases.
   and fails on an unclassified table, a parent link that does not reach a
   company, a stale rule or a secret-looking column that is not redacted; the
   same check runs in `tests/pc-sync-table-policy.test.ts`.
-- The change feed is DBA-installed. `node scripts/pc-sync/render-change-feed-sql.mjs
+- A deploy with `OFFLINE_PC_SYNC_ENABLED=1` installs the change feed when it is
+  missing, right after its migrations, readable by `erp_app` (the log says
+  `Offline PC change feed: installed.`). It gives up after waiting 5 seconds for
+  a save, changes nothing, and the next deploy tries again. To install or review
+  it by hand, `node scripts/pc-sync/render-change-feed-sql.mjs
   <out.sql> --grant-to=<app role>` writes the install script for that exact
   schema (read-only; it applies nothing). It creates `pc_sync.changes` and one
   trigger per synced table that records each insert, update or delete with its
@@ -229,6 +233,13 @@ says what happened. To stop a bad version, delete `latest.yml` from the release;
 to replace it, merge the fix or run `desktop-update` from main. The update is
 trusted because it comes from this repository over HTTPS with its SHA-512; the
 installer is not signed for Windows.
+
+**Row rules.** The recorder and the first copy read rows of every company
+through the maintenance scope, because the tables' row security also binds their
+owner. Eleven accounting tables have a rule without that scope (listed in
+`tests/offsite-backup-hidden-tables.database.test.ts`): their changes reach every
+PC, but a first copy leaves out rows they already hold. All eleven were empty on
+live on 2026-12-28; give them the maintenance scope before they are used.
 
 **Applying rule for every PC.** Changes arrive in transaction order, which is
 not always commit order. The later write to a row always has the higher `seq`

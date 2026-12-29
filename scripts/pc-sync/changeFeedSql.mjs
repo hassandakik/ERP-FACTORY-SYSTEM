@@ -18,6 +18,17 @@ const literal = (value) => `'${String(value).replace(/'/g, "''")}'`;
 export const PC_SYNC_TRIGGER = "pc_sync_capture";
 export const PC_SYNC_TRUNCATE_TRIGGER = "pc_sync_capture_truncate";
 
+// capture() and snapshot_page() decide themselves which companies a change
+// belongs to and which rows a caller gets, so they read rows of every company.
+// The row security of the tables is FORCEd: it binds their owner too, and hides
+// or refuses those rows for an owner without BYPASSRLS. So both turn the
+// maintenance scope on around their reads and put the caller's value back. (An
+// error undoes the setting with the transaction. A SET clause on the function
+// would do the same, but only a superuser may attach this setting.)
+const READ_EVERY_COMPANY = `callers_scope := coalesce(current_setting('app.company_scope_maintenance', true), '');
+  PERFORM set_config('app.company_scope_maintenance', 'on', true);`;
+const READ_AS_CALLER = `PERFORM set_config('app.company_scope_maintenance', callers_scope, true);`;
+
 const STATIC_SQL = `
 CREATE SCHEMA IF NOT EXISTS pc_sync;
 REVOKE ALL ON SCHEMA pc_sync FROM PUBLIC;
@@ -143,6 +154,7 @@ DECLARE
   companies integer[];
   current_companies integer[] := '{}';
   old_companies integer[] := '{}';
+  callers_scope text;
 BEGIN
   SELECT * INTO rule FROM pc_sync.table_policy WHERE table_name = TG_TABLE_NAME;
   IF NOT FOUND THEN
@@ -158,8 +170,10 @@ BEGIN
   ELSE
     -- An update that moves a row between companies reaches both: the old
     -- company's PCs learn the row left them (the reader sends them only its key).
+    ${READ_EVERY_COMPANY}
     current_companies := pc_sync.row_companies(TG_TABLE_NAME, new_row);
     old_companies := pc_sync.row_companies(TG_TABLE_NAME, old_row);
+    ${READ_AS_CALLER}
     companies := ARRAY(SELECT DISTINCT unnest(current_companies || old_companies) ORDER BY 1);
     IF cardinality(companies) = 0 THEN
       RETURN NULL; -- belongs to no company: no PC may hold it.
@@ -271,6 +285,7 @@ DECLARE
   key_object text;
   filter text;
   after_clause text := '';
+  callers_scope text;
 BEGIN
   SELECT * INTO rule FROM pc_sync.table_policy WHERE table_name = p_table;
   IF NOT FOUND THEN
@@ -300,10 +315,12 @@ BEGIN
     after_clause := format(' AND (%s) > (SELECT %s FROM jsonb_populate_record(NULL::public.%I, $2) x)',
                            key_list, after_list, p_table);
   END IF;
+  ${READ_EVERY_COMPANY}
   RETURN QUERY EXECUTE format(
     'SELECT jsonb_build_object(%s), to_jsonb(t) - $3 FROM public.%I t WHERE %s%s ORDER BY %s LIMIT $4',
     key_object, p_table, filter, after_clause, key_list)
   USING p_companies, p_after, rule.redact, least(greatest(p_limit, 1), 1000);
+  ${READ_AS_CALLER}
 END
 $pc_sync$;
 REVOKE ALL ON FUNCTION pc_sync.snapshot_page(text, integer[], jsonb, integer) FROM PUBLIC;
