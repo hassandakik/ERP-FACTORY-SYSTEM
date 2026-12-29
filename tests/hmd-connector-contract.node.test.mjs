@@ -495,9 +495,10 @@ function check(
     reviewedGuardReplacements: 70,
   };
   const evidence = intelligenceReview.sourceChanges.map(({ path }) => [{ path, blobSha: sha }]);
-  // Newest first: the company of the label artwork, the removed POS PDF route, staff chat files, company reach, shop till refusals, rules moved in front of handlers, print settings approval, account two-step sign-in, two-step sign-in, then Factory Intelligence, then attendance.
+  // Newest first: the private partial return preview, the company of the label artwork, the removed POS PDF route, staff chat files, company reach, shop till refusals, rules moved in front of handlers, print settings approval, account two-step sign-in, two-step sign-in, then Factory Intelligence, then attendance.
   const older = [account, signIn, intelligence, delta];
-  const drawn = verifyLabelArtworkCompany(artwork, [removal], reader);
+  const previewed = verifyPartialReturnReplayPreviewDelta(replayPreviewReview, artwork, reader);
+  const drawn = verifyLabelArtworkCompany(artwork, [removal], previewed.read);
   const removed = verifyPosTempPdfRemoval(removal, [chat, printSettings], drawn.read);
   const opened = verifyChatAttachmentDelta(chat, reach, removed.read);
   const reached = verifyCompanyReach(reach, [shopTill, tightening, printSettings, ...older], opened.read);
@@ -518,16 +519,17 @@ function check(
   opened.apply(lock, reconciliation);
   removed.apply(lock, reconciliation);
   drawn.apply(lock, reconciliation);
+  previewed.apply(lock, reconciliation);
   return { reconciliation, evidence, lock };
 }
 test("attendance exclusions preserve the original manifests and reject changed scope", () => {
   const { reconciliation, lock } = check(review);
-  assert.equal(reconciliation.accessRegistrations, 2691);
+  assert.equal(reconciliation.accessRegistrations, 2692);
   assert.equal(reconciliation.baselineRegistrations, 2658);
   assert.equal(reconciliation.reviewedGuardReplacements, 118);
   assert.deepEqual(
     new Set(lock.sources.map((entry) => entry.path + entry.blobSha)),
-    new Set([labelArtworkReview.sources[0], posTempPdfReview.sources[1]].map((entry) => entry.path + entry.blobSha))
+    new Set([replayPreviewReview.sources[0], posTempPdfReview.sources[1]].map((entry) => entry.path + entry.blobSha))
   );
   assert.throws(() => check({ ...review, enabled: true }));
   assert.throws(() => check({ ...review, ids: ids.slice(1) }));
@@ -537,7 +539,7 @@ test("attendance exclusions preserve the original manifests and reject changed s
 
 test("Factory Intelligence exclusions undo exactly the reviewed routes and page sources", () => {
   const { reconciliation, evidence } = check(review);
-  assert.equal(reconciliation.reviewedAdditions, 33);
+  assert.equal(reconciliation.reviewedAdditions, 34);
   assert.deepEqual(
     evidence.flat().map((entry) => entry.blobSha),
     ["b".repeat(40), "c".repeat(40)]
@@ -741,7 +743,7 @@ test("the POS PDF removal puts back exactly its one reviewed route", () => {
 });
 
 test("the label artwork review only changes the company of its one route", () => {
-  const verify = (edit = {}, earlier = [posTempPdfReview], reader = read) =>
+  const verify = (edit = {}, earlier = [posTempPdfReview], reader = readBeforePreview) =>
     verifyLabelArtworkCompany({ ...labelArtworkReview, ...edit }, earlier, reader);
   assert.doesNotThrow(() => verify());
   const [change] = labelArtworkReview.changes;
