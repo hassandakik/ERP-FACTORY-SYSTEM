@@ -465,7 +465,8 @@
   "settings-users.jnahTemporaryRemove": "إزالة دور المطوّر المؤقت",
   "settings-users.jnahTemporarySaved": "تم تحديث العضوية المؤقتة.",
   "settings-users.jnahTemporaryStorageUnavailable": "تعذر على المتصفح تسجيل معرفات الأدوار المؤقتة بأمان. لا يُسمح بتعديل الأدوار.",
-  "settings-users.jnahTemporarySwitchCompany": "تعذر التحقق من أدوارك الفعلية في الشركات. انتقل إلى الشركة التي عُيّن فيها دور المطوّر الأصلي ثم حاول مجدداً. لا يمكن إضافة أو إزالة أي دور قبل التحقق من القائمة. يمكنك معرفة شركة تسجيل دخولك الأصلية من الإعدادات ← الجلسات والمستخدمون ← سجل تسجيل الدخول، من سجل دخولك الأخير.",
+  "settings-users.jnahTemporarySwitchCompany": "تعذر التحقق من أدوار شركتك الفعلية. أعد المحاولة دون تغيير العضويات.",
+  "settings-users.jnahTemporaryRestoreBlocked": "لا يمكن استعادة عضوية المطور الأصلية بأمان. لا يمكن إضافة أو إزالة أدوار مؤقتة. اتصل بمسؤول الحساب.",
   "settings-users.jnahTemporaryTitle": "عضوياتي المؤقتة لتصحيح الجناح",
   "settings-users.jnahTemporaryUnverified": "تعذر التحقق من هوية دورك أو شركتك."
 }

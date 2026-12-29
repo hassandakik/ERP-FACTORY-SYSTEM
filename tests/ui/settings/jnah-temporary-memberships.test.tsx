@@ -9,15 +9,16 @@ import {
 import { renderPage, respond, type RenderPageOptions } from "../pageHarness";
 
 const actor = "test-user";
-const PATH = `/api/users/${actor}/company-roles`;
+const PATH = "/api/auth/me/jnah-correction-memberships";
 const POST = "/api/user-company-roles";
 const initial: OwnRole[] = [
-  { id: 100, userId: actor, companyId: 2, role: "Developer" },
-  { id: 170, userId: actor, companyId: 17, role: "Developer" },
+  { id: 100, userId: actor, companyId: 2, role: "Developer", companyActive: true },
+  { id: 170, userId: actor, companyId: 17, role: "Developer", companyActive: true },
 ];
 function open(roles: () => OwnRole[], options: RenderPageOptions = {}) {
   return renderPage(<JnahTemporaryMembershipCard />, {
     role: "Developer",
+    user: { username: "dev" },
     company: { id: 2 },
     ...options,
     api: (api) => {
@@ -39,20 +40,35 @@ describe("self-only tracked Jnah temporary memberships", () => {
     expect(screen.queryByTestId("jnah-temporary-memberships")).toBeNull();
     expect(page.api.callsTo("GET", PATH)).toHaveLength(0);
   });
-  it("fails closed on denied role read and tells the Developer to switch company", async () => {
+  it("fails closed on denied role read", async () => {
     const page = open(() => initial, {
       company: { id: 13 },
       api: (api) => api.get(PATH, respond(404, { message: "User not found" })),
     });
-    expect(
-      await screen.findByText(/Switch to the company where your original Developer membership is assigned/)
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/Your actual company roles could not be verified/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Add temporary Developer role" })).toBeNull();
     expect(page.sent("POST", POST)).toEqual([]);
   });
+  it("reports a zero-role account without enabling any temporary grant", async () => {
+    const page = open(() => []);
+    expect(await screen.findByText(/original Developer membership cannot be restored safely/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add temporary Developer role" })).toBeNull();
+    expect(page.sent("POST", POST)).toEqual([]);
+  });
+  it("does not enable changes if the only original membership is inactive", async () => {
+    const page = open(() => [{ ...initial[0], companyActive: false }]);
+    expect(await screen.findByText(/original Developer membership cannot be restored safely/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add temporary Developer role" })).toBeNull();
+    expect(page.writes()).toEqual([]);
+  });
+  it("hides the panel for other Developer accounts", async () => {
+    const page = open(() => initial, { user: { username: "another-developer" } });
+    expect(screen.queryByTestId("jnah-temporary-memberships")).toBeNull();
+    expect(page.api.callsTo("GET", PATH)).toHaveLength(0);
+  });
   it("records new role ID, protects existing roles, and removes exactly the recorded row after re-login", async () => {
     let roles = [...initial];
-    const created = { id: 131, userId: actor, companyId: 13, role: "Developer" };
+    const created = { id: 131, userId: actor, companyId: 13, role: "Developer", companyActive: true };
     const page = open(() => roles, {
       api: (api) =>
         api.post(POST, () => {
@@ -91,13 +107,13 @@ describe("self-only tracked Jnah temporary memberships", () => {
     let roles = [...initial];
     const page = open(() => roles);
     await page.user.click(await screen.findByRole("button", { name: "Add temporary Developer role" }));
-    roles = [...roles, { id: 130, userId: actor, companyId: 13, role: "Owner" }];
+    roles = [...roles, { id: 130, userId: actor, companyId: 13, role: "Owner", companyActive: true }];
     await page.user.click(screen.getByRole("button", { name: "Confirm" }));
     expect(await screen.findByText(/An explicit role already exists/)).toBeInTheDocument();
     expect(page.sent("POST", POST)).toEqual([]);
   });
   it("does not remove an existing role if a stored temporary ID does not match it", async () => {
-    const roles = [...initial, { id: 132, userId: actor, companyId: 13, role: "Developer" }];
+    const roles = [...initial, { id: 132, userId: actor, companyId: 13, role: "Developer", companyActive: true }];
     const page = open(() => roles, { api: () => persistTemporaryMemberships(actor, { "13": 131 }) });
     expect(await screen.findByText(/Existing Developer role #132; protected/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Remove temporary Developer role" })).toBeNull();

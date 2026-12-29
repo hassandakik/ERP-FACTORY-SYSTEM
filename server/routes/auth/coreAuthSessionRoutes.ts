@@ -19,6 +19,7 @@ import { users } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { hashPassword, verifyPassword } from "../helpers/_helpers";
 import { apiError } from "@shared/i18n/serverMessages";
+import { registerJnahOwnCorrectionMembershipRoute } from "./jnahOwnCorrectionMembershipRoute";
 
 // Logout is public and must always succeed, so only the body shape is checked.
 const logoutInput = { body: emptyBody } satisfies RequestSchemas;
@@ -84,6 +85,16 @@ export async function authenticatedUserPayload(req: Request) {
   };
 }
 
+function registerSelfReadRoutes(app: Express) {
+  app.get("/api/auth/me", requireAuth, async (req, res) => {
+    const payload = await authenticatedUserPayload(req);
+    if (!payload) return res.status(401).json(apiError("AUTH_REQUIRED"));
+    res.json(payload);
+  });
+
+  registerJnahOwnCorrectionMembershipRoute(app);
+}
+
 export function registerCoreAuthSessionRoutes(app: Express) {
   app.post("/api/auth/logout", validateRequest(logoutInput), (req, res) => {
     const sessionId = req.sessionID;
@@ -116,11 +127,7 @@ export function registerCoreAuthSessionRoutes(app: Express) {
     });
   });
 
-  app.get("/api/auth/me", requireAuth, async (req, res) => {
-    const payload = await authenticatedUserPayload(req);
-    if (!payload) return res.status(401).json(apiError("AUTH_REQUIRED"));
-    res.json(payload);
-  });
+  registerSelfReadRoutes(app);
 
   app.patch(
     "/api/me/password",
