@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 11297,
+    "scannedFiles": 11303,
     "perRoot": {
-      "server": 5786,
+      "server": 5790,
       "shared": 382,
       "scripts": 438,
-      "migrations": 225,
-      "tests": 4463
+      "migrations": 226,
+      "tests": 4464
     },
     "totalSites": 1716,
     "byCategory": {
@@ -15453,7 +15453,7 @@
       "findingId": "RSQL-0701",
       "id": "267ab183961aa9baebd7",
       "path": "server/services/factory/bales/managerBaleDate.ts",
-      "line": 13,
+      "line": 14,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "<module>",
@@ -15477,7 +15477,7 @@
       "findingId": "RSQL-0702",
       "id": "d5c103a994a6834ba3b3",
       "path": "server/services/factory/bales/managerBaleDate.ts",
-      "line": 41,
+      "line": 42,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
       "context": "lockManagerDateSelection",
