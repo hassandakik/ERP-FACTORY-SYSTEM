@@ -84,7 +84,7 @@ function AccountRow({ list, index }: { list: DashboardAccountListProps; index: n
       {!isViewer && (
         <>
           <MoveButtons label={row.name} onMoveUp={moveTo(rows[index - 1])} onMoveDown={moveTo(rows[index + 1])} />
-          <GripVertical className="h-4 w-4 shrink-0 text-muted-foreground/60 opacity-0 transition-opacity group-hover:opacity-100 max-sm:hidden pointer-coarse:hidden" />
+          <GripVertical className="h-4 w-4 shrink-0 text-muted-foreground/60 opacity-0 transition-opacity group-hover:opacity-100 touch:opacity-100 max-sm:hidden pointer-coarse:hidden" />
         </>
       )}
       <Button
