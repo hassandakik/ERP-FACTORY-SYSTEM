@@ -47,7 +47,7 @@ export function InventoryDisclosure({
         title={label}
         className={cn(
           "flex cursor-pointer list-none items-center justify-center rounded-xl border shadow-sm focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden",
-          overlay ? "size-9 bg-white/95 text-zinc-900" : "size-11 bg-card hover:bg-muted"
+          overlay ? "size-9 bg-background/95 text-foreground" : "size-11 bg-card hover:bg-muted"
         )}
       >
         <Icon className="size-5" />
