@@ -79,3 +79,32 @@ export const confirm = z
     allocations: z.array(alloc).min(1).max(100),
   })
   .strict();
+
+export const partialReturnEdit = z
+  .object({
+    expectedVersion: positive,
+    requestKey,
+    postingDate: date,
+    reason,
+    partialReturn: z
+      .object({
+        receiptId: positive,
+        documentCharges: cents,
+        documentReference: z.string().trim().min(5).max(180),
+        confirmed: z.literal(true),
+        rows: z
+          .array(
+            z
+              .object({
+                receiptItemId: positive,
+                quantity: z.string().min(1).max(40),
+                reference: z.string().trim().min(4).max(2000),
+              })
+              .strict()
+          )
+          .min(1)
+          .max(100),
+      })
+      .strict(),
+  })
+  .strict();

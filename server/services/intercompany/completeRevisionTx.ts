@@ -11,7 +11,7 @@ export async function beginRevisionTx(
   input: {
     expectedVersion: number;
     requestKey: string;
-    kind: "line_edit" | "shared_invoice_confirm" | "shared_invoice_reallocate";
+    kind: "line_edit" | "shared_invoice_confirm" | "shared_invoice_reallocate" | "partial_return";
     actorUserId: string;
     initiatingCompanyId: number;
     postingDate: string;

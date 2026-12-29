@@ -7,10 +7,12 @@ import { and, eq, inArray, or, sql } from "drizzle-orm";
 import {
   containers,
   intercompanyTrades,
+  intercompanyTradeRevisions,
   intercompanyDestinationReceipts,
   purchaseOrders,
   type Container,
 } from "@shared/schema";
+import { toMoney } from "../../lib/money";
 import { db } from "../../db";
 import { hasIntercompanyTradesTable } from "../../lib/intercompanyTradeAvailability";
 import { runWithLinkedBuyers } from "../security/addedCompanyScope";
@@ -24,6 +26,9 @@ function readLinkedTrades(companyId: number, containerIds: number[]) {
         sourceCompanyId: intercompanyTrades.sourceCompanyId,
         destinationCompanyId: intercompanyTrades.destinationCompanyId,
         supplierId: purchaseOrders.supplierId,
+        partialNet: intercompanyTradeRevisions.amountAfter,
+        partialGoodsCredit: sql<string>`(${intercompanyTradeRevisions.evidence}#>>'{partialReturn,goodsCredit}')`,
+        partialDocumentCredit: sql<string>`(${intercompanyTradeRevisions.evidence}#>>'{partialReturn,documentCredit}')`,
         receiptDate: linkedReceiptEffectiveDate,
         receiptSuspended: linkedReceiptEffectiveSuspended,
         localChargeTotal: intercompanyDestinationReceipts.localChargeTotal,
@@ -51,6 +56,14 @@ function readLinkedTrades(companyId: number, containerIds: number[]) {
           eq(intercompanyDestinationReceipts.tradeId, intercompanyTrades.id),
           eq(intercompanyDestinationReceipts.destinationCompanyId, intercompanyTrades.destinationCompanyId),
           activeLinkedReceipt()
+        )
+      )
+      .leftJoin(
+        intercompanyTradeRevisions,
+        and(
+          eq(intercompanyTradeRevisions.tradeId, intercompanyTrades.id),
+          eq(intercompanyTradeRevisions.kind, "partial_return"),
+          eq(intercompanyTradeRevisions.state, "completed")
         )
       )
       .where(
@@ -90,6 +103,7 @@ export async function projectLinkedContainerList<T extends Container>(
     if (!link || link.sourceCompanyId !== row.companyId) return row;
     return {
       ...row,
+      ...partialTotals(row, link),
       ...(link.destinationCompanyId === companyId
         ? { supplierId: link.supplierId, linkedLocalChargeTotal: link.localChargeTotal ?? "0.00" }
         : {}),
@@ -99,4 +113,13 @@ export async function projectLinkedContainerList<T extends Container>(
       ...(link.receiptSuspended && row.status === "OTW" ? { linkedReceiptSuspended: true } : {}),
     };
   });
+}
+
+function partialTotals(row: Container, link: Awaited<ReturnType<typeof readLinkedTrades>>[number]) {
+  if (!link.partialNet) return {};
+  return {
+    grandTotal: link.partialNet,
+    itemsTotal: toMoney(row.itemsTotal).minus(link.partialGoodsCredit).toFixed(2),
+    chargesTotal: toMoney(row.chargesTotal).minus(link.partialDocumentCredit).toFixed(2),
+  };
 }

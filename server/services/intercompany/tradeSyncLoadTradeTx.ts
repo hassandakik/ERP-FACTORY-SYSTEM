@@ -1,3 +1,4 @@
+import { validateReturnedImportCost } from "./linkedReceiptPartialReturnEvidence";
 import { COMPANY_LOCKS } from "../../lib/companyLocks";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { activeLinkedReceipt } from "./activeLinkedReceipt";
@@ -225,7 +226,7 @@ export async function loadTradeTx(
   const source = sourcePos.map((po) => ({ po, lines: srcLines.filter((l) => l.poId === po.id) }));
   const total = sumMoney(source.map((g) => fullPoCost(g.po)));
   requireCostEqual("Source/destination POs", total, fullPoCost(dest));
-  validatePhysicalCost(total, physical, imported);
+  await validatePhysicalCost(tx, tradeId, total, physical, imported);
   return {
     trade,
     physical,
@@ -280,15 +281,17 @@ function guardHistoricalConversion(
     );
 }
 
-function validatePhysicalCost(
+function resolveOriginKind(batch: { originKind: string }) {
+  return batch.originKind === "historical-po" ? "historical-po" : "excel";
+}
+
+async function validatePhysicalCost(
+  tx: DbTransaction,
+  tradeId: number,
   total: import("decimal.js").default,
   physical: { grandTotal: string | null },
   imported: { confirmedLandedCost: string | null }
 ) {
   requireCostEqual("Physical container", total, cents(physical.grandTotal ?? "0"));
-  requireCostEqual("Confirmed import cost", total, cents(imported.confirmedLandedCost ?? "0"));
-}
-
-function resolveOriginKind(batch: { originKind: string }) {
-  return batch.originKind === "historical-po" ? "historical-po" : "excel";
+  await validateReturnedImportCost(tx, tradeId, total, imported.confirmedLandedCost);
 }
