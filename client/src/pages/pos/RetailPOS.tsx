@@ -103,10 +103,8 @@ export default function RetailPOS() {
       />
 
       <RetailPOSPosWorkspaceColumnsSection
-        creditAmount={creditAmount}
-        customer={customer}
-        hasCreditTender={hasCreditTender}
-        selectCustomer={selectCustomer}
+        customerProps={{ creditAmount, customer, hasCreditTender, selectCustomer }}
+        extras={{ notes, setNotes, orderDiscount }}
         addItem={addItem}
         canCompleteSale={canCompleteSale}
         cart={cart}
@@ -115,8 +113,6 @@ export default function RetailPOS() {
         ladder={ladder}
         lastSale={lastSale}
         lastScan={lastScan}
-        notes={notes}
-        orderDiscount={orderDiscount}
         printReceipt={printReceipt}
         receiptPaperWidth={receiptPaperWidth}
         requiresApproval={requiresApproval}
@@ -132,7 +128,6 @@ export default function RetailPOS() {
         }}
         setCart={setCart}
         setLastScan={setLastScan}
-        setNotes={setNotes}
         setReceiptPaperWidth={setReceiptPaperWidth}
         setScanText={setScanText}
         settings={settings}
