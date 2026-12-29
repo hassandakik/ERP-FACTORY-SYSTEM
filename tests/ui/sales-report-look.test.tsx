@@ -1,30 +1,31 @@
 /** The Sales Report's look: readable switched-on filters, the selected row, and the chart scale's currency. */
-import React from "react";
+import type React from "react";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { CurrencyContext } from "@/contexts/CurrencyContextValueProvider";
 import { SalesReportTrend } from "@/pages/sales-report/SalesReportTrend";
 import { PHONE_BAR_CLASS, PHONE_SHEET_CLASS, TABLE_CLASS, TOOLBAR_CLASS } from "@/pages/sales-report/salesReportStyles";
 import type { DailySummary } from "@/pages/salesreportlegacy/types";
 
-vi.mock("@/contexts/CurrencyContext", () => ({
-  useCurrencyContext: () => ({ convertToDisplay: (value: number) => value * 25 }),
-}));
-// jsdom has no layout, so the chart needs a size to draw its scale.
-vi.mock("recharts", async (original) => ({
-  ...(await original<typeof import("recharts")>()),
-  ResponsiveContainer: ({ children }: { children: React.ReactElement<{ width: number; height: number }> }) =>
-    React.cloneElement(children, { width: 600, height: 240 }),
-}));
+type CurrencyValue = React.ContextType<typeof CurrencyContext>;
+const kwacha = { convertToDisplay: (value: number) => value * 25 } as CurrencyValue;
 
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 const group = (dateKey: string, totalSales: number) =>
   ({ dateKey, date: dateKey, displayDate: dateKey, totalSales, costProfit: totalSales / 4 }) as DailySummary;
 
 describe("Sales Report look", () => {
   it("shows the chart scale in the display currency, like its tooltip and the totals", () => {
+    // jsdom has no layout, so the chart needs a size to draw its scale.
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 600, 240));
     render(
-      <SalesReportTrend groups={[group("2026-11-27", 0), group("2026-11-28", 300)]} formatAmount={(v) => `K ${v}`} />
+      <CurrencyContext.Provider value={kwacha}>
+        <SalesReportTrend groups={[group("2026-11-27", 0), group("2026-11-28", 300)]} formatAmount={(v) => `K ${v}`} />
+      </CurrencyContext.Provider>
     );
     const figure = screen.getByTestId("sales-trend");
     expect(figure).toHaveTextContent("7,500");
