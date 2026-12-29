@@ -24,6 +24,25 @@ type MovementScope = {
 };
 
 const receiptEvidence = sql`
+    -- Excel receipts post an explicit reversal on the original day. Keep
+    -- incomplete pairs visible and never match a re-receipt by container name.
+    canceled_settlements AS (
+      SELECT e.source_id, e.location_id, e.movement_date
+        FROM dated_evidence e
+        JOIN intercompany_destination_receipts r ON e.source_id = r.id::text
+          AND r.destination_company_id = e.company_id AND r.location_id = e.location_id
+          AND r.accounting_basis = 'git'
+        JOIN intercompany_audit_events a ON a.event_key = 'ic-linked-receipt-reversed:' || r.id
+          AND a.event_type = 'intercompany-linked-receipt-reversed' AND a.relationship_id = r.relationship_id
+          AND a.payload->>'destinationCompanyId' = e.company_id::text
+          AND a.payload->>'postingDate' = e.movement_date::text
+       WHERE e.source_type IN ('intercompany-receipt-settlement', 'intercompany-receipt-settlement-reversal')
+       GROUP BY e.source_id, e.location_id, e.movement_date
+      HAVING COUNT(*) = 2
+         AND BOOL_OR(e.source_type = 'intercompany-receipt-settlement' AND e.quantity_delta > 0)
+         AND BOOL_OR(e.source_type = 'intercompany-receipt-settlement-reversal' AND e.quantity_delta < 0)
+         AND SUM(e.quantity_delta) = 0 AND SUM(e.value_delta) = 0
+    ),
     -- A same-day permanent void is a reporting no-op only when the exact
     -- dated receipt and all its hold/restore entries net to zero. A plain
     -- suspension has no void event, and a repost owns a different receipt ID.
@@ -61,7 +80,10 @@ const receiptEvidence = sql`
         LEFT JOIN canceled_receipt_evidence c
           ON c.source_id = e.source_id AND c.location_id = e.location_id AND c.movement_date = e.movement_date
           AND r.id IS NOT NULL
-       WHERE c.source_id IS NULL
+        LEFT JOIN canceled_settlements s
+          ON s.source_id = e.source_id AND s.location_id = e.location_id AND s.movement_date = e.movement_date
+          AND e.source_type IN ('intercompany-receipt-settlement', 'intercompany-receipt-settlement-reversal')
+       WHERE c.source_id IS NULL AND s.source_id IS NULL
     ),
     visible_evidence AS (
       SELECT movement_date, source_number, source_type, quantity_delta, value_delta,

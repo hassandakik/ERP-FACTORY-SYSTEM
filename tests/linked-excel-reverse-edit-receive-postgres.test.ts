@@ -1,3 +1,4 @@
+import { readPostedStockMovements } from "../server/services/inventory-movement/readPostedStockMovements";
 import bcrypt from "bcryptjs";
 import request from "supertest";
 import { expect, it } from "vitest";
@@ -43,6 +44,16 @@ it(
         confirmNoAdditionalUnpostedCharges: true,
       };
       const original = await receiveLinkedTrade(receive, identity);
+      const movements = (location: number | null) =>
+        readPostedStockMovements({
+          companyId,
+          stockItemId: w.stockItemId,
+          locationId: location,
+          fromDate: day,
+          toDate: day,
+          toDateExclusive: false,
+        });
+      expect(await movements(locationId)).toMatchObject([{ inwardQty: 4, inwardValue: 100 }]);
       const stock = () =>
         w.q("SELECT quantity::text,total_value::text FROM inventory WHERE company_id=$1 AND location_id=$2", [
           companyId,
@@ -117,6 +128,7 @@ it(
       expect(reverse.status, reverse.text).toBe(200);
       expect(reverse.body).toMatchObject({ reversed: true });
       expect(await stock()).toEqual([{ quantity: "0.000", total_value: "0.00" }]);
+      expect(await movements(locationId)).toEqual([]);
       const retry = await browser.post(path + "/toggle-optional").send(action("reverse", 3));
       expect(retry.status, retry.text).toBe(200);
       expect(retry.body.replayed).toBe(true);
@@ -152,6 +164,11 @@ it(
         identity
       );
       expect(updated.receiptId).not.toBe(original.receiptId);
+      for (const location of [locationId, null]) {
+        expect(await movements(location)).toMatchObject([
+          { vchType: "Container Offload", inwardQty: 3, inwardValue: 75, outwardQty: 0 },
+        ]);
+      }
       expect(updated.landedCost).toBe("75.00");
       expect(await stock()).toEqual([{ quantity: "3.000", total_value: "75.00" }]);
       expect(await originalPurchaseVouchers()).toEqual(originalVouchers);
