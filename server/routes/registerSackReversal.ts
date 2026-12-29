@@ -8,6 +8,7 @@ import {
   sackReversalEnabled,
 } from "../services/retail/reverse-external-pending-sack/reverseExternalPendingSack";
 
+import { restoreExternalSackReceipt } from "../services/retail/reverse-external-pending-sack/restoreExternalSackReceipt";
 import { reverseSackInput } from "./retailSackIntakeRouteSchemas";
 import { sackRoute } from "./registerSackDraftRoutes";
 export function registerSackReversal(app: Express) {
@@ -24,7 +25,8 @@ export function registerSackReversal(app: Express) {
       const context = await getActiveCompanyPermissionContext(req);
       if (!["Owner", "Developer"].includes(context.role))
         return res.status(403).json({ message: "Owner approval is required for financial sack reversal" });
-      const result = await reverseExternalPendingSack(companyId, Number(req.params.id), req.body, {
+      const operation = req.body.action === "restore" ? restoreExternalSackReceipt : reverseExternalPendingSack;
+      const result = await operation(companyId, Number(req.params.id), req.body, {
         userId: context.userId,
         username: req.user?.username,
       });

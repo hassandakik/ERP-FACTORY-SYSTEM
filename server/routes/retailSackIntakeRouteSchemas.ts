@@ -7,6 +7,7 @@ import { confirmSackIntakeSchema } from "../services/retail/confirm-sack-intake/
 import { sackContentChangeSchema } from "../services/retail/change-sack-contents/changeSackContents";
 import { submitSackInputSchema } from "../services/retail/planSackSubmission";
 import { sackBulkOffloadSchema } from "../services/retail/offloadSubmittedSack";
+import { restorePendingSackSchema } from "../services/retail/reverse-external-pending-sack/restoreExternalSackReceipt";
 import { reversePendingSackSchema } from "../services/retail/reverse-external-pending-sack/reverseExternalPendingSack";
 import {
   confirmFactorySackPaymentSchema,
@@ -35,7 +36,7 @@ export const correctionInput = {
 export const reverseSackInput = {
   params: z.strictObject({ id: z.coerce.number().int().positive().max(2147483647) }),
   query: emptyQuery,
-  body: reversePendingSackSchema,
+  body: z.union([reversePendingSackSchema, restorePendingSackSchema]),
 } satisfies RequestSchemas;
 export const offloadInput = { query: emptyQuery, body: sackBulkOffloadSchema } satisfies RequestSchemas;
 export const submissionInput = {

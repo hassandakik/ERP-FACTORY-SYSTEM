@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-29T12:21:30.859Z",
+  "changes": [
+    "Keep reopened Factory invoice numbers and restore original unopened Retail receipts with audited accounting."
+  ]
+}

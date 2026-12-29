@@ -1111,6 +1111,8 @@
   "retail.reverseBothPaymentVouchers": "هل تريد عكس سندي الدفع؟",
   "retail.reverseBothVouchers": "عكس السندين",
   "retail.reverseFactoryDispatchAnd": "هل تريد عكس إرسال المصنع رقم {dispatchId} واستلاماته في التجزئة؟",
+  "retail.restoreOriginalSackReceipt": "استعادة إيصال الكيس الأصلي",
+  "retail.restoreOriginalSackReceiptDescription": "استعد إيصال الكيس غير المفتوح والرصيد الأصلي للمورد بإلغاء قيد عكسه المحدد مع الاحتفاظ بسجل التدقيق. لن يتم إنشاء إيصال جديد أو حركة نقدية.",
   "retail.reversePendingSack": "عكس كيس معلّق",
   "retail.reverseReceipt": "عكس الاستلام",
   "retail.reverseSubmittedExternalSack": "عكس كيس خارجي مُرسل",
