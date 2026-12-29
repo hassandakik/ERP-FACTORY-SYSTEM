@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-29T10:41:27.757Z",
+  "changes": [
+    "Support audited partial returns of linked container receipts without reversing completed sales or duplicating linked purchases."
+  ]
+}

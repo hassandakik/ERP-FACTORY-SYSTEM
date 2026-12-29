@@ -508,6 +508,10 @@
     {
       "id": "0127_linked_po_article_additions",
       "checksum": "4c4f3f1543e8749fcc1e0d0d4756f2bac76bbf33b74613fa78bd43bacdc59cef"
+    },
+    {
+      "id": "0128_linked_receipt_partial_return",
+      "checksum": "9d96a8e3ff1e9f5102c2b79237dfe963fc6876c9c21d50bf85bf9f124bfec5b1"
     }
   ]
 }

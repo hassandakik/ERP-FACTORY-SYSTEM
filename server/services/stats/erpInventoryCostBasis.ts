@@ -27,7 +27,7 @@ export async function readErpInventoryCostBasis(companyId: number, asOf: string)
       JOIN locations l ON l.id=m.location_id AND l.company_id=${companyId} AND l.deleted_at IS NULL
       WHERE m.company_id=${companyId} AND m.movement_date<=${asOf}::date
         AND m.source_type IN ('intercompany-receipt-settlement','linked-periodic-original',
-                              'intercompany-periodic-stock-hold','intercompany-periodic-stock-hold-restore')
+                              'intercompany-periodic-stock-hold','intercompany-periodic-stock-hold-restore','linked-receipt-partial-return')
       GROUP BY m.stock_item_id
     ), sold AS (
       SELECT i.stock_item_id AS id,SUM(i.quantity) AS qty,SUM(i.total_cost) AS value

@@ -270,5 +270,17 @@
   "intercompany.viewEquivalent": "· View equivalent {viewAmount}",
   "intercompany.viewEquivalentOf": "View equivalent: {viewAmount} of {viewAmount2}.",
   "intercompany.viewEquivalentOf2": "View equivalent: {projection} of {projection2}.",
-  "intercompany.theSelectedAccount": "selected account"
+  "intercompany.theSelectedAccount": "selected account",
+  "intercompany.partialReturn": "Partial return",
+  "intercompany.partialReturnConfirm": "I confirm these physical bales and the supplier credit.",
+  "intercompany.partialReturnDescription": "Return available bales against the original receipt; posted sales and the original receipt are preserved. One unique physical reference is required per bale.",
+  "intercompany.partialReturnDocument": "Supplier credit reference",
+  "intercompany.partialReturnDocumentCharges": "Revised document charges",
+  "intercompany.partialReturnPost": "Post paired return",
+  "intercompany.partialReturnQuantity": "Return quantity",
+  "intercompany.partialReturnReason": "Return reason",
+  "intercompany.partialReturnReferences": "Bale references",
+  "intercompany.partialReturnSaved": "Paired partial return posted",
+  "intercompany.partialReturnCredit": "Supplier credit",
+  "intercompany.partialReturnNetTotal": "Net landed total"
 }

@@ -270,5 +270,17 @@
   "intercompany.viewEquivalent": "· Équivalent affiché {viewAmount}",
   "intercompany.viewEquivalentOf": "Équivalent affiché : {viewAmount} sur {viewAmount2}.",
   "intercompany.viewEquivalentOf2": "Équivalent affiché : {projection} sur {projection2}.",
-  "intercompany.theSelectedAccount": "le compte sélectionné"
+  "intercompany.theSelectedAccount": "le compte sélectionné",
+  "intercompany.partialReturn": "Retour partiel",
+  "intercompany.partialReturnConfirm": "Je confirme ces balles physiques et l’avoir fournisseur.",
+  "intercompany.partialReturnDescription": "Renvoyer les balles disponibles sur la réception d’origine ; les ventes comptabilisées et la réception sont conservées. Une référence physique unique est requise par balle.",
+  "intercompany.partialReturnDocument": "Référence de l’avoir fournisseur",
+  "intercompany.partialReturnDocumentCharges": "Frais documentaires révisés",
+  "intercompany.partialReturnPost": "Comptabiliser le retour lié",
+  "intercompany.partialReturnQuantity": "Quantité retournée",
+  "intercompany.partialReturnReason": "Motif du retour",
+  "intercompany.partialReturnReferences": "Références des balles",
+  "intercompany.partialReturnSaved": "Retour partiel lié comptabilisé",
+  "intercompany.partialReturnCredit": "Avoir fournisseur",
+  "intercompany.partialReturnNetTotal": "Coût total rendu net"
 }
