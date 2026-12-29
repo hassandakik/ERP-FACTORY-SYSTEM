@@ -23,11 +23,12 @@ const item: InventoryItem = {
 };
 
 function renderTable(stockQueryEnabled?: boolean) {
+  const openMovement = vi.fn();
   const navigate = vi.fn();
   const setSelectedRowIndex = vi.fn();
   render(
     <InventoryTable
-      stockQueryEnabled={stockQueryEnabled}
+      openMovement={stockQueryEnabled ? openMovement : undefined}
       filteredStockItems={[item]}
       showMovement={false}
       openingInventoryMap={new Map()}
@@ -41,18 +42,14 @@ function renderTable(stockQueryEnabled?: boolean) {
       selectedGroup={null}
     />
   );
-  return { navigate, setSelectedRowIndex, link: screen.getByTestId("link-item-desktop-42") };
+  return { openMovement, navigate, setSelectedRowIndex, link: screen.getByTestId("link-item-desktop-42") };
 }
 
 describe("location inventory item navigation", () => {
-  it("links directly to the selected stock item in a separate safe tab", () => {
-    const { link, navigate, setSelectedRowIndex } = renderTable(true);
-    expect(link).toHaveAttribute("href", "/stock-query/42");
-    expect(link).toHaveAttribute("target", "_blank");
-    expect(link).toHaveAttribute("rel", "noopener noreferrer");
-    // Suppress jsdom's default browser navigation without affecting React's handler.
-    link.addEventListener("click", (event) => event.preventDefault(), { once: true });
+  it("opens movement for the selected item without navigating", () => {
+    const { link, navigate, setSelectedRowIndex, openMovement } = renderTable(true);
     fireEvent.click(link);
+    expect(openMovement).toHaveBeenCalledWith(item);
     expect(navigate).not.toHaveBeenCalled();
     expect(setSelectedRowIndex).not.toHaveBeenCalled();
   });

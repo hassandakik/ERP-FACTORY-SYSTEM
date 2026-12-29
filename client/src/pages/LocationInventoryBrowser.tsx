@@ -17,11 +17,15 @@ import type {
 import type { LocationStock } from "./location-inventory/useLocationStock";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
-import { type InventoryLocation, type StockGroupSummary } from "@/pages/location-inventory/locationInventoryTypes";
+import {
+  type InventoryLocation,
+  type StockGroupSummary,
+  type StockMovementItem,
+} from "@/pages/location-inventory/locationInventoryTypes";
 
 export interface LocationInventoryBrowserProps {
   posUser: AuthMe | undefined;
-  stockQueryEnabled: boolean;
+  openMovement?: (item: StockMovementItem) => void;
   selection: LocationSelection;
   filters: LocationStockFilters;
   period: LocationPeriod;
@@ -34,7 +38,7 @@ export interface LocationInventoryBrowserProps {
 /** Overview → location (stock groups) → group items, or the location's flat item list. */
 export function LocationInventoryBrowser({
   posUser,
-  stockQueryEnabled,
+  openMovement,
   selection,
   filters,
   period,
@@ -98,7 +102,7 @@ export function LocationInventoryBrowser({
             {...pane}
             location={location}
             group={activeGroup}
-            stockQueryEnabled={stockQueryEnabled}
+            openMovement={locationMovementHandler(location, openMovement)}
             actions={actions}
             categoriesList={directory.categoriesList}
           />
@@ -110,7 +114,7 @@ export function LocationInventoryBrowser({
           location={location}
           stock={stock}
           filters={filters}
-          stockQueryEnabled={stockQueryEnabled}
+          openMovement={locationMovementHandler(location, openMovement)}
           showZeroStock={period.showZeroStock}
           showNegativeStock={selection.showNegativeStock}
         />
@@ -142,4 +146,18 @@ function InventoryBreadcrumbs({
       onBackToLocation={selection.backToLocation}
     />
   );
+}
+
+function locationMovementHandler(
+  location: InventoryLocation | null,
+  openMovement: LocationInventoryBrowserProps["openMovement"]
+) {
+  if (!location || !openMovement) return undefined;
+  return (item: StockMovementItem) =>
+    openMovement({
+      stockItemId: item.stockItemId,
+      stockItemName: item.stockItemName,
+      locationId: location.id,
+      locationName: location.name,
+    });
 }

@@ -2,7 +2,7 @@ import { DraftCell, useDraftColumn } from "./mhd/MhdDraftEditor";
 import { useContext } from "react";
 import { MhdSales, SoldCell } from "./mhd/MhdSales";
 import { Card } from "@/components/ui/card";
-import type { InventoryItem, StockGroupSummary } from "./locationInventoryTypes";
+import type { InventoryItem, StockGroupSummary, StockMovementItem } from "./locationInventoryTypes";
 import { locationQuantityTotal } from "./locationItemHeaders";
 import {
   LocationInventoryItemMobileHeaders,
@@ -18,7 +18,7 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
 
 interface InventoryTableProps {
-  stockQueryEnabled?: boolean;
+  openMovement?: (item: StockMovementItem) => void;
   renderColumnHeader?: RenderItemColumnHeader;
   filteredLabel?: boolean;
   filteredStockItems: InventoryItem[];
@@ -35,7 +35,7 @@ interface InventoryTableProps {
 }
 
 export function InventoryTable({
-  stockQueryEnabled = false,
+  openMovement,
   renderColumnHeader,
   filteredLabel = false,
   filteredStockItems,
@@ -68,7 +68,7 @@ export function InventoryTable({
       showMovement={showMovement}
       openingInventoryMap={openingInventoryMap}
       onSelect={setSelectedRowIndex}
-      stockQueryEnabled={stockQueryEnabled}
+      openMovement={openMovement}
       navigate={navigate}
       formatAmount={formatAmount}
       canViewCost={canViewCost}

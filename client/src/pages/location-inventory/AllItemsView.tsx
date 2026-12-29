@@ -1,3 +1,4 @@
+import type { StockMovementItem } from "./locationInventoryTypes";
 import { useMemo, useState } from "react";
 import { Filter } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -35,7 +36,7 @@ export interface LocationItemFilters {
 interface AllItemsViewProps {
   locationId: number;
   locationName: string;
-  stockQueryEnabled?: boolean;
+  openMovement?: (item: StockMovementItem) => void;
   showZeroStock: boolean;
   showNegativeStock: boolean;
   stock: Pick<
@@ -50,7 +51,7 @@ interface AllItemsViewProps {
 export function AllItemsView({
   locationId,
   locationName,
-  stockQueryEnabled = false,
+  openMovement,
   showZeroStock,
   showNegativeStock,
   stock,
@@ -102,7 +103,7 @@ export function AllItemsView({
       </p>
     ) : (
       <InventoryTable
-        stockQueryEnabled={stockQueryEnabled}
+        openMovement={openMovement}
         filteredStockItems={visibleItems}
         renderColumnHeader={useHeaders ? headers.render : undefined}
         filteredLabel={useHeaders && (headers.narrowed || quantities.length > 0)}

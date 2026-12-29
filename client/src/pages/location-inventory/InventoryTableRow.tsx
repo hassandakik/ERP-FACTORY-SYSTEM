@@ -4,7 +4,7 @@ import { MhdName, SoldCell } from "./mhd/MhdSales";
 import { Home, Package, Snowflake, Sun, TrendingUp, TrendingDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { activationProps } from "@/lib/keyboardActivation";
-import type { InventoryItem } from "./locationInventoryTypes";
+import type { InventoryItem, StockMovementItem } from "./locationInventoryTypes";
 import { readLocationQuantity } from "./locationItemHeaders";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
@@ -28,50 +28,64 @@ function rowQuantities(item: InventoryItem, exactQuantity: boolean) {
 
 function InventoryItemLinkCell({
   item,
-  stockQueryEnabled,
+  openMovement,
   navigate,
 }: {
   item: InventoryItem;
-  stockQueryEnabled: boolean;
+  openMovement?: (item: StockMovementItem) => void;
   navigate: (path: string) => void;
 }) {
   const { t } = useModuleTranslation(locationInventoryCatalog);
   const historyPath = `/locations/${item.locationId}/stock-items/${item.stockItemId}/history`;
-  const itemPath = stockQueryEnabled ? `/stock-query/${item.stockItemId}` : historyPath;
+  const content = (
+    <span className="flex items-center gap-2.5 min-w-0">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-violet-200/60 bg-violet-500/10 text-violet-700 dark:border-violet-400/20 dark:bg-violet-400/15 dark:text-violet-200">
+        <Package className="h-4 w-4" aria-hidden="true" />
+      </span>
+      <span className="truncate font-semibold text-foreground hover:text-violet-700 dark:hover:text-violet-300">
+        <MhdName id={item.stockItemId} name={item.stockItemName} />
+      </span>
+      {/* The code is a column on desktop search; phone cards show it under the name. */}
+      <span className="hidden font-mono text-xs font-normal text-muted-foreground in-data-[mobile-cards=true]:inline">
+        {item.stockItemCode}
+      </span>
+      {item.stockItemActive === false && (
+        <Badge variant="outline" className="text-xs shrink-0">
+          {t("location-inventory.inactive")}
+        </Badge>
+      )}
+    </span>
+  );
+  const props = {
+    className: "text-start text-primary hover:underline cursor-pointer w-full min-w-0",
+    "data-testid": `link-item-desktop-${item.stockItemId}`,
+  };
   return (
     <td className="px-3 font-medium min-w-0">
-      <a
-        href={itemPath}
-        target={stockQueryEnabled ? "_blank" : undefined}
-        rel={stockQueryEnabled ? "noopener noreferrer" : undefined}
-        onClick={(e) => {
-          e.stopPropagation();
-          if (!stockQueryEnabled) {
-            e.preventDefault();
+      {openMovement ? (
+        <button
+          type="button"
+          {...props}
+          onClick={(event) => {
+            event.stopPropagation();
+            openMovement(item);
+          }}
+        >
+          {content}
+        </button>
+      ) : (
+        <a
+          {...props}
+          href={historyPath}
+          onClick={(event) => {
+            event.stopPropagation();
+            event.preventDefault();
             navigate(historyPath);
-          }
-        }}
-        className="text-start text-primary hover:underline cursor-pointer w-full min-w-0"
-        data-testid={`link-item-desktop-${item.stockItemId}`}
-      >
-        <span className="flex items-center gap-2.5 min-w-0">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-violet-200/60 bg-violet-500/10 text-violet-700 dark:border-violet-400/20 dark:bg-violet-400/15 dark:text-violet-200">
-            <Package className="h-4 w-4" aria-hidden="true" />
-          </span>
-          <span className="truncate font-semibold text-foreground hover:text-violet-700 dark:hover:text-violet-300">
-            <MhdName id={item.stockItemId} name={item.stockItemName} />
-          </span>
-          {/* The code is a column on desktop search; phone cards show it under the name. */}
-          <span className="hidden font-mono text-xs font-normal text-muted-foreground in-data-[mobile-cards=true]:inline">
-            {item.stockItemCode}
-          </span>
-          {item.stockItemActive === false && (
-            <Badge variant="outline" className="text-xs shrink-0">
-              {t("location-inventory.inactive")}
-            </Badge>
-          )}
-        </span>
-      </a>
+          }}
+        >
+          {content}
+        </a>
+      )}
     </td>
   );
 }
@@ -165,7 +179,7 @@ export function InventoryTableRow({
   showMovement,
   openingInventoryMap,
   onSelect,
-  stockQueryEnabled,
+  openMovement,
   navigate,
   formatAmount,
   canViewCost,
@@ -177,7 +191,7 @@ export function InventoryTableRow({
   showMovement: boolean;
   openingInventoryMap: Map<number, number>;
   onSelect: (idx: number) => void;
-  stockQueryEnabled: boolean;
+  openMovement?: (item: StockMovementItem) => void;
   navigate: (path: string) => void;
   formatAmount: (amt: number) => string;
   canViewCost: boolean;
@@ -192,7 +206,7 @@ export function InventoryTableRow({
       className={`has-[td[data-mhd-selected=true]]:bg-success/10 h-12 cursor-pointer border-t border-border/60 transition-colors ${inventoryRowClassName(isSelected, closingQty < 0)}`}
       {...activationProps(() => onSelect(index), { role: null })}
     >
-      <InventoryItemLinkCell item={item} stockQueryEnabled={stockQueryEnabled} navigate={navigate} />
+      <InventoryItemLinkCell item={item} openMovement={openMovement} navigate={navigate} />
       <InventoryCategoryCell categoryName={item.categoryName} />
       {showMovement ? (
         <InventoryMovementCells openingQty={openingQty} closingQty={closingQty} />

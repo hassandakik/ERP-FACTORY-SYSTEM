@@ -413,6 +413,7 @@
   "location-inventory.stockGroupsViewHeader.totalValue": "{totalValue} total value",
   "location-inventory.stockHasNotBeen": "Stock has not been recorded across any location yet.",
   "location-inventory.stockIn": "Stock In",
+  "location-inventory.stockQuery": "Stock Query",
   "location-inventory.stockMovement": "Stock Movement",
   "location-inventory.stockMovementTransactionColumn": "Stock movement transaction column controls",
   "location-inventory.stockOutSales": "Stock Out · Sales",

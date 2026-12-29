@@ -6,7 +6,7 @@ import { Boxes, DollarSign, Gauge, Layers, Package, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { InventoryTable } from "./InventoryTable";
-import type { StockGroupSummary } from "./locationInventoryTypes";
+import type { StockGroupSummary, StockMovementItem } from "./locationInventoryTypes";
 import type { AuthMe } from "@shared/apiTypes";
 import type { LocationStock } from "./useLocationStock";
 import type { LocationItemFilters } from "./AllItemsView";
@@ -16,7 +16,7 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
 
 interface StockGroupItemsViewProps {
-  stockQueryEnabled?: boolean;
+  openMovement?: (item: StockMovementItem) => void;
   selectedGroup: StockGroupSummary;
   locationId: number;
   locationName: string;
@@ -40,7 +40,7 @@ interface StockGroupItemsViewProps {
 const CATEGORY_TRIGGER_CLASS = "h-10 w-full rounded-xl border-border/70 bg-background/80 shadow-sm sm:w-56";
 
 export function StockGroupItemsView({
-  stockQueryEnabled = false,
+  openMovement,
   selectedGroup,
   locationId,
   locationName,
@@ -160,7 +160,7 @@ export function StockGroupItemsView({
       </div>
 
       <InventoryTable
-        stockQueryEnabled={stockQueryEnabled}
+        openMovement={openMovement}
         filteredStockItems={visibleItems}
         renderColumnHeader={showMovement ? undefined : headers.render}
         filteredLabel={!showMovement && (headers.narrowed || !!itemSearchTerm || itemCategoryFilter.length > 0)}
