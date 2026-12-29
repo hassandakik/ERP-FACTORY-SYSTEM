@@ -87,18 +87,11 @@ export function InlineRoleEditor({ userId, companies, editingRole, onClose, onSa
     locations,
     cashAccounts,
     saveMutation,
+    saveUnavailable,
   } = useInlineRoleEditorState({ userId, companies, editingRole, onSaved });
 
   const renderButton = () => (
-    <Button
-      type="button"
-      size="sm"
-      onClick={handleSave}
-      disabled={
-        saveMutation.isPending || outsideActiveCompany || (isPOS && selectedLocationIds.length === 0 && !posViewOnly)
-      }
-      data-testid="button-save-role"
-    >
+    <Button type="button" size="sm" onClick={handleSave} disabled={saveUnavailable} data-testid="button-save-role">
       <Check className="h-3.5 w-3.5 me-1" />
       {saveMutation.isPending
         ? t("settings-users.saving")
