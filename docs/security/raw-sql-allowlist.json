@@ -2206,32 +2206,6 @@
       "reason": "Only index-derived $n placeholder groups are interpolated; all check values are bound parameters."
     },
     {
-      "id": "2a30e99075951f866ba8",
-      "path": "server/services/scheduler/maintenancePurgeOldSoftDeletes.ts",
-      "kind": "query-text",
-      "context": "purgeOldSoftDeletes",
-      "classification": "allowlisted-identifier",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "table",
-          "source": "server/services/scheduler/maintenance.ts:301-317 simplePurges literal table names",
-          "validation": "fixed code-owned array"
-        },
-        {
-          "expression": "due",
-          "source": "server/services/scheduler/maintenance.ts:321 due = `t.${col} IS NOT NULL AND t.${col} < $1`, col literal \"deleted_at\"",
-          "validation": "literal col; cutoff bound $1"
-        },
-        {
-          "expression": "keep",
-          "source": "server/services/scheduler/maintenance.ts:304-308 keep = accountHistoryKeep(literal column)",
-          "validation": "private helper, literal args"
-        }
-      ],
-      "reason": "Table, col and keep all come from a literal array in the same scheduler function; cutoff is bound."
-    },
-    {
       "id": "2a5533e7708befd50b0d",
       "path": "server/storage/accounting/vouchers.ts",
       "kind": "query-text",
@@ -5027,22 +5001,6 @@
       "reason": "Duplicate-batch INSERT text assembled at :155-159 (passed to rejects) embeds only the constant fake SHA-256 `hash` from :149 inside quotes; the rest is string literals. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "id": "610f654185e37bb55960",
-      "path": "server/services/scheduler/maintenancePurgeOldSoftDeletes.ts",
-      "kind": "assembled-sql-text",
-      "context": "accountHistoryKeep",
-      "classification": "allowlisted-identifier",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "column",
-          "source": "server/services/scheduler/maintenance.ts:83 accountHistoryKeep(column) module-private; callers :304,:306,:307,:308 pass \"ledger_account_id\",\"customer_id\",\"supplier_id\",\"bank_account_id\"",
-          "validation": "not exported; literal callers only"
-        }
-      ],
-      "reason": "Private helper invoked only with four literal voucher_entries column names in the scheduler; no external input."
-    },
-    {
       "id": "6124e995e3e947304ede",
       "path": "server/storage/accounting/vouchers.ts",
       "kind": "query-text",
@@ -6403,27 +6361,6 @@
         }
       ],
       "reason": "Opening-balance lock attacks run against each table in a constant, code-owned list; only bound parameters carry values. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
-    },
-    {
-      "id": "7acacbdb75ec4b254623",
-      "path": "server/services/scheduler/maintenancePurgeOldSoftDeletes.ts",
-      "kind": "query-text",
-      "context": "auditedPurgeDelete",
-      "classification": "allowlisted-identifier",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "table",
-          "source": "server/services/scheduler/maintenance.ts:92 auditedPurgeDelete table param; callers :201 \"factory_mix_batches\", :285 \"stock_items\", :334 table from simplePurges literal array :301-317",
-          "validation": "module-private; table names fixed in code"
-        },
-        {
-          "expression": "where",
-          "source": "server/services/scheduler/maintenance.ts:95 where param; callers :204 literal, :285 `t.id IN (${placeholders})` ($n only), :334 due/keep built from literal col and accountHistoryKeep literals",
-          "validation": "all fragments code-owned or $n placeholders; cutoff/ids bound"
-        }
-      ],
-      "reason": "Scheduler-only private function; table and where come from literal arrays/strings in the same file, and all values (cutoff, ids) are bound."
     },
     {
       "id": "8620d34d9651dc34acf4",
@@ -16076,6 +16013,148 @@
         }
       ],
       "reason": "Part of the change-feed installation script, run by the schema owner (a DBA, or the deploy step after its migrations). No request, import or external data reaches it."
+    },
+    {
+      "id": "fd6016a54f812c15607d",
+      "path": "server/services/scheduler/maintenancePurgeOldSoftDeletesHelpers.ts",
+      "kind": "query-text",
+      "context": "auditedPurgeDelete",
+      "classification": "allowlisted-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "callers pass the literals \"factory_mix_batches\" and \"stock_items\" (maintenancePurgeOldSoftDeletes.ts) or table names from the PURGE_TABLES literal array in server/services/scheduler/maintenancePurgeTables.ts",
+          "validation": "every caller passes a code-owned table name"
+        },
+        {
+          "expression": "where",
+          "source": "callers pass literal conditions, $n placeholders, or purgeTable's `removable` condition built from the same literal array and catalog names",
+          "validation": "code-owned fragments; ids and cutoff bound"
+        }
+      ],
+      "reason": "Imported only by the two purge modules of the scheduler; table and condition are code-owned and all values are bound."
+    },
+    {
+      "id": "f3e9affb3f0ee872dfaa",
+      "path": "server/services/scheduler/maintenancePurgeTables.ts",
+      "kind": "assembled-sql-text",
+      "context": "accountHistoryKeep",
+      "classification": "allowlisted-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "column",
+          "source": "module-private; called with \"ledger_account_id\", \"customer_id\", \"supplier_id\", \"bank_account_id\" in PURGE_TABLES",
+          "validation": "not exported; literal callers only"
+        }
+      ],
+      "reason": "Private helper invoked only with four literal voucher_entries column names; no external input."
+    },
+    {
+      "id": "0471b0864580526f8a6f",
+      "path": "server/services/scheduler/maintenancePurgeTables.ts",
+      "kind": "assembled-sql-text",
+      "context": "stillReferencedCondition",
+      "classification": "allowlisted-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "link.table",
+          "source": "unlinkedReferences of the PURGE_TABLES literal array in server/services/scheduler/maintenancePurgeTables.ts",
+          "validation": "not exported; literal table names"
+        },
+        {
+          "expression": "link.column",
+          "source": "unlinkedReferences of the PURGE_TABLES literal array in server/services/scheduler/maintenancePurgeTables.ts",
+          "validation": "not exported; literal column names"
+        }
+      ],
+      "reason": "Both identifiers come from the module-private literal array; no external input."
+    },
+    {
+      "id": "d1cce5a2bfa50f0e6b22",
+      "path": "server/services/scheduler/maintenancePurgeTables.ts",
+      "kind": "query-text",
+      "context": "countDue",
+      "classification": "allowlisted-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "PURGE_TABLES literal array in server/services/scheduler/maintenancePurgeTables.ts",
+          "validation": "module-private function; literal table names"
+        },
+        {
+          "expression": "where",
+          "source": "purgeTable: literal due condition, accountHistoryKeep literals, and stillReferencedCondition, whose foreign-key part PostgreSQL builds from pg_constraint/pg_attribute with regclass output and format('%I')",
+          "validation": "code-owned or quoted by PostgreSQL; cutoff bound as $1"
+        }
+      ],
+      "reason": "Identifiers are literals or catalog names quoted by PostgreSQL; the cutoff is bound."
+    },
+    {
+      "id": "254f7c593b3270a0ef2c",
+      "path": "server/services/scheduler/maintenancePurgeTables.ts",
+      "kind": "query-text",
+      "context": "purgeTable",
+      "classification": "allowlisted-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "PURGE_TABLES literal array in server/services/scheduler/maintenancePurgeTables.ts",
+          "validation": "module-private function; literal table names"
+        },
+        {
+          "expression": "removable",
+          "source": "literal due condition, accountHistoryKeep literals, and stillReferencedCondition, whose foreign-key part PostgreSQL builds from pg_constraint/pg_attribute with regclass output and format('%I')",
+          "validation": "code-owned or quoted by PostgreSQL; cutoff bound as $1"
+        }
+      ],
+      "reason": "Identifiers are literals or catalog names quoted by PostgreSQL; the cutoff is bound."
+    },
+    {
+      "id": "c3a630dfc91b6ff418c0",
+      "path": "tests/soft-delete-purge-references.database.test.ts",
+      "kind": "query-text",
+      "context": "add",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "table parameter of the file-local add(); callers pass string literals",
+          "validation": "literal table names"
+        },
+        {
+          "expression": "columns.join(\",\")",
+          "source": "keys of the object literals passed to add()",
+          "validation": "literal column names"
+        },
+        {
+          "expression": "columns.map((_, i) => `$${i + 1}`).join(\",\")",
+          "source": "index-derived placeholders",
+          "validation": "only $n tokens; values bound"
+        }
+      ],
+      "reason": "Identifiers are literals written in this test file; all values are bound. Test file run only by vitest against the disposable test database (server/db.ts NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "1522b61a4c4d3235ad8c",
+      "path": "tests/soft-delete-purge-references.database.test.ts",
+      "kind": "query-text",
+      "context": "remaining",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "table parameter of the file-local remaining(); callers pass string literals",
+          "validation": "literal table names"
+        }
+      ],
+      "reason": "Table identifier is a literal written in this test file; ids are bound. Test file run only by vitest against the disposable test database (server/db.ts NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     }
   ]
 }

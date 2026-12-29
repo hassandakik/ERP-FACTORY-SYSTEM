@@ -70,3 +70,29 @@ export async function runIsolatedPurgeUnit(
     return false;
   }
 }
+
+/**
+ * Deletes the rows of `table` matching `where` (alias `t`) and writes one
+ * audit row per removed row, with the row as it was, in the same statement
+ * (and so the same transaction). Returns how many rows went.
+ */
+export async function auditedPurgeDelete(
+  client: PoolClient,
+  table: string,
+  where: string,
+  params: unknown[]
+): Promise<number> {
+  const result = await client.query(
+    `WITH removed AS (DELETE FROM ${table} t WHERE ${where} RETURNING to_jsonb(t) AS row)
+     INSERT INTO audit_log (user_id, username, company_id, action, table_name, record_id, record_identifier, changes)
+     SELECT 'system', 'scheduler:soft-delete-purge', NULLIF(row->>'company_id', '')::int, 'delete', '${table}',
+            NULLIF(row->>'id', '')::int,
+            COALESCE(row->>'code', row->>'voucher_number', row->>'batch_code', row->>'legal_name', row->>'name'),
+            jsonb_build_object('permanentDelete', jsonb_build_object('new', true),
+                               'reason', jsonb_build_object('new', '30-day soft-delete purge'),
+                               'row', jsonb_build_object('old', row))
+       FROM removed`,
+    params
+  );
+  return result.rowCount ?? 0;
+}
