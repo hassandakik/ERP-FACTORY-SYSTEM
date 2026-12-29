@@ -34,7 +34,7 @@ function modeOf(line: CartLine): Mode {
 /**
  * Per-line discount / price override. The list price is never edited here — the dialog only
  * records what the cashier entered; the server snapshots original / discount / final price and
- * demands a reason (and manager approval above the company limit).
+ * enforces company approval rules. Only discounts require a reason.
  */
 export function RetailLineAdjustDialog({
   line,
@@ -67,7 +67,7 @@ export function RetailLineAdjustDialog({
 
   const numeric = Number(value);
   const validNumber = Number.isFinite(numeric) && numeric >= 0;
-  const needsReason = mode !== "none";
+  const needsReason = ["percent", "fixed"].includes(mode);
   const invalid =
     (mode === "percent" && (!validNumber || numeric > 100)) ||
     (mode === "fixed" && (!validNumber || numeric > line.price)) ||
@@ -95,7 +95,7 @@ export function RetailLineAdjustDialog({
           />
         </div>
       )}
-      {mode !== "none" && (
+      {needsReason && (
         <div>
           <Label htmlFor="retail-line-adjust-reason">{t("pos.retailLineAdjustDialog.reasonRequired")}</Label>
           <Input
@@ -130,7 +130,7 @@ export function RetailLineAdjustDialog({
                 priceOverride: mode === "override" ? numeric : null,
                 discountType: mode === "percent" || mode === "fixed" ? mode : "none",
                 discountValue: mode === "percent" || mode === "fixed" ? numeric : 0,
-                discountReason: mode === "none" ? null : reason.trim(),
+                discountReason: needsReason ? reason.trim() : null,
               })
             }
             data-testid="retail-line-adjust-apply"
