@@ -37,6 +37,7 @@ const RULES = [
     status: (s) => s === 403,
     text: /permission|access denied|not allowed to|only (an? )?(admin|owner|authorized)/i,
   },
+  { topic: "offlineCopy", code: /^OFFLINE_PC_LOCAL_/ },
   {
     topic: "offline",
     code: /^OFFLINE_/,

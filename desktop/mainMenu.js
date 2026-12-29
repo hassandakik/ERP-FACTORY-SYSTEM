@@ -2,6 +2,8 @@
 // The application menu. main.js passes in the Electron modules it loaded and a
 // getter for its current window, so this module keeps no state of its own and
 // every click reads the window that is open at that moment.
+const { offlineCopyMenu } = require('./offline/menu');
+
 function buildApplicationMenu({
   app,
   Menu,
@@ -11,6 +13,7 @@ function buildApplicationMenu({
   localMode,
   openConnectWindow,
   reviewHeldEntries,
+  updates,
   APP_URL,
   ICON_PATH,
 }) {
@@ -28,6 +31,7 @@ function buildApplicationMenu({
           accelerator: 'CmdOrCtrl+Shift+R',
           click: () => getMainWindow() && getMainWindow().webContents.reloadIgnoringCache(),
         },
+        { label: 'Check for updates…', click: () => updates.checkNow() },
         { type: 'separator' },
         {
           label: 'Exit',
@@ -72,23 +76,7 @@ function buildApplicationMenu({
         },
       ],
     },
-    ...(localMode.enabled
-      ? [
-          {
-            label: 'Offline copy',
-            submenu: [
-              { label: 'Connect this PC…', click: openConnectWindow },
-              { label: 'Sync now', click: () => localMode.syncNow() },
-              { label: 'Held entries…', click: reviewHeldEntries },
-              {
-                label: 'Open offline copy (read-only)',
-                click: () => getMainWindow() && localMode.ready() && getMainWindow().loadURL(localMode.localUrl),
-              },
-              { label: 'Back to the cloud', click: () => getMainWindow() && getMainWindow().loadURL(APP_URL) },
-            ],
-          },
-        ]
-      : []),
+    ...offlineCopyMenu({ app, dialog, getMainWindow, localMode, openConnectWindow, reviewHeldEntries, APP_URL }),
     {
       label: 'Help',
       submenu: [

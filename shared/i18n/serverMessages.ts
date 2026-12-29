@@ -15,6 +15,7 @@
  */
 import type { ApplicationLanguage } from "../applicationLanguageContract";
 import { AI_WORKER_MESSAGES } from "./aiWorkerMessages";
+import { OFFLINE_COPY_MESSAGES } from "./offlineCopyMessages";
 import { formatMessage, type MessageParams } from "./messageFormat";
 
 type ServerMessage = Readonly<Record<ApplicationLanguage, string>>;
@@ -30,6 +31,7 @@ function ticketNotice(en: string, ar: string, fr: string): ServerMessage {
 
 export const SERVER_MESSAGES = {
   ...AI_WORKER_MESSAGES,
+  ...OFFLINE_COPY_MESSAGES,
   GOLDEN_COAST_CORRECTION_ONLY: {
     en: "Monthly profit correction is available for Golden Coast only",
     ar: "تصحيح الربح الشهري متاح لشركة Golden Coast فقط",
@@ -271,14 +273,14 @@ export function apiError(code: ServerMessageCode, params?: Record<string, string
 /**
  * The text to show for an API error body in `language`: the catalogue text
  * when the body carries a known code and its English message is the
- * catalogue's English, otherwise the body's own message.
+ * catalogue's English or missing, otherwise the body's own message.
  */
 export function localizeApiErrorMessage(
   body: { code?: unknown; params?: unknown; message?: unknown },
   language: ApplicationLanguage
 ): string | null {
   const message = typeof body.message === "string" ? body.message : null;
-  if (language === "en" || !isServerMessageCode(body.code)) return message;
+  if (!isServerMessageCode(body.code) || (language === "en" && message !== null)) return message;
   const params =
     body.params && typeof body.params === "object" ? (body.params as Record<string, string | number>) : undefined;
   if (message !== null && message !== formatServerMessage(body.code, "en", params)) return message;

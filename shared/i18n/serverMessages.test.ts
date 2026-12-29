@@ -31,5 +31,6 @@ describe("server message-code catalogue", () => {
     expect(localizeApiErrorMessage({ code: "ROLE_FORBIDDEN", message: "Owner only" }, "ar")).toBe("Owner only");
     expect(localizeApiErrorMessage({ code: "SOMETHING_ELSE", message: "Kept" }, "fr")).toBe("Kept");
     expect(localizeApiErrorMessage({}, "fr")).toBeNull();
+    expect(localizeApiErrorMessage({ code: "OFFLINE_PC_LOCAL_READ_ONLY" }, "en")).toContain("only be done online");
   });
 });

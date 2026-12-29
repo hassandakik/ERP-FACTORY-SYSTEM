@@ -172,6 +172,15 @@ test("scheduled work is staggered, native smoke is weekly, and obsolete path job
     assert.ok(native.jobs[job].if.includes("workflow_dispatch"), job);
   }
   assert.ok(native.jobs["build-msix"].if.includes("refs/tags/desktop-v"));
+  // Windows app updates: only from main, only after the update test, and one job may write.
+  const publish = native.jobs["publish-desktop-update"];
+  assert.equal(publish.needs, "build-msix");
+  assert.ok(publish.if.startsWith("github.ref == 'refs/heads/main'"));
+  const writers = Object.entries(native.jobs).filter(([, job]) => job.permissions?.contents === "write");
+  assert.deepEqual(
+    writers.map(([name]) => name),
+    ["publish-desktop-update"]
+  );
 });
 
 test("repair intake covers main smoke and certification without admitting PR runs", () => {

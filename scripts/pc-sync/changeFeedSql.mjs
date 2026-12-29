@@ -11,6 +11,8 @@
 // Excluded tables get no trigger. Nothing here grants the application role
 // any write access to pc_sync; the trigger function runs as its owner.
 
+import { FEED_MAINTENANCE_SQL, renderFeedGrants, renderInstallRecord } from "./changeFeedMaintenanceSql.mjs";
+
 const literal = (value) => `'${String(value).replace(/'/g, "''")}'`;
 
 export const PC_SYNC_TRIGGER = "pc_sync_capture";
@@ -45,8 +47,15 @@ CREATE TABLE IF NOT EXISTS pc_sync.changes (
   shared boolean NOT NULL DEFAULT false,
   changed_at timestamptz NOT NULL DEFAULT clock_timestamp()
 );
-CREATE INDEX IF NOT EXISTS pc_sync_changes_txid_seq_idx ON pc_sync.changes (txid, seq);
-CREATE INDEX IF NOT EXISTS pc_sync_changes_company_ids_idx ON pc_sync.changes USING gin (company_ids);
+-- Checked first: IF NOT EXISTS would still wait for every open save.
+DO $pc_sync$
+BEGIN
+  IF to_regclass('pc_sync.pc_sync_changes_txid_seq_idx') IS NULL THEN
+    CREATE INDEX pc_sync_changes_txid_seq_idx ON pc_sync.changes (txid, seq);
+    CREATE INDEX pc_sync_changes_company_ids_idx ON pc_sync.changes USING gin (company_ids);
+  END IF;
+END
+$pc_sync$;
 REVOKE ALL ON pc_sync.changes FROM PUBLIC;
 REVOKE ALL ON SEQUENCE pc_sync.changes_seq_seq FROM PUBLIC;
 
@@ -66,6 +75,7 @@ DECLARE
   parent jsonb;
   parent_row jsonb;
   link text;
+  id_match text;
 BEGIN
   IF p_row IS NULL OR p_depth > 8 THEN
     RETURN result;
@@ -75,11 +85,12 @@ BEGIN
     RETURN result;
   END IF;
   IF rule.mode = 'company' THEN
-    IF p_row ? 'company_id' AND jsonb_typeof(p_row->'company_id') = 'number' THEN
+    -- A few factory tables store the company number as text.
+    IF p_row->>'company_id' ~ '^[0-9]{1,9}$' THEN
       result := ARRAY[(p_row->>'company_id')::integer];
     END IF;
   ELSIF rule.mode = 'self' THEN
-    IF jsonb_typeof(p_row->rule.self_column) = 'number' THEN
+    IF p_row->>rule.self_column ~ '^[0-9]{1,9}$' THEN
       result := ARRAY[(p_row->>rule.self_column)::integer];
     END IF;
   ELSIF rule.mode = 'members' THEN
@@ -89,14 +100,23 @@ BEGIN
     result := found_ids;
   ELSIF rule.mode = 'derived' THEN
     FOREACH column_name IN ARRAY rule.company_columns LOOP
-      IF jsonb_typeof(p_row->column_name) = 'number' THEN
+      IF p_row->>column_name ~ '^[0-9]{1,9}$' THEN
         result := result || (p_row->>column_name)::integer;
       END IF;
     END LOOP;
     FOR parent IN SELECT value FROM jsonb_array_elements(rule.parents) LOOP
       link := p_row->>(parent->>'column');
       IF link IS NOT NULL THEN
-        EXECUTE format('SELECT to_jsonb(p) FROM public.%I p WHERE p.id::text = $1', parent->>'table')
+        -- Compared in the id's own type, so the lookup uses the primary key: this
+        -- runs inside every save, and a cast id would read the whole parent table.
+        SELECT CASE WHEN a.atttypid IN ('integer'::regtype, 'bigint'::regtype)
+                    THEN CASE WHEN link ~ '^-?[0-9]{1,18}$' THEN 'p.id = $1::bigint' ELSE 'false' END
+                    WHEN a.atttypid IN ('text'::regtype, 'varchar'::regtype) THEN 'p.id = $1'
+                    ELSE 'p.id::text = $1' END
+          INTO id_match
+          FROM pg_attribute a
+         WHERE a.attrelid = format('public.%I', parent->>'table')::regclass AND a.attname = 'id';
+        EXECUTE format('SELECT to_jsonb(p) FROM public.%I p WHERE %s', parent->>'table', id_match)
           INTO parent_row USING link;
         result := result || pc_sync.row_companies(parent->>'table', parent_row, p_depth + 1);
       END IF;
@@ -224,27 +244,7 @@ AS $pc_sync$
 $pc_sync$;
 REVOKE ALL ON FUNCTION pc_sync.read_changes(text, text, text, bigint, integer[], integer) FROM PUBLIC;
 
--- Initial full copy (Phase A2). The cloud's schema version, so a PC with a
--- different schema refuses to load.
-CREATE OR REPLACE FUNCTION pc_sync.schema_version()
-RETURNS text
-LANGUAGE plpgsql
-STABLE
-SECURITY DEFINER
-SET search_path = pg_catalog, public
-AS $pc_sync$
-DECLARE
-  version text;
-BEGIN
-  IF to_regclass('public.schema_migrations') IS NULL THEN
-    RETURN NULL;
-  END IF;
-  EXECUTE 'SELECT max(id) FROM public.schema_migrations' INTO version;
-  RETURN version;
-END
-$pc_sync$;
-REVOKE ALL ON FUNCTION pc_sync.schema_version() FROM PUBLIC;
-
+-- Initial full copy (Phase A2).
 -- Every synced table, in name order.
 CREATE OR REPLACE FUNCTION pc_sync.snapshot_tables()
 RETURNS SETOF text
@@ -281,7 +281,11 @@ BEGIN
     INTO key_list, after_list, key_object
     FROM unnest(rule.key_columns) AS k;
   filter := CASE rule.mode
-    WHEN 'company' THEN 't.company_id = ANY($1)'
+    -- The cast only where the column is text: the others keep using their index.
+    WHEN 'company' THEN CASE
+      WHEN EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = format('public.%I', p_table)::regclass
+                      AND a.attname = 'company_id' AND a.atttypid IN ('text'::regtype, 'varchar'::regtype))
+      THEN 't.company_id = ANY($1::text[])' ELSE 't.company_id = ANY($1)' END
     WHEN 'self' THEN format('t.%I = ANY($1)', rule.self_column)
     WHEN 'members' THEN format(
       'EXISTS (SELECT 1 FROM public.%I m WHERE m.%I::text = t.id::text AND m.company_id = ANY($1))',
@@ -329,37 +333,42 @@ export function renderChangeFeedInstallSql(rules, keys, { grantTo } = {}) {
         key_columns: key,
       };
     });
-  if (grantTo !== undefined && !/^[a-z_][a-z0-9_]*$/.test(grantTo)) {
-    throw new Error(`Unsafe application role name: ${grantTo}`);
-  }
   const lines = [
     "-- Full offline mode (Phase A): cloud change feed.",
     "-- DBA / maintenance-window installation ONLY, generated for one exact schema by",
-    "-- scripts/pc-sync/render-change-feed-sql.mjs. Re-generate and re-run after EVERY schema change.",
+    "-- scripts/pc-sync/render-change-feed-sql.mjs. Later deploys refresh it (refreshChangeFeed.mjs).",
     "-- Never run casually on a live database; review the generated file first.",
     "BEGIN;",
     STATIC_SQL.trim(),
+    FEED_MAINTENANCE_SQL.trim(),
     "",
     "-- One row per synced table, from config/pc-sync-table-policy.json resolved against this schema.",
-    "TRUNCATE pc_sync.table_policy;",
+    "DELETE FROM pc_sync.table_policy;",
     `INSERT INTO pc_sync.table_policy SELECT * FROM jsonb_populate_recordset(NULL::pc_sync.table_policy, ${literal(
       JSON.stringify(policyRows)
     )}::jsonb);`,
     "",
-    "-- A capture trigger on every synced table, and on no other.",
+    "-- A capture trigger on every synced table, and on no other. Tables that already",
+    "-- have it are not touched, so a refresh waits for no save.",
     `DO $pc_sync$
 DECLARE
   relation record;
 BEGIN
   FOR relation IN
-    SELECT c.relname AS tbl
-      FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-     WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p')
+    SELECT c.relname AS tbl, t.tgname AS name
+      FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid JOIN pg_namespace n ON n.oid = c.relnamespace
+     WHERE n.nspname = 'public' AND t.tgname IN ('${PC_SYNC_TRIGGER}', '${PC_SYNC_TRUNCATE_TRIGGER}')
+       AND NOT t.tgisinternal AND t.tgparentid = 0
+       AND NOT EXISTS (SELECT 1 FROM pc_sync.table_policy p WHERE p.table_name = c.relname)
   LOOP
-    EXECUTE format('DROP TRIGGER IF EXISTS ${PC_SYNC_TRIGGER} ON public.%I', relation.tbl);
-    EXECUTE format('DROP TRIGGER IF EXISTS ${PC_SYNC_TRUNCATE_TRIGGER} ON public.%I', relation.tbl);
+    EXECUTE format('DROP TRIGGER IF EXISTS %I ON public.%I', relation.name, relation.tbl);
   END LOOP;
-  FOR relation IN SELECT table_name AS tbl FROM pc_sync.table_policy LOOP
+  FOR relation IN
+    SELECT p.table_name AS tbl FROM pc_sync.table_policy p
+     WHERE NOT EXISTS (SELECT 1 FROM pg_trigger t WHERE t.tgrelid = format('public.%I', p.table_name)::regclass
+                          AND t.tgname = '${PC_SYNC_TRIGGER}')
+     ORDER BY p.table_name
+  LOOP
     EXECUTE format(
       'CREATE TRIGGER ${PC_SYNC_TRIGGER} AFTER INSERT OR UPDATE OR DELETE ON public.%I FOR EACH ROW EXECUTE FUNCTION pc_sync.capture()',
       relation.tbl);
@@ -370,25 +379,9 @@ BEGIN
 END
 $pc_sync$;`,
   ];
-  if (grantTo) {
-    // The application role may only read through these functions.
-    lines.push(
-      "",
-      `DO $pc_sync$
-DECLARE
-  app_role text := ${literal(grantTo)};
-BEGIN
-  EXECUTE format('GRANT USAGE ON SCHEMA pc_sync TO %I', app_role);
-  EXECUTE format('GRANT EXECUTE ON FUNCTION pc_sync.watermark() TO %I', app_role);
-  EXECUTE format('GRANT EXECUTE ON FUNCTION pc_sync.read_changes(text, text, text, bigint, integer[], integer) TO %I', app_role);
-  EXECUTE format('GRANT EXECUTE ON FUNCTION pc_sync.schema_version() TO %I', app_role);
-  EXECUTE format('GRANT EXECUTE ON FUNCTION pc_sync.snapshot_tables() TO %I', app_role);
-  EXECUTE format('GRANT EXECUTE ON FUNCTION pc_sync.snapshot_page(text, integer[], jsonb, integer) TO %I', app_role);
-END
-$pc_sync$;`
-    );
-  }
-  lines.push("COMMIT;", "");
+  // The application role may only read through these functions.
+  if (grantTo) lines.push("", renderFeedGrants(grantTo));
+  lines.push("", renderInstallRecord(lines.join("\n"), grantTo), "COMMIT;", "");
   return lines.join("\n");
 }
 

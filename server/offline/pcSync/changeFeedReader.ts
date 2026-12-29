@@ -57,6 +57,14 @@ export class PcSyncCursorInvalid extends Error {
   }
 }
 
+/** The changes this cursor still needs were cleaned up: the PC must copy again. */
+export class PcSyncCursorExpired extends Error {
+  constructor() {
+    super("OFFLINE_PC_SYNC_CURSOR_EXPIRED");
+    this.name = "PcSyncCursorExpired";
+  }
+}
+
 const TXID = /^(0|[1-9][0-9]{0,19})$/;
 export const PC_SYNC_START: PcSyncCursor = { from: "0", to: null, afterTxid: "0", afterSeq: 0 };
 
@@ -86,7 +94,8 @@ export function decodePcSyncCursor(value: unknown): PcSyncCursor {
 
 export async function pcSyncInstalled(client: Pick<PoolClient, "query">): Promise<boolean> {
   const { rows } = await client.query(
-    "SELECT to_regprocedure('pc_sync.read_changes(text, text, text, bigint, integer[], integer)') IS NOT NULL AS installed"
+    `SELECT to_regprocedure('pc_sync.read_changes(text, text, text, bigint, integer[], integer)') IS NOT NULL
+        AND to_regprocedure('pc_sync.cleaned_through()') IS NOT NULL AS installed`
   );
   return rows[0]?.installed === true;
 }
@@ -105,6 +114,11 @@ export async function readPcSyncPage(
     "SELECT seq, txid, table_name, op, row_key, row_data FROM pc_sync.read_changes($1, $2, $3, $4, $5::integer[], $6)",
     [cursor.from, to, cursor.afterTxid, cursor.afterSeq, companies, pageSize + 1]
   );
+  // After the read, so a clean-up that ran in between is noticed.
+  const cleaned = (await client.query("SELECT pc_sync.cleaned_through() AS txid")).rows[0]?.txid;
+  const needed = BigInt(cursor.from) > BigInt(cursor.afterTxid) ? cursor.from : cursor.afterTxid;
+  if (cleaned != null && BigInt(needed) <= BigInt(String(cleaned))) throw new PcSyncCursorExpired();
+
   const more = rows.length > pageSize;
   const changes: PcSyncChange[] = rows.slice(0, pageSize).map((row) => ({
     seq: Number(row.seq),

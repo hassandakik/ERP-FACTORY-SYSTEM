@@ -27,6 +27,7 @@ import { pool } from "../../db";
 import { logger } from "../../lib/logger";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 import {
+  PcSyncCursorExpired,
   PcSyncCursorInvalid,
   decodePcSyncCursor,
   pcSyncInstalled,
@@ -42,6 +43,13 @@ import {
 
 export function pcSyncEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
   return env.OFFLINE_PC_SYNC_ENABLED === "1";
+}
+
+/** 410 tells the PC to copy again; anything else is worth another try. */
+function sendChangesError(res: Response, error: unknown) {
+  if (error instanceof PcSyncCursorExpired) return res.status(410).json({ code: error.message });
+  logger.error("PC sync change feed read failed", { error });
+  return res.status(503).json({ code: "OFFLINE_PC_SYNC_RETRY" });
 }
 
 export function registerPcSyncRoutes(app: Express): void {
@@ -68,8 +76,7 @@ export function registerPcSyncRoutes(app: Express): void {
       res.setHeader("Cache-Control", "no-store");
       return res.status(200).json(await readPcSyncPage(client, companyIds, cursor, limit));
     } catch (error) {
-      logger.error("PC sync change feed read failed", { error });
-      return res.status(503).json({ code: "OFFLINE_PC_SYNC_RETRY" });
+      return sendChangesError(res, error);
     } finally {
       client.release();
     }
