@@ -1,3 +1,4 @@
+import { HttpError } from "../../lib/httpError";
 // Extracted from ./registerRetailCartRoutes.ts
 import { punctuationInsensitiveSearch } from "../../lib/searchNormalization";
 import { requireRetailLocationScope } from "./retailLocationAccess";
@@ -150,7 +151,7 @@ async function browseItems(companyId: number, locationId: number, query: Request
 
   const browse = query.browse === "true";
   const offset = browse ? Number(query.offset ?? 0) : 0;
-  if (!Number.isSafeInteger(offset) || offset < 0) throw new Error("Invalid offset");
+  if (!Number.isSafeInteger(offset) || offset < 0) throw new HttpError(400, "Invalid offset");
   const stock = stockTable(companyId, locationId, inStockOnly);
   const facets = browse && query.facets === "true" ? await browseFacets(stock) : [];
   const rows = await db
