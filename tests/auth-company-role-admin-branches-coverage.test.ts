@@ -46,6 +46,24 @@ const roleAudits = (w: FactoryWorld) =>
   );
 
 describe("GET /api/users/:userId/company-roles", () => {
+  it("reads all its own memberships for a Developer only in an actually assigned company", async () => {
+    await withFactoryWorld(async (w) => {
+      await asDeveloper(w);
+      const other = await otherCompany(w);
+      const original = await rolesOf(w, w.userId);
+      const endpoint = `/api/users/${w.userId}/company-roles`;
+      const initial = await w.agent.get(endpoint);
+      expect(initial.status).toBe(200);
+      expect(initial.body).toHaveLength(original.length);
+      expect((await w.agent.post("/api/auth/set-company").send({ companyId: other })).status).toBe(200);
+      expect((await w.agent.get(endpoint)).status).toBe(404);
+      expect((await w.agent.post("/api/auth/set-company").send({ companyId: w.companyId })).status).toBe(200);
+      expect((await w.agent.get(endpoint)).body).toEqual(initial.body);
+      expect(await rolesOf(w, w.userId)).toEqual(original);
+      expect(await roleAudits(w)).toEqual([]);
+    });
+  });
+
   it("shows only this company's roles and hides other companies' users", async () => {
     await withFactoryWorld(async (w) => {
       const other = await otherCompany(w);
