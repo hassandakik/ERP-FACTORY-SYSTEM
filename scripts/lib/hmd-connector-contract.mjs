@@ -244,6 +244,20 @@ function restoreRemovedRoute(text,access,{id,before,row}){
   return lines.join("\n").replace('"routeCount": '+count+',','"routeCount": '+(count+1)+',');
 }
 
+// Bale label artwork comes from the pinned Factory company: a reviewed change
+// chained after the removal above. The one row only changes its companyScope.
+const LABEL_ARTWORK_ID="GET /labels/hmd-:slug.jpg#1";
+
+export function verifyLabelArtworkCompany(review,earlier,read){
+  const undone=undoRuleChanges(review,earlier,read,1,({id,previous,current})=>{
+    assert.equal(id,LABEL_ARTWORK_ID);
+    assert.deepEqual([previous.companyScope,current.companyScope],["active-company","pinned-company"]);
+    assert.deepEqual([current.guards,current.roles],[previous.guards,previous.roles]);
+  },row=>({...row,companyScope:"active-company"}));
+  // No guard changed, so no guard replacement is added.
+  return ruleChangeEvidence(review,undone,0,read);
+}
+
 // Checks every reviewed row change and undoes them; the result must be the bytes of the newest earlier review.
 function undoRuleChanges(review,earlier,read,count,inspect,comparable=row=>row){
   assert.equal(review.enabled,false);

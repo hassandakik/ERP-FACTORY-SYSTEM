@@ -6,6 +6,7 @@ import {
   reconcileRoutes,
   verifyAccountTwoFactorDelta,
   verifyAttendanceDelta,
+  verifyLabelArtworkCompany,
   verifyPosTempPdfRemoval,
   verifyPrintSettingsAuthorizationDelta,
   verifyRouteGuardTightening,
@@ -329,11 +330,34 @@ const posTempPdfReview = {
     { path: "config/route-manifest.json", blobSha: "a1b51c45bea17cf74271cd4071fc2b6b359d3a02" },
   ],
 };
-/** Reads today's files, with the route manifests as they were before that route was removed. */
+const labelArtworkRow = {
+  id: "GET /labels/hmd-:slug.jpg#1",
+  guards: "requireAuth > <anonymous>",
+  auth: "session",
+  companyScope: "active-company",
+  roles: "any",
+  permission: ["mod_factory"],
+};
+/** The artwork on bale labels: read from the pinned Factory company, like the label data. */
+const labelArtworkReview = {
+  base: "fixture",
+  enabled: false,
+  changes: [
+    {
+      id: labelArtworkRow.id,
+      previous: labelArtworkRow,
+      current: { ...labelArtworkRow, companyScope: "pinned-company" },
+    },
+  ],
+  sources: [{ path: "config/route-access-manifest.json", blobSha: "573eadd218404aee7056645f7a4706692189b66a" }],
+};
+/** Reads today's files, with the route rules as they were before that change. */
+const readBeforeArtwork = verifyLabelArtworkCompany(labelArtworkReview, [posTempPdfReview], read).read;
+/** Reads those files, with the route manifests as they were before that route was removed. */
 const readBeforeRemoval = verifyPosTempPdfRemoval(
   posTempPdfReview,
   [chatAttachmentReview, printSettingsReview],
-  read
+  readBeforeArtwork
 ).read;
 /** Reads those files, with the route rules as they were before staff chat files could be opened. */
 const readBeforeChat = (() => {
@@ -438,7 +462,8 @@ function check(
   shopTill = shopTillReview(),
   reach = companyReachReview(),
   chat = chatAttachmentReview,
-  removal = posTempPdfReview
+  removal = posTempPdfReview,
+  artwork = labelArtworkReview
 ) {
   const lock = { erpCommit: "fixture", sources: structuredClone(sources) };
   const reconciliation = {
@@ -449,9 +474,10 @@ function check(
     reviewedGuardReplacements: 70,
   };
   const evidence = intelligenceReview.sourceChanges.map(({ path }) => [{ path, blobSha: sha }]);
-  // Newest first: the removed POS PDF route, staff chat files, company reach, shop till refusals, rules moved in front of handlers, print settings approval, account two-step sign-in, two-step sign-in, then Factory Intelligence, then attendance.
+  // Newest first: the company of the label artwork, the removed POS PDF route, staff chat files, company reach, shop till refusals, rules moved in front of handlers, print settings approval, account two-step sign-in, two-step sign-in, then Factory Intelligence, then attendance.
   const older = [account, signIn, intelligence, delta];
-  const removed = verifyPosTempPdfRemoval(removal, [chat, printSettings], reader);
+  const drawn = verifyLabelArtworkCompany(artwork, [removal], reader);
+  const removed = verifyPosTempPdfRemoval(removal, [chat, printSettings], drawn.read);
   const opened = verifyChatAttachmentDelta(chat, reach, removed.read);
   const reached = verifyCompanyReach(reach, [shopTill, tightening, printSettings, ...older], opened.read);
   const refused = verifyShopTillRefusals(shopTill, [tightening, printSettings, ...older], reached.read);
@@ -470,6 +496,7 @@ function check(
   reached.apply(lock, reconciliation);
   opened.apply(lock, reconciliation);
   removed.apply(lock, reconciliation);
+  drawn.apply(lock, reconciliation);
   return { reconciliation, evidence, lock };
 }
 test("attendance exclusions preserve the original manifests and reject changed scope", () => {
@@ -479,7 +506,7 @@ test("attendance exclusions preserve the original manifests and reject changed s
   assert.equal(reconciliation.reviewedGuardReplacements, 118);
   assert.deepEqual(
     new Set(lock.sources.map((entry) => entry.path + entry.blobSha)),
-    new Set(posTempPdfReview.sources.map((entry) => entry.path + entry.blobSha))
+    new Set([labelArtworkReview.sources[0], posTempPdfReview.sources[1]].map((entry) => entry.path + entry.blobSha))
   );
   assert.throws(() => check({ ...review, enabled: true }));
   assert.throws(() => check({ ...review, ids: ids.slice(1) }));
@@ -668,7 +695,7 @@ test("the staff chat file exclusion undoes exactly its one reviewed route", () =
 });
 
 test("the POS PDF removal puts back exactly its one reviewed route", () => {
-  const verify = (edit = {}, earlier = [chatAttachmentReview, printSettingsReview], reader = read) =>
+  const verify = (edit = {}, earlier = [chatAttachmentReview, printSettingsReview], reader = readBeforeArtwork) =>
     verifyPosTempPdfRemoval({ ...posTempPdfReview, ...edit }, earlier, reader);
   assert.doesNotThrow(() => verify());
   const [removal] = posTempPdfReview.removals;
@@ -690,4 +717,30 @@ test("the POS PDF removal puts back exactly its one reviewed route", () => {
   assert.throws(() => verify({}, []));
   assert.throws(() => verify({}, [chatAttachmentReview]));
   assert.throws(() => verify({}, undefined, readBeforeRemoval));
+});
+
+test("the label artwork review only changes the company of its one route", () => {
+  const verify = (edit = {}, earlier = [posTempPdfReview], reader = read) =>
+    verifyLabelArtworkCompany({ ...labelArtworkReview, ...edit }, earlier, reader);
+  assert.doesNotThrow(() => verify());
+  const [change] = labelArtworkReview.changes;
+  const { current, previous } = change;
+  const changed = (edit) => ({ changes: [{ ...change, ...edit }] });
+  for (const edit of [
+    { enabled: true },
+    { base: "other" },
+    { changes: [] },
+    { changes: [change, change] },
+    { sources: [] },
+    { sources: posTempPdfReview.sources },
+    changed({ id: "GET /api/vouchers#1" }),
+    changed({ current: previous }),
+    changed({ current: { ...current, companyScope: "none" } }),
+    changed({ current: { ...current, guards: "<anonymous>" } }),
+    changed({ previous: { ...previous, companyScope: "none" } }),
+    changed({ previous: { ...previous, permission: "none" } }),
+  ])
+    assert.throws(() => verify(edit), JSON.stringify(edit));
+  assert.throws(() => verify({}, []));
+  assert.throws(() => verify({}, undefined, readBeforeArtwork));
 });
