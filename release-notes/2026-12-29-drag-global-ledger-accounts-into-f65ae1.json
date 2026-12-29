@@ -1,0 +1,7 @@
+{
+  "bump": "minor",
+  "created": "2026-12-29T13:15:19.704Z",
+  "changes": [
+    "Drag Global Ledger accounts into a shared order within or across groups. Everyone sees the saved order for accounts they can access."
+  ]
+}

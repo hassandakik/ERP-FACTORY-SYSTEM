@@ -58,6 +58,33 @@ async function openLedger(options: RenderPageOptions & { access?: object; shared
 }
 
 describe("the shared list", () => {
+  it("applies shared positions to readers without exposing drag handles", async () => {
+    const page = await openLedger({
+      access: { canManage: false },
+      shared: { pins: pins.map((pin, i) => ({ ...pin, position: 2 - i })) },
+    });
+    await page.user.click(screen.getByRole("button", { name: "Show 0 (1)" }));
+    const rows = screen.getAllByTestId(/^agent-row-2:/);
+    expect(rows.map((row) => row.dataset.ledgerKey)).toEqual(["2:ledger:21", "2:ledger:20"]);
+    expect(screen.queryByRole("button", { name: /Drag to reorder/ })).toBeNull();
+  });
+
+  it("saves a placement from the drag handle", async () => {
+    const page = await openLedger();
+    await page.user.click(screen.getByRole("button", { name: "Show all" }));
+    const handle = screen.getByRole("button", { name: /Drag to reorder.*Dubai Agent/ });
+    fireEvent.keyDown(handle, { key: "ArrowUp" });
+    await waitFor(() =>
+      expect(page.sent("PATCH", ROOT + "/pins")).toEqual([
+        {
+          accountKey: "2:ledger:20",
+          groupId: TRUCKERS,
+          placement: { anchor: "1:ledger:10", after: false, initialOrder: ["1:ledger:10"] },
+        },
+      ])
+    );
+  });
+
   it("groups accounts, hides settled ones, and finds one by company", async () => {
     const page = await openLedger();
     expect(screen.queryByText("Simba Transport")).toBeNull();

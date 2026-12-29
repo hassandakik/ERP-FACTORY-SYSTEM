@@ -74,6 +74,7 @@
   "agents.loadingAccounts": "Loading accounts…",
   "agents.loadingAgents": "Loading agents…",
   "agents.loadingAgentStatement": "Loading agent statement…",
+  "agents.moveAccountShared": "Drag to reorder for everyone or use the up and down arrows",
   "agents.moveGroup": "Move to group",
   "agents.nativeCurrencyBalanceIsSeparateFrom": "Native currency balance is separate from the translated historical USD journal totals shown below.",
   "agents.nativeEurBalance": "native EUR balance",

@@ -5,6 +5,7 @@ import {
   getGlobalLedgerCatalogGroupIds,
   globalLedgerAccountKey,
   parseGlobalLedgerAccountKey,
+  type LedgerPlacement,
   type GlobalLedgerGroupAction,
   type GlobalLedgerSelections,
 } from "@shared/globalLedgerPolicy";
@@ -94,7 +95,7 @@ function buildGlobalAccounts({
 
 type SharedChange =
   | { kind: "pin"; accountKey: string; pinned: boolean; groupId?: string | null }
-  | { kind: "move"; accountKey: string; groupId: string | null }
+  | { kind: "move"; accountKey: string; groupId: string | null; placement?: LedgerPlacement }
   | { kind: "group"; change: GlobalLedgerGroupAction };
 
 function useGlobalLedgerPins(activeCompanyId: number, userId: string) {
@@ -125,6 +126,7 @@ function useSharedLedgerMutation() {
             ? await apiSend<{ success: boolean }>("PATCH", PINS_URL, {
                 accountKey: change.accountKey,
                 groupId: change.groupId,
+                placement: change.placement,
               })
             : await apiSend<{ success: boolean }>("PUT", GROUPS_URL, change.change);
       if (!result?.success) throw new Error(agentsText("agents.theSharedSelectionWas"));
@@ -168,14 +170,14 @@ function useGlobalLedgerCatalogs(requiredIds: number[], activeCompanyId: number,
   });
 }
 
-/** Pinned accounts (A–Z) with the selected one, and the picker company's accounts still available to add. */
 function splitGlobalAccounts(
   accounts: GlobalAccount[],
-  pinSet: Set<string>,
+  pinSet: Map<string, number>,
   pickerCompanyId: number,
   selectedId: string | null
 ) {
   const pinned = accounts.filter((account) => pinSet.has(account.id)).sort(sortAccounts);
+  pinned.sort((a, b) => (pinSet.get(a.id) ?? Infinity) - (pinSet.get(b.id) ?? Infinity));
   const selected = pinned.find((account) => account.id === selectedId) ?? null;
   // Hide chart-of-accounts group headings only from new selections. Keep all
   // previously saved pins (including legacy headings) and their group assignments.
@@ -194,7 +196,7 @@ function splitGlobalAccounts(
 /** Saves shared pin, move and group changes, and imports this browser's earlier private pins on request. */
 function useSharedLedgerChanges(
   storageKey: string,
-  pinSet: Set<string>,
+  pinSet: Map<string, number>,
   canManage: boolean,
   mutableCompanies: Set<number>
 ) {
@@ -228,8 +230,8 @@ function useSharedLedgerChanges(
     }
   }
 
-  async function movePin(id: string, groupId: string | null) {
-    await mutation.mutateAsync({ kind: "move", accountKey: id, groupId });
+  async function movePin(id: string, groupId: string | null, placement?: LedgerPlacement) {
+    await mutation.mutateAsync({ kind: "move", accountKey: id, groupId, placement });
   }
 
   async function changeGroup(change: GlobalLedgerGroupAction) {
@@ -246,8 +248,6 @@ function useSharedLedgerChanges(
   };
 }
 
-/** Only account identifiers are saved; financial data is always fetched from
- * the source company after the server checks current permissions. */
 export function useGlobalLedger(
   activeCompanyId: number,
   access: GlobalLedgerAccess,
@@ -271,7 +271,7 @@ export function useGlobalLedger(
   const catalogs = useGlobalLedgerCatalogs(requiredIds, activeCompanyId, access.userId);
   const sources = { requiredIds, catalogs, companies, pinGroups, groupNames, canManage, pickerId };
   const accounts = buildGlobalAccounts(sources);
-  const pinSet = new Set(pins.map((pin) => pin.accountKey));
+  const pinSet = new Map(pins.map((pin) => [pin.accountKey, pin.position ?? Number.MAX_SAFE_INTEGER]));
   const { pinned, selected, available } = splitGlobalAccounts(accounts, pinSet, pickerCompanyId, selectedId);
   const pickerQuery = catalogs[requiredIds.indexOf(pickerCompanyId)];
 

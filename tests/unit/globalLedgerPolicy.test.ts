@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   globalLedgerAccountKey,
+  placeLedgerPin,
   isGlobalLedgerCompanyType,
   parseGlobalLedgerAccountKey,
   compareGlobalLedgerNames,
@@ -114,5 +115,31 @@ describe("Global Ledger company isolation", () => {
   it("distinguishes the same account identifiers in different companies and account types", () => {
     expect(globalLedgerAccountKey(1, "ledger", 42)).not.toBe(globalLedgerAccountKey(2, "ledger", 42));
     expect(globalLedgerAccountKey(1, "ledger", 42)).not.toBe(globalLedgerAccountKey(1, "supplier", 42));
+  });
+});
+
+describe("Shared ledger placement", () => {
+  const members = new Set(["a", "b", "c", "hidden"]);
+  it("seeds the first order and supports either end", () => {
+    const initialOrder = ["a", "b", "c"];
+    const first = placeLedgerPin([], members, "c", { initialOrder, anchor: "a", after: false });
+    expect(first).toEqual(["c", "a", "b"]);
+    expect(placeLedgerPin(first ?? [], members, "a", { initialOrder, anchor: "b", after: true })).toEqual([
+      "c",
+      "b",
+      "a",
+    ]);
+  });
+  it("preserves unseen accounts and prunes stale entries when moving into another group", () => {
+    const saved = ["hidden", "gone", "b", "a"];
+    expect(placeLedgerPin(saved, members, "c", { anchor: "b", after: true, initialOrder: ["a", "b"] })).toEqual([
+      "hidden",
+      "b",
+      "c",
+      "a",
+    ]);
+  });
+  it("rejects a stale target", () => {
+    expect(placeLedgerPin([], members, "a", { anchor: "gone", after: false, initialOrder: ["gone"] })).toBeNull();
   });
 });
