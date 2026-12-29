@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/PageHeader";
 import type { Location } from "./retailInventoryTypes";
 import { RetailOnlineOrdersButton } from "./RetailOnlineOrdersButton";
 import { ShareRetailCatalog } from "./ShareRetailCatalog";
@@ -174,11 +175,11 @@ function InventoryHeader({ state, canViewSacks }: { state: InventoryState; canVi
 
   const { recordChanges, setEditingProduct, setEditorOpen } = state;
   return (
-    <header className="flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl xl:text-4xl">
-        {t("retail.retailInventory.retailInventory")}
-      </h1>
-      <div className="relative flex flex-wrap items-center gap-2 [&_button]:rounded-lg [&>details]:static sm:[&>details]:relative">
+    <PageHeader
+      showBackButton={false}
+      title={<span className="text-2xl sm:text-3xl xl:text-4xl">{t("retail.retailInventory.retailInventory")}</span>}
+    >
+      <div className="relative flex min-w-0 max-w-full flex-wrap items-center gap-2 [&_button]:rounded-lg [&>details]:static sm:[&>details]:relative">
         <RetailOnlineOrdersButton key={`orders-${state.companyKey}`} companyId={state.companyKey} />
         {canViewSacks && <RetailSackManagementButton key={state.companyKey} companyId={state.companyKey} />}
         {!recordChanges.isCreateOnly && (
@@ -198,7 +199,7 @@ function InventoryHeader({ state, canViewSacks }: { state: InventoryState; canVi
           <Plus className="h-4 w-4" /> {t("retail.retailInventory.addProduct")}
         </Button>
       </div>
-    </header>
+    </PageHeader>
   );
 }
 
