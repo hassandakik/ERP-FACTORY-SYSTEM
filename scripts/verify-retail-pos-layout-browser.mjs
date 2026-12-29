@@ -5,12 +5,11 @@
  * Signs in as the disposable fixture's POS-role user, switches to the Retail
  * fixture company and opens /retail/pos at phone, tablet and desktop sizes.
  * Measured, not read from class names:
- *   - below the xl breakpoint (1280px) the sale panel and the item picker share
- *     one column: on phones (under 640px) the picker comes first, so scanning and
- *     search are on screen without scrolling past the checkout; on tablets the
- *     picker is stacked under the sale panel;
- *   - from xl up they sit side by side in two columns, the picker at least
- *     360px wide and level with the sale panel;
+ *   - below the xl breakpoint (1280px) the item picker and the sale panel share
+ *     one column with the picker first, so scanning and search are on screen
+ *     without scrolling past the checkout;
+ *   - from xl up they sit side by side in two columns, the picker on the left,
+ *     at least 360px wide and level with the sale panel;
  *   - no viewport scrolls horizontally.
  * Requires the browser-smoke fixture with ERP_DUO_CREATE_FIXTURES=1 (Retail
  * company PHASE9-RETAIL and the `<ERP_SMOKE_USERNAME>_duo_pos` user).
@@ -134,15 +133,17 @@ async function measure(page) {
       return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: rect.width };
     };
     const root = document.documentElement;
+    // The sale panel is the column that holds the checkout; the picker is the other one.
+    const sale = columns.find((column) => column.contains(checkout));
+    const picker = columns.find((column) => column !== sale);
     return {
       path: window.location.pathname,
       checkoutFound: Boolean(checkout),
       gridFound: Boolean(grid),
       tracks: grid ? getComputedStyle(grid).gridTemplateColumns.split(" ").filter(Boolean).length : 0,
       childCount: columns.length,
-      sale: columns[0] ? box(columns[0]) : null,
-      picker: columns[1] ? box(columns[1]) : null,
-      saleHoldsCheckout: Boolean(columns[0] && checkout && columns[0].contains(checkout)),
+      sale: sale ? box(sale) : null,
+      picker: picker ? box(picker) : null,
       scrollWidth: root.scrollWidth,
       viewportWidth: root.clientWidth,
     };
@@ -157,15 +158,12 @@ function check(viewport, state) {
   if (state.childCount !== 2 || !state.sale || !state.picker) {
     return [...failures, `${viewport.name}: expected the sale panel and the item picker, found ${state.childCount}`];
   }
-  if (!state.saleHoldsCheckout) fail("the checkout is not inside the first (sale) column");
   if (viewport.width < XL) {
     if (state.tracks !== 1) fail(`expected one column below ${XL}px, found ${state.tracks}`);
-    if (viewport.width < 640) {
-      if (state.picker.bottom > state.sale.top + 1) fail("the item picker is not above the sale panel on a phone");
-    } else if (state.picker.top < state.sale.bottom - 1) fail("the item picker is not stacked under the sale panel");
+    if (state.picker.bottom > state.sale.top + 1) fail("the item picker is not above the sale panel");
   } else {
     if (state.tracks !== 2) fail(`expected two columns from ${XL}px, found ${state.tracks}`);
-    if (state.picker.left < state.sale.right - 1) fail("the item picker is not beside the sale panel");
+    if (state.picker.right > state.sale.left + 1) fail("the item picker is not to the left of the sale panel");
     if (state.picker.width < 360 - 0.5) fail(`the item picker is ${Math.round(state.picker.width)}px wide, under 360px`);
     if (Math.abs(state.picker.top - state.sale.top) > 2) fail("the item picker is not level with the sale panel");
   }
