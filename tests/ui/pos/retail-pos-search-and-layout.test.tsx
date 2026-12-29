@@ -5,7 +5,7 @@
  * survives the screen switching between the desktop and phone layouts.
  */
 import { defined } from "@shared/defined";
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { respond } from "../pageHarness";
 import { addToSale, openPos, scanFieldFocused } from "./retailPosPage";
 import { JEANS, SHIRT } from "./retailPosFixtures";
@@ -64,9 +64,9 @@ describe("Retail POS search, scans and layout switches", () => {
     const viewport = emulateViewport(1280, 900);
     const page = openPos();
     await addToSale(page, /Add Linen Shirt/);
-    await page.user.click(screen.getByTestId(`retail-grid-rate-${SHIRT.variantId}`));
-    const dialog = await screen.findByRole("dialog", { name: "Line discount / price override" });
-    const value = within(dialog).getByTestId("retail-line-adjust-value");
+    const value = screen.getByTestId(`retail-grid-rate-${SHIRT.variantId}`);
+    await page.user.click(value);
+    expect(screen.queryByRole("dialog")).toBeNull();
     await page.user.clear(value);
     await page.user.type(value, "21.5");
 
@@ -74,10 +74,8 @@ describe("Retail POS search, scans and layout switches", () => {
     act(() => viewport.resize(1280, 900));
     act(() => viewport.resize(390, 844));
 
-    const after = await screen.findByRole("dialog", { name: "Line discount / price override" });
-    expect(within(after).getByTestId("retail-line-adjust-value")).toHaveValue("21.5");
-    await page.user.type(within(after).getByTestId("retail-line-adjust-reason"), "Price match");
-    await page.user.click(within(after).getByTestId("retail-line-adjust-apply"));
+    expect(value).toHaveValue("21.5");
+    await page.user.keyboard("{Enter}");
     await scanFieldFocused();
     await waitFor(() => expect(screen.getByTestId("cart-total")).toHaveTextContent("21.50"));
   });
