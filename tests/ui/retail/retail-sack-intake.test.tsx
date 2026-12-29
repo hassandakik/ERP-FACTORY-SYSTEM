@@ -73,6 +73,19 @@ describe("drafting an external sack", () => {
 });
 
 describe("saved sacks", () => {
+  it("requests pending sacks by default and scopes other statuses separately", async () => {
+    const page = await openSacks([], {
+      api: (api) =>
+        api.get(SACKS, ({ query }) => ({
+          rows: [sack({ sackReference: query.get("status") || "ALL" })],
+          nextOffset: null,
+        })),
+    });
+    await screen.findByRole("button", { name: "pending" });
+    await page.user.selectOptions(screen.getByRole("combobox", { name: "Status" }), "draft");
+    await screen.findByRole("button", { name: "draft" });
+    expect(screen.queryByRole("button", { name: "pending" })).toBeNull();
+  });
   it("adds older sacks to the ledger and offers a retry when it cannot be read", async () => {
     let broken = true;
     const page = await openSacks([], {
