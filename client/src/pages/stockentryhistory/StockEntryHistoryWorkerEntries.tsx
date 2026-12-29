@@ -66,7 +66,7 @@ export function StockEntryHistoryWorkerEntries({
               cell: (group) => (
                 <StopRowActivation>
                   <StockEntryHistoryEditableDateCell
-                    dateStr={group.stockEntryDate}
+                    entry={group}
                     editKey={`group-${groupKey(group)}`}
                     editingDateKey={seh.editingDateKey}
                     setEditingDateKey={seh.setEditingDateKey}

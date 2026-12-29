@@ -1,7 +1,7 @@
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { stockItemsCatalog } from "@/i18n/catalog/stock-items";
 interface EditableDateCellProps {
-  dateStr: string;
+  entry: { canEditDate?: boolean; stockEntryDate: string };
   editKey: string;
   editingDateKey: string | null;
   setEditingDateKey: (key: string | null) => void;
@@ -10,7 +10,7 @@ interface EditableDateCellProps {
 }
 
 export function StockEntryHistoryEditableDateCell({
-  dateStr,
+  entry: { canEditDate, stockEntryDate: dateStr },
   editKey,
   editingDateKey,
   setEditingDateKey,
@@ -18,6 +18,7 @@ export function StockEntryHistoryEditableDateCell({
   onSave,
 }: EditableDateCellProps) {
   const { t } = useModuleTranslation(stockItemsCatalog);
+  if (canEditDate === false) return <span>{dateStr ? formatDisplayDate(dateStr) : "—"}</span>;
   const isEditing = editingDateKey === editKey;
   if (isEditing) {
     return (

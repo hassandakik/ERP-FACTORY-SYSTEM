@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-29T09:59:58.873Z",
+  "changes": [
+    "Managers with Stock Entry and History access can change the entry date of bales pressed and dated today."
+  ]
+}

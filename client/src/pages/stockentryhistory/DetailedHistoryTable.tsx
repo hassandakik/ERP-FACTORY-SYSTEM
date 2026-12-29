@@ -59,7 +59,7 @@ export function DetailedHistoryTable({
           className: "py-1.5",
           cell: (bale) => (
             <StockEntryHistoryEditableDateCell
-              dateStr={bale.stockEntryDate || ""}
+              entry={bale}
               editKey={`bale-${bale.id}`}
               onSave={(newDate) => onUpdateDate(bale.id, newDate)}
               editingDateKey={editingDateKey}
