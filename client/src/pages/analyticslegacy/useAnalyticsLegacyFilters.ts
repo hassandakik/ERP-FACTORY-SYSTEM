@@ -48,7 +48,7 @@ export function useAnalyticsLegacyFilters() {
   const [expandedAccounts, setExpandedAccounts] = useState<Set<number>>(new Set());
 
   // Container report filters
-  const [reportSupplierIds, setReportSupplierIds] = useState<number[]>([]);
+  const [reportSupplierKeys, setReportSupplierKeys] = useState<string[]>([]);
   const [reportContainerStatus, setReportContainerStatus] = useState("Offloaded");
   const [reportAllCompanies, setReportAllCompanies] = useState("all");
   const [containerPeriodFilter, setContainerPeriodFilter] = useState<PeriodFilterValue>(() =>
@@ -128,8 +128,8 @@ export function useAnalyticsLegacyFilters() {
     setSelectedLocationForDetails,
     expandedAccounts,
     setExpandedAccounts,
-    reportSupplierIds,
-    setReportSupplierIds,
+    reportSupplierKeys,
+    setReportSupplierKeys,
     reportContainerStatus,
     setReportContainerStatus,
     reportAllCompanies,

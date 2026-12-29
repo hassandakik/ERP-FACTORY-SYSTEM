@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-29T06:41:04.203Z",
+  "changes": [
+    "The factory payroll preview now shows transport for the days of the chosen period when a worker has no attendance, the same amount the payroll saves. It used to show the full month."
+  ]
+}

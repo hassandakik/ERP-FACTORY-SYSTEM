@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-29T07:29:20.005Z",
+  "changes": [
+    "Container reports now show one supplier filter and subtotal for matching names across local and transferred purchases."
+  ]
+}

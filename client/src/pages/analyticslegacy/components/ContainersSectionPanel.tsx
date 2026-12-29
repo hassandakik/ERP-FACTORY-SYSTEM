@@ -22,12 +22,12 @@ export function ContainersSectionPanel({ analytics }: { analytics: AnalyticsLega
     refetchContainers,
     reportAllCompanies,
     reportContainerStatus,
-    reportSupplierIds,
+    reportSupplierKeys,
     selectedCompany,
     setContainerPeriodFilter,
     setReportAllCompanies,
     setReportContainerStatus,
-    setReportSupplierIds,
+    setReportSupplierKeys,
     userCompanies,
   } = analytics;
   return (
@@ -42,8 +42,8 @@ export function ContainersSectionPanel({ analytics }: { analytics: AnalyticsLega
             containerPeriodFilter={containerPeriodFilter}
             setContainerPeriodFilter={setContainerPeriodFilter}
             containerData={containerData}
-            reportSupplierIds={reportSupplierIds}
-            setReportSupplierIds={setReportSupplierIds}
+            reportSupplierKeys={reportSupplierKeys}
+            setReportSupplierKeys={setReportSupplierKeys}
             reportContainerStatus={reportContainerStatus}
             setReportContainerStatus={setReportContainerStatus}
             reportAllCompanies={reportAllCompanies}
@@ -56,7 +56,7 @@ export function ContainersSectionPanel({ analytics }: { analytics: AnalyticsLega
           ) : containerData ? (
             <ContainerCostReport
               containers={containerData.containers}
-              supplierIds={reportSupplierIds}
+              supplierKeys={reportSupplierKeys}
               status={reportContainerStatus}
               allCompanies={reportAllCompanies}
               scope={JSON.stringify([

@@ -24,6 +24,7 @@ async function openPreview(options: RenderPageOptions) {
 
 const full = preview(11, {
   bonus: 20,
+  transport: 13,
   transportMonthly: 26,
   totalWorkingDays: 26,
   presentDays: 13,
@@ -102,6 +103,17 @@ describe("setting up", () => {
 });
 
 describe("preview", () => {
+  it("shows only the period's transport for a worker without attendance", async () => {
+    const half = { before: 0, byEnd: 0.5 };
+    await openPreview({ api: withRows(preview(11, { transport: 15, transportMonthly: 30, transportShares: half })) });
+    const row = await screen.findByTestId("row-preview-11");
+    // 200 + half of the 30 a month
+    expect(row).toHaveTextContent("$15.00");
+    expect(row).toHaveTextContent("$215.00");
+    set("input-transport-11", "50");
+    expect(row).toHaveTextContent("$225.00");
+  });
+
   it("lets advances and transport be changed before generating", async () => {
     const page = await openPreview({
       api: (api) => {
