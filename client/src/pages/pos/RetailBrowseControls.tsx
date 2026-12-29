@@ -19,7 +19,8 @@ export function BrowseFilters({ browse }: { browse: Browse }) {
       <SheetTrigger asChild>
         <Button
           variant="outline"
-          className="h-11 gap-2 rounded-xl"
+          size="lg"
+          className="gap-2"
           title={title + " (Alt+I)"}
           aria-keyshortcuts="Alt+i"
           data-retail-filters
@@ -72,7 +73,7 @@ export function BrowseCategories({ browse }: { browse: Browse }) {
       {["", ...options(facets.category)].map((value) => (
         <Button
           size="sm"
-          className="shrink-0 rounded-lg px-4"
+          className="shrink-0 px-4"
           key={value}
           aria-pressed={(filters.category ?? "") === value}
           variant={(filters.category ?? "") === value ? "default" : "outline"}
