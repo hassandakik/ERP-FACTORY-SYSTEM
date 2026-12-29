@@ -26,6 +26,7 @@ export const SACK_INTAKE_DRAFT = "sack_intake_draft";
 const kind = SACK_INTAKE_DRAFT;
 export const discardSackIntakeSchema = z.strictObject({ expectedVersion: z.number().int().nonnegative() });
 export const sackIntakeListSchema = z.strictObject({
+  status: z.enum(["pending", "draft", "awaiting_receipt", "submitted"]).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(30),
   offset: z.coerce.number().int().min(0).max(10000).default(0),
 });
@@ -122,7 +123,7 @@ export async function saveSackIntakeDraft(companyId: number, userId: string, raw
 }
 
 export async function listSackIntakes(companyId: number, raw: unknown) {
-  const { limit, offset } = sackIntakeListSchema.parse(raw);
+  const { limit, offset, status } = sackIntakeListSchema.parse(raw);
   const records = await db
     .select({
       id: retailStockOperations.id,
@@ -136,6 +137,7 @@ export async function listSackIntakes(companyId: number, raw: unknown) {
     .where(
       and(
         eq(retailStockOperations.companyId, companyId),
+        status ? sql`${retailStockOperations.metadata}->>'status' = ${status}` : undefined,
         sql`${retailStockOperations.operationType} IN ('sack_intake_draft','pending_sack')`
       )
     )

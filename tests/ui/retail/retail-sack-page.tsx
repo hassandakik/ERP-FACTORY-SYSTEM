@@ -20,7 +20,7 @@ const FACTORY: Company = {
   companyType: "factory",
 };
 
-function WithFactory({ children }: { children: ReactNode }) {
+export function WithFactory({ children }: { children: ReactNode }) {
   const value = useCompany();
   return (
     <CompanyContext.Provider value={{ ...value, companies: [...value.companies, FACTORY] }}>

@@ -41,14 +41,6 @@ export type Intake = SackContentsRecord & {
   quantity?: number;
   reclassificationVoucherId?: number | null;
 };
-type Reservation = {
-  reservationId: number;
-  sackReference: string;
-  supplierId: number;
-  locationId: number;
-  totalCost: string;
-  factoryCompanyId: number;
-};
 export const base = "/api/retail/sack-intake";
 
 export const SAVED_SACKS_PAGE_SIZE = 30;
@@ -59,26 +51,23 @@ const mergeIntakes = (_first: IntakePage, rows: Intake[], last: IntakePage): Int
 
 export function useSackIntakeQueries(companyId: number, active: boolean, selected: number | null) {
   const [page, setPage] = useState(1);
+  const [status, setStatus] = useState("pending");
   const list = useLoadedPages({
     page,
     onPageChange: setPage,
-    scope: String(companyId),
+    scope: companyId + ":" + status,
     rowsOf: intakesOf,
     rowKey: intakeKey,
     merge: mergeIntakes,
     pageQuery: (requestedPage) => {
       const offset = (requestedPage - 1) * SAVED_SACKS_PAGE_SIZE;
       return {
-        queryKey: ["retail-sack-intakes", companyId, offset],
-        queryFn: (): Promise<IntakePage> => getJson(`${base}?limit=${SAVED_SACKS_PAGE_SIZE}&offset=${offset}`),
+        queryKey: ["retail-sack-intakes", companyId, status, offset],
+        queryFn: (): Promise<IntakePage> =>
+          getJson(`${base}?limit=${SAVED_SACKS_PAGE_SIZE}&offset=${offset}&status=${status}`),
         enabled: active,
       };
     },
-  });
-  const reservations = useQuery<Reservation[]>({
-    queryKey: ["retail-sack-reservations", companyId],
-    queryFn: () => getJson(base + "/reservations"),
-    enabled: active,
   });
   const suppliers = useQuery<SupplierOption[]>({
     queryKey: ["retail-supplier-import-suppliers", companyId],
@@ -101,5 +90,5 @@ export function useSackIntakeQueries(companyId: number, active: boolean, selecte
   };
   const locationName = (id: number) => locations.data?.find((l) => l.id === id)?.name || `Location #${id}`;
 
-  return { page, setPage, list, reservations, suppliers, locations, detail, supplierName, locationName };
+  return { page, setPage, list, status, setStatus, suppliers, locations, detail, supplierName, locationName };
 }

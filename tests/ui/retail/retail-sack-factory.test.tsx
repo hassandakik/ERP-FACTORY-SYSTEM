@@ -3,8 +3,9 @@ import ExcelJS from "exceljs";
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Candidate } from "@/pages/retail/useBaleSearch";
-import { respond, type RenderedPage } from "../pageHarness";
-import { answer, openSacks, sack, SACKS } from "./retail-sack-page";
+import { FactorySackIntakeLookup } from "@/pages/retail/FactorySackIntakeLookup";
+import { renderPage, respond, type RenderedPage } from "../pageHarness";
+import { WithFactory, SUPPLIER, RECEIVING, RETAIL_COMPANY, answer, openSacks, sack, SACKS } from "./retail-sack-page";
 
 const CANDIDATES = `${SACKS}/factory-candidates`;
 const LINK = `${SACKS}/factory-link`;
@@ -36,32 +37,45 @@ async function findBale(page: RenderedPage, reference: string) {
   await page.user.click(screen.getByRole("button", { name: "Find bale" }));
 }
 
-describe("a Factory bale", () => {
-  it("is found, reserved after confirmation, and imported from the reservation", async () => {
-    const reservations: object[] = [];
-    const sacks = [sack({ operationId: 1, sackReference: "OLD" })];
-    const page = await openSacks(sacks, {
-      api: (api) => {
-        api.get(CANDIDATES, [bale]);
-        api.get(`${SACKS}/reservations`, () => reservations);
-        api.post(LINK, () => {
-          reservations.push({
-            reservationId: 70,
-            sackReference: "BALE-10",
-            supplierId: 2,
-            locationId: 5,
-            totalCost: "20.00",
-            factoryCompanyId: 11,
-          });
-          return { destinationReservationId: 70 };
-        });
-        api.post(SACKS, () => {
-          sacks.unshift(sack({ sackReference: "BALE-10" }));
-          return { operationId: 8 };
-        });
-      },
-    });
-    expect(await screen.findByText(/no factory reservations are available/i)).toBeInTheDocument();
+describe("Factory bale lookup", () => {
+  it("is absent from Sack Management along with reservations", async () => {
+    await openSacks([sack({ status: "pending" })]);
+    await screen.findByRole("button", { name: "EXT-8" });
+    expect(
+      screen.queryByText(/find dispatched factory bale|reserved factory bale|no factory reservations/i)
+    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "Find bale" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Import sack / save draft" })).toBeNull();
+  });
+  function lookup(onReserved: (id: number) => void, reply: () => object, result: object) {
+    return renderPage(
+      <WithFactory>
+        <FactorySackIntakeLookup
+          companyId={7}
+          suppliers={[SUPPLIER]}
+          locations={[RECEIVING]}
+          disabled={false}
+          onReserved={onReserved}
+        />
+      </WithFactory>,
+      {
+        role: "Owner",
+        confirmHost: true,
+        company: RETAIL_COMPANY,
+        api: (api) => {
+          api.get(CANDIDATES, reply);
+          api.post(LINK, result);
+        },
+      }
+    );
+  }
+  it("reserves only after confirmation when used independently", async () => {
+    const ids: number[] = [];
+    const page = lookup(
+      (id) => ids.push(id),
+      () => [bale],
+      { destinationReservationId: 70 }
+    );
     await findBale(page, " BALE-10 ");
     await page.user.click(await screen.findByRole("button", { name: /BALE-10.*Mixed shirts/ }));
     expect(screen.getByText(/Shop \(Retail\)/)).toBeInTheDocument();
@@ -75,7 +89,7 @@ describe("a Factory bale", () => {
     await page.user.click(reserve);
     await answer(page, "Reserve this dispatched bale?", "Reserve bale");
 
-    expect(await screen.findByText(/Atlas Textile.*Receiving.*USD 20.00/)).toBeInTheDocument();
+    await waitFor(() => expect(ids).toEqual([70]));
     expect(page.sent("POST", LINK)).toEqual([
       {
         factoryCompanyId: 11,
@@ -92,21 +106,14 @@ describe("a Factory bale", () => {
         confirmCounterparty: true,
       },
     ]);
-    await page.user.click(screen.getByRole("button", { name: "Import sack / save draft" }));
-    expect(await screen.findByText("Summer mix · BALE-10 · draft")).toBeInTheDocument();
-    expect(page.sent("POST", SACKS)).toEqual([
-      { sourceType: "factory", idempotencyKey: expect.stringMatching(/^sack-intake-/), reservationId: 70 },
-    ]);
   });
-
   it("can be searched again after nothing matched, and shows why a search or a reservation failed", async () => {
     let reply: object = [];
-    const page = await openSacks([], {
-      api: (api) => {
-        api.get(CANDIDATES, () => reply);
-        api.post(LINK, respond(409, { message: "Bale was just reserved" }));
-      },
-    });
+    const page = lookup(
+      () => undefined,
+      () => reply,
+      respond(409, { message: "Bale was just reserved" })
+    );
     await findBale(page, "BALE-10");
     expect(await screen.findByText(/no unreserved.*match/i)).toBeInTheDocument();
     reply = respond(500, { message: "Factory is offline" });
