@@ -1,15 +1,13 @@
 // Extracted from ./useFactoryPayroll.tsx: state, queries and mutations for useFactoryPayroll.
 import { useMemo, type Dispatch, type SetStateAction } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { apiRequest } from "@/lib/queryClient";
 import type { PayrollGroup, PreviewWorkerRow } from "./types";
 import { generatePayrollBody } from "./generatePayrollBody";
 import { useFactoryPayrollState } from "./useFactoryPayrollState";
-import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { refreshGroups } from "@/lib/refreshGroups";
 
 type PayrollRecord = PayrollGroup["records"][number];
 
@@ -113,7 +111,7 @@ export function useFactoryPayrollDataModel() {
 
   const toggleGroup = createToggleGroup({ setExpandedGroups });
 
-  const previewMutation = useMutation({
+  const previewMutation = useSaveAction({
     mutationFn: async () => {
       const body: {
         periodStart: string;
@@ -134,7 +132,7 @@ export function useFactoryPayrollDataModel() {
       const data = await res.json();
       return data as PreviewWorkerRow[];
     },
-    onSuccess: (data) => {
+    onSaved: (data) => {
       setPreviewRows(data);
       // Initialize overrides: default to full advance balance for each worker
       const overrides: Record<number, string> = {};
@@ -148,7 +146,7 @@ export function useFactoryPayrollDataModel() {
       setExpandedAdvanceWorkers(new Set());
       setPreviewOpen(true);
     },
-    onError: saveErrorToast(toast, { title: t("factory-payroll.previewFailed") }),
+    errorTitle: t("factory-payroll.previewFailed"),
   });
 
   const generateMutation = useSaveAction({
@@ -159,12 +157,7 @@ export function useFactoryPayrollDataModel() {
       const data = await res.json();
       return data;
     },
-    invalidate: [
-      ["/api/factory/payrolls"],
-      ["/api/factory/advances"],
-      ["/api/factory/advances/unvouchered"],
-      [API.factory.workers.path],
-    ],
+    invalidate: refreshGroups.factoryPayroll,
     success: (data) => ({
       title: t("factory-payroll.payrollGenerated"),
       description: t("factory-payroll.recordsCreated", { created: String(data.created) }),

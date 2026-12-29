@@ -1,4 +1,5 @@
 import type { Dispatch, SetStateAction } from "react";
+import { refreshGroups, refreshLists } from "@/lib/refreshGroups";
 import type { DataTableColumn } from "@/components/ui/data-table";
 import { getErrorDetails } from "@shared/errorUtils";
 /**
@@ -260,8 +261,7 @@ export function MergeStockItemsCard({ embedded: _embedded }: { embedded?: boolea
           name2: String(keptItem.name),
         }),
       });
-      void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
+      refreshLists(refreshGroups.stockItems);
       void queryClient.invalidateQueries({ queryKey: ["/api/location-summary"] });
       void queryClient.invalidateQueries({ queryKey: ["/api/stats/net-profit"] });
       setKeptItem(null);

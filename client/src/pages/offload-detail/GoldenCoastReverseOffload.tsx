@@ -1,27 +1,24 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { API } from "@/lib/api/endpoints";
 import { useRef } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { gcOffloadIdFromView } from "@shared/goldenCoastDaybookIds";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { confirmAction } from "@/components/ConfirmHost";
 import { Button } from "@/components/ui/button";
-import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { voidAsync } from "@/lib/voidAsync";
 import type { OffloadDetailData } from "./OffloadDetailChargeRow";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { offloadDetailCatalog } from "@/i18n/catalog/offload-detail";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 export function GoldenCoastReverseOffload({ offload }: { offload: OffloadDetailData }) {
   const { t } = useModuleTranslation(offloadDetailCatalog);
   const role = useOptionalCompany()?.selectedCompany?.role;
   const [, navigate] = useLocation();
-  const { toast } = useToast();
   const submitting = useRef(false);
   const sourceId = gcOffloadIdFromView(offload.id);
-  const mutation = useMutation({
+  const mutation = useSaveAction({
     mutationFn: async (reason: string) => {
       if (sourceId === null) throw new Error(t("offload-detail.invalidGoldenCoastOffload"));
       const requestId = crypto.randomUUID();
@@ -34,17 +31,18 @@ export function GoldenCoastReverseOffload({ offload }: { offload: OffloadDetailD
       });
       return response.json();
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({
+    invalidate: [
+      {
         predicate: ({ queryKey }) =>
           /^\/api\/(?:sp\/|offloads|containers|daybook|tracking|inventory|stock|vouchers|ledger-accounts|accounts|account-statement|stats|net-position)/.test(
             String(queryKey[0])
           ),
-      });
-      navigate("/tracking");
-      toast({ title: t("offload-detail.offloadReversed"), description: t("offload-detail.offloadContainer") });
-    },
-    onError: saveErrorToast(toast, { title: t("offload-detail.offloadNotReversed") }),
+      },
+    ],
+    waitForRefresh: true,
+    success: { title: t("offload-detail.offloadReversed"), description: t("offload-detail.offloadContainer") },
+    onSaved: () => navigate("/tracking"),
+    errorTitle: t("offload-detail.offloadNotReversed"),
   });
   if (sourceId === null || !["Admin", "Developer"].includes(role ?? "")) return null;
   const reverse = async () => {

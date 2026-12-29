@@ -1,6 +1,7 @@
 // Extracted from ./GroundScan.tsx to keep that module under the source-size cap.
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { MapPin } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
@@ -45,8 +46,33 @@ function useGroundScanList(selectedLocationId: string) {
   return { ...list, isLoading };
 }
 
-export function useGroundScanState() {
+/** Takes one bale off the ground scan, or clears a whole location. */
+function useGroundScanRemoval(selectedLocationId: string, invalidate: () => unknown, onCleared: () => void) {
   const { t: mt } = useModuleTranslation(factoryProductionCatalog);
+  const removeMutation = useSaveAction({
+    mutationFn: (id: number) =>
+      apiRequest("DELETE", `/api/factory/ground-scan-items/${id}`).then((r) => {
+        if (!r.ok) throw new Error(mt("factory-production.removeFailed"));
+      }),
+    onSaved: () => void invalidate(),
+    errorTitle: mt("factory-production.removeFailed"),
+  });
+
+  const clearMutation = useSaveAction({
+    mutationFn: () =>
+      apiRequest("DELETE", `/api/factory/ground-scan-items?locationId=${selectedLocationId}`).then((r) => {
+        if (!r.ok) throw new Error(mt("factory-production.clearFailed"));
+      }),
+    onSaved: () => {
+      void invalidate();
+      onCleared();
+    },
+    errorTitle: mt("factory-production.clearFailed"),
+  });
+  return { removeMutation, clearMutation };
+}
+
+export function useGroundScanState() {
   const [scanInput, setScanInput] = useState("");
   const [scanning, setScanning] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -86,25 +112,10 @@ export function useGroundScanState() {
 
   const invalidate = createInvalidate({ selectedLocationId });
 
-  const removeMutation = useMutation({
-    mutationFn: (id: number) =>
-      apiRequest("DELETE", `/api/factory/ground-scan-items/${id}`).then((r) => {
-        if (!r.ok) throw new Error(mt("factory-production.removeFailed"));
-      }),
-    onSuccess: invalidate,
-  });
-
-  const clearMutation = useMutation({
-    mutationFn: () =>
-      apiRequest("DELETE", `/api/factory/ground-scan-items?locationId=${selectedLocationId}`).then((r) => {
-        if (!r.ok) throw new Error(mt("factory-production.clearFailed"));
-      }),
-    onSuccess: () => {
-      void invalidate();
-      setScanError("");
-      setScanInput("");
-      setTimeout(() => scanRef.current?.focus(), 50);
-    },
+  const { removeMutation, clearMutation } = useGroundScanRemoval(selectedLocationId, invalidate, () => {
+    setScanError("");
+    setScanInput("");
+    setTimeout(() => scanRef.current?.focus(), 50);
   });
   return {
     clearMutation,

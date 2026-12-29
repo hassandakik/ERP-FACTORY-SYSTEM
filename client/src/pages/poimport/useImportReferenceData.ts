@@ -24,6 +24,7 @@ import { useOfflineReviewDraft } from "@/components/useOfflineReviewDraft";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { poimportCatalog, poimportText } from "@/i18n/catalog/poimport";
 import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 /** Revalidate the exact current payload online before importing; saved validation is never authoritative. */
 export async function revalidateImportPayload(
@@ -140,28 +141,28 @@ export function usePOParseValidation({
   toast: ReturnType<typeof useToast>["toast"];
 }) {
   const { t } = useModuleTranslation(poimportCatalog);
-  const parseMutation = useMutation({
-    networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
+  const parseMutation = useSaveAction({
     mutationFn: async (formData: FormData) => {
       requireLive();
       return parsePurchaseOrderUpload(formData);
     },
-    onSuccess: (data) => {
+    networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
+    success: (data) => ({
+      title: t("poimport.fileParsedSuccessfully"),
+      description: t("poimport.fileFound", {
+        containers: data.preview.length,
+        items: data.preview.reduce((sum: number, p: POImportContainer) => sum + p.itemsCount, 0),
+      }),
+    }),
+    onSaved: (data) => {
       reviewDraft.forgetCurrentDraft();
       setPreview(data);
       setImportCurrency("");
       setPreviewCompanyId(selectedCompany?.id ?? null);
       setValidationResult(null);
       if (data.preview.length > 0) setContainerNumber(data.preview[0].containerNumber || "");
-      toast({
-        title: t("poimport.fileParsedSuccessfully"),
-        description: t("poimport.fileFound", {
-          containers: data.preview.length,
-          items: data.preview.reduce((sum: number, p: POImportContainer) => sum + p.itemsCount, 0),
-        }),
-      });
     },
-    onError: saveErrorToast(toast, { title: t("poimport.parseError") }),
+    errorTitle: t("poimport.parseError"),
   });
 
   const validateMutation = useMutation({

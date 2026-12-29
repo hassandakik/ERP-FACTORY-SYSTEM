@@ -3,10 +3,9 @@ import { useSaveAction } from "@/hooks/use-save-action";
 import { useState, useRef } from "react";
 import { useAdminOverride } from "@/hooks/use-admin-override";
 import { useDateFormat } from "@/contexts/DateFormatContext";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { queryClient } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useAppMode } from "@/contexts/AppModeContext";
@@ -29,6 +28,7 @@ import { API } from "@/lib/api/endpoints";
 import { getAppDate } from "@/lib/queryClientGetAppDate";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryRawCatalog, factoryRawText } from "@/i18n/catalog/factory-raw";
+import { refreshGroups } from "@/lib/refreshGroups";
 
 interface AddToBatchPayload {
   batchId: number;
@@ -142,43 +142,39 @@ export function useProductionRawStockData() {
     errorFallback: factoryRawText("factory-raw.couldNotOffloadContainerPlease"),
   });
 
-  const createAdjustmentMutation = useMutation({
+  const createAdjustmentMutation = useSaveAction({
     mutationFn: async (payload: StockAdjustmentPayload) => {
       const res = await modeApiRequest("POST", "/api/factory/raw-stock/adjustment", payload);
       return res.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
-      setAdjustDialogOpen(false);
-      toast({ title: t("factory-raw.saved"), description: t("factory-raw.stockAdjustmentRecorded") });
-    },
+    invalidate: [[API.factory.rawStock.path]],
+    success: { title: t("factory-raw.saved"), description: t("factory-raw.stockAdjustmentRecorded") },
+    onSaved: () => setAdjustDialogOpen(false),
+    errorTitle: t("factory-raw.saveFailed"),
   });
 
-  const deductReceivedMutation = useMutation({
+  const deductReceivedMutation = useSaveAction({
     mutationFn: async (payload: DeductStockPayload) => {
       const res = await modeApiRequest("POST", "/api/factory/raw-stock/deduct-received", payload);
       return res.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
-      setDeductDialogOpen(false);
-      toast({ title: t("factory-raw.deducted"), description: t("factory-raw.stockDeductedSuccessfully") });
-    },
+    invalidate: [[API.factory.rawStock.path]],
+    success: { title: t("factory-raw.deducted"), description: t("factory-raw.stockDeductedSuccessfully") },
+    onSaved: () => setDeductDialogOpen(false),
+    errorTitle: t("factory-raw.updateFailed"),
   });
 
-  const addToBatchMutation = useMutation({
+  const addToBatchMutation = useSaveAction({
     mutationFn: async (data: AddToBatchPayload) => {
       const res = await modeApiRequest("POST", `/api/factory/mix-batches/${data.batchId}/top-up`, {
         supplierSources: [{ supplierId: data.supplierId, weightKg: data.weightKg }],
       });
       return res.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
-      setAddToBatchOpen(false);
-      toast({ title: t("factory-raw.added"), description: t("factory-raw.addedToBatchSuccessfully") });
-    },
+    invalidate: refreshGroups.mixesAndRawStock,
+    success: { title: t("factory-raw.added"), description: t("factory-raw.addedToBatchSuccessfully") },
+    onSaved: () => setAddToBatchOpen(false),
+    errorTitle: t("factory-raw.updateFailed"),
   });
 
   const deleteMixBatchMutation = useSaveAction({
@@ -186,7 +182,7 @@ export function useProductionRawStockData() {
       const res = await modeApiRequest("DELETE", `/api/factory/mix-batches/${id}`);
       return res.json();
     },
-    invalidate: [[API.factory.mixBatches.path], [API.factory.rawStock.path]],
+    invalidate: refreshGroups.mixesAndRawStock,
     success: { title: t("factory-raw.deleted"), description: t("factory-raw.mixBatchDeleted") },
     errorTitle: t("factory-raw.deleteFailed"),
   });

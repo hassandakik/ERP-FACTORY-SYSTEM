@@ -18,6 +18,7 @@ import type {
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { stockItemsCatalog } from "@/i18n/catalog/stock-items";
+import { refreshGroups } from "@/lib/refreshGroups";
 
 interface LocationPrice {
   id: number;
@@ -103,7 +104,7 @@ export function useStockItemDetailsEditState(
       const response = await apiRequest("PATCH", `/api/stock-items/${stockItemId}`, updates);
       return response.json();
     },
-    invalidate: [[`/api/stock-items/${stockItemId}`], [API.stockItems.list.path], [API.stockItems.light.path]],
+    invalidate: [[`/api/stock-items/${stockItemId}`], ...refreshGroups.stockItems],
     success: {
       title: t("stock-items.stockItemUpdated"),
       description: t("stock-items.stockItemDetailsUpdated"),

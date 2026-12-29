@@ -57,7 +57,6 @@ export function usePosDrafts(input: {
     setCurrentDraftId,
     setLastAutosaved,
     lastSavedFingerprintRef,
-    toast,
   });
 
   // Keep autoSaveStateRef in sync

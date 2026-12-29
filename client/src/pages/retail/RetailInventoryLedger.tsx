@@ -1,15 +1,13 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useCan } from "@/hooks/useCan";
 import { useCompany, type Company } from "@/contexts/CompanyContext";
-import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { readJson } from "@/pages/pos/retailPosTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailText, retailCatalog } from "@/i18n/catalog/retail";
@@ -22,6 +20,7 @@ import {
   type InventoryReconciliation,
 } from "./RetailInventoryBalances";
 import { getAppDate } from "@/lib/queryClientGetAppDate";
+import { useSaveAction } from "@/hooks/use-save-action";
 interface OpeningPlan {
   openingDate: string;
   subLedgerValue: string;
@@ -137,7 +136,6 @@ function isRetailCompanyMember(company: Company | null | undefined, companyKey: 
 }
 function useInventoryOpening(companyKey: number, role: string, canApply: boolean) {
   const { t } = useModuleTranslation(retailCatalog);
-  const { toast } = useToast();
   const [openingDate, setOpeningDate] = useState(getAppDate);
   const [plan, setPlan] = useState<OpeningPlan | null>(null);
 
@@ -147,13 +145,13 @@ function useInventoryOpening(companyKey: number, role: string, canApply: boolean
     staleTime: 15_000,
   });
 
-  const preview = useMutation({
+  const preview = useSaveAction({
     mutationFn: async () => readJson<OpeningPlan>(retailLedgerApi.previewOpening(openingDate)),
-    onSuccess: (result) => setPlan(result),
-    onError: saveErrorToast(toast, { title: t("retail.retailLedgerPanel.couldNotPreviewTheOpening") }),
+    onSaved: (result) => setPlan(result),
+    errorTitle: t("retail.retailLedgerPanel.couldNotPreviewTheOpening"),
   });
 
-  const apply = useMutation({
+  const apply = useSaveAction({
     mutationFn: async () => {
       if (!canApply) throw new Error(t("retail.openingVoucherPermissionIs"));
       if (!plan) throw new Error(t("retail.previewTheOpeningFirst"));
@@ -165,12 +163,11 @@ function useInventoryOpening(companyKey: number, role: string, canApply: boolean
         })
       ).json();
     },
-    onSuccess: async () => {
-      setPlan(null);
-      await queryClient.invalidateQueries({ queryKey: ["retail-inventory-reconciliation"] });
-      toast({ title: t("retail.retailLedgerPanel.retailInventoryOpeningApplied") });
-    },
-    onError: saveErrorToast(toast, { title: t("retail.retailLedgerPanel.couldNotApplyTheOpening") }),
+    invalidate: [["retail-inventory-reconciliation"]],
+    waitForRefresh: true,
+    success: t("retail.retailLedgerPanel.retailInventoryOpeningApplied"),
+    onSaved: () => setPlan(null),
+    errorTitle: t("retail.retailLedgerPanel.couldNotApplyTheOpening"),
   });
 
   const reconciliation = reconciliationQuery.data;

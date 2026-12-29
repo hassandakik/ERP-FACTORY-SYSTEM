@@ -1,8 +1,7 @@
 // Extracted from ./IntercompanyPosTab.tsx
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useState, useEffect } from "react";
-import { useToast } from "@/hooks/use-toast";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { type Company, type LedgerAccount } from "@shared/schema";
 import type { SettingsIntercompanyPosConfig } from "./settingsTypes";
@@ -10,7 +9,6 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { settingsPreferencesCatalog, settingsPreferencesText } from "@/i18n/catalog/settings-preferences";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 async function fetchDestinationAccounts(destCompanyId: string): Promise<LedgerAccount[]> {
   if (!destCompanyId) return [];
@@ -23,7 +21,6 @@ async function fetchDestinationAccounts(destCompanyId: string): Promise<LedgerAc
 
 export function useIntercompanyPosTabState() {
   const { t } = useModuleTranslation(settingsPreferencesCatalog);
-  const { toast } = useToast();
   const { selectedCompany } = useCompany();
 
   // Current config
@@ -108,7 +105,7 @@ export function useIntercompanyPosTabState() {
 
   const [rebuildFrom, setRebuildFrom] = useState("");
   const [rebuildTo, setRebuildTo] = useState("");
-  const rebuildMutation = useMutation({
+  const rebuildMutation = useSaveAction({
     mutationFn: async () => {
       const res = await apiRequest("POST", "/api/intercompany-pos-config/rebuild", {
         fromDate: rebuildFrom,
@@ -116,21 +113,19 @@ export function useIntercompanyPosTabState() {
       });
       return (await res.json()) as { datesChecked: number; datesRebuilt: number; failedDates: string[] };
     },
-    onSuccess: (result) => {
-      toast({
-        title: result.failedDates.length
-          ? t("settings-preferences.rebuildFinishedWithErrors")
-          : t("settings-preferences.rebuildComplete"),
-        description: result.failedDates.length
-          ? t("settings-preferences.failedDates", { failedDates: String(result.failedDates.join(", ")) })
-          : t("settings-preferences.ofDatesRebuilt", {
-              datesRebuilt: String(result.datesRebuilt),
-              datesChecked: String(result.datesChecked),
-            }),
-        variant: result.failedDates.length ? "destructive" : "default",
-      });
-    },
-    onError: saveErrorToast(toast, { title: t("settings-preferences.updateFailed") }),
+    success: (result) => ({
+      title: result.failedDates.length
+        ? t("settings-preferences.rebuildFinishedWithErrors")
+        : t("settings-preferences.rebuildComplete"),
+      description: result.failedDates.length
+        ? t("settings-preferences.failedDates", { failedDates: String(result.failedDates.join(", ")) })
+        : t("settings-preferences.ofDatesRebuilt", {
+            datesRebuilt: String(result.datesRebuilt),
+            datesChecked: String(result.datesChecked),
+          }),
+      variant: result.failedDates.length ? "destructive" : "default",
+    }),
+    errorTitle: t("settings-preferences.updateFailed"),
   });
 
   const otherCompanies = allCompanies.filter((c) => c.id !== selectedCompany?.id);

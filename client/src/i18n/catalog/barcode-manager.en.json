@@ -9,6 +9,7 @@
   "barcode-manager.barcodeManager": "Barcode Manager",
   "barcode-manager.created": "Created",
   "barcode-manager.delete": "Delete",
+  "barcode-manager.deleteFailed": "Delete failed",
   "barcode-manager.deleteSelected": "Delete Selected ({count})",
   "barcode-manager.duplicateBarcodeRows": "Duplicate barcode rows",
   "barcode-manager.enterBarcode": "Enter barcode...",
@@ -44,6 +45,7 @@
   "barcode-manager.theseBarcodesScanned": "These barcodes have been scanned and added to inventory",
   "barcode-manager.tryAgain": "Try again",
   "barcode-manager.unableToLoadBarcodes": "Unable to load barcodes",
+  "barcode-manager.updateFailed": "Update failed",
   "barcode-manager.usedBarcodes": "Used Barcodes ({count})",
   "barcode-manager.barcodeLabels": "Barcode Labels"
 }

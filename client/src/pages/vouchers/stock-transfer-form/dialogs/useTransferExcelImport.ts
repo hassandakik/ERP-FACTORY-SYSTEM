@@ -57,7 +57,7 @@ function useImportSteps(
 ) {
   const { importFile, importPreview, importValidationResult, importDestLocation, importDate, importNotes } = values;
   const [importConfirmDialogOpen, setImportConfirmDialogOpen] = useState(false);
-  const mutations = useTransferImportMutations({ ...setters, modeApiRequest, setImportDialogOpen, toast });
+  const mutations = useTransferImportMutations({ ...setters, modeApiRequest, setImportDialogOpen });
 
   const refuse = (title: string, description: string) => toast({ title, description, variant: "destructive" });
   const importItems = (items: ReturnType<typeof withoutErrors>) =>

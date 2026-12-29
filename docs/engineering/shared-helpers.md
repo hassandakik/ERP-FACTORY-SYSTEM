@@ -33,7 +33,8 @@ git fetch origin main && npm run audit:shared-helpers
 | `typing-delay` | Wait until someone stops typing before searching | `useDebounce(value, ms)` in `client/src/hooks/use-debounce.ts`; `useDebouncedState(value, ms)` when the search must also clear at once | `setTimeout(() => setDebouncedSearch(value), 300)` in an effect |
 | `page-split` | Show a long list that is already loaded | `useClientTablePagination(total, stepSize, filters)` in `client/src/hooks/use-client-table-pagination.ts` (first step again when `filters` changes): `paginate(rows)`, `page`, `totalPages`, `setPage`, `resetPage`, with `PaginationBar` below the rows, which shows the next step as the reader scrolls. For a list the server pages, use `useLoadedPages` in `client/src/hooks/use-loaded-pages.ts` with the same bar: it asks for page 1, then one more page each time the reader nears the end | `rows.slice((page - 1) * 100, page * 100)`, or Previous and Next buttons |
 | `stat-card` | A summary or KPI card | `StatCard` in `client/src/components/StatCard.tsx` | A new `SummaryCard` or `KpiCard` |
-| `save-error-toast` | Say that a save failed | `onError: saveErrorToast(toast, { title })` from `client/src/lib/saveErrorToast.ts` | `onError: (e) => toast({ title, description: e.message, variant: "destructive" })`. It hides the "saved, waiting to send" message when offline |
+| `save-action` | Save something from a screen | `useSaveAction({ mutationFn, invalidate, success, onSaved, errorTitle })` in `client/src/hooks/use-save-action.ts`; see [Saving a change from a screen](#saving-a-change-from-a-screen) | `useMutation({ ..., onError: saveErrorToast(toast, { title }) })` with its own refresh and message |
+| `save-error-toast` | Say that something other than a save failed | `saveErrorToast(toast, { title })(error)` from `client/src/lib/saveErrorToast.ts` | `onError: (e) => toast({ title, description: e.message, variant: "destructive" })`. It hides the "saved, waiting to send" message when offline |
 | `content-disposition` | Name a file the server sends | `contentDisposition(fileName)`, or `contentDisposition(fileName, "inline")` to show it, in `server/lib/contentDisposition.ts` | A header written by hand, such as `attachment; filename="..."`. A name with Arabic letters makes the download fail |
 | `excel-bytes` | Send or write an Excel file | `sendWorkbook(res, workbook, fileName)` in `server/excelHelper.ts`; for the bytes alone, `writeWorkbookBuffer(workbook)` in `server/lib/exportWorker/workbookWorker.ts` | `workbook.xlsx.writeBuffer()`. It runs on the main thread, where a large file holds up every other request |
 | `excel-fill` | Colour a cell, add the logo or fit column widths in an Excel file | `solidFill(argb)`, `companyLogoImage(workbook)` and `fitColumns(sheet)` in `server/lib/excelSheet.ts`. For a plain table, `sendUniversalExcelWorkbook` in `server/services/universalExcelExport.ts` builds the whole file | A `{ type: "pattern", pattern: "solid", ... }` object |
@@ -59,10 +60,26 @@ const save = useSaveAction({
 It loads the listed queries again, shows the message, then runs `onSaved`. On a
 failure it shows `errorTitle` with the server's reason, except for errors the app
 has already explained (`_handledGlobally`: a save kept on the device while
-offline, another company opened). A hand-written `onError` that skips that check
-replaces "saved, will sync" with "Save failed", so do not write one. Use plain
-`useMutation` only when a save needs something else, such as an optimistic update,
-an awaited refresh or its own error handling. No check enforces this yet.
+offline, another company opened).
+
+| Option | When |
+|---|---|
+| `success` as a function | The message depends on the reply. Return nothing to show none; add `variant: "destructive"` when part of the work failed |
+| `waitForRefresh: true` | The button must stay busy until the lists are loaded again |
+| `errorFallback` | A text for a failure without a reason |
+| `errorText` | The server's reason needs other words |
+| `onFailed` | Something must close or reload after a failure. It also runs for a failure the app already explained, so check `isHandledGlobally(error)` when the form should stay as it is then |
+| `networkMode` | The save must also be tried without a connection |
+
+`errorTitle` is required, so a refused save never looks like a button that does
+nothing. Use plain `useMutation` only when the screen changes before the server
+answers (`onMutate`), or shows the failure itself. Name its type with
+`SaveActionResult<Reply, Values>` when you pass a save to another component.
+
+Lists that always go out of date together have a name in
+`client/src/lib/refreshGroups.ts`: `invalidate: refreshGroups.stockItems`, or
+`refreshLists(refreshGroups.stockItems)` outside a save. Add a group when a third
+place needs the same lists.
 
 ### Showing a total bar
 

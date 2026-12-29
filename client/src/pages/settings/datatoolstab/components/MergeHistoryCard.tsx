@@ -1,4 +1,5 @@
 import { getErrorDetails } from "@shared/errorUtils";
+import { refreshGroups, refreshLists } from "@/lib/refreshGroups";
 /**
  * MergeHistoryCard — extracted sub-component.
  *
@@ -24,7 +25,6 @@ import { Loader2, AlertTriangle, RotateCcw } from "lucide-react";
 import type { MergeLogEntry } from "../types";
 import { MergeHistoryTable } from "./MergeHistoryTable";
 import { RestoreMergedItemDialog } from "./RestoreMergedItemDialog";
-import { API } from "@/lib/api/endpoints";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { settingsDataToolsCatalog, settingsDataToolsText } from "@/i18n/catalog/settings-data-tools";
@@ -155,8 +155,7 @@ export function MergeHistoryCard({ embedded }: { embedded?: boolean }) {
       toast({ title: t("settings-data-tools.unmergeComplete"), description: data.message });
       setUnmergeTarget(null);
       void queryClient.invalidateQueries({ queryKey: ["/api/stock-items/merge-logs"] });
-      void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
+      refreshLists(refreshGroups.stockItems);
     } catch (err) {
       toast({
         title: t("settings-data-tools.unmergeFailed"),
@@ -181,8 +180,7 @@ export function MergeHistoryCard({ embedded }: { embedded?: boolean }) {
       toast({ title: t("settings-data-tools.itemRestored"), description: data.message });
       setHistoricalRestoreTarget(null);
       void queryClient.invalidateQueries({ queryKey: ["/api/stock-items/merge-logs/historical"] });
-      void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
+      refreshLists(refreshGroups.stockItems);
     } catch (err) {
       toast({
         title: t("settings-data-tools.restoreFailed"),

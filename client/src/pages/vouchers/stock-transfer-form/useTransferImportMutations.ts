@@ -1,6 +1,5 @@
 import { STOCK_TRANSFER_PATHS } from "@/lib/api/stockTransferPaths";
 import { parseTransferExcel } from "@/api/stockTransfersApi";
-import { useMutation } from "@tanstack/react-query";
 import { API } from "@/lib/api/endpoints";
 import { queryClient } from "@/lib/queryClient";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -11,9 +10,9 @@ import type {
   TransferImportPreview,
   TransferImportValidationResult,
 } from "./transferFormTypes";
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 
-export interface TransferImportMutationsInput extends TransferFormServices {
+export interface TransferImportMutationsInput extends Pick<TransferFormServices, "modeApiRequest"> {
   setImportDestLocation: StateSetter<string>;
   setImportDialogOpen: StateSetter<boolean>;
   setImportFile: StateSetter<File | null>;
@@ -31,53 +30,50 @@ export function useTransferImportMutations({
   setImportNotes,
   setImportPreview,
   setImportValidationResult,
-  toast,
 }: TransferImportMutationsInput) {
   const { t } = useModuleTranslation(vouchersCatalog);
-  const importParseMutation = useMutation({
+  const importParseMutation = useSaveAction({
     mutationFn: (formData: FormData) => parseTransferExcel(formData, t("vouchers.failedToParseFile")),
-    onSuccess: (data) => {
+    success: (data) => ({
+      title: t("vouchers.fileParsedSuccessfully"),
+      description: t("vouchers.foundItemSClick", { count: String(data.items.length) }),
+    }),
+    onSaved: (data) => {
       setImportPreview(data);
       setImportValidationResult(null);
-      toast({
-        title: t("vouchers.fileParsedSuccessfully"),
-        description: t("vouchers.foundItemSClick", { count: String(data.items.length) }),
-      });
     },
-    onError: saveErrorToast(toast, { title: t("vouchers.parseError") }),
+    errorTitle: t("vouchers.parseError"),
   });
 
-  const importValidateMutation = useMutation({
+  const importValidateMutation = useSaveAction({
     mutationFn: async (data: unknown) => {
       const res = await modeApiRequest("POST", STOCK_TRANSFER_PATHS.validateImport, data);
       return res.json();
     },
-    onSuccess: (data) => {
-      setImportValidationResult(data);
+    success: (data) => {
       const errorCount = data.errors?.length || 0;
-      if (errorCount === 0) {
-        toast({ title: t("vouchers.validationPassed"), description: t("vouchers.allItemsValidatedSuccessfully") });
-      } else {
-        toast({
-          title: t("vouchers.validationIssuesFound"),
-          description: t("vouchers.foundIssueSPlease", { errorCount }),
-          variant: "destructive",
-        });
-      }
+      if (errorCount === 0)
+        return { title: t("vouchers.validationPassed"), description: t("vouchers.allItemsValidatedSuccessfully") };
+      return {
+        title: t("vouchers.validationIssuesFound"),
+        description: t("vouchers.foundIssueSPlease", { errorCount }),
+        variant: "destructive",
+      };
     },
-    onError: saveErrorToast(toast, { title: t("vouchers.validationError2") }),
+    onSaved: (data) => setImportValidationResult(data),
+    errorTitle: t("vouchers.validationError2"),
   });
 
-  const importMutation = useMutation({
+  const importMutation = useSaveAction({
     mutationFn: async (data: unknown) => {
       const res = await modeApiRequest("POST", API.stockTransfers.importMultiSource.path, data);
       return res.json();
     },
-    onSuccess: (data) => {
-      toast({
-        title: t("vouchers.importSuccessful"),
-        description: t("vouchers.itemsTransferredSuccessfully", { itemsCount: data.itemsCount }),
-      });
+    success: (data) => ({
+      title: t("vouchers.importSuccessful"),
+      description: t("vouchers.itemsTransferredSuccessfully", { itemsCount: data.itemsCount }),
+    }),
+    onSaved: () => {
       refreshAfterTransferImport();
       setImportDialogOpen(false);
       setImportFile(null);
@@ -86,7 +82,7 @@ export function useTransferImportMutations({
       setImportDestLocation("");
       setImportNotes("");
     },
-    onError: saveErrorToast(toast, { title: t("vouchers.importError") }),
+    errorTitle: t("vouchers.importError"),
   });
 
   return { importMutation, importParseMutation, importValidateMutation };

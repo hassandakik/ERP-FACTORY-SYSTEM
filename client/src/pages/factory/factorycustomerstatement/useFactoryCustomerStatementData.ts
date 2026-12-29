@@ -26,6 +26,7 @@ import { fetchFactoryCustomerStatement } from "@/lib/factoryCustomerStatementCli
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySalesCatalog, factorySalesText } from "@/i18n/catalog/factory-sales";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 const CUSTOMER_TABS = ["statement", "pricelist"] as const;
 type CustomerTab = (typeof CUSTOMER_TABS)[number];
@@ -180,46 +181,40 @@ export function useFactoryCustomerStatementData() {
     }
   }, [draftNote, statement]);
 
-  const saveNoteMutation = useMutation({
+  const saveNoteMutation = useSaveAction({
     mutationFn: async (note: string) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       await apiRequest("PATCH", `/api/factory/customers/${customerId}/statement-note`, { statementNote: note });
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
-      toast({ title: t("factory-sales.noteSaved") });
-    },
-    onError: () => {
-      toast({ title: t("factory-sales.failedToSaveNote"), variant: "destructive" });
-    },
+    invalidate: [[API.factory.customers.path]],
+    success: t("factory-sales.noteSaved"),
+    errorTitle: t("factory-sales.failedToSaveNote"),
   });
 
-  const savePricesMutation = useMutation({
+  const savePricesMutation = useSaveAction({
     mutationFn: async (payload: { destination: string; lines: PriceListLine[] }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await factoryApiRequest("PUT", priceListUrl(customerId, payload.destination), payload.lines);
       return (await res.json()) as { saved?: number };
     },
-    onSuccess: (data, variables) => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-price-lists"] });
+    invalidate: [["/api/factory/customer-price-lists"]],
+    success: (data, variables) => ({
+      title: t("factory-sales.agreedPricesSaved"),
+      description: t("factory-sales.priceSUpdatedFor", {
+        saved: String(data?.saved ?? 0),
+        value: String(
+          variables.destination === LEGACY_PRICE_DESTINATION ? t("factory-sales.legacyPrices") : variables.destination
+        ),
+      }),
+    }),
+    onSaved: (_data, variables) => {
       if (priceDestination === variables.destination) {
         setPriceEdits({});
         setNewCode("");
         setNewPrice("");
       }
-      toast({
-        title: t("factory-sales.agreedPricesSaved"),
-        description: t("factory-sales.priceSUpdatedFor", {
-          saved: String(data?.saved ?? 0),
-          value: String(
-            variables.destination === LEGACY_PRICE_DESTINATION ? t("factory-sales.legacyPrices") : variables.destination
-          ),
-        }),
-      });
     },
-    onError: () => {
-      toast({ title: t("factory-sales.failedToSaveDestination"), variant: "destructive" });
-    },
+    errorTitle: t("factory-sales.failedToSaveDestination"),
   });
 
   const deletePriceMutation = useMutation({

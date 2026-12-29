@@ -1,4 +1,5 @@
 import { getErrorDetails } from "@shared/errorUtils";
+import { refreshGroups, refreshLists } from "@/lib/refreshGroups";
 import { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -6,11 +7,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { downloadBlob } from "@/lib/downloadBlob";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { Upload, Download, CheckCircle2 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { API } from "@/lib/api/endpoints";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -178,8 +178,7 @@ export function UpdateCategoriesTab() {
       });
       const data = await res.json();
       setResult(data);
-      void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
+      refreshLists(refreshGroups.stockItems);
       toast({
         title: t("import-stock-items.updateComplete"),
         description: updateResultDescription(data),

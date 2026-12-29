@@ -1,11 +1,11 @@
 // Extracted from ./FactoryLoadingDispatchFinance.tsx to keep that module under the source-size cap.
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 export type Kind = "BILLABLE" | "INTERNAL" | "DISCOUNT";
 
@@ -110,7 +110,6 @@ export function errorMessage(error: unknown) {
 
 export function useFactoryLoadingDispatchFinanceState({ orderId, dispatchId, companyId, status, role }: Props) {
   const { t } = useModuleTranslation(factoryLoadingCatalog);
-  const { toast } = useToast();
   const [editingId, setEditingId] = useState<number | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [form, setForm] = useState<ChargeForm>(emptyForm());
@@ -159,25 +158,20 @@ export function useFactoryLoadingDispatchFinanceState({ orderId, dispatchId, com
     });
     setFormOpen(true);
   }
-  const save = useMutation({
+  const save = useSaveAction({
     mutationFn: createSaveRequest({ data, t, editingId, base }),
-    onSuccess: () => {
+    success: { title: t("factory-loading.tripChargeSaved"), description: t("factory-loading.draftOnlyNoVoucher") },
+    onSaved: () => {
       setFormOpen(false);
       setEditingId(null);
       setForm(emptyForm());
       invalidate();
-      toast({ title: t("factory-loading.tripChargeSaved"), description: t("factory-loading.draftOnlyNoVoucher") });
     },
-    onError: (error) => {
-      invalidate();
-      toast({
-        title: t("factory-loading.couldNotSaveCharge"),
-        description: errorMessage(error),
-        variant: "destructive",
-      });
-    },
+    errorTitle: t("factory-loading.couldNotSaveCharge"),
+    errorText: (error) => errorMessage(error),
+    onFailed: () => invalidate(),
   });
-  const remove = useMutation({
+  const remove = useSaveAction({
     mutationFn: async (chargeId: number) => {
       if (!data?.source || !data.canEdit) throw new Error(t("factory-loading.refreshFinancialPreviewBefore"));
       const response = await apiRequest("DELETE", base + "/financial-charges/" + chargeId, {
@@ -186,18 +180,11 @@ export function useFactoryLoadingDispatchFinanceState({ orderId, dispatchId, com
       });
       return response.json();
     },
-    onSuccess: () => {
-      invalidate();
-      toast({ title: t("factory-loading.draftChargeRemoved") });
-    },
-    onError: (error) => {
-      invalidate();
-      toast({
-        title: t("factory-loading.couldNotDeleteCharge"),
-        description: errorMessage(error),
-        variant: "destructive",
-      });
-    },
+    success: t("factory-loading.draftChargeRemoved"),
+    onSaved: () => invalidate(),
+    errorTitle: t("factory-loading.couldNotDeleteCharge"),
+    errorText: (error) => errorMessage(error),
+    onFailed: () => invalidate(),
   });
   const busy = save.isPending || remove.isPending;
   return {

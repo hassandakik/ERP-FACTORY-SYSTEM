@@ -1,7 +1,7 @@
 import type { BulkFxForm } from "@/pages/factory/factory-suppliers/useFactorySuppliersModelTypes";
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 // Extracted from ./useFactorySuppliersModel.tsx to keep that module under the source-size cap.
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { getQueryFn } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -12,7 +12,6 @@ import { useFactorySuppliersUiState } from "./useFactorySuppliersUiState";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySuppliersCatalog, factorySuppliersText } from "@/i18n/catalog/factory-suppliers";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function useFactorySuppliersDataModel() {
   const { t } = useModuleTranslation(factorySuppliersCatalog);
@@ -23,7 +22,6 @@ export function useFactorySuppliersDataModel() {
     wrapAdminAction,
     AdminDialog,
     formatDisplayDate,
-    toast,
     today,
     recordChanges,
     canCreateSupplier,
@@ -113,7 +111,7 @@ export function useFactorySuppliersDataModel() {
     refetchOnWindowFocus: false,
   });
 
-  const bulkFxPreviewMutation = useMutation({
+  const bulkFxPreviewMutation = useSaveAction({
     mutationFn: async () => {
       if (!bulkFxBrokerId) throw new Error(t("factory-suppliers.noBrokerSelected"));
       const response = await changeExisting(
@@ -127,8 +125,8 @@ export function useFactorySuppliersDataModel() {
       );
       return response.json() as Promise<BulkFxPreview>;
     },
-    onSuccess: setBulkFxPreview,
-    onError: saveErrorToast(toast, { title: t("factory-suppliers.previewFailed") }),
+    onSaved: setBulkFxPreview,
+    errorTitle: t("factory-suppliers.previewFailed"),
   });
 
   const bulkFxMutation = useSaveAction({
@@ -218,7 +216,6 @@ export function useFactorySuppliersDataModel() {
     statementSupplierId,
     supplierIncludeOtw,
     suppliers,
-    toast,
     today,
     wrapAdminAction,
   };

@@ -8,7 +8,6 @@ import { useFactoryInvoiceCreateData } from "./useFactoryInvoiceCreateData";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 function useRelinkVouchers({
   orderId,
@@ -108,12 +107,12 @@ export function useFactoryInvoiceCreateState() {
   });
 
   // PATCH the orderDate on the server when the user edits it for an existing order
-  const updateDateMutation = useMutation({
+  const updateDateMutation = useSaveAction({
     mutationFn: async (newDate: string) => {
       const res = await modeApiRequest("PATCH", `/api/factory/customer-orders/${orderId}/date`, { orderDate: newDate });
       return res.json();
     },
-    onError: saveErrorToast(toast, { title: t("factory-sales.errorUpdatingDate") }),
+    errorTitle: t("factory-sales.errorUpdatingDate"),
   });
 
   const handleDateChange = useCallback(

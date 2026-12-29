@@ -4,11 +4,9 @@
  * verification or one controlled retry.
  */
 import { useState, type ReactNode } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
 import { API } from "@/lib/api/endpoints";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { getErrorDetails } from "@shared/errorUtils";
 import { confirmAction } from "@/components/ConfirmHost";
 import { Button } from "@/components/ui/button";
@@ -18,6 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { stockTransferOrderCatalog } from "@/i18n/catalog/stock-transfer-order";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 export type Kind = "approval_group" | "destination";
 export type Delivery = {
@@ -73,9 +72,8 @@ type ReviewForm = ReturnType<typeof useDeliveryReviewForm>;
 
 export function useReconcileDelivery(batchId: number, delivery: Delivery, form: ReviewForm, onSaved: () => void) {
   const { t } = useModuleTranslation(stockTransferOrderCatalog);
-  const { toast } = useToast();
   const { action } = form;
-  return useMutation({
+  return useSaveAction({
     mutationFn: async () =>
       (
         await apiRequest(
@@ -93,27 +91,20 @@ export function useReconcileDelivery(batchId: number, delivery: Delivery, form: 
           }
         )
       ).json(),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [deliveryReviewBase + "/recent"] });
-      void queryClient.invalidateQueries({ queryKey: [deliveryReviewBase + "/requests/" + batchId + "/deliveries"] });
-      toast({
-        title:
-          action === "verify_delivered"
-            ? t("stock-transfer-order.deliveryManuallyVerified")
-            : t("stock-transfer-order.oneControlledRetryQueued"),
-        description:
-          action === "authorize_retry"
-            ? t("stock-transfer-order.theOriginalApprovedExcel")
-            : t("stock-transfer-order.aVerificationAuditWas"),
-      });
-      onSaved();
+    invalidate: [[deliveryReviewBase + "/recent"], [deliveryReviewBase + "/requests/" + batchId + "/deliveries"]],
+    success: {
+      title:
+        action === "verify_delivered"
+          ? t("stock-transfer-order.deliveryManuallyVerified")
+          : t("stock-transfer-order.oneControlledRetryQueued"),
+      description:
+        action === "authorize_retry"
+          ? t("stock-transfer-order.theOriginalApprovedExcel")
+          : t("stock-transfer-order.aVerificationAuditWas"),
     },
-    onError: (error) =>
-      toast({
-        title: t("stock-transfer-order.reviewWasNotSaved"),
-        description: getErrorDetails(error).message,
-        variant: "destructive",
-      }),
+    onSaved: () => onSaved(),
+    errorTitle: t("stock-transfer-order.reviewWasNotSaved"),
+    errorText: (error) => getErrorDetails(error).message,
   });
 }
 

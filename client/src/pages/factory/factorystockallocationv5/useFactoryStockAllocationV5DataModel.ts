@@ -1,9 +1,8 @@
 // Extracted from ./useFactoryStockAllocationV5Model.tsx: state, queries and mutations for useFactoryStockAllocationV5Model.
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useState } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useFactoryStockAllocationV5State } from "./useFactoryStockAllocationV5State";
 import { useFactoryStockAllocationV5DraftEditing } from "./useFactoryStockAllocationV5DraftEditing";
@@ -130,27 +129,19 @@ export function useFactoryStockAllocationV5DataModel() {
     staleTime: 15000,
   });
 
-  const restoreContainerMut = useMutation({
+  const restoreContainerMut = useSaveAction({
     mutationFn: async (orderId: number) => {
       const res = await apiRequest("POST", `/api/factory/v5/containers/${orderId}/restore`, {});
       return (await res.json()) as { restoredTo?: string };
     },
-    onSuccess: (data: { restoredTo?: string }) => {
-      toast({
-        title: t("factory-sales.containerRestoredTo", {
-          value: String(data?.restoredTo === "LOADING" ? t("factory-sales.loading2") : t("factory-sales.draft")),
-        }),
-      });
-      void cancelledContainersQuery.refetch();
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/v5/stock-allocation"] });
-    },
-    onError: (err: ClientErrorLike) => {
-      toast({
-        title: t("factory-sales.restoreFailed"),
-        description: err.message ?? t("factory-sales.unknownError"),
-        variant: "destructive",
-      });
-    },
+    invalidate: [["/api/factory/v5/stock-allocation"]],
+    success: (data: { restoredTo?: string }) =>
+      t("factory-sales.containerRestoredTo", {
+        value: String(data?.restoredTo === "LOADING" ? t("factory-sales.loading2") : t("factory-sales.draft")),
+      }),
+    onSaved: () => void cancelledContainersQuery.refetch(),
+    errorTitle: t("factory-sales.restoreFailed"),
+    errorFallback: t("factory-sales.unknownError"),
   });
 
   return {

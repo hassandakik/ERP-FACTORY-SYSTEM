@@ -1016,6 +1016,7 @@
   "pos.usePosInvoiceActions.summaryExported": "تم تصدير الملخص",
   "pos.usePosKeyboardNavigation.invalidItem": "صنف غير صالح",
   "pos.usePosKeyboardNavigation.pleaseSelectAnItemFromThe": "يرجى اختيار صنف من القائمة.",
+  "pos.usePosMutations.deleteFailed": "فشل الحذف",
   "pos.usePosMutations.draftDeleted": "تم حذف المسودة",
   "pos.usePosMutations.draftHasBeenDeletedSuccessfully": "تم حذف المسودة بنجاح",
   "pos.usePosMutations.draftSaved": "تم حفظ المسودة",

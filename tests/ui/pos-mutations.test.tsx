@@ -51,6 +51,7 @@ vi.mock("@/api/posApi", () => ({
   removePosDraftSummary: harness.removePosDraftSummary,
 }));
 
+import { useToast } from "@/hooks/use-toast";
 import { usePosSaleSubmission } from "@/pages/pos/hooks/usePosSaleSubmission";
 import { usePosDraftMutations } from "@/pages/pos/hooks/usePosDraftMutations";
 
@@ -104,6 +105,7 @@ function renderPos(options: Options = {}) {
   const { result } = renderHook(() => ({
     saveMutation: usePosSaleSubmission(params),
     ...usePosDraftMutations(params),
+    message: useToast().toasts[0],
   }));
   return { result, spies, clientSaleIdRef, lastSavedFingerprintRef };
 }
@@ -451,7 +453,7 @@ describe("drafts", () => {
       { id: 5, qty: 2, rate: 10 },
       { id: 6, qty: 1, rate: 25 },
     ]);
-    expect(titles(spies.toast)).toEqual(["Draft Saved"]);
+    expect(result.current.message?.title).toBe("Draft Saved");
   });
 
   it("saves the original Kwacha denomination and ngwee-rounded line amounts", async () => {
@@ -488,26 +490,40 @@ describe("drafts", () => {
     await act(async () => {
       await noLocation.result.current.saveDraftMutation.mutate(undefined);
     });
-    expect(noLocation.spies.toast).toHaveBeenCalledWith(
-      expect.objectContaining({ description: "No location selected" })
-    );
+    expect(noLocation.result.current.message?.description).toBe("No location selected");
 
     const noItems = renderPos({ rows: [ROWS[2], ROWS[3]] });
     await act(async () => {
       await noItems.result.current.saveDraftMutation.mutate(undefined);
     });
-    expect(noItems.spies.toast).toHaveBeenCalledWith(expect.objectContaining({ description: "No items to save" }));
+    expect(noItems.result.current.message?.description).toBe("No items to save");
     expect(harness.apiRequest).not.toHaveBeenCalled();
   });
 
   it("deletes a draft and drops it from the location's draft list", async () => {
-    const { result, spies } = renderPos();
+    const { result } = renderPos();
     await act(async () => {
       await result.current.deleteDraftMutation.mutate(61);
     });
 
     expect(lastRequest()).toEqual(["DELETE", "/api/pos/drafts/61"]);
     expect(harness.removePosDraftSummary).toHaveBeenCalledWith(12, 61);
-    expect(titles(spies.toast)).toEqual(["Draft Deleted"]);
+    expect(result.current.message?.title).toBe("Draft Deleted");
+  });
+
+  it("says why a draft could not be deleted, and keeps it in the list", async () => {
+    harness.removePosDraftSummary.mockClear();
+    harness.apiRequest.mockRejectedValue(new Error("Draft is open on another till"));
+    const { result } = renderPos();
+    await act(async () => {
+      await result.current.deleteDraftMutation.mutate(61);
+    });
+
+    expect(result.current.message).toMatchObject({
+      title: "Delete failed",
+      description: "Draft is open on another till",
+      variant: "destructive",
+    });
+    expect(harness.removePosDraftSummary).not.toHaveBeenCalled();
   });
 });

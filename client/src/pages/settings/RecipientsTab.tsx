@@ -1,8 +1,7 @@
 import { formatDate } from "@/lib/format";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useToast } from "@/hooks/use-toast";
+import { useQueryClient } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -75,7 +74,6 @@ export function RecipientsTab({
   saveGmailSettings,
 }: RecipientsTabProps) {
   const { t } = useModuleTranslation(settingsExportsCatalog);
-  const { toast } = useToast();
   const qc = useQueryClient();
   const [newEmail, setNewEmail] = useState("");
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -90,12 +88,11 @@ export function RecipientsTab({
     errorTitle: t("settings-exports.saveFailed"),
   });
 
-  const removeEmailRecipient = useMutation({
+  const removeEmailRecipient = useSaveAction({
     mutationFn: (id: number) => apiRequest("DELETE", `/api/export/recipients/${id}`),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["/api/export/recipients"] });
-      toast({ title: t("settings-exports.recipientRemoved") });
-    },
+    invalidate: [["/api/export/recipients"]],
+    success: t("settings-exports.recipientRemoved"),
+    errorTitle: t("settings-exports.deleteFailed"),
   });
 
   return (

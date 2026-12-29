@@ -15,7 +15,7 @@ import {
   type SetStateAction,
   type RefObject,
 } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { formatNumber } from "@/lib/format";
@@ -24,7 +24,7 @@ import { type DayBale, formatDisplay, toLocalDateStr } from "./DailyScanTypes";
 import { deriveDailyScanView, type SavedScan, type ScanFeedback } from "./getDailyScanPriority";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 function storeSavedScan({
   savedScan,
@@ -132,16 +132,16 @@ export function useDailyScanState() {
     dailyQueryKey,
   });
 
-  const removeMutation = useMutation({
+  const removeMutation = useSaveAction({
     mutationFn: async (id: number) => {
       await apiRequest("DELETE", `${API.factory.dailyBaleScans.path}/${id}`);
       return id;
     },
-    onSuccess: (id) =>
+    onSaved: (id) =>
       queryClient.setQueryData<DayBale[]>(dailyQueryKey, (current = []) =>
         current.map((row) => (row.scan_id === id ? { ...row, scan_id: null, scanned_at: null } : row))
       ),
-    onError: saveErrorToast(toast, { title: mt("factory-production.removeFailed") }),
+    errorTitle: mt("factory-production.removeFailed"),
   });
 
   const removeMutate = removeMutation.mutate;

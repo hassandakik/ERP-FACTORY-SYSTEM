@@ -11,7 +11,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { useToast } from "@/hooks/use-toast";
 import type { AppMode } from "@/lib/factoryApi";
 import { getApiRequest } from "@/lib/factoryApi";
 import type { WhatsAppPromptState } from "@/lib/whatsapp-prompt";
@@ -29,11 +28,9 @@ export function VoucherWhatsAppPromptDialog({
   appMode: AppMode;
 }) {
   const { t, tNode } = useModuleTranslation(vouchersCatalog);
-  const { toast } = useToast();
   const sendStatement = useSendWaStatementMutation({
     appMode,
     modeApiRequest: getApiRequest(appMode),
-    toast,
     setWaPendingPrompt: setPrompt,
   });
   return (

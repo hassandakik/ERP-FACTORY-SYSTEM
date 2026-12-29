@@ -7,7 +7,6 @@ import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
-import { useToast } from "@/hooks/use-toast";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import {
   BookOpen,
@@ -33,6 +32,7 @@ import type { DeletedItem, DeletedItemsResponse } from "./useDeletedItemsStateMo
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { deletedItemsCatalog } from "@/i18n/catalog/deleted-items";
+import { refreshGroups } from "@/lib/refreshGroups";
 export { typeLabels } from "./useDeletedItemsStateModel";
 
 export const typeIcons: Record<string, LucideIcon> = {
@@ -59,7 +59,6 @@ export const typeIcons: Record<string, LucideIcon> = {
 
 export function useDeletedItemsState() {
   const { t } = useModuleTranslation(deletedItemsCatalog);
-  const { toast } = useToast();
   const appMode = useAppMode();
   const modeApiRequest = getApiRequest(appMode);
   const { formatDisplayDate } = useDateFormat();
@@ -100,8 +99,7 @@ export function useDeletedItemsState() {
     invalidate: [
       [API.deletedItems.root.path],
       [API.locations.list.path],
-      [API.stockItems.list.path],
-      [API.stockItems.light.path],
+      ...refreshGroups.stockItems,
       [API.stockGroups.list.path],
       [API.ledgerAccounts.list.path],
       [API.employees.list.path],
@@ -111,16 +109,14 @@ export function useDeletedItemsState() {
       [API.bankAccounts.list.path],
     ],
     success: { title: t("deleted-items.itemRestored"), description: t("deleted-items.itemRestoredSuccessfully") },
-    onSaved: () => {
-      setConfirmDialog({ open: false, action: "restore", item: null });
-    },
+    onSaved: () => setConfirmDialog({ open: false, action: "restore", item: null }),
     errorTitle: t("deleted-items.restoreFailed"),
     errorFallback: t("deleted-items.failedRestoreItem"),
   });
 
-  const permanentDeleteMutation = usePermanentDeleteMutation(modeApiRequest, toast, setConfirmDialog);
+  const permanentDeleteMutation = usePermanentDeleteMutation(modeApiRequest, setConfirmDialog);
 
-  const bulkDeleteMutation = useBulkDeleteMutation(modeApiRequest, toast, () => {
+  const bulkDeleteMutation = useBulkDeleteMutation(modeApiRequest, () => {
     setSelectedItems(new Set());
     setShowBulkDeleteDialog(false);
   });

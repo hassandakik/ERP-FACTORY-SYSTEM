@@ -1,5 +1,3 @@
-import type { ClientErrorLike } from "@/lib/clientError";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@/lib/form-resolver";
 import { z } from "zod";
@@ -8,13 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { Loader2 } from "lucide-react";
 import { API } from "@/lib/api/endpoints";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { vouchersText, vouchersCatalog } from "@/i18n/catalog/vouchers";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 const accountTypes = [
   "Indirect Expense",
@@ -72,8 +70,6 @@ export function CreateAccountModal({
   apiRequestFn,
 }: CreateAccountModalProps) {
   const { t } = useModuleTranslation(vouchersCatalog);
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
   const req = apiRequestFn ?? apiRequest;
 
   const form = useForm<CreateAccountFormData>({
@@ -88,7 +84,7 @@ export function CreateAccountModal({
   const selectedAccountType = form.watch("accountType");
   const availableSubTypes = subTypeOptions[normalizeLedgerType(selectedAccountType).accountType] || [];
 
-  const createMutation = useMutation({
+  const createMutation = useSaveAction({
     mutationFn: async (data: CreateAccountFormData) => {
       const normalized = normalizeLedgerType(data.accountType);
       const payload = {
@@ -100,32 +96,26 @@ export function CreateAccountModal({
       const res = await req("POST", API.ledgerAccounts.list.path, payload);
       return await res.json();
     },
-    onSuccess: async (newAccount) => {
-      await queryClient.invalidateQueries({ queryKey: ["/api/accounts/voucher-sidebar", companyId] });
-      await queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path, companyId] });
-
-      toast({
-        title: t("vouchers.accountCreated"),
-        description: t("vouchers.hasBeenCreatedAnd", { name: newAccount.name }),
-      });
-
+    invalidate: [
+      ["/api/accounts/voucher-sidebar", companyId],
+      [API.ledgerAccounts.list.path, companyId],
+    ],
+    waitForRefresh: true,
+    success: (newAccount) => ({
+      title: t("vouchers.accountCreated"),
+      description: t("vouchers.hasBeenCreatedAnd", { name: newAccount.name }),
+    }),
+    onSaved: (newAccount) => {
       onAccountCreated({
         id: newAccount.id,
         name: newAccount.name,
         type: "ledger",
       });
-
       form.reset();
       onClose();
     },
-    onError: (error: ClientErrorLike) => {
-      if (error?._handledGlobally) return;
-      toast({
-        title: t("vouchers.saveFailed"),
-        description: error.message || t("vouchers.failedToCreateAccount"),
-        variant: "destructive",
-      });
-    },
+    errorTitle: t("vouchers.saveFailed"),
+    errorFallback: t("vouchers.failedToCreateAccount"),
   });
 
   const onSubmit = (data: CreateAccountFormData) => {

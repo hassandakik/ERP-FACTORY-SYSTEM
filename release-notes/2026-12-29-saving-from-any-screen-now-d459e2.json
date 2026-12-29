@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-29T06:49:56.886Z",
+  "changes": [
+    "Saving from any screen now works the same way. If a change is refused, you always see why: raw stock adjustments, supplier price changes, deleting a barcode, a POS draft or an export recipient, and clearing a ground scan no longer fail without a message. A change kept while you are offline is no longer shown as failed."
+  ]
+}

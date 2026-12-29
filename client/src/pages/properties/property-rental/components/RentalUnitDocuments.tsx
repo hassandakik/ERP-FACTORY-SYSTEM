@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { toast as showToast, useToast } from "@/hooks/use-toast";
 import { downloadFromUrl } from "@/lib/exportFile";
-import { queryClient } from "@/lib/queryClient";
 import {
   DocumentPreview,
   DocumentRow,
@@ -13,7 +12,7 @@ import {
 } from "./RentalUnitDocumentParts";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { propertyRentalCatalog, propertyRentalText } from "@/i18n/catalog/property-rental";
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 type DocumentList = { documents: RentalDocument[]; canEdit: boolean; canDelete: boolean };
 
@@ -90,7 +89,7 @@ export function RentalUnitDocuments({
     queryFn: async () => (await checkedFetch(endpoint)).json(),
     staleTime: 0,
   });
-  const mutation = useMutation({
+  const mutation = useSaveAction({
     mutationFn: async (operation: { file: File; name: string; replacementId?: number } | { deleteId: number }) => {
       if ("deleteId" in operation) {
         await checkedFetch(`${endpoint}/${operation.deleteId}`, { method: "DELETE" });
@@ -102,20 +101,19 @@ export function RentalUnitDocuments({
         await checkedFetch(url, { method: operation.replacementId ? "PUT" : "POST", body });
       }
     },
-    onSuccess: async (_, operation) => {
+    invalidate: [{ queryKey: key, exact: true }],
+    waitForRefresh: true,
+    success: (_, operation) =>
+      "deleteId" in operation
+        ? t("property-rental.documentDeleted")
+        : operation.replacementId
+          ? t("property-rental.documentReplaced")
+          : t("property-rental.documentUploaded"),
+    onSaved: () => {
       clearSelection();
       setPreview(null);
-      await queryClient.invalidateQueries({ queryKey: key, exact: true });
-      toast({
-        title:
-          "deleteId" in operation
-            ? t("property-rental.documentDeleted")
-            : operation.replacementId
-              ? t("property-rental.documentReplaced")
-              : t("property-rental.documentUploaded"),
-      });
     },
-    onError: saveErrorToast(toast, { title: t("property-rental.documentOperationFailed") }),
+    errorTitle: t("property-rental.documentOperationFailed"),
   });
   function clearSelection() {
     setReplacement(null);

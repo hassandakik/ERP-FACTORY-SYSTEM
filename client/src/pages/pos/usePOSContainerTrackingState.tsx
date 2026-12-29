@@ -1,7 +1,6 @@
 // Extracted from ./POSContainerTracking.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { Loader2, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,7 +8,6 @@ import { Input } from "@/components/ui/input";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useOptionalApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { duoMobileText } from "@/i18n/iphoneDuoMobileTranslations";
-import { useToast } from "@/hooks/use-toast";
 import { getLocalTodayISO } from "./portDeparture";
 import { assertCompletePosContainerData } from "./posTrackingHeaderFilters";
 import {
@@ -23,6 +21,7 @@ import {
 } from "./usePOSContainerTrackingStateHelpers";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog, posText } from "@/i18n/catalog/pos";
+import { useSaveAction } from "@/hooks/use-save-action";
 export { COLUMN_DEFS, type PosUserContext, type PosContainerRow } from "./usePOSContainerTrackingStateHelpers";
 
 const DEFAULT_VISIBLE_COLUMNS: ColumnKey[] = COLUMN_DEFS.map((column) => column.key);
@@ -63,9 +62,8 @@ export function PortDepartureDateCell({
   const { t } = useModuleTranslation(posCatalog);
 
   const queryClient = useQueryClient();
-  const { toast } = useToast();
 
-  const mutation = useMutation({
+  const mutation = useSaveAction({
     mutationFn: async () => {
       const response = await fetch(`/api/pos/containers-otw/${container.id}/departure-date`, {
         method: "PATCH",
@@ -77,7 +75,9 @@ export function PortDepartureDateCell({
       if (!response.ok) throw new Error(body.message || t("pos.couldNotSaveDeparture"));
       return body as { id: number; portDepartureDate: string | null };
     },
-    onSuccess: (updated) => {
+    invalidate: [["/api/pos/containers-otw"]],
+    success: t("pos.usePOSContainerTrackingState.departureDateSaved"),
+    onSaved: (updated) =>
       queryClient.setQueriesData<PosContainerTrackingResponse>({ queryKey: ["/api/pos/containers-otw"] }, (cached) =>
         cached
           ? {
@@ -87,11 +87,8 @@ export function PortDepartureDateCell({
               ),
             }
           : cached
-      );
-      void queryClient.invalidateQueries({ queryKey: ["/api/pos/containers-otw"] });
-      toast({ title: t("pos.usePOSContainerTrackingState.departureDateSaved") });
-    },
-    onError: saveErrorToast(toast, { title: t("pos.usePOSContainerTrackingState.couldNotSaveDepartureDate") }),
+      ),
+    errorTitle: t("pos.usePOSContainerTrackingState.couldNotSaveDepartureDate"),
   });
 
   const dirty = draft !== (container.portDepartureDate ?? "");

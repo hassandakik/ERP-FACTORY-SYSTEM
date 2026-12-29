@@ -25,6 +25,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { Location, StockItem } from "./types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { stockItemsCatalog } from "@/i18n/catalog/stock-items";
+import { refreshGroups, refreshLists } from "@/lib/refreshGroups";
 
 export { useAssignCategoryDialog, AssignCategoryDialog } from "./AssignCategoryDialog";
 type AdjustType = "add" | "subtract";
@@ -50,8 +51,7 @@ export function useAdjustStockDialog(locations: Location[]) {
       apiRequest("POST", STOCK_ITEMS_PATHS.quickAdjust, data),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
+      refreshLists(refreshGroups.stockItems);
       setOpen(false);
       setStockItemId("");
       setLocationId("");

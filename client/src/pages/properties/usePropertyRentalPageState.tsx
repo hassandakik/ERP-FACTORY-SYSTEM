@@ -3,8 +3,8 @@ import { resolvePaymentLogVisibility, includeHistoricalPayments } from "./rental
 
 // Extracted from ./PropertyRentalPage.tsx to keep that module under the source-size cap.
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { rentalSectionHref } from "@/pages/properties/config/rentalSections";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { authenticatedUserQueryOptions } from "@/contracts/sessionQueryContracts";
@@ -20,7 +20,6 @@ import { usePropertyRentalUnitSelection } from "./usePropertyRentalUnitSelection
 import { usePostDueRent, useRunMonthlyRent } from "./usePostDueRent";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { propertyRentalCatalog } from "@/i18n/catalog/property-rental";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 /** Where the completed historical reconciliation disagrees with the account balances or the unit guarantees. */
 function reconciliationMismatches(
@@ -129,17 +128,13 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
   const showPaymentsLog = resolvePaymentLogVisibility(isPropertiesRental, rentalModule, currentRole);
   const postDue = usePostDueRent(apiBase, toast);
 
-  const deleteUnit = useMutation({
+  const deleteUnit = useSaveAction({
     mutationFn: (id: number) => apiRequest("DELETE", `${apiBase}/units/${id}`),
-    onSuccess: () => {
-      toast({ title: t("property-rental.unitDeleted") });
-      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
-      setConfirmDeleteUnitId(null);
-    },
-    onError: (e: Error) => {
-      saveErrorToast(toast, { title: t("property-rental.cannotDelete") })(e);
-      setConfirmDeleteUnitId(null);
-    },
+    invalidate: [[apiBase + "/units"]],
+    success: t("property-rental.unitDeleted"),
+    onSaved: () => setConfirmDeleteUnitId(null),
+    errorTitle: t("property-rental.cannotDelete"),
+    onFailed: () => setConfirmDeleteUnitId(null),
   });
 
   const renameLocationGroup = useSaveAction({

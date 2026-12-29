@@ -1,13 +1,13 @@
 // Extracted from ./useFactoryFinancialSnapshotModel.ts
 import { visibleTabInterval } from "@/lib/queryPolicies";
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { CardKey, NetPositionData, PinnedRow, SnapshotData } from "./types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryBooksCatalog, factoryBooksText } from "@/i18n/catalog/factory-books";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 /** Where each card keeps its pinned accounts. */
 const PINS: Record<CardKey, string> = {
@@ -25,7 +25,6 @@ function getFinancialSnapshotErrorMessage(error: unknown): string {
 
 export function useFactoryFinancialSnapshotData() {
   const { t } = useModuleTranslation(factoryBooksCatalog);
-  const { toast } = useToast();
   // Pinning or unpinning accounts changes the company's saved snapshot layout; read-only roles only view it.
   const recordChanges = useExistingRecordChangeAccess();
 
@@ -43,7 +42,7 @@ export function useFactoryFinancialSnapshotData() {
   const advanceQuery = useQuery<PinnedRow[]>({ queryKey: [PINS.advance] });
   const queries = [snapshotQuery, netPositionQuery, agentQuery, freightQuery, cashbankQuery, advanceQuery];
 
-  const addAccountMutation = useMutation({
+  const addAccountMutation = useSaveAction({
     mutationFn: ({
       type,
       body,
@@ -54,27 +53,21 @@ export function useFactoryFinancialSnapshotData() {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return apiRequest("POST", PINS[type], body);
     },
-    onSuccess: (_data, { type }) => queryClient.invalidateQueries({ queryKey: [PINS[type]] }),
-    onError: (err: unknown) =>
-      toast({
-        title: t("factory-books.saveFailed"),
-        description: getFinancialSnapshotErrorMessage(err),
-        variant: "destructive",
-      }),
+    invalidate: (_data, { type }) => [[PINS[type]]],
+    waitForRefresh: true,
+    errorTitle: t("factory-books.saveFailed"),
+    errorText: (err) => getFinancialSnapshotErrorMessage(err),
   });
 
-  const removeAccountMutation = useMutation({
+  const removeAccountMutation = useSaveAction({
     mutationFn: ({ type, accountId }: { type: CardKey; accountId: string }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return apiRequest("DELETE", `${PINS[type]}/${encodeURIComponent(accountId)}`);
     },
-    onSuccess: (_data, { type }) => queryClient.invalidateQueries({ queryKey: [PINS[type]] }),
-    onError: (err: unknown) =>
-      toast({
-        title: t("factory-books.deleteFailed"),
-        description: getFinancialSnapshotErrorMessage(err),
-        variant: "destructive",
-      }),
+    invalidate: (_data, { type }) => [[PINS[type]]],
+    waitForRefresh: true,
+    errorTitle: t("factory-books.deleteFailed"),
+    errorText: (err) => getFinancialSnapshotErrorMessage(err),
   });
   return {
     recordChanges,

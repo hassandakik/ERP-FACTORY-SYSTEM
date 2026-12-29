@@ -1,6 +1,6 @@
 // Extracted from ./EditProformaV5Drawer.tsx to keep that module under the source-size cap.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { normalizeFactoryPriceCode, applyFactoryPriceSuggestions } from "@shared/factoryPriceFallback";
@@ -9,13 +9,12 @@ import type { ExistingLine, AgreedPriceRow, BaleProduct, Props } from "./useEdit
 import { customerProformaQuery, proformaProductsQuery } from "./proformaReferenceQueries";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySalesCatalog, factorySalesText } from "@/i18n/catalog/factory-sales";
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 export type { ArticleRow, Props } from "./useEditProformaV5DrawerStateTypes";
 
 export function useEditProformaV5DrawerState({ open, onClose, proformaId, articleRows, onSuccess }: Props) {
   const { t } = useModuleTranslation(factorySalesCatalog);
   const { toast } = useToast();
-  const qc = useQueryClient();
 
   const [proformaName, setProformaName] = useState("");
   const [destination, setDestination] = useState("");
@@ -153,7 +152,7 @@ export function useEditProformaV5DrawerState({ open, onClose, proformaId, articl
     return () => window.removeEventListener("keydown", handler);
   });
 
-  const saveMutation = useMutation({
+  const saveMutation = useSaveAction({
     mutationFn: async () => {
       const pf = proformaQuery.data;
       if (!pf) throw new Error(t("factory-sales.theProformaIsStill"));
@@ -170,19 +169,19 @@ export function useEditProformaV5DrawerState({ open, onClose, proformaId, articl
         ...(lines ? { lines } : {}),
       });
     },
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["/api/factory/v5/stock-allocation"], refetchType: "active" });
-      void qc.invalidateQueries({ queryKey: ["/api/factory/customer-proformas", proformaId] });
-      void qc.invalidateQueries({
+    invalidate: [
+      { queryKey: ["/api/factory/v5/stock-allocation"], refetchType: "active" },
+      ["/api/factory/customer-proformas", proformaId],
+      {
         predicate: (q) => {
           const k = q.queryKey[0];
           return typeof k === "string" && k.startsWith("/api/factory/customer-proformas");
         },
-      });
-      toast({ title: t("factory-sales.proformaUpdated"), description: t("factory-sales.allChangesSaved") });
-      onSuccess();
-    },
-    onError: saveErrorToast(toast, { title: t("factory-sales.failedToSave") }),
+      },
+    ],
+    success: { title: t("factory-sales.proformaUpdated"), description: t("factory-sales.allChangesSaved") },
+    onSaved: () => onSuccess(),
+    errorTitle: t("factory-sales.failedToSave"),
   });
 
   function applyCatalogSellingPrice() {

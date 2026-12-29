@@ -3,7 +3,7 @@
  * Never uses legacy /finalize or creates an ERP PO import button.
  */
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, FileCheck2, FileText, Loader2, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,12 +16,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import { useToast } from "@/hooks/use-toast";
 import { formatNumber } from "@/lib/format/numbers";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 type OriginalCharge = { id: number; name: string; amount: string; alreadyPosted: boolean };
 interface InvoicePreview {
@@ -221,7 +221,6 @@ export default function FactoryDispatchCombinedInvoicePanel(props: Props) {
 
 function useCombinedInvoice({ orderId, companyId, signedFingerprint, isSupervisor, onFinalized }: Props) {
   const { t } = useModuleTranslation(factoryLoadingCatalog);
-  const { toast } = useToast();
   const [dialog, setDialog] = useState(false);
   const base = "/api/factory/customer-orders/" + orderId + "/loading-dispatches/combined-invoice";
   const preview = useQuery<InvoicePreview>({
@@ -240,7 +239,7 @@ function useCombinedInvoice({ orderId, companyId, signedFingerprint, isSuperviso
   const canFinalize = Boolean(
     isSupervisor && !value?.finalized && value?.ready && value.fingerprint === signedFingerprint
   );
-  const mutation = useMutation({
+  const mutation = useSaveAction({
     mutationFn: async () => {
       if (!dialog || !canFinalize) {
         throw new Error(t("factory-loading.reviewAndConfirmThe"));
@@ -261,32 +260,25 @@ function useCombinedInvoice({ orderId, companyId, signedFingerprint, isSuperviso
         message: string;
       }>;
     },
-    onSuccess: (result) => {
+    invalidate: [
+      companyQueryKey(base + "/preview", companyId),
+      companyQueryKey(
+        "/api/factory/customer-orders/" + orderId + "/loading-dispatches/order-reconciliation",
+        companyId
+      ),
+      companyQueryKey("/api/factory/customer-orders/" + orderId, companyId),
+    ],
+    success: (result) => ({
+      title: t("factory-loading.oneCombinedInvoiceFinalized", { invoiceNumber: String(result.invoiceNumber) }),
+      description: result.message,
+    }),
+    onSaved: () => {
       setDialog(false);
-      void queryClient.invalidateQueries({ queryKey: companyQueryKey(base + "/preview", companyId) });
-      void queryClient.invalidateQueries({
-        queryKey: companyQueryKey(
-          "/api/factory/customer-orders/" + orderId + "/loading-dispatches/order-reconciliation",
-          companyId
-        ),
-      });
-      void queryClient.invalidateQueries({
-        queryKey: companyQueryKey("/api/factory/customer-orders/" + orderId, companyId),
-      });
       onFinalized();
-      toast({
-        title: t("factory-loading.oneCombinedInvoiceFinalized", { invoiceNumber: String(result.invoiceNumber) }),
-        description: result.message,
-      });
     },
-    onError: (error) => {
-      void preview.refetch();
-      toast({
-        title: t("factory-loading.combinedInvoiceNotFinalized"),
-        description: errorText(error),
-        variant: "destructive",
-      });
-    },
+    errorTitle: t("factory-loading.combinedInvoiceNotFinalized"),
+    errorText: (error) => errorText(error),
+    onFailed: () => void preview.refetch(),
   });
   return { dialog, setDialog, preview, value, canFinalize, mutation };
 }

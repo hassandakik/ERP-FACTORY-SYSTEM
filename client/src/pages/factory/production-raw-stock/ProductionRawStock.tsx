@@ -1,6 +1,6 @@
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
+import { refreshGroups, refreshLists } from "@/lib/refreshGroups";
 import { useMemo } from "react";
-import { queryClient } from "@/lib/queryClient";
 
 import { SupplierCategoriesDialog } from "./ProductionRawStockHelpers";
 import { MixBatchList } from "./MixBatchList";
@@ -15,7 +15,6 @@ import { EditMixBatchDialog } from "@/components/EditMixBatchDialog";
 import { ProductionRawStockHeader } from "./ProductionRawStockHeader";
 import { ProductionRawStockTableSection } from "./ProductionRawStockTableSection";
 import { useProductionRawStockData } from "./useProductionRawStockData";
-import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
 import { saveErrorToast } from "@/lib/saveErrorToast";
@@ -184,8 +183,7 @@ export default function ProductionRawStock() {
         open={createMixBatchOpen}
         onOpenChange={setCreateMixBatchOpen}
         onCreated={() => {
-          void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
-          void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
+          refreshLists(refreshGroups.mixesAndRawStock);
         }}
       />
 

@@ -1,6 +1,6 @@
 // Extracted from ./useWasteDispatchModel.ts
 import { useMemo, type KeyboardEvent, type Dispatch, type SetStateAction } from "react";
-import { useMutation, useQueries } from "@tanstack/react-query";
+import { useQueries } from "@tanstack/react-query";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { baleMatchesSearch, fetchGroupBales, readWasteJson } from "./optimizedData";
@@ -9,6 +9,8 @@ import type { useWasteDispatchPageState } from "./useWasteDispatchPageState";
 import { GROUP_PAGE_SIZE, HISTORY_PAGE_SIZE } from "./useWasteDispatchPageState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
+import { useSaveAction } from "@/hooks/use-save-action";
+import { isHandledGlobally } from "@/lib/saveErrorToast";
 
 export const DETAIL_STALE_MS = 5 * 60_000;
 
@@ -142,18 +144,15 @@ export function useWasteDispatchSelection({
     }
   };
 
-  const selectAllMutation = useMutation({
+  const selectAllMutation = useSaveAction({
     mutationFn: createSelectAllRequest({ debouncedSearch }),
-    onSuccess: ({ bales }) => {
-      setSelected(new Map(bales.map((bale) => [bale.id, bale])));
-      toast({
-        title: t("factory-raw.selectionUpdated"),
-        description: t("factory-raw.matchingBaleSSelected", { count: String(bales.length) }),
-      });
-    },
-    onError: (error: unknown) => {
-      toast({ title: t("factory-raw.couldNotSelectBales"), description: errorMessage(error), variant: "destructive" });
-    },
+    success: ({ bales }) => ({
+      title: t("factory-raw.selectionUpdated"),
+      description: t("factory-raw.matchingBaleSSelected", { count: String(bales.length) }),
+    }),
+    onSaved: ({ bales }) => setSelected(new Map(bales.map((bale) => [bale.id, bale]))),
+    errorTitle: t("factory-raw.couldNotSelectBales"),
+    errorText: (error) => errorMessage(error),
   });
 
   const scanReference = async (code: string) => {
@@ -185,7 +184,7 @@ export function useWasteDispatchSelection({
     }
   };
 
-  const submitMutation = useMutation({
+  const submitMutation = useSaveAction({
     mutationFn: async () => {
       const response = await apiRequest("POST", "/api/factory/waste-dispatch/submit", {
         baleIds: Array.from(selected.keys()),
@@ -194,7 +193,14 @@ export function useWasteDispatchSelection({
       });
       return response.json();
     },
-    onSuccess: (result) => {
+    success: (result) => ({
+      title: t("factory-raw.wasteDisposed"),
+      description: t("factory-raw.baleSMarkedAs", {
+        totalBales: String(result.totalBales),
+        dispatchNumber: String(result.dispatch.dispatchNumber),
+      }),
+    }),
+    onSaved: (result) => {
       const dispatchedBales: HistoryBale[] = Array.from(selected.values()).map((bale) => ({
         id: bale.id,
         referenceNumber: bale.referenceNumber,
@@ -215,17 +221,11 @@ export function useWasteDispatchSelection({
         },
         bales: dispatchedBales,
       });
-      toast({
-        title: t("factory-raw.wasteDisposed"),
-        description: t("factory-raw.baleSMarkedAs", {
-          totalBales: String(result.totalBales),
-          dispatchNumber: String(result.dispatch.dispatchNumber),
-        }),
-      });
     },
-    onError: (error: unknown) => {
-      if (isGloballyHandled(error)) return;
-      toast({ title: t("factory-raw.saveFailed"), description: errorMessage(error), variant: "destructive" });
+    errorTitle: t("factory-raw.saveFailed"),
+    errorText: (error) => errorMessage(error),
+    onFailed: (error) => {
+      if (isHandledGlobally(error)) return;
       setConfirming(false);
     },
   });

@@ -2,18 +2,17 @@
 // `open` for the Manage menu and the props its dialog renders from.
 import { useState } from "react";
 import { useSaveAction } from "@/hooks/use-save-action";
-import { API } from "@/lib/api/endpoints";
 import { STOCK_ITEMS_PATHS } from "@/lib/api/stockItemsReads";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { StockCategory, StockGrade } from "./types";
 import { stockItemsText, stockItemsCatalog } from "@/i18n/catalog/stock-items";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { refreshGroups, refreshLists } from "@/lib/refreshGroups";
 
 function invalidate(key: string, withItemLists = false) {
   void queryClient.invalidateQueries({ queryKey: [key] });
   if (!withItemLists) return;
-  void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-  void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
+  refreshLists(refreshGroups.stockItems);
 }
 
 export function useManageGradesDialog(stockGrades: StockGrade[]) {
@@ -46,9 +45,7 @@ export function useManageGradesDialog(stockGrades: StockGrade[]) {
   const deleteGradeMutation = useSaveAction({
     mutationFn: async (id: number) => apiRequest("DELETE", STOCK_ITEMS_PATHS.stockGrade(id)),
     success: stockItemsText("stock-items.gradeDeleted"),
-    onSaved: () => {
-      invalidate(STOCK_ITEMS_PATHS.stockGrades, true);
-    },
+    onSaved: () => invalidate(STOCK_ITEMS_PATHS.stockGrades, true),
     errorTitle: t("stock-items.deleteFailed2"),
   });
 
@@ -105,9 +102,7 @@ export function useManageCategoriesDialog(stockCategories: StockCategory[]) {
   const deleteCategoryMutation = useSaveAction({
     mutationFn: async (id: number) => apiRequest("DELETE", STOCK_ITEMS_PATHS.stockCategory(id)),
     success: stockItemsText("stock-items.categoryDeleted"),
-    onSaved: () => {
-      invalidate(STOCK_ITEMS_PATHS.stockCategories, true);
-    },
+    onSaved: () => invalidate(STOCK_ITEMS_PATHS.stockCategories, true),
     errorTitle: t("stock-items.deleteFailed2"),
   });
 
