@@ -273,7 +273,7 @@
   "retail.invoiceGrandTotalDoes": "Invoice grand total does not reconcile with goods and additional charges",
   "retail.invoiceImport.clearInvoice": "Clear invoice",
   "retail.invoiceImport.editBarcodes": "Edit the generated barcodes to match your physical sacks if needed. Additional charges are split equally across physical sacks. Importing posts the supplier payable and pending inventory immediately. No products are added until you enter and submit the actual contents.",
-  "retail.invoiceImport.factoryScope": "For Factory invoices, find and reserve each physical bale by its actual barcode below. The verified Factory cost is authoritative. Do not book the same invoice again as an external purchase.",
+  "retail.invoiceImport.factoryScope": "Factory invoices are for preview only. Do not book the same invoice again as an external purchase.",
   "retail.invoiceImport.goodsChargesTotal": "Goods {usd} · Charges {usd2} · Total",
   "retail.invoiceImport.readingInvoice": "Reading invoice…",
   "retail.invoiceImport.sackScope": "Every quantity on the invoice becomes a separate physical sack. Each sack has its own barcode, name and allocated cost. Add its actual retail pieces after saving.",
