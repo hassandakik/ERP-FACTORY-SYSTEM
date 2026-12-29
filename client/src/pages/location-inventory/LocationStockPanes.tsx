@@ -7,7 +7,7 @@ import { StockGroupsView } from "./StockGroupsView";
 import { StockGroupItemsView } from "./StockGroupItemsView";
 import { AllItemsView } from "./AllItemsView";
 import { useLocationInventoryExports } from "./useLocationInventoryExports";
-import type { InventoryLocation, StockGroupSummary } from "./locationInventoryTypes";
+import type { InventoryLocation, StockGroupSummary, StockMovementItem } from "./locationInventoryTypes";
 import type {
   LocationPeriod,
   LocationRecordActions,
@@ -66,12 +66,12 @@ export function LocationGroupItemsPane({
   stock,
   filters,
   group,
-  stockQueryEnabled,
+  openMovement,
   actions,
   categoriesList,
 }: LocationPaneProps & {
   group: StockGroupSummary;
-  stockQueryEnabled: boolean;
+  openMovement?: (item: StockMovementItem) => void;
   actions: Pick<LocationRecordActions, "canChangeExistingRecords" | "openArchiveDialog">;
   categoriesList: StockCategory[];
 }) {
@@ -82,7 +82,7 @@ export function LocationGroupItemsPane({
       key={JSON.stringify([location.id, group.groupId, stock.showMovement])}
       locationId={location.id}
       locationName={location.name}
-      stockQueryEnabled={stockQueryEnabled}
+      openMovement={openMovement}
       selectedGroup={group}
       posUser={posUser}
       stock={stock}
@@ -100,11 +100,11 @@ export function LocationAllItemsPane({
   location,
   stock,
   filters,
-  stockQueryEnabled,
+  openMovement,
   showZeroStock,
   showNegativeStock,
 }: Omit<LocationPaneProps, "posUser"> & {
-  stockQueryEnabled: boolean;
+  openMovement?: (item: StockMovementItem) => void;
   showZeroStock: boolean;
   showNegativeStock: boolean;
 }) {
@@ -112,7 +112,7 @@ export function LocationAllItemsPane({
   const { formatAmount } = useCurrencyContext();
   return (
     <AllItemsView
-      stockQueryEnabled={stockQueryEnabled}
+      openMovement={openMovement}
       key={location.id}
       locationId={location.id}
       locationName={location.name}

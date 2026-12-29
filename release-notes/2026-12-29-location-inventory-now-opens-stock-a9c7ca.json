@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-29T07:27:33.599Z",
+  "changes": [
+    "Location Inventory now opens Stock Movement from an item name, with a Stock Query button that opens the item in a new tab."
+  ]
+}

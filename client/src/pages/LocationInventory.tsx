@@ -101,7 +101,7 @@ export default function LocationInventory({
           ) : (
             <LocationInventoryBrowser
               posUser={posUser}
-              stockQueryEnabled={!posUser && stockQueryEnabled}
+              openMovement={!posUser && stockQueryEnabled ? movement.openMovement : undefined}
               selection={selection}
               filters={filters}
               period={period}
@@ -124,7 +124,7 @@ export default function LocationInventory({
       <DeleteLocationDialog {...deleteDialog.dialogProps} />
       <ArchiveGroupDialog {...archiveDialog.dialogProps} />
       <WhatsappGroupDialog {...whatsappDialog.dialogProps} />
-      <StockMovementDialog {...movement.dialogProps} />
+      <StockMovementDialog {...movement.dialogProps} stockQueryEnabled={!posUser && stockQueryEnabled} />
     </div>
   );
 }

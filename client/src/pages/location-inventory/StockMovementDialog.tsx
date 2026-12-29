@@ -1,6 +1,6 @@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Package, ArrowLeft, ArrowRight } from "lucide-react";
+import { Package, ExternalLink, ArrowLeft, ArrowRight } from "lucide-react";
 import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { useStockMovementDialogState, type StockMovementDialogProps } from "./useStockMovementDialogState";
 import { StockMovementDialogContent } from "./StockMovementDialogContent";
@@ -8,7 +8,9 @@ import { StockMovementMonthlyFilters } from "../location-monthly-summary/StockMo
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
 
-export function StockMovementDialog(props: StockMovementDialogProps) {
+type MovementDialogProps = StockMovementDialogProps & { stockQueryEnabled?: boolean };
+
+export function StockMovementDialog(props: MovementDialogProps) {
   const { t } = useModuleTranslation(locationInventoryCatalog);
   const {
     stockMovementError,
@@ -25,10 +27,8 @@ export function StockMovementDialog(props: StockMovementDialogProps) {
     mobileCards,
     mobileCardsSecondary,
     mutedNumberCell,
-    navigate,
     outNumberCell,
     setDrillMonth,
-    setStockMovementItem,
     setStockMovementOpen,
     setStockMovementPeriod,
     smDrillData,
@@ -115,52 +115,7 @@ export function StockMovementDialog(props: StockMovementDialogProps) {
           />
         </div>
 
-        <div className="flex shrink-0 flex-col gap-3 border-t border-border/60 bg-card px-5 py-4 sm:flex-row sm:items-center sm:justify-between md:px-7">
-          <div className="min-h-4">
-            {drillMonth && (
-              <span className="text-xs text-muted-foreground">{t("location-inventory.pressEscToReturn")}</span>
-            )}
-          </div>
-          <div className="flex items-center justify-end gap-2">
-            {drillMonth ? (
-              <Button variant="outline" onClick={() => setDrillMonth(null)} data-testid="button-sm-back-to-months">
-                <ArrowLeft className="me-1.5 h-4 w-4 rtl:-scale-x-100" />
-                {t("location-inventory.backToMonths")}
-              </Button>
-            ) : (
-              <Button variant="outline" onClick={() => setStockMovementOpen(false)} data-testid="button-sm-close">
-                {t("location-inventory.close")}
-              </Button>
-            )}
-
-            {stockMovementItem && (
-              <Button
-                onClick={() => {
-                  const locId = stockMovementItem.locationId;
-                  const sid = stockMovementItem.stockItemId;
-                  if (drillMonth) {
-                    if (locId) {
-                      navigate(
-                        `/locations/${locId}/stock-items/${sid}/vouchers/${drillMonth.year}/${drillMonth.month}`
-                      );
-                    }
-                  } else if (locId) {
-                    navigate(`/locations/${locId}/stock-items/${sid}/history`);
-                  } else {
-                    navigate(`/stock-items/${sid}/monthly-summary`);
-                  }
-                  setDrillMonth(null);
-                  setStockMovementOpen(false);
-                  setStockMovementItem(null);
-                }}
-                data-testid="button-sm-open-full"
-              >
-                <ArrowRight className="me-1.5 h-4 w-4 rtl:-scale-x-100" />
-                {drillMonth ? t("location-inventory.openInFullView") : t("location-inventory.openFullHistory")}
-              </Button>
-            )}
-          </div>
-        </div>
+        <MovementDialogFooter {...props} />
       </DialogContent>
     </Dialog>
   );
@@ -195,6 +150,65 @@ function MovementDialogTitle({
           <span className="mx-1.5 text-muted-foreground/50">•</span>
           {stockMovementItem?.locationName || t("location-inventory.allLocations")}
         </DialogDescription>
+      </div>
+    </div>
+  );
+}
+
+function MovementDialogFooter(props: MovementDialogProps) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
+  const { drillMonth, stockMovementItem, setDrillMonth, navigate, setStockMovementOpen, setStockMovementItem } = props;
+  return (
+    <div className="flex shrink-0 flex-col gap-3 border-t border-border/60 bg-card px-5 py-4 sm:flex-row sm:items-center sm:justify-between md:px-7">
+      <div className="min-h-4">
+        {drillMonth && (
+          <span className="text-xs text-muted-foreground">{t("location-inventory.pressEscToReturn")}</span>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {props.stockQueryEnabled && stockMovementItem && (
+          <Button asChild variant="outline">
+            <a href={`/stock-query/${stockMovementItem.stockItemId}`} target="_blank" rel="noopener noreferrer">
+              {t("location-inventory.stockQuery")}
+              <ExternalLink className="ms-1.5 h-4 w-4" aria-hidden="true" />
+            </a>
+          </Button>
+        )}
+        {drillMonth ? (
+          <Button variant="outline" onClick={() => setDrillMonth(null)} data-testid="button-sm-back-to-months">
+            <ArrowLeft className="me-1.5 h-4 w-4 rtl:-scale-x-100" />
+            {t("location-inventory.backToMonths")}
+          </Button>
+        ) : (
+          <Button variant="outline" onClick={() => setStockMovementOpen(false)} data-testid="button-sm-close">
+            {t("location-inventory.close")}
+          </Button>
+        )}
+
+        {stockMovementItem && (
+          <Button
+            onClick={() => {
+              const locId = stockMovementItem.locationId;
+              const sid = stockMovementItem.stockItemId;
+              if (drillMonth) {
+                if (locId) {
+                  navigate(`/locations/${locId}/stock-items/${sid}/vouchers/${drillMonth.year}/${drillMonth.month}`);
+                }
+              } else if (locId) {
+                navigate(`/locations/${locId}/stock-items/${sid}/history`);
+              } else {
+                navigate(`/stock-items/${sid}/monthly-summary`);
+              }
+              setDrillMonth(null);
+              setStockMovementOpen(false);
+              setStockMovementItem(null);
+            }}
+            data-testid="button-sm-open-full"
+          >
+            <ArrowRight className="me-1.5 h-4 w-4 rtl:-scale-x-100" />
+            {drillMonth ? t("location-inventory.openInFullView") : t("location-inventory.openFullHistory")}
+          </Button>
+        )}
       </div>
     </div>
   );
