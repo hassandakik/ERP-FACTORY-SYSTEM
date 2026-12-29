@@ -20,12 +20,27 @@ export type TemporaryMembershipMarkers = z.infer<typeof markersSchema>;
 
 export function parseOwnRoles(value: unknown, actorId: string) {
   const roles = z.array(ownMembershipSchema).parse(value);
-  if (
-    roles.some((role) => role.userId !== actorId) ||
-    new Set(roles.map((role) => role.companyId)).size !== roles.length
-  )
-    throw new Error(settingsUsersText("settings-users.jnahTemporaryUnverified"));
+  const ids = new Set<number>();
+  const byCompany = new Map<number, OwnRole>();
+  for (const role of roles) {
+    const previous = byCompany.get(role.companyId);
+    if (role.userId !== actorId || ids.has(role.id) || (previous && !compatibleOriginalRole(previous, role)))
+      throw new Error(settingsUsersText("settings-users.jnahTemporaryUnverified"));
+    ids.add(role.id);
+    byCompany.set(role.companyId, role);
+  }
   return roles;
+}
+
+/** Historical duplicates outside the correction pair are read evidence only.
+ * Never collapse their identities, and never treat duplicate target rows as a
+ * uniquely removable role. Contradictory original rows still fail closed. */
+function compatibleOriginalRole(previous: OwnRole, role: OwnRole) {
+  return (
+    !JNAH_CORRECTION_COMPANIES.some((company) => company.id === role.companyId) &&
+    previous.role === role.role &&
+    previous.companyActive === role.companyActive
+  );
 }
 
 function markerKey(actorId: string) {
