@@ -144,6 +144,19 @@ describe("shared PDF table", () => {
     expect(table.row(["محمد علي حسن عبد الرحمن محمد علي حسن", "1"]).height).toBeGreaterThan(one.height + 10);
   });
 
+  it("cuts an Arabic value taller than a page at the bottom of the table, ending in dots", () => {
+    const { table, texts, pages, find } = start();
+    table.row(["محمد علي ".repeat(800), "1"]);
+    const arabic = texts.filter(({ font }) => font === "Arabic");
+    const bottom = 841.89 - 40;
+    expect(Math.max(...arabic.map(({ y }) => y))).toBeGreaterThan(bottom - 40);
+    expect(Math.max(...arabic.map(({ y }) => y))).toBeLessThan(bottom - 8);
+    expect(arabic.filter(({ text }) => text.includes("…"))).toHaveLength(1);
+    table.row(["Next", "2"]);
+    expect(pages()).toBe(2);
+    expect(find("Next")[0].page).toBe(2);
+  });
+
   it("follows the column in a report that has a direction", () => {
     const { table, texts } = start({ direction: "ltr" });
     table.row(["محمد", "1"]);

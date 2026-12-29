@@ -63,6 +63,23 @@ function textTools(doc: PDFKit.PDFDocument, { direction, fonts }: Pick<PdfTableO
   const isArabic = (text: string) => hasArabicFont && containsArabic(text);
   const setFont = (look: Look) => doc.font(look.bold ? bold : normal).fontSize(look.fontSize);
 
+  /** The Arabic value, or as much of it as fits the height, ending in dots. */
+  const fitArabic = ({ text, width, align }: Box, height: number): string => {
+    // A hair of room, so rounding never cuts a value that fits exactly.
+    const fits = (value: string) => arabicLayout(value, width, align) <= height + 0.01;
+    if (fits(text)) return text;
+    const letters = Array.from(text);
+    const cut = (count: number) => `${letters.slice(0, count).join("").trimEnd()}…`;
+    let kept = 0;
+    let tooMany = letters.length;
+    while (tooMany - kept > 1) {
+      const middle = Math.floor((kept + tooMany) / 2);
+      if (fits(cut(middle))) kept = middle;
+      else tooMany = middle;
+    }
+    return cut(kept);
+  };
+
   return {
     measure(box: Box): { line: number; text: number } {
       const line = setFont(box.look).currentLineHeight(true);
@@ -72,12 +89,12 @@ function textTools(doc: PDFKit.PDFDocument, { direction, fonts }: Pick<PdfTableO
       return { line, text };
     },
     draw(box: Box, y: number, height: number) {
+      // Only a value taller than a whole page is cut short, and then it ends in dots.
       setFont(box.look).fillColor(box.look.color);
       if (isArabic(box.text)) {
-        arabicLayout(box.text, box.width, direction ? box.align : "right", { x: box.x, y });
+        arabicLayout(fitArabic(box, height), box.width, direction ? box.align : "right", { x: box.x, y });
         return;
       }
-      // Only a value taller than a whole page is cut short, and then it ends in dots.
       doc.text(box.text, box.x, y, { width: box.width, align: box.align, height, ellipsis: true });
     },
   };
