@@ -13,14 +13,14 @@ import {
 } from "@/components/ui/alert-dialog";
 import { API } from "@/lib/api/endpoints";
 import { STOCK_ITEMS_PATHS } from "@/lib/api/stockItemsReads";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import type { StockItemSelection } from "./stockItemsFeatureTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { stockItemsCatalog, stockItemsText } from "@/i18n/catalog/stock-items";
+import { refreshGroups, refreshLists } from "@/lib/refreshGroups";
 
 export function invalidateStockItemLists() {
-  void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-  void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
+  refreshLists(refreshGroups.stockItems);
 }
 
 export function useDeleteStockItemsDialog(selection: StockItemSelection, singleOnly = false) {

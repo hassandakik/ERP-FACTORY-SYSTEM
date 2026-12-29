@@ -17,7 +17,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { type CostCenter } from "@/api/costCentersApi";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
-import type { UseMutationResult } from "@tanstack/react-query";
+import type { SaveActionResult } from "@/hooks/use-save-action";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { financialCatalog } from "@/i18n/catalog/financial";
 
@@ -72,7 +72,7 @@ export function CostCenterAutomationRuleDialog({
   centers: CostCenter[];
   percentTotal: Decimal;
   valid: boolean;
-  save: UseMutationResult<unknown, Error, void, unknown>;
+  save: SaveActionResult<unknown>;
 }) {
   const { t: mt, tNode: mtNode } = useModuleTranslation(financialCatalog);
   return (

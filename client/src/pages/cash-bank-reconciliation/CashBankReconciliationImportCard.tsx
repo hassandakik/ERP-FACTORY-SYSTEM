@@ -1,6 +1,6 @@
 // Extracted from ./CashBankReconciliation.tsx
 import { CashBankReconciliationCardSection } from "./CashBankReconciliationCardSection";
-import type { UseMutationResult } from "@tanstack/react-query";
+import type { SaveActionResult } from "@/hooks/use-save-action";
 import type { Preview } from "@/pages/cash-bank-reconciliation/CashBankReconciliationTypes";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
@@ -19,9 +19,9 @@ export function CashBankReconciliationImportCard({
   busy: boolean;
   file: File | null;
   form: { currency: string; periodStart: string; periodEnd: string; openingBalance: string; closingBalance: string };
-  importMutation: UseMutationResult<{ statementId: number }, Error, void, unknown>;
+  importMutation: SaveActionResult<{ statementId: number }>;
   preview: Preview | null;
-  previewMutation: UseMutationResult<Preview, Error, void, unknown>;
+  previewMutation: SaveActionResult<Preview>;
   setFile: Dispatch<SetStateAction<File | null>>;
   setForm: Dispatch<
     SetStateAction<{

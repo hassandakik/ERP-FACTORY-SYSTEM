@@ -1,17 +1,16 @@
 import { EVENT_TYPES } from "./NotificationSettingsEventCatalog";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/page-state";
 import { useCompany } from "@/contexts/CompanyContext";
-import { useToast } from "@/hooks/use-toast";
 import { Separator } from "@/components/ui/separator";
 import { Bell, Truck, FileText, ArrowLeftRight, X, Loader2, Shield } from "lucide-react";
 import { GROUP_COLORS, initials, UserPicker, type NotifRule, type UserItem } from "./NotificationSettingsParts";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { notificationSettingsCatalog } from "@/i18n/catalog/notification-settings";
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -32,8 +31,6 @@ const GROUP_ICONS: Record<string, typeof Truck> = {
 
 export default function NotificationSettings() {
   const { t } = useModuleTranslation(notificationSettingsCatalog);
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
   const { selectedCompany } = useCompany();
   const companyId = selectedCompany?.id;
 
@@ -73,12 +70,13 @@ export default function NotificationSettings() {
     ruleMap[rule.eventType].push(rule.recipientUserId);
   }
 
-  const saveMutation = useMutation({
+  const saveMutation = useSaveAction({
     mutationFn: ({ eventType, recipientUserIds }: { eventType: string; recipientUserIds: string[] }) =>
       apiRequest("PUT", "/api/notification-rules", { eventType, recipientUserIds }),
+    invalidate: [["/api/notification-rules", companyId]],
     // Each save replaces an event's whole list, so the next one must wait for the list just saved.
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/notification-rules", companyId] }),
-    onError: saveErrorToast(toast, { title: t("notification-settings.saveFailed") }),
+    waitForRefresh: true,
+    errorTitle: t("notification-settings.saveFailed"),
   });
 
   const addRecipient = (eventType: string, userId: string) => {

@@ -15,6 +15,7 @@ import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/com
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { orphanedRecordsCatalog, orphanedRecordsText } from "@/i18n/catalog/orphaned-records";
 import { saveErrorToast } from "@/lib/saveErrorToast";
+import { refreshGroups } from "@/lib/refreshGroups";
 
 const isOpenArchiveRow = (row: StockGroupArchive | null, companyId: number) =>
   !!row &&
@@ -94,7 +95,7 @@ export function useOrphanedRecordsPageModel() {
     mutationFn: async (archiveId: number) => {
       return modeApiRequest("POST", `/api/stock-group-archives/${archiveId}/restore`);
     },
-    invalidate: [[API.stockGroupArchives.root.path], [API.stockItems.list.path], [API.stockItems.light.path]],
+    invalidate: [[API.stockGroupArchives.root.path], ...refreshGroups.stockItems],
     success: { title: t("orphaned-records.restored"), description: t("orphaned-records.stockGroupInventoryRestored") },
     errorTitle: t("orphaned-records.restoreFailed"),
   });
@@ -132,9 +133,7 @@ export function useOrphanedRecordsPageModel() {
       title: t("orphaned-records.deleted"),
       description: t("orphaned-records.orphanedVouchersPermanentlyDel", { deleted: String(data.deleted) }),
     }),
-    onSaved: () => {
-      setSelectedVouchers([]);
-    },
+    onSaved: () => setSelectedVouchers([]),
     errorTitle: t("orphaned-records.deleteFailed"),
   });
 

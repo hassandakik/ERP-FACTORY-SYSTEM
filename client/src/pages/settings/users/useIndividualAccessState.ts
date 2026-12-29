@@ -1,9 +1,7 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
-import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import {
@@ -12,6 +10,7 @@ import {
 } from "@/i18n/individualAccessTranslations";
 import { userOverrideCatalog, userOverrideRefusal, type UserOverrideRefusal } from "@shared/userAccessOverrides";
 import type { PermissionEntry, PermissionType } from "@shared/permissionConfig";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 export type IndividualChoice = "inherit" | "allow" | "deny";
 
@@ -120,21 +119,20 @@ function useIndividualAccessSave(input: {
   tr: Translate;
 }) {
   const { endpoint, queryKey, draft, reason, onSaved, tr } = input;
-  const { toast } = useToast();
   const queryClient = useQueryClient();
-  return useMutation({
+  return useSaveAction({
     mutationFn: async () => {
       const overrides = [...draft].map(([featureKey, enabled]) => ({ featureKey, enabled }));
       const body = reason.trim() ? { overrides, reason: reason.trim() } : { overrides };
       const res = await apiRequest("PUT", endpoint, body);
       return (await res.json()) as IndividualAccessResponse;
     },
-    onSuccess: (updated) => {
+    success: { title: tr("savedTitle"), description: tr("savedDescription") },
+    onSaved: (updated) => {
       queryClient.setQueryData(queryKey, updated);
       onSaved();
-      toast({ title: tr("savedTitle"), description: tr("savedDescription") });
     },
-    onError: saveErrorToast(toast, { title: tr("saveFailed") }),
+    errorTitle: tr("saveFailed"),
   });
 }
 

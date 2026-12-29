@@ -9,6 +9,7 @@
   "barcode-manager.barcodeManager": "إدارة الباركود",
   "barcode-manager.created": "تم الإنشاء",
   "barcode-manager.delete": "حذف",
+  "barcode-manager.deleteFailed": "فشل الحذف",
   "barcode-manager.deleteSelected": "حذف المحدد ({count})",
   "barcode-manager.duplicateBarcodeRows": "صفوف باركود مكررة",
   "barcode-manager.enterBarcode": "أدخل الباركود...",
@@ -44,6 +45,7 @@
   "barcode-manager.theseBarcodesScanned": "تم مسح هذه الباركودات وإضافتها إلى المخزون",
   "barcode-manager.tryAgain": "حاول مرة أخرى",
   "barcode-manager.unableToLoadBarcodes": "تعذّر تحميل الباركودات",
+  "barcode-manager.updateFailed": "فشل التحديث",
   "barcode-manager.usedBarcodes": "الباركودات المستخدمة ({count})",
   "barcode-manager.barcodeLabels": "ملصقات الباركود"
 }

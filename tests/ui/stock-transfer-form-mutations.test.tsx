@@ -64,6 +64,7 @@ async function setup(options: { offlineBuild?: boolean; offline?: boolean; args?
   // Imported after the reset so the provider and the hook share one React Query instance.
   const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
   const useTransferWrites = await loadTransferWriteHooks();
+  const { useToast } = await import("@/hooks/use-toast");
   const invalidate = vi.spyOn(queryClient, "invalidateQueries").mockResolvedValue(undefined);
   const request = vi.fn<Request>(async (method, url) =>
     method === "POST" && url === "/api/vouchers" ? json({ id: 55 }) : json({ ok: true })
@@ -110,7 +111,7 @@ async function setup(options: { offlineBuild?: boolean; offline?: boolean; args?
         voucherToEdit: undefined,
         ...options.args,
       });
-      return { form, mutations };
+      return { form, mutations, message: useToast().toasts[0] };
     },
     { wrapper }
   );
@@ -309,7 +310,7 @@ describe("revision approval", () => {
 
 describe("multi-source Excel import", () => {
   it("parses the uploaded file and shows how many items it found", async () => {
-    const { result, toast, fns } = await setup();
+    const { result, fns } = await setup();
     const preview = { items: [{ code: "A7" }, { code: "B9" }] };
     const upload = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(json(preview));
     const file = new FormData();
@@ -320,25 +321,25 @@ describe("multi-source Excel import", () => {
     });
     expect(fns.setImportPreview).toHaveBeenCalledWith(preview);
     expect(fns.setImportValidationResult).toHaveBeenCalledWith(null);
-    expect(toast).toHaveBeenCalledWith({
+    expect(result.current.message).toMatchObject({
       title: "File parsed successfully",
       description: "Found 2 item(s). Click Validate to check the data.",
     });
   });
 
   it("shows the server's reason for an unreadable file, or a generic one", async () => {
-    const { result, toast, fns } = await setup();
+    const { result, fns } = await setup();
     vi.spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(json({ message: "Missing Qty column" }, 400))
       .mockResolvedValueOnce(json({}, 400));
     await act(() => result.current.mutations.importParseMutation.mutateAsync(new FormData()).catch(() => undefined));
-    expect(toast).toHaveBeenLastCalledWith({
+    expect(result.current.message).toMatchObject({
       title: "Parse error",
       description: "Missing Qty column",
       variant: "destructive",
     });
     await act(() => result.current.mutations.importParseMutation.mutateAsync(new FormData()).catch(() => undefined));
-    expect(toast).toHaveBeenLastCalledWith({
+    expect(result.current.message).toMatchObject({
       title: "Parse error",
       description: "Failed to parse file",
       variant: "destructive",
@@ -347,24 +348,24 @@ describe("multi-source Excel import", () => {
   });
 
   it("validates the parsed rows and counts the issues found", async () => {
-    const { result, request, toast, fns } = await setup();
+    const { result, request, fns } = await setup();
     request.mockResolvedValueOnce(json({ errors: [] })).mockResolvedValueOnce(json({ errors: ["row 2", "row 5"] }));
     await act(() => result.current.mutations.importValidateMutation.mutateAsync({ rows: 2 }));
     expect(request).toHaveBeenCalledWith("POST", "/api/stock-transfer-import/validate-multi-source", { rows: 2 });
-    expect(toast).toHaveBeenLastCalledWith({
+    expect(result.current.message).toMatchObject({
       title: "Validation passed",
       description: "All items validated successfully. You can now import the data.",
     });
     await act(() => result.current.mutations.importValidateMutation.mutateAsync({ rows: 2 }));
     expect(fns.setImportValidationResult).toHaveBeenLastCalledWith({ errors: ["row 2", "row 5"] });
-    expect(toast).toHaveBeenLastCalledWith({
+    expect(result.current.message).toMatchObject({
       title: "Validation issues found",
       description: "Found 2 issue(s). Please review before importing.",
       variant: "destructive",
     });
     request.mockRejectedValueOnce(new Error("Validation service down"));
     await act(() => result.current.mutations.importValidateMutation.mutateAsync({}).catch(() => undefined));
-    expect(toast).toHaveBeenLastCalledWith({
+    expect(result.current.message).toMatchObject({
       title: "Validation error",
       description: "Validation service down",
       variant: "destructive",
@@ -372,11 +373,11 @@ describe("multi-source Excel import", () => {
   });
 
   it("imports the validated rows, refreshes stock and closes the dialog", async () => {
-    const { result, request, toast, fns, invalidate } = await setup();
+    const { result, request, fns, invalidate } = await setup();
     request.mockResolvedValueOnce(json({ itemsCount: 12 }));
     await act(() => result.current.mutations.importMutation.mutateAsync({ rows: 12 }));
     expect(request).toHaveBeenCalledWith("POST", "/api/stock-transfer-import/import-multi-source", { rows: 12 });
-    expect(toast).toHaveBeenCalledWith({
+    expect(result.current.message).toMatchObject({
       title: "Import successful",
       description: "12 items transferred successfully.",
     });
@@ -389,19 +390,19 @@ describe("multi-source Excel import", () => {
   });
 
   it("reports a failed import unless it was already shown globally", async () => {
-    const { result, request, toast, fns } = await setup();
+    const { result, request, fns } = await setup();
     request.mockRejectedValueOnce(new Error("Stock changed since validation"));
     await act(() => result.current.mutations.importMutation.mutateAsync({}).catch(() => undefined));
-    expect(toast).toHaveBeenLastCalledWith({
+    expect(result.current.message).toMatchObject({
       title: "Import error",
       description: "Stock changed since validation",
       variant: "destructive",
     });
-    toast.mockClear();
+    const shown = result.current.message?.id;
     request.mockRejectedValueOnce(Object.assign(new Error("shown"), { _handledGlobally: true }));
     await act(() => result.current.mutations.importMutation.mutateAsync({}).catch(() => undefined));
     await waitFor(() => expect(result.current.mutations.importMutation.isError).toBe(true));
-    expect(toast).not.toHaveBeenCalled();
+    expect(result.current.message?.id).toBe(shown);
     expect(fns.setImportDialogOpen).not.toHaveBeenCalled();
   });
 });

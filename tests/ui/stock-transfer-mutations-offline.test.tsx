@@ -38,6 +38,7 @@ let setKnownOffline: (offline: boolean) => void;
 
 async function mount(overrides: Partial<Inputs> = {}) {
   const useTransferWrites = await loadTransferWriteHooks();
+  const { useToast } = await import("@/hooks/use-toast");
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
   const request = vi.fn(async (_method: string, _url: string, _payload?: unknown) => Response.json({ id: 42 }));
   const toast = vi.fn();
@@ -71,7 +72,8 @@ async function mount(overrides: Partial<Inputs> = {}) {
   const hook = renderHook(
     () => {
       const stockTransferForm = useForm<StockTransferFormData>({ defaultValues: data });
-      return { ...useTransferWrites({ ...inputs, stockTransferForm }), stockTransferForm };
+      const message = useToast().toasts[0];
+      return { ...useTransferWrites({ ...inputs, stockTransferForm }), stockTransferForm, message };
     },
     { wrapper }
   );
@@ -224,7 +226,7 @@ describe("offline stock transfer mutations", () => {
   });
 
   it("handles import parsing success, refusal and globally handled errors", async () => {
-    const { result, toast, inputs } = await mount();
+    const { result, inputs } = await mount();
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(Response.json({ items: [{ rowNum: 1 }] }));
     const form = new FormData();
     await act(async () => {
@@ -239,37 +241,39 @@ describe("offline stock transfer mutations", () => {
     await act(async () => {
       await expect(result.current.importParseMutation.mutateAsync(form)).rejects.toThrow("Failed to parse file");
     });
-    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Parse error" }));
-    toast.mockClear();
+    expect(result.current.message?.title).toBe("Parse error");
+    const shown = result.current.message?.id;
     fetchSpy.mockRejectedValueOnce(Object.assign(new Error("Handled"), { _handledGlobally: true }));
     await act(async () => {
       await expect(result.current.importParseMutation.mutateAsync(form)).rejects.toThrow("Handled");
     });
-    expect(toast).not.toHaveBeenCalled();
+    expect(result.current.message?.id).toBe(shown);
   });
 
   it("reports validation errors and only clears the import state after a successful import", async () => {
-    const { result, request, toast, inputs } = await mount();
+    const { result, request, inputs } = await mount();
     request
       .mockResolvedValueOnce(Response.json({ errors: [] }))
       .mockResolvedValueOnce(Response.json({ errors: ["Bad item"] }));
     await act(async () => {
       await result.current.importValidateMutation.mutateAsync({});
+    });
+    expect(result.current.message?.title).toBe("Validation passed");
+    await act(async () => {
       await result.current.importValidateMutation.mutateAsync({});
     });
-    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Validation passed" }));
-    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Validation issues found" }));
+    expect(result.current.message).toMatchObject({ title: "Validation issues found", variant: "destructive" });
     request.mockRejectedValueOnce(new Error("Invalid"));
     await act(async () => {
       await expect(result.current.importValidateMutation.mutateAsync({})).rejects.toThrow("Invalid");
     });
-    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Validation error" }));
+    expect(result.current.message?.title).toBe("Validation error");
     request.mockRejectedValueOnce(new Error("Cannot import"));
     await act(async () => {
       await expect(result.current.importMutation.mutateAsync({})).rejects.toThrow("Cannot import");
     });
     expect(inputs.setImportDialogOpen).not.toHaveBeenCalled();
-    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Import error" }));
+    expect(result.current.message?.title).toBe("Import error");
     request.mockResolvedValueOnce(Response.json({ itemsCount: 2 }));
     await act(async () => {
       await result.current.importMutation.mutateAsync({});
@@ -277,6 +281,6 @@ describe("offline stock transfer mutations", () => {
     expect(inputs.setImportDialogOpen).toHaveBeenCalledWith(false);
     expect(inputs.setImportFile).toHaveBeenCalledWith(null);
     expect(inputs.setImportNotes).toHaveBeenCalledWith("");
-    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Import successful" }));
+    expect(result.current.message?.title).toBe("Import successful");
   });
 });

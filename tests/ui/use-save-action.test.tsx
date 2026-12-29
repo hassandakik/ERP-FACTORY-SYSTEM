@@ -7,6 +7,7 @@ import { useSaveAction } from "@/hooks/use-save-action";
 import { useToast } from "@/hooks/use-toast";
 import { applicationEnglishTranslations } from "@/i18n/applicationTranslations";
 import { queryClient } from "@/lib/queryClient";
+import { refreshGroups, refreshLists } from "@/lib/refreshGroups";
 import { STALE_DOCUMENT_CODE } from "@/lib/voucherEditVersion";
 
 const wrapper = ({ children }: { children: ReactNode }) => (
@@ -72,5 +73,67 @@ describe("useSaveAction", () => {
     await waitFor(() => expect(result.current.save.isError).toBe(true));
     expect(result.current.message?.description).toContain("Sale 12");
     expect(result.current.message?.title).not.toBe("Save failed");
+  });
+
+  it("stays busy until the lists are loaded again when asked to", async () => {
+    let finishRefresh: () => void = () => undefined;
+    refreshed.mockImplementationOnce(() => new Promise<void>((resolve) => (finishRefresh = resolve)));
+    const onSaved = vi.fn();
+    const { result } = renderSave({
+      mutationFn: async () => ({ id: 1 }),
+      invalidate: refreshGroups.factoryAdvances,
+      waitForRefresh: true,
+      success: "Thing saved",
+      onSaved,
+      errorTitle: "Save failed",
+    });
+    act(() => result.current.save.mutate({ name: "Bale" }));
+    await waitFor(() => expect(refreshed).toHaveBeenCalledTimes(2));
+    expect(result.current.save.isPending).toBe(true);
+    expect(onSaved).not.toHaveBeenCalled();
+    await act(async () => finishRefresh());
+    await waitFor(() => expect(result.current.save.isSuccess).toBe(true));
+    expect(onSaved).toHaveBeenCalledTimes(1);
+    expect(result.current.message?.title).toBe("Thing saved");
+  });
+
+  it("shows a red message when only part of the work was done, and none when there is nothing to say", async () => {
+    const { result } = renderSave({
+      mutationFn: async ({ name }) => ({ id: name.length }),
+      success: (data) => (data.id > 3 ? { title: "Some were not saved", variant: "destructive" } : undefined),
+      errorTitle: "Save failed",
+    });
+    act(() => result.current.save.mutate({ name: "Bale" }));
+    await waitFor(() => expect(result.current.message?.title).toBe("Some were not saved"));
+    expect(result.current.message?.variant).toBe("destructive");
+    const shown = result.current.message?.id;
+    await act(async () => void (await result.current.save.mutateAsync({ name: "Kg" })));
+    expect(result.current.message?.id).toBe(shown);
+  });
+
+  it("words the reason and tells the screen about every failure", async () => {
+    const onFailed = vi.fn();
+    const queued = Object.assign(new Error("Queued"), { name: "OfflineQueued" });
+    const mutationFn = vi.fn().mockRejectedValueOnce(new Error("E12")).mockRejectedValueOnce(queued);
+    const { result } = renderSave({
+      mutationFn,
+      errorTitle: "Save failed",
+      errorText: (error) => `Reason ${error.message}`,
+      onFailed,
+    });
+    act(() => result.current.save.mutate({ name: "Bale" }));
+    await waitFor(() => expect(result.current.message?.description).toBe("Reason E12"));
+    act(() => result.current.save.mutate({ name: "Kilo" }));
+    await waitFor(() => expect(onFailed).toHaveBeenCalledTimes(2));
+    expect(onFailed.mock.calls[1]).toEqual([queued, { name: "Kilo" }]);
+    expect(result.current.message?.title).not.toBe("Save failed");
+  });
+});
+
+describe("refreshLists", () => {
+  it("loads every list of a group again", () => {
+    const refreshed = vi.spyOn(queryClient, "invalidateQueries").mockClear();
+    refreshLists(refreshGroups.stockItems);
+    expect(refreshed.mock.calls.map(([filters]) => filters?.queryKey)).toEqual(refreshGroups.stockItems);
   });
 });

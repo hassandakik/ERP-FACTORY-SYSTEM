@@ -72,7 +72,6 @@ export function useDaybookModel({ user }: { user: { user?: DaybookUser | null }[
     voucherToDelete: f.voucherToDelete,
     companyId: f.selectedCompany?.id,
     refreshBalances: f.refreshBalances,
-    toast: f.toast,
     setDeleteDialogOpen: f.setDeleteDialogOpen,
   });
 

@@ -2,7 +2,7 @@ import { useSaveAction } from "@/hooks/use-save-action";
 import { useInvoiceStatusFilter, useInvoiceView as useView } from "./useInvoiceView";
 // Extracted from ./FactoryInvoices.tsx to keep that module under the source-size cap.
 import { getErrorDetails } from "@shared/errorUtils";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useTablePrefs } from "@/hooks/use-table-prefs";
 import { useToast } from "@/hooks/use-toast";
 import { useCallback, useRef, useState } from "react";
@@ -21,7 +21,6 @@ import { downloadFromUrl } from "@/lib/exportFile";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySalesCatalog, factorySalesText } from "@/i18n/catalog/factory-sales";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 // All permitted invoice columns are visible unless the user chooses to hide them.
 const INVOICE_OPTIONAL_COLUMNS: { key: InvoiceColumnKey; label: string }[] = [
@@ -265,14 +264,15 @@ export function useFactoryInvoicesData() {
 
   // Update the canonical order record, not a display-only copy. All linked
   // factory pages get invalidated so they read the latest shipping metadata.
-  const shippingFieldMutation = useMutation({
+  const shippingFieldMutation = useSaveAction({
     mutationFn: async ({ orderId, field, value }: { orderId: number; field: EditableShippingField; value: string }) => {
       const response = await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/assign-container`, {
         [field]: value,
       });
       return response.json();
     },
-    onSuccess: (_saved, { orderId, field, value }) => {
+    success: { title: t("factory-sales.containerDetailsUpdated"), description: t("factory-sales.changesSavedToThe") },
+    onSaved: (_saved, { orderId, field, value }) => {
       // Update cached list/detail rows immediately, even if the browser still
       // has the GET response in its short HTTP cache.
       queryClient.setQueriesData({ predicate: keyStartsWith(API.factory.customerOrders.path) }, (cached: unknown) => {
@@ -290,9 +290,8 @@ export function useFactoryInvoicesData() {
       ]) {
         void queryClient.invalidateQueries({ predicate: keyStartsWith(prefix) });
       }
-      toast({ title: t("factory-sales.containerDetailsUpdated"), description: t("factory-sales.changesSavedToThe") });
     },
-    onError: saveErrorToast(toast, { title: t("factory-sales.couldNotSaveContainer") }),
+    errorTitle: t("factory-sales.couldNotSaveContainer"),
   });
 
   const hideMutation = useSaveAction({

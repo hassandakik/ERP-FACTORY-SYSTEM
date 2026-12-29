@@ -5,7 +5,7 @@ import { withGermanGoodsBaleBrand } from "@/lib/germanGoodsBaleLabels";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useRef, useState, type Dispatch, type SetStateAction, type RefObject } from "react";
 import { useLocation } from "wouter";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useSaveAction, type RefreshTargets } from "@/hooks/use-save-action";
 import { useToast } from "@/hooks/use-toast";
 import { factoryApiRequest } from "@/lib/factoryApi";
@@ -28,7 +28,6 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 /** The lists on screen that show a bale's new code. */
 const RELABELED_BALE_QUERIES: RefreshTargets = [
@@ -116,18 +115,18 @@ export function useFactoryBaleRelabelingState() {
     refetchOnWindowFocus: false,
   });
 
-  const validateMutation = useMutation({
+  const validateMutation = useSaveAction({
     mutationFn: async (rows: ParsedRow[]) => {
       const res = await factoryApiRequest("POST", "/api/factory/bales/relabel/validate", {
         rows: rows.map((r) => ({ currentRef: r.currentRef })),
       });
       return res.json();
     },
-    onSuccess: (data) => {
+    onSaved: (data) => {
       setValidationResults(data.results);
       setStep("validate");
     },
-    onError: saveErrorToast(toast, { title: t("factory-stock.validationFailed") }),
+    errorTitle: t("factory-stock.validationFailed"),
   });
 
   const applyMutation = useSaveAction({

@@ -6,11 +6,9 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { useMemo, useState } from "react";
 import Decimal from "decimal.js";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useAppMode } from "@/contexts/AppModeContext";
-import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Plus, Zap } from "lucide-react";
@@ -25,6 +23,7 @@ import {
 } from "./CostCenterAutomationRuleDialog";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { financialCatalog, financialText } from "@/i18n/catalog/financial";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 function idFor(rule: Rule): string {
   return [rule.sourceKind, rule.ledgerAccountId ?? "", rule.sourceModule ?? "", rule.factoryTxType ?? ""].join("|");
@@ -37,7 +36,6 @@ export function CostCenterAutomationRules({ baseUrl, centers }: { baseUrl: strin
   const { t } = useModuleTranslation(financialCatalog);
   const { selectedCompany } = useCompany();
   const isFactory = useAppMode() === "factory";
-  const { toast } = useToast();
   const companyId = selectedCompany?.id;
   const canWrite = ["Admin", "Owner", "Developer"].includes(selectedCompany?.role || "");
   const [open, setOpen] = useState(false);
@@ -136,7 +134,7 @@ export function CostCenterAutomationRules({ baseUrl, centers }: { baseUrl: strin
   function editSplit(index: number, patch: Partial<DraftSplit>) {
     setForm((old) => ({ ...old, splits: old.splits.map((v, i) => (i === index ? { ...v, ...patch } : v)) }));
   }
-  const save = useMutation({
+  const save = useSaveAction({
     mutationFn: () =>
       writeCostCenterApi("PUT", baseUrl + "/automation/rules", {
         sourceKind: form.sourceKind,
@@ -149,15 +147,14 @@ export function CostCenterAutomationRules({ baseUrl, centers }: { baseUrl: strin
         })),
         reason: form.reason.trim(),
       }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: [baseUrl, companyId, "automation"] });
-      setOpen(false);
-      toast({ title: t("financial.automaticRuleSaved"), description: t("financial.onlyFutureEligible") });
-    },
-    onError: (e) =>
-      toast({ title: t("financial.couldNotSaveRule"), description: requestError(e), variant: "destructive" }),
+    invalidate: [[baseUrl, companyId, "automation"]],
+    waitForRefresh: true,
+    success: { title: t("financial.automaticRuleSaved"), description: t("financial.onlyFutureEligible") },
+    onSaved: () => setOpen(false),
+    errorTitle: t("financial.couldNotSaveRule"),
+    errorText: (e) => requestError(e),
   });
-  const remove = useMutation({
+  const remove = useSaveAction({
     mutationFn: (rows: Rule[]) => {
       const first = rows[0];
       return writeCostCenterApi("PUT", baseUrl + "/automation/rules", {
@@ -169,12 +166,11 @@ export function CostCenterAutomationRules({ baseUrl, centers }: { baseUrl: strin
         reason: "Disable automatic mapping",
       });
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: [baseUrl, companyId, "automation"] });
-      toast({ title: t("financial.ruleDisabled"), description: t("financial.existingAllocation") });
-    },
-    onError: (e) =>
-      toast({ title: t("financial.couldNotDisableRule"), description: requestError(e), variant: "destructive" }),
+    invalidate: [[baseUrl, companyId, "automation"]],
+    waitForRefresh: true,
+    success: { title: t("financial.ruleDisabled"), description: t("financial.existingAllocation") },
+    errorTitle: t("financial.couldNotDisableRule"),
+    errorText: (e) => requestError(e),
   });
   const renderCostCenterAutomationRuleRow = () => (
     <CardContent className="space-y-2">

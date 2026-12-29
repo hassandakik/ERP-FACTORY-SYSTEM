@@ -1,8 +1,6 @@
 import { useRef, useState } from "react";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { useMutation } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, Loader2, Upload } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,7 +11,7 @@ import type { InsuranceImportPreview } from "../types";
 import { useInsuranceImportApply } from "../useInsuranceImportApply";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStaffCatalog, FactoryStaffMessage, factoryStaffText } from "@/i18n/catalog/factory-staff";
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 interface InsuranceImportDialogProps {
   open: boolean;
@@ -22,7 +20,6 @@ interface InsuranceImportDialogProps {
 
 export function InsuranceImportDialog({ open, onClose }: InsuranceImportDialogProps) {
   const { t, tNode } = useModuleTranslation(factoryStaffCatalog);
-  const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -41,7 +38,7 @@ export function InsuranceImportDialog({ open, onClose }: InsuranceImportDialogPr
     onClose();
   };
 
-  const previewMutation = useMutation({
+  const previewMutation = useSaveAction({
     mutationFn: async () => {
       if (!file) throw new Error(t("factory-staff.chooseAnXlsxWorkbook"));
       const formData = new FormData();
@@ -57,8 +54,8 @@ export function InsuranceImportDialog({ open, onClose }: InsuranceImportDialogPr
         throw new Error(body?.message || t("factory-staff.previewFailed2", { status: String(response.status) }));
       return body as InsuranceImportPreview;
     },
-    onSuccess: setPreview,
-    onError: saveErrorToast(toast, { title: t("factory-staff.workbookPreviewFailed") }),
+    onSaved: setPreview,
+    errorTitle: t("factory-staff.workbookPreviewFailed"),
   });
 
   const applyMutation = useInsuranceImportApply(preview, () => {

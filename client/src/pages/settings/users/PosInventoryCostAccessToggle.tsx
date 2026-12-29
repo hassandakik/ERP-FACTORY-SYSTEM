@@ -1,10 +1,13 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { DollarSign } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
-import { useToast } from "@/hooks/use-toast";
-import { translatePosInventoryCostText, type PosInventoryCostTranslationKey } from "@/i18n/posInventoryCostTranslations";
+import {
+  translatePosInventoryCostText,
+  type PosInventoryCostTranslationKey,
+} from "@/i18n/posInventoryCostTranslations";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 const POS_INVENTORY_COST_PERMISSION = "inventory.cost.view";
 
@@ -20,7 +23,6 @@ interface SecurityPermissionsResponse {
 }
 
 export function PosInventoryCostAccessToggle({ userId, companyId }: PosInventoryCostAccessToggleProps) {
-  const { toast } = useToast();
   const { language } = useApplicationLanguage();
   const tr = (key: PosInventoryCostTranslationKey) => translatePosInventoryCostText(key, language);
   const endpoint = `/api/admin/users/${userId}/security-permissions`;
@@ -37,7 +39,7 @@ export function PosInventoryCostAccessToggle({ userId, companyId }: PosInventory
     retry: false,
   });
 
-  const mutation = useMutation({
+  const mutation = useSaveAction({
     mutationFn: async (enabled: boolean) => {
       if (!data) throw new Error(tr("permissionsLoading"));
       if (data.companyId !== companyId) throw new Error(tr("switchCompany"));
@@ -49,16 +51,13 @@ export function PosInventoryCostAccessToggle({ userId, companyId }: PosInventory
       const res = await apiRequest("PUT", endpoint, { permissions: Array.from(next).sort() });
       return res.json() as Promise<SecurityPermissionsResponse>;
     },
-    onSuccess: (updated) => {
-      queryClient.setQueryData(queryKey, updated);
-      toast({
-        title: updated.permissions.includes(POS_INVENTORY_COST_PERMISSION) ? tr("enabledTitle") : tr("hiddenTitle"),
-        description: tr("updatedDescription"),
-      });
-    },
-    onError: (error: Error) => {
-      toast({ title: tr("updateErrorTitle"), description: error.message || tr("updateFailed"), variant: "destructive" });
-    },
+    success: (updated) => ({
+      title: updated.permissions.includes(POS_INVENTORY_COST_PERMISSION) ? tr("enabledTitle") : tr("hiddenTitle"),
+      description: tr("updatedDescription"),
+    }),
+    onSaved: (updated) => queryClient.setQueryData(queryKey, updated),
+    errorTitle: tr("updateErrorTitle"),
+    errorFallback: tr("updateFailed"),
   });
 
   const enabled = data?.permissions.includes(POS_INVENTORY_COST_PERMISSION) === true;

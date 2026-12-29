@@ -7,7 +7,6 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import { formatNumber } from "@/lib/format";
 import { ToastAction } from "@/components/ui/toast";
 import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
 import type { FactoryMixBatch } from "@shared/schema";
 import { selectMixBatchTarget } from "@/pages/factory/production-raw-stock/mixBatchCategoryTargets";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
@@ -28,6 +27,7 @@ import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { mixbatchesCatalog, mixbatchesText } from "@/i18n/catalog/mixbatches";
 import { doneToast, errorToast } from "@/lib/errorToast";
+import { refreshGroups, refreshLists } from "@/lib/refreshGroups";
 const addedToBatchToast = (sources: ReadonlyArray<{ weightKg: number }>, batchCode: string) => {
   const kg = formatNumber(sources.reduce((total, source) => total + source.weightKg, 0));
   return doneToast(
@@ -129,8 +129,7 @@ export function useCreateMixBatchDialogState({ open, onOpenChange, onCreated }: 
       return await response.json();
     },
     onSaved: (result: FactoryMixBatch) => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
+      refreshLists(refreshGroups.mixesAndRawStock);
       onCreated?.(result);
       handleClose();
       const batchId = result.id;
@@ -145,8 +144,7 @@ export function useCreateMixBatchDialogState({ open, onOpenChange, onCreated }: 
               try {
                 const res = await fetch(`/api/factory/mix-batches/${batchId}`, { method: "DELETE" });
                 if (!res.ok) throw new Error((await res.json()).message);
-                void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
-                void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
+                refreshLists(refreshGroups.mixesAndRawStock);
                 toast({ title: t("mixbatches.undone"), description: t("mixbatches.hasBeenReversed", { batchCode }) });
               } catch (e) {
                 toast(errorToast(t("mixbatches.undoFailed"), getErrorDetails(e).message));
@@ -201,8 +199,7 @@ export function useCreateMixBatchDialogState({ open, onOpenChange, onCreated }: 
       return await response.json();
     },
     onSaved: (result: FactoryMixBatch) => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
+      refreshLists(refreshGroups.mixesAndRawStock);
       handleClose();
       const batchCode = result.batchCode || `#${result.id}`;
       toast(addedToBatchToast(selectedSources, batchCode));

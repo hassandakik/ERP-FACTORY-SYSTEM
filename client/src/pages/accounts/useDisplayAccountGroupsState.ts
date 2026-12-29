@@ -1,13 +1,11 @@
 // Extracted from ./DisplayAccountGroups.tsx
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { defined } from "@shared/defined";
 import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useAppMode } from "@/contexts/AppModeContext";
-import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import {
   byOrder,
   moveNode,
@@ -16,6 +14,7 @@ import {
   type LedgerOption,
 } from "./DisplayAccountGroupsHelpers";
 import { accountsText as t, accountsText } from "@/i18n/catalog/accounts";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 async function fetchLedgerOptions(companyId: number): Promise<LedgerOption[]> {
   const r = await fetch(`/api/ledger-accounts?companyId=${companyId}`, { credentials: "include" });
@@ -45,7 +44,6 @@ async function loadDisplayLayout(layoutUrl: string): Promise<AccountDisplayLayou
 export function useDisplayAccountGroupsState() {
   const { selectedCompany } = useCompany();
   const layoutUrl = useAppMode() === "factory" ? "/api/factory/account-display-layout" : "/api/accounts/display-layout";
-  const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
   const canEditLayout = recordChanges.allowed;
   const [nodes, setNodes] = useState<AccountDisplayNode[]>([]);
@@ -114,16 +112,15 @@ export function useDisplayAccountGroupsState() {
     setNodes(next);
     setDirty(true);
   };
-  const save = useMutation({
+  const save = useSaveAction({
     mutationFn: () => {
       if (!canEditLayout) throw new Error(recordChanges.reason ?? "");
       return apiRequest("PUT", layoutUrl, { nodes });
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: [layoutUrl] });
-      toast({ title: t("accounts.accountOrderSavedAll") });
-    },
-    onError: saveErrorToast(toast, { title: t("accounts.unableSaveOrder") }),
+    invalidate: [[layoutUrl]],
+    waitForRefresh: true,
+    success: t("accounts.accountOrderSavedAll"),
+    errorTitle: t("accounts.unableSaveOrder"),
   });
 
   const createGroup = () => {

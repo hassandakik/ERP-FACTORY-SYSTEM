@@ -9,6 +9,7 @@ import { useAdvancesDataModel, readAdvances } from "./useAdvancesDataModel";
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryPayrollCatalog, factoryPayrollText } from "@/i18n/catalog/factory-payroll";
+import { refreshGroups } from "@/lib/refreshGroups";
 export function useAdvancesMutations({
   advances,
   bulkAmounts,
@@ -107,11 +108,7 @@ export function useAdvancesMutations({
       const res = await apiRequest("POST", "/api/factory/advances/reconcile", {});
       return res.json();
     },
-    invalidate: [
-      ["/api/factory/advances"],
-      ["/api/factory/advances/unvouchered"],
-      ["/api/factory/advances/reconcile/preview"],
-    ],
+    invalidate: [...refreshGroups.factoryAdvances, ["/api/factory/advances/reconcile/preview"]],
     success: (data) => ({ title: t("factory-payroll.reconciliationComplete"), description: data.message }),
     onSaved: () => setReconcileOpen(false),
     errorTitle: t("factory-payroll.reconcileFailed"),
@@ -129,7 +126,7 @@ export function useAdvancesMutations({
       });
       return res.json();
     },
-    invalidate: [["/api/factory/advances"], ["/api/factory/advances/unvouchered"]],
+    invalidate: refreshGroups.factoryAdvances,
     success: factoryPayrollText("factory-payroll.advanceRecorded"),
     onSaved: () => {
       setAddOpen(false);
@@ -155,7 +152,7 @@ export function useAdvancesMutations({
       }
       return res.json();
     },
-    invalidate: [["/api/factory/advances"], ["/api/factory/advances/unvouchered"]],
+    invalidate: refreshGroups.factoryAdvances,
     success: factoryPayrollText("factory-payroll.advanceDeleted"),
     onSaved: () => setDeleteTarget(null),
     errorTitle: t("factory-payroll.deleteFailed"),
@@ -167,7 +164,7 @@ export function useAdvancesMutations({
       const res = await apiRequest("POST", `/api/factory/advances/${id}/reverse`, {});
       return res.json();
     },
-    invalidate: [["/api/factory/advances"], ["/api/factory/advances/unvouchered"]],
+    invalidate: refreshGroups.factoryAdvances,
     success: {
       title: t("factory-payroll.advanceReversed"),
       description: t("factory-payroll.advanceRestoredToOutstanding"),
@@ -191,7 +188,7 @@ export function useAdvancesMutations({
       });
       return res.json();
     },
-    invalidate: [["/api/factory/advances"], ["/api/factory/advances/unvouchered"]],
+    invalidate: refreshGroups.factoryAdvances,
     success: (data) => ({
       title: t("factory-payroll.bulkAdvancesRecorded"),
       description: t("factory-payroll.advanceSCreated", { created: String(data.created) }),

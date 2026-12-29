@@ -152,15 +152,14 @@ export function useBarcodeManagerState() {
 
   const { importBarcodes, addBarcode, deleteBarcode } = useDeleteBarcode(selectedCompany, toast, setManualBarcode);
 
-  const markAsPrinted = useMutation({
+  const markAsPrinted = useSaveAction({
     mutationFn: async (ids: number[]) => {
       return await apiRequest("PATCH", "/api/pending-barcodes/mark-printed", { ids });
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.pendingBarcodes.root.path, selectedCompany?.id] });
-      setSelectedIds([]);
-      toast({ title: t("barcode-manager.markedPrinted") });
-    },
+    invalidate: [[API.pendingBarcodes.root.path, selectedCompany?.id]],
+    success: t("barcode-manager.markedPrinted"),
+    onSaved: () => setSelectedIds([]),
+    errorTitle: t("barcode-manager.updateFailed"),
   });
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -290,20 +289,17 @@ function useDeleteBarcode(
     },
     invalidate: [[API.pendingBarcodes.root.path, selectedCompany?.id]],
     success: t("barcode-manager.barcodeAdded"),
-    onSaved: () => {
-      setManualBarcode("");
-    },
+    onSaved: () => setManualBarcode(""),
     errorTitle: t("barcode-manager.errorAddingBarcode"),
   });
 
-  const deleteBarcode = useMutation({
+  const deleteBarcode = useSaveAction({
     mutationFn: async (id: number) => {
       return await apiRequest("DELETE", `${API.pendingBarcodes.root.path}/${id}`, {});
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.pendingBarcodes.root.path, selectedCompany?.id] });
-      toast({ title: t("barcode-manager.barcodeDeleted") });
-    },
+    invalidate: [[API.pendingBarcodes.root.path, selectedCompany?.id]],
+    success: t("barcode-manager.barcodeDeleted"),
+    errorTitle: t("barcode-manager.deleteFailed"),
   });
   return { importBarcodes, addBarcode, deleteBarcode };
 }

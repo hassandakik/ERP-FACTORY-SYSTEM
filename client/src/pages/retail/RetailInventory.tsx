@@ -39,12 +39,9 @@ function InventoryWorkspace({ storageKey }: { storageKey?: string }) {
   const [sackView, setSackView] = useState<{ companyId: number; location: string; reference: string } | null>(null);
   const canViewSacks = useSackOperatorAccess(state.companyKey).intake;
   const activeSackView = canViewSacks && sackView?.companyId === state.companyKey ? sackView : null;
-  const openSackView = () =>
-    setSackView({
-      companyId: state.companyKey,
-      location: state.locationId,
-      reference: state.receiptFilters?.sack ?? "",
-    });
+  const sackReference = state.receiptFilters?.sack;
+  const openSackView = (reference: string) =>
+    setSackView({ companyId: state.companyKey, location: state.locationId, reference });
   const [view, setView] = useState<"grid" | "table">("grid");
   const {
     retailEnabled,
@@ -85,10 +82,10 @@ function InventoryWorkspace({ storageKey }: { storageKey?: string }) {
         <>
           <InventoryOverview state={state} locations={locations} />
           <RetailInventoryFilters state={state} view={view} onView={setView} />
-          {canViewSacks && state.receiptFilters?.sack && (
+          {canViewSacks && sackReference && (
             <div className="rounded-lg border p-3 flex flex-wrap items-center justify-between gap-2 text-sm">
               <span>{t("retail.retailInventory.forExactRemainingQuantitiesFromThis")}</span>
-              <Button variant="outline" onClick={openSackView}>
+              <Button variant="outline" onClick={() => openSackView(sackReference)}>
                 {t("retail.retailInventory.openExactSackStock")}
               </Button>
             </div>

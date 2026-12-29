@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { erpEndpoints } from "@/lib/api/erpEndpoints";
 import { readJson, type RetailPosItem } from "./retailPosTypes";
 
 export const fields = ["category", "brand", "color", "size"] as const;
@@ -24,7 +25,7 @@ function queryPath(locationId: number | undefined, search: string, filters: Filt
   });
   for (const key of fields) if (filters[key]) params.set(key, filters[key]);
   if (!search && !page && !fields.some((k) => filters[k])) params.set("facets", "true");
-  return "/api/pos/retail/items?" + params;
+  return erpEndpoints.posRetailItems + params;
 }
 
 async function loadPage(path: string): Promise<Page> {

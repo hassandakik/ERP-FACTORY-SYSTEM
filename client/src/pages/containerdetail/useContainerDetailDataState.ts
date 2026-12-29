@@ -1,7 +1,7 @@
 // Extracted from ./useContainerDetailModel.tsx: container queries, price import and dialog state.
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useState, useEffect, useRef, useCallback } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useParams, useLocation } from "wouter";
@@ -20,7 +20,6 @@ import { getErrorDetails } from "@shared/errorUtils";
 import type { ContainerPriceImportPreviewRow } from "./useContainerDetailModel";
 import { API } from "@/lib/api/endpoints";
 import { containersText } from "@/i18n/catalog/containers";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function useContainerDetailDataState(
   idProp: {
@@ -129,13 +128,13 @@ export function useContainerDetailDataState(
   const [priceImportError, setPriceImportError] = useState<string | null>(null);
   const priceImportFileRef = useRef<HTMLInputElement>(null);
 
-  const pricePreviewMutation = useMutation({
+  const pricePreviewMutation = useSaveAction({
     mutationFn: async (rows: { barcode: string; price: string }[]) => {
       const res = await apiRequest("POST", `/api/containers/${containerId}/price-import/preview`, { rows });
       return res.json();
     },
-    onSuccess: (data) => setPriceImportPreview(data.preview || []),
-    onError: saveErrorToast(toast, { title: containersText("containers.previewFailed") }),
+    onSaved: (data) => setPriceImportPreview(data.preview || []),
+    errorTitle: containersText("containers.previewFailed"),
   });
 
   const priceApplyMutation = useSaveAction({

@@ -1,11 +1,10 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { History, RotateCcw, ShieldCheck, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SearchField } from "@/components/ui/search-field";
-import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import {
@@ -18,6 +17,7 @@ import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 function explanation(error: unknown): string {
   return error instanceof Error ? error.message : factoryProductionText("factory-production.couldNotUpdatePressing");
@@ -37,7 +37,6 @@ export default function PressingCorrectionReview({
   rows: PressingDetailRow[];
 }) {
   const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
-  const { toast } = useToast();
   // View Only / Create Only roles can review scans but never void or return them.
   const recordChanges = useExistingRecordChangeAccess();
   const [filterRef, setFilterRef] = useState("");
@@ -86,38 +85,34 @@ export default function PressingCorrectionReview({
     staleTime: 0,
     refetchOnWindowFocus: false,
   });
-  const mutation = useMutation({
+  const mutation = useSaveAction({
     mutationFn: async ({ id, action }: { id: number; action: "void" | "restore" }) => {
       const response = await apiRequest("POST", ROOT + "/confirmations/" + id + "/" + action, {});
       return { action, data: (await response.json()) as { confirmationId: number; referenceNumber: string } };
     },
-    onSuccess: async ({ action }) => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: [ROOT, "data", companyId, userId] }),
-        queryClient.invalidateQueries({ queryKey: [ROOT, "voided", companyId, userId] }),
-        queryClient.invalidateQueries({ queryKey: [ROOT, "active", companyId, userId] }),
-        queryClient.invalidateQueries({ queryKey: [ROOT, "options", companyId, userId] }),
-        queryClient.invalidateQueries({ queryKey: [ROOT, "analytics"] }),
-        queryClient.invalidateQueries({ queryKey: correctionKey }),
-      ]);
-      toast({
-        title: action === "void" ? t("factory-production.scanDeletedFromTotals") : t("factory-production.baleReturned"),
-        description:
-          action === "void"
-            ? t("factory-production.removedFromActiveBales")
-            : t("factory-production.originalBaleKgWorker"),
-      });
-    },
-    onError: (error) => {
+    invalidate: [
+      [ROOT, "data", companyId, userId],
+      [ROOT, "voided", companyId, userId],
+      [ROOT, "active", companyId, userId],
+      [ROOT, "options", companyId, userId],
+      [ROOT, "analytics"],
+      correctionKey,
+    ],
+    waitForRefresh: true,
+    success: ({ action }) => ({
+      title: action === "void" ? t("factory-production.scanDeletedFromTotals") : t("factory-production.baleReturned"),
+      description:
+        action === "void"
+          ? t("factory-production.removedFromActiveBales")
+          : t("factory-production.originalBaleKgWorker"),
+    }),
+    errorTitle: t("factory-production.pressingChangeFailed"),
+    errorText: (error) => explanation(error),
+    onFailed: () => {
       // A stale record may have been changed from another device.
       void queryClient.invalidateQueries({ queryKey: [ROOT, "data", companyId, userId] });
       void queryClient.invalidateQueries({ queryKey: [ROOT, "voided", companyId, userId] });
       void queryClient.invalidateQueries({ queryKey: [ROOT, "active", companyId, userId] });
-      toast({
-        title: t("factory-production.pressingChangeFailed"),
-        description: explanation(error),
-        variant: "destructive",
-      });
     },
   });
   const archivedRows = (voided.data?.rows || []).filter((row): row is PressingDetailRow => "id" in row);

@@ -82,7 +82,6 @@ export function useFactorySuppliersModel() {
     statementSupplierId,
     supplierIncludeOtw,
     suppliers,
-    toast,
     today,
     wrapAdminAction,
   } = useFactorySuppliersDataModel();
@@ -132,7 +131,6 @@ export function useFactorySuppliersModel() {
     showInactive,
     statementData,
     suppliers,
-    toast,
   });
   const { formatDate, formatNum, statusDisplayLabel, toggleStmtSection } = useFactorySuppliersModelPart3({
     formatDisplayDate,

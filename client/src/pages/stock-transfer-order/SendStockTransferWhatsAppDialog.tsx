@@ -1,11 +1,10 @@
 import { useState } from "react";
 import { format } from "date-fns";
 import { CheckCircle2, Loader2, MessageCircle, XCircle } from "lucide-react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useCompany } from "@/contexts/CompanyContext";
-import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -20,6 +19,7 @@ import type { useStockTransferOrderModel } from "./useStockTransferOrderModel";
 import { StockTransferOrderApprovalRequestPanel } from "./StockTransferOrderApprovalRequestPanel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { stockTransferOrderCatalog } from "@/i18n/catalog/stock-transfer-order";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 type Model = ReturnType<typeof useStockTransferOrderModel>;
 type Group = { id: number; name: string; chatId: string };
@@ -42,7 +42,6 @@ export function SendStockTransferWhatsAppDialog({
 }) {
   const { t, tNode } = useModuleTranslation(stockTransferOrderCatalog);
   const { selectedCompany } = useCompany();
-  const { toast } = useToast();
   const [selectedGroupIds, setSelectedGroupIds] = useState<number[]>([]);
   const [result, setResult] = useState<SendResult | null>(null);
   const [mode, setMode] = useState<"manual" | "approval">("manual");
@@ -52,7 +51,7 @@ export function SendStockTransferWhatsAppDialog({
     queryFn: async () => (await apiRequest("GET", url)).json(),
     enabled: open && !!selectedCompany?.id,
   });
-  const send = useMutation({
+  const send = useSaveAction({
     mutationFn: async () => {
       const destination = model.locations.find((x) => x.id === model.destinationLocationId);
       if (!destination) throw new Error(t("stock-transfer-order.chooseADestinationFirst"));
@@ -68,23 +67,17 @@ export function SendStockTransferWhatsAppDialog({
       });
       return response.json() as Promise<SendResult>;
     },
-    onSuccess: (data) => {
-      setResult(data);
-      toast({
-        title:
-          data.failed === 0
-            ? t("stock-transfer-order.transferExportSent")
-            : t("stock-transfer-order.whatsappDeliveryIncomplete"),
-        description: t("stock-transfer-order.sentToSentGroupS", { sent: data.sent, failed: data.failed }),
-        variant: data.failed === 0 ? "default" : "destructive",
-      });
-    },
-    onError: (error) =>
-      toast({
-        title: t("stock-transfer-order.whatsappSendFailed"),
-        description: getErrorDetails(error).message,
-        variant: "destructive",
-      }),
+    success: (data) => ({
+      title:
+        data.failed === 0
+          ? t("stock-transfer-order.transferExportSent")
+          : t("stock-transfer-order.whatsappDeliveryIncomplete"),
+      description: t("stock-transfer-order.sentToSentGroupS", { sent: data.sent, failed: data.failed }),
+      variant: data.failed === 0 ? "default" : "destructive",
+    }),
+    onSaved: (data) => setResult(data),
+    errorTitle: t("stock-transfer-order.whatsappSendFailed"),
+    errorText: (error) => getErrorDetails(error).message,
   });
 
   function setOpen(next: boolean) {

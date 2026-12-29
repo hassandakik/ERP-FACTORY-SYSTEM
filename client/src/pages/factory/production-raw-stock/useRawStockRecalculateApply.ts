@@ -1,4 +1,5 @@
 import { formatDateTime } from "@/lib/format";
+import { refreshGroups } from "@/lib/refreshGroups";
 import type { RequestDelegate } from "@/lib/factoryApiHelpers";
 // Extracted from ./useRawStockRecalculate.ts to keep that module under the source-size cap.
 import { useMutation } from "@tanstack/react-query";
@@ -52,7 +53,7 @@ export function useRawStockRecalculateApply({
   const { t } = useModuleTranslation(factoryRawCatalog);
   const replayApplyMutation = useSaveAction({
     mutationFn: createReplayApplyRequest({ modeApiRequest }),
-    invalidate: [[API.factory.rawStock.path], ["/api/factory/raw-stock/recalc"], [API.factory.mixBatches.path]],
+    invalidate: [...refreshGroups.mixesAndRawStock, ["/api/factory/raw-stock/recalc"]],
     success: (data) => ({
       title: t("factory-raw.historicalReplayApplied"),
       description: factoryRawText("factory-raw.updatedSupplierSSourceS", {
@@ -100,11 +101,10 @@ export function useRawStockRecalculateApply({
       return res.json() as Promise<UndoApplyResponse>;
     },
     invalidate: [
-      [API.factory.rawStock.path],
+      ...refreshGroups.mixesAndRawStock,
       ["/api/factory/raw-stock/recalc/preview"],
       ["/api/factory/raw-stock/recalc/full-audit"],
       ["/api/factory/raw-stock/recalc/undo-log"],
-      [API.factory.mixBatches.path],
     ],
     success: (data) => ({
       title: t("factory-raw.undoApplied"),

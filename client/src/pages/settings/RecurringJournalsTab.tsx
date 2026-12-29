@@ -1,9 +1,8 @@
 import { useMemo, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { CalendarClock, Loader2, Plus } from "lucide-react";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
-import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { EmptyState, LoadingState } from "@/components/ui/page-state";
 import { Input } from "@/components/ui/input";
@@ -17,7 +16,7 @@ import {
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { settingsPreferencesCatalog } from "@/i18n/catalog/settings-preferences";
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 function browserTimeZone(): string {
   try {
@@ -30,7 +29,6 @@ function browserTimeZone(): string {
 export function RecurringJournalsTab() {
   const { t } = useModuleTranslation(settingsPreferencesCatalog);
   const { selectedCompany } = useCompany();
-  const { toast } = useToast();
   const companyId = selectedCompany?.id ?? null;
   const queryKey = useMemo(() => ["/api/recurring-journals", companyId] as const, [companyId]);
   const [voucherNumber, setVoucherNumber] = useState("");
@@ -48,7 +46,7 @@ export function RecurringJournalsTab() {
     staleTime: 15_000,
   });
 
-  const create = useMutation({
+  const create = useSaveAction({
     mutationFn: async () => {
       const res = await apiRequest("POST", "/api/recurring-journals/from-voucher-number", {
         voucherNumber: voucherNumber.trim(),
@@ -61,19 +59,20 @@ export function RecurringJournalsTab() {
         t("settings-preferences.failedToCreateRecurring")
       );
     },
-    onSuccess: async (data: { recurring?: RecurringJournalRecord }) => {
+    invalidate: [{ queryKey }],
+    waitForRefresh: true,
+    success: (data: { recurring?: RecurringJournalRecord }) => ({
+      title: t("settings-preferences.recurringJournalCreated"),
+      description: t("settings-preferences.nextAutomaticPosting", {
+        nextRunDate: String(data.recurring?.nextRunDate || t("settings-preferences.monthEnd")),
+      }),
+    }),
+    onSaved: () => {
       setVoucherNumber("");
       setEndDate("");
       setDescriptionTemplate("");
-      await queryClient.invalidateQueries({ queryKey });
-      toast({
-        title: t("settings-preferences.recurringJournalCreated"),
-        description: t("settings-preferences.nextAutomaticPosting", {
-          nextRunDate: String(data.recurring?.nextRunDate || t("settings-preferences.monthEnd")),
-        }),
-      });
     },
-    onError: saveErrorToast(toast, { title: t("settings-preferences.createFailed") }),
+    errorTitle: t("settings-preferences.createFailed"),
   });
 
   if (!companyId) {

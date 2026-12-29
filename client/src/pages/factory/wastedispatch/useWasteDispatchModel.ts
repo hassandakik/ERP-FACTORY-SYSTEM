@@ -9,21 +9,17 @@ import { useWasteDispatchMoney } from "./useWasteDispatchMoney";
  * mutations — so the page component can stay pure composition.
  */
 
-import { useMutation } from "@tanstack/react-query";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { fetchHistoryBales } from "./optimizedData";
 import { printDispatchDocument } from "./optimizedPrint";
 import type { HistoryItem } from "./optimizedTypes";
 import { useWasteDispatchPageState } from "./useWasteDispatchPageState";
-import {
-  useWasteDispatchSelection,
-  DETAIL_STALE_MS,
-  errorMessage,
-  isGloballyHandled,
-} from "./useWasteDispatchSelection";
+import { useWasteDispatchSelection, DETAIL_STALE_MS, errorMessage } from "./useWasteDispatchSelection";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
+import { useSaveAction } from "@/hooks/use-save-action";
+import { isHandledGlobally } from "@/lib/saveErrorToast";
 
 export function useWasteDispatchModel() {
   const { t } = useModuleTranslation(factoryRawCatalog);
@@ -94,7 +90,6 @@ export function useWasteDispatchModel() {
 
   const deleteDispatchMutation = useDeleteWasteDispatch({
     companyId,
-    toast,
     setDeleteDispatchId,
     setExpandedHistoryIds,
     invalidateWasteReads,
@@ -162,22 +157,22 @@ export function useWasteDispatchModel() {
 
 function useDeleteWasteDispatch({
   companyId,
-  toast,
   setDeleteDispatchId,
   setExpandedHistoryIds,
   invalidateWasteReads,
-}: Pick<
-  ReturnType<typeof useWasteDispatchPageState>,
-  "companyId" | "toast" | "setDeleteDispatchId" | "setExpandedHistoryIds"
-> &
+}: Pick<ReturnType<typeof useWasteDispatchPageState>, "companyId" | "setDeleteDispatchId" | "setExpandedHistoryIds"> &
   Pick<ReturnType<typeof useWasteDispatchSelection>, "invalidateWasteReads">) {
   const { t } = useModuleTranslation(factoryRawCatalog);
-  const deleteDispatchMutation = useMutation({
+  const deleteDispatchMutation = useSaveAction({
     mutationFn: async (id: number) => {
       const response = await apiRequest("DELETE", `/api/factory/waste-dispatch/${id}`);
       return response.json();
     },
-    onSuccess: (result, id) => {
+    success: (result) => ({
+      title: t("factory-raw.dispatchDeleted"),
+      description: t("factory-raw.baleSRestoredTo", { restoredBales: String(result.restoredBales) }),
+    }),
+    onSaved: (_data, id) => {
       invalidateWasteReads();
       queryClient.removeQueries({
         queryKey: companyQueryKey("/api/factory/waste-dispatch/history-bales", companyId, id),
@@ -188,14 +183,11 @@ function useDeleteWasteDispatch({
         next.delete(id);
         return next;
       });
-      toast({
-        title: t("factory-raw.dispatchDeleted"),
-        description: t("factory-raw.baleSRestoredTo", { restoredBales: String(result.restoredBales) }),
-      });
     },
-    onError: (error: unknown) => {
-      if (isGloballyHandled(error)) return;
-      toast({ title: t("factory-raw.deleteFailed"), description: errorMessage(error), variant: "destructive" });
+    errorTitle: t("factory-raw.deleteFailed"),
+    errorText: (error) => errorMessage(error),
+    onFailed: (error) => {
+      if (isHandledGlobally(error)) return;
       setDeleteDispatchId(null);
     },
   });

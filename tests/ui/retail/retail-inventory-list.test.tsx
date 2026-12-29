@@ -201,6 +201,28 @@ describe("Retail inventory list", () => {
     expect(await screen.findByRole("region", { name: "Company inventory overview" })).toBeInTheDocument();
   });
 
+  it("saves the filters under the signed-in user, and saves nothing while the user is unknown", async () => {
+    const savedKeys = () => Object.keys(localStorage).filter((key) => key.startsWith("retail.catalog.v1."));
+    const chooseColor = async (page: ReturnType<typeof openInventory>) => {
+      await findCard("Linen Jacket");
+      await page.user.click(screen.getByRole("button", { name: /^Filters/ }));
+      await page.user.selectOptions(await screen.findByLabelText("Color"), "Red");
+      await waitFor(() =>
+        expect(page.api.callsTo("GET", "/api/retail/products-page").at(-1)?.query.get("color")).toBe("Red")
+      );
+    };
+    savedKeys().forEach((key) => localStorage.removeItem(key));
+    const unknown = openInventory({ user: { id: "" } });
+    await chooseColor(unknown);
+    expect(savedKeys()).toEqual([]);
+    unknown.unmount();
+
+    const known = openInventory({ user: { id: "user-7" } });
+    await chooseColor(known);
+    expect(savedKeys()).toEqual(["retail.catalog.v1.user-7.1"]);
+    savedKeys().forEach((key) => localStorage.removeItem(key));
+  });
+
   it("refuses to show the workspace for a non-retail company", () => {
     const other = renderPage(<RetailInventory />, { company: { companyType: "erp" } });
     expect(

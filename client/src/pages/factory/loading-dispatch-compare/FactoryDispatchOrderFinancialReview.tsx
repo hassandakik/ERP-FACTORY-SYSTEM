@@ -4,7 +4,6 @@
  */
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, ClipboardCheck, FileCheck2, Loader2, ShieldCheck, Truck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,10 +17,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { apiRequest } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
 import FactoryDispatchCombinedInvoicePanel from "./FactoryDispatchCombinedInvoicePanel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog, factoryLoadingText, FactoryLoadingMessage } from "@/i18n/catalog/factory-loading";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 export interface DispatchOrderReconciliation {
   orderId: number;
@@ -98,9 +97,8 @@ export default function FactoryDispatchOrderFinancialReview({
   onRefresh,
 }: Props) {
   const { t: mt } = useModuleTranslation(factoryLoadingCatalog);
-  const { toast } = useToast();
   const [open, setOpen] = useState(false);
-  const mutation = useMutation({
+  const mutation = useSaveAction({
     mutationFn: async () => {
       if (!value || !value.ready || !value.canApprove || !isSupervisor || !open) {
         throw new Error(mt("factory-loading.refreshAndReviewAll"));
@@ -116,18 +114,17 @@ export default function FactoryDispatchOrderFinancialReview({
       );
       return res.json() as Promise<{ approved: boolean; replayed: boolean }>;
     },
-    onSuccess: () => {
+    success: {
+      title: mt("factory-loading.allTruckReconciliationApproved"),
+      description: mt("factory-loading.aSignedOrderWide"),
+    },
+    onSaved: () => {
       setOpen(false);
       onRefresh();
-      toast({
-        title: mt("factory-loading.allTruckReconciliationApproved"),
-        description: mt("factory-loading.aSignedOrderWide"),
-      });
     },
-    onError: (e) => {
-      onRefresh();
-      toast({ title: mt("factory-loading.approvalRefused"), description: errText(e), variant: "destructive" });
-    },
+    errorTitle: mt("factory-loading.approvalRefused"),
+    errorText: (e) => errText(e),
+    onFailed: () => onRefresh(),
   });
   const renderDialogDescription = () => (
     <DialogContent className="max-w-lg">

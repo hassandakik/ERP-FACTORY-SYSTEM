@@ -17,9 +17,9 @@ vi.mock("@/lib/queryClient", async (importOriginal) => ({
   apiRequest: mocks.apiRequest,
 }));
 
+import { useToast } from "@/hooks/use-toast";
 import { useDaybookDeleteMutation } from "@/pages/daybook/useDaybookIntercompany";
 
-const toast = vi.fn();
 const setDeleteDialogOpen = vi.fn();
 let linkResponse: { ok: boolean; body: unknown };
 
@@ -37,8 +37,9 @@ afterEach(() => {
 function deleteVoucher(id: number) {
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
   const { result } = renderHook(
-    () =>
-      useDaybookDeleteMutation({
+    () => ({
+      message: useToast().toasts[0],
+      remove: useDaybookDeleteMutation({
         recordChanges: { allowed: true, isCreateOnly: false, reason: null, canCreate: () => true },
         voucherToDelete: {
           id,
@@ -52,20 +53,20 @@ function deleteVoucher(id: number) {
         },
         companyId: 4,
         refreshBalances: vi.fn(),
-        toast,
         setDeleteDialogOpen,
       }),
+    }),
     { wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider> }
   );
-  act(() => result.current.mutate(id));
+  act(() => result.current.remove.mutate(id));
   return result;
 }
 
 describe("Daybook voucher deletion", () => {
   it("deletes an intercompany-linked voucher in both companies through the linked endpoint", async () => {
     linkResponse = { ok: true, body: { linked: { 77: { tradeId: 5, version: 3 } } } };
-    deleteVoucher(77);
-    await waitFor(() => expect(toast).toHaveBeenCalled());
+    const result = deleteVoucher(77);
+    await waitFor(() => expect(setDeleteDialogOpen).toHaveBeenCalledWith(false));
     expect(fetch).toHaveBeenCalledWith(
       "/api/intercompany-container-trading/daybook-linked-vouchers?ids=77",
       expect.objectContaining({ credentials: "include" })
@@ -77,28 +78,22 @@ describe("Daybook voucher deletion", () => {
         { expectedVersion: 3, confirmDeleteBothCompanies: true },
       ],
     ]);
-    expect(toast).toHaveBeenCalledWith(
-      expect.objectContaining({ description: expect.stringContaining("deleted in both companies") })
-    );
+    expect(result.current.message?.description).toContain("deleted in both companies");
   });
 
   it("deletes nothing when ownership cannot be verified", async () => {
     linkResponse = { ok: false, body: {} };
-    deleteVoucher(78);
-    await waitFor(() => expect(toast).toHaveBeenCalled());
+    const result = deleteVoucher(78);
+    await waitFor(() => expect(result.current.message?.title).toBe("Deletion refused"));
     expect(mocks.apiRequest).not.toHaveBeenCalled();
-    expect(toast).toHaveBeenCalledWith(
-      expect.objectContaining({
-        title: "Deletion refused",
-        description: "Cannot verify whether this voucher belongs to another company",
-      })
-    );
+    expect(result.current.message?.description).toBe("Cannot verify whether this voucher belongs to another company");
+    expect(setDeleteDialogOpen).toHaveBeenCalledWith(false);
   });
 
   it("deletes an ordinary voucher directly", async () => {
     linkResponse = { ok: true, body: { linked: {} } };
     deleteVoucher(79);
-    await waitFor(() => expect(toast).toHaveBeenCalled());
+    await waitFor(() => expect(setDeleteDialogOpen).toHaveBeenCalledWith(false));
     expect(mocks.apiRequest.mock.calls).toEqual([["DELETE", "/api/vouchers/79"]]);
   });
 });

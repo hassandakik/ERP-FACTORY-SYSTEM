@@ -101,6 +101,16 @@ describe("live query runtime policy", () => {
   });
 });
 
+it("keeps the last rows on screen when the refresh on mount fails", async () => {
+  seed(LIVE, 60_000);
+  const queryFn = vi.fn().mockRejectedValue(new Error("Server unavailable"));
+  const { unsubscribe } = observe(LIVE, { queryFn, retry: false });
+  await tick();
+  expect(queryFn).toHaveBeenCalledTimes(1);
+  expect(queryClient.getQueryState(LIVE)).toMatchObject({ status: "error", data: { rows: [] } });
+  unsubscribe();
+});
+
 it("does not wake a disabled live query on mount", async () => {
   seed(LIVE, 60_000);
   const { queryFn, unsubscribe } = observe(LIVE, { enabled: false });

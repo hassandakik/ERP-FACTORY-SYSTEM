@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { PosSaleHeader } from "./pos-components/PosSaleHeader";
 import { PosSaleScreen } from "./pos-components/PosSaleLayout";
-import "./retailSale.css";
+import "@/styles/pos-retail-sale.css";
 import { RetailExchangeDialog } from "./RetailExchangeDialog";
 import { RetailReturnDialog } from "./RetailReturnDialog";
 import { RetailApprovalDialog } from "./RetailApprovalDialog";

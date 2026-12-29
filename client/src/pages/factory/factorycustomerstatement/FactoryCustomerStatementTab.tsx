@@ -15,7 +15,7 @@ import type { BalanceEntry } from "@/pages/factory/factorycustomerstatement/stat
 import type { StatementData } from "@/pages/factory/factorycustomerstatement/statementHelpers";
 import type { useFactoryCustomerStatementState } from "./useFactoryCustomerStatementState";
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import type { UseMutationResult } from "@tanstack/react-query";
+import type { SaveActionResult } from "@/hooks/use-save-action";
 import { labelled } from "../shared/factoryA11yProps";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
@@ -41,7 +41,7 @@ export function FactoryCustomerStatementTab(props: {
   setRowNotes: Dispatch<SetStateAction<Record<string | number, string>>>;
   draftNote: string | null;
   setDraftNote: Dispatch<SetStateAction<string | null>>;
-  saveNoteMutation: UseMutationResult<void, Error, string, unknown>;
+  saveNoteMutation: SaveActionResult<void, string>;
 }) {
   const { t } = useModuleTranslation(factorySalesCatalog);
   return (
@@ -141,7 +141,7 @@ function TotalBalesSection({
     setRowNotes: Dispatch<SetStateAction<Record<string | number, string>>>;
     draftNote: string | null;
     setDraftNote: Dispatch<SetStateAction<string | null>>;
-    saveNoteMutation: UseMutationResult<void, Error, string, unknown>;
+    saveNoteMutation: SaveActionResult<void, string>;
   };
 }) {
   const { t } = useModuleTranslation(factorySalesCatalog);

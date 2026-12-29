@@ -1,6 +1,9 @@
 // Extracted from ./useSupplierProfitCheckModel.tsx to keep that module under the source-size cap.
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { supplierprofitcheckCatalog } from "@/i18n/catalog/supplierprofitcheck";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useEffect, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import type { PeriodFilterValue } from "@/components/ui/period-filter";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { apiRequest } from "@/lib/queryClient";
@@ -21,6 +24,19 @@ export {
   type ProfitSourceType,
   type SellPriceSource,
 } from "./useSupplierProfitCheckInputs";
+
+/** Saves a price typed over the purchase or average price of one item. */
+function useSaveOverride(recordChanges: ReturnType<typeof useExistingRecordChangeAccess>) {
+  const { t } = useModuleTranslation(supplierprofitcheckCatalog);
+  return useSaveAction({
+    mutationFn: async (payload: { supplierId: number; stockItemId: number; poPrice?: number; avgPrice?: number }) => {
+      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
+      const response = await apiRequest("PUT", "/api/supplier-profit-check/po-overrides", payload);
+      return response.json();
+    },
+    errorTitle: t("supplierprofitcheck.failedToSavePrice"),
+  });
+}
 
 export function useSupplierProfitCheckState() {
   const context = useSupplierProfitCheckContext();
@@ -134,13 +150,7 @@ export function useSupplierProfitCheckState() {
       setSelectedLocationId(String(locationGroups[0].id));
   }, [locationGroups, sellPriceSource, selectedLocationId, setSelectedLocationId]);
 
-  const saveOverrideMutation = useMutation({
-    mutationFn: async (payload: { supplierId: number; stockItemId: number; poPrice?: number; avgPrice?: number }) => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      const response = await apiRequest("PUT", "/api/supplier-profit-check/po-overrides", payload);
-      return response.json();
-    },
-  });
+  const saveOverrideMutation = useSaveOverride(recordChanges);
   return {
     activeStatuses,
     autosaveStatus,

@@ -1,4 +1,5 @@
 import type { DataTableColumn } from "@/components/ui/data-table";
+import { refreshGroups, refreshLists } from "@/lib/refreshGroups";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useState } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
@@ -21,7 +22,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { DataTable } from "@/components/ui/data-table";
 
 import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import { RefreshCw, Loader2 } from "lucide-react";
@@ -209,8 +209,7 @@ export function BulkRenameTab() {
         caseInsensitive,
       });
       const data = await res.json();
-      void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
+      refreshLists(refreshGroups.stockItems);
       toast({
         title: t("settings-data-tools.bulkRenameComplete"),
         description: t("settings-data-tools.itemSRenamedSuccessfully", { updated: String(data.updated) }),

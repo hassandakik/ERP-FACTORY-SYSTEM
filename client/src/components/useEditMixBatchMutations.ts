@@ -1,13 +1,12 @@
 // Extracted from ./useEditMixBatchDialogState.ts
 import { defined } from "@shared/defined";
-import type { ClientErrorLike } from "@/lib/clientError";
-import { useMutation } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
 import { type EditMixBatchDialogProps, hasChangedSourceWeights, type SourceEditReview } from "./editMixBatchSources";
 import type { useEditMixBatchFormState } from "./useEditMixBatchFormState";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { mixbatchesCatalog, mixbatchesText } from "@/i18n/catalog/mixbatches";
+import { useSaveAction } from "@/hooks/use-save-action";
+import { refreshGroups, refreshLists } from "@/lib/refreshGroups";
 
 export function useEditMixBatchMutations(
   {
@@ -19,7 +18,6 @@ export function useEditMixBatchMutations(
     sourceEditReason,
     batchDate,
     setSourceReview,
-    toast,
     recordChanges,
     sourceReview,
     batchName,
@@ -37,7 +35,6 @@ export function useEditMixBatchMutations(
     | "sourceEditReason"
     | "batchDate"
     | "setSourceReview"
-    | "toast"
     | "recordChanges"
     | "sourceReview"
     | "batchName"
@@ -78,7 +75,7 @@ export function useEditMixBatchMutations(
       .map((s) => ({ sourceBatchId: s.sourceId, weightKg: s.weightKg.toString() })),
   });
 
-  const previewMutation = useMutation<SourceEditReview>({
+  const previewMutation = useSaveAction<SourceEditReview>({
     mutationFn: async () => {
       if (!batch || !sourcesChanged) throw new Error(mixbatchesText("mixbatches.noSourceChangesTo"));
       const res = await fetch(`/api/factory/mix-batches/${batch.id}`, {
@@ -96,14 +93,12 @@ export function useEditMixBatchMutations(
       if (!res.ok) throw new Error(result.message || mixbatchesText("mixbatches.couldNotReviewMix"));
       return result;
     },
-    onSuccess: (review) => setSourceReview(review),
-    onError: (error: ClientErrorLike) => {
-      setSourceReview(null);
-      toast({ title: t("mixbatches.reviewFailed"), description: error.message, variant: "destructive" });
-    },
+    onSaved: (review) => setSourceReview(review),
+    errorTitle: t("mixbatches.reviewFailed"),
+    onFailed: () => setSourceReview(null),
   });
 
-  const saveMutation = useMutation({
+  const saveMutation = useSaveAction({
     mutationFn: async () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       if (sourcesChanged && (!sourceReview?.allowed || !sourceReview.reviewHash)) {
@@ -133,19 +128,16 @@ export function useEditMixBatchMutations(
       }
       return res.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path, batch?.id, "sources"] });
+    invalidate: [...refreshGroups.mixesAndRawStock, [API.factory.mixBatches.path, batch?.id, "sources"]],
+    success: { title: t("mixbatches.batchUpdated"), description: t("mixbatches.savedRecordedCosts") },
+    onSaved: () => {
       setSourceReview(null);
       onOpenChange(false);
-      toast({ title: t("mixbatches.batchUpdated"), description: t("mixbatches.savedRecordedCosts") });
     },
-    onError: (err: ClientErrorLike) => {
+    errorTitle: t("mixbatches.editRejected"),
+    onFailed: () => {
       setSourceReview(null);
-      void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
-      toast({ title: t("mixbatches.editRejected"), description: err.message, variant: "destructive" });
+      refreshLists(refreshGroups.mixesAndRawStock);
     },
   });
 

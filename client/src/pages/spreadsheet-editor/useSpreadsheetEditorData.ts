@@ -9,6 +9,8 @@ import { isExcelMode, type SpreadsheetData } from "@/lib/excelSync";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { spreadsheetEditorText as t, spreadsheetEditorText } from "@/i18n/catalog/spreadsheet-editor";
+import { useSaveAction } from "@/hooks/use-save-action";
+import { isHandledGlobally } from "@/lib/saveErrorToast";
 
 type UpdateFields = { id: number; fields: { name?: string; data?: unknown } };
 
@@ -138,37 +140,34 @@ export function useSpreadsheetEditorData() {
     },
   });
 
-  const updateMutation = useMutation({
+  const updateMutation = useSaveAction({
     mutationFn: async ({ id, fields }: UpdateFields) => {
       const res = await apiRequest("PATCH", `/api/spreadsheets/${id}`, fields);
       return res.json();
     },
-    onSuccess: () => {
+    invalidate: [{ queryKey: ["/api/spreadsheets"], exact: true }],
+    onSaved: () => {
       // An edit made while this save was running is still waiting for its own.
       if (saveTimerRef.current === null) setSaveStatus("saved");
-      void queryClient.invalidateQueries({ queryKey: ["/api/spreadsheets"], exact: true });
     },
-    onError: (e: ClientErrorLike) => {
-      if (e?._handledGlobally) return;
+    // The status line is hidden on phones and gone once the sheet is left.
+    errorTitle: t("spreadsheet-editor.couldNotSave"),
+    onFailed: (e) => {
+      if (isHandledGlobally(e)) return;
       setSaveStatus("unsaved");
-      // The status line is hidden on phones and gone once the sheet is left.
-      toast({ title: t("spreadsheet-editor.couldNotSave"), variant: "destructive" });
     },
   });
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useSaveAction({
     mutationFn: async (id: number) => {
       await apiRequest("DELETE", `/api/spreadsheets/${id}`);
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/spreadsheets"] });
+    invalidate: [["/api/spreadsheets"]],
+    onSaved: () => {
       if (openSheetId === deleteTarget) setOpenSheetId(null);
       setDeleteTarget(null);
     },
-    onError: (e: ClientErrorLike) => {
-      if (e?._handledGlobally) return;
-      toast({ title: t("spreadsheet-editor.errorDeleting"), variant: "destructive" });
-    },
+    errorTitle: t("spreadsheet-editor.errorDeleting"),
   });
 
   const { handleChange, saveUnsavedChanges } = useSpreadsheetAutosave({

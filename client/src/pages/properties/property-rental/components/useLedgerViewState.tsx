@@ -64,16 +64,14 @@ export function useLedgerViewState({
   const { data: me } = useQuery<AuthMe>({ queryKey: [API.auth.me.path], staleTime: 30 * 60 * 1000 });
   const isAdmin = hasRolePermission(me?.role, "system.admin");
 
-  const saveNote = useMutation({
+  const saveNote = useSaveAction({
     mutationFn: async () => {
       if (formerStatement) throw new Error(propertyRentalText("property-rental.historicalStatementsAreRead"));
       return apiRequest("PATCH", `${apiBase}/contracts/${contract.id}/statement-note`, { statementNote: draftNote });
     },
-    onSuccess: () => {
-      toast({ title: t("property-rental.noteSaved") });
-      onNoteUpdated?.();
-    },
-    onError: () => toast({ title: t("property-rental.failedToSaveNote"), variant: "destructive" }),
+    success: t("property-rental.noteSaved"),
+    onSaved: () => onNoteUpdated?.(),
+    errorTitle: t("property-rental.failedToSaveNote"),
   });
 
   const fixAllocation = useMutation({
@@ -101,9 +99,7 @@ export function useLedgerViewState({
     },
     invalidate: [[apiBase + "/units"]],
     success: accrualReversedMessage(),
-    onSaved: () => {
-      onNoteUpdated?.();
-    },
+    onSaved: () => onNoteUpdated?.(),
     errorTitle: t("property-rental.reversalFailed"),
   });
 

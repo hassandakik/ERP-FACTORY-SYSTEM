@@ -11,6 +11,7 @@ import { toIsoLocalDate } from "@/lib/format/dates";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryContainersCatalog } from "@/i18n/catalog/factory-containers";
 import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 export function usePostOffloadChargeState(container: PostOffloadDialogProps["container"]) {
   const { t } = useModuleTranslation(factoryContainersCatalog);
   const { toast } = useToast();
@@ -50,7 +51,7 @@ export function usePostOffloadChargeState(container: PostOffloadDialogProps["con
   const undoneCharges = chargeHistory.filter((r) => !!r.deletedAt);
 
   // ── Create mutation ──────────────────────────────────────────────────────
-  const postOffloadMutation = useMutation({
+  const postOffloadMutation = useSaveAction({
     mutationFn: async ({
       containerId,
       charges: c,
@@ -72,26 +73,26 @@ export function usePostOffloadChargeState(container: PostOffloadDialogProps["con
       });
       return res.json();
     },
-    onSuccess: (data) => {
+    onSaved: (data) => {
       if (container) invalidateChargeQueries(container.id);
       setCreateResult(data);
       setNewCharges([]);
     },
-    onError: saveErrorToast(toast, { title: t("factory-containers.saveFailed") }),
+    errorTitle: t("factory-containers.saveFailed"),
   });
 
   // ── Edit mutation ────────────────────────────────────────────────────────
-  const editMutation = useMutation({
+  const editMutation = useSaveAction({
     mutationFn: editRequest,
-    onSuccess: (data) => {
+    onSaved: (data) => {
       if (container) invalidateChargeQueries(container.id);
       setEditResult(data);
     },
-    onError: saveErrorToast(toast, { title: t("factory-containers.updateFailed") }),
+    errorTitle: t("factory-containers.updateFailed"),
   });
 
   // ── Legacy rebuild mutation ──────────────────────────────────────────────
-  const rebuildMutation = useMutation({
+  const rebuildMutation = useSaveAction({
     mutationFn: async ({
       containerId,
       chargeId,
@@ -110,11 +111,11 @@ export function usePostOffloadChargeState(container: PostOffloadDialogProps["con
       );
       return res.json();
     },
-    onSuccess: (data) => {
+    onSaved: (data) => {
       if (container) invalidateChargeQueries(container.id);
       setEditResult(data);
     },
-    onError: saveErrorToast(toast, { title: t("factory-containers.updateFailed") }),
+    errorTitle: t("factory-containers.updateFailed"),
   });
 
   // ── Undo mutation ────────────────────────────────────────────────────────

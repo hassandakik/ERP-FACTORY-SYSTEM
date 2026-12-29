@@ -2,13 +2,12 @@
 import { defined } from "@shared/defined";
 import { useMemo, useState } from "react";
 import { useLocation } from "wouter";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
 import type { Account, Domain, RateMatrix, RealizedList, Valuation } from "./monetaryFxAccountingTypes";
 import { load } from "./MonetaryFxAccountingHelpers";
 import { monetaryFxText } from "@/i18n/catalog/monetary-fx";
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 export function useMonetaryFxAccountingState() {
   const [location] = useLocation();
@@ -20,8 +19,6 @@ export function useMonetaryFxAccountingState() {
       : properties
         ? `/properties/voucher-detail/${id}`
         : `/voucher-detail/${id}`;
-  const { toast } = useToast();
-  const qc = useQueryClient();
   const accounts = useQuery<Account[]>({
     queryKey: ["/api/accounting/cash-bank/accounts"],
     queryFn: () => load("/api/accounting/cash-bank/accounts"),
@@ -59,17 +56,14 @@ export function useMonetaryFxAccountingState() {
     queryFn: () => load(`/api/accounting/monetary-fx/realized?${query.toString()}`),
     retry: false,
   });
-  const recognize = useMutation({
+  const recognize = useSaveAction({
     mutationFn: async (matchId: number) => sendRecognize(matchId),
-    onSuccess: async () => {
-      toast({
-        title: monetaryFxText("monetary-fx.realizedFxJournalPosted"),
-        description: monetaryFxText("monetary-fx.matchedInvoiceAndSettlement"),
-      });
-      await qc.invalidateQueries({ queryKey: ["/api/accounting/monetary-fx/realized"] });
-      await qc.invalidateQueries({ queryKey: ["/api/accounting/monetary-fx/cash-bank"] });
+    invalidate: [["/api/accounting/monetary-fx/realized"], ["/api/accounting/monetary-fx/cash-bank"]],
+    success: {
+      title: monetaryFxText("monetary-fx.realizedFxJournalPosted"),
+      description: monetaryFxText("monetary-fx.matchedInvoiceAndSettlement"),
     },
-    onError: saveErrorToast(toast, { title: monetaryFxText("monetary-fx.fxRecognitionRefused") }),
+    errorTitle: monetaryFxText("monetary-fx.fxRecognitionRefused"),
   });
   return {
     voucher,

@@ -6,7 +6,7 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
-import type { UseMutationResult } from "@tanstack/react-query";
+import type { SaveActionResult } from "@/hooks/use-save-action";
 import type { BulkFxPreviewResult } from "@/lib/bulkFxOffline";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySuppliersCatalog } from "@/i18n/catalog/factory-suppliers";
@@ -29,7 +29,7 @@ export function SupplierBulkFxDialogForm({
   bulkFxForm: BulkFxForm;
   setBulkFxForm: Dispatch<SetStateAction<BulkFxForm>>;
   setBulkFxOpen: (val: boolean) => void;
-  bulkFxPreviewMutation: UseMutationResult<BulkFxPreviewResult, Error, void, unknown>;
+  bulkFxPreviewMutation: SaveActionResult<BulkFxPreviewResult>;
 }) {
   const { t } = useModuleTranslation(factorySuppliersCatalog);
   return (

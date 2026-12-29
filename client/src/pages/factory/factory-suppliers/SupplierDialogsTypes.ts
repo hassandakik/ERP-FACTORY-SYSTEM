@@ -2,7 +2,7 @@
 import type { useFactorySuppliersModel } from "./useFactorySuppliersModel";
 import { BulkFxPreview, SupplierWithBalance } from "./factorySupplierTypes";
 import { FactorySupplier } from "@shared/schema";
-import { UseMutationResult } from "@tanstack/react-query";
+import type { SaveActionResult } from "@/hooks/use-save-action";
 
 type FactorySuppliersModel = ReturnType<typeof useFactorySuppliersModel>;
 
@@ -98,7 +98,7 @@ export interface SupplierDialogsProps {
   >;
   bulkFxPreview: BulkFxPreview | null;
   setBulkFxPreview: (val: BulkFxPreview | null) => void;
-  bulkFxPreviewMutation: UseMutationResult<BulkFxPreview, Error, void, unknown>;
+  bulkFxPreviewMutation: SaveActionResult<BulkFxPreview>;
   bulkFxMutation: FactorySuppliersModel["bulkFxMutation"];
   formatNum: (val: string) => string;
 

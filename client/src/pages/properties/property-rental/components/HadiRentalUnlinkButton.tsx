@@ -1,6 +1,6 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Unlink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,13 +11,12 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { propertyRentalCatalog } from "@/i18n/catalog/property-rental";
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 type Rental = {
   contractId: number;
@@ -38,7 +37,6 @@ const path = "/api/erp/rental/linked-rent-control";
 export function HadiRentalUnlinkButton({ onComplete }: { onComplete: () => void }) {
   const { t, tNode } = useModuleTranslation(propertyRentalCatalog);
   const [open, setOpen] = useState(false);
-  const { toast } = useToast();
   const preview = useQuery({
     queryKey: [path, "unlink-preview", 1],
     enabled: open,
@@ -48,24 +46,22 @@ export function HadiRentalUnlinkButton({ onComplete }: { onComplete: () => void 
       return ((await response.json()) as { unlinkPreview: Preview }).unlinkPreview;
     },
   });
-  const apply = useMutation({
+  const apply = useSaveAction({
     mutationFn: async (planHash: string) => {
       const response = await apiRequest("POST", path + "/unlink", { confirm: true, planHash });
       return response.json();
     },
-    onSuccess: () => {
+    success: {
+      title: t("property-rental.rentalsUnlinked"),
+      description: t("property-rental.historicalStatementsRetainedNo"),
+    },
+    onSaved: () => {
       onComplete();
       setOpen(false);
       void queryClient.invalidateQueries();
-      toast({
-        title: t("property-rental.rentalsUnlinked"),
-        description: t("property-rental.historicalStatementsRetainedNo"),
-      });
     },
-    onError: (error: Error) => {
-      saveErrorToast(toast, { title: t("property-rental.unlinkNotConfirmed") })(error);
-      void preview.refetch();
-    },
+    errorTitle: t("property-rental.unlinkNotConfirmed"),
+    onFailed: () => void preview.refetch(),
   });
   const plan = preview.data;
 

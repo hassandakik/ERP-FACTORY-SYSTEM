@@ -1,19 +1,18 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
-import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { readJson } from "@/pages/pos/retailPosTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
 import { retailLedgerApi } from "@/lib/api/retailLedger";
 import { InventoryLedgerAccess } from "./RetailInventoryLedger";
+import { useSaveAction } from "@/hooks/use-save-action";
 interface AccountOption {
   id: number;
   code: string;
@@ -113,9 +112,7 @@ function useCashReasonSave(
   recordChanges: ReturnType<typeof useExistingRecordChangeAccess>
 ) {
   const { t } = useModuleTranslation(retailCatalog);
-
-  const { toast } = useToast();
-  return useMutation({
+  return useSaveAction({
     mutationFn: async () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const reasons = Object.entries(draft).map(([reasonCode, value]) => {
@@ -128,10 +125,9 @@ function useCashReasonSave(
       });
       return (await apiRequest("PUT", retailLedgerApi.cashReasons, { reasons })).json();
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["retail-cash-reasons"] });
-      toast({ title: t("retail.retailLedgerPanel.cashMovementAccountsSaved") });
-    },
-    onError: saveErrorToast(toast, { title: t("retail.retailLedgerPanel.couldNotSaveCashMovementAccounts") }),
+    invalidate: [["retail-cash-reasons"]],
+    waitForRefresh: true,
+    success: t("retail.retailLedgerPanel.cashMovementAccountsSaved"),
+    errorTitle: t("retail.retailLedgerPanel.couldNotSaveCashMovementAccounts"),
   });
 }

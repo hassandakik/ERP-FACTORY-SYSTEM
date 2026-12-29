@@ -1019,6 +1019,7 @@
   "pos.usePosInvoiceActions.summaryExported": "Summary exported",
   "pos.usePosKeyboardNavigation.invalidItem": "Invalid item",
   "pos.usePosKeyboardNavigation.pleaseSelectAnItemFromThe": "Please select an item from the list.",
+  "pos.usePosMutations.deleteFailed": "Delete failed",
   "pos.usePosMutations.draftDeleted": "Draft Deleted",
   "pos.usePosMutations.draftHasBeenDeletedSuccessfully": "Draft has been deleted successfully",
   "pos.usePosMutations.draftSaved": "Draft Saved",

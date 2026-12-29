@@ -9,6 +9,7 @@
   "barcode-manager.barcodeManager": "Gestion des codes-barres",
   "barcode-manager.created": "Créé",
   "barcode-manager.delete": "Supprimer",
+  "barcode-manager.deleteFailed": "Échec de la suppression",
   "barcode-manager.deleteSelected": "Supprimer la sélection ({count})",
   "barcode-manager.duplicateBarcodeRows": "Lignes de codes-barres en double",
   "barcode-manager.enterBarcode": "Saisissez le code-barres...",
@@ -44,6 +45,7 @@
   "barcode-manager.theseBarcodesScanned": "Ces codes-barres ont été scannés et ajoutés au stock",
   "barcode-manager.tryAgain": "Réessayer",
   "barcode-manager.unableToLoadBarcodes": "Impossible de charger les codes-barres",
+  "barcode-manager.updateFailed": "Échec de la mise à jour",
   "barcode-manager.usedBarcodes": "Codes-barres utilisés ({count})",
   "barcode-manager.barcodeLabels": "Étiquettes code-barres"
 }

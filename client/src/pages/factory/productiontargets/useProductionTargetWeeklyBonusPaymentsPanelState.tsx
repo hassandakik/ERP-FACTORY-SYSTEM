@@ -6,13 +6,12 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useToast } from "@/hooks/use-toast";
 import { factoryApiRequest } from "@/lib/factoryApi";
-import { queryClient } from "@/lib/queryClient";
 import { mondayOfProductionBonusWeek } from "@shared/productionTargetBonusWeeklyMethod";
 import { localDateStr } from "../factoryProductionTargetsModel";
 import { ProductionTargetWeeklyBonusPaymentsTable, type WeeklyRow } from "./ProductionTargetWeeklyBonusPaymentsTable";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
-import { saveErrorToast } from "@/lib/saveErrorToast";
+
 export { usd } from "./ProductionTargetWeeklyBonusPaymentsTable";
 
 type WeeklyHistory = { start: string; end: string; currency: "USD"; payments: WeeklyRow[] };
@@ -104,7 +103,7 @@ export function useProductionTargetWeeklyBonusPaymentsPanelState({ initialDate }
     onSuccess: (data) => setAudit(data),
     onError: createReconcileOnError({ toast, t }),
   });
-  const payment = useMutation({
+  const payment = useSaveAction({
     mutationFn: () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return api<PostResult>("POST", base + "/post", {
@@ -119,23 +118,20 @@ export function useProductionTargetWeeklyBonusPaymentsPanelState({ initialDate }
         })),
       });
     },
-    onSuccess: (result) => {
-      toast({
-        title: t("factory-production.weeklyFlatBonusPayments2"),
-        description: t("factory-production.newVouchersExactRetries", {
-          posted: String(result.posted),
-          replayed: String(result.replayed),
-        }),
-      });
+    invalidate: [[base], ["/api/factory/production-target-bonuses/weekly-reviews"]],
+    success: (result) => ({
+      title: t("factory-production.weeklyFlatBonusPayments2"),
+      description: t("factory-production.newVouchersExactRetries", {
+        posted: String(result.posted),
+        replayed: String(result.replayed),
+      }),
+    }),
+    onSaved: () => {
       setSelected([]);
       setConfirmOpen(false);
-      void queryClient.invalidateQueries({ queryKey: [base] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/production-target-bonuses/weekly-reviews"] });
     },
-    onError: (error: Error) => {
-      setConfirmOpen(false);
-      saveErrorToast(toast, { title: t("factory-production.noWeeklyBonusPayment") })(error);
-    },
+    errorTitle: t("factory-production.noWeeklyBonusPayment"),
+    onFailed: () => setConfirmOpen(false),
   });
   const reversal = useSaveAction({
     mutationFn: () => {
@@ -151,9 +147,7 @@ export function useProductionTargetWeeklyBonusPaymentsPanelState({ initialDate }
       title: t("factory-production.weeklyBonusPaymentReversed"),
       description: t("factory-production.aReversingReceiptVoucher2"),
     },
-    onSaved: () => {
-      setReverseRow(null);
-    },
+    onSaved: () => setReverseRow(null),
     errorTitle: t("factory-production.reversalNotPosted"),
   });
   return {

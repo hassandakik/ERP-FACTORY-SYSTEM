@@ -7,12 +7,13 @@ import type { RawStockRow } from "@/pages/factory/production-raw-stock/RawStockT
 import type { OffloadSupplierOption } from "@/pages/factory/production-raw-stock/offloadDialogTypes";
 import type { FixedPlanCategory } from "@/pages/factory/production-raw-stock/fixedProductionPlannerCalculations";
 import { useMemo } from "react";
-import { useMutation, type UseQueryResult } from "@tanstack/react-query";
+import { type UseQueryResult } from "@tanstack/react-query";
 import { translateFixedPlannerApiMessage } from "@/i18n/fixedProductionPlannerTranslations";
 import { calculateFixedProductionCategoryRows, visibleFixedProductionRows } from "./fixedProductionPlannerCalculations";
 import { API } from "@/lib/api/endpoints";
 import { apiRequest } from "./FixedProductionPlannerDialogTypes";
 import type { useFixedProductionPlannerData } from "./useFixedProductionPlannerData";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 type UseFixedPlannerReportOptions = Pick<
   ReturnType<typeof useFixedProductionPlannerData>,
@@ -66,7 +67,7 @@ export function useFixedPlannerReport({
     return canvas.toDataURL("image/png");
   };
 
-  const whatsappMutation = useMutation({
+  const whatsappMutation = useSaveAction({
     mutationFn: async () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const imageBase64 = await captureImage();
@@ -79,13 +80,9 @@ export function useFixedPlannerReport({
       });
       return res.json();
     },
-    onSuccess: () => toast({ title: tr("sendSuccess") }),
-    onError: (error: Error) =>
-      toast({
-        title: tr("sendError"),
-        description: translateFixedPlannerApiMessage(error.message, language),
-        variant: "destructive",
-      }),
+    success: tr("sendSuccess"),
+    errorTitle: tr("sendError"),
+    errorText: (error) => translateFixedPlannerApiMessage(error.message ?? "", language),
   });
 
   const downloadImage = async () => {

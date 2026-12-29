@@ -1,10 +1,9 @@
 // Extracted from ./FactoryLoadingDispatchLifecycle.tsx to keep that module under the source-size cap.
 import { useState } from "react";
-import { useMutation, useQuery, type UseQueryResult } from "@tanstack/react-query";
+import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useLocation } from "wouter";
 import { useDateFormat } from "@/contexts/DateFormatContext";
-import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { factoryActionCapabilities } from "@shared/factoryActionCapabilities";
@@ -126,7 +125,6 @@ export function useFactoryLoadingDispatchLifecycleState({
   onChanged,
 }: Props) {
   const { t } = useModuleTranslation(factoryLoadingCatalog);
-  const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const { data: access } = useQuery<FactoryMyAccess>({
     queryKey: companyQueryKey(API.factory.myAccess.path, companyId),
@@ -174,7 +172,7 @@ export function useFactoryLoadingDispatchLifecycleState({
 
   const invalidate = createInvalidate({ orderId, base, previewUrl, lifecycleUrl, companyId, onChanged });
 
-  const endMutation = useMutation({
+  const endMutation = useSaveAction({
     mutationFn: async () => {
       if (!closeOpen || !canConfirmEnd || !preview.data || preview.isFetching)
         throw new Error(t("factory-loading.reviewCurrentVerificationBefor"));
@@ -187,20 +185,19 @@ export function useFactoryLoadingDispatchLifecycleState({
       const data = (await response.json()) as { revision: number; status: string; closureId: string };
       return { data, target: parseDispatchClosureTarget(scope, data) };
     },
-    onSuccess: ({ data, target }) => {
+    success: ({ data }) => ({
+      title: t("factory-loading.dispatchEndedAndLocked"),
+      description: t("factory-loading.closureSavedTheVerificationScans", { revision: data.revision }),
+    }),
+    onSaved: ({ target }) => {
       setCloseOpen(false);
       setDiscrepancyReason("");
       setDownloadTarget(target);
       invalidate();
-      toast({
-        title: t("factory-loading.dispatchEndedAndLocked"),
-        description: t("factory-loading.closureSavedTheVerificationScans", { revision: data.revision }),
-      });
     },
-    onError: (error) => {
-      void preview.refetch();
-      toast({ title: t("factory-loading.dispatchNotEnded"), description: errorMessage(error), variant: "destructive" });
-    },
+    errorTitle: t("factory-loading.dispatchNotEnded"),
+    errorText: (error) => errorMessage(error),
+    onFailed: () => void preview.refetch(),
   });
 
   const reopenMutation = useSaveAction({

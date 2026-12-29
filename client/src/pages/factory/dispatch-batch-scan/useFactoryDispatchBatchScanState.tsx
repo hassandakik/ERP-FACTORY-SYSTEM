@@ -15,7 +15,6 @@ import {
 import { useLocation, useRoute } from "wouter";
 import { MobileBarcodeScanner } from "@/components/MobileBarcodeScanner";
 import { Input } from "@/components/ui/input";
-import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient, getAppDate } from "@/lib/queryClient";
 import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 import { isKnownOffline } from "@/lib/offline/connectivityState";
@@ -24,7 +23,7 @@ import { ScanLine } from "lucide-react";
 import type { BatchDetail, AuditScan } from "./useFactoryDispatchBatchScanStateTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 const NO_SCANS: AuditScan[] = [];
 
@@ -77,7 +76,6 @@ export function useFactoryDispatchBatchScanState() {
   const [, params] = useRoute("/factory/dispatch-batches/:batchId/rides/:rideId/scan");
   const batchId = params?.batchId ? parseInt(params.batchId) : null;
   const rideId = params?.rideId ? parseInt(params.rideId) : null;
-  const { toast } = useToast();
 
   const scanRef = useRef<HTMLInputElement>(null);
   const [scanInput, setScanInput] = useState("");
@@ -145,42 +143,36 @@ export function useFactoryDispatchBatchScanState() {
     onError: createScanOnError({ setScanInput, flashFeedback, t, scanRef }),
   });
 
-  const removeMutation = useMutation({
+  const removeMutation = useSaveAction({
     mutationFn: async (scanId: number) => {
       const res = await apiRequest("DELETE", `/api/factory/dispatch-bale-scans/${scanId}`, {});
       return res.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}/audit`] });
-      void queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}`] });
-      toast({ title: t("factory-loading.baleRemoved"), description: t("factory-loading.baleReturnedToIn") });
+    invalidate: [[`/api/factory/dispatch-batches/${batchId}/audit`], [`/api/factory/dispatch-batches/${batchId}`]],
+    success: { title: t("factory-loading.baleRemoved"), description: t("factory-loading.baleReturnedToIn") },
+    onSaved: () => {
       setRemoveScanId(null);
       setTimeout(() => scanRef.current?.focus(), 40);
     },
-    onError: (err) => {
-      saveErrorToast(toast, { title: t("factory-loading.removeFailed") })(err);
-      setRemoveScanId(null);
-    },
+    errorTitle: t("factory-loading.removeFailed"),
+    onFailed: () => setRemoveScanId(null),
   });
 
-  const dispatchMutation = useMutation({
-    networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
+  const dispatchMutation = useSaveAction({
     mutationFn: async () => {
       if (OFFLINE_MODE_ENABLED) await assertFactoryScansConfirmed();
       const res = await apiRequest("POST", `/api/factory/dispatch-truck-rides/${rideId}/dispatch`, {});
       return res.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}`] });
-      void queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}/audit`] });
-      toast({ title: t("factory-loading.truckDispatched"), description: t("factory-loading.rideIsNowMarked") });
+    networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
+    invalidate: [[`/api/factory/dispatch-batches/${batchId}`], [`/api/factory/dispatch-batches/${batchId}/audit`]],
+    success: { title: t("factory-loading.truckDispatched"), description: t("factory-loading.rideIsNowMarked") },
+    onSaved: () => {
       setDispatchOpen(false);
       navigate(`/factory/dispatch-batches/${batchId}`);
     },
-    onError: (err) => {
-      saveErrorToast(toast, { title: t("factory-loading.updateFailed") })(err);
-      setDispatchOpen(false);
-    },
+    errorTitle: t("factory-loading.updateFailed"),
+    onFailed: () => setDispatchOpen(false),
   });
 
   function handleScanKey(e: React.KeyboardEvent<HTMLInputElement>) {

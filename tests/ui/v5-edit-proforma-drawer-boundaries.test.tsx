@@ -31,8 +31,7 @@ const rows: ArticleRow[] = ["A", "B", "C"].map((articleCode) => ({
   expectedToLoad: 0,
   freeToPromise: 5,
 }));
-function mount(open = true) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+function mount(open = true, client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
   const props = { open, proformaId: 9, articleRows: rows, onClose: vi.fn(), onSuccess: vi.fn() };
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
@@ -55,6 +54,7 @@ describe("V5 edit drawer request boundaries", () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
+    requests.queryClient.clear();
   });
 
   it("retains stored line prices, applies explicit catalog prices and resets on close", async () => {
@@ -92,7 +92,7 @@ describe("V5 edit drawer request boundaries", () => {
 
   it("sends the trimmed header and line changes in one request, then invalidates the proforma after keyboard save", async () => {
     const post = vi.spyOn(requests, "apiRequest").mockResolvedValue(Response.json({ ok: true }));
-    const { result, props, client } = mount();
+    const { result, props, client } = mount(true, requests.queryClient);
     await waitFor(() => expect(result.current.prices.B).toBe("35"));
     client.setQueryData(["/api/factory/customer-proformas/list"], []);
     client.setQueryData([123], []);

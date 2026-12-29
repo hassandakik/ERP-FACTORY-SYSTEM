@@ -2,8 +2,7 @@
 import { useEditSourceQuery } from "@/hooks/use-edit-source-query";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { type ParentFreightAccount, fetchParentFreightAccounts } from "@/lib/api/parentFreightAccounts";
-import type { ClientErrorLike } from "@/lib/clientError";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useLocation, useRoute } from "wouter";
 import { useBackToParent } from "@/hooks/use-back-to-parent";
 import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
@@ -207,29 +206,21 @@ export function usePurchaseOrderEditData() {
     errorFallback: t("purchaseorderedit.failedToUpdatePurchase"),
   });
 
-  const syncParentJvMutation = useMutation({
+  const syncParentJvMutation = useSaveAction({
     mutationFn: async () => {
       const response = await apiRequest("POST", `/api/purchase-orders/${poId}/sync-parent-voucher`, {});
       return response.json();
     },
-    onSuccess: (data) => {
-      void queryClient.invalidateQueries({ queryKey: [`/api/purchase-orders/${poId}`] });
-      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
+    invalidate: [[`/api/purchase-orders/${poId}`], [API.vouchers.root.path], [API.daybook.root.path]],
+    success: (data) => parentSyncMessage(data),
+    onSaved: () => {
       if (po?.containerId) {
         void queryClient.invalidateQueries({ queryKey: [`/api/containers/${po.containerId}`] });
         void queryClient.invalidateQueries({ queryKey: [`/api/containers/${po.containerId}/sync-voucher`] });
       }
-      toast(parentSyncMessage(data));
     },
-    onError: (mutationError: ClientErrorLike) => {
-      if (mutationError?._handledGlobally) return;
-      toast({
-        title: t("purchaseorderedit.syncFailed"),
-        description: mutationError.message || t("purchaseorderedit.failedToSyncParent"),
-        variant: "destructive" as const,
-      });
-    },
+    errorTitle: t("purchaseorderedit.syncFailed"),
+    errorFallback: t("purchaseorderedit.failedToSyncParent"),
   });
   return {
     adjustmentReason,

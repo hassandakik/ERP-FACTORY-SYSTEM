@@ -1,8 +1,7 @@
 import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./FactoryOtwTrackingTab.tsx: state, queries and handlers for FactoryOtwTrackingTab.
-import type { ClientErrorLike } from "@/lib/clientError";
 import { getErrorDetails } from "@shared/errorUtils";
-import { useQuery, useMutation, useQueryClient as useTQClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient as useTQClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -21,6 +20,7 @@ import type { AuthMe } from "@shared/apiTypes";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 const useView = scopedHistoryViewState("factory-otw");
 
@@ -110,7 +110,7 @@ function useOtwContainerEdits(
       });
     }
   }
-  const etaMutation = useMutation({
+  const etaMutation = useSaveAction({
     mutationFn: async ({ id, arrivalDate }: { id: number; arrivalDate: string | null }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await factoryApiRequest("PATCH", `/api/factory/containers/${id}`, {
@@ -118,13 +118,11 @@ function useOtwContainerEdits(
       });
       return res.json();
     },
-    onSuccess: (_data, variables) => {
+    onSaved: (_data, variables) => {
       patchCacheContainer(variables.id, { arrivalDate: variables.arrivalDate });
       void tqClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.containers.path, companyId) });
     },
-    onError: (err: ClientErrorLike) => {
-      toast({ title: t("factory-production.failedToUpdateEta"), description: err?.message, variant: "destructive" });
-    },
+    errorTitle: t("factory-production.failedToUpdateEta"),
   });
   function saveEta(id: number, val: string | null) {
     etaMutation.mutate({ id, arrivalDate: val });

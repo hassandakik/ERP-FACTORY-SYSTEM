@@ -1,14 +1,15 @@
 import { useBulkAdvanceForm } from "./useBulkAdvanceForm";
+import { refreshGroups } from "@/lib/refreshGroups";
 import { useCashAdjustment } from "./useCashAdjustment";
 // Extracted from ./useAdvancesModel.tsx to keep that module under the source-size cap.
 import { useSaveAction } from "@/hooks/use-save-action";
 import { assertRecordChange } from "../utils";
 import { useState } from "react";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import type { FactoryWorker } from "@shared/schema";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
@@ -17,6 +18,7 @@ import type { AdvanceRecord, AuditAdvance, CashAccount } from "../types";
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryPayrollCatalog, factoryPayrollText } from "@/i18n/catalog/factory-payroll";
+
 export function wasHandledGlobally(error: unknown): boolean {
   return typeof error === "object" && error !== null && "_handledGlobally" in error && error._handledGlobally === true;
 }
@@ -99,7 +101,7 @@ export function useAdvancesDataModel() {
       const res = await apiRequest("POST", "/api/factory/advances/post-accounting", data);
       return res.json();
     },
-    invalidate: [["/api/factory/advances"], ["/api/factory/advances/unvouchered"]],
+    invalidate: refreshGroups.factoryAdvances,
     success: (data) => ({
       title: t("factory-payroll.accountingPosted"),
       description: t("factory-payroll.advanceSPostedSuccessfully", { posted: String(data.posted) }),
@@ -125,7 +127,7 @@ export function useAdvancesDataModel() {
     total: number;
   } | null>(null);
 
-  const repayByMonthMutation = useMutation({
+  const repayByMonthMutation = useSaveAction({
     mutationFn: async (month: string) => {
       assertRecordChange(recordChanges);
       const res = await apiRequest("POST", "/api/factory/advances/repay-by-month", {
@@ -135,23 +137,17 @@ export function useAdvancesDataModel() {
       });
       return { ...(await res.json()), month };
     },
-    onSuccess: (data) => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/advance-repayments"] });
-      toast({
-        title: t("factory-payroll.repaymentsRecorded"),
-        description: t("factory-payroll.advanceSRepaidTotal", {
-          repaid: String(data.repaid),
-          total: String(parseFloat(data.total).toFixed(2)),
-        }),
-      });
-      setRepayingMonth(null);
-    },
-    onError: (err: Error) => {
-      setRepayingMonth(null);
-      if (wasHandledGlobally(err)) return;
-      toast({ title: t("factory-payroll.saveFailed"), description: err.message, variant: "destructive" });
-    },
+    invalidate: [["/api/factory/advances"], ["/api/factory/advance-repayments"]],
+    success: (data) => ({
+      title: t("factory-payroll.repaymentsRecorded"),
+      description: t("factory-payroll.advanceSRepaidTotal", {
+        repaid: String(data.repaid),
+        total: String(parseFloat(data.total).toFixed(2)),
+      }),
+    }),
+    onSaved: () => setRepayingMonth(null),
+    errorTitle: t("factory-payroll.saveFailed"),
+    onFailed: () => setRepayingMonth(null),
   });
 
   const cashAdjustment = useCashAdjustment(recordChanges);

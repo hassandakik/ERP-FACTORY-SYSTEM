@@ -1,18 +1,16 @@
 import { LabelledInput, LabelledNumericInput, LabelledTextarea } from "@/components/ui/labelled-input";
-import type { ClientErrorLike } from "@/lib/clientError";
 /**
  * StartContractForm — extracted sub-component.
  *
  * Extracted from PropertyRentalPage.tsx during the Phase 4 god-file split.
  */
 import { useRef, useState } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { DialogFooter } from "@/components/ui/dialog";
-import { useToast } from "@/hooks/use-toast";
 import { CalendarDays } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -24,6 +22,7 @@ import { API } from "@/lib/api/endpoints";
 import { getAppDate } from "@/lib/queryClientGetAppDate";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { propertyRentalCatalog, propertyRentalText } from "@/i18n/catalog/property-rental";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 /** ZMW when the user is viewing ZMW; otherwise the company base currency when it is a lease currency, else USD. */
 function defaultContractCurrency(baseCurrency: string, selectedCurrency: string, displayCurrency: string | null) {
@@ -65,7 +64,6 @@ export function StartContractForm({
 }) {
   const { t, tNode } = useModuleTranslation(propertyRentalCatalog);
   const apiBase = useApiBase();
-  const { toast } = useToast();
   const { baseCurrency, selectedCurrency, displayCurrency } = useCurrencyContext();
   const defaultCurrency = defaultContractCurrency(baseCurrency, selectedCurrency, displayCurrency);
   const [form, setForm] = useState(() => emptyContractForm(defaultCurrency));
@@ -87,7 +85,7 @@ export function StartContractForm({
     enabled: unitType === "SHOP" && apiBase === "/api/factory/rental" && !isCreateOnly,
   });
 
-  const start = useMutation({
+  const start = useSaveAction({
     mutationFn: () => {
       const payload = {
         ...form,
@@ -106,17 +104,17 @@ export function StartContractForm({
         clientRequestId: pendingCreate.current.requestId,
       });
     },
-    onSuccess: () => {
+    invalidate: [[apiBase + "/units"]],
+    success: t("property-rental.contractStarted"),
+    onSaved: () => {
       pendingCreate.current = null;
-      toast({ title: t("property-rental.contractStarted") });
-      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
       onClose();
     },
-    onError: (e: ClientErrorLike) => {
+    errorTitle: t("property-rental.saveFailed"),
+    onFailed: () => {
       // A contract insert may have committed before a later ledger-row error.
       // Refetch the unit so the operator cannot keep working from stale "Vacant" state.
       void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
-      toast({ title: t("property-rental.saveFailed"), description: e.message, variant: "destructive" });
     },
   });
   const renderButton = () => (

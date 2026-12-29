@@ -48,7 +48,11 @@ const EXAMPLES = {
   "stat-card": ["export function KpiCard({ label }: Props) {", "return <StatCard title={title} />;"],
   "save-error-toast": [
     'onError: (e: Error) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),',
-    'onError: saveErrorToast(toast, { title: "Save failed" }),',
+    'saveErrorToast(toast, { title: "Print failed" })(error);',
+  ],
+  "save-action": [
+    'const save = useMutation({ mutationFn, onError: saveErrorToast(toast, { title: "Save failed" }) });',
+    'const save = useSaveAction({ mutationFn, errorTitle: "Save failed" });',
   ],
   "content-disposition": [
     'res.setHeader("Content-Disposition", `attachment; filename="${fileName}"`);',

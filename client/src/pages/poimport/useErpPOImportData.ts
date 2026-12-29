@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { getSheetImportCurrency, type PurchaseImportCurrency } from "@shared/poImportCurrency";
@@ -30,7 +30,7 @@ import {
 } from "./useImportReferenceData";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { poimportCatalog, poimportText } from "@/i18n/catalog/poimport";
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 export function useErpPOImportData() {
   const { t } = useModuleTranslation(poimportCatalog);
@@ -190,8 +190,7 @@ export function useErpPOImportData() {
     },
   });
 
-  const importMutation = useMutation({
-    networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
+  const importMutation = useSaveAction({
     mutationFn: async (data: POImportPayload) => {
       requireLive();
       if (OFFLINE_MODE_ENABLED) {
@@ -201,7 +200,10 @@ export function useErpPOImportData() {
       const res = await apiRequest("POST", API.poImport.import.path, data);
       return await res.json();
     },
-    onSuccess: (data) => {
+    networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
+    invalidate: [[API.containers.list.path]],
+    success: (data) => importSuccessToast(data),
+    onSaved: () => {
       void reviewDraft.clearAfterPosting();
       if (!OFFLINE_MODE_ENABLED && selectedCompany?.id) {
         try {
@@ -210,11 +212,9 @@ export function useErpPOImportData() {
           // The successful server import is authoritative.
         }
       }
-      toast(importSuccessToast(data));
-      void queryClient.invalidateQueries({ queryKey: [API.containers.list.path] });
       navigate("/containers");
     },
-    onError: saveErrorToast(toast, { title: t("poimport.importError") }),
+    errorTitle: t("poimport.importError"),
   });
   return {
     containerNumber,

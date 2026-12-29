@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Pencil, Trash2 } from "lucide-react";
 import { confirmAction } from "@/components/ConfirmHost";
-import type { UseMutationResult } from "@tanstack/react-query";
+import type { SaveActionResult } from "@/hooks/use-save-action";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { financialText, financialCatalog } from "@/i18n/catalog/financial";
@@ -34,7 +34,7 @@ export function CostCenterAutomationRuleRow({
   rows: Rule[];
   canWrite: boolean;
   editRule: (rows: Rule[]) => void;
-  remove: UseMutationResult<unknown, Error, Rule[], unknown>;
+  remove: SaveActionResult<unknown, Rule[]>;
 }) {
   const { t } = useModuleTranslation(financialCatalog);
   return (

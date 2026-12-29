@@ -19,6 +19,7 @@ export const erpEndpoints = {
   voucherSidebar: "/api/accounts/voucher-sidebar",
   accountStatementExcel: (query: URLSearchParams) => `/api/accounts/statement/export-excel?${query.toString()}`,
   brands: "/api/retail/brands",
+  posRetailItems: "/api/pos/retail/items?",
   catalogFacets: "/api/retail/catalog-facets",
   sackCandidates: "/api/retail/sack-intake/factory-candidates?",
   stockCounts: "/api/pos/retail/stock-counts",

@@ -1,11 +1,11 @@
 import type { RequestDelegate } from "@/lib/factoryApiHelpers";
 // Extracted from ./useRawStockRecalculate.ts to keep that module under the source-size cap.
-import { useMutation } from "@tanstack/react-query";
 import type { PreparedReplayData } from "./rawstockrecalculate/types";
 import { useRawStockRecalculateState } from "./useRawStockRecalculateState";
 import { useRawStockRecalculateQueries } from "./useRawStockRecalculateQueries";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 export function getRawStockErrorMessage(error: unknown, fallback = "An unexpected error occurred"): string {
   return error instanceof Error && error.message ? error.message : fallback;
@@ -114,21 +114,16 @@ export function useRawStockRecalculateData() {
   // single mutation fetched the token AND immediately consumed it in the same JS
   // microtask, so any mid-flight crash left an unconsumed token with no audit log.
 
-  const replayPrepareMutation = useMutation({
+  const replayPrepareMutation = useSaveAction({
     mutationFn: createReplayPrepareRequest({ modeApiRequest }),
-    onSuccess: (data) => {
+    onSaved: (data) => {
       // DEFECT 9 FIX: store the full prepared-replay object, not just the token.
       setPreparedReplayToken(data);
       setReplayConfirmText("");
       setShowReplayConfirmDialog(true);
     },
-    onError: (err: unknown) => {
-      toast({
-        title: t("factory-raw.prepareFailed"),
-        description: getRawStockErrorMessage(err),
-        variant: "destructive",
-      });
-    },
+    errorTitle: t("factory-raw.prepareFailed"),
+    errorText: (err) => getRawStockErrorMessage(err),
   });
   return {
     AdminDialog,

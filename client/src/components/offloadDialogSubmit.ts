@@ -6,6 +6,7 @@ import { API } from "@/lib/api/endpoints";
 import type { LinkedContainerTrade } from "@/pages/containers/types";
 import type { AdditionalCharge, SpSetupAccountOption } from "./offloadDialogTypes";
 import { panelsText } from "@/i18n/catalog/panels";
+import { refreshGroups, refreshLists } from "@/lib/refreshGroups";
 
 export type OffloadReceiptKeyRef = MutableRefObject<{ fingerprint: string; key: string } | null>;
 
@@ -259,8 +260,7 @@ export function invalidateOffloadQueries(containerId: number) {
   void queryClient.invalidateQueries({ queryKey: [API.containers.otwItems.path] });
   void queryClient.invalidateQueries({ queryKey: [API.intercompanyContainerTrading.lifecycle.path] });
   void queryClient.invalidateQueries({ queryKey: [`${API.containers.list.path}/${containerId}`] });
-  void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-  void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
+  refreshLists(refreshGroups.stockItems);
   void queryClient.invalidateQueries({
     predicate: (query) => {
       const key = query.queryKey[0];
