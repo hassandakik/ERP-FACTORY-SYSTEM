@@ -23,30 +23,27 @@ function useSackDraft(
 ) {
   const [source, setSource] = useState<"external" | "factory">("factory");
   const external = useExternalSackDraft();
-  const [reservation, setReservation] = useState("");
   const [key, setKey] = useState(freshKey);
   const [invoiceBatch, setInvoiceBatch] = useState<SackInvoiceBatch | null>(null);
   const [importNotice, setImportNotice] = useState("");
   const save = useMutation<{ operationId: number; count?: number }>({
     mutationFn: async () => {
       if (!active) throw new Error(retailText("retail.companyChangedReopenSack"));
-      const payload =
-        source === "factory"
-          ? { sourceType: source, idempotencyKey: key, reservationId: Number(reservation) }
-          : invoiceBatch
-            ? {
-                sourceType: "external_invoice",
-                idempotencyKey: key,
-                supplierId: Number(external.fields.supplier),
-                locationId: Number(external.fields.location),
-                invoiceReference: invoiceBatch.invoice.reference,
-                invoiceDate: invoiceBatch.invoice.date,
-                subtotalCents: Math.round(invoiceBatch.invoice.subtotal * 100),
-                chargesCents: Math.round(invoiceBatch.invoice.charges * 100),
-                totalCents: Math.round(invoiceBatch.invoice.total * 100),
-                sacks: invoiceBatch.sacks.map(({ allocatedCents: _allocatedCents, ...sack }) => sack),
-              }
-            : external.payload(key);
+      if (source !== "external") throw new Error(retailText("retail.invoiceImport.factoryScope"));
+      const payload = invoiceBatch
+        ? {
+            sourceType: "external_invoice",
+            idempotencyKey: key,
+            supplierId: Number(external.fields.supplier),
+            locationId: Number(external.fields.location),
+            invoiceReference: invoiceBatch.invoice.reference,
+            invoiceDate: invoiceBatch.invoice.date,
+            subtotalCents: Math.round(invoiceBatch.invoice.subtotal * 100),
+            chargesCents: Math.round(invoiceBatch.invoice.charges * 100),
+            totalCents: Math.round(invoiceBatch.invoice.total * 100),
+            sacks: invoiceBatch.sacks.map(({ allocatedCents: _allocatedCents, ...sack }) => sack),
+          }
+        : external.payload(key);
       return (await apiRequest("POST", base, payload)).json();
     },
     onSuccess: (result) => {
@@ -63,9 +60,7 @@ function useSackDraft(
       saved(result.operationId);
       setKey(freshKey());
       external.saved();
-      setReservation("");
       void queryClient.invalidateQueries({ queryKey: ["retail-sack-intakes", companyId] });
-      void queryClient.invalidateQueries({ queryKey: ["retail-sack-reservations", companyId] });
     },
     onError: (e) => setError(e.message),
   });
@@ -74,8 +69,6 @@ function useSackDraft(
     source,
     setSource,
     external,
-    reservation,
-    setReservation,
     save,
     invoiceBatch,
     setInvoiceBatch,
@@ -136,22 +129,15 @@ export function useSackManagement(companyId: number, access: Access) {
     setError
   );
   const posting = useSackIntakePosting({ companyId, active, selected, setError, ...permissions });
-  const availableReservations = queries.reservations.data?.filter((r) =>
-    canUseSackFactory(permissions.companies.find((c) => c.id === r.factoryCompanyId))
-  );
-  const chosen = availableReservations?.find((r) => String(r.reservationId) === draft.reservation);
   const valid =
     active &&
-    (draft.source === "factory"
-      ? Boolean(chosen)
-      : draft.invoiceBatch
-        ? access.postReceipt &&
-          Boolean(
-            draft.external.fields.supplier &&
-            draft.external.fields.location &&
-            validSackInvoiceBatch(draft.invoiceBatch)
-          )
-        : draft.external.ready);
+    draft.source === "external" &&
+    (draft.invoiceBatch
+      ? access.postReceipt &&
+        Boolean(
+          draft.external.fields.supplier && draft.external.fields.location && validSackInvoiceBatch(draft.invoiceBatch)
+        )
+      : draft.external.ready);
   const postingBusy = [draft.save, posting.discard, posting.confirm, posting.reverse].some(
     (mutation) => mutation.isPending
   );
@@ -171,8 +157,6 @@ export function useSackManagement(companyId: number, access: Access) {
     ...permissions,
     ...draft,
     ...posting,
-    availableReservations,
-    chosen,
     valid,
     postingBusy,
     busy,
