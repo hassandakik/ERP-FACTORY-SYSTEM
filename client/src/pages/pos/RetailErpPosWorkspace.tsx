@@ -1,3 +1,4 @@
+import { RetailRateInput, type ChangeRate } from "./RetailRateInput";
 import { useCallback, useEffect, useRef, type RefObject } from "react";
 import { Minus, Percent, Plus, ScanLine, ShoppingCart, Trash2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -22,7 +23,7 @@ interface RetailErpPosSaleGridProps {
   onDecrease: (variantId: number) => void;
   onIncrease: (line: CartLine) => void;
   onAdjust: (line: CartLine) => void;
-  onRateAdjust: (line: CartLine) => void;
+  onRateAdjust: ChangeRate;
   onRemove: (variantId: number) => void;
 }
 
@@ -150,16 +151,7 @@ export function RetailErpPosSaleGrid({
               className="flex items-center justify-end px-2 font-mono text-xs"
               data-no-translate
             >
-              <button
-                type="button"
-                className="min-h-9 w-full rounded border border-border px-1 text-end font-mono hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                onClick={() => onRateAdjust(line)}
-                aria-label={t("pos.editRateFor", { name: line.name })}
-                title={t("pos.priceOverride")}
-                data-testid={`retail-grid-rate-${line.variantId}`}
-              >
-                {money(rate)}
-              </button>
+              <RetailRateInput line={line} rate={rate} onChange={onRateAdjust} />
             </PosCartCell>
             <PosCartCell
               width={RETAIL_CART_COLUMNS[3].width}
