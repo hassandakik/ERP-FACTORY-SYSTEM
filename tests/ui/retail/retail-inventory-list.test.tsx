@@ -6,6 +6,8 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import RetailInventory from "@/pages/retail/RetailInventory";
+import { queryClient } from "@/lib/queryClient";
+import { sessionKeys } from "@/lib/queryKeys";
 import { respond } from "../fakeApi";
 import { renderPage } from "../pageHarness";
 import { catalogPage, findCard, JACKET, openInventory, TEE, ZARA } from "./retail-inventory-fixtures";
@@ -229,5 +231,27 @@ describe("Retail inventory list", () => {
       screen.getByText("Retail inventory is only available when a Retail / Variant Inventory company is selected.")
     ).toBeTruthy();
     expect(other.api.callsTo("GET", "/api/retail/products-page")).toEqual([]);
+  });
+
+  it("remembers the filters for a signed-in user, and for nobody while the user is not known yet", async () => {
+    const saved = () => Object.keys(localStorage).filter((key) => key.startsWith("retail.catalog.v1."));
+    const sortByBrand = async (page: ReturnType<typeof openInventory>) => {
+      await findCard("Linen Jacket");
+      await page.user.selectOptions(screen.getByRole("combobox", { name: "Sort by" }), "brand");
+      await waitFor(() =>
+        expect(page.api.callsTo("GET", "/api/retail/products-page").at(-1)?.query.get("sort")).toBe("brand")
+      );
+    };
+    localStorage.clear();
+    const unknown = openInventory({
+      api: () => queryClient.removeQueries({ queryKey: sessionKeys.authenticatedUser() }),
+    });
+    await sortByBrand(unknown);
+    expect(saved()).toEqual([]);
+    unknown.unmount();
+
+    const known = openInventory();
+    await sortByBrand(known);
+    expect(saved()).toEqual([`retail.catalog.v1.${known.session.user.id}.${known.session.company.id}`]);
   });
 });

@@ -55,7 +55,7 @@ import {
 } from "../../server/schema/migrationRegistry.mjs";
 import { compareSnapshots, summariseComparison, takeCatalogSnapshot } from "../../server/schema/schemaCatalog.mjs";
 import { verifyDatabaseSchema } from "../../server/schema/verifyDatabaseSchema.mjs";
-import { ensureRestrictedLogin, restrictedLoginRequested } from "../../server/schema/restrictedLogin.mjs";
+import { ensureRestrictedLogin, RESTRICTED_ROLE, restrictedLoginRequested } from "../../server/schema/restrictedLogin.mjs";
 import { adoptionDataChecks, planAdoption } from "./lib/schemaDdl.mjs";
 
 const LOCK_KEY = 748_392_107;
@@ -497,12 +497,17 @@ async function cmdDeploy() {
   }
 }
 
-/** Offline PCs wait until this works, so a failure is logged and does not stop the release. */
+/**
+ * Installs the feed once offline PCs are switched on; afterwards keeps it in
+ * step. Offline PCs wait until this works, so a failure is logged and does not
+ * stop the release.
+ */
 async function refreshOfflinePcFeed() {
   const client = await connect();
   try {
+    const installFor = process.env.OFFLINE_PC_SYNC_ENABLED === "1" ? RESTRICTED_ROLE : undefined;
     const { refreshChangeFeed } = await import("../pc-sync/refreshChangeFeed.mjs");
-    const result = await withLock(client, () => refreshChangeFeed(client));
+    const result = await withLock(client, () => refreshChangeFeed(client, { installFor }));
     if (result !== "not-installed") log(`Offline PC change feed: ${result}.`);
   } catch (error) {
     log("Offline PC change feed was not refreshed; offline PCs wait until it is.", { error: String(error?.message ?? error) });

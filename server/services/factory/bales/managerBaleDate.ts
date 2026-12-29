@@ -1,5 +1,6 @@
 import type { Request } from "express";
 import { sql } from "drizzle-orm";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { DbTransaction } from "../../../db";
 import { authorizeFactoryPageAccess } from "../../../lib/factoryAccessControl";
 import { HttpError } from "../../../lib/httpError";
@@ -22,7 +23,7 @@ const eligible = `(
 ) IS TRUE`;
 
 export async function baleDateEditSql(req: Request, companyId: number) {
-  if (req._activeCompanyPermissionContext?.role !== "Manager") return "TRUE";
+  if (!hasRolePermission(req._activeCompanyPermissionContext?.role, "company.manager")) return "TRUE";
   const access = await authorizeFactoryPageAccess(req, "factory/stock-entry");
   if (!access.allowed || access.state.companyId !== companyId) return "FALSE";
   const hidden = access.state.hiddenTabs;
@@ -31,7 +32,7 @@ export async function baleDateEditSql(req: Request, companyId: number) {
 }
 
 export async function lockManagerDateSelection(tx: DbTransaction, req: Request, companyId: number, ids: number[]) {
-  if (req._activeCompanyPermissionContext?.role !== "Manager") return;
+  if (!hasRolePermission(req._activeCompanyPermissionContext?.role, "company.manager")) return;
   const permission = await baleDateEditSql(req, companyId);
   if (permission !== eligible) throw HttpError.coded(403, "BALE_DATE_LOCKED");
   // Lock before correcting details so competing edits cannot reuse today's date.
