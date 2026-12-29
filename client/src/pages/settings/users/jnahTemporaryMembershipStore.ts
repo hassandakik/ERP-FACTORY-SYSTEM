@@ -1,0 +1,56 @@
+import { z } from "zod";
+import { settingsUsersText } from "@/i18n/catalog/settings-users";
+
+export const JNAH_CORRECTION_COMPANIES = [
+  { id: 13, name: "HASSAN TRADING" },
+  { id: 17, name: "JNAH" },
+] as const;
+export type CorrectionCompanyId = (typeof JNAH_CORRECTION_COMPANIES)[number]["id"];
+const positiveId = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
+export const ownRoleSchema = z.object({
+  id: positiveId,
+  userId: z.string().min(1),
+  companyId: positiveId,
+  role: z.string().min(1),
+});
+export type OwnRole = z.infer<typeof ownRoleSchema>;
+const markersSchema = z.object({ "13": positiveId.optional(), "17": positiveId.optional() }).strict();
+export type TemporaryMembershipMarkers = z.infer<typeof markersSchema>;
+
+export function parseOwnRoles(value: unknown, actorId: string) {
+  const roles = z.array(ownRoleSchema).parse(value);
+  if (
+    roles.some((role) => role.userId !== actorId) ||
+    new Set(roles.map((role) => role.companyId)).size !== roles.length
+  )
+    throw new Error(settingsUsersText("settings-users.jnahTemporaryUnverified"));
+  return roles;
+}
+
+function markerKey(actorId: string) {
+  return `hmd:jnah-receipt-temporary-memberships:${actorId}`;
+}
+
+/** Local browser evidence of rows created by this exact panel; never adopt an existing assignment. */
+export function readTemporaryMemberships(actorId: string): TemporaryMembershipMarkers | null {
+  try {
+    return markersSchema.parse(JSON.parse(window.localStorage.getItem(markerKey(actorId)) ?? "{}"));
+  } catch {
+    return null;
+  }
+}
+export function persistTemporaryMemberships(actorId: string, markers: TemporaryMembershipMarkers) {
+  window.localStorage.setItem(markerKey(actorId), JSON.stringify(markersSchema.parse(markers)));
+}
+export function requireTemporaryMembershipStorage(actorId: string) {
+  const markers = readTemporaryMemberships(actorId);
+  if (!markers) throw new Error(settingsUsersText("settings-users.jnahTemporaryStorageUnavailable"));
+  persistTemporaryMemberships(actorId, markers);
+  return markers;
+}
+export function isRecordedTemporaryRole(role: OwnRole, markers: TemporaryMembershipMarkers | null) {
+  return (
+    role.role === "Developer" &&
+    JNAH_CORRECTION_COMPANIES.some((company) => company.id === role.companyId && markers?.[company.id] === role.id)
+  );
+}

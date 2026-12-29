@@ -4,6 +4,7 @@ import { Users } from "lucide-react";
 import { RolePermissionMatrix } from "./RolePermissionMatrix";
 import { PermissionChangeAudit } from "./PermissionChangeAudit";
 import { UsersSection } from "./UsersSection";
+import { JnahTemporaryMembershipCard } from "./users/JnahTemporaryMembershipCard";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { settingsUsersCatalog } from "@/i18n/catalog/settings-users";
@@ -26,6 +27,7 @@ export function UsersPermissionsHub({ appMode, userRole }: UsersPermissionsHubPr
       </div>
 
       {hasRolePermission(userRole, "system.admin") && <CustomUserTypes />}
+      <JnahTemporaryMembershipCard />
       <UsersSection appMode={appMode} />
       {hasRolePermission(userRole, "system.developer") && <RolePermissionMatrix />}
       {hasRolePermission(userRole, "system.developer") && <PermissionChangeAudit />}
