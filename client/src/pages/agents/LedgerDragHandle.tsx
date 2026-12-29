@@ -48,11 +48,16 @@ export function LedgerDragHandle({
     marker.current = null;
   }
 
-  function move(row: HTMLElement, after: boolean) {
+  function move(row: HTMLElement, after: boolean, keyboard = false) {
     const anchor = row.dataset.ledgerKey;
     if (!anchor || busy || anchor === account.id) return;
     // The shared move action already shows the error toast.
-    void onMove(account.id, row.dataset.ledgerGroup || null, { anchor, after }).catch(clear);
+    const panel = row.closest(panelSelector);
+    void onMove(account.id, row.dataset.ledgerGroup || null, { anchor, after })
+      .then(() => {
+        if (keyboard) requestAnimationFrame(() => restoreFocus(panel, account.id));
+      })
+      .catch(clear);
   }
 
   function preview(event: PointerEvent<HTMLButtonElement>) {
@@ -68,6 +73,7 @@ export function LedgerDragHandle({
   return (
     <button
       type="button"
+      data-ledger-handle={account.id}
       title={label}
       aria-label={label + " — " + account.name}
       disabled={busy}
@@ -92,10 +98,16 @@ export function LedgerDragHandle({
         );
         const index = rows.findIndex((row) => row.dataset.ledgerKey === account.id);
         const next = rows[index + (down ? 1 : -1)];
-        if (next) move(next, down);
+        if (next) move(next, down, true);
       }}
     >
       <GripVertical className="h-4 w-4" />
     </button>
   );
+}
+
+function restoreFocus(panel: Element | null, id: string) {
+  if (!panel || document.activeElement !== document.body) return;
+  const handles = panel.querySelectorAll<HTMLButtonElement>("[data-ledger-handle]");
+  Array.from(handles).find((handle) => handle.dataset.ledgerHandle === id)?.focus();
 }

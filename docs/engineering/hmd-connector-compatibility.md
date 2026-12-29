@@ -94,3 +94,11 @@ route registration, page grant, default inventory response or write operation ch
 company, like the label data, instead of the active company. No connector operation uses it. The connector records the
 change in `audit/label-artwork-company.json` and this repository pins that commit. The check undoes exactly this one
 value and requires the previously reviewed bytes of the access manifest.
+
+### Global Ledger display order (2026-12-29)
+
+Reviewed non-tool exclusion for #4417. The optional `placement` on `PATCH /api/global-ledger/pins`
+and optional pin `position` on GET only control the shared display order. Placement uses a visible
+anchor and initial list from the interactive ledger. Existing group moves without placement still work.
+The connector does not need a drag operation or a new permission. Account access, balances and
+transaction data remain unchanged. Coverage lives in the Global Ledger policy and UI tests.
