@@ -10,7 +10,7 @@ import { ErpReportExportMenu, ErpReportPrintFooter } from "@/erp-core";
 import { SalesReportFilterControls } from "../salesreportlegacy/SalesReportFilterControls";
 import { useSalesReportLegacyModel, type SalesReportLegacyModel } from "./SalesReportLegacyModel";
 import { cn } from "@/lib/utils";
-import { PAGE_CLASS, TOOLBAR_CLASS } from "./salesReportStyles";
+import { PAGE_CLASS, PHONE_BAR_CLASS, PHONE_SHEET_CLASS, TOOLBAR_CLASS } from "./salesReportStyles";
 import { SalesReportOverview } from "./SalesReportOverview";
 import { SalesReportGroupedTable } from "./SalesReportGroupedTable";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -89,29 +89,33 @@ function SalesReportFilterBar({ sr }: { sr: SalesReportLegacyModel }) {
       activeCount={sr.salesReportActiveFilterCount}
       onClear={sr.handleClearFilters}
       canClear={sr.salesReportActiveFilterCount > 0 || !!sr.searchTerm}
+      className={PHONE_BAR_CLASS}
       data-testid="sales-report-filters"
     >
       {(layout) =>
         layout === "sheet" ? (
-          <div className="grid gap-3">
+          <div className={cn("grid gap-3", PHONE_SHEET_CLASS)}>
             <SalesReportFilterControls {...sr.salesReportFilterControls} />
           </div>
         ) : (
-          <div className={cn("flex flex-wrap items-center gap-2", TOOLBAR_CLASS)}>
+          <div className={cn("flex flex-wrap items-center gap-x-1.5 gap-y-2", TOOLBAR_CLASS)}>
             {/* Date period */}
             <SalesReportPeriodFilter sr={sr} />
 
-            <SalesReportFilterControls {...sr.salesReportFilterControls} showSeparator />
-
-            {/* Search */}
+            {/* Search takes the space the other filters leave */}
             <SearchField
               placeholder={t("sales-report.search")}
               value={sr.searchTerm}
               onValueChange={sr.setSearchTerm}
-              wrapperClassName="w-40"
+              wrapperClassName="w-auto max-w-60 flex-1 basis-24"
               className="h-9"
               data-testid="input-search"
             />
+
+            {/* Report options move to their own row together when the page is narrow */}
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+              <SalesReportFilterControls {...sr.salesReportFilterControls} />
+            </div>
 
             {/* Clear — only when filters are active */}
             {(sr.searchTerm ||

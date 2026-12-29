@@ -134,7 +134,8 @@ export function SalesReportGroupedTable({ sr }: { sr: ReturnType<typeof useSales
                     <TableRow
                       key={group.date}
                       data-testid={`row-sale-${group.date}`}
-                      className={`cursor-pointer hover:bg-muted/40${sr.selectedRowDate === group.date ? " bg-muted/40" : ""}`}
+                      data-state={sr.selectedRowDate === group.date ? "selected" : undefined}
+                      className="cursor-pointer hover:bg-muted/40"
                       onClick={() => sr.handleRowClick(group)}
                     >
                       <TableCell className="font-medium py-3">

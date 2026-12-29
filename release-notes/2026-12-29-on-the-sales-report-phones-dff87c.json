@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-29T11:56:08.750Z",
+  "changes": [
+    "On the Sales Report, phones now use the same soft filters and filled Export button as the computer view, the filters fit on one line on a wide screen, and the grey table heading is gone. Switched-on filters are readable again, the row you move to with the arrow keys is highlighted, and the chart scale uses your display currency."
+  ]
+}
