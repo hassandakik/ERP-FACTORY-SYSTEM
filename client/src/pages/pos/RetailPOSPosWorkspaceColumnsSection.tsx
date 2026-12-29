@@ -26,8 +26,6 @@ export function RetailPOSPosWorkspaceColumnsSection({
   ladder,
   lastSale,
   lastScan,
-  notes,
-  orderDiscount,
   onRateAdjust,
   printReceipt,
   receiptPaperWidth,
@@ -40,44 +38,43 @@ export function RetailPOSPosWorkspaceColumnsSection({
   setAdjustLine,
   setCart,
   setLastScan,
-  setNotes,
   setReceiptPaperWidth,
   setScanText,
   settings,
   total,
   units,
-  ...customerProps
-}: CustomerProps &
-  Pick<
-    ReturnType<typeof useRetailPOSState>,
-    | "addItem"
-    | "canCompleteSale"
-    | "cart"
-    | "focusScan"
-    | "itemsQuery"
-    | "ladder"
-    | "lastSale"
-    | "lastScan"
-    | "notes"
-    | "orderDiscount"
-    | "printReceipt"
-    | "receiptPaperWidth"
-    | "requiresApproval"
-    | "saleMutation"
-    | "scanBarcode"
-    | "scanInputRef"
-    | "scanText"
-    | "selectedLocation"
-    | "setAdjustLine"
-    | "setCart"
-    | "setLastScan"
-    | "setNotes"
-    | "setReceiptPaperWidth"
-    | "setScanText"
-    | "settings"
-    | "total"
-    | "units"
-  > & { onRateAdjust: ChangeRate }) {
+  customerProps,
+  extras,
+}: {
+  customerProps: CustomerProps;
+  extras: Pick<ReturnType<typeof useRetailPOSState>, "notes" | "setNotes" | "orderDiscount">;
+} & Pick<
+  ReturnType<typeof useRetailPOSState>,
+  | "addItem"
+  | "canCompleteSale"
+  | "cart"
+  | "focusScan"
+  | "itemsQuery"
+  | "ladder"
+  | "lastSale"
+  | "lastScan"
+  | "printReceipt"
+  | "receiptPaperWidth"
+  | "requiresApproval"
+  | "saleMutation"
+  | "scanBarcode"
+  | "scanInputRef"
+  | "scanText"
+  | "selectedLocation"
+  | "setAdjustLine"
+  | "setCart"
+  | "setLastScan"
+  | "setReceiptPaperWidth"
+  | "setScanText"
+  | "settings"
+  | "total"
+  | "units"
+> & { onRateAdjust: ChangeRate }) {
   const { t: mt } = useModuleTranslation(posCatalog);
 
   useRetailShortcuts();
@@ -130,12 +127,7 @@ export function RetailPOSPosWorkspaceColumnsSection({
           aria-label={mt("pos.retailPOSPosWorkspaceColumnsSection.retailCheckout")}
         >
           <div className="space-y-2">
-            <RetailSaleExtras
-              notes={notes}
-              setNotes={setNotes}
-              orderDiscount={orderDiscount}
-              pending={saleMutation.isPending}
-            />
+            <RetailSaleExtras {...extras} pending={saleMutation.isPending} />
             {(settings?.taxEnabled || !!ladder?.discountTotal) && (
               <RetailCheckoutTotals cart={cart} ladder={ladder} settings={settings} />
             )}
