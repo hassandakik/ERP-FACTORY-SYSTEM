@@ -37,10 +37,11 @@ Before claiming a production RPO or RTO, an authorized operator must record the 
 
 Production backups are **Render's managed backups** of the production database
 (`database`, `dpg-d75mfh0ule4c73ctksfg-a`, PostgreSQL 18, plan `basic_1gb`).
-The repository does not take or verify live production backups itself.
+The repository does not take or verify live production backups itself, except
+for the separate [off-site copy](offsite-backup.md) once the owner has set it up.
 
-Why: this repository cannot read a complete copy of production. Every
-`pg_dump` of production, and the live-backup workflow below, needs a login
+Why: an ordinary `pg_dump` cannot read a complete copy of production. Every
+such `pg_dump` of production, and the live-backup workflow below, needs a login
 with `BYPASSRLS` (see the next section), and on Render that is not available
 to us. Checked read-only on 2026-11-23:
 
@@ -113,7 +114,9 @@ Two workarounds look attractive and are both wrong:
 
 - **`pg_dump --enable-row-security`** exports only the rows the policy admits.
   That produces a *silently partial* backup which restores cleanly and looks
-  healthy — strictly worse than a loud failure.
+  healthy — strictly worse than a loud failure. The only exception is the
+  [off-site copy](offsite-backup.md), which finds the tables that could hide
+  rows and compares every table with live before it trusts the file.
 - **`ALTER TABLE ... NO FORCE ROW LEVEL SECURITY`** is what pg_dump's own hint
   suggests, but `FORCE` is deliberate (migration 0016: it "keeps the same rule
   in force even when the application connection owns the protected table").

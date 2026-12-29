@@ -1,0 +1,7 @@
+{
+  "bump": "minor",
+  "created": "2026-12-28T21:11:54.592Z",
+  "changes": [
+    "The database can now be backed up automatically to storage outside Render. Each copy is checked against the live database and encrypted. The owner turns it on once by following the setup guide."
+  ]
+}
