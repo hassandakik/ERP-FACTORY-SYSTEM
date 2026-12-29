@@ -29,7 +29,6 @@
     "client/src/pages/factory/factorypos/FactoryPosCartTable.tsx",
     "client/src/pages/git-mockup/WorkbookBlock.tsx",
     "client/src/pages/opening-stock-detail/OpeningStockDetail.tsx",
-    "client/src/pages/pos/RetailErpPosWorkspace.tsx",
     "client/src/pages/pos/pos-components/SaleGrid.tsx",
     "client/src/pages/settings/AuditLogDialogRevisionItemsTable.tsx",
     "client/src/pages/settings/AuditLogRevisionItemRow.tsx",
