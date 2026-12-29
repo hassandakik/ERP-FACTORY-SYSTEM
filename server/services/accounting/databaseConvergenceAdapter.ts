@@ -27,16 +27,45 @@ const asDecimalString = requiredTextCheck(
 );
 
 /**
+ * The Factory Daybook side of one voucher row. The writers mirror a Payment or
+ * Receipt only for a company with factory settings, so only there must such a
+ * voucher have exactly one mirror. Journals are mirrored on a best-effort basis: a
+ * mirror may be absent, but one that exists must agree. Duplicate mirrors fail
+ * closed rather than being hidden by aggregation.
+ */
+function readDaybookMirror(
+  row: Record<string, unknown>,
+  voucherId: number
+): Pick<AccountingConvergenceSnapshot, "daybookBaseAmount" | "expectsDaybook" | "allowsDaybook"> {
+  const daybookCount = Number(row.daybookCount ?? 0);
+  if (!Number.isInteger(daybookCount) || daybookCount < 0) {
+    throw new ConvergenceReconciliationError(
+      "CONVERGENCE_DATABASE_ROW_INVALID",
+      `Voucher ${voucherId} returned an invalid Daybook count`
+    );
+  }
+  if (daybookCount > 1) {
+    throw new ConvergenceReconciliationError(
+      "CONVERGENCE_DUPLICATE_DAYBOOK",
+      `Voucher ${voucherId} has ${daybookCount} Factory Daybook mirrors`
+    );
+  }
+  const isPaymentOrReceipt = row.voucherType === "Payment" || row.voucherType === "Receipt";
+  return {
+    daybookBaseAmount:
+      row.daybookBaseAmount == null ? null : asDecimalString(row.daybookBaseAmount, "daybookBaseAmount"),
+    expectsDaybook: isPaymentOrReceipt && row.keepsFactoryDaybook === true,
+    allowsDaybook: isPaymentOrReceipt || row.voucherType === "Journal",
+  };
+}
+
+/**
  * Loads the authoritative accounting reconciliation surface directly from the
  * persisted Voucher/VoucherEntry/Factory Daybook rows. This adapter is read-only:
  * discrepancies are returned to the reconciler and are never repaired here.
  *
  * The voucher total is the source-document expectation. VoucherEntry rows are the
- * canonical ledger posting evidence. The writers mirror a Payment/Receipt into the
- * factory Daybook only for a company with factory settings, so only there must such a
- * voucher have exactly one mirror. Journals are mirrored on a best-effort basis: a
- * mirror may be absent, but one that exists must agree. Duplicate mirrors fail closed
- * rather than being hidden by aggregation.
+ * canonical ledger posting evidence, and readDaybookMirror states the Daybook rules.
  */
 export async function loadDatabaseAccountingConvergenceSnapshots(input: {
   tx: DrizzleTransaction;
@@ -90,22 +119,6 @@ export async function loadDatabaseAccountingConvergenceSnapshots(input: {
       );
     }
 
-    const isPaymentOrReceipt = row.voucherType === "Payment" || row.voucherType === "Receipt";
-    const expectsDaybook = isPaymentOrReceipt && row.keepsFactoryDaybook === true;
-    const daybookCount = Number(row.daybookCount ?? 0);
-    if (!Number.isInteger(daybookCount) || daybookCount < 0) {
-      throw new ConvergenceReconciliationError(
-        "CONVERGENCE_DATABASE_ROW_INVALID",
-        `Voucher ${voucherId} returned an invalid Daybook count`
-      );
-    }
-    if (daybookCount > 1) {
-      throw new ConvergenceReconciliationError(
-        "CONVERGENCE_DUPLICATE_DAYBOOK",
-        `Voucher ${voucherId} has ${daybookCount} Factory Daybook mirrors`
-      );
-    }
-
     const voucherTotal = asDecimalString(row.voucherTotal, "voucherTotal");
     return {
       voucherId,
@@ -114,10 +127,7 @@ export async function loadDatabaseAccountingConvergenceSnapshots(input: {
       voucherBaseCredit: voucherTotal,
       ledgerBaseDebit: asDecimalString(row.ledgerBaseDebit, "ledgerBaseDebit"),
       ledgerBaseCredit: asDecimalString(row.ledgerBaseCredit, "ledgerBaseCredit"),
-      daybookBaseAmount:
-        row.daybookBaseAmount == null ? null : asDecimalString(row.daybookBaseAmount, "daybookBaseAmount"),
-      expectsDaybook,
-      allowsDaybook: isPaymentOrReceipt || row.voucherType === "Journal",
+      ...readDaybookMirror(row, voucherId),
       ledgerExpectation: classifyVoucherLedgerExpectation(row.voucherType),
       voucherCancelled: row.voucherDeletedAt != null,
     };
