@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-29T06:48:04.161Z",
+  "changes": [
+    "Sack Management opens on pending sacks, excludes reversed imports and removes the Factory bale lookup and reservation fields."
+  ]
+}
