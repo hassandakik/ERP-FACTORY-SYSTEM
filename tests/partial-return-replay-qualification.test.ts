@@ -79,7 +79,7 @@ function fixture(): Diagnostic {
         leg(20, 2, 100, "0.00", "30.00", "30.00"),
       ],
     },
-  } as unknown as Diagnostic;
+  } as Diagnostic;
 }
 it("qualifies exact source movement, current inventory and sale COGS proof", () => {
   expect(qualifyPartialReturnReplay(fixture())).toMatchObject({

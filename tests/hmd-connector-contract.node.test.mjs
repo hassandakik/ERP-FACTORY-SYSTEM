@@ -7,6 +7,7 @@ import {
   verifyAccountTwoFactorDelta,
   verifyAttendanceDelta,
   verifyLabelArtworkCompany,
+  verifyPartialReturnReplayApplyDelta,
   verifyPartialReturnReplayPreviewDelta,
   verifyPosTempPdfRemoval,
   verifyPrintSettingsAuthorizationDelta,
@@ -359,19 +360,33 @@ const replayPreviewReview = {
   ids: ["GET /api/intercompany-container-trading/linked-trades/:tradeId/partial-return-replay-preview#1"],
   sources: [{ path: "config/route-access-manifest.json", blobSha: "60f2743236a9e501ffedc4f01a29b73c70710fe7" }],
 };
-/** Reads today's files, with the route rules as they were before that route was added. */
-const readBeforePreview = verifyPartialReturnReplayPreviewDelta(replayPreviewReview, labelArtworkReview, read).read;
-test("accepts only the reviewed private partial return preview", () => {
-  const refused = (change, reader = read) =>
-    assert.throws(() =>
-      verifyPartialReturnReplayPreviewDelta({ ...replayPreviewReview, ...change }, labelArtworkReview, reader)
-    );
-  refused({ enabled: true });
-  refused({ base: "other" });
-  refused({ ids: [] });
-  refused({ sources: [{ ...replayPreviewReview.sources[0], blobSha: sha }] });
-  refused({}, (file) => read(file) + " ");
-});
+/** The private correction of that receipt: off by default, never a connector tool either. */
+const replayApplyReview = {
+  base: "fixture",
+  enabled: false,
+  ids: ["POST /api/intercompany-container-trading/linked-trades/:tradeId/partial-return-replay-apply#1"],
+  sources: [{ path: "config/route-access-manifest.json", blobSha: "8ae845567d6d744da4b606c468b4fd91f4e69b00" }],
+};
+/** Reads today's files, with the route rules as they were before the correction, then before the preview. */
+const readBeforeApply = verifyPartialReturnReplayApplyDelta(replayApplyReview, replayPreviewReview, read).read;
+const readBeforePreview = verifyPartialReturnReplayPreviewDelta(
+  replayPreviewReview,
+  labelArtworkReview,
+  readBeforeApply
+).read;
+for (const [name, verify, own, earlier, reader] of [
+  ["preview", verifyPartialReturnReplayPreviewDelta, replayPreviewReview, labelArtworkReview, readBeforeApply],
+  ["correction", verifyPartialReturnReplayApplyDelta, replayApplyReview, replayPreviewReview, read],
+])
+  test(`accepts only the reviewed private partial return ${name}`, () => {
+    const refused = (change, from = reader) => assert.throws(() => verify({ ...own, ...change }, earlier, from));
+    assert.doesNotThrow(() => verify(own, earlier, reader));
+    refused({ enabled: true });
+    refused({ base: "other" });
+    refused({ ids: [] });
+    refused({ sources: [{ ...own.sources[0], blobSha: sha }] });
+    refused({}, (file) => reader(file) + " ");
+  });
 /** Reads those files, with the route rules as they were before the label artwork change. */
 const readBeforeArtwork = verifyLabelArtworkCompany(labelArtworkReview, [posTempPdfReview], readBeforePreview).read;
 /** Reads those files, with the route manifests as they were before that route was removed. */
@@ -495,9 +510,10 @@ function check(
     reviewedGuardReplacements: 70,
   };
   const evidence = intelligenceReview.sourceChanges.map(({ path }) => [{ path, blobSha: sha }]);
-  // Newest first: the private partial return preview, the company of the label artwork, the removed POS PDF route, staff chat files, company reach, shop till refusals, rules moved in front of handlers, print settings approval, account two-step sign-in, two-step sign-in, then Factory Intelligence, then attendance.
+  // Newest first: the private partial return correction and its preview, the company of the label artwork, the removed POS PDF route, staff chat files, company reach, shop till refusals, rules moved in front of handlers, print settings approval, account two-step sign-in, two-step sign-in, then Factory Intelligence, then attendance.
   const older = [account, signIn, intelligence, delta];
-  const previewed = verifyPartialReturnReplayPreviewDelta(replayPreviewReview, artwork, reader);
+  const applied = verifyPartialReturnReplayApplyDelta(replayApplyReview, replayPreviewReview, reader);
+  const previewed = verifyPartialReturnReplayPreviewDelta(replayPreviewReview, artwork, applied.read);
   const drawn = verifyLabelArtworkCompany(artwork, [removal], previewed.read);
   const removed = verifyPosTempPdfRemoval(removal, [chat, printSettings], drawn.read);
   const opened = verifyChatAttachmentDelta(chat, reach, removed.read);
@@ -520,16 +536,17 @@ function check(
   removed.apply(lock, reconciliation);
   drawn.apply(lock, reconciliation);
   previewed.apply(lock, reconciliation);
+  applied.apply(lock, reconciliation);
   return { reconciliation, evidence, lock };
 }
 test("attendance exclusions preserve the original manifests and reject changed scope", () => {
   const { reconciliation, lock } = check(review);
-  assert.equal(reconciliation.accessRegistrations, 2692);
+  assert.equal(reconciliation.accessRegistrations, 2693);
   assert.equal(reconciliation.baselineRegistrations, 2658);
   assert.equal(reconciliation.reviewedGuardReplacements, 118);
   assert.deepEqual(
     new Set(lock.sources.map((entry) => entry.path + entry.blobSha)),
-    new Set([replayPreviewReview.sources[0], posTempPdfReview.sources[1]].map((entry) => entry.path + entry.blobSha))
+    new Set([replayApplyReview.sources[0], posTempPdfReview.sources[1]].map((entry) => entry.path + entry.blobSha))
   );
   assert.throws(() => check({ ...review, enabled: true }));
   assert.throws(() => check({ ...review, ids: ids.slice(1) }));
@@ -539,7 +556,7 @@ test("attendance exclusions preserve the original manifests and reject changed s
 
 test("Factory Intelligence exclusions undo exactly the reviewed routes and page sources", () => {
   const { reconciliation, evidence } = check(review);
-  assert.equal(reconciliation.reviewedAdditions, 34);
+  assert.equal(reconciliation.reviewedAdditions, 35);
   assert.deepEqual(
     evidence.flat().map((entry) => entry.blobSha),
     ["b".repeat(40), "c".repeat(40)]

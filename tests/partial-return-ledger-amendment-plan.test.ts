@@ -26,6 +26,8 @@ function leg(
     voucherDate,
   };
 }
+/** Stored as free-form JSON, so it is read without a type. */
+const nothingReleased: unknown = { released: "0.00", details: [] };
 function fixture(): Diagnostic {
   return {
     companyIds: [1, 2],
@@ -34,8 +36,8 @@ function fixture(): Diagnostic {
     plan: { landedBefore: "110.00", landedAfter: "85.00" },
     financial: {
       originalIds: [12, 11, 10],
-      closedPeriods: [],
-      payments: [],
+      closedPeriods: [] as Diagnostic["financial"]["closedPeriods"],
+      payments: [] as Diagnostic["financial"]["payments"],
       revision: {
         rows: [
           {
@@ -57,7 +59,7 @@ function fixture(): Diagnostic {
         ],
         audits: [8, 9].map((id) => ({
           eventKey: "ic-trade-revision:" + id,
-          releasedCredit: { released: "0.00", details: [] },
+          releasedCredit: nothingReleased,
         })),
       },
       ledger: [
@@ -78,7 +80,7 @@ function fixture(): Diagnostic {
         leg(15, 17, 2, 13, null, "5.00", "0", "2026-12-29"),
       ],
     },
-  } as unknown as Diagnostic;
+  } as Diagnostic;
 }
 it("plans net commercial original restatement and exact same-day revision/return supersession", () => {
   expect(planPartialReturnLedgerAmendment(fixture())).toMatchObject({

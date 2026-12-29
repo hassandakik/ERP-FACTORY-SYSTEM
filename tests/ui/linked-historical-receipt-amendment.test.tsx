@@ -1,20 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { screen, waitFor, within } from "@testing-library/react";
 import { LinkedHistoricalReceiptAmendment } from "../../client/src/pages/offload-detail/LinkedHistoricalReceiptAmendment";
 import type { OffloadDetailData } from "../../client/src/pages/offload-detail/OffloadDetailChargeRow";
-
-const mocks = vi.hoisted(() => ({
-  role: "Owner",
-  api: vi.fn(),
-  confirm: vi.fn(),
-  prompt: vi.fn(),
-  invalidate: vi.fn(),
-  toast: vi.fn(),
-}));
-vi.mock("@/contexts/CompanyContext", () => ({ useOptionalCompany: () => ({ selectedCompany: { role: mocks.role } }) }));
-vi.mock("@/components/ConfirmHost", () => ({ confirmAction: mocks.confirm, promptText: mocks.prompt }));
-vi.mock("@/lib/queryClient", () => ({ apiRequest: mocks.api, queryClient: { invalidateQueries: mocks.invalidate } }));
-vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: mocks.toast }) }));
+import { renderPage, type HarnessRole, type RenderedPage } from "./pageHarness";
 
 const offload = {
   id: -48,
@@ -34,61 +22,87 @@ const review = {
   plan: { landedBefore: "2317.05", landedAfter: "1790.05" },
   amendmentReview: { inventoryDelta: "8.63", cogsDelta: "25.96", retireCount: 6 },
 };
-const reply = (data: unknown) => Promise.resolve({ json: async () => data });
-const click = () => fireEvent.click(screen.getByTestId("button-review-historical-amendment"));
+const TRADE = "/api/intercompany-container-trading/linked-trades/269";
+const PREVIEW = `${TRADE}/partial-return-replay-preview`;
+const APPLY = `${TRADE}/partial-return-replay-apply`;
+const REASON = "Approved original invoice correction";
+const button = () => screen.queryByTestId("button-review-historical-amendment");
+
+/** Opens the control; each preview read answers with the next fingerprint, then repeats the last. */
+function open(role: HarnessRole, fingerprints = [review.reviewFingerprint], receipt = offload) {
+  let reads = 0;
+  return renderPage(<LinkedHistoricalReceiptAmendment offload={receipt} />, {
+    role,
+    confirmHost: true,
+    api: (api) => {
+      api.get(PREVIEW, () => ({
+        ...review,
+        reviewFingerprint: fingerprints[Math.min(reads++, fingerprints.length - 1)],
+      }));
+      api.post(APPLY, {});
+    },
+  });
+}
+
+/** Starts the review and gives the reason; the confirmation dialog is then on screen. */
+async function giveReason(page: RenderedPage) {
+  await page.user.click(screen.getByTestId("button-review-historical-amendment"));
+  const prompt = await screen.findByTestId("dialog-prompt-text");
+  await page.user.type(within(prompt).getByTestId("input-prompt-text"), REASON);
+  await page.user.click(within(prompt).getByRole("button", { name: "Confirm" }));
+  return screen.findByTestId("dialog-confirm-action");
+}
+async function confirmContainer(page: RenderedPage, dialog: HTMLElement) {
+  const apply = within(dialog).getByRole("button", { name: "Confirm original-date correction" });
+  expect(apply).toHaveProperty("disabled", true);
+  await page.user.type(within(dialog).getByRole("textbox"), "INV-012014");
+  await page.user.click(apply);
+}
+
 describe("private historical receipt amendment UI", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mocks.role = "Owner";
-    mocks.prompt.mockResolvedValue("Approved original invoice correction");
-    mocks.confirm.mockResolvedValue(true);
-  });
   it("hides the control unless exact backend capability and privileged role are present", () => {
-    mocks.role = "Admin";
-    const { rerender } = render(<LinkedHistoricalReceiptAmendment offload={offload} />);
-    expect(screen.queryByTestId("button-review-historical-amendment")).toBeNull();
-    mocks.role = "Owner";
-    rerender(
-      <LinkedHistoricalReceiptAmendment offload={{ ...offload, linkedReceiptHistoricalAmendmentAvailable: false }} />
-    );
-    expect(screen.queryByTestId("button-review-historical-amendment")).toBeNull();
+    const admin = open("Admin");
+    expect(button()).toBeNull();
+    admin.unmount();
+    const unavailable = open("Owner", undefined, { ...offload, linkedReceiptHistoricalAmendmentAvailable: false });
+    expect(button()).toBeNull();
+    unavailable.unmount();
+    open("Owner");
+    expect(button()).not.toBeNull();
   });
+
   it("requires original invoice confirmation and sends only a freshly reviewed fingerprint", async () => {
-    mocks.api.mockImplementation(() => reply(review));
-    render(<LinkedHistoricalReceiptAmendment offload={offload} />);
-    click();
-    await waitFor(() => expect(mocks.api).toHaveBeenCalledTimes(3));
-    expect(mocks.confirm).toHaveBeenCalledWith(
-      expect.objectContaining({
-        requirePhrase: "INV-012014",
-        details: expect.arrayContaining([expect.objectContaining({ value: "REF123" })]),
-      })
-    );
-    expect(mocks.api.mock.calls[2]).toEqual([
-      "POST",
-      "/api/intercompany-container-trading/linked-trades/269/partial-return-replay-apply",
-      {
-        receiptId: 48,
-        expectedVersion: 3,
-        reviewFingerprint: "a".repeat(64),
-        reason: "Approved original invoice correction",
-        confirmed: true,
-      },
-    ]);
+    const page = open("Owner");
+    const dialog = await giveReason(page);
+    expect(within(dialog).getByTestId("confirm-action-details").textContent).toContain("REF123");
+    expect(page.writes()).toEqual([]);
+    await confirmContainer(page, dialog);
+    await waitFor(() => expect(page.sent("POST", APPLY)).toHaveLength(1));
+    expect(page.sent("POST", APPLY)[0]).toEqual({
+      receiptId: 48,
+      expectedVersion: 3,
+      reviewFingerprint: "a".repeat(64),
+      reason: REASON,
+      confirmed: true,
+    });
+    expect(page.api.callsTo("GET", PREVIEW)).toHaveLength(2);
+    expect(await screen.findByText("Original receipt corrected and reconciled")).toBeTruthy();
   });
-  it("refuses a changed fingerprint or cancelled confirmation without a POST", async () => {
-    mocks.api
-      .mockImplementationOnce(() => reply(review))
-      .mockImplementationOnce(() => reply({ ...review, reviewFingerprint: "b".repeat(64) }));
-    render(<LinkedHistoricalReceiptAmendment offload={offload} />);
-    click();
-    await waitFor(() => expect(mocks.toast).toHaveBeenCalled());
-    expect(mocks.api.mock.calls.every((call) => call[0] === "GET")).toBe(true);
-    mocks.api.mockClear();
-    mocks.api.mockImplementationOnce(() => reply(review));
-    mocks.confirm.mockResolvedValueOnce(false);
-    click();
-    await waitFor(() => expect(mocks.confirm).toHaveBeenCalledTimes(2));
-    expect(mocks.api.mock.calls.every((call) => call[0] === "GET")).toBe(true);
+
+  it("refuses a changed fingerprint without a POST", async () => {
+    const page = open("Owner", [review.reviewFingerprint, "b".repeat(64)]);
+    await confirmContainer(page, await giveReason(page));
+    expect(await screen.findByText(/Correction could not be confirmed/)).toBeTruthy();
+    expect(page.api.callsTo("GET", PREVIEW)).toHaveLength(2);
+    expect(page.writes()).toEqual([]);
+  });
+
+  it("sends nothing when the confirmation is cancelled", async () => {
+    const page = open("Owner");
+    const dialog = await giveReason(page);
+    await page.user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(button()).toHaveProperty("disabled", false));
+    expect(page.api.callsTo("GET", PREVIEW)).toHaveLength(1);
+    expect(page.writes()).toEqual([]);
   });
 });
