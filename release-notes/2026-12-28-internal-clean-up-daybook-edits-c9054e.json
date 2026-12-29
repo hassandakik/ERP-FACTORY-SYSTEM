@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-28T06:01:46.917Z",
+  "changes": [
+    "Internal clean-up: daybook edits, end of production, production bonuses, the stock item list and voucher finalizing now choose the company with the one shared rule. Nothing changes on screen."
+  ]
+}

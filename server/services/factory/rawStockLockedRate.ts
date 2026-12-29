@@ -5,13 +5,9 @@ import Decimal from "decimal.js";
 import { factorySuppliers, factoryMixBatchSources, factoryMixBatches } from "@shared/schema";
 import { getStableSupplierCost } from "./rawStockStableCost";
 import { db as sharedDb } from "../../db";
-import {
-  calculateCostLine,
-  calculateMovingAverageRate,
-  formatFactoryLockedRate,
-} from "./costing-engine/factoryCostingEngine";
+import { calculateMovingAverageRate, formatFactoryLockedRate } from "./costing-engine/factoryCostingEngine";
 import type { DatabaseOrTransaction } from "../../db";
-import { toMoney } from "../../lib/money";
+import { lineAmount, toMoney } from "../../lib/money";
 
 /**
  * Authoritative supplier raw-material quantity. This is the same quantity shown by
@@ -159,8 +155,9 @@ export async function getLockedRateDiagnosticsForCompany(companyId: number): Pro
       const { rate } = await getLockedSupplierRateReadOnly(tx, companyId, supplier.id);
       const remainingKg = await getAuthoritativeSupplierRemainingKg(tx, companyId, supplier.id);
       const reservedKg = reservedBySupplierId.get(supplier.id) || 0;
-      const displayedValue = calculateCostLine(remainingKg, rate).totalCost;
-      const expectedValue = calculateCostLine(remainingKg, persistedLockedRate ?? 0).totalCost;
+      // Below zero when mixes used material before its container was offloaded.
+      const displayedValue = lineAmount(remainingKg, rate);
+      const expectedValue = lineAmount(remainingKg, persistedLockedRate);
 
       rows.push({
         companyId,

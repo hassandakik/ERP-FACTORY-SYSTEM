@@ -20,6 +20,7 @@ import {
 import { loadAccountStatementExportData } from "./loadAccountStatementExportData";
 import { sendAccountStatementExcel } from "./sendAccountStatementExcel";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 
 export function registerAccountStatementRoutes(app: Express) {
   registerAccountDeletedVoucherRoutes(app);
@@ -29,9 +30,7 @@ export function registerAccountStatementRoutes(app: Express) {
       const accountType = req.params.type;
       const accountId = parseInt(req.params.id);
       const endDateRaw = req.query.endDate;
-      const companyId = (req.path ?? "").toLowerCase().startsWith("/api/factory/agents/")
-        ? req.session.factoryCompanyId || req.session.currentCompanyId
-        : req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return sendNoCompanySelected(res);
       if (isNaN(accountId)) return res.status(400).json({ message: "Invalid account ID" });
       if (endDateRaw !== undefined && typeof endDateRaw !== "string") {

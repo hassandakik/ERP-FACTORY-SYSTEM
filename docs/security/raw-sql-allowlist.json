@@ -11738,7 +11738,7 @@
       "reason": "ALTER SEQUENCE ... AS uses the manifest's quoted sequence identity and catalog-rendered integer type name only. scripts/db/lib/schemaDdl.mjs is imported only by the operator CLI scripts/db/migrate.mjs (and isLosslessTypeChange by its test); no server route or request can supply manifest entries, and the live database's own catalog text never becomes DDL."
     },
     {
-      "id": "7cc355f464de45b9cb54",
+      "id": "ece85ef5db631f1a7ab7",
       "path": "server/routes/factory/pagination/linkedProductionBalesSql.ts",
       "kind": "assembled-sql-text",
       "context": "linkedProductionBalesSql",
@@ -11766,7 +11766,7 @@
           "validation": "The token is produced from values.length. The session company ID itself travels in the separate values array."
         }
       ],
-      "reason": "The bale and product aliases, the audit-event lookups (indexed for the table owner, parsed once under row security), the row_security_active check and the ordering are fixed text. Runtime tenant and date values travel in the bound parameter list."
+      "reason": "The bale and product aliases, the audit-event parsing and the ordering are fixed text. Runtime tenant and date values travel in the bound parameter list."
     },
     {
       "id": "ecf6dd9caddd546f6c82",

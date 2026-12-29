@@ -8,6 +8,7 @@ import { explainedMessage, writtenForUser } from "./explainedError";
 import { HttpError } from "./httpError";
 import { logger } from "./logger";
 import { PostingValidationError } from "../services/accounting/postingValidationError";
+import { CompanyIsolationError } from "../services/security/companyIsolationPolicy";
 
 // Intersect with the globally-augmented `Request["user"]` shape (see the
 // Express namespace augmentation in server/index.ts) so this stays a valid
@@ -31,8 +32,12 @@ export function getAuthenticatedUserId(request: {
   return userId;
 }
 
-/** The 409 for a write refused by a database guard whose reason is safe to show, or null. */
-function databaseGuardResponse(error: unknown) {
+/**
+ * The answer to a request a guard refused for a reason that is safe to show, or null: 409 for a
+ * write the database refused, 403 for a request that names a company other than the open one.
+ */
+function guardResponse(error: unknown) {
+  if (error instanceof CompanyIsolationError) return { status: 403, body: apiError("ROLE_FORBIDDEN") };
   return closedPeriodErrorResponse(error) ?? centralizedSupplierErrorResponse(error);
 }
 
@@ -49,7 +54,7 @@ const UNEXPECTED_FAILURE_MESSAGE = "Unexpected server error";
 export function getErrorMessage(error: unknown): string {
   // A database guard's reason sits under Drizzle's "Failed query" wrapper;
   // surface the reason instead of the SQL text.
-  const refusal = databaseGuardResponse(error);
+  const refusal = guardResponse(error);
   if (refusal) return refusal.body.message;
   if (isFailedQuery(error)) {
     // The query text belongs in the log, not on the screen.
@@ -72,7 +77,7 @@ export function getErrorMessage(error: unknown): string {
 export function errorStatus(error: unknown, fallback = 500): number {
   if (error instanceof HttpError) return error.statusCode;
   if (error instanceof PostingValidationError) return 400;
-  return databaseGuardResponse(error)?.status ?? fallback;
+  return guardResponse(error)?.status ?? fallback;
 }
 
 /**
@@ -88,7 +93,7 @@ export function errorBody(error: unknown): {
   params?: Record<string, string | number>;
   facts?: readonly ErrorFact[];
 } {
-  const refusal = databaseGuardResponse(error);
+  const refusal = guardResponse(error);
   if (refusal) return refusal.body;
   if (error instanceof HttpError) return httpErrorBody(error);
   return { message: getErrorMessage(error) || UNEXPECTED_FAILURE_MESSAGE };
@@ -217,7 +222,7 @@ export const UNEXPECTED_FAILURE: FailureReply = apiError("UNEXPECTED_FAILURE");
  * the offline queue retries 5xx by itself but holds a 409 for a person.
  */
 export function sendHttpError(response: HttpErrorResponse, error: unknown, reply: FailureReply = {}): void {
-  const known = error instanceof HttpError || error instanceof PostingValidationError || databaseGuardResponse(error);
+  const known = error instanceof HttpError || error instanceof PostingValidationError || guardResponse(error);
   const translated = known ? null : translateDatabaseError(error);
   if (known) {
     response.status(errorStatus(error)).json(errorBody(error));
