@@ -77,7 +77,7 @@ export function registerRetailSaleCreateRoutes(app: Express) {
       if (missingDiscountReason(requestedLines, orderDiscount)) {
         return res.status(400).json({
           code: "DISCOUNT_REASON_REQUIRED",
-          message: "A reason is required for every discount or price override",
+          message: "A reason is required for every discount",
         });
       }
 
@@ -187,10 +187,7 @@ function missingDiscountReason(
 ): boolean {
   const missingReason = requestedLines.some(
     (line) =>
-      ((line.priceOverride ?? null) !== null ||
-        (line.discountType ?? "none") !== "none" ||
-        Number(line.discountValue ?? 0) > 0) &&
-      !line.discountReason?.trim()
+      ((line.discountType ?? "none") !== "none" || Number(line.discountValue ?? 0) > 0) && !line.discountReason?.trim()
   );
   return missingReason || (orderDiscount.type !== "none" && !orderDiscount.reason?.trim());
 }
