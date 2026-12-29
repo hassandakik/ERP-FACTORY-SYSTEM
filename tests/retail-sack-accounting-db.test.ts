@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { db } from "../server/db";
 import { companyBusinessDate } from "../server/services/accounting/companyBusinessDate";
-import { saveSackIntakeDraft, getSackIntake } from "../server/services/retail/retailSackIntakeDraft";
+import { saveSackIntakeDraft, getSackIntake, listSackIntakes } from "../server/services/retail/retailSackIntakeDraft";
 import { confirmSackIntake } from "../server/services/retail/confirm-sack-intake/confirmSackIntake";
 import { reverseExternalPendingSack } from "../server/services/retail/reverse-external-pending-sack/reverseExternalPendingSack";
 import { postPaymentReceiptVoucherTx } from "../server/services/accounting/payment-receipt-voucher-posting/paymentReceiptVoucherPosting";
@@ -143,6 +143,10 @@ describe("multiple unopened external sacks for one supplier", () => {
       await expect(second.reverse()).resolves.toMatchObject({ status: "reversed", replayed: false });
       expect(await first.balance()).toBe(96);
       expect(await getSackIntake(w.companyId, retained.id)).toMatchObject({ status: "pending" });
+      expect(await listSackIntakes(w.companyId, { status: "pending", limit: 1 })).toMatchObject({
+        rows: [{ operationId: retained.id, status: "pending" }],
+        nextOffset: null,
+      });
       expect(await readPendingSackControl(db, w.companyId)).toMatchObject({
         pendingSacks: 1,
         expected: "96.00",
