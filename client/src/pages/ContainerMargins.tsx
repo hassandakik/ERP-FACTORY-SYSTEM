@@ -4,8 +4,21 @@ const usd = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
 const money=(n:any)=>n==null?'—':usd.format(Number(n));
 export default function ContainerMargins(){
  const [data,setData]=useState<any[]>(),[error,setError]=useState(''),[search,find]=useState(''),[from,start]=useState(''),[to,end]=useState(''),[key,toggle]=useState('profit'),[open,expand]=useState(''),[filter,choose]=useState('All');
- useEffect(()=>{apiRequest('GET','/api/reports/container-margins').then(r=>r.json()).then(v=>{if(!Array.isArray(v))throw Error();setData(v)}).catch(()=>setError('Unable to load. Open Hassan Trading with access to the factory and shops.'))},[]);
- if(!data)return <div className="p-8">{error||'Matching factory invoices, bales and shop payments…'}</div>;
+ const [attempt,retry]=useState(0);
+ useEffect(()=>{
+   let active=true;
+   setError('');
+   apiRequest('GET','/api/suppliers/82/unified-ledger?report=container-margins')
+    .then(r=>r.json()).then(v=>{
+      if(v?.report!=='container-margins'||!Array.isArray(v.rows)) throw Error('Unexpected report response');
+      if(active)setData(v.rows);
+    }).catch(e=>{
+      const code=Number(e?.status??e?.statusCode??String(e?.message).match(/\b[45]\d\d\b/)?.[0]);
+      if(active)setError(code===403?'This report requires privileged Hassan Trading access and access to the factory and shops.':code===401?'Sign in again to view the report.':'Container report unavailable'+(code?' (HTTP '+code+')':'')+'. Please retry.');
+    });
+   return ()=>{active=false};
+ },[attempt]);
+ if(!data)return <div className="p-8">{error||'Matching factory invoices, bales and shop payments…'}{error&&<button className="border rounded-lg p-2 ml-4" onClick={()=>retry(n=>n+1)}>Retry</button>}</div>;
  const group=key==='combined'||key==='resale';
  const rows=data.filter(r=>(!from||r.sold_on>=from)&&(!to||r.sold_on<=to)&&[r.num,r.invoice,r.destination,r.refs].join(' ').toLowerCase().includes(search.toLowerCase())&&(filter==='All'||(filter==='Pending'?r[key]==null:Number(r[key])<0)));
  const ready=rows.filter(r=>r[key]!=null);
