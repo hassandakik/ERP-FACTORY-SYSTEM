@@ -1,0 +1,39 @@
+databases:
+  - name: erp-permanent-db
+    databaseName: erp_sandbox
+    user: erp_user
+    plan: basic-1gb
+    diskSizeGB: 15
+    postgresMajorVersion: "18"
+    region: oregon
+    ipAllowList: []
+services:
+  - type: web
+    name: erp-permanent
+    branch: sandbox/permanent-erp
+    runtime: docker
+    plan: standard
+    region: oregon
+    autoDeployTrigger: "off"
+    dockerContext: .
+    dockerfilePath: ./deploy/permanent/Dockerfile
+    healthCheckPath: /api/health/ready
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: erp-permanent-db
+          property: connectionString
+      - key: COPY_SOURCE
+        fromDatabase:
+          name: database
+          property: connectionString
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: DATABASE_RESTRICTED_LOGIN
+        value: "1"
+      - key: NODE_ENV
+        value: production
+      - key: AUTO_MONTHLY_PAYROLL_POSTING_ENABLED
+        value: "false"
+      - key: NODE_OPTIONS
+        value: "--max-old-space-size=1400"
