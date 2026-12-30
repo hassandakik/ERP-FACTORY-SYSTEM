@@ -1,4 +1,5 @@
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
+const ContainerMargins = lazy(() => import("@/pages/ContainerMargins"));
 const GlobalLedger = lazy(() => import("@/pages/agents/GlobalLedger"));
 import { Switch, Route, Redirect } from "wouter";
 const PropertiesRentalsHub = lazy(() => import("@/pages/properties/PropertiesRentalsHub"));
@@ -121,7 +122,7 @@ export function PropertiesRoutes({ user }: PropertiesRoutesProps) {
       <Route path="/properties/suppliers/:supplierId/proformas" component={SupplierProformas} />
       <Route path="/properties/suppliers/:id/edit" component={EditSupplier} />
       <Route path="/properties/suppliers">{() => <Suppliers />}</Route>
-      {canUseInventory && <Route path="/properties/supplier-profit-check">{() => <SupplierProfitCheck />}</Route>}
+      {canUseInventory && <Route path="/properties/supplier-profit-check">{() => selectedCompany?.id===13 && new URLSearchParams(window.location.search).get("view")==="containers" ? <ContainerMargins /> : <>{selectedCompany?.id===13 && <a className="inline-block m-3 rounded-lg bg-blue-600 text-white px-4 py-2" href="/properties/supplier-profit-check?view=containers">Container profitability →</a>}<SupplierProfitCheck /></>}</Route>}
       <Route path="/properties/purchase-orders/:id/edit" component={PurchaseOrderEdit} />
       <Route path="/properties/master-data" component={AccountingCreate} />
 
