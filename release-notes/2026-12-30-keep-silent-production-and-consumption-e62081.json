@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-30T10:53:36.724Z",
+  "changes": [
+    "Keep silent production and consumption out of Stock Movement while preserving stock balances and ordinary vouchers."
+  ]
+}
