@@ -33,6 +33,7 @@ export async function runBootDataOperations() {
     await bootstrapRecurringJournalFromEnvironment();
     const { maybeRunJnahDispatch27RepairFromEnv } = await import("./services/factory/jnahDispatch27RepairStartup");
     await maybeRunJnahDispatch27RepairFromEnv();
+    const { maybeRunJnahFoldedReceiptRepair } = await import("./services/intercompany/jnahFoldedReceiptRepairStartup");
+    await maybeRunJnahFoldedReceiptRepair();
   }
 }
-
