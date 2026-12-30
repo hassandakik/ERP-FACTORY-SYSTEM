@@ -2,6 +2,6 @@
   "bump": "patch",
   "created": "2026-12-30T00:17:55.505Z",
   "changes": [
-    "The unpaid advances list and the container profit report read only the records they need. Balances brought forward on bank, fixed asset and employee statements now come from one shared calculation, with the same amounts as before."
+    "The unpaid advances list and the container profit report read only the records they need. Balances brought forward on bank, fixed asset, employee and supplier statements now come from one shared calculation, with the same amounts as before."
   ]
 }
