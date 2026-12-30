@@ -28,11 +28,12 @@ db -c "select current_database(), (select count(*) from public.users), (select c
 db <<'FIX' || echo 'RFAIL'
 begin read only;
 set local app.company_scope_maintenance='on';
-select 'RX',table_name,string_agg(column_name,',') from information_schema.columns where table_schema='public' and table_name in ('customers','containers','purchase_orders','vouchers','customer_orders','factory_dispatch_trip_financials','suppliers','voucher_entries') group by 2;
-select 'RH',table_name from information_schema.tables where table_schema='sandbox_jnah_history';
-with e as (select e.* from voucher_entries e join vouchers v on v.id=e.voucher_id where v.deleted_at is null and not v.optional and v.company_id=e.company_id) select 'RL',l.id,l.name,count(e.id),sum(debit_amount),sum(credit_amount),sum(debit_amount-credit_amount) from ledger_accounts l left join e on e.ledger_account_id=l.id where l.id in(845,1067,2680,4434,4896,4779) group by 2,3;
-with e as (select e.* from voucher_entries e join vouchers v on v.id=e.voucher_id where v.deleted_at is null and not v.optional and v.company_id=e.company_id) select 'RS',s.company_id,s.id,to_jsonb(s)->>'supplier_name',to_jsonb(s)->>'opening_balance',sum(debit_amount-credit_amount) from suppliers s left join e on e.supplier_id=s.id where s.company_id in(13,17) and (s.id in(28,84) or to_jsonb(s)::text~*'beirut|hmd') group by s.id;
-select 'RP',company_id,count(*),sum(grand_total) from containers where deleted_at is null group by 2;
+with e as (select e.* from voucher_entries e join vouchers v on v.id=e.voucher_id where v.deleted_at is null and not v.optional and v.company_id=e.company_id) select 'RC',c.id,legal_name,ledger_account_id,opening_balance,opening_balance_side,sum(debit_amount-credit_amount) from customers c left join e on e.customer_id=c.id where c.company_id=12 and (legal_name~*'jnah|hassan dakik' or c.ledger_account_id in(845,2680,4434,1067)) group by c.id;
+select 'RS',id,legal_name,ledger_account_id,opening_balance,opening_balance_side from suppliers where id in(28,82,84);
+select 'RP',c.company_id,c.supplier_id,s.legal_name,c.status,count(*),sum(c.items_total),sum(c.grand_total) from containers c join suppliers s on s.id=c.supplier_id where c.deleted_at is null and (c.company_id=13 or s.legal_name~*'hmd.*beirut') group by 2,3,4,5 order by 6 desc limit 20;
+select 'RV',e.company_id,v.voucher_type,v.source_module,count(*),sum(debit_amount),sum(credit_amount),min(left(v.description,65)) from vouchers v join voucher_entries e on v.id=e.voucher_id where v.deleted_at is null and not v.optional and (e.ledger_account_id=845 or e.supplier_id=82) group by 2,3,4;
+select 'RO',c.customer_id,c.status,count(*),sum(c.grand_total),min(c.invoice_number),max(c.invoice_number) from customer_orders c where c.company_id=12 and deleted_at is null group by 2,3 order by 5 desc nulls last limit 12;
+select 'RT',p.company_id,p.status,c.status,c.deleted_at is null,count(*),sum(p.items_total),sum(c.grand_total) from purchase_orders p join containers c on c.id=p.container_id where p.supplier_id=82 group by 2,3,4,5;
 rollback;
 FIX
 exec npm start
