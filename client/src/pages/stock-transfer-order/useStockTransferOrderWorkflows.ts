@@ -6,6 +6,7 @@ import {
   type UseStockTransferOrderWorkflowsInput,
 } from "./useStockTransferOrderRevisionAndImport";
 import { API } from "@/lib/api/endpoints";
+import { STOCK_TRANSFER_PATHS } from "@/lib/api/stockTransferPaths";
 import { saveStockTransferEdit } from "@/lib/stockTransferEdit";
 import { transferOrderLine } from "./stockTransferOrderSubmit";
 import { useSaveErrorText } from "@/hooks/use-save-error-text";
@@ -171,7 +172,7 @@ export function useStockTransferOrderWorkflows({
           refuse(t("stock-transfer-order.cannotSave"), t("stock-transfer-order.restoreTheSavedCharges"));
           return;
         }
-        await apiRequest("POST", `/api/stock-transfers/${existingTransfer.id}/draft-revisions`, {
+        await apiRequest("POST", STOCK_TRANSFER_PATHS.draftRevisions(existingTransfer.id), {
           voucherId: editVoucherId,
           chargeRevision: existingTransfer.chargeRevision,
           destinationLocationId,
