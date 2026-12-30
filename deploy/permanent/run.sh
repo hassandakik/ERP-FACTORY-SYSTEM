@@ -24,4 +24,12 @@ FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname IN ('factory_
 SQL
 echo 'Isolated ERP database, users, companies, assignments'
 db -c "select current_database(), (select count(*) from public.users), (select count(*) from public.companies), (select count(*) from public.user_company_roles)"
+[[ "$DATABASE_URL" == *"@dpg-dcqcmnjl550s73bca990-a"* ]] || exit 1
+db <<'FIX' || echo 'RFAIL'
+begin read only;set local app.company_scope_maintenance='on';
+with x as (select c.id cid,c.container_number n,c.company_id co,p.id pid,p.voucher_id vid,o.id oid,o.location_id loc,c.grand_total g from containers c join purchase_orders p on p.container_id=c.id and p.supplier_id=c.supplier_id join container_offloads o on o.container_id=c.id and not o.optional where c.deleted_at is null and c.container_number in('CMAU9572470','FFAU5500906','CAAU5379196','TCNU2814341','GCXU5672736','TGBU9388171','INV8876')) select 'RX',x.*,s.code,p.quantity,p.rate,i.quantity,i.rate,i.value_moved,i.cogs_variance,z.quantity,z.total_value from x join po_line_items p on p.po_id=pid join stock_items s on s.id=p.stock_item_id join container_offload_items i on i.offload_id=oid and i.stock_item_id=s.id left join inventory z on z.location_id=loc and z.stock_item_id=s.id where s.code in('HMD11183','HMD12011','HMD12478','HMD12850');
+with x as (select c.id cid,c.container_number n,c.company_id co,p.id pid,p.voucher_id vid,o.id oid,o.location_id loc,c.grand_total g from containers c join purchase_orders p on p.container_id=c.id and p.supplier_id=c.supplier_id join container_offloads o on o.container_id=c.id and not o.optional where c.deleted_at is null and c.container_number in('CMAU9572470','FFAU5500906','CAAU5379196','TCNU2814341','GCXU5672736','TGBU9388171','INV8876')) select 'RV',n,vid,g,v.total_amount,string_agg(concat(e.supplier_id,'/',e.ledger_account_id,'=',e.debit_amount-e.credit_amount),',') from x join vouchers v on v.id=vid join voucher_entries e on e.voucher_id=v.id group by 2,3,4,5;
+select 'RL',id,name,account_type from ledger_accounts where company_id=12 and name~*'hassan|jnah|angola|lubumbashi';
+select 'RA',v.id,v.voucher_number,v.description,e.ledger_account_id,e.customer_id,e.debit_amount-e.credit_amount from vouchers v join voucher_entries e on e.voucher_id=v.id where v.company_id=12 and (v.id in(18483,10680) or v.description ilike '%angola%' or v.description like '%MRSU5202280%') and v.deleted_at is null and not v.optional limit 24;rollback;
+FIX
 exec npm start
