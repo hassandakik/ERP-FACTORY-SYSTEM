@@ -1,4 +1,5 @@
 // Extracted from ./loadingDispatchAllocationRoutes.ts to keep that module under the source-size cap.
+import { hasRolePermissionIgnoringCase } from "@shared/accessControlV2RolePermissions";
 import { requireFactoryTabAccess } from "../../../../lib/factoryAccessControl";
 import { resultRows } from "../../../../lib/queryResult";
 
@@ -30,7 +31,7 @@ export function code(value: unknown): string {
 }
 
 export function supervisor(role: string): boolean {
-  return ["admin", "owner", "developer"].includes(role.trim().toLowerCase());
+  return hasRolePermissionIgnoringCase(role.trim(), "company.privileged");
 }
 
 function validId(v: unknown): v is number {

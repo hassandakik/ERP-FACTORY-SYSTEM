@@ -40,10 +40,9 @@ describe("Phase 7 backend-message translations", () => {
     // The code agent's sensitive-file refusal (3.38.7) adds 1: 1206.
     // Two-step sign-in from My Settings and the admin reset (3.43.0) add 8: 1214.
     // The staff chat request to upload a file again before sending it adds 1: 1215.
-    // The two refusals when a charged draft transfer changed or has pending revisions: 1217.
-    expect(backendMessagesPhase7Translations).toHaveLength(1217);
+    expect(backendMessagesPhase7Translations).toHaveLength(1215);
     expect(isPhase7BackendMessageText("HMD access revoked")).toBe(true);
-    expect(new Set(backendMessagesPhase7Translations.map((entry) => entry.en)).size).toBe(1217);
+    expect(new Set(backendMessagesPhase7Translations.map((entry) => entry.en)).size).toBe(1215);
 
     for (const entry of backendMessagesPhase7Translations) {
       expect(entry.en.trim()).not.toBe("");

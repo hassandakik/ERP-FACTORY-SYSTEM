@@ -206,14 +206,14 @@ export function BulkDialogsContent({
               <Button
                 onClick={() => bulkWithdrawalMutation.mutate(fx.payload)}
                 disabled={
-                  bulkWithdrawalMutation.isPending ||
                   fx.blocked ||
                   Object.values(bulkWithdrawalAmounts).filter((amt) => parseFloat(amt) > 0).length === 0 ||
                   !bulkWithdrawalAccountId
                 }
+                isLoading={bulkWithdrawalMutation.isPending && t("payroll.processing")}
                 data-testid="button-confirm-bulk-withdrawal"
               >
-                {bulkWithdrawalMutation.isPending ? t("payroll.processing") : t("payroll.processWithdrawals")}
+                {t("payroll.processWithdrawals")}
               </Button>
             </div>
           </div>

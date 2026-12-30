@@ -287,8 +287,8 @@ export function ScheduledWhatsAppMessagesTab() {
               {t("settings.switchOffPauseEntire")}
             </SettingSwitchRow>
             <div className="flex flex-wrap gap-2">
-              <Button disabled={save.isPending} onClick={submit}>
-                {save.isPending ? t("settings.savingLabel") : t("settings.saveSchedule")}
+              <Button isLoading={save.isPending && t("settings.savingLabel")} onClick={submit}>
+                {t("settings.saveSchedule")}
               </Button>
               <Button variant="outline" onClick={() => setEditorOpen(false)}>
                 {t("settings.cancel")}

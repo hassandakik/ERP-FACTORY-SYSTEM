@@ -33,7 +33,8 @@ const labelArtworkReview = read(connector,"audit/label-artwork-company.json");
 const replayPreviewReview=read(connector,"audit/partial-return-replay-preview-exclusion.json");
 const replayApplyReview=read(connector,"audit/partial-return-replay-apply-exclusion.json");
 const jnahSelfRoleReview=read(connector,"audit/jnah-self-role-read-exclusion.json");
-const transferConfirmation=verifyTransferConfirmationDelta(read(connector,"audit/transfer-confirmation.json"),[jnahSelfRoleReview,posTempPdfReview],file=>readFileSync(path.join(erp,file),"utf8"));
+const transferConfirmationReview=read(connector,"audit/transfer-confirmation-review.json");
+const transferConfirmation=verifyTransferConfirmationDelta(transferConfirmationReview,[jnahSelfRoleReview,posTempPdfReview],file=>readFileSync(path.join(erp,file),"utf8"));
 const jnahSelfRoleRead=verifyJnahSelfRoleReadDelta(jnahSelfRoleReview,replayApplyReview,transferConfirmation.read);
 const replayApply=verifyPartialReturnReplayApplyDelta(replayApplyReview,replayPreviewReview,jnahSelfRoleRead.read);
 const replayPreview=verifyPartialReturnReplayPreviewDelta(replayPreviewReview,labelArtworkReview,replayApply.read);
@@ -105,5 +106,12 @@ for (const row of business.rows) {
 for (const route of liveRoutes) {
   if (signatures.has(signature(route.id))) assert(checked.has(route.id), route.id);
 }
-const digest = createHash("sha256").update(JSON.stringify([...checked.values()])).digest("hex");
-assert.equal(digest, business.accessDigest, "Connector business action guards changed");
+const digest = (rows) => createHash("sha256").update(JSON.stringify(rows)).digest("hex");
+// Two bindings: the live rows are the reviewed ones, and undoing the review gives the connector's own evidence.
+const { businessAccess } = transferConfirmationReview;
+const reviewedRows = new Map(JSON.parse(transferConfirmation.read("config/route-access-manifest.json")).routes.map((row) => [row.id, row]));
+const changedRows = [...checked.values()].filter((row) => row.guards !== reviewedRows.get(row.id)?.guards);
+assert.deepEqual(changedRows.map((row) => row.id).toSorted(), businessAccess.ids.toSorted());
+assert.equal(businessAccess.previous, business.accessDigest);
+assert.equal(digest([...checked.keys()].map((id) => reviewedRows.get(id))), business.accessDigest, "Connector business action guards changed");
+assert.equal(digest([...checked.values()]), businessAccess.current, "Connector business action guards changed");

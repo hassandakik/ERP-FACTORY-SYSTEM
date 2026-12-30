@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { ExistingRecordChangeAccess } from "../../../hooks/useExistingRecordChangeAccess";
 import { useQuery } from "@tanstack/react-query";
 import type { Product } from "./ContainerExtraItemsArticleSearch";
@@ -23,7 +24,7 @@ export function useExtraItemAccess(
   customerId: number | null | undefined
 ) {
   const { data: user } = useQuery<{ role?: string }>({ queryKey: [API.auth.me.path], retry: false });
-  const authorized = recordChanges.allowed && ["Admin", "Owner", "Developer"].includes(user?.role ?? "");
+  const authorized = recordChanges.allowed && hasRolePermission(user?.role, "company.privileged");
   const editable = ["DRAFT", "LOADING", "PENDING_VERIFICATION", "VERIFIED"].includes(status || "");
   const enabled = open && authorized && !!orderId && !!customerId;
   return { authorized, editable, enabled };

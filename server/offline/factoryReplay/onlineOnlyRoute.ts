@@ -22,10 +22,9 @@ export const ONLINE_ONLY_REASONS = Object.freeze({
   INTERCOMPANY: "Changes two companies' books together: run online, where both are complete.",
   REPORT_BUILDER: "The report builder keeps its templates and files in the cloud only.",
   EMAIL_EXPORT: "Sends exports by email from the cloud.",
+  DRAFT_TRANSFER: "Saves and approves a draft transfer together, against the charges the cloud holds at that moment.",
   REFSAC:
     "Master bale and REF SAC stock: weight is reserved atomically online; offline creation is unsupported (REF SAC docs, phases 2 and 5).",
-  CHARGED_DRAFT:
-    "Quantities of a transfer that already carries draft charges: saved online against the exact version the editor saw.",
   WALLET:
     "FX agent wallet funding: the EUR wallet and its USD payment are reconciled online against the approved rate.",
 });

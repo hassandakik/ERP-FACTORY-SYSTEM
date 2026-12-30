@@ -1,3 +1,4 @@
+import { statusPillClass } from "@/lib/statusColors";
 import { factoryStaffText } from "@/i18n/catalog/factory-staff";
 /**
  * Pure helpers and lookup tables for the FactoryWorkerDetail page.
@@ -10,43 +11,18 @@ export const PAYROLL_STATUS: Record<string, { label: string; className: string }
     get label() {
       return factoryStaffText("factory-staff.draft");
     },
-    className: "border-warning text-warning-soft-foreground",
+    className: statusPillClass("warning"),
   },
   APPROVED: {
     get label() {
       return factoryStaffText("factory-staff.approved");
     },
-    className: "border-blue-400 text-blue-700 dark:text-blue-400",
+    className: statusPillClass("info"),
   },
   PAID: {
     get label() {
       return factoryStaffText("factory-staff.paid");
     },
-    className: "border-success text-success-soft-foreground",
+    className: statusPillClass("success"),
   },
 };
-
-export const AVATAR_COLORS = [
-  "bg-blue-100 text-blue-700",
-  "bg-purple-100 text-purple-700",
-  "bg-success-soft text-success-soft-foreground",
-  "bg-warning-soft text-warning-soft-foreground",
-  "bg-destructive-soft text-destructive-soft-foreground",
-  "bg-cyan-100 text-cyan-700",
-];
-
-export function getAvatarColor(name: string) {
-  let hash = 0;
-  for (const c of name) hash = c.charCodeAt(0) + ((hash << 5) - hash);
-  return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
-}
-
-export function getInitials(name: string) {
-  return name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((n) => n[0])
-    .join("")
-    .toUpperCase();
-}

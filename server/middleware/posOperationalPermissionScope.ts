@@ -1,3 +1,4 @@
+import { isRoleIn, MANAGEMENT_ROLES } from "@shared/roleGroups";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { NextFunction, Request, Response } from "express";
 import { and, eq, isNull } from "drizzle-orm";
@@ -48,8 +49,7 @@ function applyLiveContextToRequest(req: Request, context: ActiveCompanyPermissio
   user.assignedLocationId = context.assignedLocationId;
   user.posStation = context.posStation;
   user.cashAccountId = context.cashAccountId;
-  user.canSellNegativeStock =
-    ["Developer", "Admin", "Owner", "Manager"].includes(context.role) || context.canSellNegativeStock;
+  user.canSellNegativeStock = isRoleIn(MANAGEMENT_ROLES, context.role) || context.canSellNegativeStock;
   user.posViewOnly = context.posViewOnly;
   user.daybookEditDays = context.daybookEditDays;
   user.canAccessCustomers = context.canAccessCustomers;

@@ -1,3 +1,4 @@
+import { currencyAmountPrefix } from "@shared/currencyCatalog";
 import { XL } from "@shared/reportColors";
 import { sendDocumentWorkbook } from "../../../services/companyReportWorkbook";
 import { addCompanyHeading } from "../../../lib/excelSheet";
@@ -76,30 +77,7 @@ export function registerFactoryCustomerProformaExportRoutes(app: Express) {
       const { hideProformaPrice: hideSellingExcel } = await getExportPriceVisibility(req);
       const resolveBaseCurrency = () => company?.baseCurrency || "USD";
       const baseCurrency = resolveBaseCurrency();
-      const currencySymbolMap: Record<string, string> = {
-        USD: "$ ",
-        GBP: "£",
-        EUR: "€",
-        CFA: "CFA ",
-        XOF: "CFA ",
-        XAF: "CFA ",
-        CAD: "CA$ ",
-        AUD: "A$ ",
-        CHF: "CHF ",
-        JPY: "¥",
-        INR: "₹",
-        AED: "AED ",
-        MXN: "MX$ ",
-        BRL: "R$ ",
-        ZAR: "R",
-        SGD: "S$ ",
-        HKD: "HK$ ",
-        NOK: "kr ",
-        SEK: "kr ",
-        DKK: "kr ",
-      };
-      const resolveCurrSym = () => currencySymbolMap[baseCurrency.toUpperCase()] ?? baseCurrency + " ";
-      const currSym = resolveCurrSym();
+      const currSym = currencyAmountPrefix(baseCurrency);
       const fmtPrice = (n: number) => currSym + (n % 1 === 0 ? n.toLocaleString() : n.toFixed(2));
       const fmtKg = (n: number) => (n % 1 === 0 ? String(n) : n.toFixed(2));
       const ExcelJS = (await import("exceljs")).default;

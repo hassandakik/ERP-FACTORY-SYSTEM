@@ -195,12 +195,10 @@ export function SupplierDialogs({
                       mt("factory-suppliers.recordBulkFxSettlement")
                     )
                   }
-                  disabled={bulkFxMutation.isPending}
+                  isLoading={bulkFxMutation.isPending && mt("factory-suppliers.recording")}
                   data-testid="button-bulk-fx-confirm"
                 >
-                  {bulkFxMutation.isPending
-                    ? mt("factory-suppliers.recording")
-                    : mt("factory-suppliers.confirmRecordSettlement")}
+                  {mt("factory-suppliers.confirmRecordSettlement")}
                 </Button>
               </DialogFooter>
             </div>

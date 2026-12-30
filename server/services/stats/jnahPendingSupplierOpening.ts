@@ -1,3 +1,4 @@
+import { COMPANY } from "@shared/knownCompanies";
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
 import { roundCents } from "../../lib/money";
@@ -10,7 +11,7 @@ import { roundCents } from "../../lib/money";
  * reviewed source changes or is repaired. No other-company read or write.
  */
 export async function readJnahPendingSupplierOpening(companyId: number): Promise<number | null> {
-  if (companyId !== 17) return null;
+  if (companyId !== COMPANY.JNAH) return null;
   const result = await db.execute(sql`
     SELECT (c.grand_total - s.opening_balance)::text AS difference
     FROM companies co

@@ -210,13 +210,12 @@ export function FactoryBaleRelabelingSection({
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         <Button
           onClick={() => applyMutation.mutate()}
-          disabled={validRows.length === 0 || applyMutation.isPending}
+          disabled={validRows.length === 0}
+          isLoading={applyMutation.isPending && t("factory-stock.applying")}
           className="w-full sm:w-auto"
           data-testid="button-apply"
         >
-          {applyMutation.isPending
-            ? t("factory-stock.applying")
-            : t("factory-stock.generateNewCodesApply", { count: String(validRows.length) })}
+          {t("factory-stock.generateNewCodesApply", { count: String(validRows.length) })}
         </Button>
         <Button variant="outline" onClick={handleReset} className="w-full sm:w-auto" data-testid="button-cancel">
           {t("factory-stock.cancel")}

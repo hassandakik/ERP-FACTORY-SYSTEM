@@ -81,10 +81,10 @@ export function MarkPayrollPaidDialog({
                 t("factory-staff.confirmPayment")
               )
             }
-            disabled={markPaidMutation.isPending}
+            isLoading={markPaidMutation.isPending && t("factory-staff.saving2")}
             data-testid="button-confirm-pay"
           >
-            {markPaidMutation.isPending ? t("factory-staff.saving2") : t("factory-staff.confirmPayment")}
+            {t("factory-staff.confirmPayment")}
           </Button>
         </DialogFooter>
       </DialogContent>

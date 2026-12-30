@@ -1,8 +1,9 @@
+import { currencySymbol } from "@shared/currencyCatalog";
 import { FACTORY_CONTAINERS_ON_THE_WAY } from "@shared/factoryContainersOnTheWay";
 import { formatTrackingDay } from "@/lib/format";
 import { describe, expect, it, vi } from "vitest";
 import type { ContainerWithSupplier } from "./types";
-import { calcDelayDays, ccySym, containerCost, fmtAmt, isOverdue, num } from "./utils";
+import { calcDelayDays, containerCost, fmtAmt, isOverdue, num } from "./utils";
 
 // These helpers read only the handful of fields set per case, so each fixture
 // is a partial container widened once here rather than at every call site.
@@ -10,9 +11,9 @@ const container = (fields: Partial<ContainerWithSupplier>) => fields as Containe
 
 describe("factory OTW tracking helpers", () => {
   it("normalizes currency symbols and numeric values", () => {
-    expect(ccySym(undefined)).toBe("$");
-    expect(ccySym("EUR")).toBe("€");
-    expect(ccySym("ZAR")).toBe("ZAR");
+    expect(currencySymbol(undefined)).toBe("$");
+    expect(currencySymbol("EUR")).toBe("€");
+    expect(currencySymbol("ZAR")).toBe("ZAR");
     expect(num("12.5")).toBe(12.5);
     expect(num(undefined)).toBe(0);
     expect(num("not-a-number")).toBe(0);

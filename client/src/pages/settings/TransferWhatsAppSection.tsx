@@ -280,10 +280,9 @@ export function TransferWhatsAppSection() {
             </Button>
             <Button
               onClick={handleSaveLocGroup}
-              disabled={saveLocGroupMutation.isPending}
+              isLoading={saveLocGroupMutation.isPending && t("settings-whatsapp.save")}
               data-testid="button-save-loc-transfer-wa"
             >
-              {saveLocGroupMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin me-1" /> : null}
               {t("settings-whatsapp.save")}
             </Button>
           </DialogFooter>

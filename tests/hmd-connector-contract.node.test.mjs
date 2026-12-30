@@ -148,14 +148,18 @@ const asked = (id, previous, after) =>
   guardChange(id, previous, previous.replace(after, `${after}transferConfirmation > `));
 const nonPos = "requireAuth > requireNonPOS > <anonymous>";
 const validated = "requireAuth > validateRequest > <anonymous>";
+const monthVouchers = "stock-items/:stockItemId/vouchers/:year/:month#1";
+const transferRoutes = [
+  "GET /api/auth/system-availability#1",
+  "POST /api/admin/system-availability#1",
+  "POST /api/stock-transfers/:transferId/draft-revisions#1",
+];
 const transferConfirmation = {
   base: ownRoleRead.base,
   enabled: false,
-  ids: [
-    "GET /api/auth/system-availability#1",
-    "POST /api/admin/system-availability#1",
-    "POST /api/stock-transfers/:transferId/draft-revisions#1",
-  ],
+  additions: transferRoutes,
+  baselineAdditions: transferRoutes.slice(0, 2),
+  mountAdditions: ["USE / [systemAvailabilityBoundary]"],
   guardChanges: [
     guardChange(
       "PUT /api/stock-transfers/:id#1",
@@ -167,6 +171,16 @@ const transferConfirmation = {
     asked("POST /api/stock-transfers/:id/approve#1", `${nonPos} > validateRequest > <anonymous>`, "requireAuth > "),
     asked("POST /api/stock-transfers#1", validated, "validateRequest > "),
     asked("POST /api/stock-transfer-orders#1", validated, "validateRequest > "),
+    guardChange(
+      `GET /api/offline-reports/location-stock-movements/:locationId/${monthVouchers}`,
+      `${nonPos} > <anonymous> > <anonymous>`,
+      `<anonymous> > ${nonPos} > <anonymous> > replyOfflineMonthVouchers`
+    ),
+    guardChange(
+      `GET /api/locations/:locationId/${monthVouchers}`,
+      "requireAuth > <anonymous>",
+      "<anonymous> > requireAuth > replyMonthVouchers"
+    ),
   ],
   sourceChanges: [
     {
@@ -177,52 +191,46 @@ const transferConfirmation = {
   ],
   sources: [
     { path: "config/route-manifest.json", blobSha: "cb1d10a1394b29151700b5a6fc4f00499bf6efed" },
-    { path: accessPath, blobSha: "4ef2d7ed6ca48dd2ed1fb9123216da8e6ac1b53c" },
+    { path: accessPath, blobSha: "25c401e7b8b93fda4ee7d1f924c96145f84cfd12" },
   ],
 };
 const beforeTransferSources = [
   { path: "config/route-manifest.json", blobSha: "a1b51c45bea17cf74271cd4071fc2b6b359d3a02" },
   ...ownRoleRead.sources,
 ];
-const beforeTransfer = verifyTransferConfirmationDelta(
+const beforeTransferConfirmation = verifyTransferConfirmationDelta(
   transferConfirmation,
   [{ sources: beforeTransferSources }],
   readCurrent
 );
-const beforeOwnRole = verifyJnahSelfRoleReadDelta(ownRoleRead, replayApply, beforeTransfer.read);
+const beforeOwnRole = verifyJnahSelfRoleReadDelta(ownRoleRead, replayApply, beforeTransferConfirmation.read);
 const beforeApply = verifyPartialReturnReplayApplyDelta(replayApply, replayPreview, beforeOwnRole.read);
 // Older exact fixtures operate against their verified prior bytes, after undoing
 // each subsequently reviewed non-tool route in reverse order.
 const read = verifyPartialReturnReplayPreviewDelta(replayPreview, artworkAccess, beforeApply.read).read;
 test("transfer confirmation review accepts only its exact routes and guard steps", () => {
+  const earlier = [{ sources: beforeTransferSources }];
   const lock = { sources: structuredClone(beforeTransferSources) };
-  const reconciliation = {
-    sources: structuredClone(beforeTransferSources),
-    baselineRegistrations: 2658,
-    accessRegistrations: 2694,
-    reviewedAdditions: 36,
-    reviewedGuardReplacements: 38,
-  };
+  const registrations = { baselineRegistrations: 2658, accessRegistrations: 2694 };
+  const reviewed = { reviewedAdditions: 36, reviewedGuardReplacements: 38 };
+  const reconciliation = { sources: structuredClone(beforeTransferSources), ...registrations, ...reviewed };
   const [{ path, previousBlobSha, blobSha }] = transferConfirmation.sourceChanges;
   const pages = [{ path, blobSha: previousBlobSha }];
-  beforeTransfer.apply(lock, reconciliation, [pages]);
+  beforeTransferConfirmation.apply(lock, reconciliation, [pages]);
   assert.deepEqual(pages, [{ path, blobSha }]);
   assert.deepEqual(lock.sources, transferConfirmation.sources);
-  assert.deepEqual(reconciliation, {
-    sources: transferConfirmation.sources,
-    baselineRegistrations: 2660,
-    accessRegistrations: 2697,
-    reviewedAdditions: 37,
-    reviewedGuardReplacements: 44,
-  });
-  assert.throws(() => beforeTransfer.apply(lock, reconciliation, [[{ path, blobSha: sha }]]));
+  const { sources, ...counts } = reconciliation;
+  assert.deepEqual(sources, transferConfirmation.sources);
+  assert.deepEqual(Object.values(counts), [2660, 2697, 37, 46]);
+  // Any other earlier page source is unreviewed.
+  assert.throws(() => beforeTransferConfirmation.apply(lock, reconciliation, [[{ path, blobSha: sha }]]));
   const refuses = (change, readFile = readCurrent) => {
     const review = structuredClone(transferConfirmation);
     change(review);
-    assert.throws(() => verifyTransferConfirmationDelta(review, [{ sources: beforeTransferSources }], readFile));
+    assert.throws(() => verifyTransferConfirmationDelta(review, earlier, readFile));
   };
   refuses((review) => (review.enabled = true));
-  refuses((review) => review.ids.push("GET /api/users#1"));
+  refuses((review) => review.additions.push("GET /api/users#1"));
   refuses((review) => (review.guardChanges[0].previous = "validateRequest > <anonymous>"));
   refuses((review) => (review.guardChanges[0].id = "PUT /api/ledger-accounts/:id#1"));
   refuses(
@@ -242,13 +250,19 @@ test("private Jnah own-role read rejects any unreviewed route or enabled connect
   assert.deepEqual(lock.sources, ownRoleRead.sources);
   assert.equal(reconciliation.reviewedAdditions, 36);
   assert.equal(reconciliation.accessRegistrations, 2694);
-  assert.throws(() => verifyJnahSelfRoleReadDelta({ ...ownRoleRead, enabled: true }, replayApply, beforeTransfer.read));
   assert.throws(() =>
-    verifyJnahSelfRoleReadDelta({ ...ownRoleRead, ids: ["GET /api/users#1"] }, replayApply, beforeTransfer.read)
+    verifyJnahSelfRoleReadDelta({ ...ownRoleRead, enabled: true }, replayApply, beforeTransferConfirmation.read)
+  );
+  assert.throws(() =>
+    verifyJnahSelfRoleReadDelta(
+      { ...ownRoleRead, ids: ["GET /api/users#1"] },
+      replayApply,
+      beforeTransferConfirmation.read
+    )
   );
   assert.throws(() =>
     verifyJnahSelfRoleReadDelta(ownRoleRead, replayApply, (file) =>
-      beforeTransfer.read(file).replace("readOwnCorrectionMemberships", "unverifiedHandler")
+      beforeTransferConfirmation.read(file).replace("readOwnCorrectionMemberships", "unverifiedHandler")
     )
   );
 });

@@ -136,18 +136,14 @@ function MoveFileDialog({ request, folders }: { request: FileRequest; folders: F
             {t("settings-exports.cancel")}
           </Button>
           <Button
-            disabled={moveFileMutation.isPending}
+            isLoading={moveFileMutation.isPending && settingsExportsText("settings-exports.move")}
             onClick={() => {
               if (!fileId) return;
               moveFileMutation.mutate({ id: fileId, folderId: target === "unfiled" ? null : parseInt(target) });
             }}
             data-testid="button-move-file-confirm"
           >
-            {moveFileMutation.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              settingsExportsText("settings-exports.move")
-            )}
+            {settingsExportsText("settings-exports.move")}
           </Button>
         </DialogFooter>
       </DialogContent>

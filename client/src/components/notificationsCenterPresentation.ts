@@ -1,3 +1,4 @@
+import { statusPillClass } from "@/lib/statusColors";
 import { formatUsd } from "@/lib/moneyDisplay";
 import type { NotificationItem, TabId } from "./useNotificationsCenterStateTypes";
 import { panelsText } from "@/i18n/catalog/panels";
@@ -36,264 +37,261 @@ export const TABS: { id: TabId; label: string }[] = [
   },
 ];
 
+const LOADING_EVENT = {
+  get label() {
+    return panelsText("panels.loading2");
+  },
+  className: statusPillClass("info"),
+};
+
 export const EVENT_META: Record<string, { label: string; className: string }> = {
   FACTORY_IGNORE_PROFORMA_APPROVAL: {
     get label() {
       return panelsText("panels.ignoreProforma");
     },
-    className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
+    className: statusPillClass("warning"),
   },
-  LOADING_STARTED: {
-    get label() {
-      return panelsText("panels.loading2");
-    },
-    className: "bg-blue-500/15 text-blue-600 border-blue-300/50",
-  },
-  LOADING_FINALIZED: {
-    get label() {
-      return panelsText("panels.loading2");
-    },
-    className: "bg-blue-500/15 text-blue-600 border-blue-300/50",
-  },
+  LOADING_STARTED: LOADING_EVENT,
+  LOADING_FINALIZED: LOADING_EVENT,
   INVOICE_PENDING: {
     get label() {
       return panelsText("panels.invoice");
     },
-    className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
+    className: statusPillClass("warning"),
   },
   INVOICE_FINALIZED: {
     get label() {
       return panelsText("panels.invoice");
     },
-    className: "bg-success-soft text-success-soft-foreground border-success-soft-border",
+    className: statusPillClass("success"),
   },
   INTERCOMPANY_REQUEST: {
     get label() {
       return panelsText("panels.intercompany");
     },
-    className: "bg-purple-500/15 text-purple-600 border-purple-300/50",
+    className: statusPillClass("accent"),
   },
   FACTORY_CONTAINER_OFFLOADED: {
     get label() {
       return panelsText("panels.offload");
     },
-    className: "bg-success-soft text-success-soft-foreground border-success-soft-border",
+    className: statusPillClass("success"),
   },
   FACTORY_PAYROLL_GENERATED: {
     get label() {
       return panelsText("panels.payroll");
     },
-    className: "bg-success-soft text-success-soft-foreground border-success-soft-border",
+    className: statusPillClass("success"),
   },
   FACTORY_BALES_FINALIZED: {
     get label() {
       return panelsText("panels.production");
     },
-    className: "bg-success-soft text-success-soft-foreground border-success-soft-border",
+    className: statusPillClass("success"),
   },
   FACTORY_MIX_BATCH_CREATED: {
     get label() {
       return panelsText("panels.production");
     },
-    className: "bg-blue-500/15 text-blue-600 border-blue-300/50",
+    className: statusPillClass("info"),
   },
   FACTORY_MIX_BATCH_COMPLETED: {
     get label() {
       return panelsText("panels.production");
     },
-    className: "bg-success-soft text-success-soft-foreground border-success-soft-border",
+    className: statusPillClass("success"),
   },
   FACTORY_DISPATCH_TRIP_CREATED: {
     get label() {
       return panelsText("panels.dispatch");
     },
-    className: "bg-blue-500/15 text-blue-600 border-blue-300/50",
+    className: statusPillClass("info"),
   },
   FACTORY_DISPATCH_TRIP_CLOSED: {
     get label() {
       return panelsText("panels.dispatch");
     },
-    className: "bg-success-soft text-success-soft-foreground border-success-soft-border",
+    className: statusPillClass("success"),
   },
   FACTORY_DISPATCH_TRIP_REOPENED: {
     get label() {
       return panelsText("panels.dispatch");
     },
-    className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
+    className: statusPillClass("warning"),
   },
   FACTORY_DISPATCH_TRIP_POSTED: {
     get label() {
       return panelsText("panels.dispatch");
     },
-    className: "bg-success-soft text-success-soft-foreground border-success-soft-border",
+    className: statusPillClass("success"),
   },
   FACTORY_DISPATCH_TRIP_REVERSED: {
     get label() {
       return panelsText("panels.dispatch");
     },
-    className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
+    className: statusPillClass("warning"),
   },
   FACTORY_ATTENDANCE_UPDATED: {
     get label() {
       return panelsText("panels.attendance");
     },
-    className: "bg-blue-500/15 text-blue-600 border-blue-300/50",
+    className: statusPillClass("info"),
   },
   ERP_FX_REVALUATION_POSTED: {
     get label() {
       return panelsText("panels.fxRevaluation");
     },
-    className: "bg-blue-500/15 text-blue-600 border-blue-300/50",
+    className: statusPillClass("info"),
   },
   ERP_INTERCOMPANY_PAYMENT_POSTED: {
     get label() {
       return panelsText("panels.intercompany");
     },
-    className: "bg-purple-500/15 text-purple-600 border-purple-300/50",
+    className: statusPillClass("accent"),
   },
   ERP_VOUCHER_UPDATED: {
     get label() {
       return panelsText("panels.voucher");
     },
-    className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
+    className: statusPillClass("warning"),
   },
   ERP_VOUCHER_DELETED: {
     get label() {
       return panelsText("panels.voucher");
     },
-    className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
+    className: statusPillClass("warning"),
   },
   ERP_PAYMENT_POSTED: {
     get label() {
       return panelsText("panels.payment");
     },
-    className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
+    className: statusPillClass("warning"),
   },
   ERP_RECEIPT_POSTED: {
     get label() {
       return panelsText("panels.receipt");
     },
-    className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
+    className: statusPillClass("warning"),
   },
   ERP_INVOICE_OVERDUE: {
     get label() {
       return panelsText("panels.overdue");
     },
-    className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
+    className: statusPillClass("warning"),
   },
   ERP_RECONCILIATION_ISSUE: {
     get label() {
       return panelsText("panels.reconciliation");
     },
-    className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
+    className: statusPillClass("warning"),
   },
   ERP_VOUCHER_CREATED: {
     get label() {
       return panelsText("panels.voucher");
     },
-    className: "bg-blue-500/15 text-blue-600 border-blue-300/50",
+    className: statusPillClass("info"),
   },
   ERP_VOUCHER_POSTED: {
     get label() {
       return panelsText("panels.voucher");
     },
-    className: "bg-success-soft text-success-soft-foreground border-success-soft-border",
+    className: statusPillClass("success"),
   },
   ERP_CREDIT_NOTE_CREATED: {
     get label() {
       return panelsText("panels.creditNote");
     },
-    className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
+    className: statusPillClass("warning"),
   },
   ERP_CREDIT_NOTE_UPDATED: {
     get label() {
       return panelsText("panels.creditNote");
     },
-    className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
+    className: statusPillClass("warning"),
   },
   ERP_STOCK_ADJUSTMENT_CREATED: {
     get label() {
       return panelsText("panels.inventory");
     },
-    className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
+    className: statusPillClass("warning"),
   },
   ERP_STOCK_ADJUSTMENT_UPDATED: {
     get label() {
       return panelsText("panels.inventory");
     },
-    className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
+    className: statusPillClass("warning"),
   },
   ERP_PURCHASE_ORDER_IMPORTED: {
     get label() {
       return panelsText("panels.purchasing");
     },
-    className: "bg-blue-500/15 text-blue-600 border-blue-300/50",
+    className: statusPillClass("info"),
   },
   ERP_PURCHASE_ORDER_UPDATED: {
     get label() {
       return panelsText("panels.purchasing");
     },
-    className: "bg-blue-500/15 text-blue-600 border-blue-300/50",
+    className: statusPillClass("info"),
   },
   ERP_PURCHASE_ORDER_DELETED: {
     get label() {
       return panelsText("panels.purchasing");
     },
-    className: "bg-blue-500/15 text-blue-600 border-blue-300/50",
+    className: statusPillClass("info"),
   },
   SECURITY_ACCOUNT_ALERT: {
     get label() {
       return panelsText("panels.security");
     },
-    className: "bg-destructive/10 text-destructive border-destructive/30",
+    className: statusPillClass("danger"),
   },
   TICKET_CREATED: {
     get label() {
       return panelsText("panels.ticket");
     },
-    className: "bg-blue-500/15 text-blue-600 border-blue-300/50",
+    className: statusPillClass("info"),
   },
   TICKET_SEEN: {
     get label() {
       return panelsText("panels.ticket");
     },
-    className: "bg-blue-500/15 text-blue-600 border-blue-300/50",
+    className: statusPillClass("info"),
   },
   TICKET_START: {
     get label() {
       return panelsText("panels.ticket");
     },
-    className: "bg-blue-500/15 text-blue-600 border-blue-300/50",
+    className: statusPillClass("info"),
   },
   TICKET_FINALIZE: {
     get label() {
       return panelsText("panels.ticket");
     },
-    className: "bg-success-soft text-success-soft-foreground border-success-soft-border",
+    className: statusPillClass("success"),
   },
   TICKET_REOPEN: {
     get label() {
       return panelsText("panels.ticket");
     },
-    className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
+    className: statusPillClass("warning"),
   },
   TICKET_COMMENT: {
     get label() {
       return panelsText("panels.ticket");
     },
-    className: "bg-blue-500/15 text-blue-600 border-blue-300/50",
+    className: statusPillClass("info"),
   },
   TICKET_ATTACHMENT: {
     get label() {
       return panelsText("panels.ticket");
     },
-    className: "bg-blue-500/15 text-blue-600 border-blue-300/50",
+    className: statusPillClass("info"),
   },
   TICKET_OVERDUE: {
     get label() {
       return panelsText("panels.overdue");
     },
-    className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
+    className: statusPillClass("warning"),
   },
 };
 

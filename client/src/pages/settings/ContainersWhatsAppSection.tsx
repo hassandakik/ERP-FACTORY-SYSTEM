@@ -270,26 +270,20 @@ export function ContainersWhatsAppSection() {
                 <Button
                   size="sm"
                   onClick={() => saveMutation.mutate()}
-                  disabled={saveMutation.isPending}
+                  isLoading={saveMutation.isPending && t("settings-whatsapp.saveSettings")}
                   data-testid="button-save-containers-wa"
                 >
-                  {saveMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin me-1.5" /> : null}
                   {t("settings-whatsapp.saveSettings")}
                 </Button>
                 <Button
                   size="sm"
                   variant="outline"
                   onClick={() => testSendMutation.mutate()}
-                  disabled={
-                    testSendMutation.isPending || !groupChatId || !settings?.hasCredentials || !settings?.waEnabled
-                  }
+                  disabled={!groupChatId || !settings?.hasCredentials || !settings?.waEnabled}
+                  isLoading={testSendMutation.isPending && t("settings-whatsapp.testSendPdf")}
                   data-testid="button-test-containers-wa"
                 >
-                  {testSendMutation.isPending ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin me-1.5" />
-                  ) : (
-                    <Send className="h-3.5 w-3.5 me-1.5" />
-                  )}
+                  <Send className="h-3.5 w-3.5 me-1.5" />
                   {t("settings-whatsapp.testSendPdf")}
                 </Button>
               </div>

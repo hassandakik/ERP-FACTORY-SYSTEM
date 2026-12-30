@@ -1,3 +1,4 @@
+import { COMPANY } from "@shared/knownCompanies";
 import { tradingProvisioningMessages } from "./tradingProvisioningMessages";
 
 /**
@@ -95,15 +96,15 @@ type SupplierIdentity = { legalName: string; code?: string; companyId?: number }
 
 export function isJnahTradingPair(sourceName: string, pair?: TradingPair): boolean {
   return (
-    pair?.sourceCompanyId === 13 &&
-    pair.destinationCompanyId === 17 &&
+    pair?.sourceCompanyId === COMPANY.HASSAN_PROPERTIES &&
+    pair.destinationCompanyId === COMPANY.JNAH &&
     normalizedTradingName(sourceName) === "hassantrading"
   );
 }
 
 function isJnahGoodsCredit(supplier: SupplierIdentity): boolean {
   return (
-    supplier.companyId === 17 &&
+    supplier.companyId === COMPANY.JNAH &&
     supplier.code?.trim().toUpperCase() === "JNAHGO" &&
     normalizedTradingName(supplier.legalName) === "jnahgoodscredit"
   );

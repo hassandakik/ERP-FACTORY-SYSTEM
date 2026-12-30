@@ -218,11 +218,11 @@ export function BarcodeAdminDialogs({ model }: { model: BarcodeLookupModel }) {
             </Button>
             <Button
               variant="destructive"
-              disabled={model.deleteBaleMutation.isPending}
+              isLoading={model.deleteBaleMutation.isPending && t("barcodelookup.deleting")}
               onClick={() => referenceNumber && model.deleteBaleMutation.mutate(referenceNumber)}
               data-testid="button-confirm-delete-bale"
             >
-              {model.deleteBaleMutation.isPending ? t("barcodelookup.deleting") : t("barcodelookup.yesDeleteBale")}
+              {t("barcodelookup.yesDeleteBale")}
             </Button>
           </DialogFooter>
         </DialogContent>

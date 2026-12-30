@@ -1,3 +1,4 @@
+import { FACTORY_CHARGE_CURRENCIES } from "@shared/currencyCatalog";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 // Extracted from ./ContainerFormBody.tsx
 import { Fragment } from "react";
@@ -73,7 +74,7 @@ export function ContainerFormCharges({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {["USD", "EUR", "AUD", "GBP", "LBP"].map((c) => (
+              {FACTORY_CHARGE_CURRENCIES.map((c) => (
                 <SelectItem key={c} value={c}>
                   {c}
                 </SelectItem>
@@ -223,7 +224,7 @@ export function ContainerFormCharges({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {["USD", "EUR", "AUD", "LBP", "GBP"].map((c) => (
+                    {FACTORY_CHARGE_CURRENCIES.map((c) => (
                       <SelectItem key={c} value={c}>
                         {c}
                       </SelectItem>

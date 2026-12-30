@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { saveErrorToast } from "@/lib/saveErrorToast";
 import { postPropertiesWorkbook } from "./postPropertiesWorkbook";
 import { usePropertiesStockReview } from "./usePropertiesStockReview";
@@ -31,7 +32,7 @@ export function usePropertiesIntercompanyPOImportState() {
   const { toast } = useToast();
   const copy = propertiesPoImportText(useApplicationLanguageCode());
   const companyId = selectedCompany?.id ?? 0;
-  const canConfigureTrading = ["Owner", "Developer"].includes(selectedCompany?.role ?? "");
+  const canConfigureTrading = hasRolePermission(selectedCompany?.role, "company.owner_or_developer");
   const activeCompanyId = useRef(companyId);
   activeCompanyId.current = companyId;
 

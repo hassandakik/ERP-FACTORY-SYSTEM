@@ -76,7 +76,8 @@ function CostEditDialog({ model }: { model: FactoryDaybookModel }) {
                 <div className="flex justify-end gap-2">
                   <CancelButton model={model} />
                   <Button
-                    disabled={!model.costEditAmount || model.costEditMutation.isPending}
+                    disabled={!model.costEditAmount}
+                    isLoading={model.costEditMutation.isPending && t("factory-books.saving")}
                     onClick={() => {
                       if (!costEditEntry) return;
                       model.costEditMutation.mutate({
@@ -87,7 +88,7 @@ function CostEditDialog({ model }: { model: FactoryDaybookModel }) {
                     }}
                     data-testid="button-submit-cost-edit"
                   >
-                    {model.costEditMutation.isPending ? t("factory-books.saving") : t("factory-books.saveRecalculate")}
+                    {t("factory-books.saveRecalculate")}
                   </Button>
                 </div>
               </div>

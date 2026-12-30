@@ -76,11 +76,11 @@ export function AICommandCenterSection({
           <Button
             size="sm"
             onClick={() => runTask.mutate({ taskId: task.id })}
-            disabled={runTask.isPending}
+            isLoading={runTask.isPending && t("ai-command-center.run")}
             data-testid="button-run-task"
             className="gap-1.5"
           >
-            {runTask.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
+            <Play className="h-3.5 w-3.5" />
             {t("ai-command-center.run")}
           </Button>
         )}

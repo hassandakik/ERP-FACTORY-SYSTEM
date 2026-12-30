@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { CardContent } from "@/components/ui/card";
-import { Eye, EyeOff, Loader2, Save } from "lucide-react";
+import { Eye, EyeOff, Save } from "lucide-react";
 import type { InstanceState, Location, PosInstanceSettings, WaChat } from "./PosWhatsAppSectionInstanceStateBadge";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -244,14 +244,11 @@ export function PosWhatsAppSectionCardContentSection({
         <Button
           size="sm"
           onClick={() => saveCredsMutation.mutate()}
-          disabled={saveCredsMutation.isPending || !credsDirty}
+          disabled={!credsDirty}
+          isLoading={saveCredsMutation.isPending && t("settings-whatsapp.saveCredentials")}
           data-testid="button-save-pos-creds"
         >
-          {saveCredsMutation.isPending ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin me-1.5" />
-          ) : (
-            <Save className="h-3.5 w-3.5 me-1.5" />
-          )}
+          <Save className="h-3.5 w-3.5 me-1.5" />
           {t("settings-whatsapp.saveCredentials")}
         </Button>
       </div>

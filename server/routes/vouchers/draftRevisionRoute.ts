@@ -2,12 +2,16 @@ import type { Express } from "express";
 import { z } from "zod";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { requireActionAccess } from "../../lib/permissionMiddleware";
-import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import { validateRequest, validatedInput } from "../../lib/validateRequest";
-import { saveDraftTransferRevision } from "../../services/inventory/stock-transfer-charges/draftTransferRevision";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import {
+  approveImmutableStockTransferRevision,
+  createImmutableStockTransferRevision,
+} from "../../services/immutable-stock-transfer-revision-lifecycle/immutableStockTransferRevisionLifecycle";
+import { withLockedDraftTransfer } from "../../services/immutable-stock-transfer-revision-lifecycle/lockedDraftTransfer";
 import { sendError, userId } from "./immutableStockTransferRevisionRoutesHelpers";
 import { createRevisionInput } from "./immutableStockTransferRevisionRoutesParts";
-import { recordApprovedRevision, recordCreatedRevision, requestedRevisionItems } from "./stockTransferRevisionRecords";
+import { recordRevisionApproved, recordRevisionCreated, revisionInputItems } from "./stockTransferRevisionRecords";
 
 // The general approval service combines all pending submissions. A direct
 // draft edit must never approve or supersede someone else's changes.
@@ -21,7 +25,8 @@ const draftInput = {
   }),
 };
 
-export function registerDraftStockTransferRevisionRoute(app: Express) {
+/** Records and approves an edit of an optional transfer whose charges are still a draft, in one transaction. */
+export function registerDraftRevisionRoute(app: Express) {
   app.post(
     "/api/stock-transfers/:transferId/draft-revisions",
     requireAuth,
@@ -38,18 +43,29 @@ export function registerDraftStockTransferRevisionRoute(app: Express) {
         } = validatedInput(req, draftInput);
         const actorId = userId(req);
         if (!actorId) return res.status(401).json({ message: "User session is required" });
-        const result = await saveDraftTransferRevision(
-          { ...parsed, companyId, transferId, userId: actorId, items: requestedRevisionItems(parsed.items) },
-          {
-            created: recordCreatedRevision(req, companyId, {
+        const draft = { companyId, transferId, ...parsed };
+        const result = await withLockedDraftTransfer(draft, async (tx) => {
+          const created = await createImmutableStockTransferRevision(
+            {
+              companyId,
+              transferId,
+              userId: actorId,
               note: parsed.note,
               pending: true,
               sourceLocationIdLimit: null,
-              items: parsed.items,
-            }),
-            approved: (revisionId) => recordApprovedRevision(req, companyId, revisionId),
-          }
-        );
+              items: revisionInputItems(parsed.items),
+            },
+            recordRevisionCreated(req, companyId, { ...parsed, pending: true, sourceLocationIdLimit: null }),
+            tx
+          );
+          return approveImmutableStockTransferRevision(
+            companyId,
+            created.revisionId,
+            actorId,
+            recordRevisionApproved(req, companyId, created.revisionId),
+            tx
+          );
+        });
         return res.status(201).json({ success: true, ...result });
       } catch (error) {
         return sendError(res, error, "Save draft revision");

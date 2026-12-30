@@ -1,4 +1,5 @@
 import { formatDate, toIsoLocalDate } from "@/lib/format";
+import { STOCK_TRANSFER_PATHS } from "@/lib/api/stockTransferPaths";
 import { exportFileName } from "@/lib/exportFile";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import {
@@ -6,7 +7,6 @@ import {
   type UseStockTransferOrderWorkflowsInput,
 } from "./useStockTransferOrderRevisionAndImport";
 import { API } from "@/lib/api/endpoints";
-import { STOCK_TRANSFER_PATHS } from "@/lib/api/stockTransferPaths";
 import { saveStockTransferEdit } from "@/lib/stockTransferEdit";
 import { transferOrderLine } from "./stockTransferOrderSubmit";
 import { useSaveErrorText } from "@/hooks/use-save-error-text";

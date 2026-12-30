@@ -182,7 +182,7 @@ export const ERP_ONLINE_ONLY_ROUTES: readonly OnlineOnlyRoute[] = Object.freeze(
   ),
   online("PUT", "/api/stock-transfer-order/wa-approval/settings", WHY.LIVE_APPROVAL2),
   online("POST", "/api/stock-transfer-order/wa-approval/webhook", WHY.LIVE_APPROVAL2),
-  online("POST", "/api/stock-transfers/:transferId/draft-revisions", WHY.CHARGED_DRAFT),
+  online("POST", "/api/stock-transfers/:transferId/draft-revisions", WHY.DRAFT_TRANSFER),
   online("POST", "/api/system/parent-company", WHY.COMPANY),
   online("POST", "/api/tickets", WHY.LIVE_PEOPLE),
   online("POST", "/api/tickets/:id/attachments", WHY.LIVE_PEOPLE),

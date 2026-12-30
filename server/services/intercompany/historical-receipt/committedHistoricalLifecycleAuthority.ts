@@ -1,3 +1,5 @@
+import { COMPANY } from "@shared/knownCompanies";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../../db";
 import { assertTestCutoverDatabase } from "../propertiesTestCutoverAuthority";
@@ -95,13 +97,16 @@ export async function withCommittedHistoricalLifecycleTx<T>(
 function isOperationRefused(operation: Operation, identity: EditIdentity, trade: Trade) {
   if (operation === "receipt-correction") return identity.initiatingCompanyId !== trade.destinationCompanyId;
   if (operation !== "initial-freight" && operation !== "additional-carrier-freight") return false;
-  return identity.initiatingCompanyId !== trade.sourceCompanyId || !["Owner", "Developer"].includes(identity.actorRole);
+  return (
+    identity.initiatingCompanyId !== trade.sourceCompanyId ||
+    !hasRolePermission(identity.actorRole, "company.owner_or_developer")
+  );
 }
 
 function verifyLifecycleAccess(tx: DbTransaction, trade: Trade, identity: EditIdentity, operation: Operation) {
   if (
     active.has(tx) ||
-    !["Admin", "Owner", "Developer"].includes(identity.actorRole) ||
+    !hasRolePermission(identity.actorRole, "company.privileged") ||
     ![trade.sourceCompanyId, trade.destinationCompanyId].includes(identity.initiatingCompanyId) ||
     isOperationRefused(operation, identity, trade)
   )
@@ -140,10 +145,11 @@ async function conversionEvidence(tx: DbTransaction, trade: Trade, operation: Op
   const productionTarget = productionOtwTarget();
   if (
     (freight && !productionTarget) ||
-    ((freight || (initial && productionTarget)) && (trade.sourceCompanyId !== 13 || trade.destinationCompanyId !== 1))
+    ((freight || (initial && productionTarget)) &&
+      (trade.sourceCompanyId !== COMPANY.HASSAN_PROPERTIES || trade.destinationCompanyId !== COMPANY.HADI))
   )
     throw new HistoricalLifecycleRefusal("Locked freight requires the original Properties to Lubumbashi trade");
-  if (additional && productionTarget && trade.sourceCompanyId !== 13)
+  if (additional && productionTarget && trade.sourceCompanyId !== COMPANY.HASSAN_PROPERTIES)
     throw new Error("Verified Hassan Trading source required for additional carrier freight");
   const productionOperation =
     operation === "receipt" || operation === "receipt-correction" || freight || initial || additional;

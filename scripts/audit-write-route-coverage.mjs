@@ -108,12 +108,11 @@ const VOUCHER_RETIREMENT_CALL = /\bretireVouchers(?:Tx|ByNumberTx|WithClient|For
 // (postMissingSalaryRepaymentVouchers) and the clean-up of vouchers whose payroll
 // is gone (retireOrphanedPayrollVouchers), and the exact reversal of a supplier
 // offload's voucher (createExactVoucherReversal), and a credit or debit note
-// (createCreditNoteTx, updateCreditNoteTx), and a purchase order import's
-// voucher lines (writePoImportEntriesTx).
+// (createCreditNoteTx, updateCreditNoteTx).
 // The functions named after an action (swapOrderBales, deleteLedgerAccount) hold
 // the sensitive writes of the route that calls them.
 const VOUCHER_POSTING_CALL =
-  /\b(?:postErpVoucherTx|postErpEntriesTx|postManualVoucherTx|postEmployeeVoucherTx|postAccrualPassTx|postFactoryVoucherTx|postFactoryPartyLineVoucherTx|createStockTransferTx|payErpPayrollRun|generateBulkFactoryPayrolls|createFactoryPosSaleTx|updateFactoryPosSale|voidFactoryPosSale|postPosImport|updateVoucherEntryNarration|editVoucherEntryAmounts|postMissingSalaryRepaymentVouchers|retireOrphanedPayrollVouchers|createExactVoucherReversal|createCreditNoteTx|swapOrderBales|renameProductAndItsBales|deleteShippingContainerRow|deleteDispatchBatch|undoPayrollRun|backfillPoImport|reverseOffloadForActor|deleteSupplierFxTransfer|syncContainerOtherCharges|deleteAdvanceRepayment|unmergeStockItems|finalizeVoucher|postProfitCorrection|createFactoryContainerTx|deleteFactoryContainerTx|assignBalesToMixBatch|deleteOrderCharge|cancelCustomerOrderTx|applyRelabelTx|assignParentToLedgerAccounts|deleteLedgerAccounts?|zeroLedgerBalances|syncParentFreightVoucher|normalizeAccountTypes|updateCreditNoteTx|writePoImportEntriesTx)\s*\(/;
+  /\b(?:postErpVoucherTx|postErpEntriesTx|postManualVoucherTx|postEmployeeVoucherTx|postAccrualPassTx|postFactoryVoucherTx|postFactoryPartyLineVoucherTx|createStockTransferTx|payErpPayrollRun|generateBulkFactoryPayrolls|createFactoryPosSaleTx|updateFactoryPosSale|voidFactoryPosSale|postPosImport|updateVoucherEntryNarration|editVoucherEntryAmounts|postMissingSalaryRepaymentVouchers|retireOrphanedPayrollVouchers|createExactVoucherReversal|createCreditNoteTx|swapOrderBales|renameProductAndItsBales|deleteShippingContainerRow|deleteDispatchBatch|undoPayrollRun|backfillPoImport|writePoImportEntriesTx|reverseOffloadForActor|deleteSupplierFxTransfer|syncContainerOtherCharges|deleteAdvanceRepayment|unmergeStockItems|finalizeVoucher|postProfitCorrection|createFactoryContainerTx|deleteFactoryContainerTx|assignBalesToMixBatch|deleteOrderCharge|cancelCustomerOrderTx|applyRelabelTx|assignParentToLedgerAccounts|deleteLedgerAccounts?|zeroLedgerBalances|syncParentFreightVoucher|normalizeAccountTypes|updateCreditNoteTx)\s*\(/;
 
 // The stock-path work (audit 3.6) and the stock-items recomposition (4.2) moved
 // item merge, bulk merge and unmerge inventory writes into inventory services;

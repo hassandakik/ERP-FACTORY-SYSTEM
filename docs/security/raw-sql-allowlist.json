@@ -50,32 +50,6 @@
       "reason": "Reviewed 2026-11-30: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text; request values are bound parameters."
     },
     {
-      "id": "c105cb701b900b712012",
-      "path": "tests/erp-stock-paths.test.ts",
-      "kind": "assembled-sql-text",
-      "context": "<module>",
-      "classification": "not-sql-text",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "item.id",
-          "source": "id of the stock item this test inserted.",
-          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
-        },
-        {
-          "expression": "today",
-          "source": "the test's own business date.",
-          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
-        },
-        {
-          "expression": "location",
-          "source": "one of two literals: empty, or a parameter with the id of the test's location.",
-          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
-        }
-      ],
-      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
-    },
-    {
       "id": "01030f4218a2055e3649",
       "path": "tests/stock-paths.test.ts",
       "kind": "query-text",

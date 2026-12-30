@@ -1,10 +1,10 @@
-import { formatCount } from "@/lib/format";
 import type { ReactNode } from "react";
 import { Package, Warehouse } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
+import { formatCount } from "@/lib/format/numbers";
 
 export const stockTableClass = "w-full text-sm border-collapse";
 export const stockHeaderClass = "sticky top-0 z-30 bg-muted";

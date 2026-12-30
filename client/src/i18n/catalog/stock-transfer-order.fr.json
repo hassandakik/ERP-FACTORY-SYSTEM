@@ -345,9 +345,5 @@
   "stock-transfer-order.youHaveAnUnsaved": "Vous avez un brouillon non enregistré. Restaurez-le pour reprendre.",
   "stock-transfer-order.unknown": "Inconnu",
   "stock-transfer-order.draftSaveFailed2": "Échec de l’enregistrement du brouillon.",
-  "stock-transfer-order.draftSaved2": "Brouillon enregistré.",
-  "stock-transfer-order.postWithNegativeStock": "Comptabiliser ce transfert avec un stock source négatif ?",
-  "stock-transfer-order.chargesPostWithMovement": "Les frais de transfert éventuels seront comptabilisés avec le mouvement de stock.",
-  "stock-transfer-order.shortageLocationItem": "Emplacement {location}, article {item}",
-  "stock-transfer-order.postingCancelled": "Comptabilisation du transfert annulée."
+  "stock-transfer-order.draftSaved2": "Brouillon enregistré."
 }

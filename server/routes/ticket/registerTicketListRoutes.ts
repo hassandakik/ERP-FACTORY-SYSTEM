@@ -1,4 +1,5 @@
 // Extracted from ./ticketRoutes.ts
+import { isRoleIn, MANAGEMENT_ROLES } from "@shared/roleGroups";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request, Response } from "express";
 import { z } from "zod";
@@ -76,7 +77,7 @@ export function registerTicketListRoutes(app: Express) {
     try {
       const ctx = await getActiveCompanyPermissionContext(req);
       const allowed =
-        ["Admin", "Developer", "Owner", "Manager"].includes(ctx.role) &&
+        isRoleIn(MANAGEMENT_ROLES, ctx.role) &&
         (await permitted(ctx.companyId, ctx.role, "act_ticket_manage_all", ctx.userId));
       return res.json({
         canViewDashboard: allowed,
@@ -179,7 +180,7 @@ export function registerTicketListRoutes(app: Express) {
       // Search is intentionally limited to actual company vouchers. Broader record types need explicit registry permissions.
       // Voucher discovery is limited to staff with a pre-existing accounting role.
       if (
-        !["Admin", "Developer", "Owner", "Manager"].includes(ctx.role) ||
+        !isRoleIn(MANAGEMENT_ROLES, ctx.role) ||
         !(await permitted(ctx.companyId, ctx.role, "page_vouchers", ctx.userId))
       )
         return res.status(403).json({ message: "Voucher search requires accounting access" });
@@ -206,7 +207,7 @@ export function registerTicketListRoutes(app: Express) {
       const pageNumber = Math.max(1, Math.min(10000, Number(req.query.page) || 1));
       const limit = 30;
       const isAdmin =
-        ["Admin", "Developer", "Owner", "Manager"].includes(ctx.role) &&
+        isRoleIn(MANAGEMENT_ROLES, ctx.role) &&
         (await permitted(ctx.companyId, ctx.role, "act_ticket_manage_all", ctx.userId));
       const allowed = isAdmin
         ? sql`true`

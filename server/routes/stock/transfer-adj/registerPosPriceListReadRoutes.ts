@@ -1,4 +1,5 @@
 // Extracted from ./price-list.ts
+import { isRoleIn, MANAGEMENT_ROLES } from "@shared/roleGroups";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
@@ -56,7 +57,7 @@ export function registerPosPriceListReadRoutes(app: Express) {
       }
 
       const isPOS = hasRolePermission(req.user?.role, "pos.terminal");
-      const isPrivileged = ["Admin", "Owner", "Manager", "Developer"].includes(req.user?.role || "");
+      const isPrivileged = isRoleIn(MANAGEMENT_ROLES, req.user?.role);
       const fromDate = typeof req.query.fromDate === "string" ? req.query.fromDate : "";
       const toDate = typeof req.query.toDate === "string" ? req.query.toDate : "";
       const resolveSalesRange = () => {

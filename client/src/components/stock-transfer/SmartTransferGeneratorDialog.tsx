@@ -1,4 +1,4 @@
-import { Check, Loader2, RefreshCw, Sparkles } from "lucide-react";
+import { Check, RefreshCw, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -188,14 +188,11 @@ export default function SmartTransferGeneratorDialog(props: SmartTransferGenerat
               <Button
                 className="w-full"
                 onClick={() => previewMutation.mutate()}
-                disabled={previewMutation.isPending || !destinationLocationId || sourceLocationIds.length === 0}
+                disabled={!destinationLocationId || sourceLocationIds.length === 0}
+                isLoading={previewMutation.isPending && t("stock-transfer.generatePreview")}
                 data-testid="button-generate-smart-preview"
               >
-                {previewMutation.isPending ? (
-                  <Loader2 className="me-2 h-4 w-4 animate-spin" />
-                ) : (
-                  <Sparkles className="me-2 h-4 w-4" />
-                )}
+                <Sparkles className="me-2 h-4 w-4" />
                 {t("stock-transfer.generatePreview")}
               </Button>
             </div>

@@ -54,10 +54,11 @@ function VacantUnitInfoForm({ unit, testIdPrefix }: { unit: Unit; testIdPrefix: 
       <div className="flex justify-end">
         <Button
           onClick={() => saveUnit.mutate()}
-          disabled={!changed || !unitNumber || saveUnit.isPending}
+          disabled={!changed || !unitNumber}
+          isLoading={saveUnit.isPending && t("property-rental.saving")}
           data-testid={`button-${testIdPrefix}-save-vacant-unit`}
         >
-          {saveUnit.isPending ? t("property-rental.saving") : t("property-rental.save")}
+          {t("property-rental.save")}
         </Button>
       </div>
     </div>

@@ -10,7 +10,6 @@ import {
   ChevronDown,
   ChevronRight,
   RefreshCw,
-  Loader2,
   AlertTriangle,
   Moon,
 } from "lucide-react";
@@ -75,10 +74,10 @@ export function WhatsAppExportSection() {
       <Button
         size="default"
         onClick={() => saveSettings.mutate()}
-        disabled={saveSettings.isPending}
+        isLoading={saveSettings.isPending && t("settings-exports.saving")}
         data-testid="button-wa-save-credentials"
       >
-        {saveSettings.isPending ? t("settings-exports.saving") : t("settings-exports.saveCredentials")}
+        {t("settings-exports.saveCredentials")}
       </Button>
       {settings?.hasCredentials && (
         <Button
@@ -88,14 +87,10 @@ export function WhatsAppExportSection() {
             setCheckStateEnabled(true);
             void refetchInstanceState();
           }}
-          disabled={instanceStateLoading}
+          isLoading={instanceStateLoading && t("settings-exports.checkStatus")}
           data-testid="button-check-main-instance-state"
         >
-          {instanceStateLoading ? (
-            <Loader2 className="h-4 w-4 animate-spin me-2" />
-          ) : (
-            <RefreshCw className="h-4 w-4 me-2" />
-          )}
+          <RefreshCw className="h-4 w-4 me-2" />
           {t("settings-exports.checkStatus")}
         </Button>
       )}

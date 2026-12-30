@@ -1,6 +1,6 @@
 import { formatOrDash } from "@/lib/format";
 import { ErrorText } from "@/components/error-help/ErrorText";
-import { FileClock, Loader2, RotateCcw, UnlockKeyhole } from "lucide-react";
+import { FileClock, RotateCcw, UnlockKeyhole } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -128,15 +128,12 @@ export default function FactoryLoadingDispatchLifecycle(props: Props & { compact
               {t("factory-loading.cancel")}
             </Button>
             <Button
-              disabled={!supervisory || reopenMutation.isPending}
+              disabled={!supervisory}
+              isLoading={reopenMutation.isPending && t("factory-loading.reopenTrip")}
               onClick={() => void reopenMutation.mutate()}
               data-testid="button-confirm-reopen-dispatch"
             >
-              {reopenMutation.isPending ? (
-                <Loader2 className="me-1.5 h-4 w-4 animate-spin" />
-              ) : (
-                <UnlockKeyhole className="me-1.5 h-4 w-4" />
-              )}
+              <UnlockKeyhole className="me-1.5 h-4 w-4" />
               {t("factory-loading.reopenTrip")}
             </Button>
           </DialogFooter>

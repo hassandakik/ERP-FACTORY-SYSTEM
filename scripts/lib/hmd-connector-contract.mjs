@@ -486,31 +486,31 @@ export function verifyJnahSelfRoleReadDelta(review,earlier,read){
   };
 }
 
-// The developer-only pause, the draft-charge save and the transfer shortage
-// question: one reviewed record, never a connector tool. The six changed rows may
-// only gain the question (and one draft check); sign-in, roles, company scope and
-// permissions stay as they were, because undoing the guards restores every byte.
-const TRANSFER_CONFIRMATION_IDS=["GET /api/auth/system-availability#1","POST /api/admin/system-availability#1","POST /api/stock-transfers/:transferId/draft-revisions#1"];
-const TRANSFER_CONFIRMATION_ROW=/^(?:PUT|PATCH|POST) \/api\/(?:stock-transfers|stock-transfer-orders|vouchers\/:id\/(?:transfer|finalize))(?:\/|#)/;
+// The transfer shortage question, the draft-charge revision route, the developer
+// offline switch and an earlier request limit: one reviewed record, never a tool.
+// No row may change anything but its guard chain, and only in the ways below.
+const TRANSFER_CONFIRMATION_ADDITIONS=["GET /api/auth/system-availability#1","POST /api/admin/system-availability#1","POST /api/stock-transfers/:transferId/draft-revisions#1"];
 const AVAILABILITY_MOUNT="USE / [systemAvailabilityBoundary]";
+const REVIEWED_GUARD_STEPS=[[/^(?:PUT|PATCH|POST) \/api\/(?:stock-transfers|stock-transfer-orders|vouchers\/:id\/(?:transfer|finalize))/,guards=>guards.replace("transferConfirmation > ","").replace("authorizeDraftEdit > ","")],[/^GET \/api\/.*\/stock-items\/:stockItemId\/vouchers\/:year\/:month#1$/,guards=>guards.replace(/^<anonymous> > /,"").replace(/reply(?:Offline)?MonthVouchers$/,"<anonymous>")]];
 
 export function verifyTransferConfirmationDelta(review,earlier,read){
   assert.equal(review.enabled,false);
-  assert.deepEqual(review.ids,TRANSFER_CONFIRMATION_IDS);
+  assert.deepEqual(review.additions,TRANSFER_CONFIRMATION_ADDITIONS);
+  assert.deepEqual(review.baselineAdditions,TRANSFER_CONFIRMATION_ADDITIONS.slice(0,2));
+  assert.deepEqual(review.mountAdditions,[AVAILABILITY_MOUNT]);
   assert.deepEqual(review.sourceChanges.map(entry=>entry.path),["client/src/App.tsx"]);
-  assert.equal(review.guardChanges.length,6);
+  assert.equal(review.guardChanges.length,8);
   for(const {id,previous,current} of review.guardChanges){
-    assert.match(id,TRANSFER_CONFIRMATION_ROW);
-    assert.ok(current.includes("transferConfirmation > "),id);
-    assert.equal(current.replace("transferConfirmation > ","").replace("authorizeDraftEdit > ",""),previous,id);
+    const step=REVIEWED_GUARD_STEPS.find(([pattern])=>pattern.test(id));
+    assert.ok(step,id);
+    assert.notEqual(current,previous,id);
+    assert.equal(step[1](current),previous,id);
   }
-  // The baseline holds the pause routes; the transfer rows are reviewed allowances over it.
-  const pauseIds=review.ids.slice(0,2);
   const prior=new Map();
   for(const [file,access] of MANIFESTS){
     const text=read(file);
     assert.equal(blob(text),sourceBlob(review,file));
-    const restored=access?undoRouteDelta(text,true,{additions:review.ids,guardChanges:review.guardChanges}):undoAvailabilityMount(undoRouteDelta(text,false,{additions:pauseIds,guardChanges:[]}));
+    const restored=access?undoRouteDelta(text,true,review):undoAvailabilityMount(undoRouteDelta(text,false,{additions:review.baselineAdditions,guardChanges:[]}));
     const previous=earlier.find(older=>older.sources.some(entry=>entry.path===file));
     assert.ok(previous,"No earlier review covers "+file);
     assert.equal(blob(restored),sourceBlob(previous,file));
@@ -520,9 +520,9 @@ export function verifyTransferConfirmationDelta(review,earlier,read){
     read:file=>prior.has(file)?prior.get(file):read(file),
     apply(lock,reconciliation,pageSources){
       for(const [file] of MANIFESTS)for(const evidence of [lock,reconciliation])evidence.sources.find(entry=>entry.path===file).blobSha=sourceBlob(review,file);
-      reconciliation.baselineRegistrations+=pauseIds.length;
-      reconciliation.accessRegistrations+=review.ids.length;
-      reconciliation.reviewedAdditions+=review.ids.length-pauseIds.length;
+      reconciliation.baselineRegistrations+=review.baselineAdditions.length;
+      reconciliation.accessRegistrations+=review.additions.length;
+      reconciliation.reviewedAdditions+=review.additions.length-review.baselineAdditions.length;
       reconciliation.reviewedGuardReplacements+=review.guardChanges.length;
       applySourceChanges(review.sourceChanges,pageSources);
     },

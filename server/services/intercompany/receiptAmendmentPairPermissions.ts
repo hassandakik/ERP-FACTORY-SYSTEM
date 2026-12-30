@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { and, eq, inArray } from "drizzle-orm";
 import { roleFeaturePermissions, userCompanyRoles } from "@shared/schema";
 import { applyUserFeatureOverrides } from "@shared/userAccessOverrides";
@@ -25,7 +26,7 @@ export async function assertAmendmentPairPermissionsTx(tx: DbTransaction, actor:
     .for("update");
   for (const companyId of ids) {
     const member = members.find((row) => row.companyId === companyId);
-    if (!member || !["Owner", "Developer"].includes(member.role))
+    if (!member || !hasRolePermission(member.role, "company.owner_or_developer"))
       rejectEdit("Historical amendment requires Owner or Developer membership in both companies", "IC_EDIT_SCOPE", 403);
     const rows = await tx
       .select()

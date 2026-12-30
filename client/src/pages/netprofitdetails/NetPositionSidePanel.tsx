@@ -96,10 +96,10 @@ export function SidePanel({
   const isAsset = side === "asset";
   const isEquity = side === "equity";
   const headerGradient = isAsset
-    ? "bg-emerald-500/10 dark:bg-emerald-500/15"
+    ? "bg-success-soft"
     : isEquity
       ? "bg-blue-500/10 dark:bg-blue-500/15"
-      : "bg-rose-500/10 dark:bg-rose-500/15";
+      : "bg-destructive-soft";
   const totalColor = isAsset
     ? "text-success-soft-foreground"
     : isEquity

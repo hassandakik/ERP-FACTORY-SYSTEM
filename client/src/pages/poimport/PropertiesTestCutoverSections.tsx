@@ -157,8 +157,14 @@ export function TestCutoverApprovalForm(props: {
           autoComplete="off"
         />
       </label>
-      <Button variant="destructive" type="button" disabled={pending || !props.canCommit} onClick={props.onStart}>
-        {pending ? t("poimport.executingAndReconcilingTest") : t("poimport.permanentlyTransferOtwOn")}
+      <Button
+        variant="destructive"
+        type="button"
+        disabled={!props.canCommit}
+        isLoading={pending && t("poimport.executingAndReconcilingTest")}
+        onClick={props.onStart}
+      >
+        {t("poimport.permanentlyTransferOtwOn")}
       </Button>
     </>
   );

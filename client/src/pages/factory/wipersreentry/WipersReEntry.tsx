@@ -236,12 +236,10 @@ export default function WipersReEntry() {
             </Button>
             <Button
               onClick={() => stockEntryMutation.mutate()}
-              disabled={stockEntryMutation.isPending}
+              isLoading={stockEntryMutation.isPending && t("factory-raw.creating")}
               data-testid="button-confirm-submit"
             >
-              {stockEntryMutation.isPending
-                ? t("factory-raw.creating")
-                : t("factory-raw.createBales", { totalQty: String(totalQty) })}
+              {t("factory-raw.createBales", { totalQty: String(totalQty) })}
             </Button>
           </DialogFooter>
         </DialogContent>

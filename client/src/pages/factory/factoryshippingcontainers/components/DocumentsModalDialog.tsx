@@ -8,7 +8,7 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state
 import { Separator } from "@/components/ui/separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { XCircle, Upload, Eye, Download, Trash2, Check, X, Paperclip, Loader2 } from "lucide-react";
+import { XCircle, Upload, Eye, Download, Trash2, Check, X, Paperclip } from "lucide-react";
 import type { ShippingDocument } from "../types";
 import type { RefetchOptions } from "@tanstack/query-core";
 import type { QueryObserverResult } from "@tanstack/query-core";
@@ -226,14 +226,10 @@ export function DocumentsModalDialog({
                     <Button
                       size="sm"
                       onClick={handleUpload}
-                      disabled={uploadMutation.isPending}
+                      isLoading={uploadMutation.isPending && t("factory-loading.uploadDocument")}
                       data-testid="button-confirm-upload"
                     >
-                      {uploadMutation.isPending ? (
-                        <Loader2 className="h-3.5 w-3.5 me-1 animate-spin" />
-                      ) : (
-                        <Check className="h-3.5 w-3.5 me-1" />
-                      )}
+                      <Check className="h-3.5 w-3.5 me-1" />
                       {t("factory-loading.uploadDocument")}
                     </Button>
                     <Button size="sm" variant="ghost" onClick={() => setPendingFile(null)}>

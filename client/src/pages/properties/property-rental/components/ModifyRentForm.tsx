@@ -65,10 +65,11 @@ function ModifyRentForm({
       <DialogFooter>
         <Button
           onClick={() => modify.mutate()}
-          disabled={!newAmount || modify.isPending}
+          disabled={!newAmount}
+          isLoading={modify.isPending && t("property-rental.saving")}
           data-testid={`button-${testIdPrefix}-save-rent`}
         >
-          {modify.isPending ? t("property-rental.saving") : t("property-rental.saveNewAmount")}
+          {t("property-rental.saveNewAmount")}
         </Button>
       </DialogFooter>
     </div>

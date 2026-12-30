@@ -6,8 +6,8 @@ export const STOCK_TRANSFER_PATHS = {
   monthlyDetail: (locationId: number, stockItemId: number) =>
     `/api/locations/${locationId}/stock-items/${stockItemId}/monthly-detail`,
   ofVoucher: (voucherId: number | string) => `/api/stock-transfers?voucherId=${voucherId}`,
-  withChargesOfVoucher: (voucherId: number) => `/api/stock-transfers?voucherId=${voucherId}&chargeDetails=1`,
-  draftRevisions: (transferId: number) => `/api/stock-transfers/${transferId}/draft-revisions`,
+  withChargesOfVoucher: (voucherId: number | string) => `/api/stock-transfers?voucherId=${voucherId}&chargeDetails=1`,
+  draftRevisions: (transferId: number | string) => `/api/stock-transfers/${transferId}/draft-revisions`,
   revisions: (transferId: number | string | null) => `/api/stock-transfers/${transferId}/revisions`,
   revisionsOfVoucher: (voucherId: number | string | null | undefined) =>
     `/api/stock-transfers/by-voucher/${voucherId}/revisions`,

@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { Loader2, Save, RotateCcw } from "lucide-react";
+import { Save, RotateCcw } from "lucide-react";
 import type { usePurchaseOrderEditState } from "./usePurchaseOrderEditState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { purchaseordereditCatalog } from "@/i18n/catalog/purchaseorderedit";
@@ -72,6 +72,10 @@ function cannotSave(model: Model) {
 export function OrderActions({ model }: { model: Model }) {
   const { t } = useModuleTranslation(purchaseordereditCatalog);
   const linked = model.po?.linkedEdit;
+  const saveLabel =
+    linked && linked.originKind !== "historical-po"
+      ? t("purchaseorderedit.confirmLinkedPoChanges")
+      : t("purchaseorderedit.save");
   return (
     <div className="flex w-full flex-wrap items-center gap-2">
       <Button variant="outline" onClick={() => model.navigate("/daybook")} data-testid="button-cancel">
@@ -90,16 +94,11 @@ export function OrderActions({ model }: { model: Model }) {
         className="ms-auto min-w-36"
         onClick={model.handleSave}
         disabled={cannotSave(model)}
+        isLoading={model.updateMutation.isPending && saveLabel}
         data-testid="button-save"
       >
-        {model.updateMutation.isPending ? (
-          <Loader2 className="h-4 w-4 animate-spin me-2" />
-        ) : (
-          <Save className="h-4 w-4 me-2" />
-        )}
-        {linked && linked.originKind !== "historical-po"
-          ? t("purchaseorderedit.confirmLinkedPoChanges")
-          : t("purchaseorderedit.save")}
+        <Save className="h-4 w-4 me-2" />
+        {saveLabel}
       </Button>
     </div>
   );

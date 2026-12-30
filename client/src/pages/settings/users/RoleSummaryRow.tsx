@@ -1,3 +1,4 @@
+import { userRolePillClass } from "@/lib/statusColors";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -26,27 +27,6 @@ function countActivePermissions(role: string, permissions: Record<string, unknow
     if (p.role !== role) return false;
     return isNormal ? p.enabled === true : p.enabled === false;
   }).length;
-}
-
-function getRoleBadgeClass(role: string): string {
-  switch (role?.toLowerCase()) {
-    case "developer":
-      return "border-border bg-muted text-foreground";
-    case "admin":
-      return "border-blue-300 bg-blue-100 text-blue-700 dark:border-blue-700 dark:bg-blue-950 dark:text-blue-300";
-    case "owner":
-      return "border-violet-300 bg-violet-100 text-violet-700 dark:border-violet-700 dark:bg-violet-950 dark:text-violet-300";
-    case "manager":
-      return "border-warning-soft-border bg-warning-soft text-warning-soft-foreground";
-    case "erp tester":
-      return "border-cyan-300 bg-cyan-100 text-cyan-700 dark:border-cyan-700 dark:bg-cyan-950 dark:text-cyan-300";
-    case "pos":
-      return "border-success-soft-border bg-success-soft text-success-soft-foreground";
-    case "view only":
-      return "border-sky-300 bg-sky-100 text-sky-700 dark:border-sky-700 dark:bg-sky-950 dark:text-sky-300";
-    default:
-      return "border-border bg-muted text-muted-foreground";
-  }
 }
 
 /** Removes the role. */
@@ -89,7 +69,7 @@ export function RoleSummaryRow({ role, companyName, locationNames, isEditing, on
   const renderBadge = () => (
     <div className="flex items-center gap-2 flex-wrap">
       <span className="break-words text-sm font-semibold">{companyName}</span>
-      <Badge variant="outline" className={`text-xs ${getRoleBadgeClass(role.role)}`}>
+      <Badge variant="outline" className={`text-xs ${userRolePillClass(role.role)}`}>
         {role.role}
       </Badge>
       {hasRolePermission(role.role, "restricted.view_only") && (

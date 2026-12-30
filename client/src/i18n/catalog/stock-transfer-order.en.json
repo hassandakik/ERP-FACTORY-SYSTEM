@@ -345,9 +345,5 @@
   "stock-transfer-order.youHaveAnUnsaved": "You have an unsaved draft. Restore it to continue where you left off.",
   "stock-transfer-order.unknown": "Unknown",
   "stock-transfer-order.draftSaveFailed2": "Draft save failed.",
-  "stock-transfer-order.draftSaved2": "Draft saved.",
-  "stock-transfer-order.postWithNegativeStock": "Post this transfer with negative source stock?",
-  "stock-transfer-order.chargesPostWithMovement": "Any transfer charges will post with the stock movement.",
-  "stock-transfer-order.shortageLocationItem": "Location {location}, item {item}",
-  "stock-transfer-order.postingCancelled": "Transfer posting cancelled."
+  "stock-transfer-order.draftSaved2": "Draft saved."
 }

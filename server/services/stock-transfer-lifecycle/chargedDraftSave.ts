@@ -1,19 +1,16 @@
 import type { Request } from "express";
 import { sql } from "drizzle-orm";
-import { db } from "../../../db";
-import { assertCurrentVoucherVersion } from "../../accounting/voucher/assertEditVersion";
-import { beginDraftRevision } from "../../immutable-stock-transfer-revision-lifecycle/approveImmutableStockTransferRevision";
-import { writeChargeLifecycleState } from "../stockTransferChargeLifecycleState";
-import {
-  saveStockTransferLifecycleTx,
-  type SaveStockTransferLifecycleInput,
-} from "../../stock-transfer-lifecycle/stockTransferLifecycle";
-import { readVoucherAuditState, writeVoucherAuditTx } from "../../helpers/voucherAuditTrail";
-import { isPhase9LanPrimary } from "../../../edge/posOutbox";
-import { pcLocalEntryMode } from "../../../offline/pcLocal/pcCapture";
+import { db } from "../../db";
+import { isPhase9LanPrimary } from "../../edge/posOutbox";
+import { pcLocalEntryMode } from "../../offline/pcLocal/pcCapture";
+import { assertCurrentVoucherVersion } from "../accounting/voucher/assertEditVersion";
+import { readVoucherAuditState, writeVoucherAuditTx } from "../helpers/voucherAuditTrail";
+import { beginDraftRevision } from "../immutable-stock-transfer-revision-lifecycle/approveImmutableStockTransferRevision";
+import { writeChargeLifecycleState } from "../inventory/stockTransferChargeLifecycleState";
+import { saveStockTransferLifecycleTx, type SaveStockTransferLifecycleInput } from "./stockTransferLifecycle";
 
-/** Whether the transfer is a charged draft of this company. Dispatch only: the save checks again under lock. */
-export async function isChargedDraft(transferId: number, companyId: number): Promise<boolean> {
+/** Whether the company's transfer still has draft charges. A hint only: saving checks again under lock. */
+export async function hasDraftCharges(companyId: number, transferId: number): Promise<boolean> {
   const draft = await db.execute(sql`
     SELECT 1 FROM stock_transfer_vouchers s JOIN vouchers v ON v.id=s.voucher_id
     WHERE s.id=${transferId} AND v.company_id=${companyId}

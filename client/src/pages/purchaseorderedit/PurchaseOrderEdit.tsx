@@ -184,14 +184,10 @@ function OrderEditorFooter({ model }: { model: Model }) {
         <Button
           variant="outline"
           onClick={() => model.syncParentJvMutation.mutate()}
-          disabled={model.syncParentJvMutation.isPending}
+          isLoading={model.syncParentJvMutation.isPending && t("purchaseorderedit.syncPoParentJv")}
           data-testid="button-sync-parent-jv"
         >
-          {model.syncParentJvMutation.isPending ? (
-            <Loader2 className="h-4 w-4 animate-spin me-2" />
-          ) : (
-            <RefreshCw className="h-4 w-4 me-2" />
-          )}
+          <RefreshCw className="h-4 w-4 me-2" />
           {t("purchaseorderedit.syncPoParentJv")}
         </Button>
       )}

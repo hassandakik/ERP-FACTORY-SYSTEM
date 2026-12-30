@@ -182,10 +182,10 @@ export function IntercompanyPosTab() {
               <Button
                 variant="outline"
                 onClick={() => rebuildMutation.mutate()}
-                disabled={!rebuildFrom || !rebuildTo || rebuildMutation.isPending}
+                disabled={!rebuildFrom || !rebuildTo}
+                isLoading={rebuildMutation.isPending && t("settings.rebuild")}
                 data-testid="button-interco-rebuild"
               >
-                {rebuildMutation.isPending ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : null}
                 {t("settings.rebuild")}
               </Button>
             </div>

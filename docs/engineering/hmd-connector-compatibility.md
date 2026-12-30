@@ -117,11 +117,3 @@ are browser UI endpoints, not HMD connector operations. No connector tool may
 activate or extend the global access pause. While active, all non-Developer
 interactive ERP traffic is temporarily refused; existing role and tenant checks
 remain unchanged. No production setting is activated by this change.
-
-### Stock transfer shortage question and charged draft save (2026-12-30)
-
-`audit/transfer-confirmation.json` in the connector reviews the ERP changes of #4451, c4ee923e67 and #4462 together. Six
-stock transfer routes ask for confirmation before posting below zero source stock; their sign-in, roles, company scope
-and permissions are unchanged. `POST /api/stock-transfers/:transferId/draft-revisions` saves quantities on an optional
-transfer with draft charges. It is an editor action with no connector equivalent and is excluded, like the two routes
-of the system-offline control above. No connector tool, action or grant is added.

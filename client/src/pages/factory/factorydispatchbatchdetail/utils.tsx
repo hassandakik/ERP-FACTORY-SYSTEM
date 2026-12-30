@@ -1,3 +1,4 @@
+import { statusPillClass } from "@/lib/statusColors";
 import { factoryLoadingText } from "@/i18n/catalog/factory-loading";
 /**
  * Pure helpers and lookup tables for the FactoryDispatchBatchDetail page.
@@ -10,31 +11,31 @@ export const RIDE_STATUS_CONFIG: Record<string, { label: string; className: stri
     get label() {
       return factoryLoadingText("factory-loading.draft");
     },
-    className: "bg-muted text-muted-foreground",
+    className: statusPillClass("neutral"),
   },
   LOADING: {
     get label() {
       return factoryLoadingText("factory-loading.loading2");
     },
-    className: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200",
+    className: statusPillClass("info"),
   },
   DISPATCHED: {
     get label() {
       return factoryLoadingText("factory-loading.dispatched2");
     },
-    className: "bg-warning-soft text-warning-soft-foreground",
+    className: statusPillClass("warning"),
   },
   COMPLETED: {
     get label() {
       return factoryLoadingText("factory-loading.completed");
     },
-    className: "bg-success-soft text-success-soft-foreground",
+    className: statusPillClass("success"),
   },
   CANCELLED: {
     get label() {
       return factoryLoadingText("factory-loading.cancelled");
     },
-    className: "bg-destructive-soft text-destructive-soft-foreground",
+    className: statusPillClass("danger"),
   },
 };
 
@@ -43,19 +44,19 @@ export const BATCH_STATUS_CONFIG = {
     get label() {
       return factoryLoadingText("factory-loading.draft");
     },
-    className: "bg-muted text-muted-foreground",
+    className: statusPillClass("neutral"),
   },
   LOADING: {
     get label() {
       return factoryLoadingText("factory-loading.loading2");
     },
-    className: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200",
+    className: statusPillClass("info"),
   },
   DISPATCHED: {
     get label() {
       return factoryLoadingText("factory-loading.dispatched2");
     },
-    className: "bg-warning-soft text-warning-soft-foreground",
+    className: statusPillClass("warning"),
   },
   INVOICED: {
     get label() {
@@ -67,6 +68,6 @@ export const BATCH_STATUS_CONFIG = {
     get label() {
       return factoryLoadingText("factory-loading.cancelled");
     },
-    className: "bg-destructive-soft text-destructive-soft-foreground",
+    className: statusPillClass("danger"),
   },
 } as Record<string, { label: string; className: string }>;

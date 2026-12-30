@@ -9,7 +9,7 @@ import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
  * of truth for readiness, totals, and the final accounting posting.
  */
 import { useQuery } from "@tanstack/react-query";
-import { CalendarCheck2, Loader2 } from "lucide-react";
+import { CalendarCheck2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -140,14 +140,11 @@ export function QuickMonthlyClose({ periodMonth, companyKey }: { periodMonth: st
               variant="outline"
               size="sm"
               onClick={() => setReviewedPlan(phase11?.plan)}
-              disabled={!canOpen || closeMutation.isPending}
+              disabled={!canOpen}
+              isLoading={closeMutation.isPending && t("sp.split")}
               data-testid="button-sp-split-selected-month"
             >
-              {closeMutation.isPending ? (
-                <Loader2 className="me-1 h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <CalendarCheck2 className="me-1 h-3.5 w-3.5" />
-              )}
+              <CalendarCheck2 className="me-1 h-3.5 w-3.5" />
               {t("sp.split")}
             </Button>
           )}
@@ -210,10 +207,10 @@ export function QuickMonthlyClose({ periodMonth, companyKey }: { periodMonth: st
             {recordChanges.allowed && (
               <Button
                 onClick={() => closeMutation.mutate()}
-                disabled={!reviewCurrent || closeMutation.isPending}
+                disabled={!reviewCurrent}
+                isLoading={closeMutation.isPending && t("sp.confirmSplit")}
                 data-testid="button-sp-confirm-split"
               >
-                {closeMutation.isPending ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : null}
                 {t("sp.confirmSplit")}
               </Button>
             )}

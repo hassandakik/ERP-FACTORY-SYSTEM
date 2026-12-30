@@ -8,6 +8,7 @@ import bcrypt from "bcryptjs";
 import { rolledBackApp } from "./helpers/rolledBackFactoryApp";
 import { createIntercompanyTradeWorld } from "./helpers/intercompanyTradeFixture";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
+import { approveAmendmentOfContainer } from "./helpers/receiptAmendmentScope";
 import { appendLinkedTradeArticle } from "../server/services/intercompany/appendLinkedTradeArticle";
 import { runLinkedReceiptCorrection } from "../server/services/intercompany/runLinkedReceiptCorrection";
 import { receiveLinkedTrade } from "../server/services/intercompany/receipt";
@@ -30,24 +31,6 @@ import { withTradeScope } from "../server/services/intercompany/tradeSyncLoadTra
 import { buildPartialReturnLedgerTransitionsTx } from "../server/services/intercompany/partialReturnLedgerTransitions";
 import { planPartialReturnLedgerAmendment } from "../server/services/intercompany/partialReturnLedgerAmendmentPlan";
 import { checkPartialReturnAmendmentReadinessTx } from "../server/services/intercompany/partialReturnAmendmentPreflight";
-
-/**
- * Migration 0131 names one approved container. Inside this rolled-back
- * transaction the same rule names the fixture's container; every other
- * condition of the live rule stays as it is.
- */
-async function approveFixtureContainer(
-  w: Awaited<ReturnType<typeof createIntercompanyTradeWorld>>,
-  containerId: number
-) {
-  const approved = "c.company_id=13 AND c.container_number='INV-012014'";
-  const [{ rule }] = await w.q<{ rule: string }>(
-    "SELECT pg_get_functiondef('public.ic_receipt_amendment_transition_allowed(text,jsonb,jsonb)'::regprocedure) AS rule"
-  );
-  expect(rule.split(approved)).toHaveLength(2);
-  await w.q("SELECT set_config('app.test_approved_container',$1,true)", [String(containerId)]);
-  await w.q(rule.replace(approved, "c.id::text=current_setting('app.test_approved_container')"));
-}
 
 it(
   "qualifies exact original purchase pairs, real four-journal technical clearing and five-bale return",
@@ -412,14 +395,12 @@ it(
         sale: await w.q("SELECT * FROM sales_items WHERE voucher_id=$1", [saleId]),
       });
       const baseline = await snapshot();
-      // The database rule allows this correction for one approved container only (migration 0131).
-      const applyInOwnTransaction = () =>
-        scoped(() => db.transaction(() => applyPartialReturnReceiptAmendment(input, actor)));
-      await expect(applyInOwnTransaction()).rejects.toMatchObject({
+      // The database restates only the container it names; any other is refused with its books unchanged.
+      await expect(applyPartialReturnReceiptAmendment(input, actor)).rejects.toMatchObject({
         cause: { message: "Amended historical journal and its entries are immutable" },
       });
       expect(await snapshot()).toEqual(baseline);
-      await approveFixtureContainer(w, t.containerId);
+      await approveAmendmentOfContainer(client, t.tradeId);
       await expect(
         scoped(() =>
           db.transaction(async () => {

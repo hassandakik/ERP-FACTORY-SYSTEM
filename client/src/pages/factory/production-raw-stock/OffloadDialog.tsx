@@ -110,21 +110,16 @@ export function OffloadDialog({
     <Button
       onClick={() => wrapAdminAction(handleSubmit, mt("factory-raw.offloadContainer"))}
       disabled={
-        offloadMutation.isPending ||
         !fields.selectedContainerId ||
-        // The charge names its missing rate and has a box to type it in.
         (!isSubsequentReceipt && offloadRateMissing(fields)) ||
-        // Only block while the commission FX rate is actively fetching.
-        // If the fetch completed but returned no rate, the server will
-        // validate and return an actionable error — do not silently lock
-        // the button with no user-visible explanation.
         (fields.commissionFromContainer &&
           fields.containerCommissionCcy !== "USD" &&
           fields.containerCommissionCcy !== fields.currencyCode &&
           fields.commissionFxRateLoading)
       }
+      isLoading={offloadMutation.isPending && mt("factory-raw.offloading")}
     >
-      {offloadMutation.isPending ? mt("factory-raw.offloading") : mt("factory-raw.confirmOffload")}
+      {mt("factory-raw.confirmOffload")}
     </Button>
   );
   return (

@@ -161,10 +161,10 @@ export default function Chat() {
             <Button
               variant="destructive"
               onClick={() => selectedUserId && clearMutation.mutate(selectedUserId)}
-              disabled={clearMutation.isPending}
+              isLoading={clearMutation.isPending && t("chat.clearing")}
               data-testid="button-confirm-clear"
             >
-              {clearMutation.isPending ? t("chat.clearing") : t("chat.clearMessages")}
+              {t("chat.clearMessages")}
             </Button>
           </DialogFooter>
         </DialogContent>

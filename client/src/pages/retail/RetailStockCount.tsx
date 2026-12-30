@@ -183,11 +183,11 @@ export default function RetailStockCount() {
                 {t("retail.retailStockCount.cancel")}
               </Button>
               <Button
-                disabled={finalizeMutation.isPending}
+                isLoading={finalizeMutation.isPending && t("retail.finalizing")}
                 onClick={() => finalizeMutation.mutate()}
                 data-testid="stock-count-finalize"
               >
-                {finalizeMutation.isPending ? t("retail.finalizing") : t("retail.finalizeCount")}
+                {t("retail.finalizeCount")}
               </Button>
             </div>
           </div>

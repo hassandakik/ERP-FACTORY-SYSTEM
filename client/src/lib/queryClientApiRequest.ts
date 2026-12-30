@@ -8,6 +8,7 @@ import { SHOW_ENCRYPTED_OFFLINE_READS } from "@/lib/offlineReadFeature";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { isOfflinePosCashInput, OFFLINE_POS_SALE_ROUTE } from "@shared/offlinePosCashPolicy";
 import { COLD_START_READ_ONLY_CODE, coldStartReadOnlyResponse, offlineWritesBlocked } from "./offline/coldStartState";
+import { confirmTransferShortage } from "./confirmTransferShortage";
 import { isKnownOffline } from "./offline/connectivityState";
 import {
   getAppDate,
@@ -47,32 +48,6 @@ async function refuseColdStartWrite(changing: boolean, url: string) {
   throw offlineError(COLD_START_READ_ONLY_CODE);
 }
 
-/**
- * Sends a stock transfer again when the server asked to confirm too little
- * source stock and the user agreed; any other answer comes back unchanged.
- */
-async function resendConfirmedShortage(
-  res: Response,
-  prepared: Awaited<ReturnType<typeof prepareApiRequest>>,
-  actionScope: ReturnType<typeof captureCompanyMutationSnapshot>
-): Promise<Response> {
-  if (res.status !== 409) return res;
-  const conflict = await res
-    .clone()
-    .json()
-    .catch(() => null);
-  if (conflict?.code !== "TRANSFER_CONFIRM_SHORTAGE" || !conflict.confirmation || !conflict.shortages?.length)
-    return res;
-  assertCompanyMutationSnapshot(actionScope);
-  const { confirmTransferShortage } = await import("./transferShortageConfirmation");
-  await confirmTransferShortage(conflict.shortages);
-  assertCompanyMutationSnapshot(actionScope);
-  assertPreparedCompanyMutationStillCurrent(prepared.init.headers);
-  const headers = new Headers(prepared.init.headers);
-  headers.set("X-Transfer-Confirmation", conflict.confirmation);
-  return fetch(prepared.url, { ...prepared.init, headers });
-}
-
 export async function apiRequest(
   method: string,
   url: string,
@@ -97,7 +72,14 @@ export async function apiRequest(
   try {
     assertCompanyMutationSnapshot(actionScope);
     let res = await fetch(prepared.url, prepared.init);
-    if (changing) res = await resendConfirmedShortage(res, prepared, actionScope);
+    const confirmation = changing ? await confirmTransferShortage(res) : null;
+    if (confirmation) {
+      assertCompanyMutationSnapshot(actionScope);
+      assertPreparedCompanyMutationStillCurrent(prepared.init.headers);
+      const headers = new Headers(prepared.init.headers);
+      headers.set("X-Transfer-Confirmation", confirmation);
+      res = await fetch(prepared.url, { ...prepared.init, headers });
+    }
 
     clearTimeout(prepared.timeoutId);
 

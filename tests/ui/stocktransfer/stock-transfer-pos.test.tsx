@@ -50,15 +50,6 @@ async function loadSheet(page: RenderedPage, file: File): Promise<HTMLElement> {
   return dialog;
 }
 
-/** What a new transfer to the branch sends besides its lines. */
-const SENT_HEADER = {
-  destinationLocationId: BRANCH.id,
-  voucherDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
-  notes: `Stock transfer to ${BRANCH.name}`,
-  optional: false,
-  clientRequestId: expect.any(String),
-};
-
 describe("POS stock transfer", () => {
   it("transfers from the cashier's location with item and quantity only", async () => {
     const page = openPos();
@@ -76,7 +67,7 @@ describe("POS stock transfer", () => {
 
   it("saves a line picked from the cashier's stock with its average rate", async () => {
     const page = openPos((api) => {
-      api.post("/api/stock-transfers", respond(201, { transfer: { id: 61 }, voucher: { id: 610 } }));
+      api.post("/api/stock-transfers", respond(201, { voucher: { id: 610 }, transfer: { id: 61 } }));
     });
     await chooseDestination(page, BRANCH.name);
     await chooseItem(page, 0, RICE.name);
@@ -86,7 +77,11 @@ describe("POS stock transfer", () => {
 
     await waitFor(() => expect(page.sent("POST", "/api/stock-transfers")).toHaveLength(1));
     expect(page.sent("POST", "/api/stock-transfers")[0]).toEqual({
-      ...SENT_HEADER,
+      destinationLocationId: BRANCH.id,
+      voucherDate: "2026-06-15",
+      notes: "Stock transfer to Branch Shop",
+      optional: false,
+      clientRequestId: expect.any(String),
       items: [{ stockItemId: RICE.id, sourceLocationId: MAIN.id, quantity: "2", rate: "13" }],
     });
     expect(page.sent("POST", "/api/vouchers")).toEqual([]);
@@ -105,7 +100,7 @@ describe("POS stock transfer", () => {
 
   it("loads the sheet's rows into the form, adding up repeated codes, and saves them", async () => {
     const page = openPos((api) => {
-      api.post("/api/stock-transfers", respond(201, { transfer: { id: 62 }, voucher: { id: 611 } }));
+      api.post("/api/stock-transfers", respond(201, { voucher: { id: 611 }, transfer: { id: 62 } }));
     });
     const dialog = await loadSheet(page, csv("Item Code,Quantity\nrice,3\nRICE,2\nOIL,1\n"));
     expect(await screen.findByText(/2 stock item\(s\) loaded from Excel/)).toBeInTheDocument();
@@ -120,7 +115,11 @@ describe("POS stock transfer", () => {
     await page.user.click(screen.getByTestId("button-save-transfer-voucher"));
     await waitFor(() => expect(page.sent("POST", "/api/stock-transfers")).toHaveLength(1));
     expect(page.sent("POST", "/api/stock-transfers")[0]).toEqual({
-      ...SENT_HEADER,
+      destinationLocationId: BRANCH.id,
+      voucherDate: "2026-06-15",
+      notes: "Stock transfer to Branch Shop",
+      optional: false,
+      clientRequestId: expect.any(String),
       items: [
         { stockItemId: RICE.id, sourceLocationId: MAIN.id, quantity: "5", rate: "13" },
         // Main Store holds no oil, so it has no average rate to carry.

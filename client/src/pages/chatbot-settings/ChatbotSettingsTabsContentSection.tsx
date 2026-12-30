@@ -146,14 +146,10 @@ export function ChatbotSettingsTabsContentSection({
                     if (await confirmDestructive(t("chatbot-settings.delete")))
                       deleteSessionMutation.mutate(selectedSession);
                   })}
-                  disabled={deleteSessionMutation.isPending}
+                  isLoading={deleteSessionMutation.isPending && t("chatbot-settings.delete")}
                   data-testid="button-delete-selected-session"
                 >
-                  {deleteSessionMutation.isPending ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin me-1.5" />
-                  ) : (
-                    <Trash2 className="h-3.5 w-3.5 me-1.5" />
-                  )}
+                  <Trash2 className="h-3.5 w-3.5 me-1.5" />
                   {t("chatbot-settings.delete")}
                 </Button>
               )}

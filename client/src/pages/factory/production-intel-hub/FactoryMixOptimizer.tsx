@@ -204,11 +204,11 @@ export default function FactoryMixOptimizer() {
 
           <Button
             onClick={handleOptimize}
-            disabled={optimizeMutation.isPending || !targetProduct || !recordChanges.allowed}
+            disabled={!targetProduct || !recordChanges.allowed}
+            isLoading={optimizeMutation.isPending && t("factory-production.optimize")}
             title={recordChanges.reason ?? undefined}
             data-testid="button-optimize"
           >
-            {optimizeMutation.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
             {t("factory-production.optimize")}
           </Button>
         </CardContent>

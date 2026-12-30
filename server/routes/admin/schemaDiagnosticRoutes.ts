@@ -8,6 +8,7 @@
  * by scripts/db/migrate.mjs). Both endpoints require Admin or Developer role.
  */
 
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { pool } from "../../db";
@@ -121,7 +122,7 @@ export function registerSchemaDiagnosticRoutes(app: Express) {
   app.get("/api/admin/schema-check", requireAuth, async (req, res) => {
     const session = req.session;
     const role = session?.currentRole ?? session?.role;
-    if (!["Admin", "Developer"].includes(role ?? "")) {
+    if (!hasRolePermission(role, "system.admin")) {
       return res.status(403).json({ message: "Admin or Developer role required." });
     }
 
@@ -178,7 +179,7 @@ export function registerSchemaDiagnosticRoutes(app: Express) {
   app.post("/api/admin/schema-fix", requireAuth, validateRequest(schemaFixInput), async (req, res) => {
     const session = req.session;
     const role = session?.currentRole ?? session?.role;
-    if (!["Admin", "Developer"].includes(role ?? "")) {
+    if (!hasRolePermission(role, "system.admin")) {
       return res.status(403).json({ message: "Admin or Developer role required." });
     }
     return res.status(410).json({

@@ -3,7 +3,7 @@ import { useSaveAction } from "@/hooks/use-save-action";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useCallback } from "react";
 import { apiRequest } from "@/lib/queryClient";
-import { captureStatementCard } from "./captureStatementCard";
+import { captureReportCard } from "@/lib/reportCard";
 import { monthAgo, today } from "./utils";
 import { TransporterStatementTransporterSelect } from "./TransporterStatementTransporterSelect";
 import { useTransporterStatementData } from "./useTransporterStatementData";
@@ -59,7 +59,7 @@ export function useTransporterStatementModel() {
     if (!el) return;
     setWaSending(true);
     try {
-      const canvas = await captureStatementCard(el);
+      const canvas = await captureReportCard(el);
       document.body.removeChild(el);
       const imageBase64 = canvas.toDataURL("image/png");
       const response = await apiRequest("POST", `/api/transporter-statement/${selectedAccountId}/send-whatsapp`, {

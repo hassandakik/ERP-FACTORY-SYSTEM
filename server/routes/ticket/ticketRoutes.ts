@@ -1,3 +1,4 @@
+import { isRoleIn, MANAGEMENT_ROLES } from "@shared/roleGroups";
 import { contentDisposition } from "../../lib/contentDisposition";
 import { parseId } from "../../lib/parseId";
 import { Readable } from "node:stream";
@@ -51,7 +52,7 @@ const uploadTicketEvidence = multer({
 
 async function actorForTicket(req: Request) {
   const ctx = await getActiveCompanyPermissionContext(req);
-  const isPrivileged = ["Admin", "Developer", "Owner", "Manager"].includes(ctx.role);
+  const isPrivileged = isRoleIn(MANAGEMENT_ROLES, ctx.role);
   const manage = isPrivileged && (await permitted(ctx.companyId, ctx.role, "act_ticket_manage_all", ctx.userId));
   return {
     userId: ctx.userId,
@@ -124,7 +125,7 @@ export function registerTicketRoutes(app: Express) {
           return res.status(403).json({ message: "Ticket creation disabled for role" });
         if (
           ticketInput.voucherId &&
-          (!["Admin", "Developer", "Owner", "Manager"].includes(ctx.role) ||
+          (!isRoleIn(MANAGEMENT_ROLES, ctx.role) ||
             !(await permitted(ctx.companyId, ctx.role, "page_vouchers", ctx.userId)))
         )
           return res.status(403).json({ message: "Voucher linking requires accounting access" });
