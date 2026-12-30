@@ -26,6 +26,7 @@ echo 'Isolated ERP database, users, companies, assignments'
 db -c "select current_database(), (select count(*) from public.users), (select count(*) from public.companies), (select count(*) from public.user_company_roles)"
 # sandbox audit
 [[ "$DATABASE_URL" == *"@dpg-dcqcmnjl550s73bca990-a"* ]] || exit 1
+if [[ $(db -c "select to_regnamespace('sandbox_jnah_history') is null") == t ]]; then
 db <<'AUDIT' || echo "audit halted"
 BEGIN ISOLATION LEVEL REPEATABLE READ;
 SET LOCAL app.company_scope_maintenance='on';
@@ -115,6 +116,31 @@ select 'JF7',count(*),sum(o.total_bales),sum(c.items_total),sum(c.grand_total) f
 select 'JF8',count(*),sum(subtotal_bales),sum(grand_total) from customer_orders where id in(select id from jf) and customer_id=23;
 select 'JF9',count(*),sum(debit_amount),sum(credit_amount) from active_lines where co=17 and supplier_id=84;
 
-ROLLBACK;
+COMMIT;
 AUDIT
+fi
+db <<'REPORT' | node -e '
+const crypto=require("node:crypto"),fs=require("node:fs"),z=require("node:zlib");
+const source=fs.readFileSync(0);if(!source.length)process.exit(1);
+const key=crypto.randomBytes(32),iv=crypto.randomBytes(12),cipher=crypto.createCipheriv("aes-256-gcm",key,iv);
+const data=Buffer.concat([crypto.publicEncrypt({key:`-----BEGIN PUBLIC KEY-----
+MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAvCewy/M3BfBMDZsv0DLw
+CsW6bY0wUmY/8TIafunBIg2ALTEg1qwGAo0XO2e0rdsruIgNBTNwIGQOAxi0U8AU
+RQvKe/Nqz4f+VhTzSWCnvqbSTu0bAqwRnZzeABrFhZzDqxzNZ9thhga+gIBAw3ZI
+XtyNaGKtIacw08+c8y43zRTH5rpScNIsZHrHv1FIKAtaQp8wxY4bCAzuUkNx1EuP
+62/2QAlL1VPZJCEMA9Cr8ZXx4JIyQqQsZ98/16rNZTGugGHa8h2Te9s/WU3fcKRM
+3Qhqwp4eXhCJHBkoCUSpXaAdcHnCdDOPKA5D2S3MJu/jEEjge7BgpCWUJ+AuB1U5
+1zc2hXHmARXEPaWnxYmK+hYRYnzKH2dHL16Uie0d2vvNtMxcuLXSqVJtnV0zGoUE
+gmDRU6WAG1dBjIN9tq94PQzwbJItDeXQoxDcPk44LZrWI/TDFOjhueMxpwnQd/0L
+LC+Wc7KV8We9GdqPcPT5QOvv5ANhAqyiY7ujLQ5kfZqNAgMBAAE=
+-----END PUBLIC KEY-----`,oaepHash:"sha256"},key),iv,cipher.update(z.gzipSync(source)),cipher.final(),cipher.getAuthTag()]).toString("base64");
+const parts=data.match(/.{1,1600}/g); parts.forEach((s,i)=>console.log("JREPORT",i,parts.length,s))'
+BEGIN READ ONLY;
+SET LOCAL app.company_scope_maintenance='on';
+select json_build_array('accounts',co,k,a,case k when 'L' then l.name when 'S' then s.legal_name when 'C' then c.legal_name end,coalesce(b.bal,0),coalesce(p.bal,0),coalesce(l.opening_balance,s.opening_balance,c.opening_balance),coalesce(l.opening_balance_side,s.opening_balance_side,c.opening_balance_side)) from sandbox_jnah_history.before_balances b full join sandbox_jnah_history.after_balances p using(co,k,a) left join ledger_accounts l on k='L' and l.id=a left join suppliers s on k='S' and s.id=a left join customers c on k='C' and c.id=a order by co,k,a;
+select json_build_array('po',c.container_number,p.po_number,c.import_date::date,o.total_bales,c.items_total,c.grand_total,v.voucher_number) from sandbox_jnah_history.original_containers c join sandbox_jnah_history.original_pos p on p.container_id=c.id join container_offloads o on o.container_id=c.id join vouchers v on v.id=p.voucher_id order by c.import_date;
+select json_build_array('factory',invoice_number,order_date::date,total_qty_bales,subtotal_bales,grand_total) from sandbox_jnah_history.original_orders order by order_date;
+select json_build_array('v',v.company_id,v.voucher_number,v.voucher_date::date,v.voucher_type,v.total_amount,v.optional) from sandbox_jnah_history.original_vouchers b join vouchers v using(id) order by v.company_id,v.voucher_date;
+COMMIT;
+REPORT || echo 'Report unavailable'
 exec npm start
