@@ -6,6 +6,7 @@ interface StockRow {
   code: string;
   unit: string;
   names: Set<string>;
+  groupKeys: Set<string>;
   quantities: Map<string, number>;
 }
 
@@ -42,9 +43,11 @@ export function companyStockRows(slices: StockSlice[], groups: readonly string[]
         code: item.code || "",
         unit: item.unit || "",
         names: new Set(),
+        groupKeys: new Set(),
         quantities: new Map(),
       };
       row.names.add(item.name);
+      row.groupKeys.add(groupKey(item));
       const column = slice.companyId + "/" + item.locationId;
       row.quantities.set(column, (row.quantities.get(column) ?? 0) + Number(item.quantity));
       rows.set(key, row);

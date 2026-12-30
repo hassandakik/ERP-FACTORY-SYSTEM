@@ -3,14 +3,14 @@ import { sumFinancialInventoryRows } from "@shared/financialErpStockValue";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useErpCostFields } from "@/hooks/useErpCostFields";
 import { areErpExportCostsHidden } from "@shared/erpPageGrantInput";
-import { Package, Warehouse, ChevronDown } from "lucide-react";
+import { Package, ChevronDown } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { StockFilterBar, StockLocationPicker, StockStats, ZeroStockToggle } from "./stockViewPresentation";
 import { SearchField } from "@/components/ui/search-field";
 import type { CombinedStockViewProps } from "./CombinedStockViewTypes";
 import { useCombinedInventoryHeaderFilters } from "./useCombinedInventoryHeaderFilters";
@@ -61,7 +61,7 @@ function CombinedStockViewScoped({
     visibleLocations,
     uniqueCategories.length > 0,
     canFilterCost,
-    JSON.stringify([allStockGroupFilter, allStockLocationFilter, allStockCategoryFilter])
+    JSON.stringify([allStockGroupFilter, allStockLocationFilter, allStockCategoryFilter]),
   );
 
   const renderCombinedStockViewContent = () =>
@@ -124,7 +124,7 @@ function CombinedStockViewScoped({
           </div>
         )}
         {/* Filters row */}
-        <div className="flex flex-col sm:flex-row flex-wrap gap-3 p-4 border-b">
+        <StockFilterBar>
           <SearchField
             placeholder={t("location-inventory.searchItemsByName2")}
             value={allStockSearchTerm}
@@ -133,26 +133,12 @@ function CombinedStockViewScoped({
             data-testid="input-all-stock-search"
           />
           {renderStockGroup(allStockGroupFilter, setAllStockGroupFilter, allInventoryGroups)}
-          <Select
-            value={allStockLocationFilter || "__all__"}
-            onValueChange={(v) => setAllStockLocationFilter(v === "__all__" ? "" : v)}
-          >
-            <SelectTrigger
-              className="w-full sm:w-48"
-              aria-label={t("location-inventory.location")}
-              data-testid="select-all-stock-location"
-            >
-              <SelectValue placeholder={t("location-inventory.allLocations")} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="__all__">{t("location-inventory.allLocations")}</SelectItem>
-              {dropdownLocations.map((loc) => (
-                <SelectItem key={loc.id ?? loc.name} value={loc.name}>
-                  {loc.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <StockLocationPicker
+            value={allStockLocationFilter}
+            onChange={setAllStockLocationFilter}
+            options={dropdownLocations.map((loc) => ({ key: loc.name, name: loc.name }))}
+            testId="select-all-stock-location"
+          />
           {uniqueCategories.length > 0 && (
             <Popover>
               {renderSelectAllStockCategory(allStockCategoryFilter, uniqueCategories)}
@@ -168,9 +154,9 @@ function CombinedStockViewScoped({
                         {...activationProps(
                           () =>
                             setAllStockCategoryFilter((prev) =>
-                              checked ? prev.filter((v) => v !== val) : [...prev, val]
+                              checked ? prev.filter((v) => v !== val) : [...prev, val],
                             ),
-                          { role: null }
+                          { role: null },
                         )}
                       >
                         <Checkbox checked={checked} />
@@ -208,37 +194,16 @@ function CombinedStockViewScoped({
             hideCost={!!posUser}
             disabled={allInventoryLoading}
           />
-        </div>
+        </StockFilterBar>
         {renderCombinedStockViewContent()}
       </Card>
     </div>
   );
 }
 
-function ZeroStockToggle({
-  showZeroStock,
-  setShowZeroStock,
-}: {
-  showZeroStock: boolean;
-  setShowZeroStock: (show: boolean) => void;
-}) {
-  const { t } = useModuleTranslation(locationInventoryCatalog);
-  return (
-    <Button
-      type="button"
-      variant={showZeroStock ? "default" : "outline"}
-      aria-pressed={showZeroStock}
-      onClick={() => setShowZeroStock(!showZeroStock)}
-      data-testid="button-combined-zero-stock"
-    >
-      {showZeroStock ? t("location-inventory.hide0Stock") : t("location-inventory.show0Stock")}
-    </Button>
-  );
-}
-
 function renderSelectAllStockCategory(
   allStockCategoryFilter: string[],
-  uniqueCategories: ReturnType<typeof useCombinedStockViewState>["uniqueCategories"]
+  uniqueCategories: ReturnType<typeof useCombinedStockViewState>["uniqueCategories"],
 ) {
   return (
     <PopoverTrigger asChild>
@@ -285,17 +250,7 @@ function CombinedStockStatsBar({
 }) {
   const { t } = useModuleTranslation(locationInventoryCatalog);
   return (
-    <div className="flex flex-wrap gap-3 mb-4">
-      <div className="flex items-center gap-2 bg-muted/60 rounded-lg px-3 py-2">
-        <Package className="h-4 w-4 text-muted-foreground" />
-        <span className="text-sm font-semibold">{rows.length.toLocaleString()}</span>
-        <span className="text-xs text-muted-foreground">{t("location-inventory.items")}</span>
-      </div>
-      <div className="flex items-center gap-2 bg-muted/60 rounded-lg px-3 py-2">
-        <Warehouse className="h-4 w-4 text-muted-foreground" />
-        <span className="text-sm font-semibold">{locationCount.toLocaleString()}</span>
-        <span className="text-xs text-muted-foreground">{t("location-inventory.locations")}</span>
-      </div>
+    <StockStats itemCount={rows.length} locationCount={locationCount}>
       {!posUser && (
         <div className="flex items-center gap-2 bg-primary/10 rounded-lg px-3 py-2">
           <span className="text-sm font-semibold font-mono text-primary">
@@ -306,6 +261,6 @@ function CombinedStockStatsBar({
           </span>
         </div>
       )}
-    </div>
+    </StockStats>
   );
 }
