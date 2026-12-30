@@ -139,3 +139,19 @@ export function higherPriorityTargetsAbsent(alias: string, column: PartyTargetCo
   if (higher.length === 0) return "TRUE";
   return higher.map((target) => `${alias}.${target} IS NULL`).join(" AND ");
 }
+
+const entry = schema.voucherEntries;
+const TARGET_COLUMN = {
+  ledger_account_id: entry.ledgerAccountId,
+  bank_account_id: entry.bankAccountId,
+  fixed_asset_id: entry.fixedAssetId,
+  supplier_id: entry.supplierId,
+  employee_id: entry.employeeId,
+  factory_supplier_id: entry.factorySupplierId,
+} as const satisfies Record<PartyTargetColumn, unknown>;
+
+/** higherPriorityTargetsAbsent on the un-aliased voucher_entries table. */
+export function higherPriorityTargetsAbsentSql(column: PartyTargetColumn): SQL | undefined {
+  const higher = NON_CUSTOMER_TARGET_COLUMNS.slice(0, NON_CUSTOMER_TARGET_COLUMNS.indexOf(column));
+  return and(...higher.map((target) => isNull(TARGET_COLUMN[target])));
+}

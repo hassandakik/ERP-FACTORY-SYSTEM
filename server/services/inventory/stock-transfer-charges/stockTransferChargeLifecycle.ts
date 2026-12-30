@@ -29,6 +29,8 @@ import {
 
 import { assertFirstChargeOrder, assertFirstChargeStock, readFirstChargeStart } from "./firstChargeEligibility";
 import {
+  updateOptionalDate,
+  validateDateAction,
   getOrderItems,
   lockOrder,
   readCostedOrderItems,
@@ -216,14 +218,8 @@ async function applyPostedTransition(tx: DbTransaction, change: ChargeTransition
 }
 
 async function reopenReturnedOrder(tx: DbTransaction, change: ChargeTransition) {
-  const {
-    input,
-    order: { transfer, voucher },
-    previous,
-    charges,
-    revision,
-    lastRequest,
-  } = change;
+  const { input, order, previous, charges, revision, lastRequest } = change;
+  const { transfer, voucher } = order;
   if (
     previous.status !== "reversed" ||
     !previous.lastJournalId ||
@@ -277,14 +273,8 @@ async function reopenReturnedOrder(tx: DbTransaction, change: ChargeTransition) 
 }
 
 async function makeOptional(tx: DbTransaction, change: ChargeTransition) {
-  const {
-    input,
-    order: { transfer, voucher },
-    previous,
-    charges,
-    revision,
-    lastRequest,
-  } = change;
+  const { input, order, previous, charges, revision, lastRequest } = change;
+  const { transfer, voucher } = order;
   if (
     previous.status !== "posted" ||
     voucher.optional !== false ||
@@ -352,6 +342,7 @@ async function makeOptional(tx: DbTransaction, change: ChargeTransition) {
       chargeLifecycle: { ...state, status: "finalizing" },
     })
     .where(eq(stockTransferVouchers.id, transfer.id));
+  await updateOptionalDate(tx, change);
   await tx.update(vouchers).set({ optional: true }).where(eq(vouchers.id, voucher.id));
   await writeChargeLifecycleState(tx, input, state);
   return { status: state.status, revision };
@@ -381,6 +372,7 @@ async function attachCharges(tx: DbTransaction, input: LifecycleInput, order: Lo
     revision: previous.revision + 1,
     lastRequest: { id: input.requestId, digest: input.digest },
   };
+  await updateOptionalDate(tx, change);
   if (order.voucher.optional) {
     return input.keepDraft ? applyDraftTransition(tx, change) : finalizeChargedDraft(tx, change);
   }
@@ -404,6 +396,7 @@ export async function changeStockTransferChargeLifecycleTx(tx: DbTransaction, in
   ) {
     throw stockChargeConflict("Confirm removal of all draft charges before continuing.");
   }
+  validateDateAction(input);
   const order = await lockOrder(tx, input);
   const previous = stockChargeState(order.transfer.chargeLifecycle);
   if (!previous && input.action === "attach") return attachCharges(tx, input, order);
@@ -423,7 +416,10 @@ export async function changeStockTransferChargeLifecycleTx(tx: DbTransaction, in
     revision: previous.revision + 1,
     lastRequest: { id: input.requestId, digest: input.digest },
   };
-  if (input.action === "save-draft" || input.action === "finalize") return applyDraftTransition(tx, change);
+  if (input.action === "save-draft" || input.action === "finalize") {
+    await updateOptionalDate(tx, change);
+    return applyDraftTransition(tx, change);
+  }
   if (input.action === "reopen" || input.action === "repost") return reopenReturnedOrder(tx, change);
   if (input.action === "make-optional" || input.action === "reverse") return makeOptional(tx, change);
   return applyPostedTransition(tx, change, input.action);

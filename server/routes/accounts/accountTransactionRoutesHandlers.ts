@@ -4,11 +4,12 @@ import type { Request, Response } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { toMoney } from "../../lib/money";
 import { eq } from "drizzle-orm";
-import { db, pool } from "../../db";
+import { db } from "../../db";
 import { storage } from "../../storage";
 import { authorizeCompanyIdParam } from "../helpers/supplierBalanceHelpers";
 import { statementWindow } from "../helpers/statementWindow";
 import { bankAccounts, employees, fixedAssets } from "@shared/schema";
+import { loadStatementNetBefore } from "../../services/accounting/balances/statementNetBefore";
 import { statementResponse } from "./accountTransactionRoutesHelpers";
 import { sendAgentStatementHistory, sendAgentStatementHistoryError } from "./sendAgentStatementHistory";
 
@@ -43,21 +44,11 @@ const sendBankTransactions = async (req: Request, res: Response) => {
         companyId
       );
 
-      let preNetBalance = 0;
-      if (rawStart) {
-        const bfResult = await pool.query(
-          `SELECT COALESCE(SUM(ve.debit_amount::numeric - ve.credit_amount::numeric), 0) AS net
-           FROM voucher_entries ve
-           JOIN vouchers v ON ve.voucher_id = v.id
-           WHERE ve.bank_account_id = $1
-             AND v.optional = false
-             AND v.deleted_at IS NULL
-             AND v.company_id = $2
-             AND COALESCE(v.effective_date::date, v.voucher_date::date) < $3::date`,
-          [bankAccountId, companyId, rawStart]
-        );
-        preNetBalance = toMoney(bfResult.rows[0]?.net).toNumber();
-      }
+      const preNetBalance = rawStart
+        ? toMoney(
+            await loadStatementNetBefore(db, { companyId, target: "bank", id: bankAccountId, before: rawStart })
+          ).toNumber()
+        : 0;
 
       return statementResponse(transactions, {
         preNetBalance,
@@ -106,21 +97,11 @@ const sendAssetTransactions = async (req: Request, res: Response) => {
         companyId
       );
 
-      let preNetBalance = 0;
-      if (rawStart) {
-        const bfResult = await pool.query(
-          `SELECT COALESCE(SUM(ve.debit_amount::numeric - ve.credit_amount::numeric), 0) AS net
-           FROM voucher_entries ve
-           JOIN vouchers v ON ve.voucher_id = v.id
-           WHERE ve.fixed_asset_id = $1
-             AND v.optional = false
-             AND v.deleted_at IS NULL
-             AND v.company_id = $2
-             AND COALESCE(v.effective_date::date, v.voucher_date::date) < $3::date`,
-          [fixedAssetId, companyId, rawStart]
-        );
-        preNetBalance = toMoney(bfResult.rows[0]?.net).toNumber();
-      }
+      const preNetBalance = rawStart
+        ? toMoney(
+            await loadStatementNetBefore(db, { companyId, target: "fixedAsset", id: fixedAssetId, before: rawStart })
+          ).toNumber()
+        : 0;
 
       return statementResponse(transactions, {
         preNetBalance,
@@ -164,21 +145,11 @@ const sendEmployeeTransactions = async (req: Request, res: Response) => {
     return await sendAgentStatementHistory(req, res, companyId, "employee", employeeId, async () => {
       const transactions = await storage.getVoucherEntriesByEmployee(employeeId, companyId, rawStart, effectiveEndDate);
 
-      let preNetBalance = 0;
-      if (rawStart) {
-        const bfResult = await pool.query(
-          `SELECT COALESCE(SUM(ve.debit_amount::numeric - ve.credit_amount::numeric), 0) AS net
-           FROM voucher_entries ve
-           JOIN vouchers v ON ve.voucher_id = v.id
-           WHERE ve.employee_id = $1
-             AND v.optional = false
-             AND v.deleted_at IS NULL
-             AND v.company_id = $2
-             AND COALESCE(v.effective_date::date, v.voucher_date::date) < $3::date`,
-          [employeeId, companyId, rawStart]
-        );
-        preNetBalance = toMoney(bfResult.rows[0]?.net).toNumber();
-      }
+      const preNetBalance = rawStart
+        ? toMoney(
+            await loadStatementNetBefore(db, { companyId, target: "employee", id: employeeId, before: rawStart })
+          ).toNumber()
+        : 0;
 
       return statementResponse(transactions, {
         preNetBalance,

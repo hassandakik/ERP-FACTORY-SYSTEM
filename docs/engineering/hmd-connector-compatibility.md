@@ -102,3 +102,10 @@ and optional pin `position` on GET only control the shared display order. Placem
 anchor and initial list from the interactive ledger. Existing group moves without placement still work.
 The connector does not need a drag operation or a new permission. Account access, balances and
 transaction data remain unchanged. Coverage lives in the Global Ledger policy and UI tests.
+
+### Connector 0.40.2 (2026-12-30)
+
+The connector's consent page now works in real browsers, so the test service no longer rewrites its headers. No route,
+permission, operation or audit evidence changed. The pin moves to the connector commit that carries this release, and
+the 26 actions the ERP has no function for are recorded there as excluded from the first release in
+`audit/release-exclusions.json`. The full PostgreSQL 18 matrix passed on this version. No connector tool is activated.

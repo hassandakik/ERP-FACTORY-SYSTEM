@@ -1,6 +1,6 @@
 /** What a charge change works on: the locked order, its stock lines, and the checks on both. */
-import { and, eq, inArray, isNull } from "drizzle-orm";
-import { stockItems, stockTransferItems, stockTransferVouchers, vouchers } from "@shared/schema";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { auditLog, stockItems, stockTransferItems, stockTransferVouchers, vouchers } from "@shared/schema";
 import { isTransferBaleUnit } from "@shared/stockTransferBaleUnit";
 import type { DbTransaction } from "../../../db";
 import { HttpError } from "../../../lib/httpError";
@@ -9,6 +9,7 @@ import { stockChargeConflict, type StockChargeLifecycleState } from "../stockTra
 import type { ExpectedOrder } from "./firstChargeEligibility";
 
 export interface LifecycleInput {
+  dateChange?: { from: string; to: string };
   expectedOrder?: ExpectedOrder;
   clearDraftCharges?: true;
   keepDraft?: boolean;
@@ -91,4 +92,44 @@ export async function verifyOrderBales(
   ) {
     throw stockChargeConflict("Every order item must still be a bale item in the active company.");
   }
+}
+
+/** The caller holds both rows and restores the final lifecycle in the same transaction. */
+export async function updateOptionalDate(tx: DbTransaction, { input, order, previous }: ChargeTransition) {
+  const edit = input.dateChange;
+  if (!edit) return;
+  const { transfer, voucher } = order;
+  if (edit.from !== voucher.voucherDate || voucher.voucherType !== "Stock Transfer")
+    throw stockChargeConflict("Refresh the order before changing its date.");
+  if (input.action !== "make-optional") {
+    if (!voucher.optional || transfer.inventoryApplied !== false || transfer.chargeVoucherId != null)
+      throw stockChargeConflict("Only Optional orders can change date.");
+    // As in finalization, the database protects draft headers against independent edits.
+    if (input.action !== "attach") {
+      await tx
+        .update(stockTransferVouchers)
+        .set({ chargeLifecycle: { ...previous, status: "finalizing" } })
+        .where(eq(stockTransferVouchers.id, transfer.id));
+    }
+  }
+  for (const date of [edit.from, edit.to]) {
+    await tx.execute(sql`SELECT public.erp_assert_accounting_date_open(${input.companyId}, ${date}::date)`);
+  }
+  await tx.update(vouchers).set({ voucherDate: edit.to }).where(eq(vouchers.id, voucher.id));
+  await tx.insert(auditLog).values({
+    companyId: input.companyId,
+    userId: input.userId,
+    username: input.userId,
+    action: "update",
+    tableName: "vouchers",
+    recordId: voucher.id,
+    recordIdentifier: voucher.voucherNumber,
+    changes: { voucherDate: { old: edit.from, new: edit.to } },
+  });
+  voucher.voucherDate = edit.to;
+}
+
+export function validateDateAction(input: LifecycleInput) {
+  if (input.dateChange && !["attach", "save-draft", "finalize", "make-optional"].includes(input.action))
+    throw stockChargeConflict("Only Optional orders can change date.");
 }

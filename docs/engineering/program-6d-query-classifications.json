@@ -7900,6 +7900,27 @@
       "status": "intentional-full-read",
       "maximumRows": 1,
       "boundingEvidence": "The list of dependencies is a constant in the same file and every step has exactly one, so one row at most is read."
+    },
+    {
+      "id": "P6D-17292ea7e9ae",
+      "reviewedAt": "2026-12-30",
+      "rationale": "A receipt amendment confirms that every accounting date it touches is still open, for the two companies of one trade. Each check returns one value.",
+      "status": "transaction-order-dependency",
+      "orderingDependency": "The company's closed-period lock is taken before its date checks, in company id order, so a period cannot be closed between the check and the posting in the same transaction."
+    },
+    {
+      "id": "P6D-decfc8b07ac6",
+      "reviewedAt": "2026-12-30",
+      "rationale": "A partial return confirms that its posting date is open in the source and destination companies. The loop runs at most twice and each check returns one value.",
+      "status": "transaction-order-dependency",
+      "orderingDependency": "Each company's closed-period lock is taken in company id order before its date check, so a period cannot be closed between the check and the posting in the same transaction."
+    },
+    {
+      "id": "P6D-fa9eb0223713",
+      "reviewedAt": "2026-12-30",
+      "rationale": "The nightly cleanup checks its whole list of deleted rows against one linked table per statement. A single combined condition timed out on a table with millions of rows.",
+      "status": "transaction-order-dependency",
+      "orderingDependency": "The deleted rows are locked first with FOR UPDATE. Each statement then receives only the ids that passed the previous one, and the delete in the same transaction uses the final list."
     }
   ]
 }

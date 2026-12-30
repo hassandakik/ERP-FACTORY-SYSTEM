@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-30T02:56:02.820Z",
+  "changes": [
+    "The AI connector's sign-in approval page now works in real browsers and returns to the AI app. The connector stays switched off in production."
+  ]
+}
