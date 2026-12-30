@@ -17,7 +17,7 @@ import path from "node:path";
 import builderConfig from "../electron-builder.config.js";
 
 const [olderInstaller, releaseFolder, newVersion] = process.argv.slice(2);
-const EXE = "HMD ERP + FACTORY SYSTEM.exe";
+const EXE = "DAKZO ERP + Factory.exe";
 const DATABASE_PORT = 55439;
 const work = mkdtempSync(path.join(tmpdir(), "erp-update-test-"));
 const installed = path.join(work, "app");
@@ -43,8 +43,8 @@ const versionOf = (file) =>
         .toString()
         .trim()
     : "";
-const running = () => execFileSync("tasklist", ["/FI", `IMAGENAME eq ${EXE}`, "/NH"]).toString().includes("HMD ERP");
-const setups = () => execFileSync("tasklist", ["/FI", "IMAGENAME eq HMD-ERP-Setup*"]).toString().trim();
+const running = () => execFileSync("tasklist", ["/FI", `IMAGENAME eq ${EXE}`, "/NH"]).toString().includes("DAKZO ERP");
+const setups = () => execFileSync("tasklist", ["/FI", "IMAGENAME eq DAKZO-Update*"]).toString().trim();
 const databaseAnswers = () =>
   new Promise((resolve) => {
     const socket = net.connect(DATABASE_PORT, "127.0.0.1");
@@ -125,7 +125,7 @@ try {
   await pause(10_000);
 
   // As someone who opens the app again at once: the installer may still be copying.
-  console.log(`     installer still running: ${setups().includes("HMD-ERP-Setup")}`);
+  console.log(`     installer still running: ${setups().includes("DAKZO-Update")}`);
   startApp();
   await until("the PC database starts again after the update", 180, databaseAnswers);
   await until("the new version finds nothing newer", 60, () => log("updates.log").split("Checking for update").length > 2);
@@ -133,6 +133,10 @@ try {
   if (!(await databaseAnswers())) throw new Error("The PC database stopped after the update");
   if (log("offline-pc.log").trim()) throw new Error("The sync process reported a problem");
   await closeApp();
+  if (process.env.DAKZO_PUBLISHER) {
+    const { verify } = await import("../setup/windows.js").then((module) => module.default);
+    await verify(path.join(installed, "Uninstall DAKZO ERP + Factory.exe"), process.env.DAKZO_PUBLISHER);
+  }
   console.log("The update works.");
 } catch (error) {
   console.error(`${error.message}\ninstalled: ${versionOf(exe)}\n${setups()}\n--- updates.log\n${log("updates.log")}\n--- offline-pc.log\n${log("offline-pc.log")}`);

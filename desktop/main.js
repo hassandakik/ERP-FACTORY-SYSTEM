@@ -12,6 +12,12 @@ const APP_URL = 'https://www.hmdinternationalgroup.com';
 const APP_NAME = 'ERP Warehouse';
 const ICON_PATH = path.join(__dirname, 'icons', 'icon.ico');
 
+// Keep the original profile and offline PostgreSQL cluster across the display-name change.
+if (process.platform === 'win32' && app.isPackaged && !app.commandLine.hasSwitch('user-data-dir')) {
+  const previous = path.join(app.getPath('appData'), 'HMD ERP + FACTORY SYSTEM');
+  if (require('node:fs').existsSync(previous)) app.setPath('userData', previous);
+}
+
 let mainWindow = null;
 
 // Full offline mode: the PC's local copy (off unless enabled in offline-pc.json).
@@ -55,7 +61,12 @@ const cloudWatch = createCloudWatch({
   probe: (url) => net.fetch(url, { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(8_000) }),
 });
 
-const updates = createUpdates({ app, updater: loadUpdater({ app }), localMode, dialog, getMainWindow: () => mainWindow });
+const updates = createUpdates({ app, updater: loadUpdater({ app }), localMode,
+  dialog: {
+    showMessageBox: (...args) => dialog.showMessageBox(...args),
+    askUpdate: (parent, info) => require('./setup/window').askUpdate(parent, info, app.getVersion()),
+  },
+  getMainWindow: () => mainWindow });
 
 /** Opened without internet: leave the No Connection page once a copy is up. */
 function leaveOfflinePage() {

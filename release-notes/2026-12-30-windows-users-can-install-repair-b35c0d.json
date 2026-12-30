@@ -1,0 +1,7 @@
+{
+  "bump": "minor",
+  "created": "2026-12-30T07:15:53.249Z",
+  "changes": [
+    "Windows users can install, repair and update ERP + Factory through a new DAKZO Systems setup with signed releases."
+  ]
+}

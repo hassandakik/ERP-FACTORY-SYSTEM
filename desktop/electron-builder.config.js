@@ -1,5 +1,5 @@
 /**
- * electron-builder configuration for HMD ERP + FACTORY SYSTEM
+ * electron-builder configuration for DAKZO ERP + Factory
  * Microsoft Store MSIX / APPX package
  */
 
@@ -16,9 +16,10 @@ function stagedSchemaVersion() {
 
 module.exports = {
   appId: "com.hmdinternationalgroup.hmderpfactorysystem",
-  productName: "HMD ERP + FACTORY SYSTEM",
+  productName: "DAKZO ERP + Factory",
   copyright: "Copyright © 2026 Dakzo Systems",
 
+  forceCodeSigning: process.env.DAKZO_SIGN === "true",
   directories: {
     output: "dist",
     buildResources: "build",
@@ -26,6 +27,8 @@ module.exports = {
 
   files: [
     "main.js",
+    "setup/window.js",
+    "setup/preload.js",
     "mainMenu.js",
     "preload.js",
     "updates.js",
@@ -65,6 +68,7 @@ module.exports = {
   win: {
     target: [{ target: "appx", arch: ["x64"] }],
     icon: "icons/icon.ico",
+    extraResources: [{ from: "../client/public/windows", to: "windows" }],
 
     // Where the installed app looks for updates (desktop/updates.js): one
     // release that always holds the newest installer and latest.yml.
@@ -73,17 +77,17 @@ module.exports = {
       url: "https://github.com/hassandakik/ERP-FACTORY-SYSTEM/releases/download/desktop-updates/",
       useMultipleRangeRequest: false,
     },
-    // The installer is not signed, so an app told to check the publisher would
-    // refuse every update. Remove this once builds are signed.
-    verifyUpdateCodeSignature: false,
+    verifyUpdateCodeSignature: true,
     // Copied into latest.yml; the app installs only what fits the cloud's schema.
-    releaseInfo: { vendor: { schemaVersion: stagedSchemaVersion() } },
+    releaseInfo: { releaseNotes: process.env.DAKZO_NOTES, vendor: { schemaVersion: stagedSchemaVersion() } },
 
     // electron-builder 25 moved the signtool settings off the win root and
     // under signtoolOptions. Left at the root they are not merely ignored —
     // schema validation rejects the whole win block.
     signtoolOptions: {
-      publisherName: "Hassan Dakik",
+      publisherName: process.env.DAKZO_PUBLISHER || "DAKZO Systems",
+      certificateSha1: process.env.DAKZO_CERT_SHA1,
+      rfc3161TimeStampServer: "http://timestamp.digicert.com",
       signingHashAlgorithms: ["sha256"],
     },
   },
@@ -94,7 +98,7 @@ module.exports = {
     publisherDisplayName: "Hassan Dakik",
 
     applicationId: "HMDERPFactorySystem",
-    displayName: "HMD ERP + FACTORY SYSTEM",
+    displayName: "DAKZO ERP + Factory",
     backgroundColor: "#0f172a",
     showNameOnTiles: true,
     languages: ["en-US"],
@@ -103,7 +107,7 @@ module.exports = {
 
   nsis: {
     // GitHub changes spaces in file names, which latest.yml would not know.
-    artifactName: "HMD-ERP-Setup-${version}.${ext}",
+    artifactName: "DAKZO-Update-${version}.${ext}",
     oneClick: false,
     allowToChangeInstallationDirectory: true,
     installerIcon: "icons/icon.ico",
@@ -111,6 +115,6 @@ module.exports = {
     installerHeaderIcon: "icons/icon.ico",
     createDesktopShortcut: true,
     createStartMenuShortcut: true,
-    shortcutName: "HMD ERP + FACTORY SYSTEM",
+    shortcutName: "DAKZO ERP + Factory",
   },
 };
