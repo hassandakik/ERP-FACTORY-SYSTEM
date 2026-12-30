@@ -37,12 +37,12 @@ function renderComparison(slices: StockSlice[]) {
   render(
     <QueryClientProvider client={client}>
       <CompanyStockComparison companies={companies} activeId={1} />
-    </QueryClientProvider>
+    </QueryClientProvider>,
   );
 }
 
 function rowCount() {
-  return screen.getAllByRole("row").length - 1;
+  return screen.getAllByTestId("company-stock-item-row").length;
 }
 
 describe("company stock comparison", () => {
@@ -71,12 +71,28 @@ describe("company stock comparison", () => {
     const second = sample(2, "0.1231");
     second.rows = second.rows.slice(1);
     renderComparison([first, second]);
-    const rows = screen.getAllByRole("row");
+    const rows = screen.getAllByTestId("company-stock-item-row");
     const cells = (row: HTMLElement) =>
       within(row)
         .getAllByRole("cell")
         .map((cell) => cell.textContent);
-    expect(cells(rows[1])).toEqual(["1\u202f234,567", "—", "1\u202f234,567"]);
-    expect(cells(rows[2])).toEqual(["1\u202f234,567", "0,123", "1\u202f234,69"]);
+    expect(cells(rows[0])).toEqual(["1\u202f234,567", "—", "1\u202f234,567"]);
+    expect(cells(rows[1])).toEqual(["1\u202f234,567", "0,123", "1\u202f234,69"]);
+  });
+
+  it("keeps merged quantities and computes the footer across all selected groups", () => {
+    setInterfaceLanguage("en");
+    const first = sample(1, "1");
+    const second = sample(2, "2");
+    first.rows = first.rows.slice(0, 3).map((row, i) => ({ ...row, stockGroupName: ["H", "AS", "C"][i] }));
+    second.rows = second.rows.slice(0, 3).map((row, i) => ({ ...row, stockGroupName: ["H", "AS", "C"][i] }));
+    renderComparison([first, second]);
+    fireEvent.click(screen.getByTestId("company-stock-groups"));
+    fireEvent.click(screen.getByRole("checkbox", { name: "H" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "AS" }));
+    expect(rowCount()).toBe(2);
+    expect(screen.queryByText("Article-003")).toBeNull();
+    const footer = screen.getByRole("table").querySelector("tfoot")!;
+    expect(footer.lastElementChild?.lastElementChild?.textContent).toBe("6");
   });
 });
