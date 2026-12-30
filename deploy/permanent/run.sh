@@ -26,11 +26,12 @@ echo 'Isolated ERP database, users, companies, assignments'
 db -c "select current_database(), (select count(*) from public.users), (select count(*) from public.companies), (select count(*) from public.user_company_roles)"
 [[ "$DATABASE_URL" == *"@dpg-dcqcmnjl550s73bca990-a"* ]] || exit 1
 db <<'FIX' || echo 'RFAIL'
-begin read only; set local app.company_scope_maintenance='on';select 'RL',id,company_id,name,account_type,opening_balance,opening_balance_side from ledger_accounts where name ilike '%angola%';
-select 'RC',id,company_id,ledger_account_id,legal_name,code,opening_balance,opening_balance_side,active,deleted_at from customers where legal_name ilike '%angola%' or ledger_account_id in(select id from ledger_accounts where name ilike '%angola%');
-select 'RO',id,customer_id,order_date,invoice_number,container_number,subtotal_bales,freight_amount,other_charges_total,grand_total,total_qty_bales from customer_orders where id=206;
-select 'RV',v.company_id,v.id,v.voucher_number,v.voucher_date,v.voucher_type,v.optional,v.deleted_at is null,left(v.description,95),string_agg(concat(e.ledger_account_id,'/',e.customer_id,'/',e.supplier_id,'=',e.debit_amount-e.credit_amount),',') from vouchers v join voucher_entries e on v.id=e.voucher_id where v.company_id in(12,13) and (v.description~*'angola|5989692|011995' or v.total_amount=21286 or v.id in(select voucher_id from voucher_entries where ledger_account_id in(select id from ledger_accounts where name ilike '%angola%'))) group by v.id order by v.id desc limit 40;
-select 'RS',table_name,string_agg(column_name,',') from information_schema.columns where table_schema='public' and table_name in ('sales','sales_items','customer_order_charges','containers','purchase_orders','po_line_items') group by 2;
-select 'RT',table_name from information_schema.tables where table_schema='public' and table_name~'order_charge|sales_invoice|export_sale|customer_invoice';rollback;
+begin read only; set local app.company_scope_maintenance='on';select 'RB',e.company_id,e.ledger_account_id,e.supplier_id,sum(e.debit_amount-e.credit_amount) from vouchers v join voucher_entries e on e.voucher_id=v.id where v.deleted_at is null and not v.optional and (e.ledger_account_id in(4777,3847,845,4745,4776) or e.supplier_id=82) group by 2,3,4;
+select 'RN',company_id,count(*),count(reversal_of_voucher_id) from vouchers where company_id in(12,13) group by 2;select 'RV',v.company_id,v.id,v.voucher_number,v.voucher_date,v.total_amount,regexp_replace(v.description,'\s+',' ','g'),e.id,e.ledger_account_id,e.customer_id,e.supplier_id,e.debit_amount-e.credit_amount,regexp_replace(e.narration,'\s+',' ','g') from vouchers v join voucher_entries e on e.voucher_id=v.id where (v.id in(21472,18483) or v.description~*'5989692|011995' or v.voucher_number like 'CHARGE-INV-011995%') and v.deleted_at is null and not v.optional limit 35;
+select 'RG',* from customer_order_charges where order_id=206;
+select 'RI',count(*),count(distinct b.article_code),sum(b.price_used),count(s.id) from customer_order_bales b left join stock_items s on s.company_id=13 and s.code=b.article_code and s.deleted_at is null where order_id=206;
+select 'RS',table_name,string_agg(column_name,',') from information_schema.columns where table_schema='public' and table_name in ('container_charges','stock_items','customer_order_bales','container_sales','container_sale_items') group by 2;
+select 'RT',table_name from information_schema.tables where table_schema='public' and table_name~'container.*sale|sale.*container|container.*sold|order.*snapshot';
+select 'RL',id,name from ledger_accounts where company_id=13 and name~*'freight|document|clearance|loading profit|commission|sales of|purchases|cost of goods|4745' limit 20;rollback;
 FIX
 exec npm start
