@@ -28,12 +28,14 @@ db -c "select current_database(), (select count(*) from public.users), (select c
 db <<'FIX' || echo 'RFAIL'
 begin read only;
 set local app.company_scope_maintenance='on';
-with e as (select e.* from voucher_entries e join vouchers v on v.id=e.voucher_id where v.deleted_at is null and not v.optional and v.company_id=e.company_id) select 'RC',c.id,legal_name,ledger_account_id,opening_balance,opening_balance_side,sum(debit_amount-credit_amount) from customers c left join e on e.customer_id=c.id where c.company_id=12 and (legal_name~*'jnah|hassan dakik' or c.ledger_account_id in(845,2680,4434,1067)) group by c.id;
+
+with e as (select e.* from voucher_entries e join vouchers v on v.id=e.voucher_id where v.deleted_at is null and not v.optional and v.company_id=e.company_id) select 'RC',c.id,legal_name,c.ledger_account_id,opening_balance,opening_balance_side,sum(debit_amount-credit_amount) from customers c left join e on e.customer_id=c.id where c.company_id=12 and (legal_name~*'jnah|hassan dakik' or c.ledger_account_id in(845,2680,4434,1067)) group by c.id;
 select 'RS',id,legal_name,ledger_account_id,opening_balance,opening_balance_side from suppliers where id in(28,82,84);
 select 'RP',c.company_id,c.supplier_id,s.legal_name,c.status,count(*),sum(c.items_total),sum(c.grand_total) from containers c join suppliers s on s.id=c.supplier_id where c.deleted_at is null and (c.company_id=13 or s.legal_name~*'hmd.*beirut') group by 2,3,4,5 order by 6 desc limit 20;
 select 'RV',e.company_id,v.voucher_type,v.source_module,count(*),sum(debit_amount),sum(credit_amount),min(left(v.description,65)) from vouchers v join voucher_entries e on v.id=e.voucher_id where v.deleted_at is null and not v.optional and (e.ledger_account_id=845 or e.supplier_id=82) group by 2,3,4;
 select 'RO',c.customer_id,c.status,count(*),sum(c.grand_total),min(c.invoice_number),max(c.invoice_number) from customer_orders c where c.company_id=12 and deleted_at is null group by 2,3 order by 5 desc nulls last limit 12;
 select 'RT',p.company_id,p.status,c.status,c.deleted_at is null,count(*),sum(p.items_total),sum(c.grand_total) from purchase_orders p join containers c on c.id=p.container_id where p.supplier_id=82 group by 2,3,4,5;
+
 rollback;
 FIX
 exec npm start
