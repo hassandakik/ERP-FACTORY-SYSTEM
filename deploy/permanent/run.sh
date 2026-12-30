@@ -26,13 +26,14 @@ echo 'Isolated ERP database, users, companies, assignments'
 db -c "select current_database(), (select count(*) from public.users), (select count(*) from public.companies), (select count(*) from public.user_company_roles)"
 [[ "$DATABASE_URL" == *"@dpg-dcqcmnjl550s73bca990-a"* ]] || exit 1
 db <<'FIX' || echo 'RFAIL'
-begin read only; set local app.company_scope_maintenance='on';select 'RB',e.company_id,sum(e.debit_amount-e.credit_amount) from voucher_entries e join vouchers v on v.id=e.voucher_id where not v.optional and v.deleted_at is null and ((e.company_id=13 and (e.ledger_account_id=4777 or (e.customer_id=58 and e.ledger_account_id is null))) or (e.company_id=12 and (e.ledger_account_id=845 or (e.customer_id=23 and e.ledger_account_id is null)))) group by 2;
-select 'RI',b.article_code,min(b.bale_name),count(*),s.stock_group_id from customer_order_bales b left join stock_items s on s.company_id=13 and s.code=b.article_code and s.deleted_at is null where order_id=206 group by 2,5;
-select 'RV',v.id,v.voucher_number,v.total_amount,e.id,e.ledger_account_id,e.supplier_id,e.debit_amount-e.credit_amount from vouchers v join voucher_entries e on e.voucher_id=v.id where v.company_id=13 and v.voucher_number='JV-13-2026-000020';
-select 'RS',c.status,cs.id,c.id,cs.total_amount,cs.voucher_id,p.voucher_id,p.status from container_sales cs join containers c on c.id=cs.container_id left join purchase_orders p on p.container_id=c.id where c.company_id=13 limit 4;
-select 'RL',id,name from ledger_accounts where company_id=13 and (id between 4723 and 4729 or name~*'HMD|[Ss]ales|[Tt]ransit|[Ll]oading [Pp]rofit') limit 20;
-select 'RD',table_name,string_agg(column_name||'='||coalesce(column_default,'required'),',') from information_schema.columns where table_schema='public' and table_name in('container_sales','containers','purchase_orders','po_line_items','stock_items','container_charges') and is_nullable='NO' group by 2;
-select 'RF',conrelid::regclass,pg_get_constraintdef(oid) from pg_constraint where conrelid in ('container_sales'::regclass,'purchase_orders'::regclass,'containers'::regclass) and contype in('u','c');
-select 'RH',table_name from information_schema.tables where table_schema='public' and table_name like '%sale%charge%';rollback;
+begin read only; set local app.company_scope_maintenance='on';select 'RI',s.id,s.company_id,s.code,s.name,s.uom,s.deleted_at,s.stock_group_id from stock_items s where s.code in('HMD11126','AS10043') or (s.company_id=13 and s.name~*'HALLOWEEN|DIVING SUIT') limit 18;
+select 'RG',id,name from stock_groups where company_id=13;
+select 'RP',p.id,p.status,p.freight,p.other_charges,p.surcharge,p.document_charges,p.freight_paid_by,c.id,c.import_date,c.status from purchase_orders p join containers c on c.id=p.container_id where p.company_id=13 and p.supplier_id=82 limit 4;
+select 'RD',charge_type,charge_name,amount,ledger_account_id from container_charges where container_id in(select id from containers where company_id=13 and supplier_id=82) limit 10;
+select 'RC',e.ledger_account_id,e.customer_id,sum(debit_amount-credit_amount),count(*) from vouchers v join voucher_entries e on e.voucher_id=v.id where e.company_id=13 and not v.optional and v.deleted_at is null and (e.customer_id=58 or e.ledger_account_id=4777) group by 2,3;
+select 'RF',table_name,string_agg(column_name,',') from information_schema.columns where table_schema='public' and table_name~'customer_order.*(snapshot|financial)|supplier.*central|account.*migration.*item' group by 2;
+select 'RO',count(*),count(distinct (article_code,price_used)),sum(price_used) from customer_order_bales where order_id=206;
+select 'RT',id,company_id,container_number from containers where container_number='CAAU5989692';
+select 'RA',id,name from ledger_accounts where id in(3409,793,887,4745);rollback;
 FIX
 exec npm start
