@@ -28,8 +28,9 @@ export async function checkPartialReturnAmendmentReadinessTx(
     checkPartialReturnLedgerReadinessTx(tx, diagnostic, actorUserId)
   );
   if (!ledger.ok) return ledger;
+  if (diagnostic.accountingMode !== "periodic")
+    return { ok: false, stage: "stock-readiness", code: "AMENDMENT_PERPETUAL_MODE_UNSUPPORTED" };
   return refusedStage("stock-readiness", async () => {
-    if (diagnostic.accountingMode !== "periodic") throw Error("AMENDMENT_PERPETUAL_MODE_UNSUPPORTED");
     qualifyPartialReturnReplay(diagnostic, "periodic");
     const locationId = defined(diagnostic.stock[0]?.image.locationId, "receipt location");
     await assertAmendmentNoNegativeLayers(tx, { companyId: diagnostic.companyIds[1], locationId }, diagnostic.stock);

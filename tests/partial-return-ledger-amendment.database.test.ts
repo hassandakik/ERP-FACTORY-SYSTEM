@@ -29,6 +29,7 @@ import { applyPartialReturnReceiptAmendment } from "../server/services/intercomp
 import { withTradeScope } from "../server/services/intercompany/tradeSyncLoadTradeTx";
 import { buildPartialReturnLedgerTransitionsTx } from "../server/services/intercompany/partialReturnLedgerTransitions";
 import { planPartialReturnLedgerAmendment } from "../server/services/intercompany/partialReturnLedgerAmendmentPlan";
+import { checkPartialReturnAmendmentReadinessTx } from "../server/services/intercompany/partialReturnAmendmentPreflight";
 
 it(
   "qualifies exact original purchase pairs, real four-journal technical clearing and five-bale return",
@@ -276,6 +277,16 @@ it(
         const ready = await previewPartialReturnReceiptAmendment(configuredInput, actor);
         expect(ready).toMatchObject({ amendmentPreflight: { ok: true } });
         expect(ready.reviewFingerprint).toBe(report.reviewFingerprint);
+        const perpetual = await scoped(() =>
+          db.transaction((tx) =>
+            checkPartialReturnAmendmentReadinessTx(tx, { ...report, accountingMode: "perpetual" }, w.userId)
+          )
+        );
+        expect(perpetual).toEqual({
+          ok: false,
+          stage: "stock-readiness",
+          code: "AMENDMENT_PERPETUAL_MODE_UNSUPPORTED",
+        });
         const [{ id: layer }] = await scoped(() =>
           db
             .insert(inventoryNegativeLayers)
