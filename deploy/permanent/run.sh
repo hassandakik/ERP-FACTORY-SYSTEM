@@ -28,10 +28,9 @@ db -c "select current_database(), (select count(*) from public.users), (select c
 db <<'FIX' || echo 'RFAIL'
 begin read only;
 set local app.company_scope_maintenance='on';
-select 'RA',v.voucher_number,left(v.description,65),e.ledger_account_id,e.supplier_id,e.debit_amount-e.credit_amount,left(e.narration,65) from vouchers v join voucher_entries e on e.voucher_id=v.id where v.id=18483 or (v.voucher_number in('JV-1-2026-000097','JV-13-2026-000169','JV-1-2026-000236') and v.deleted_at is null);
-select 'RD',c.container_number,c.items_total,c.charges_total,c.grand_total,o.subtotal_bales,o.freight_amount,o.other_charges_total,p.freight,p.document_charges,p.surcharge,p.other_charges from containers c join customer_orders o using(container_number) join purchase_orders p on p.container_id=c.id and p.supplier_id=c.supplier_id where c.deleted_at is null and o.customer_id=23 and o.deleted_at is null and c.container_number in ('GCXU5672736','CMAU9572470','CAAU5379196','TGBU9388171','FFAU5500906','TCNU2814341');
-select 'RM',c.container_number,c.status,t.state,t.destination_company_id from containers c join intercompany_trades t on t.physical_container_id=c.id where c.supplier_id=82 and c.deleted_at is null and exists(select from vouchers v where v.description like 'Receive canonical linked container '||c.container_number||' into ERP stock' and v.deleted_at is null and not v.optional);
-select 'RX',o.id,o.invoice_number,o.destination,o.container_number,o.grand_total from customer_orders o where grand_total=21286;
+with j as (select c.container_number n,s.code,sum(i.quantity) q,sum(i.line_total) g from containers c join purchase_orders p on p.container_id=c.id and p.supplier_id=c.supplier_id join po_line_items i on i.po_id=p.id join stock_items s on s.id=i.stock_item_id where c.container_number in ('CMAU9572470','CAAU5379196','FFAU5500906') and c.deleted_at is null group by 1,2), f as (select o.container_number n,b.article_code code,count(*) q,sum(price_used) g from customer_orders o join customer_order_bales b on b.order_id=o.id where o.id in(65,185,74) group by 1,2) select 'RB',n,code,j.q,j.g,f.q,f.g from j full join f using(n,code) where j.g is distinct from f.g order by abs(coalesce(j.g,0)-coalesce(f.g,0)) desc limit 18;
+select 'RA',v.voucher_number,left(replace(v.description,chr(10),' '),140),e.ledger_account_id,e.supplier_id,e.debit_amount-e.credit_amount from vouchers v join voucher_entries e on e.voucher_id=v.id where v.voucher_number in('JV-1-2026-000097','JV-13-2026-000169') and v.deleted_at is null;
+select 'RT',c.container_number,c.grand_total from containers c where c.container_number='CAAU5989692';
 rollback;
 FIX
 exec npm start
