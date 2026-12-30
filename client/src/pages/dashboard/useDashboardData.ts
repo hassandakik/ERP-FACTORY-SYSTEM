@@ -11,13 +11,7 @@ import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import type {
-  DashboardCashAccount,
-  FactoryDashboardKPIs,
-  ImportCycleBalanceData,
-  PayableAccount,
-  ProfitData,
-} from "./types";
+import type { DashboardCashAccount, FactoryDashboardKPIs, PayableAccount, ProfitData } from "./types";
 import { isExistingRecordReadOnlyRole } from "@shared/createOnlyRolePolicy";
 import { API } from "@/lib/api/endpoints";
 import { getDashboardFinancialStatus } from "./dashboardFinancialStatus";
@@ -89,21 +83,6 @@ export function useDashboardData() {
   const isLoading = netPositionStatus === "loading";
   const isError = netPositionStatus === "unavailable";
   const refetchProfit = refetchBaseProfit;
-
-  const {
-    data: importCycleData,
-    isError: importCycleIsError,
-    isLoading: importCycleIsLoading,
-  } = useQuery<ImportCycleBalanceData>({
-    queryKey: ["/api/stats/import-cycle-balance", selectedCompany?.id, appMode],
-    queryFn: async () => {
-      const response = await modeApiRequest("GET", "/api/stats/import-cycle-balance");
-      if (!response.ok) throw new Error(dashboardText("dashboard.failedToFetchImport"));
-      return await response.json();
-    },
-    enabled: !!selectedCompany,
-    retry: 1,
-  });
 
   const { data: factoryKPIs } = useQuery<FactoryDashboardKPIs>({
     queryKey: ["/api/factory/dashboard-kpis", selectedCompany?.id],
@@ -208,16 +187,11 @@ export function useDashboardData() {
     setBalesExpanded: model.setBalesExpanded,
     categoriesExpanded: model.categoriesExpanded,
     setCategoriesExpanded: model.setCategoriesExpanded,
-    importCycleExpanded: model.importCycleExpanded,
-    setImportCycleExpanded: model.setImportCycleExpanded,
     profitData,
     incomeStatus,
     isLoading,
     isError,
     refetchProfit,
-    importCycleData,
-    importCycleIsError,
-    importCycleIsLoading,
     factoryKPIs,
     dashboardCashAccounts,
     cashAccountsError,
@@ -241,7 +215,6 @@ function useDashboardControls() {
   const [cashComboboxOpen, setCashComboboxOpen] = useState(false);
   const [balesExpanded, setBalesExpanded] = useState(false);
   const [categoriesExpanded, setCategoriesExpanded] = useState(false);
-  const [importCycleExpanded, setImportCycleExpanded] = useState(false);
   return {
     isAddDialogOpen,
     setIsAddDialogOpen,
@@ -259,7 +232,5 @@ function useDashboardControls() {
     setBalesExpanded,
     categoriesExpanded,
     setCategoriesExpanded,
-    importCycleExpanded,
-    setImportCycleExpanded,
   };
 }
