@@ -34,11 +34,9 @@ BEGIN READ ONLY;
 SET LOCAL app.company_scope_maintenance='on';
 SET LOCAL statement_timeout='20s';
 \o '|node /tmp/jnah-report.cjs'
-select json_build_array('l',c.container_number,s.code,s.name,i.quantity,i.line_total,i.rate,i.item_name) from sandbox_jnah_history.original_containers c join sandbox_jnah_history.original_pos p on p.container_id=c.id join po_line_items i on i.po_id=p.id join stock_items s on s.id=i.stock_item_id;
-select json_build_array('f',o.id,o.invoice_number,o.order_date::date,o.total_qty_bales,o.subtotal_bales,o.grand_total) from sandbox_jnah_history.original_orders o;
-select json_build_array('h',order_id,article_code,bale_name,count(*),sum(price_used)) from customer_order_bales_history where order_id in(select id from sandbox_jnah_history.original_orders) group by order_id,article_code,bale_name;
-select json_build_array('c',order_id,dispatch_id,kind,amount) from factory_dispatch_trip_charges where order_id in(250,259,268) and dispatch_id<=29;
-select json_build_array('n',o.id,l.article_code,l.bale_name,l.qty,l.total_price,l.weight_per_bale) from sandbox_jnah_history.original_orders o join customer_order_lines l on l.order_id=o.id;
+select json_build_array('r',r.order_id,r.article_code,r.reference_number,r.removed_at,b.status,b.reference_number,x.order_id,o.invoice_number,o.status) from customer_order_bale_removals r left join factory_bales b on b.id=r.bale_id and b.company_id=12 left join customer_order_bales x on x.bale_id=r.bale_id left join customer_orders o on o.id=x.order_id and o.company_id=12 where r.order_id in(select id from sandbox_jnah_history.original_orders) and r.article_code in('HMD11002','HMD11036','HMD11060','HMD11102','HMD11106','HMD11107','HMD11115','HMD11543','HMD12022','HMD12034','HMD11003','HMD11046','HMD12004','HMD12587','HMD12972') order by r.removed_at;
+select json_build_array('s',table_name,string_agg(column_name,',')) from information_schema.columns where table_schema='public' and table_name like '%return%' and table_name ~ 'factory|customer|sale' group by table_name;
+select json_build_array('z',invoice_number,count(*)) from factory_finalized_sale_returns where company_id=12 and invoice_number in(select invoice_number from sandbox_jnah_history.original_orders) group by invoice_number;
 \o
 ROLLBACK;
 INVESTIGATE
