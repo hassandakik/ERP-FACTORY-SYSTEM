@@ -36,6 +36,7 @@ export async function attributeLedgerDestinations(
         ? undefined
         : (destinations.byVoucherId.get(row.voucherId) ?? importedJournalDestinations.get(row.voucherId));
     const ordinaryPurchase = !destination && row.voucherType === "Purchase";
+    if (destination?.destinationCustomerId) Object.assign(row, {destinationCustomerId: destination.destinationCustomerId});
     row.destinationCompanyId = destination?.destinationCompanyId ?? (ordinaryPurchase ? row.companyId : null);
     row.destinationCompanyName = destination?.destinationCompanyName ?? (ordinaryPurchase ? row.companyName : null);
   }
