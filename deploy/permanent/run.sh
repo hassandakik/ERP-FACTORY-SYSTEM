@@ -37,13 +37,42 @@ create temp view jlines as select c.container_number n,s.code,sum(i.quantity) q,
 create temp view rtn as select c.container_number n,l.article_code code,sum(l.quantity) q,sum(l.quantity*i.rate) g,sum(l.supplier_credit_usd) cr from erp_supplier_return_lines l join containers c on c.id=l.container_id join purchase_orders p on p.container_id=c.id and p.company_id=17 join po_line_items i on i.po_id=p.id and i.stock_item_id=l.stock_item_id where l.company_id=17 group by 1,2;
 create temp view dif as select n,code,coalesce(j.q,0)-coalesce(r.q,0)-coalesce(f.q,0) dq,coalesce(j.g,0)-coalesce(r.g,0)-coalesce(f.g,0) dg from jlines j full join rtn r using(n,code) full join factory f using(n,code);
 create temp view recon as select n,sum(abs(dq)) dq,sum(abs(dg)) dg, c.grand_total-coalesce((select sum(g) from rtn r where r.n=d.n),0)-t.t gap,c.grand_total-coalesce((select sum(cr) from rtn r where r.n=d.n),0)-t.t ledger_gap from dif d join tot t using(n) join containers c on c.company_id=17 and c.container_number=d.n and c.deleted_at is null group by n,c.grand_total,t.t;
+lock table containers,purchase_orders,po_line_items,container_offloads,container_offload_items,inventory,canonical_stock_movements,vouchers,voucher_entries,erp_supplier_return_lines,erp_supplier_return_batches,erp_supplier_return_allocation_rows,container_charges in share row exclusive mode;
+create temp table bv as select id,voucher_date,voucher_number,optional,deleted_at,reversal_of_voucher_id from vouchers where company_id=17;
+create temp table ct as select * from (values(697,717,598,17185,100,3850.00,1061.25,10.61,38984),(706,726,636,17526,91,3150.00,1123.35,12.34,41818),(751,1018,666,23103,96,4861.00,1046.40,10.90,44418)) t(cid,pid,oidx,vid,qty,g,ch,addcost,roundid);
+create temp table changes as select * from (values(24,35371,4,129.99),(41,40233,7,227.49),(34,40236,1,78.40),(37,35351,1,91.68),(47,40232,1,162.43)) a(rid,oiid,nq,relief);
+create temp table vids as select vid from ct union select voucher_id from erp_supplier_return_lines where company_id=17 and id in(select rid from changes) union select 18826;
+create temp table prev as select i.id,i.stock_item_id k,i.quantity q,i.total_value oldv,i.value_moved moved,i.offload_id oldoff,m.id mid from container_offload_items i join canonical_stock_movements m on m.company_id=17 and m.source_type='container-offload' and m.source_id=i.offload_id::text and m.stock_item_id=i.stock_item_id where i.offload_id in(598,636,666);
+create table sandbox_jnah_history.container_match_backup as select 'containers' src,to_jsonb(d) data from containers d where id in (697,706,751)
+union all select 'purchase_orders' src,to_jsonb(d) data from purchase_orders d where id in (717,726,1018)
+union all select 'po_line_items' src,to_jsonb(d) data from po_line_items d where po_id in(717,726,1018)
+union all select 'container_charges' src,to_jsonb(d) data from container_charges d where id=1464
+union all select 'container_offloads' src,to_jsonb(d) data from container_offloads d where id in(598,636,666)
+union all select 'container_offload_items' src,to_jsonb(d) data from container_offload_items d where id in(select id from prev)
+union all select 'inventory' src,to_jsonb(d) data from inventory d where location_id=145 and stock_item_id in(select k from prev)
+union all select 'canonical_stock_movements' src,to_jsonb(d) data from canonical_stock_movements d where id in(select mid from prev) or id in(108387,108404)
+union all select 'erp_supplier_return_lines' src,to_jsonb(d) data from erp_supplier_return_lines d where company_id=17
+union all select 'erp_supplier_return_batches' src,to_jsonb(d) data from erp_supplier_return_batches d where company_id=17
+union all select 'erp_supplier_return_allocation_rows' src,to_jsonb(d) data from erp_supplier_return_allocation_rows d where company_id=17
+union all select 'vouchers' src,to_jsonb(d) data from vouchers d where id in(select vid from vids)
+union all select 'voucher_entries' src,to_jsonb(d) data from voucher_entries d where voucher_id in(select vid from vids);
+update po_line_items set po_id=717 where id=102779 and po_id=726 and quantity=3 and stock_item_id=8234;
+update po_line_items set rate=rate+10,line_total=line_total+40 where po_id=1018 and id in(131555,131559,131564) and quantity=4;
+update purchase_orders set items_total=g from ct where id=pid and company_id=17 and voucher_id=vid;
+update containers set items_total=g,charges_total=ch,grand_total=g+ch from ct where id=cid and company_id=17;
+update container_charges set amount=1046.40 where id=1464 and container_id=751 and amount=1166.40;
+update container_offloads set total_bales=qty,total_charges=ch,additional_cost_per_bale=addcost from ct where id=oidx and container_id=cid;
+create temp table calc as select b.*,ct.*,p.rate+addcost+case when b.id=roundid then ch-qty*addcost else 0 end nr from prev b join ct on oidx=case when b.id=41847 then 598 else oldoff end join po_line_items p on p.po_id=pid and p.stock_item_id=k;
+update container_offload_items i set offload_id=oidx,rate=nr,total_value=q*nr,value_moved=case when z.quantity=0 then moved else moved+q*nr-oldv end,cogs_variance=case when z.quantity=0 then q*nr-moved else oldv-moved end from calc c join inventory z on z.location_id=145 and z.stock_item_id=k where i.id=c.id;
+update canonical_stock_movements m set unit_cost=nr,source_id=oidx::text,idempotency_key=replace(m.idempotency_key,'container-offload:636:', 'container-offload:'||oidx||':'),occurred_at=case when oldoff<>oidx then (select min(occurred_at) from canonical_stock_movements where company_id=17 and source_type='container-offload' and source_id='598') else m.occurred_at end from calc where m.id=mid;
+update inventory z set total_value=total_value+d,average_rate=(total_value+d)/quantity,last_updated=now() from (select k,sum(q*nr-oldv) d from calc group by k) t where z.company_id=17 and location_id=145 and stock_item_id=k and quantity>0 and d<>0;
+select 'RCOST',oidx,sum(q),sum(nr*q),sum(nr*q-oldv) from calc group by 2;
 select 'RREC',* from recon order by n;
 select 'RDEL',* from dif where dq<>0 or dg<>0 limit 25;
 select 'RVAL',sum(ledger_gap),sum(abs(gap)),sum(dq),sum(dg),count(*) from recon;
-select 'RE',id,company_id,transaction_currency,historical_exchange_rate,rate_convention,ledger_account_id from voucher_entries where voucher_id=17747;
-select 'RKEY',indexdef from pg_indexes where tablename='erp_supplier_return_lines';
-select 'RITEM',i.id,i.stock_item_id,i.quantity,i.rate,i.total_value,i.value_moved,z.quantity,z.total_value from container_offload_items i join inventory z on z.location_id=145 and z.stock_item_id=i.stock_item_id where i.offload_id in (598,636,666) and (i.total_value<>i.value_moved or z.quantity=0);
-select 'RDIS',d.article_code,d.unit_price,count(*) from factory_dispatch_trip_financial_bales d where d.company_id=12 and d.dispatch_id=28 and d.article_code in ('HMD11123','HMD11291','HMD12003') group by 2,3;
-select 'RCON',conname,pg_get_constraintdef(oid) from pg_constraint where conrelid='erp_supplier_return_lines'::regclass and contype='c';rollback;
+select 'RCON',conrelid::regclass,pg_get_constraintdef(oid) from pg_constraint where conrelid in('erp_supplier_return_batches'::regclass,'erp_supplier_return_allocation_rows'::regclass);
+select 'RROW',batch_id,input_row,return_line_id,requested_quantity,allocated_quantity from erp_supplier_return_allocation_rows where company_id=17 and return_line_id in(34,43);
+select 'RSEQ',pg_get_serial_sequence('erp_supplier_return_batches','id'),pg_get_serial_sequence('voucher_entries','id');
+rollback;
 FIX
 exec npm start
