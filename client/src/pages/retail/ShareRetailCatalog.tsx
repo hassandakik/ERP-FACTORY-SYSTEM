@@ -1,3 +1,4 @@
+import { isRoleIn, ADMIN_OR_OWNER_ROLES } from "@shared/roleGroups";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailText, retailCatalog } from "@/i18n/catalog/retail";
 import { useEffect, useState } from "react";
@@ -43,7 +44,7 @@ export function ShareRetailCatalog({ companyId }: { companyId: number }) {
   useEffect(() => {
     if (link) form.reset({ link });
   }, [form, link]);
-  if (!companyId || !["Owner", "Admin"].includes(selectedCompany?.role ?? "")) return null;
+  if (!companyId || !isRoleIn(ADMIN_OR_OWNER_ROLES, selectedCompany?.role)) return null;
 
   async function showLink() {
     setOpen(true);

@@ -1,4 +1,5 @@
 // Extracted from ./NetProfitReport.tsx
+import { tonePillClass } from "@/lib/statusColors";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { ShoppingCart, Receipt, TrendingUp } from "lucide-react";
@@ -123,7 +124,7 @@ export function NetProfitReportContent(
             accounts={props.rp?.salesAccounts?.accounts || []}
             total={props.salesTotal}
             type="income"
-            badgeColor="bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300"
+            badgeColor={tonePillClass("blue")}
           />
           <AccountSection
             id="purchases"
@@ -131,7 +132,7 @@ export function NetProfitReportContent(
             accounts={props.lp?.purchaseAccounts?.accounts || []}
             total={props.purchasesTotal}
             type="expense"
-            badgeColor="bg-destructive-soft text-destructive-soft-foreground"
+            badgeColor={tonePillClass("red")}
           />
           <AccountSection
             id="direct-incomes"
@@ -139,7 +140,7 @@ export function NetProfitReportContent(
             accounts={props.rp?.directIncomes?.accounts || []}
             total={props.directIncTotal}
             type="income"
-            badgeColor="bg-success-soft text-success-soft-foreground"
+            badgeColor={tonePillClass("emerald")}
           />
           <AccountSection
             id="direct-expenses"
@@ -147,7 +148,7 @@ export function NetProfitReportContent(
             accounts={props.lp?.directExpenses?.accounts || []}
             total={props.directExpTotal}
             type="expense"
-            badgeColor="bg-warning-soft text-warning-soft-foreground"
+            badgeColor={tonePillClass("amber")}
           />
           <AccountSection
             id="indirect-incomes"
@@ -155,7 +156,7 @@ export function NetProfitReportContent(
             accounts={props.rp?.indirectIncomes?.accounts || []}
             total={props.indirectIncTotal}
             type="income"
-            badgeColor="bg-cyan-100 text-cyan-800 dark:bg-cyan-900/40 dark:text-cyan-300"
+            badgeColor={tonePillClass("cyan")}
           />
           <AccountSection
             id="indirect-expenses"
@@ -163,7 +164,7 @@ export function NetProfitReportContent(
             accounts={props.lp?.indirectExpenses?.accounts || []}
             total={props.indirectExpTotal}
             type="expense"
-            badgeColor="bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300"
+            badgeColor={tonePillClass("purple")}
           />
         </CardContent>
       </Card>

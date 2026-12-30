@@ -135,20 +135,3 @@ export function getThisMonthRange() {
   const end = toIsoLocalDate(new Date(now.getFullYear(), now.getMonth() + 1, 0));
   return { start, end };
 }
-
-export const EMP_AVATAR_COLORS = [
-  "bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300",
-  "bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300",
-  "bg-success-soft text-success-soft-foreground",
-  "bg-warning-soft text-warning-soft-foreground",
-  "bg-destructive-soft text-destructive-soft-foreground",
-  "bg-cyan-100 text-cyan-700 dark:bg-cyan-900 dark:text-cyan-300",
-];
-export function getEmpAvatarColor(name: string) {
-  let hash = 0;
-  for (const c of name) hash = c.charCodeAt(0) + ((hash << 5) - hash);
-  return EMP_AVATAR_COLORS[Math.abs(hash) % EMP_AVATAR_COLORS.length];
-}
-export function getEmpInitials(firstName: string, lastName: string) {
-  return `${firstName?.[0] || ""}${lastName?.[0] || ""}`.toUpperCase();
-}

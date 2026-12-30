@@ -1,3 +1,4 @@
+import { StatusBadge } from "@/components/StatusBadge";
 import { labelSet } from "@/i18n/labelSet";
 import { formatTrackingDay } from "@/lib/format/dates";
 import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
@@ -44,16 +45,7 @@ const INVOICE_STATUS_LABELS: Record<string, string> = labelSet(
 );
 
 function InvoiceStatus({ status }: { status: string }) {
-  const colors: Record<string, string> = {
-    VERIFIED: "bg-violet-100 text-violet-800 dark:bg-violet-900/30 dark:text-violet-300",
-    FINALIZED: "bg-success-soft text-success-soft-foreground",
-  };
-  const cls = colors[status] ?? "bg-muted text-muted-foreground";
-  return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium ${cls}`}>
-      {INVOICE_STATUS_LABELS[status] ?? status}
-    </span>
-  );
+  return <StatusBadge status={status} label={INVOICE_STATUS_LABELS[status] ?? status} showIcon={false} />;
 }
 
 const TRACKING_COLUMNS: DataTableColumn<InvoiceContainerRow>[] = [

@@ -42,10 +42,10 @@ export function FactoryEmployeesDialogSection({
           <Button
             variant="destructive"
             onClick={() => endingContractEmployee && deactivateMutation.mutate(endingContractEmployee.id)}
-            disabled={deactivateMutation.isPending}
+            isLoading={deactivateMutation.isPending && t("factory-staff.ending")}
             data-testid="button-confirm-end-contract"
           >
-            {deactivateMutation.isPending ? t("factory-staff.ending") : t("factory-staff.endContractAnyway")}
+            {t("factory-staff.endContractAnyway")}
           </Button>
         </DialogFooter>
       </DialogContent>

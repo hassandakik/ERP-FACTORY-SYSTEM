@@ -31,10 +31,10 @@ function BulkBonusReviewActions({
       </Button>
       <Button
         onClick={() => bulkBonusMutation.mutate()}
-        disabled={bulkBonusMutation.isPending}
+        isLoading={bulkBonusMutation.isPending && t("payroll.processing")}
         data-testid="button-confirm-bulk-bonus"
       >
-        {bulkBonusMutation.isPending ? t("payroll.processing") : t("payroll.confirmDeposit")}
+        {t("payroll.confirmDeposit")}
       </Button>
     </div>
   );

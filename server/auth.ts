@@ -1,3 +1,4 @@
+import { isRoleIn, MANAGEMENT_ROLES } from "@shared/roleGroups";
 import { Request, Response, NextFunction } from "express";
 import { logDenied } from "./authDenialLog";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
@@ -70,9 +71,7 @@ export function sessionCompanyUser(req: Request, role: string): NonNullable<Requ
     assignedLocationId: req.session.currentLocationId ?? null,
     posStation: req.session.currentPOSStation ?? null,
     cashAccountId: req.session.cashAccountId ?? null,
-    canSellNegativeStock: ["Admin", "Owner", "Manager", "Developer"].includes(role)
-      ? true
-      : (req.session.canSellNegativeStock ?? false),
+    canSellNegativeStock: isRoleIn(MANAGEMENT_ROLES, role) ? true : (req.session.canSellNegativeStock ?? false),
     posViewOnly: req.session.posViewOnly ?? false,
     daybookEditDays: req.session.daybookEditDays ?? 0,
     canAccessCustomers: req.session.canAccessCustomers ?? false,

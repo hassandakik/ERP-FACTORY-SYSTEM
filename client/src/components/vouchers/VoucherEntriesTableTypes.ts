@@ -1,4 +1,5 @@
 // Extracted from ./VoucherEntriesTable.tsx to keep that module under the source-size cap.
+import { tonePillClass } from "@/lib/statusColors";
 import { UseFieldArrayReturn, UseFormReturn } from "react-hook-form";
 import type { VoucherFormData } from "@/pages/vouchers/voucherTypes";
 import type { VoucherMoney } from "@/pages/vouchers/voucherMoney";
@@ -10,39 +11,39 @@ export const ENTRY_TYPE_BADGE: Record<string, { label: string; cls: string }> = 
     get label() {
       return vouchersText("vouchers.bank");
     },
-    cls: "bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300",
+    cls: tonePillClass("blue"),
   },
   ledger: {
     get label() {
       return vouchersText("vouchers.ledger");
     },
-    cls: "bg-muted text-muted-foreground",
+    cls: tonePillClass("neutral"),
   },
   supplier: {
     get label() {
       return vouchersText("vouchers.supplier");
     },
-    cls: "bg-warning-soft text-warning-soft-foreground",
+    cls: tonePillClass("amber"),
   },
   employee: {
     get label() {
       return vouchersText("vouchers.staff");
     },
-    cls: "bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300",
+    cls: tonePillClass("purple"),
   },
   fixedAsset: {
     get label() {
       return vouchersText("vouchers.asset");
     },
-    cls: "bg-warning-soft text-warning-soft-foreground",
+    cls: tonePillClass("orange"),
   },
   customer: {
     get label() {
       return vouchersText("vouchers.customer");
     },
-    cls: "bg-success-soft text-success-soft-foreground",
+    cls: tonePillClass("emerald"),
   },
-  factorySupplier: { label: "F.Supp", cls: "bg-teal-100 text-teal-700 dark:bg-teal-950/60 dark:text-teal-300" },
+  factorySupplier: { label: "F.Supp", cls: tonePillClass("teal") },
 };
 
 /**

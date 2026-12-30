@@ -11,6 +11,7 @@
  * against the editor's CURRENT role, history rules, linked customer, audit) on
  * the receipt's transaction. A refusal of that service can only be rejected.
  */
+import { NO_BACK_OFFICE_WRITE_ROLES } from "@shared/roleGroups";
 import type { PoolClient } from "pg";
 import { ZodError } from "zod";
 import { getErrorMessage } from "../lib/httpHandlers";
@@ -46,8 +47,6 @@ interface Result {
   businessDate: string;
 }
 
-const NOT_PERMITTED_ROLES = new Set(["View Only", "Create Only", "ERP Tester", "POS"]);
-
 async function currentRole(client: Queryable, event: Phase9LedgerAccountEditEvent) {
   const access = await client.query(
     `SELECT u.active, r.role, r.pos_view_only FROM users u
@@ -64,7 +63,7 @@ async function authorize(client: Queryable, event: Phase9LedgerAccountEditEvent)
   if (!row || row.active !== true) {
     throw new Phase9EventConflict("PHASE9_ACTOR_ACCESS_REVOKED", { actorUserId: event.actorUserId });
   }
-  if (row.pos_view_only === true || NOT_PERMITTED_ROLES.has(String(row.role))) {
+  if (row.pos_view_only === true || NO_BACK_OFFICE_WRITE_ROLES.has(String(row.role))) {
     throw new Phase9EventConflict("PHASE9_ACTOR_ROLE_NOT_PERMITTED", {
       actorUserId: event.actorUserId,
       role: String(row.role),

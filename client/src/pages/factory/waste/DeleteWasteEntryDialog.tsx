@@ -39,13 +39,13 @@ export function DeleteWasteEntryDialog({
           </Button>
           <Button
             variant="destructive"
-            disabled={deleteMutation.isPending}
+            isLoading={deleteMutation.isPending && t("factory-raw.deleting")}
             onClick={() => {
               if (pendingDeleteId !== null) deleteMutation.mutate(pendingDeleteId);
             }}
             data-testid="button-confirm-delete-waste"
           >
-            {deleteMutation.isPending ? t("factory-raw.deleting") : t("factory-raw.deleteEntry")}
+            {t("factory-raw.deleteEntry")}
           </Button>
         </DialogFooter>
       </DialogContent>

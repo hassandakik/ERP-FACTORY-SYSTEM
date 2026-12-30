@@ -4,7 +4,7 @@
  * Extracted from FactoryImport.tsx during the Phase 4 god-file split.
  */
 import type { ReactElement } from "react";
-import { Plus, Trash2, X, Loader2 } from "lucide-react";
+import { Plus, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -101,8 +101,11 @@ function CancelSection({
       <Button variant="outline" onClick={onAdd} data-testid="button-add-row">
         <Plus className="h-4 w-4 me-1" /> {t("factory-containers.addRow")}
       </Button>
-      <Button onClick={onSubmit} disabled={isPending} data-testid="button-submit-manual">
-        {isPending && <Loader2 className="h-4 w-4 me-1 animate-spin" />}
+      <Button
+        onClick={onSubmit}
+        isLoading={isPending && t("factory-containers.import")}
+        data-testid="button-submit-manual"
+      >
         {t("factory-containers.import")}
       </Button>
     </div>

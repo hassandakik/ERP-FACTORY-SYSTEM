@@ -46,7 +46,7 @@ export function KpiCards({
         </div>
       </div>
 
-      <div className="relative isolate min-w-0 overflow-hidden rounded-2xl border border-amber-200/80 bg-amber-50 p-4 shadow-sm transition-shadow hover:shadow-md dark:border-amber-400/20 dark:bg-card sm:p-5">
+      <div className="relative isolate min-w-0 overflow-hidden rounded-2xl border border-amber-200/80 bg-warning-soft p-4 shadow-sm transition-shadow hover:shadow-md dark:border-amber-400/20 dark:bg-card sm:p-5">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -bottom-16 -end-14 -z-10 h-40 w-56 rounded-full bg-warning-soft blur-3xl"
@@ -76,7 +76,7 @@ export function KpiCards({
         </div>
       </div>
 
-      <div className="relative isolate min-w-0 overflow-hidden rounded-2xl border border-emerald-200/80 bg-emerald-50 p-4 shadow-sm transition-shadow hover:shadow-md dark:border-emerald-400/25 dark:bg-card sm:p-5">
+      <div className="relative isolate min-w-0 overflow-hidden rounded-2xl border border-emerald-200/80 bg-success-soft p-4 shadow-sm transition-shadow hover:shadow-md dark:border-emerald-400/25 dark:bg-card sm:p-5">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -bottom-16 -end-14 -z-10 h-40 w-56 rounded-full bg-success-soft blur-3xl"

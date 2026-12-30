@@ -36,7 +36,7 @@ export function useDaybookModel({ user }: { user: { user?: DaybookUser | null }[
     editing: boolean;
     canEdit: boolean;
   } | null>(null);
-  const canEditTransfer = f.recordChanges.allowed && ["Admin", "Owner", "Developer"].includes(user?.role ?? "");
+  const canEditTransfer = f.recordChanges.allowed && hasRolePermission(user?.role, "company.privileged");
   const openRetailTransfer = (v: Voucher, editing: boolean) => {
     if (!v.retailTransferId || !f.selectedCompany?.id) return;
     setRetailTransfer({ id: v.retailTransferId, companyId: f.selectedCompany.id, editing, canEdit: canEditTransfer });

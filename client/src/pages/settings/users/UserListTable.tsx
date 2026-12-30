@@ -1,3 +1,5 @@
+import { hasRolePermissionIgnoringCase } from "@shared/accessControlV2RolePermissions";
+import { userRolePillClass } from "@/lib/statusColors";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/page-state";
@@ -11,29 +13,8 @@ import { settingsUsersCatalog, settingsUsersText } from "@/i18n/catalog/settings
 const FACTORY_PAGE_COUNT = FACTORY_SETTINGS_PAGES.length;
 const ERP_PAGE_COUNT = FEATURE_KEYS.length;
 
-function getRoleBadgeClass(role: string): string {
-  switch (role?.toLowerCase()) {
-    case "developer":
-      return "border-border bg-muted text-foreground";
-    case "admin":
-      return "border-blue-300 bg-blue-100 text-blue-700 dark:border-blue-700 dark:bg-blue-950 dark:text-blue-300";
-    case "owner":
-      return "border-violet-300 bg-violet-100 text-violet-700 dark:border-violet-700 dark:bg-violet-950 dark:text-violet-300";
-    case "manager":
-      return "border-warning-soft-border bg-warning-soft text-warning-soft-foreground";
-    case "pos":
-      return "border-success-soft-border bg-success-soft text-success-soft-foreground";
-    case "erp tester":
-      return "border-cyan-300 bg-cyan-100 text-cyan-700 dark:border-cyan-700 dark:bg-cyan-950 dark:text-cyan-300";
-    case "view only":
-      return "border-sky-300 bg-sky-100 text-sky-700 dark:border-sky-700 dark:bg-sky-950 dark:text-sky-300";
-    default:
-      return "border-border bg-muted text-muted-foreground";
-  }
-}
-
 function isPrivilegedUser(user: SettingsUserRow): boolean {
-  return ["admin", "owner", "developer"].includes(user.role?.toLowerCase() ?? "");
+  return hasRolePermissionIgnoringCase(user.role, "company.privileged");
 }
 
 function accessSummary(user: SettingsUserRow): { label: string; variant: "default" | "secondary" | "outline" } {
@@ -119,7 +100,7 @@ export function UserListTable({ users, isLoading, selectedUserId, onSelectUser }
                 <span className="font-medium text-sm">{user.displayName || user.username}</span>
                 {user.displayName && <span className="text-xs text-muted-foreground font-mono">{user.username}</span>}
                 {user.role && (
-                  <Badge variant="outline" className={`text-xs capitalize gap-1 ${getRoleBadgeClass(user.role)}`}>
+                  <Badge variant="outline" className={`text-xs capitalize gap-1 ${userRolePillClass(user.role)}`}>
                     {privileged && <Shield className="h-3 w-3" />}
                     {user.role}
                   </Badge>

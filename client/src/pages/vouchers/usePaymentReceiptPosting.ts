@@ -1,5 +1,6 @@
 // Posting a Payment/Receipt voucher: intercompany pairing, FX-wallet settlement, the save
 // mutation and the submit rules, plus print and export.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { voucherMoney, walletMoney } from "./voucherMoney";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import { format } from "date-fns";
@@ -50,7 +51,7 @@ function allowsPropertiesReceipt(shell: VoucherWorkspaceShell): boolean {
     shell.activeTab === "receipt" &&
     !shell.isPOS &&
     !shell.voucherIdToEdit &&
-    ["Admin", "Owner", "Developer"].includes(shell.selectedCompany?.role ?? "")
+    hasRolePermission(shell.selectedCompany?.role, "company.privileged")
   );
 }
 

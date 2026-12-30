@@ -67,9 +67,8 @@ export function FactoryInvoiceAddChargeActions({ m }: { m: FactoryInvoiceDetailP
       <Button
         size="sm"
         variant="default"
-        disabled={
-          m.addChargeMutation.isPending || !m.newChargeName.trim() || !m.newChargeAmount || !m.newChargeLedgerId
-        }
+        disabled={!m.newChargeName.trim() || !m.newChargeAmount || !m.newChargeLedgerId}
+        isLoading={m.addChargeMutation.isPending && t("factory-sales.saving2")}
         onClick={() => {
           const amt = parseFloat(m.newChargeAmount);
           if (isNaN(amt) || amt <= 0) return;
@@ -82,7 +81,7 @@ export function FactoryInvoiceAddChargeActions({ m }: { m: FactoryInvoiceDetailP
         }}
         data-testid="button-save-new-charge"
       >
-        {m.addChargeMutation.isPending ? t("factory-sales.saving2") : t("factory-sales.saveCharge")}
+        {t("factory-sales.saveCharge")}
       </Button>
       <Button
         size="sm"

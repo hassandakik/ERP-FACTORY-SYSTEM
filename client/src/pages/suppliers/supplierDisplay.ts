@@ -71,24 +71,3 @@ export interface SupplierPurchaseOrder {
 
 export const isPaymentRow = (t: SupplierLedgerRow) =>
   t.debit > 0 || t.voucherType === "Payment" || t.voucherType === "Receipt";
-
-export const getInitials = (name: string) =>
-  name
-    .split(" ")
-    .slice(0, 2)
-    .map((w) => w[0])
-    .join("")
-    .toUpperCase();
-
-const avatarColors = [
-  "bg-blue-500/20 text-blue-600 dark:text-blue-400",
-  "bg-violet-500/20 text-violet-600 dark:text-violet-400",
-  "bg-success-soft text-success-soft-foreground",
-  "bg-warning-soft text-warning-soft-foreground",
-  "bg-destructive-soft text-destructive-soft-foreground",
-  "bg-cyan-500/20 text-cyan-600 dark:text-cyan-400",
-  "bg-warning-soft text-warning-soft-foreground",
-  "bg-indigo-500/20 text-indigo-600 dark:text-indigo-400",
-];
-
-export const getAvatarColor = (id: number) => avatarColors[id % avatarColors.length];

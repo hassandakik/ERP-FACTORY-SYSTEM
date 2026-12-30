@@ -24,6 +24,7 @@ import {
 } from "./customerUpdateEnvelope.mjs";
 import { clientTransaction } from "../lib/clientTransaction";
 import { defined } from "@shared/defined";
+import { authorizeBackOfficeActor as authorize, backOfficeActorRole as actorRole } from "./writingActor";
 
 type Queryable = Pick<PoolClient, "query">;
 
@@ -48,7 +49,6 @@ type Context = { readonly overrideConflicts: readonly string[] };
 
 // As for a customer created offline: the replay cannot repeat a Create Only
 // user's verified-create check, and the others may not edit customers.
-const NOT_PERMITTED_ROLES = new Set(["View Only", "Create Only", "ERP Tester", "POS"]);
 const COLUMNS: Readonly<Record<Phase9CustomerEditField, string>> = Object.freeze({
   legalName: "legal_name",
   phone: "phone",
@@ -56,31 +56,6 @@ const COLUMNS: Readonly<Record<Phase9CustomerEditField, string>> = Object.freeze
   statementNote: "statement_note",
   paymentTermsDays: "payment_terms_days",
 });
-
-async function actorRole(client: Queryable, event: Phase9CustomerUpdateEvent): Promise<string> {
-  const access = await client.query(
-    `SELECT u.active, r.role, r.pos_view_only
-       FROM users u
-       JOIN user_company_roles r ON r.user_id = u.id AND r.company_id = $2
-      WHERE u.id = $1`,
-    [event.actorUserId, event.companyId]
-  );
-  const row = access.rows[0];
-  if (!row || row.active !== true) {
-    throw new Phase9EventConflict("PHASE9_ACTOR_ACCESS_REVOKED", { actorUserId: event.actorUserId });
-  }
-  if (row.pos_view_only === true || NOT_PERMITTED_ROLES.has(String(row.role))) {
-    throw new Phase9EventConflict("PHASE9_ACTOR_ROLE_NOT_PERMITTED", {
-      actorUserId: event.actorUserId,
-      role: String(row.role),
-    });
-  }
-  return String(row.role);
-}
-
-async function authorize(client: Queryable, event: Phase9CustomerUpdateEvent): Promise<void> {
-  await actorRole(client, event);
-}
 
 /** A cloud column as the offline evidence carries it (blank text is null). */
 function cloudValue(field: Phase9CustomerEditField, value: unknown): Phase9CustomerEditValue {

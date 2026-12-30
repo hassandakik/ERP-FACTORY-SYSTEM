@@ -1,3 +1,5 @@
+import { COMPANY } from "@shared/knownCompanies";
+
 /**
  * The stock transfers of company 1 whose journal lost a movement before 3.45.2.
  *
@@ -16,7 +18,7 @@ export interface TransferJournalGap {
   openedByRevision: number;
 }
 
-export const TRANSFER_JOURNAL_GAP_COMPANY_ID = 1;
+export const TRANSFER_JOURNAL_GAP_COMPANY_ID = COMPANY.HADI;
 
 type GapRow = [transfer: number, item: number, source: number, to: number, quantity: string, cost: string, rev: number];
 

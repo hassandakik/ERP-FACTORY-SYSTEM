@@ -9,7 +9,7 @@ import { ViewUsd } from "@/components/ViewUsd";
  *
  * Extracted from FactoryAdvancesTab.tsx during the Phase 4 god-file split.
  */
-import { Plus, Trash2, Loader2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -267,10 +267,9 @@ function DeleteDeductionDialog({
             onClick={() =>
               deleteTarget && deleteMutation.mutate({ workerId: deleteTarget.workerId, id: deleteTarget.id })
             }
-            disabled={deleteMutation.isPending}
+            isLoading={deleteMutation.isPending && t("factory-payroll.delete")}
             data-testid="button-confirm-delete-deduction"
           >
-            {deleteMutation.isPending && <Loader2 className="h-4 w-4 animate-spin me-2" />}
             {t("factory-payroll.delete")}
           </Button>
         </DialogFooter>

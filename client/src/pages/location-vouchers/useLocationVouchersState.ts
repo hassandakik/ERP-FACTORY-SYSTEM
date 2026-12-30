@@ -1,3 +1,4 @@
+import { voucherTypePillClass } from "@/lib/statusColors";
 import { shouldIgnoreTableShortcut } from "@/lib/keyboardActivation";
 import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./LocationVouchers.tsx to keep that module under the source-size cap.
@@ -214,19 +215,7 @@ export function useLocationVouchersState({ posUser }: { posUser?: unknown } = {}
     return () => clearCursorNav();
   }, [selectedRowIndex, navigableRows, registerCursorNav, clearCursorNav, setSelectedRowIndex]);
 
-  const getVchTypeBadge = (vchType: string) => {
-    const t = (vchType || "").toLowerCase();
-    if (t === "pos") return "bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300";
-    if (t === "po offload" || t === "purchase import") return "bg-warning-soft text-warning-soft-foreground";
-    if (t === "stock transfer" || t === "stocktransfer" || t === "st")
-      return "bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300";
-    if (t === "production") return "bg-teal-100 text-teal-800 dark:bg-teal-900/40 dark:text-teal-300";
-    if (t === "consumption") return "bg-warning-soft text-warning-soft-foreground";
-    if (t === "credit note" || t === "debit note")
-      return "bg-fuchsia-100 text-fuchsia-800 dark:bg-fuchsia-900/40 dark:text-fuchsia-300";
-    if (t === "sales") return "bg-destructive-soft text-destructive-soft-foreground";
-    return "bg-muted text-muted-foreground";
-  };
+  const getVchTypeBadge = (vchType: string) => voucherTypePillClass(vchType);
   return {
     refetch,
     isError,

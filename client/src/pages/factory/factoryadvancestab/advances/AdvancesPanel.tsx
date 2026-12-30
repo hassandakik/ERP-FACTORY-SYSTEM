@@ -69,10 +69,10 @@ export function AdvancesPanel(props: { model: ReturnType<typeof useAdvancesModel
             <Button
               variant="destructive"
               onClick={() => deleteTarget && deleteMutation.mutate(deleteTarget.id)}
-              disabled={deleteMutation.isPending}
+              isLoading={deleteMutation.isPending && t("factory-payroll.deleting")}
               data-testid="button-confirm-delete"
             >
-              {deleteMutation.isPending ? t("factory-payroll.deleting") : t("factory-payroll.delete")}
+              {t("factory-payroll.delete")}
             </Button>
           </DialogFooter>
         </DialogContent>

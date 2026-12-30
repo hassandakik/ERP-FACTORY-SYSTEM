@@ -1,4 +1,5 @@
 // Extracted from ./loadingDispatchRoutes.ts
+import { hasRolePermissionIgnoringCase } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { sql } from "drizzle-orm";
 import { db } from "../../../../db";
@@ -26,7 +27,7 @@ export function registerLoadingDispatchCancelRoute(app: Express) {
       try {
         const scope = await resolveOrder(req, res);
         if (!scope) return;
-        if (!["admin", "owner", "developer"].includes(scope.state.role.trim().toLowerCase())) {
+        if (!hasRolePermissionIgnoringCase(scope.state.role.trim(), "company.privileged")) {
           return res.status(403).json({ message: "Only Admin, Owner or Developer may delete dispatches" });
         }
         const dispatchId = parseId(req.params.dispatchId);

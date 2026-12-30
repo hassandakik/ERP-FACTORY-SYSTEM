@@ -122,16 +122,11 @@ export function GuaranteeApplyAsRent({
       <div className="flex justify-end">
         <Button
           onClick={() => applyToRent.mutate()}
-          disabled={
-            !rentAmount ||
-            !rentDate ||
-            applyToRent.isPending ||
-            remainingForRent <= 0 ||
-            rentAmountNum > remainingForRent
-          }
+          disabled={!rentAmount || !rentDate || remainingForRent <= 0 || rentAmountNum > remainingForRent}
+          isLoading={applyToRent.isPending && t("property-rental.applying")}
           data-testid={`button-${testIdPrefix}-guarantee-apply-rent`}
         >
-          {applyToRent.isPending ? t("property-rental.applying") : t("property-rental.applyAsRent")}
+          {t("property-rental.applyAsRent")}
         </Button>
       </div>
     </div>

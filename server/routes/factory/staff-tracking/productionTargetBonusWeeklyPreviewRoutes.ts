@@ -1,3 +1,4 @@
+import { isRoleIn, ADMIN_OR_OWNER_ROLES } from "@shared/roleGroups";
 import { pressingToday } from "@shared/pressingTimeZone";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
@@ -15,7 +16,7 @@ import {
 } from "../../../services/factory/staff-tracking/productionTargetBonusWeeklyPreviewData";
 
 const allowed = (req: Request): boolean =>
-  ["Admin", "Owner"].includes(String(req.session.currentRole || req.user?.role || ""));
+  isRoleIn(ADMIN_OR_OWNER_ROLES, String(req.session.currentRole || req.user?.role || ""));
 const companyFor = (req: Request): number | null => {
   const id = Number(resolveActiveCompanyId(req));
   return Number.isSafeInteger(id) && id > 0 ? id : null;

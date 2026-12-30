@@ -1,9 +1,8 @@
+import { MANAGEMENT_ROLES } from "@shared/roleGroups";
 import { and, eq } from "drizzle-orm";
 
 import { db } from "../../db";
 import { locations, userLocations } from "@shared/schema";
-
-const UNRESTRICTED_ROLES = new Set(["Developer", "Admin", "Owner", "Manager"]);
 
 export class StockInSalesLocationAccessError extends Error {
   readonly statusCode = 403;
@@ -39,7 +38,7 @@ export async function resolveStockInSalesLocationIds(params: {
   currentLocationId?: number | null;
   requestedLocationIds: number[];
 }): Promise<number[]> {
-  if (UNRESTRICTED_ROLES.has(params.role)) {
+  if (MANAGEMENT_ROLES.has(params.role)) {
     if (params.requestedLocationIds.length > 0) return params.requestedLocationIds;
 
     const companyLocations = await db

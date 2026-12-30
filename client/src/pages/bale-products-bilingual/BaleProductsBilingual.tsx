@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { SearchField } from "@/components/ui/search-field";
 import { type SetStateAction, type Dispatch, useEffect, useState } from "react";
@@ -39,7 +40,7 @@ export default function BaleProductsBilingual({ embedded = false }: { embedded?:
   const modeApiRequest = getApiRequest(appMode);
   const recordChanges = useExistingRecordChangeAccess();
   const { data: currentUser } = useQuery<{ role?: string }>({ queryKey: [API.auth.me.path] });
-  const isAdmin = ["Admin", "Owner", "Developer"].includes(currentUser?.role ?? "");
+  const isAdmin = hasRolePermission(currentUser?.role, "company.privileged");
 
   useEffect(() => {
     const handleLanguageChange = (event: Event) => {
@@ -79,7 +80,7 @@ export default function BaleProductsBilingual({ embedded = false }: { embedded?:
       dir={language === "ar" ? "rtl" : "ltr"}
     >
       <div className="w-full min-w-0 max-w-full px-3 pt-4 sm:px-6 sm:pt-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-slate-50 px-4 py-3 shadow-sm dark:border-blue-400/20 dark:bg-card  ">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-muted px-4 py-3 shadow-sm dark:border-blue-400/20 dark:bg-card  ">
           <div className="flex items-center gap-2 flex-wrap">
             <Select
               value={translationFilter}

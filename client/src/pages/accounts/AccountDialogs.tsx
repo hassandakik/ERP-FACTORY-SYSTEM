@@ -1,5 +1,5 @@
 import { SearchField } from "@/components/ui/search-field";
-import { Loader2, Send } from "lucide-react";
+import { Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -154,10 +154,10 @@ export function AccountDialogs({
             {t("accounts.cancel")}
           </Button>
           <Button
-            disabled={saveWaRuleMutation.isPending || (waRuleDraft.enabled && !waRuleDraft.whatsappChatId)}
+            disabled={waRuleDraft.enabled && !waRuleDraft.whatsappChatId}
+            isLoading={saveWaRuleMutation.isPending && t("accounts.saveRule")}
             onClick={() => saveWaRuleMutation.mutate(waRuleDraft)}
           >
-            {saveWaRuleMutation.isPending && <Loader2 className="w-4 h-4 me-2 animate-spin" />}
             {t("accounts.saveRule")}
           </Button>
         </DialogFooter>

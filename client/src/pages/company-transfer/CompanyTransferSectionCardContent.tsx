@@ -224,10 +224,10 @@ export function CompanyTransferSectionCardContent({
                 <Button
                   size="sm"
                   onClick={handleSaveRule}
-                  disabled={saveRuleMutation.isPending}
+                  isLoading={saveRuleMutation.isPending && t("company-transfer.saving")}
                   data-testid={`button-save-rule-${module}`}
                 >
-                  {saveRuleMutation.isPending ? t("company-transfer.saving") : t("company-transfer.addRule")}
+                  {t("company-transfer.addRule")}
                 </Button>
               </div>
             )}

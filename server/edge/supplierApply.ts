@@ -33,6 +33,7 @@ import {
 import { PHASE9_PC_RECORD_TYPES, readPhase9PcRecordMapping, recordPhase9PcRecordMapping } from "./pcRecordMap.mjs";
 import { clientTransaction } from "../lib/clientTransaction";
 import { defined } from "@shared/defined";
+import { authorizeBackOfficeActor as authorize, backOfficeActorRole as actorRole } from "./writingActor";
 
 type Queryable = Pick<PoolClient, "query">;
 
@@ -64,7 +65,6 @@ type Context = {
 
 // The replay cannot repeat a Create Only user's verified-create check; the
 // others may not change suppliers.
-const NOT_PERMITTED_ROLES = new Set(["View Only", "Create Only", "ERP Tester", "POS"]);
 const PHONE_DIGITS_MIN = 7;
 const PHONE_KEY_DIGITS = 9;
 const COLUMNS: Readonly<Record<Phase9SupplierEditField, string>> = Object.freeze({
@@ -76,31 +76,6 @@ const COLUMNS: Readonly<Record<Phase9SupplierEditField, string>> = Object.freeze
   paymentTerms: "payment_terms",
   active: "active",
 });
-
-async function actorRole(client: Queryable, event: Phase9SupplierEvent<unknown>): Promise<string> {
-  const access = await client.query(
-    `SELECT u.active, r.role, r.pos_view_only
-       FROM users u
-       JOIN user_company_roles r ON r.user_id = u.id AND r.company_id = $2
-      WHERE u.id = $1`,
-    [event.actorUserId, event.companyId]
-  );
-  const row = access.rows[0];
-  if (!row || row.active !== true) {
-    throw new Phase9EventConflict("PHASE9_ACTOR_ACCESS_REVOKED", { actorUserId: event.actorUserId });
-  }
-  if (row.pos_view_only === true || NOT_PERMITTED_ROLES.has(String(row.role))) {
-    throw new Phase9EventConflict("PHASE9_ACTOR_ROLE_NOT_PERMITTED", {
-      actorUserId: event.actorUserId,
-      role: String(row.role),
-    });
-  }
-  return String(row.role);
-}
-
-const authorize = async (client: Queryable, event: Phase9SupplierEvent<unknown>) => {
-  await actorRole(client, event);
-};
 
 const txOf = (client: Queryable) => clientTransaction(client as PoolClient);
 

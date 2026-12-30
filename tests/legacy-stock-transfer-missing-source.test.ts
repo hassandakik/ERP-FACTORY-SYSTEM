@@ -8,6 +8,7 @@
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import request from "supertest";
+import { postConfirmedTransfer } from "./helpers/confirmedTransfer";
 import { db, pool } from "../server/db";
 import * as schema from "../shared/schema";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
@@ -156,7 +157,9 @@ describe("legacy existing-voucher stock transfer source/destination integrity", 
     ]);
 
     const voucherId = await createVoucher();
-    const res = await agent.post("/api/stock-transfers").send(
+    const res = await postConfirmedTransfer(
+      agent,
+      "/api/stock-transfers",
       legacyBody(voucherId, [{ stockItemId, sourceLocationId: ctx.locationId, quantity: "4.000", rate: "12.34" }], {
         allowNegativeInventory: true,
       })
@@ -187,7 +190,7 @@ describe("legacy existing-voucher stock transfer source/destination integrity", 
     expect(Number(rows[0].provisional_rate)).toBeCloseTo(12.34, 2);
   }, 60000);
 
-  it("rejects a missing source before either side changes when negative stock is disabled", async () => {
+  it("refuses a missing source before either side changes until the shortage is confirmed", async () => {
     const stockItemId = ctx.stockItemIds[0];
     await pool.query("DELETE FROM inventory WHERE location_id = $1 AND stock_item_id = $2", [
       ctx.locationId,
@@ -203,7 +206,7 @@ describe("legacy existing-voucher stock transfer source/destination integrity", 
     );
 
     expect(res.status).toBe(409);
-    expect(res.body.code).toBe("STOCK_TRANSFER_NEGATIVE_STOCK_DISABLED");
+    expect(res.body.code).toBe("TRANSFER_CONFIRM_SHORTAGE");
     expect(await inventoryRow(ctx.locationId, stockItemId)).toBeNull();
     expect(await inventoryRow(ctx.location2Id, stockItemId)).toBeNull();
     expect(await transferForVoucher(voucherId)).toBeNull();

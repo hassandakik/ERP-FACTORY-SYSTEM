@@ -1,6 +1,6 @@
 /** Answer the AI worker, or tell it what to do next, on a job that has stopped. */
 import { useState } from "react";
-import { Loader2, RotateCcw, Send } from "lucide-react";
+import { RotateCcw, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -40,11 +40,12 @@ export function CarryOnBox({
         <Button
           size="sm"
           onClick={send}
-          disabled={!message.trim() || pending}
+          disabled={!message.trim()}
+          isLoading={pending && t("ai-command-center.send")}
           data-testid="button-send-reply"
           className="gap-1.5"
         >
-          {pending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+          <Send className="h-3.5 w-3.5" />
           {t("ai-command-center.send")}
         </Button>
       </div>

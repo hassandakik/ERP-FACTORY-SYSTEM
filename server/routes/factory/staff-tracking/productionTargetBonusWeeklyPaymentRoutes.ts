@@ -1,3 +1,4 @@
+import { isRoleIn, ADMIN_OR_OWNER_ROLES } from "@shared/roleGroups";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
@@ -52,7 +53,7 @@ const reverseWeeklyPaymentInput = {
 } satisfies RequestSchemas;
 const guard = requireFactoryTabAccess("factory/stock-entry", "hide_tab_stockentry_production_targets");
 const authorized = (req: Request) =>
-  ["Admin", "Owner"].includes(String(req.session.currentRole || req.user?.role || ""));
+  isRoleIn(ADMIN_OR_OWNER_ROLES, String(req.session.currentRole || req.user?.role || ""));
 const companyFor = (req: Request): number | null => {
   const companyId = Number(resolveActiveCompanyId(req));
   return Number.isSafeInteger(companyId) && companyId > 0 ? companyId : null;

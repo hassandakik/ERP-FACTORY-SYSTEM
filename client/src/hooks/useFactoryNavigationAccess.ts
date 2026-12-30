@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useQuery } from "@tanstack/react-query";
 import type { AuthMe, FactoryMyAccess } from "@shared/apiTypes";
 import { factoryPageAllowsRole, hasFactoryPageKey, resolveFactoryPage } from "@/app/factoryAccessRegistry";
@@ -18,7 +19,7 @@ export function useFactoryNavigationAccess() {
   });
   const { data: access } = accessQuery;
   const ready = !!user && !!selectedCompany?.id && !!access && access.companyId === selectedCompany.id;
-  const isPrivileged = ["Admin", "Owner", "Developer"].includes(user?.role ?? "");
+  const isPrivileged = hasRolePermission(user?.role, "company.privileged");
   const canOpen = (url: string): boolean => {
     if (!ready) return false;
     const page = resolveFactoryPage(url);

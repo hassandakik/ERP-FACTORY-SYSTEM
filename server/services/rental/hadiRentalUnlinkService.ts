@@ -1,3 +1,4 @@
+import { COMPANY } from "@shared/knownCompanies";
 import { rentalProofTx } from "./rentalProofTx";
 import { lockRentalEvidence } from "./lockRentalEvidence";
 import { and, eq, inArray } from "drizzle-orm";
@@ -97,7 +98,7 @@ function verifyRentalEvidence(evidence: Awaited<ReturnType<typeof loadRentalEvid
   for (const { contract, unit } of source) {
     const checkUnit = () => {
       check(
-        unit.companyId === 13 &&
+        unit.companyId === COMPANY.HASSAN_PROPERTIES &&
           unit.module === "PROPERTIES" &&
           unit.active &&
           unit.unitType === "WAREHOUSE" &&
@@ -127,7 +128,7 @@ function verifyRentalEvidence(evidence: Awaited<ReturnType<typeof loadRentalEvid
         const v = p.voucherId === null ? undefined : proof.get(p.voucherId);
         const checkPayment = () => {
           check(
-            p.companyId === 13 &&
+            p.companyId === COMPANY.HASSAN_PROPERTIES &&
               p.unitId === unit.id &&
               p.postingStatus === "POSTED" &&
               p.paymentDate <= asOf &&
@@ -147,8 +148,8 @@ function verifyRentalEvidence(evidence: Awaited<ReturnType<typeof loadRentalEvid
             !v.optional &&
             p.cashAccountId !== null &&
             cashOwner.get(p.cashAccountId) === v.companyId &&
-            ((p.module === "PROPERTIES" && v.companyId === 13) ||
-              (v.companyId === 1 && isReviewedHadiLegacyPayment(p))),
+            ((p.module === "PROPERTIES" && v.companyId === COMPANY.HASSAN_PROPERTIES) ||
+              (v.companyId === COMPANY.HADI && isReviewedHadiLegacyPayment(p))),
           "Original payment voucher evidence changed: payment " + p.id
         );
       };
@@ -159,7 +160,7 @@ function verifyRentalEvidence(evidence: Awaited<ReturnType<typeof loadRentalEvid
         const paid = sum(pmt.filter((p) => p.ledgerRowId === m.id).map((p) => p.amount));
         const expected = toMoney(m.expectedAmount);
         check(
-          m.companyId === 13 &&
+          m.companyId === COMPANY.HASSAN_PROPERTIES &&
             m.module === "PROPERTIES" &&
             m.unitId === unit.id &&
             !m.usedAdvanceAccount &&
@@ -172,7 +173,7 @@ function verifyRentalEvidence(evidence: Awaited<ReturnType<typeof loadRentalEvid
         const v = m.accrualVoucherId === null ? undefined : proof.get(m.accrualVoucherId);
         check(
           v &&
-            v.companyId === 1 &&
+            v.companyId === COMPANY.HADI &&
             !v.optional &&
             (!v.deletedAt || (paid.eq(expected) && v.id === 8565 && m.year * 100 + m.month <= 202606)),
           "Original tenant accrual evidence changed for " + unit.unitNumber
@@ -240,7 +241,7 @@ async function loadPlan(tx: DbTransaction, lock: boolean) {
 }
 
 export async function previewHadiRentalUnlink(companyId: number) {
-  check(companyId === 1, "Only HADI L'SHI can detach these reviewed rentals.");
+  check(companyId === COMPANY.HADI, "Only HADI L'SHI can detach these reviewed rentals.");
   return runWithAutoTransferCounterparties([13], async () => {
     try {
       const plan = await db.transaction((tx) => loadPlan(tx, false));
@@ -258,7 +259,7 @@ export async function applyHadiRentalUnlink(
   planHash: string,
   actor: { userId: string; username: string }
 ) {
-  check(companyId === 1, "Only HADI L'SHI can detach these reviewed rentals.");
+  check(companyId === COMPANY.HADI, "Only HADI L'SHI can detach these reviewed rentals.");
   return runWithAutoTransferCounterparties([13], () =>
     db.transaction(async (tx) => {
       const plan = await loadPlan(tx, true);

@@ -1,3 +1,4 @@
+import { COMPANY } from "@shared/knownCompanies";
 import { sendManagementBaselineOpening } from "./sendManagementBaselineOpening";
 import { readMaliNetPositionBasis } from "../../services/accounting/readMaliNetPositionBasis";
 import { readBeiraNetPositionBasis } from "../../services/accounting/readBeiraNetPositionBasis";
@@ -202,7 +203,7 @@ async function sendNetPositionResult(req: Request, res: Response, project?: NetP
     };
 
     const loadBeiraReconciliation = async () =>
-      companyId === 7 && companyRecord?.companyType === "erp" && req.query.stockAdjustments === "1"
+      companyId === COMPANY.BEIRA && companyRecord?.companyType === "erp" && req.query.stockAdjustments === "1"
         ? await readBeiraNetPositionBasis(companyId, companyAccounts, accountBalances).catch((error: unknown) => {
             logger.warn("Beira reconciliation inputs unavailable", { error });
             return undefined;
@@ -211,7 +212,7 @@ async function sendNetPositionResult(req: Request, res: Response, project?: NetP
     const beiraReconciliationBasis = await loadBeiraReconciliation();
 
     const loadMaliLedger = async () =>
-      companyId === 9 && companyRecord?.companyType === "erp" && req.query.stockAdjustments === "1"
+      companyId === COMPANY.MALI && companyRecord?.companyType === "erp" && req.query.stockAdjustments === "1"
         ? await readMaliNetPositionBasis(companyId, toDate).catch((error: unknown) => {
             logger.warn("Mali reconciliation inputs unavailable", { error });
             return undefined;

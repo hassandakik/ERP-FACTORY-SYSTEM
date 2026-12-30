@@ -1,3 +1,4 @@
+import { COMPANY } from "@shared/knownCompanies";
 import { and, eq, isNull } from "drizzle-orm";
 import { stockGroups } from "@shared/schema";
 import type { db, DbTransaction } from "../../../db";
@@ -9,7 +10,7 @@ export async function kinshasaEurogulfStockGroupId(
   supplier: { code: string | null; legalName: string } | undefined
 ): Promise<number | undefined> {
   if (
-    sourceCompanyId !== 13 ||
+    sourceCompanyId !== COMPANY.HASSAN_PROPERTIES ||
     !destinations.includes(8) ||
     supplier?.code?.trim().toUpperCase() !== "EG" ||
     !/^eurogulf\b/i.test(supplier.legalName.trim())

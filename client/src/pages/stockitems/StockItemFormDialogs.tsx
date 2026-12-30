@@ -196,10 +196,8 @@ export function AdjustStockDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)} data-testid="button-adjust-cancel">
             {t("stock-items.cancel")}
           </Button>
-          <Button onClick={submit} disabled={saving} data-testid="button-adjust-confirm">
-            {saving
-              ? t("stock-items.adjusting")
-              : t(form.type === "add" ? "stock-items.addStock" : "stock-items.subtractStock")}
+          <Button onClick={submit} isLoading={saving && t("stock-items.adjusting")} data-testid="button-adjust-confirm">
+            {t(form.type === "add" ? "stock-items.addStock" : "stock-items.subtractStock")}
           </Button>
         </DialogFooter>
       </DialogContent>

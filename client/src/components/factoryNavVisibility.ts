@@ -1,4 +1,5 @@
 // Extracted from ./useFactoryVisibleSections.ts: the role, feature-flag and per-company grant checks.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import {
   factoryPageAllowsRole,
   factoryPageFeatureEnabled,
@@ -19,7 +20,7 @@ type FactoryPage = NonNullable<ReturnType<typeof resolveFactoryPage>>;
 
 function mayOpenFactoryPage(page: FactoryPage, role: string | null | undefined, myAccess: FactoryMyAccess): boolean {
   // The ordinary Factory route guard bypasses per-user page lists for these roles.
-  const privilegedRole = ["Admin", "Owner", "Developer"].includes(role ?? "");
+  const privilegedRole = hasRolePermission(role, "company.privileged");
   return privilegedRole || hasFactoryPageGrant(page, myAccess);
 }
 

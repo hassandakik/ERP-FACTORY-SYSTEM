@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useCostCenterActivity } from "./useCostCenterActivity";
 import { errorToast } from "@/lib/errorToast";
 // Extracted from ./CostCenterReports.tsx to keep that module under the source-size cap.
@@ -43,7 +44,7 @@ export function useCostCenterReportsState({ baseUrl, centers }: { baseUrl: strin
   const { toast } = useToast();
   const role = selectedCompany?.role || "";
   const companyId = selectedCompany?.id;
-  const isEditor = ["Developer", "Owner", "Admin"].includes(role);
+  const isEditor = hasRolePermission(role, "company.privileged");
   const [from, setFrom] = useState(dateStart);
   const [to, setTo] = useState(dateEnd);
   const [centerFilter, setCenterFilter] = useState("all");

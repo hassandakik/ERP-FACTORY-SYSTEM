@@ -211,7 +211,8 @@ export function FxAgentEurStatementDialogSection({
             {t("accounts.cancel")}
           </Button>
           <Button
-            disabled={reverseMutation.isPending || reverseId == null}
+            disabled={reverseId == null}
+            isLoading={reverseMutation.isPending && t("accounts.reversing")}
             onClick={() => {
               if (reverseId != null)
                 reverseMutation.mutate({
@@ -221,7 +222,7 @@ export function FxAgentEurStatementDialogSection({
             }}
             data-testid="fx-agent-eur-confirm-reverse"
           >
-            {reverseMutation.isPending ? t("accounts.reversing") : t("accounts.reverseConversionLabel")}
+            {t("accounts.reverseConversionLabel")}
           </Button>
         </DialogFooter>
       </DialogContent>

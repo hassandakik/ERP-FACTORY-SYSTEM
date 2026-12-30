@@ -1,7 +1,8 @@
 // Extracted from ./FactoryOtwTrackingTabModel.ts: filtering, sorting and summary totals of the OTW containers.
+import { currencySymbol } from "@shared/currencyCatalog";
 import { searchAny } from "@shared/searchNormalization";
 import type { ContainerWithSupplier } from "../factoryotwtrackingtab/types";
-import { calcDelayDays, ccySym, containerCost, isOverdue, num } from "../factoryotwtrackingtab/utils";
+import { calcDelayDays, containerCost, isOverdue, num } from "../factoryotwtrackingtab/utils";
 
 export interface OtwFilters {
   supplierFilter: string;
@@ -90,7 +91,7 @@ function freightByCurrencyOf(filtered: ContainerWithSupplier[]): CurrencyTotals 
     const freightAmt = num(c.freight);
     if (freightAmt <= 0) return acc;
     const ccy = c.freightCurrencyCode || c.currencyCode || "USD";
-    const sym = ccySym(ccy);
+    const sym = currencySymbol(ccy);
     if (!acc[ccy]) acc[ccy] = { symbol: sym, amount: 0 };
     acc[ccy].amount += freightAmt;
     return acc;
@@ -106,7 +107,7 @@ function commissionByCurrencyOf(filtered: ContainerWithSupplier[]): CurrencyTota
     const commAmt = num(c.commissionAmount);
     if (commAmt <= 0) return acc;
     const ccy = c.commissionCurrencyCode || "USD";
-    const sym = ccySym(ccy);
+    const sym = currencySymbol(ccy);
     if (!acc[ccy]) acc[ccy] = { symbol: sym, amount: 0 };
     acc[ccy].amount += commAmt;
     return acc;
@@ -130,7 +131,7 @@ export function otwCurrencyTotals(filtered: ContainerWithSupplier[]) {
     if (extraUsd > 0) {
       const existing = totalByCurrencyWithUsdBalance.USD;
       totalByCurrencyWithUsdBalance.USD = {
-        symbol: existing?.symbol || ccySym("USD"),
+        symbol: existing?.symbol || currencySymbol("USD"),
         amount: (existing?.amount || 0) + extraUsd,
       };
     }

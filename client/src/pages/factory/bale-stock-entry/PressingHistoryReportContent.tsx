@@ -38,7 +38,7 @@ export function PressingHistoryReportContent({
             icon: "text-violet-500",
           },
           {
-            card: "border-warning-soft-border bg-amber-500/15 shadow-[0_12px_30px_-22px_rgba(245,158,11,0.45)]",
+            card: "border-warning-soft-border bg-warning-soft shadow-[0_12px_30px_-22px_rgba(245,158,11,0.45)]",
             tag: "bg-warning-soft text-warning-soft-foreground",
             icon: "text-warning-soft-foreground",
           },
@@ -101,7 +101,7 @@ export function PressingHistoryReportContent({
         aria-pressed={!filters.userId}
         onClick={() => update({ userId: undefined })}
         className={
-          "group min-w-0 rounded-2xl border border-success-soft-border bg-emerald-500/15 p-4 text-start transition-all hover:-translate-y-0.5 hover:shadow-lg " +
+          "group min-w-0 rounded-2xl border border-success-soft-border bg-success-soft p-4 text-start transition-all hover:-translate-y-0.5 hover:shadow-lg " +
           (!filters.userId ? "ring-1 ring-emerald-500/35" : "")
         }
       >

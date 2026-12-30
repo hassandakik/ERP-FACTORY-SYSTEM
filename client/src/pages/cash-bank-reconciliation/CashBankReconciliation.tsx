@@ -253,12 +253,11 @@ export default function CashBankReconciliation() {
                 <Input id="match-note" value={reason} onChange={(e) => setReason(e.target.value)} />
                 <Button
                   className="w-full"
-                  disabled={!matchesValid || matchMutation.isPending}
+                  disabled={!matchesValid}
+                  isLoading={matchMutation.isPending && t("cash-bank-reconciliation.matching")}
                   onClick={() => matchMutation.mutate()}
                 >
-                  {matchMutation.isPending
-                    ? t("cash-bank-reconciliation.matching")
-                    : t("cash-bank-reconciliation.matchSelected")}
+                  {t("cash-bank-reconciliation.matchSelected")}
                 </Button>
                 <p className="text-xs text-muted-foreground">{t("cash-bank-reconciliation.bankFeesTransfers")}</p>
               </CardContent>

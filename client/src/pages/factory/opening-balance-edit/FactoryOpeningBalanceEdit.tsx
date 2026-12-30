@@ -257,10 +257,10 @@ function DeletingButton({
     <Button
       variant="destructive"
       onClick={() => deleteMutation.mutate()}
-      disabled={deleteMutation.isPending}
+      isLoading={deleteMutation.isPending && t("factory-containers.deleting")}
       data-testid="button-delete-confirm"
     >
-      {deleteMutation.isPending ? t("factory-containers.deleting") : t("factory-containers.yesDelete")}
+      {t("factory-containers.yesDelete")}
     </Button>
   );
 }

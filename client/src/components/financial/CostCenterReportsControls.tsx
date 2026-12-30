@@ -99,12 +99,11 @@ export function CostCenterReportsControls({
           className="w-full sm:max-w-md"
         />
         <Button
-          disabled={
-            !budgetCenter || !strictMoney.test(budgetAmount) || budgetReason.trim().length < 3 || budgetSave.isPending
-          }
+          disabled={!budgetCenter || !strictMoney.test(budgetAmount) || budgetReason.trim().length < 3}
+          isLoading={budgetSave.isPending && t("financial.saving")}
           onClick={() => budgetSave.mutate()}
         >
-          {budgetSave.isPending ? t("financial.saving") : t("financial.saveMonthlyBudget")}
+          {t("financial.saveMonthlyBudget")}
         </Button>
       </div>
     </div>

@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from "react";
 import type { CommandResultView } from "./useRemoteMouseControlSession";
-import { Loader2, LockKeyhole, Square } from "lucide-react";
+import { LockKeyhole, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { panelsText } from "@/i18n/catalog/panels";
@@ -18,10 +18,10 @@ export function renderControlToggle(
       variant="outline"
       className="shrink-0 px-2"
       onClick={() => void stopMouse()}
-      disabled={busy}
+      isLoading={busy && t("Stop mouse")}
       data-testid="button-disable-remote-mouse"
     >
-      {busy ? <Loader2 className="me-1 h-3 w-3 animate-spin" /> : <Square className="me-1 h-3 w-3" />}
+      <Square className="me-1 h-3 w-3" />
       {t("Stop mouse")}
     </Button>
   ) : (
@@ -29,10 +29,10 @@ export function renderControlToggle(
       size="sm"
       className="shrink-0 px-2"
       onClick={() => void authorizeMouse()}
-      disabled={busy}
+      isLoading={busy && t("Enable")}
       data-testid="button-enable-remote-mouse"
     >
-      {busy ? <Loader2 className="me-1 h-3 w-3 animate-spin" /> : <LockKeyhole className="me-1 h-3 w-3" />}
+      <LockKeyhole className="me-1 h-3 w-3" />
       {t("Enable")}
     </Button>
   );
@@ -67,8 +67,8 @@ export function renderCommandForm(
           className="h-9 border-border bg-background text-foreground"
           data-testid="input-remote-mouse-password"
         />
-        <Button type="submit" disabled={!password || busy}>
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : t("Confirm")}
+        <Button type="submit" disabled={!password} isLoading={busy && t("Confirm")}>
+          {t("Confirm")}
         </Button>
       </div>
     </form>

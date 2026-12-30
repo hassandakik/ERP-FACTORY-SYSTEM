@@ -1,4 +1,5 @@
 // Extracted from ./balesReportRoutes.ts to keep that module under the source-size cap.
+import { isRoleIn, MANAGEMENT_ROLES } from "@shared/roleGroups";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { normalizeSearchText } from "@shared/searchNormalization";
 import type { Express, Request, Response } from "express";
@@ -48,7 +49,7 @@ export function registerBaleDailySummaryAndHistoryRoutes(app: Express) {
       if (!companyId) return sendNoCompanySelected(res);
 
       const userRole = resolveCurrentRole(req);
-      const isPrivileged = ["Admin", "Owner", "Manager", "Developer"].includes(userRole);
+      const isPrivileged = isRoleIn(MANAGEMENT_ROLES, userRole);
 
       const {
         startDate,

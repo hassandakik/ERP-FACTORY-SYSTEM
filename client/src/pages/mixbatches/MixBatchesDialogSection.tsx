@@ -196,16 +196,15 @@ function AssignButton({
   const { t } = useModuleTranslation(mixbatchesCatalog);
   return (
     <Button
-      disabled={!sourceBatchId || selectedBaleIds.size === 0 || overLimit || assignMutation.isPending}
+      disabled={!sourceBatchId || selectedBaleIds.size === 0 || overLimit}
+      isLoading={assignMutation.isPending && t("mixbatches.assigning")}
       data-testid="button-confirm-assign"
       onClick={() => assignMutation.mutate()}
     >
-      {assignMutation.isPending
-        ? t("mixbatches.assigning")
-        : t("mixbatches.assignBales", {
-            count: selectedBaleIds.size,
-            value: String(selectedBaleIds.size > 0 ? selectedBaleIds.size : ""),
-          })}
+      {t("mixbatches.assignBales", {
+        count: selectedBaleIds.size,
+        value: String(selectedBaleIds.size > 0 ? selectedBaleIds.size : ""),
+      })}
     </Button>
   );
 }

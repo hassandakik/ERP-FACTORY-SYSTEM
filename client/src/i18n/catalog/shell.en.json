@@ -370,5 +370,9 @@
   "shell.staleUpdateTitle": "Application update required",
   "shell.staleUpdateText": "The browser could not load the latest application files. Refresh once after checking your connection.",
   "shell.productsLoadedScroll": "{loadedCount} of {total} products loaded · scroll to load more",
-  "shell.pageDataNotLoaded": "Some information on this page could not be loaded. Lists and totals may be missing records."
+  "shell.pageDataNotLoaded": "Some information on this page could not be loaded. Lists and totals may be missing records.",
+  "shell.transferShortageTitle": "Post this transfer with negative source stock?",
+  "shell.transferShortageDescription": "Any transfer charges will post with the stock movement.",
+  "shell.transferShortageLine": "Location {location}, item {item}",
+  "shell.transferShortageCancelled": "Transfer posting cancelled."
 }

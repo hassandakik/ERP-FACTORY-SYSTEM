@@ -1,4 +1,5 @@
 // Extracted from ./PostOffloadDialog.tsx
+import { FACTORY_CHARGE_CURRENCIES } from "@shared/currencyCatalog";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
@@ -62,7 +63,7 @@ export function PostOffloadEditChargeFields({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {["USD", "EUR", "GBP", "AUD", "LBP"].map((c) => (
+            {FACTORY_CHARGE_CURRENCIES.map((c) => (
               <SelectItem key={c} value={c}>
                 {c}
               </SelectItem>

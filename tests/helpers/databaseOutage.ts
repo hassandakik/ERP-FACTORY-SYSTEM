@@ -2,6 +2,7 @@
 import type express from "express";
 import { vi } from "vitest";
 
+import { getAuditActorContext } from "../../server/services/audit/auditActorContext";
 import type { Method } from "./routeReplies";
 import type { FactoryWorld } from "./rolledBackFactoryApp";
 
@@ -18,6 +19,9 @@ const OUTAGE = "The database is not answering";
 /**
  * Refuse every data statement; `refused()` tells how many the current request met.
  *
+ * Timer jobs (the presence clean-up) and the offline switch read in front of
+ * every route are refused too, but carry no request, so no route is charged for them.
+ *
  * A route can answer while its other statements are still on their way. Start
  * each request with `newRequest()`, which waits for those to finish, so they are
  * not counted against the next route.
@@ -30,7 +34,7 @@ export function stopDatabase(w: Pick<FactoryWorld, "client">) {
     const [first] = args;
     const text = typeof first === "string" ? first : Reflect.get(Object(first), "text");
     if (typeof text === "string" && !ACCESS_CHECKS.test(text)) {
-      refused += 1;
+      if (getAuditActorContext()?.requestId) refused += 1;
       return Promise.reject(new Error(OUTAGE));
     }
     const reply: unknown = Reflect.apply(answer, w.client, args);

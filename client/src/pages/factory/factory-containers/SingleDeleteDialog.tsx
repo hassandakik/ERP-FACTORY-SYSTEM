@@ -68,7 +68,7 @@ export function SingleDeleteDialog({ containerId, onClose }: SingleDeleteDialogP
             </Button>
             <Button
               variant="destructive"
-              disabled={deleteMutation.isPending}
+              isLoading={deleteMutation.isPending && t("factory-containers.deleting")}
               onClick={() =>
                 wrapAdminAction(() => {
                   if (containerId !== null) deleteMutation.mutate(containerId);
@@ -76,7 +76,7 @@ export function SingleDeleteDialog({ containerId, onClose }: SingleDeleteDialogP
               }
               data-testid="button-confirm-delete-container"
             >
-              {deleteMutation.isPending ? t("factory-containers.deleting") : t("factory-containers.deleteContainer3")}
+              {t("factory-containers.deleteContainer3")}
             </Button>
           </DialogFooter>
         </DialogContent>

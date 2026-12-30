@@ -3,7 +3,7 @@
   border: 1px solid var(--daybook-stroke);
   border-radius: 16px;
   background: var(--daybook-panel);
-  box-shadow: 0 10px 22px -25px rgba(43, 89, 164, 0.5);
+  box-shadow: 0 10px 22px -25px hsl(var(--shell-hue) 58% 41% / 0.5);
 }
 .daybook-filter-panel .daybook-filter-grid {
   border: 0;
@@ -33,12 +33,12 @@
 .daybook-filter-panel input:focus-visible,
 .daybook-filter-panel [role="combobox"]:focus-visible,
 .daybook-filter-panel button:focus-visible {
-  outline: 2px solid rgba(91, 150, 244, 0.6);
+  outline: 2px solid hsl(var(--shell-hue) 87% 66% / 0.6);
   outline-offset: 2px;
 }
 .daybook-filter-panel input:hover,
 .daybook-filter-panel [role="combobox"]:hover {
-  border-color: rgba(102, 157, 245, 0.7);
+  border-color: hsl(var(--shell-hue) 88% 68% / 0.7);
 }
 .daybook-results-title {
   font-size: 1.15rem;
@@ -50,7 +50,7 @@
   border: 1px solid var(--daybook-stroke);
   border-radius: 18px;
   background: var(--daybook-panel);
-  box-shadow: 0 12px 28px -26px rgba(30, 73, 143, 0.44);
+  box-shadow: 0 12px 28px -26px hsl(var(--shell-hue) 65% 34% / 0.44);
 }
 .daybook-table-shell [data-table-scroll-region] {
   border: 0;
@@ -74,13 +74,13 @@
   transition: background-color 0.13s ease;
 }
 .daybook-table-shell tbody tr:not(.pointer-events-none):hover {
-  background-color: rgba(101, 156, 244, 0.075);
+  background-color: hsl(var(--shell-hue) 87% 68% / 0.075);
 }
 .daybook-table-shell tbody td {
   border-bottom-color: var(--daybook-stroke);
 }
 .daybook-table-shell tbody tr[data-row-id] td:first-child {
-  box-shadow: inset 3px 0 0 rgba(92, 151, 246, 0.55);
+  box-shadow: inset 3px 0 0 hsl(var(--shell-hue) 90% 66% / 0.55);
 }
 .daybook-table-shell tbody tr[data-row-id]:has([data-testid^="badge-type-"]) td:first-child {
   border-radius: 2px;
@@ -93,7 +93,7 @@
   border-radius: 9px;
 }
 .daybook-table-shell tbody button:hover {
-  background-color: rgba(92, 151, 246, 0.14);
+  background-color: hsl(var(--shell-hue) 90% 66% / 0.14);
 }
 .daybook-activity-panel {
   padding: 14px;

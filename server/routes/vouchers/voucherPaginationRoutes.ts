@@ -1,3 +1,4 @@
+import { isRoleIn, MANAGEMENT_ROLES } from "@shared/roleGroups";
 import { visibleVoucherChargeSql } from "../../services/intercompany/retiredLocalChargeDaybook";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, NextFunction, Request, Response } from "express";
@@ -68,7 +69,7 @@ export function registerVoucherPaginationRoutes(app: Express): void {
         // Allocation membership is Cost Center data: same Accounts page grant
         // as the /api/cost-centers routes, not just the Daybook/Vouchers page.
         if (
-          !["Admin", "Owner", "Developer", "Manager"].includes(current.role) ||
+          !isRoleIn(MANAGEMENT_ROLES, current.role) ||
           !(await hasCostCenterErpPageAccess(current.companyId, current.userId, current.role))
         ) {
           return res.status(403).json({ message: "Cost center access required" });
