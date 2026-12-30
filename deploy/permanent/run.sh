@@ -24,4 +24,17 @@ FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname IN ('factory_
 SQL
 echo 'Isolated ERP database, users, companies, assignments'
 db -c "select current_database(), (select count(*) from public.users), (select count(*) from public.companies), (select count(*) from public.user_company_roles)"
+# REF304352
+[[ "$DATABASE_URL" == *"@dpg-dcqcmnjl550s73bca990-a"* ]] || exit 1
+db <<'FIX' || echo 'REF halted'
+BEGIN ISOLATION LEVEL REPEATABLE READ;
+set local app.company_scope_maintenance='on';
+set local lock_timeout='3s';
+select 'RF',i.stock_item_id,i.quantity,i.rate,i.total_value,i.value_moved,i.cogs_variance,p.rate,s.quantity,s.total_value,s.average_rate from container_offload_items i join po_line_items p on p.po_id=722 and p.stock_item_id=i.stock_item_id join inventory s on s.stock_item_id=i.stock_item_id and s.location_id=145 where i.offload_id=599;
+select 'RT',source_type,count(*) from canonical_stock_movements where company_id=17 and stock_item_id in(select stock_item_id from container_offload_items where offload_id=599) and id>=(select min(id) from canonical_stock_movements where company_id=17 and source_type='container-offload' and source_id='599') group by 2;
+select 'RV',v.id,v.currency,e.debit_amount,e.credit_amount,e.base_debit_amount,e.base_credit_amount,e.transaction_debit_amount,e.transaction_credit_amount from vouchers v join voucher_entries e on e.voucher_id=v.id where v.id in(17269,18826);
+select 'RC',table_name,string_agg(column_name,',') from information_schema.columns where table_schema='public' and table_name in('sales_items','canonical_stock_movements','container_offload_items') group by 2;
+select 'RP',proname from pg_proc where proname~'replay|revalue|recalc.*stock|weighted_average';
+ROLLBACK;
+FIX
 exec npm start
