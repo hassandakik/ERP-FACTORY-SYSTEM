@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nonzeroPoImportEntries } from "../server/routes/import/poImportPostingEntries";
+import { nonzeroPoImportEntries } from "../server/services/import/poImportPostingEntries";
 
 describe("PO import ledger entries", () => {
   const zeroDebit = { ledgerAccountId: 10, debitAmount: "0.00", creditAmount: "0" };

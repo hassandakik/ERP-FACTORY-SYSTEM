@@ -19,7 +19,7 @@ import { storage } from "../../storage";
 import { requireAuth } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
 import { poImportRequestInput } from "./poImportRequestSchema";
-import { writePoImportEntriesTx, poImportVoucherDescription } from "./poImportVoucherWrites";
+import { writePoImportEntriesTx, poImportVoucherDescription } from "../../services/import/poImportVoucherWrites";
 import {
   ParentCompanyPostingScopeError,
   runWithVerifiedParentCompanyScope,

@@ -6,7 +6,7 @@ import { getOrCreateLegacyPoAccount } from "../../services/intercompany/legacyPo
 import { type InsertVoucherEntry } from "@shared/schema";
 import type { poImportStep, poImportChargePlan } from "./poImportStep";
 import { defined } from "@shared/defined";
-import { postPoImportParentVoucher, poImportVoucherDescription } from "./poImportVoucherWrites";
+import { postPoImportParentVoucher, poImportVoucherDescription } from "../../services/import/poImportVoucherWrites";
 
 type PoImportStepResult = Awaited<ReturnType<typeof poImportStep>>;
 

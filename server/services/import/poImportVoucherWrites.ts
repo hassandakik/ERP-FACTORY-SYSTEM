@@ -1,9 +1,6 @@
 import { db, type DbTransaction } from "../../db";
-import { insertInfrastructureVoucherTx } from "../../services/accounting/infrastructureVoucherIdentity";
-import {
-  insertVoucherEntriesTx,
-  type NewVoucherEntry,
-} from "../../services/accounting/voucher-entry-writes/voucherEntryWrites";
+import { insertInfrastructureVoucherTx } from "../accounting/infrastructureVoucherIdentity";
+import { insertVoucherEntriesTx, type NewVoucherEntry } from "../accounting/voucher-entry-writes/voucherEntryWrites";
 import { nonzeroPoImportEntries } from "./poImportPostingEntries";
 
 type ImportEntry = Omit<NewVoucherEntry, "voucherId">;

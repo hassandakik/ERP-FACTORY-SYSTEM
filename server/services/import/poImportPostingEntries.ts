@@ -1,4 +1,4 @@
-import type { NewVoucherEntry } from "../../services/accounting/voucher-entry-writes/voucherEntryWrites";
+import type { NewVoucherEntry } from "../accounting/voucher-entry-writes/voucherEntryWrites";
 import { toMoney } from "../../lib/money";
 
 /** The import builds two-decimal USD amounts. A zero-value leg has no ledger
