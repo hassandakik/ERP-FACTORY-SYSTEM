@@ -105,7 +105,7 @@ async function exerciseSack(page, fixture, queryOne, outputDir) {
   const draft = await postFromUi(page, intakePath, () =>
     page.evaluate(
       async ({ url, supplierId, receivingId }) => {
-        await fetch(url, {
+        const response = await fetch(url, {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
@@ -116,12 +116,15 @@ async function exerciseSack(page, fixture, queryOne, outputDir) {
             sackReference: "P7-SACK-200",
             baleType: "Browser mixed sack",
             invoiceReference: "P7-SACK-INVOICE",
-            invoiceDate: new Date(Date.now() - 86400000).toISOString().slice(0, 10),
+            // Only a purchase dated today (UTC here) may open an unused Retail company by itself.
+            invoiceDate: new Date().toISOString().slice(0, 10),
             currency: "USD",
             exchangeRate: "1",
             totalCost: "200",
           }),
         });
+        // Until the body is read the browser may not finish the response, and response.json() waits for that.
+        await response.text();
       },
       { url: intakePath, supplierId, receivingId }
     )
