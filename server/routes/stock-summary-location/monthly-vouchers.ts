@@ -1,4 +1,4 @@
-import type { NextFunction, Request, Response } from "express";
+import type { Request, Response } from "express";
 /**
  * stockSummaryLocationRoutes: LocationMonthlyVoucher endpoints.
  *
@@ -37,32 +37,23 @@ const locationMonthlyVoucherRateLimit = rateLimit({
     }),
 });
 
-/**
- * Applies the budget inside the route's own handler, after its access checks, so
- * refused requests do not spend it and the registered handler chain is unchanged.
- */
-async function limitMonthlyVouchers(req: Request, res: Response, next: NextFunction, reply: () => Promise<unknown>) {
-  let pending: Promise<unknown> | undefined;
-  await locationMonthlyVoucherRateLimit(req, res, (error?: unknown) => {
-    if (error) next(error);
-    else pending = reply();
-  });
-  await pending;
-}
-
 export function registerLocationMonthlyVoucherRoutes(app: Express) {
   app.get(
     "/api/offline-reports/location-stock-movements/:locationId/stock-items/:stockItemId/vouchers/:year/:month",
+    locationMonthlyVoucherRateLimit,
     requireAuth,
     requireNonPOS,
     requirePermission("mod_inventory"),
     requirePageAccess("page_location_inventory"),
-    (req, res, next) => limitMonthlyVouchers(req, res, next, () => replyOfflineMonthVouchers(req, res))
+    replyOfflineMonthVouchers
   );
 
   // Location Stock Item Monthly Vouchers - Get detailed transactions for a specific month at a location
-  app.get("/api/locations/:locationId/stock-items/:stockItemId/vouchers/:year/:month", requireAuth, (req, res, next) =>
-    limitMonthlyVouchers(req, res, next, () => replyMonthVouchers(req, res))
+  app.get(
+    "/api/locations/:locationId/stock-items/:stockItemId/vouchers/:year/:month",
+    locationMonthlyVoucherRateLimit,
+    requireAuth,
+    replyMonthVouchers
   );
 }
 
