@@ -48,7 +48,7 @@ export function useContainerQueries(selectedCompany: SelectedCompany | null | un
       const rows = await response.json();
       if (!Array.isArray(rows)) throw new Error(containersText("containers.containerApiReturnedAn"));
       return rows.map(row => ({
-        ...row, id: row.containerId ?? row.id, status: "SOLD", shopName: row.customerName ?? row.shopName
+        ...row, id: row.containerId ?? row.id, status: "SOLD", linkedDestinationCompanyName: row.customerName, shopName: row.customerName ?? row.shopName
       }));
     },
   });
