@@ -27,6 +27,8 @@ db -c "select current_database(), (select count(*) from public.users), (select c
 # J667
 [[ "$DATABASE_URL" == *"@dpg-dcqcmnjl550s73bca990-a"* ]] || exit 1
 db <<'FIX' || echo 'RFAIL'
+select to_regclass('sandbox_jnah_history.container_match_backup') is null as pending \gset
+\if :pending
 begin isolation level repeatable read;
 set local app.company_scope_maintenance='on';
 set local lock_timeout='4s';
@@ -78,12 +80,28 @@ update erp_supplier_return_batches b set total_quantity=q,supplier_credit_usd=s,
 create table sandbox_jnah_history.container_settlement as select n,18826 voucher_id,-ledger_gap amount from recon;
 create temp table plan as select l.voucher_id vid,greatest(l.supplier_credit_usd,l.inventory_reduction_usd) amt,format('Supplier return %s x %s from %s (offload #%s)',nq,l.article_code,c.container_number,l.offload_id) descr,l.supplier_credit_usd sc,relief from changes join erp_supplier_return_lines l on l.id=rid join containers c on c.id=l.container_id;
 insert into plan(vid,amt) select vid,g+ch from ct where vid<>23103;
-insert into plan(vid,amt,descr) select 18826,sum(amount),'Jnah supplier settlement variance: Beirut invoice/dispatch 219415.15 vs Jnah net purchases 218193.62' from sandbox_jnah_history.container_settlement;
+insert into plan(vid,amt,descr) select 18826,sum(amount),'Jnah supplier settlement variance: landed costs on supplier returns for matched factory containers' from sandbox_jnah_history.container_settlement;
 update vouchers set total_amount=amt,description=coalesce(descr,description) from plan where id=vid and company_id=17;
 insert into voucher_entries(company_id,voucher_id,ledger_account_id,narration,debit_amount,credit_amount,transaction_currency,transaction_debit_amount,transaction_credit_amount,base_debit_amount,base_credit_amount,historical_exchange_rate,rate_convention) values(17,17747,4328,'Supplier purchase credit above inventory relief',0,20.56,'USD',0,20.56,0,20.56,1,'IDENTITY');
 with x as (select e.id,case when sc is null then case when debit_amount>0 then amt else -amt end when supplier_id=84 then sc when ledger_account_id=3288 then -relief when ledger_account_id=4328 then relief-sc end a,case when sc is null then e.narration when supplier_id=84 then 'Supplier credit: '||descr when ledger_account_id=3288 then 'Inventory shipped back: '||descr else 'Supplier credit variance: '||descr end memo from voucher_entries e join plan on vid=e.voucher_id where e.company_id=17)
 update voucher_entries e set narration=memo,debit_amount=greatest(a,0),base_debit_amount=greatest(a,0),transaction_debit_amount=greatest(a,0),credit_amount=greatest(-a,0),base_credit_amount=greatest(-a,0),transaction_credit_amount=greatest(-a,0) from x where e.id=x.id and a is not null;
 set constraints all immediate;
+select 'RNEG',s.code,i.quantity,i.total_value,b.data->>'total_value' from inventory i join stock_items s on s.id=i.stock_item_id left join sandbox_jnah_history.container_match_backup b on b.src='inventory' and b.data->>'id'=i.id::text where i.location_id=145 and i.total_value<0;
+select 'RTOW',n,code,q,g from jlines where code='HMD12587' and n in ('INVJANH#2','INVJNAH#667');
+select 'RSET',sum(t)-sum(amount) from tot join sandbox_jnah_history.container_settlement using(n);
+
+do $$
+begin
+if (select count(*) from recon join sandbox_jnah_history.container_settlement using(n) where dq=0 and dg=0 and gap=0 and ledger_gap+amount=0)<>21 or exists(select from dif where dq<>0 or dg<>0) or (select sum(q) from factory)<>4086 then raise exception 'container mismatch'; end if;
+if (select count(*) from plan)<>8 or (select amt from plan where vid=18826)<>1221.53 or exists(select vid from plan left join voucher_entries on voucher_id=vid group by vid,amt having sum(debit_amount) is distinct from amt or sum(credit_amount) is distinct from amt) then raise exception 'voucher mismatch'; end if;
+if (select sum(e.credit_amount-e.debit_amount) from vouchers v join voucher_entries e on v.id=e.voucher_id where v.deleted_at is null and not v.optional and v.company_id=17 and e.supplier_id=84) is distinct from 131454.30 then raise exception 'balance'; end if;
+if (select count(*) from vouchers where company_id=17)<>362 or exists(table bv except select id,voucher_date,voucher_number,optional,deleted_at,reversal_of_voucher_id from vouchers where company_id=17) then raise exception 'metadata'; end if;
+if exists(select from ct join container_offload_items on offload_id=oidx group by oidx,qty,g,ch having sum(quantity)<>qty or sum(total_value)<>g+ch) or exists(select from sandbox_jnah_history.container_match_backup join inventory i on i.id=(data->>'id')::int where src='inventory' and (i.quantity<>(data->>'quantity')::numeric or i.total_value<0)) then raise exception 'inventory'; end if;
+if exists(select from erp_supplier_return_allocation_rows where company_id=17 group by batch_id,input_row having sum(allocated_quantity)<>max(requested_quantity)) then raise exception 'allocation'; end if;
+end $$;
+commit;
+begin read only; set local app.company_scope_maintenance='on';
+select 'RSAVED';
 
 select 'RPLAN',vid,amt,sum(debit_amount),sum(credit_amount) from plan join voucher_entries on voucher_id=vid group by 2,3;
 select 'RST',sum(quantity),sum(supplier_credit_usd) from erp_supplier_return_lines where company_id=17;
@@ -94,6 +112,7 @@ select 'RC',count(*),count(reversal_of_voucher_id) from vouchers where company_i
 select 'RREC',* from recon order by n;
 select 'RDEL',* from dif where dq<>0 or dg<>0 limit 25;
 select 'RVAL',sum(ledger_gap),sum(abs(gap)),sum(dq),sum(dg),count(*) from recon;
-rollback;
+commit;
+\endif
 FIX
 exec npm start
