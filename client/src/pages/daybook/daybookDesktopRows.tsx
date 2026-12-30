@@ -1,3 +1,4 @@
+import { isAngolaTrade, TradeBadges, tradeDescription } from "./AngolaTrade";
 import {
   canModifyVoucher,
   renderVoucherAmount,
@@ -209,9 +210,9 @@ export function buildDaybookDesktopRows({
           </TableCell>
           <TableCell>
             <div className="flex items-center gap-2">
-              <Badge {...getVoucherTypeBadge(voucher.voucherType)} data-testid={`badge-type-${voucher.id}`}>
+              {isAngolaTrade(voucher) ? <TradeBadges /> : (<Badge {...getVoucherTypeBadge(voucher.voucherType)} data-testid={`badge-type-${voucher.id}`}>
                 {voucher.voucherType}
-              </Badge>
+              </Badge>)}
               {isDvPendingSync && (
                 <Badge variant="warning" className="text-xs">
                   <DaybookMessage k="daybook.pendingSync" />
@@ -234,7 +235,7 @@ export function buildDaybookDesktopRows({
               <ChevronRight
                 className={cn("w-3 h-3 text-muted-foreground shrink-0 transition-transform", isExpanded && "rotate-90")}
               />
-              <span className="truncate">{voucherDescription(voucher, accountNameCache)}</span>
+              <span className="truncate">{isAngolaTrade(voucher) ? tradeDescription : voucherDescription(voucher, accountNameCache)}</span>
             </div>
           </TableCell>
           {renderVoucherAmount(hideAmounts, voucher, formatAmount)}
