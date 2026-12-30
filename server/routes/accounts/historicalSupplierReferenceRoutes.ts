@@ -1,11 +1,11 @@
 import type { Express, Request, Response } from "express";
-import { pool } from "../../db";
+import { db } from "../../db";
+import { loadStatementNetBefore } from "../../services/accounting/balances/statementNetBefore";
 import { storage } from "../../storage";
 import { requireAuth } from "../../auth";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 import { summarizeAccountStatementCurrency } from "../../services/accounting/account/accountStatementCurrency";
-import { higherPriorityTargetsAbsent } from "../../services/accounting/balances/partyLineRules";
 import { authorizeCompanyIdParam } from "../helpers/supplierBalanceHelpers";
 import { getSupplierBalanceForContext } from "../../services/helpers/supplierBalanceContext";
 import { statementWindow } from "../helpers/statementWindow";
@@ -187,22 +187,16 @@ export const readAgentSupplierTransactions = async (req: Request, res: Response)
         return Number(right.voucherId || 0) - Number(left.voucherId || 0);
       });
 
-      let preNetBalance = 0;
-      if (rawStart) {
-        const bfResult = await pool.query(
-          `SELECT COALESCE(SUM(ve.debit_amount::numeric - ve.credit_amount::numeric), 0) AS net
-           FROM voucher_entries ve
-           JOIN vouchers v ON ve.voucher_id = v.id
-           WHERE v.company_id = $3
-             AND ve.supplier_id = $1
-             AND ${higherPriorityTargetsAbsent("ve", "supplier_id")}
-             AND v.optional = false
-             AND v.deleted_at IS NULL
-             AND COALESCE(v.effective_date::date, v.voucher_date::date) < $2::date`,
-          [supplierId, rawStart, filterCompanyId]
-        );
-        preNetBalance = toMoney(bfResult.rows[0]?.net).toNumber();
-      }
+      const preNetBalance = rawStart
+        ? toMoney(
+            await loadStatementNetBefore(db, {
+              companyId: filterCompanyId,
+              target: "supplier",
+              id: supplierId,
+              before: rawStart,
+            })
+          ).toNumber()
+        : 0;
 
       // The engine's opening (its side, the supplier's own company only) and
       // period opening for the same window.

@@ -1234,22 +1234,6 @@
       "reason": "finalizedIn is a quoted join of a code-owned \"as const\" status list; batch/bale ids and companyId are bound as $1/$2."
     },
     {
-      "id": "17405cbbb4789ac07b9c",
-      "path": "server/routes/accounts/accountTransactionRoutes.ts",
-      "kind": "query-text",
-      "context": "registerAccountTransactionRoutes",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "conditions.join(\" AND \")",
-          "source": "server/routes/accounts/accountTransactionRoutes.ts:334-345 conditions array: literals, higherPriorityTargetsAbsent(\"ve\",\"supplier_id\") and \"v.company_id = $\"+(params.length+1)",
-          "validation": "higherPriorityTargetsAbsent validates alias with /^[a-z_][a-z0-9_]*$/ and column is PartyTargetColumn from NON_CUSTOMER_TARGET_COLUMNS const (server/services/accounting/balances/partyLineRules.ts:32,132-133); supplierId/rawStart/filterCompanyId go into params"
-        }
-      ],
-      "reason": "Every element of conditions is a literal, a helper output built from a const column list with a regex-checked literal alias, or a $n placeholder; the request's supplier id, start date and company id are bound parameters."
-    },
-    {
       "id": "17937191c9813603ecda",
       "path": "tests/security-sql-injection-regression.test.ts",
       "kind": "assembled-sql-text",
@@ -12689,22 +12673,6 @@
         }
       ],
       "reason": "Same reviewed brought-forward balance query after readAgentLedgerTransactions moved to a top-level export; the request-derived ledger id and DB company id only select between two code-owned predicate strings and are never interpolated."
-    },
-    {
-      "id": "27ac4cdc256cd0e7b2c2",
-      "path": "server/routes/accounts/historicalSupplierReferenceRoutes.ts",
-      "kind": "query-text",
-      "context": "readAgentSupplierTransactions",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "higherPriorityTargetsAbsent(\"ve\", \"supplier_id\")",
-          "source": "server/services/accounting/balances/partyLineRules.ts:136 called with literals \"ve\",\"supplier_id\" at server/routes/accounts/historicalSupplierReferenceRoutes.ts:199",
-          "validation": "Alias regex /^[a-z_][a-z0-9_]*$|^\"[a-z_]+\"$/ (partyLineRules.ts:137) and column typed PartyTargetColumn sliced from the as-const NON_CUSTOMER_TARGET_COLUMNS (partyLineRules.ts:33)"
-        }
-      ],
-      "reason": "Same reviewed supplier brought-forward query after the handler moved into readAgentSupplierTransactions; the fragment is '<alias>.<col> IS NULL' over a code-owned const column list with a literal alias and no request value."
     },
     {
       "id": "c8a8fa5082746a3e3391",

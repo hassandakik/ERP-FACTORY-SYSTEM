@@ -19,6 +19,10 @@ const TARGETS = [
     insert: `INSERT INTO employees (company_id, code, first_name, last_name, join_date)
              VALUES ($1, $2, 'Net', 'Before', '2026-01-01') RETURNING id`,
   },
+  {
+    path: "supplier",
+    insert: `INSERT INTO suppliers (company_id, code, legal_name, email) VALUES ($1, $2, 'Supplier', 'supplier@example.com') RETURNING id`,
+  },
 ] as const;
 
 type Line = { day: string; effective?: string; debit?: string; credit?: string; optional?: boolean; deleted?: boolean };
@@ -44,14 +48,15 @@ async function post(w: FactoryWorld, path: (typeof TARGETS)[number]["path"], id:
   const target = (name: typeof path) => (name === path ? id : null);
   await w.q(
     `INSERT INTO voucher_entries
-       (company_id, voucher_id, bank_account_id, fixed_asset_id, employee_id, debit_amount, credit_amount)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+       (company_id, voucher_id, bank_account_id, fixed_asset_id, employee_id, supplier_id, debit_amount, credit_amount)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
     [
       w.companyId,
       voucherId,
       target("bank"),
       target("fixed-asset"),
       target("employee"),
+      target("supplier"),
       line.debit ?? "0",
       line.credit ?? "0",
     ]
@@ -77,4 +82,24 @@ describe("statement brought forward", () => {
       { companyType: "erp" }
     )
   );
+
+  it("leaves out a supplier line that the balance engine gives to a bank", () =>
+    withFactoryWorld(
+      async (w) => {
+        const [bank, , , supplier] = TARGETS;
+        const supplierId = await w.one(supplier.insert, [w.companyId, `${w.tag}-S`]);
+        const bankId = await w.one(bank.insert, [w.companyId, `${w.tag}-B`]);
+        await post(w, "supplier", supplierId, { day: "2026-02-01", credit: "40" }, `${w.tag}-own`);
+        await post(w, "supplier", supplierId, { day: "2026-02-01", credit: "900" }, `${w.tag}-bank`);
+        await w.q(
+          `UPDATE voucher_entries SET bank_account_id = $1
+           WHERE voucher_id = (SELECT id FROM vouchers WHERE company_id = $2 AND voucher_number = $3)`,
+          [bankId, w.companyId, `${w.tag}-bank`]
+        );
+        const res = await w.agent.get(`/api/accounts/supplier/${supplierId}/transactions?startDate=2026-03-01`);
+        expect(res.status, res.text).toBe(200);
+        expect(res.body.preNetBalance).toBe(-40);
+      },
+      { companyType: "erp" }
+    ));
 });

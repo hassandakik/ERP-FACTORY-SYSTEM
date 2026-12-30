@@ -12,12 +12,12 @@ import { toMoney } from "../../lib/money";
 import { consolidatedHadiRentLedgerPredicate } from "../../services/rental/hadiRentExpenseConsolidation";
 import { eq, and, isNull } from "drizzle-orm";
 import { db, pool } from "../../db";
+import { loadStatementNetBefore } from "../../services/accounting/balances/statementNetBefore";
 import { storage } from "../../storage";
 import { requireAuth } from "../../auth";
 import { requireFactoryAgentStatementAccount } from "../../middleware/factoryAgentAccountScope";
 import { authorizeCompanyIdParam } from "../helpers/supplierBalanceHelpers";
 import { statementWindow } from "../helpers/statementWindow";
-import { higherPriorityTargetsAbsent } from "../../services/accounting/balances/partyLineRules";
 import { ledgerAccounts } from "@shared/schema";
 import { statementResponse } from "./accountTransactionRoutesHelpers";
 import { sendAgentStatementHistory, sendAgentStatementHistoryError } from "./sendAgentStatementHistory";
@@ -187,33 +187,19 @@ export function registerAccountTransactionRoutes(app: Express) {
           { ownedOnly: true }
         );
 
-        let preNetBalance = 0;
-        if (rawStart) {
-          // Brought-forward balance must be scoped to the same company as the
-          // transactions above — otherwise it silently pulls in every other
-          // company's history for this (globally shared) supplier record.
-          const conditions = [
-            `ve.supplier_id = $1`,
-            // The supplier's own lines, as the balance engine attributes them (wave 13).
-            higherPriorityTargetsAbsent("ve", "supplier_id"),
-            `v.optional = false`,
-            `v.deleted_at IS NULL`,
-            `COALESCE(v.effective_date::date, v.voucher_date::date) < $2::date`,
-          ];
-          const params = [supplierId, rawStart];
-          if (filterCompanyId) {
-            conditions.push("v.company_id = $" + (params.length + 1));
-            params.push(filterCompanyId);
-          }
-          const bfResult = await pool.query(
-            `SELECT COALESCE(SUM(ve.debit_amount::numeric - ve.credit_amount::numeric), 0) AS net
-           FROM voucher_entries ve
-           JOIN vouchers v ON ve.voucher_id = v.id
-           WHERE ${conditions.join(" AND ")}`,
-            params
-          );
-          preNetBalance = toMoney(bfResult.rows[0]?.net).toNumber();
-        }
+        // Brought-forward balance must be scoped to the same company as the
+        // transactions above — otherwise it silently pulls in every other
+        // company's history for this (globally shared) supplier record.
+        const preNetBalance = rawStart
+          ? toMoney(
+              await loadStatementNetBefore(db, {
+                companyId: filterCompanyId,
+                target: "supplier",
+                id: supplierId,
+                before: rawStart,
+              })
+            ).toNumber()
+          : 0;
 
         return statementResponse(transactions, {
           preNetBalance,
