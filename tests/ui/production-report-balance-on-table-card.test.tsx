@@ -1,13 +1,13 @@
 /**
- * The daily production report's fourth KPI, rendered: one Balance on Table
- * card holds the overall as-of balance (weight, cumulative rate, value) and
- * the selected period's balance (weight, period batch rate, value, with a
- * drawdown marked as a decrease); with costs hidden only the weights remain.
+ * The daily production report's two balance figures, rendered side by side:
+ * the overall as-of balance (weight, cumulative rate, value) and the selected
+ * period's balance (weight, period batch rate, value, with a drawdown marked
+ * as a decrease); with costs hidden only the weights remain.
  */
 import React from "react";
-import { cleanup,screen,within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import { renderWithTestUsdCurrency as render } from "./testCurrencyProvider";
-import { afterEach,describe,expect,it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { ProductionTabPanelSection } from "@/pages/factory/dailyproductionreport/components/ProductionTabPanelSection";
 
@@ -71,29 +71,35 @@ function mount(costsHidden: boolean, extra: Partial<ReportData> = {}) {
 afterEach(() => cleanup());
 
 describe("Balance on Table KPI", () => {
-  it("shows the overall and period balances in one card, with the drawdown marked", () => {
+  it("shows the overall and period balances side by side, with the drawdown marked", () => {
     mount(false);
-    const card = screen.getByTestId("card-balance-on-table");
-    const overall = within(card).getByTestId("section-overall-balance-on-table");
-    expect(overall).toHaveTextContent(/Weight\s*400/);
+    const overall = screen.getByTestId("card-balance-on-table");
+    expect(within(overall).getByText("400 kg")).toBeInTheDocument();
     expect(overall).toHaveTextContent("Cumulative Rate");
-    const period = within(card).getByTestId("card-filtered-balance-on-table");
-    expect(period).toHaveTextContent(/Weight\s*300/);
+    expect(within(overall).getByText("$206.67")).toBeInTheDocument();
+    const period = screen.getByTestId("card-filtered-balance-on-table");
+    expect(within(period).getByText("300 kg")).toBeInTheDocument();
     expect(period).toHaveTextContent("Period Batch Rate");
     expect(within(period).getByText("$180")).toBeInTheDocument();
     expect(within(period).getByTitle("decrease")).toBeInTheDocument();
     expect(period).toHaveTextContent("2026-01-05 – 2026-01-06");
-    // The four KPI cards stay one row; the period balance is inside the fourth card.
-    expect(screen.getAllByTestId(/^card-/).filter((el) => el.parentElement === card.parentElement)).toHaveLength(4);
+    // The five figures share one row, with the period balance right after the overall one.
+    expect(screen.getAllByTestId(/^card-/).filter((el) => el.parentElement === overall.parentElement)).toHaveLength(5);
+    expect(overall.nextElementSibling).toBe(period);
   });
 
   it("keeps only the weights when costs are hidden", () => {
     mount(true);
-    const card = screen.getByTestId("card-balance-on-table");
-    expect(card).not.toHaveTextContent("Cumulative Rate");
-    expect(card).not.toHaveTextContent("Period Batch Rate");
-    expect(card).not.toHaveTextContent(/Value/);
-    expect(within(card).getByTestId("card-filtered-balance-on-table")).toHaveTextContent(/Weight\s*300/);
+    const overall = screen.getByTestId("card-balance-on-table");
+    const period = screen.getByTestId("card-filtered-balance-on-table");
+    expect(within(overall).getByText("400 kg")).toBeInTheDocument();
+    expect(within(period).getByText("300 kg")).toBeInTheDocument();
+    for (const figure of [overall, period]) {
+      expect(figure).not.toHaveTextContent("Cumulative Rate");
+      expect(figure).not.toHaveTextContent("Period Batch Rate");
+      expect(figure).not.toHaveTextContent(/Value/);
+      expect(figure).not.toHaveTextContent("$");
+    }
   });
 
   it("omits the display-only Running Rate for all server responses", () => {
@@ -105,7 +111,7 @@ describe("Balance on Table KPI", () => {
     expect(screen.queryByTestId("running-balance-on-table")).toBeNull();
     expect(screen.queryByText(/Running Rate/)).not.toBeInTheDocument();
     // The published Cumulative Rate and Value are unchanged.
-    const overall = screen.getByTestId("section-overall-balance-on-table");
+    const overall = screen.getByTestId("card-balance-on-table");
     expect(within(overall).getByText("$206.67")).toBeInTheDocument();
     cleanup();
 
