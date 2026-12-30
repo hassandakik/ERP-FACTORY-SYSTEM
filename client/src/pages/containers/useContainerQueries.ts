@@ -38,7 +38,26 @@ export function useContainerQueries(selectedCompany: SelectedCompany | null | un
     staleTime: 0,
     enabled: !!selectedCompany?.id,
   });
-  const allContainers = (rawContainers ?? [])
+  const sold = useQuery<Container[]>({
+    queryKey: ["/api/containers/sold", selectedCompany?.id, "directory"],
+    enabled: !!selectedCompany?.id && !isSupplierPartner,
+    staleTime: 0,
+    queryFn: async () => {
+      const response = await fetch("/api/containers/sold", { credentials: "include" });
+      if (!response.ok) throw new Error(containersText("containers.unableToLoadContainer"));
+      const rows = await response.json();
+      if (!Array.isArray(rows)) throw new Error(containersText("containers.containerApiReturnedAn"));
+      return rows.map(row => ({
+        ...row, id: row.containerId ?? row.id, status: "SOLD", shopName: row.customerName ?? row.shopName
+      }));
+    },
+  });
+  const directory = new Map<number, Container>();
+  for (const row of rawContainers ?? []) directory.set(row.id, row);
+  if (!isSupplierPartner) {
+    for (const row of sold.data ?? []) directory.set(row.id, row);
+  }
+  const allContainers = Array.from(directory.values())
     .slice()
     .sort((a, b) => new Date(b.importDate).getTime() - new Date(a.importDate).getTime());
 
@@ -76,12 +95,12 @@ export function useContainerQueries(selectedCompany: SelectedCompany | null | un
     allContainers,
     spContainersQuery,
     suppliers,
-    isLoading,
-    containersError,
-    containersFetching,
+    isLoading: isLoading || (!isSupplierPartner && sold.isLoading),
+    containersError: containersError ?? sold.error,
+    containersFetching: containersFetching || sold.isFetching,
     hasLoadedContainers: rawContainers !== undefined,
     hasLoadedSuppliers,
-    refetchContainers,
+    refetchContainers: () => Promise.all([refetchContainers(), ...(!isSupplierPartner ? [sold.refetch()] : [])]),
     hideContainerCosts,
     canExportCosts,
   };
