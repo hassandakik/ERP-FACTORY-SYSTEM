@@ -1,4 +1,5 @@
 // Extracted from ./supplierProformaRoutes.ts
+import { XL } from "@shared/reportColors";
 import { sendDocumentWorkbook } from "../../services/companyReportWorkbook";
 import { loadFileDates } from "../../lib/fileDates";
 import { solidFill } from "../../lib/excelSheet";
@@ -77,18 +78,18 @@ export function registerSupplierProformaExportRoutes(app: Express, requireAuth: 
 
         // Colour palette
         const C = {
-          navy: "FF0D1F3C",
-          blue: "FF1A4A8A",
-          blueMid: "FF2563B0",
-          headerText: "FFFFFFFF",
-          altRow: "FFD6E4F7",
-          whiteRow: "FFFFFFFF",
-          totalBg: "FF0F3422",
-          totalText: "FFFFFFFF",
-          subtleBg: "FFEEF4FC",
-          notesBg: "FFFFF8E6",
-          colLabel: "FFBBCFE8",
-          borderCol: "FFB0C4DE",
+          navy: XL.ink,
+          blue: XL.brandMid,
+          blueMid: XL.brandMid,
+          headerText: XL.white,
+          altRow: XL.brandSoft,
+          whiteRow: XL.white,
+          totalBg: XL.success,
+          totalText: XL.white,
+          subtleBg: XL.brandSoft,
+          notesBg: XL.warningSoft,
+          colLabel: XL.brandTint,
+          borderCol: XL.brandTint,
         };
 
         const thin = (c = C.borderCol) => ({ style: "thin" as const, color: { argb: c } });
@@ -132,13 +133,13 @@ export function registerSupplierProformaExportRoutes(app: Express, requireAuth: 
         const dateStr = (await loadFileDates(req.session.userId)).day(proforma.createdAt);
         const dateCell = ws.getCell(3, 1);
         dateCell.value = `Date: ${dateStr}`;
-        dateCell.font = { size: 9, italic: true, color: { argb: "FF555566" } };
-        dateCell.fill = solidFill("FFF4F8FE");
+        dateCell.font = { size: 9, italic: true, color: { argb: XL.muted } };
+        dateCell.fill = solidFill(XL.panel);
         dateCell.alignment = { vertical: "middle", indent: 1 };
         const cntCell = ws.getCell(3, 5);
         cntCell.value = `${lines.length} line items`;
-        cntCell.font = { size: 9, italic: true, color: { argb: "FF555566" } };
-        cntCell.fill = solidFill("FFF4F8FE");
+        cntCell.font = { size: 9, italic: true, color: { argb: XL.muted } };
+        cntCell.fill = solidFill(XL.panel);
         cntCell.alignment = { horizontal: "right", vertical: "middle", indent: 1 };
 
         // ── Row 4 — notes (optional) ──────────────────────────────────────────
@@ -148,7 +149,7 @@ export function registerSupplierProformaExportRoutes(app: Express, requireAuth: 
           ws.getRow(4).height = 18;
           const nc = ws.getCell(4, 1);
           nc.value = `Notes: ${proforma.notes}`;
-          nc.font = { size: 9, italic: true, color: { argb: "FF444444" } };
+          nc.font = { size: 9, italic: true, color: { argb: XL.ink } };
           nc.fill = solidFill(C.notesBg);
           nc.alignment = { vertical: "middle", indent: 1, wrapText: true };
           nextRowIdx = 5;
@@ -222,7 +223,7 @@ export function registerSupplierProformaExportRoutes(app: Express, requireAuth: 
               indent: col === 1 ? 0 : 1,
             };
             if (col === 1) {
-              cell.font = { size: 9, color: { argb: "FF8899AA" } };
+              cell.font = { size: 9, color: { argb: XL.faint } };
               cell.alignment = { horizontal: "center", vertical: "middle" };
             }
             if (col === 2) {

@@ -95,6 +95,6 @@ async function sendEmptyReport(
   startDate: string,
   endDate: string
 ) {
-  if (format === "pdf") return generateEmptyPdf(res, company.name, startDate, endDate);
+  if (format === "pdf") return generateEmptyPdf(res, company.id, startDate, endDate);
   return generateEmptyExcel(res, await loadCompanyDocumentIdentity(company.id), startDate, endDate);
 }

@@ -1,3 +1,4 @@
+import { XL } from "@shared/reportColors";
 import { addCompanyHeading } from "../../../lib/excelSheet";
 import type { CompanyDocumentIdentity } from "../../../services/companyDocumentIdentity";
 import { solidFill } from "../../../lib/excelSheet";
@@ -57,9 +58,9 @@ export async function buildCustomerStatementWorkbook({
     return map[type] || type.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
   };
   const numFmt = excelNumberFormat("money", { currencyCode: "USD" });
-  const navyFill = solidFill("FF1F3864");
-  const lightBlueFill = solidFill("FFEFF3FB");
-  const greyFill = solidFill("FFF5F5F5");
+  const navyFill = solidFill(XL.brand);
+  const lightBlueFill = solidFill(XL.brandSoft);
+  const greyFill = solidFill(XL.panel);
   const allBorders = {
     top: { style: "thin" as const },
     bottom: { style: "thin" as const },
@@ -98,7 +99,7 @@ export async function buildCustomerStatementWorkbook({
     const periodParts = statementPeriod(dateFromXlsx, dateToXlsx, destFilterXlsx);
     const r4b = sheet.addRow([periodParts.join("   |   ")]);
     sheet.mergeCells(`A${r4b.number}:G${r4b.number}`);
-    r4b.getCell(1).font = { italic: true, color: { argb: "FF555555" } };
+    r4b.getCell(1).font = { italic: true, color: { argb: XL.muted } };
   }
   const r5 = sheet.addRow([`Printed: ${printedOn}`]);
   sheet.mergeCells(`A${r5.number}:G${r5.number}`);
@@ -108,7 +109,7 @@ export async function buildCustomerStatementWorkbook({
   const hdrRow = sheet.addRow(["Date", "Type", "Container", "Destination", "Debit (Dr)", "Credit (Cr)", "Note"]);
   hdrRow.eachCell((cell) => {
     cell.fill = navyFill;
-    cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
+    cell.font = { bold: true, color: { argb: XL.white } };
     cell.border = allBorders;
     cell.alignment = { horizontal: "center" };
   });
@@ -190,7 +191,7 @@ export async function buildCustomerStatementWorkbook({
   const totRow = sheet.addRow(["", "", "TOTAL", "", totalDr, totalCr, ""]);
   totRow.eachCell((cell) => {
     cell.fill = navyFill;
-    cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
+    cell.font = { bold: true, color: { argb: XL.white } };
     cell.border = allBorders;
   });
   totRow.getCell(5).numFmt = numFmt;

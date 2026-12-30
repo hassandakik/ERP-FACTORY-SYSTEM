@@ -1,3 +1,4 @@
+import { XL } from "@shared/reportColors";
 import ExcelJS from "exceljs";
 import { describe, expect, it, vi } from "vitest";
 import { toArrayBuffer } from "../server/lib/bufferCompatibility";
@@ -223,7 +224,7 @@ describe("canonical factory invoice rendering", () => {
         expect(cell.fill).toMatchObject({
           type: "pattern",
           pattern: "solid",
-          fgColor: { argb: "FF2F75B5" },
+          fgColor: { argb: XL.info },
         });
         expect(cell.font).toMatchObject({
           bold: true,

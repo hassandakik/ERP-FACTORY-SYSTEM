@@ -1,9 +1,10 @@
+import { XL } from "@shared/reportColors";
 import type ExcelJS from "exceljs";
 import fs from "fs";
 import { toArrayBuffer } from "./bufferCompatibility";
 import { COMPANY_LOGO_PATH } from "./companyLogo";
 
-/** A plain background colour for a cell or row, such as "FF1F3864". */
+/** A plain background colour for a cell or row, such as XL.brand. */
 export function solidFill(argb: string): ExcelJS.FillPattern {
   return { type: "pattern", pattern: "solid", fgColor: { argb } };
 }
@@ -52,7 +53,7 @@ export function addCompanyHeading(
     sheet.addImage(logoId, { tl, ext: { width: logoWidth, height: logoHeight } });
   }
   const nameRow = sheet.addRow([company.heading]);
-  nameRow.getCell(1).font = { bold: true, size: fontSize, color: { argb: "FF1F3864" } };
+  nameRow.getCell(1).font = { bold: true, size: fontSize, color: { argb: XL.brand } };
   nameRow.getCell(1).alignment = { horizontal: "center", vertical: "middle" };
   sheet.mergeCells(nameRow.number, 1, nameRow.number, columns);
 }

@@ -1,4 +1,5 @@
 // Extracted from ./netPositionWorkbook.ts
+import { XL } from "./reportColors";
 import type ExcelJS from "exceljs";
 
 export interface PositionExportAccount {
@@ -80,7 +81,7 @@ export function style(cell: ExcelJS.Cell, color: string, background: string, bol
   cell.font = { name: "Aptos", size: 11, bold, color: { argb: color } };
   cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: background } };
   cell.alignment = { vertical: "middle" };
-  const edge = { style: "thin" as const, color: { argb: "FFD9E2EC" } };
+  const edge = { style: "thin" as const, color: { argb: XL.line } };
   cell.border = { top: edge, bottom: edge, left: edge, right: edge };
 }
 
@@ -88,6 +89,6 @@ export function banner(ws: ExcelJS.Worksheet, row: number, start: number, end: n
   if (end > start) ws.mergeCells(row, start, row, end);
   const cell = ws.getRow(row).getCell(start);
   cell.value = text;
-  style(cell, "FFFFFFFF", color, true);
+  style(cell, XL.white, color, true);
   ws.getRow(row).height = 23;
 }

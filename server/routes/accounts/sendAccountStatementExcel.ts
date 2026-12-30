@@ -1,3 +1,4 @@
+import { XL } from "@shared/reportColors";
 import { sendFinancialReport } from "../../services/companyReportWorkbook";
 import { solidFill } from "../../lib/excelSheet";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
@@ -92,7 +93,7 @@ export async function sendAccountStatementExcel(
   const totRow = sheet.addRow(["", "", "TOTAL", totalDr, totalCr, ""]);
   totRow.eachCell((cell) => {
     cell.fill = navyFill;
-    cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
+    cell.font = { bold: true, color: { argb: XL.white } };
     cell.border = allBorders;
   });
   totRow.getCell(4).numFmt = numFmt;
@@ -144,7 +145,7 @@ export async function sendAccountStatementExcel(
     "Status",
   ]);
   nativeHeaders.eachCell((cell) => {
-    cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
+    cell.font = { bold: true, color: { argb: XL.white } };
     cell.fill = navyFill;
     cell.border = allBorders;
   });
@@ -171,7 +172,7 @@ export async function sendAccountStatementExcel(
     formatCurrencyDetail(detail, projected.transactionCurrency, numFmt);
     if (projected.status === "UNRESOLVED_LEGACY") {
       detail.eachCell((cell) => {
-        cell.fill = solidFill("FFFFF3CD");
+        cell.fill = solidFill(XL.warningSoft);
       });
     }
   }

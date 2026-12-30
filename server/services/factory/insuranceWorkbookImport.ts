@@ -1,3 +1,4 @@
+import { XL } from "@shared/reportColors";
 import { solidFill } from "../../lib/excelSheet";
 import type { ExcelWorkbook } from "../../excelHelper";
 import { createWorkbook, sheetToJsonWithRowNumbers } from "../../excelHelper";
@@ -71,8 +72,8 @@ export function createInsuranceImportTemplate() {
   for (const month of INSURANCE_TEMPLATE_MONTHS) {
     const worksheet = workbook.addWorksheet(month);
     worksheet.addRow([...INSURANCE_IMPORT_HEADERS]);
-    worksheet.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
-    worksheet.getRow(1).fill = solidFill("FF2563EB");
+    worksheet.getRow(1).font = { bold: true, color: { argb: XL.white } };
+    worksheet.getRow(1).fill = solidFill(XL.info);
     worksheet.getRow(1).alignment = { vertical: "middle" };
     worksheet.views = [{ state: "frozen", ySplit: 1 }];
     worksheet.autoFilter = {

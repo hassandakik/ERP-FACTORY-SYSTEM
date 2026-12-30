@@ -8,6 +8,7 @@
  * Arabic worker names are rendered using the Amiri font with RTL + shaping.
  */
 
+import { PDF } from "@shared/reportColors";
 import { pdfBytes } from "./pdfDocument";
 import PDFDocument from "pdfkit";
 import path from "path";
@@ -100,7 +101,7 @@ export async function generateWorkerBalesPdf(groups: GroupRow[], date: string, c
     y += 14;
 
     // Stats bar: workers | bales | kg
-    fill(doc, "#64748b");
+    fill(doc, PDF.muted);
     doc.font("Helvetica").fontSize(8.5);
     const stats = `${sortedWorkers.length} workers  |  ${grandBales} BL  |  ${grandKg.toFixed(0)} kg total`;
     doc.text(stats, LM + PAGE_W * 0.5, y - 14, { width: PAGE_W * 0.5, align: "right" });
@@ -118,7 +119,7 @@ export async function generateWorkerBalesPdf(groups: GroupRow[], date: string, c
   // ── Column header row ─────────────────────────────────────────────────────
   function drawTableHeader() {
     // Header background — light steel blue
-    fill(doc, "#dbeafe");
+    fill(doc, PDF.brandSoft);
     doc.rect(LM, y, PAGE_W, HDR_H).fill();
 
     // Header border bottom
@@ -174,7 +175,7 @@ export async function generateWorkerBalesPdf(groups: GroupRow[], date: string, c
 
       const isFirst = idx === 0;
       const isLast = idx === bales.length - 1;
-      const rowBg = idx % 2 === 0 ? "#ffffff" : GREY;
+      const rowBg = idx % 2 === 0 ? PDF.white : GREY;
 
       // Row background
       fill(doc, rowBg);
@@ -192,7 +193,7 @@ export async function generateWorkerBalesPdf(groups: GroupRow[], date: string, c
 
       // Reference
       doc.font("Courier").fontSize(7.5);
-      fill(doc, "#6b7280");
+      fill(doc, PDF.muted);
       doc.text(b.referenceNumber || "—", x + 3, y + 5, { width: COL_REF - 6, lineBreak: false });
       x += COL_REF;
 
@@ -220,7 +221,7 @@ export async function generateWorkerBalesPdf(groups: GroupRow[], date: string, c
       if (isLast) {
         const totX = LM + PAGE_W - COL_TOT;
         // Blue accent left border on the Total column
-        stroke(doc, "#bfdbfe");
+        stroke(doc, PDF.brandTint);
         doc
           .moveTo(totX, y)
           .lineTo(totX, y + ROW_H)
@@ -234,7 +235,7 @@ export async function generateWorkerBalesPdf(groups: GroupRow[], date: string, c
 
         // kg total — smaller, muted, below
         doc.font("Helvetica").fontSize(7.5);
-        fill(doc, "#64748b");
+        fill(doc, PDF.muted);
         doc.text(`${workerTotalKg.toFixed(0)} kg`, totX + 3, y + 10, {
           width: COL_TOT - 6,
           align: "right",
@@ -251,7 +252,7 @@ export async function generateWorkerBalesPdf(groups: GroupRow[], date: string, c
   fill(doc, NAVY);
   doc.rect(LM, y, PAGE_W, ROW_H).fill();
   doc.font("Helvetica-Bold").fontSize(9);
-  fill(doc, "#ffffff");
+  fill(doc, PDF.white);
   doc.text("GRAND TOTAL", LM + 3, y + 5, { width: COL_REF + COL_WKR + COL_PROD - 6 });
   doc.text(grandKg.toFixed(0), LM + COL_REF + COL_WKR + COL_PROD + 2, y + 5, { width: COL_WT - 4, align: "right" });
   doc.text(`${grandBales} BL`, LM + PAGE_W - COL_TOT + 3, y + 5, { width: COL_TOT - 6, align: "right" });

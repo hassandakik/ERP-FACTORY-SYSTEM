@@ -1,3 +1,4 @@
+import { XL } from "./reportColors";
 import { summaryFormula } from "./summaryFormula";
 import type ExcelJS from "exceljs";
 import {
@@ -24,11 +25,11 @@ export interface PositionWorkbookInput {
   notes?: string[];
   notInLedger?: readonly { label: string; value: number; count?: number }[];
 }
-const GREEN = "FF047857";
-const RED = "FFBE123C";
-const NAVY = "FF1F3864";
-const PALE_GREEN = "FFECFDF5";
-const PALE_RED = "FFFFF1F2";
+const GREEN = XL.success;
+const RED = XL.danger;
+const NAVY = XL.brand;
+const PALE_GREEN = XL.successSoft;
+const PALE_RED = XL.dangerSoft;
 const NUM = '"$"#,##0.00;[Red]-"$"#,##0.00;"$"0.00';
 
 function amount(cell: ExcelJS.Cell, value: number | ExcelJS.CellFormulaValue, color: string, fill: string) {
@@ -99,7 +100,7 @@ function writeTable(
     })),
     rows: tableRows,
   });
-  for (let i = 0; i < 7; i++) style(ws.getRow(startRow).getCell(startCol + i), "FFFFFFFF", color, true);
+  for (let i = 0; i < 7; i++) style(ws.getRow(startRow).getCell(startCol + i), XL.white, color, true);
   for (let i = 0; i < tableRows.length; i++) {
     const row = ws.getRow(startRow + 1 + i);
     row.getCell(startCol + 4).numFmt = NUM;
@@ -179,15 +180,15 @@ function writePositionTotals(
     PALE_RED
   );
   overview.getRow(5).getCell(1).value = "Partner equity contribution (if applicable)";
-  amount(overview.getRow(5).getCell(2), { formula: "Detailed!E5", result: equity }, NAVY, "FFF1F5F9");
+  amount(overview.getRow(5).getCell(2), { formula: "Detailed!E5", result: equity }, NAVY, XL.panel);
   detail.mergeCells("A5:D5");
   detail.getRow(5).getCell(1).value = "Partner equity contribution (if applicable)";
-  amount(detail.getRow(5).getCell(5), equity, NAVY, "FFF1F5F9");
+  amount(detail.getRow(5).getCell(5), equity, NAVY, XL.panel);
   overview.getRow(6).getCell(1).value = "NET POSITION";
-  amount(overview.getRow(6).getCell(2), { formula: "ROUND(B4-E4+B5,2)", result: net }, NAVY, "FFE2E8F0");
+  amount(overview.getRow(6).getCell(2), { formula: "ROUND(B4-E4+B5,2)", result: net }, NAVY, XL.brandSoft);
   detail.mergeCells("A6:D6");
   detail.getRow(6).getCell(1).value = "NET POSITION";
-  amount(detail.getRow(6).getCell(5), { formula: "ROUND(E4-M4+E5,2)", result: net }, NAVY, "FFE2E8F0");
+  amount(detail.getRow(6).getCell(5), { formula: "ROUND(E4-M4+E5,2)", result: net }, NAVY, XL.brandSoft);
   for (const [sheet, address] of [
     [overview, "B6"],
     [detail, "E6"],
@@ -236,7 +237,7 @@ function writePositionNotes(
     const cell = overview.getRow(noteRow++).getCell(1);
     cell.value = note;
     cell.alignment = { wrapText: true, vertical: "middle" };
-    cell.font = { italic: true, color: { argb: "FF475569" } };
+    cell.font = { italic: true, color: { argb: XL.muted } };
     overview.getRow(noteRow - 1).height = Math.max(28, Math.ceil(note.length / 130) * 16);
   }
   if (input.notInLedger?.length) {

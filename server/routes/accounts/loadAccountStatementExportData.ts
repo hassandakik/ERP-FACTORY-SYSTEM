@@ -1,4 +1,5 @@
 // Extracted from ./accountStatementRoutes.ts
+import { XL } from "@shared/reportColors";
 import { addCompanyHeading } from "../../lib/excelSheet";
 import { loadCompanyDocumentIdentity } from "../../services/companyDocumentIdentity";
 import { loadFileDates } from "../../lib/fileDates";
@@ -69,7 +70,7 @@ export async function loadAccountStatementExportData(req: Request, res: Response
   if (startDate || endDate) {
     const resolvePeriodStartStartEnd = () => [`Period: ${startDate || "Start"} to ${endDate || "End"}`];
     const rPeriod = sheet.addRow(resolvePeriodStartStartEnd());
-    rPeriod.getCell(1).font = { italic: true, color: { argb: "FF555555" } };
+    rPeriod.getCell(1).font = { italic: true, color: { argb: XL.muted } };
     sheet.mergeCells(`A${rPeriod.number}:F${rPeriod.number}`);
   }
 
@@ -80,7 +81,7 @@ export async function loadAccountStatementExportData(req: Request, res: Response
   hdr.height = 22;
   hdr.eachCell((cell) => {
     cell.fill = navyFill;
-    cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
+    cell.font = { bold: true, color: { argb: XL.white } };
     cell.border = allBorders;
     cell.alignment = { horizontal: "center", vertical: "middle" };
   });

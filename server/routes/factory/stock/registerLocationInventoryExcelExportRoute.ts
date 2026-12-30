@@ -1,3 +1,4 @@
+import { XL } from "@shared/reportColors";
 import { sendFactoryReport } from "../../../services/companyReportWorkbook";
 import { solidFill } from "../../../lib/excelSheet";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
@@ -94,8 +95,8 @@ export function registerLocationInventoryExcelExportRoute(app: Express) {
         baleSheet.views = [{ state: "frozen", ySplit: 1 }];
 
         // Sheet 4: Garbage & Wiper Bale Details (with reference numbers)
-        const HEADER_ORANGE = "FF7B3F00";
-        const ROW_WG_DETAIL_ALT = "FFFFF8F0";
+        const HEADER_ORANGE = XL.warning;
+        const ROW_WG_DETAIL_ALT = XL.warningSoft;
 
         const garbageBales = sortedBales.filter((b) => {
           const pid = b.productId ?? 0;

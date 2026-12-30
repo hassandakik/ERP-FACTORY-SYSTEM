@@ -1,3 +1,4 @@
+import { XL } from "@shared/reportColors";
 import { loadBackupAppearance, styleSummarySheet } from "./styleSummarySheet";
 import { writeWorkbookBuffer } from "../../lib/exportWorker/workbookWorker";
 
@@ -217,7 +218,7 @@ export async function streamCompanyWorkbookDirect(
   {
     const [co] = await qStream(`SELECT name FROM companies WHERE id = ${cid}`);
     const title = summaryWs.addRow([`Full Data Export — ${co?.name || ""}`]);
-    title.getCell(1).font = { bold: true, size: 14, color: { argb: "FF1E3A5F" } };
+    title.getCell(1).font = { bold: true, size: 14, color: { argb: XL.brand } };
     summaryWs.addRow(["Generated at", new Date().toISOString()]);
     summaryWs.addRow([]);
     const headerRow = summaryWs.addRow(["Data Category", "Record Count"]);

@@ -160,7 +160,7 @@ export function registerFactorySupplierUsageReportRoutes(app: Express, requireAu
         }
 
         if (format === "pdf") {
-          await generatePdf(res, company.name, startDate, endDate, supplierSummaries, baleBreakdown, hideAllCosts);
+          await generatePdf(res, company, startDate, endDate, supplierSummaries, baleBreakdown, hideAllCosts);
         } else {
           await generateExcel(
             res,

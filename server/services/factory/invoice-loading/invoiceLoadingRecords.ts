@@ -1,3 +1,4 @@
+import { XL } from "@shared/reportColors";
 import { solidFill } from "../../../lib/excelSheet";
 import { db } from "../../../db";
 import {
@@ -224,7 +225,7 @@ export function cellFill(cell: Cell, argb: string) {
 }
 /** Apply thin borders to all four sides of a cell */
 export function cellBorder(cell: Cell) {
-  const s: Partial<Border> = { style: "thin", color: { argb: "FFD1D5DB" } };
+  const s: Partial<Border> = { style: "thin", color: { argb: XL.line } };
   cell.border = { top: s, left: s, bottom: s, right: s };
 }
 /** Style a section-header row (dark navy bg, white bold) */
@@ -232,8 +233,8 @@ export function sectionHeader(ws: Worksheet, rowNum: number, value: string, cols
   const row = ws.getRow(rowNum);
   const cell = row.getCell(1);
   cell.value = value;
-  cell.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 11 };
-  cellFill(cell, "FF1E3A5F");
+  cell.font = { bold: true, color: { argb: XL.white }, size: 11 };
+  cellFill(cell, XL.brand);
   ws.mergeCells(rowNum, 1, rowNum, cols);
   row.height = 20;
 }
@@ -243,8 +244,8 @@ export function colHeaders(ws: Worksheet, rowNum: number, headers: string[]) {
   headers.forEach((h, i) => {
     const cell = row.getCell(i + 1);
     cell.value = h;
-    cell.font = { bold: true, color: { argb: "FF1E40AF" }, size: 10 };
-    cellFill(cell, "FFDBEAFE");
+    cell.font = { bold: true, color: { argb: XL.brand }, size: 10 };
+    cellFill(cell, XL.brandSoft);
     cellBorder(cell);
     cell.alignment = { horizontal: i > 1 ? "right" : "left", vertical: "middle" };
   });
@@ -257,7 +258,7 @@ export function dataCell(
   opts: { bold?: boolean; color?: string; align?: Alignment["horizontal"]; fill?: string } = {}
 ) {
   cell.value = value;
-  cell.font = { bold: opts.bold ?? false, color: { argb: opts.color ?? "FF111827" }, size: 10 };
+  cell.font = { bold: opts.bold ?? false, color: { argb: opts.color ?? XL.ink }, size: 10 };
   cell.alignment = { horizontal: opts.align ?? "left", vertical: "middle" };
   if (opts.fill) cellFill(cell, opts.fill);
   cellBorder(cell);

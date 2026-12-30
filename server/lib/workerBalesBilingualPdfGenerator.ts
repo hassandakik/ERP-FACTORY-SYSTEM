@@ -1,5 +1,6 @@
+import { createCompanyPdf } from "../services/companyPdf";
+import { PDF } from "@shared/reportColors";
 import { pdfBytes } from "./pdfDocument";
-import PDFDocument from "pdfkit";
 import fs from "fs";
 import path from "path";
 import type { FactoryCatalogLanguage } from "@shared/factoryBilingualContract";
@@ -68,7 +69,8 @@ export async function generateBilingualWorkerBalesPdf(
   groups: BilingualWorkerGroup[],
   date: string,
   companyName: string,
-  language: FactoryCatalogLanguage
+  language: FactoryCatalogLanguage,
+  companyId?: number
 ): Promise<Buffer> {
   const copy = COPY[language];
   const rtl = language === "ar";
@@ -76,17 +78,11 @@ export async function generateBilingualWorkerBalesPdf(
   const allBales = groups.flatMap((group) => group.bales ?? []);
   const rows = allBales.sort(
     (a, b) =>
-      String(a.workerName ?? "").localeCompare(
-        String(b.workerName ?? ""),
-        rtl ? "ar" : language === "fr" ? "fr" : "en"
-      ) ||
-      String(a.productName ?? "").localeCompare(
-        String(b.productName ?? ""),
-        rtl ? "ar" : language === "fr" ? "fr" : "en"
-      )
+      String(a.workerName ?? "").localeCompare(String(b.workerName ?? ""), language) ||
+      String(a.productName ?? "").localeCompare(String(b.productName ?? ""), language)
   );
 
-  const doc = new PDFDocument({ size: "A4", margin: 32 });
+  const doc = await createCompanyPdf(companyId, { size: "A4", margin: 32 });
   const bytes = pdfBytes(doc);
 
   if (arabicFont) doc.registerFont("FactoryArabic", arabicFont);
@@ -113,14 +109,14 @@ export async function generateBilingualWorkerBalesPdf(
     doc.fontSize(9).text(`${companyName} · ${date}`, x, 54, { width: pageWidth, ...textOptions });
     let cx = x;
     const labels = [copy.reference, copy.worker, copy.product, copy.weight];
-    doc.rect(x, 72, pageWidth, rowHeight).fill("#E8EEF7");
+    doc.rect(x, 72, pageWidth, rowHeight).fill(PDF.brandSoft);
     setFont(true);
-    doc.fillColor("#1F3864").fontSize(8.5);
+    doc.fillColor(PDF.brand).fontSize(8.5);
     labels.forEach((label, index) => {
       doc.text(label, cx + 4, 79, { width: columns[index] - 8, ...textOptions });
       cx += columns[index];
     });
-    doc.fillColor("#000000");
+    doc.fillColor(PDF.ink);
     return 96;
   };
 
@@ -131,7 +127,7 @@ export async function generateBilingualWorkerBalesPdf(
       doc.addPage();
       y = drawHeader();
     }
-    if (index % 2 === 1) doc.rect(x, y, pageWidth, rowHeight).fill("#F7F8FA");
+    if (index % 2 === 1) doc.rect(x, y, pageWidth, rowHeight).fill(PDF.panel);
     const weight = number(row.weightKg);
     totalWeight += weight;
     const values = [
@@ -142,7 +138,7 @@ export async function generateBilingualWorkerBalesPdf(
     ];
     let cx = x;
     setFont(false);
-    doc.fillColor("#263238").fontSize(8.5);
+    doc.fillColor(PDF.ink).fontSize(8.5);
     values.forEach((value, columnIndex) => {
       const valueAlign = columnIndex === 3 ? "right" : align;
       const options: PDFKit.Mixins.TextOptions =
@@ -160,15 +156,15 @@ export async function generateBilingualWorkerBalesPdf(
     doc
       .moveTo(x, y + rowHeight)
       .lineTo(x + pageWidth, y + rowHeight)
-      .strokeColor("#D9DEE7")
+      .strokeColor(PDF.line)
       .lineWidth(0.3)
       .stroke();
     y += rowHeight;
   });
 
-  doc.rect(x, y, pageWidth, rowHeight).fill("#1F3864");
+  doc.rect(x, y, pageWidth, rowHeight).fill(PDF.brand);
   setFont(true);
-  doc.fillColor("#FFFFFF").fontSize(9);
+  doc.fillColor(PDF.white).fontSize(9);
   doc.text(`${copy.total}: ${rows.length} ${copy.bales}`, x + 4, y + 7, { width: pageWidth / 2, ...textOptions });
   doc.text(`${totalWeight.toLocaleString(undefined, { maximumFractionDigits: 3 })} kg`, x + pageWidth / 2, y + 7, {
     width: pageWidth / 2 - 4,

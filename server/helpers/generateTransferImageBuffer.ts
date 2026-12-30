@@ -1,4 +1,5 @@
 // Extracted from ./generateTransferImage.ts to keep that module under the source-size cap.
+import { PDF } from "@shared/reportColors";
 import { createCanvas, type SKRSContext2D } from "@napi-rs/canvas";
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -75,16 +76,16 @@ export function generateTransferImageBuffer(data: TransferImageData): Promise<Bu
   const CARD_H = HEADER_H + ROUTE_H + ITEMS_HDR + ROW_H * data.items.length + FOOTER_H;
   const TOTAL_H = CARD_H + MARGIN * 2;
 
-  const GREEN = "#059669";
-  const GREEN_LT = "#a7f3d0";
-  const GREEN_BG = "#ecfdf5";
-  const SLATE_50 = "#f8fafc";
-  const SLATE_200 = "#e2e8f0";
-  const SLATE_400 = "#94a3b8";
-  const SLATE_700 = "#334155";
-  const SLATE_800 = "#1e293b";
-  const WHITE = "#ffffff";
-  const BG = "#f0fdf4";
+  const GREEN = PDF.success;
+  const GREEN_LT = PDF.successSoft;
+  const GREEN_BG = PDF.successSoft;
+  const SLATE_50 = PDF.panel;
+  const SLATE_200 = PDF.line;
+  const SLATE_400 = PDF.faint;
+  const SLATE_700 = PDF.ink;
+  const SLATE_800 = PDF.ink;
+  const WHITE = PDF.white;
+  const BG = PDF.successSoft;
 
   // Canvas is physically 2× but we draw in logical units via scale()
   const canvas = createCanvas(W * SCALE, TOTAL_H * SCALE);
@@ -216,7 +217,7 @@ export function generateTransferImageBuffer(data: TransferImageData): Promise<Bu
 
   data.items.forEach((item, idx) => {
     if (idx > 0) {
-      ctx.strokeStyle = "#f1f5f9";
+      ctx.strokeStyle = PDF.panel;
       ctx.lineWidth = 0.5;
       ctx.beginPath();
       ctx.moveTo(MARGIN, y);

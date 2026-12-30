@@ -1,4 +1,5 @@
 // Extracted from ./session-reports.ts
+import { documentIdentityOrDefault } from "../../../services/companyDocumentIdentity";
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
 import { sendHttpError } from "../../../lib/httpHandlers";
@@ -42,7 +43,7 @@ export function registerSessionPdfExport(app: Express) {
           return res.type("application/pdf").send(pdf);
         }
 
-        res.type("html").send(renderSessionLoadingReportHtml(report));
+        res.type("html").send(renderSessionLoadingReportHtml(report, await documentIdentityOrDefault(companyId)));
       } catch (error: unknown) {
         sendHttpError(res, error);
       }

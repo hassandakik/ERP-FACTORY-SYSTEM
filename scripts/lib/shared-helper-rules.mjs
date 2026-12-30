@@ -252,6 +252,27 @@ export const SHARED_HELPER_RULES = [
     use: "loadCompanyDocumentIdentity(companyId) from server/services/companyDocumentIdentity.ts, which gives the heading, logo and design the company saved",
   },
   {
+    id: "report-colors",
+    roots: ["server", "shared", "client/src"],
+    homes: ["shared/reportColors.ts", "shared/universal-excel/design.ts"],
+    // Files people fill in and send back, and the colours of real bales and labels, keep their own.
+    ignore: [
+      "server/services/sp-sales-form-v2/constants.ts",
+      "server/services/factory/companyLabelColors.ts",
+      "shared/priorityScanColors.ts",
+    ],
+    pattern:
+      /["'`]FF[0-9A-Fa-f]{6}["'`]|(?:fillColor|strokeColor|\.fill|\.stroke)\(\s*["'`]#[0-9A-Fa-f]{3,6}["'`]/g,
+    use: "XL.brand, XL.danger and the other named colours (PDF.* in a PDF) from shared/reportColors.ts, which follow the company's accent colour",
+  },
+  {
+    id: "company-pdf",
+    roots: ["server"],
+    homes: ["server/services/companyPdf.ts"],
+    pattern: /\bnew PDFDocument\(/g,
+    use: "createCompanyPdf(companyId, { margin }) from server/services/companyPdf.ts, which gives the PDF the company's name, logo and colour",
+  },
+  {
     id: "pdf-document",
     roots: ["server"],
     homes: ["server/lib/pdfDocument.ts", "server/lib/companyLogo.ts"],

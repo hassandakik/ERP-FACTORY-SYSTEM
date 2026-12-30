@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { documentIdentityOrDefault } from "../../../services/companyDocumentIdentity";
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
 import { sendHttpError } from "../../../lib/httpHandlers";
@@ -47,7 +48,7 @@ export function registerInvoiceLoadingReportRoutes(app: Express) {
           return res.type("application/pdf").send(pdf);
         }
 
-        res.type("html").send(renderInvoiceLoadingReportHtml(summary));
+        res.type("html").send(renderInvoiceLoadingReportHtml(summary, await documentIdentityOrDefault(companyId)));
       } catch (error: unknown) {
         sendHttpError(res, error);
       }

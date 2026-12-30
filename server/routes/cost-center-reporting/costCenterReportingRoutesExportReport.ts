@@ -1,4 +1,5 @@
 // Extracted from ./costCenterReportingRoutes.ts
+import { createCompanyPdf } from "../../services/companyPdf";
 import { loadScopeAppearance } from "../../services/companyReportWorkbook";
 import { streamPdf } from "../../lib/pdfDocument";
 import { createPdfTable } from "../../lib/pdfTable";
@@ -8,7 +9,6 @@ import { contentDisposition } from "../../lib/contentDisposition";
 import { buildUniversalExcelWorkbook } from "@shared/universal-excel/engine";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 import type { Response } from "express";
-import PDFDocument from "pdfkit";
 import { toMoney } from "../../lib/money";
 import { ReportError, type Filters, type Scope } from "../../services/cost-center-reporting/reversalPairSql";
 import { activityData, summaryData } from "../../services/cost-center-reporting/costCenterReportingSummaryData";
@@ -142,7 +142,7 @@ export async function exportReport(res: Response, scope: Scope, filters: Filters
     return sendWorkbookBytes(res, buffer, `${name}.xlsx`);
   }
   if (format === "pdf") {
-    const pdf = new PDFDocument({ margin: 34, size: "A4", layout: "landscape" });
+    const pdf = await createCompanyPdf(scope.companyIds, { margin: 34, size: "A4", layout: "landscape" });
     streamPdf(res, pdf, `${name}.pdf`);
     const viewTitle: Record<string, string> = {
       summary: "Budget & Expense Report",

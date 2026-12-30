@@ -1,11 +1,12 @@
-import { pdfBytes } from "../../../lib/pdfDocument";
-import PDFDocument from "pdfkit";
+import { createCompanyPdf } from "../../../services/companyPdf";
+import { PDF } from "@shared/reportColors";
+import { pdfCompanyName, pdfBytes } from "../../../lib/pdfDocument";
 
 import { sumMoney, toMoney } from "../../../lib/money";
 import type { LoadingSummary, SessionLoadingReportInput } from "./reportHtml";
 import { registerLoadingReportFonts, writeReportTable } from "./reportPdfTable";
 
-const navy = "#1e3a5f";
+const navy = PDF.brand;
 
 type ReportRow = (number | string)[];
 type Bale = SessionLoadingReportInput["remainingBales"][number];
@@ -14,13 +15,17 @@ function dateTime(value?: Date | string | null, fallback = "—"): string {
   return value ? new Date(value).toLocaleString() : fallback;
 }
 
-async function renderPdf(title: string, write: (doc: PDFKit.PDFDocument) => void): Promise<Buffer> {
-  const doc = new PDFDocument({ size: "A4", margin: 36, info: { Title: title } });
+async function renderPdf(title: string, companyId: number, write: (doc: PDFKit.PDFDocument) => void): Promise<Buffer> {
+  const doc = await createCompanyPdf(companyId, { size: "A4", margin: 36, info: { Title: title } });
   const bytes = pdfBytes(doc);
 
   registerLoadingReportFonts(doc);
   doc.fillColor(navy).font("DejaVuSans-Bold").fontSize(18).text(title);
-  doc.fillColor("#475569").font("DejaVuSans").fontSize(9).text(`Generated ${new Date().toLocaleString()}`);
+  doc
+    .fillColor(PDF.muted)
+    .font("DejaVuSans")
+    .fontSize(9)
+    .text([pdfCompanyName(doc), `Generated ${new Date().toLocaleString()}`].filter(Boolean).join(" · "));
   doc.moveDown();
   write(doc);
   doc.end();
@@ -43,7 +48,7 @@ function writeRemainingBales(doc: PDFKit.PDFDocument, bales: Bale[], finished: s
   const title = `REMAINING BALES TO LOAD (${bales.length})`;
   if (bales.length === 0) {
     doc.moveDown().fillColor(navy).font("DejaVuSans-Bold").fontSize(11).text(title);
-    doc.fillColor("#065f46").font("DejaVuSans").fontSize(9).text(finished);
+    doc.fillColor(PDF.success).font("DejaVuSans").fontSize(9).text(finished);
     return;
   }
   writeReportTable(
@@ -69,7 +74,7 @@ export function renderInvoiceLoadingReportPdf(summary: LoadingSummary): Promise<
   const loaded = invoiceBales.filter((bale) => bale.loaded);
   const remaining = invoiceBales.filter((bale) => !bale.loaded);
 
-  return renderPdf("INVOICE LOADING REPORT", (doc) => {
+  return renderPdf("INVOICE LOADING REPORT", invoice.companyId, (doc) => {
     writeReportTable(
       doc,
       "Invoice details",
@@ -139,7 +144,7 @@ export function renderSessionLoadingReportPdf({
   sessionBales,
   remainingBales,
 }: SessionLoadingReportInput): Promise<Buffer> {
-  return renderPdf(`LOADING SESSION #${session.id}`, (doc) => {
+  return renderPdf(`LOADING SESSION #${session.id}`, session.companyId, (doc) => {
     writeReportTable(
       doc,
       "Session details",

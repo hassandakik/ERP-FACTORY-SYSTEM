@@ -11,6 +11,7 @@ import {
   type ExcelAppearanceSettings,
 } from "@shared/universal-excel/appearanceSettings";
 import { db } from "../db";
+import { logger } from "../lib/logger";
 import { loadCompanyExcelAppearance } from "./excelAppearanceSettings";
 
 export interface CompanyDocumentIdentity {
@@ -41,4 +42,15 @@ export async function loadCompanyDocumentIdentity(companyId: number): Promise<Co
     db.select({ name: companies.name }).from(companies).where(eq(companies.id, companyId)).limit(1),
   ]);
   return { heading: documentHeading(company?.name, appearance), appearance };
+}
+
+/** A document is still sent, in the standard design, when the saved one cannot be read. */
+export async function documentIdentityOrDefault(companyId: unknown): Promise<CompanyDocumentIdentity> {
+  if (typeof companyId !== "number") return DEFAULT_DOCUMENT_IDENTITY;
+  try {
+    return await loadCompanyDocumentIdentity(companyId);
+  } catch (error) {
+    logger.warn("Company design could not be read; the document uses the standard one", { companyId, error });
+    return DEFAULT_DOCUMENT_IDENTITY;
+  }
 }

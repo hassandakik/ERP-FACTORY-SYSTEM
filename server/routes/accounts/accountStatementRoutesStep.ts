@@ -1,3 +1,5 @@
+import { solidFill } from "../../lib/excelSheet";
+import { XL } from "@shared/reportColors";
 import { RequestRefusal } from "../../lib/requestRefusal";
 import { exportAccount } from "../../services/accounting/statementExportAccount";
 import { exportRequest } from "./statementExportRequest";
@@ -114,9 +116,9 @@ export async function accountStatementRoutesStep({ req, res }: { req: Request; r
   const closingBalanceSide2: "Dr" | "Cr" = closingRaw >= 0 ? "Dr" : "Cr";
 
   const numFmt = '"$"#,##0.00';
-  const navyFill = { type: "pattern" as const, pattern: "solid" as const, fgColor: { argb: "FF1F3864" } };
-  const lightBlueFill = { type: "pattern" as const, pattern: "solid" as const, fgColor: { argb: "FFEFF3FB" } };
-  const greyFill = { type: "pattern" as const, pattern: "solid" as const, fgColor: { argb: "FFF5F5F5" } };
+  const navyFill = solidFill(XL.brand);
+  const lightBlueFill = solidFill(XL.brandSoft);
+  const greyFill = solidFill(XL.panel);
   const allBorders = {
     top: { style: "thin" as const },
     bottom: { style: "thin" as const },

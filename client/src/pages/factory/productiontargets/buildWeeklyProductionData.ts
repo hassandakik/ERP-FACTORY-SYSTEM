@@ -1,3 +1,4 @@
+import { XL } from "@shared/reportColors";
 import { pressingToday } from "@shared/pressingTimeZone";
 import type { ProductionResponse } from "../factoryProductionTargetsModel";
 // Extracted from ./productionWeeklyExcel.ts to keep that module under the source-size cap.
@@ -190,11 +191,11 @@ export function buildWeeklyProductionData(days: ProductionReportDay[]) {
     workers: [...workerTotals.values()].sort((a, b) => a.name.localeCompare(b.name)),
   };
 }
-export const INK = "FF172337";
+export const INK = XL.ink;
 
-export const NAVY = "FF183153";
+export const NAVY = XL.brand;
 
-export const WHITE = "FFFFFFFF";
+export const WHITE = XL.white;
 
 export function prepareSheet(
   sheet: ExcelJS.Worksheet,

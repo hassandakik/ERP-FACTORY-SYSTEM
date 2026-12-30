@@ -1,4 +1,5 @@
-import { drawCompanyLogo } from "../../../lib/pdfDocument";
+import { PDF } from "@shared/reportColors";
+import { drawCompanyLogo, pdfCompanyName } from "../../../lib/pdfDocument";
 import { createPdfTable } from "../../../lib/pdfTable";
 import { normalizeSearchText } from "@shared/searchNormalization";
 import type { Request } from "express";
@@ -9,7 +10,7 @@ export function startHistoryTable(search: string, doc: PDFKit.PDFDocument, subY:
     doc
       .font("Helvetica")
       .fontSize(8)
-      .fillColor("#555555")
+      .fillColor(PDF.muted)
       .text(`Search filter: "${search}"`, 40, subY + 26);
   doc.y = subY + (search ? 44 : 32);
   return createPdfTable(doc, {
@@ -24,8 +25,8 @@ export function startHistoryTable(search: string, doc: PDFKit.PDFDocument, subY:
     ],
     fontSize: 7,
     rowHeight: 12,
-    header: { fill: NAVY, color: "#FFFFFF", fontSize: 7.5, height: 14 },
-    stripe: "#F8F8F8",
+    header: { fill: NAVY, color: PDF.white, fontSize: 7.5, height: 14 },
+    stripe: PDF.panel,
   });
 }
 
@@ -37,14 +38,17 @@ export function pageLayout(doc: PDFKit.PDFDocument, NAVY: string, search: string
 
   // ── Header bar ──────────────────────────────────────────────────────
   doc.rect(40, 100, pageW, 44).fill(NAVY);
-  doc.fillColor("#FFFFFF").font("Helvetica-Bold").fontSize(13).text("Stock Entry History", 44, 105, { width: 340 });
-  doc.font("Helvetica").fontSize(8).text("Factory Bales Report", 44, 120, { width: 300 });
+  doc.fillColor(PDF.white).font("Helvetica-Bold").fontSize(13).text("Stock Entry History", 44, 105, { width: 340 });
+  doc
+    .font("Helvetica")
+    .fontSize(8)
+    .text(pdfCompanyName(doc) || "Factory Bales Report", 44, 120, { width: 300 });
   const generatedStr = `Generated: ${printedOn}`;
   doc.fontSize(8).text(generatedStr, 400, 120, { width: 155, align: "right" });
 
   // ── Sub-header: period & summary ─────────────────────────────────────
   const subY = 154;
-  doc.fillColor("#000000").font("Helvetica").fontSize(9);
+  doc.fillColor(PDF.ink).font("Helvetica").fontSize(9);
   doc.text(search ? "Period: All dates (reference search)" : `Period: ${period}`, 40, subY);
   return { subY };
 }

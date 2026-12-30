@@ -1,4 +1,5 @@
 // Extracted from ./excelSync.ts
+import { XL } from "@shared/reportColors";
 import type ExcelJS from "exceljs";
 import type { Cell as FortuneCell } from "@fortune-sheet/core";
 
@@ -57,7 +58,7 @@ const FS_TO_XL_V: Record<number, ExcelJS.Alignment["vertical"]> = {
 
 /** Converts #RRGGBB to ExcelJS ARGB (FFRRGGBB) */
 function hexToArgb(hex?: string): string {
-  if (!hex) return "FF000000";
+  if (!hex) return XL.ink;
   return "FF" + hex.replace("#", "").toUpperCase().padStart(6, "0");
 }
 

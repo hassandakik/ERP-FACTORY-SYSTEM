@@ -1,4 +1,5 @@
 // Extracted from ./generateInvoicePdfBuildPdf.ts
+import { createCompanyPdf } from "../services/companyPdf";
 import { pdfBytes } from "../lib/pdfDocument";
 import {
   CMP_FONT_HDR,
@@ -26,9 +27,7 @@ import {
   type InvoiceData,
 } from "./generateInvoicePdfWrapText";
 
-export async function resolveInvoicePdfLayout(d: InvoiceData) {
-  const PDFDocument = (await import("pdfkit")).default;
-
+export async function resolveInvoicePdfLayout(companyId: number, d: InvoiceData) {
   // ── Resolve geometry constants based on mode ────────────────────────────────
   const MARGIN_X = d.compactMode ? CMP_MARGIN_X : STD_MARGIN_X;
   const MARGIN_Y = d.compactMode ? CMP_MARGIN_Y : STD_MARGIN_Y;
@@ -42,7 +41,7 @@ export async function resolveInvoicePdfLayout(d: InvoiceData) {
   const FONT_ROW = d.compactMode ? CMP_FONT_ROW : STD_FONT_ROW;
   const FONT_HDR = d.compactMode ? CMP_FONT_HDR : STD_FONT_HDR;
 
-  const doc = new PDFDocument({ margin: 0, size: "A4", autoFirstPage: true });
+  const doc = await createCompanyPdf(companyId, { margin: 0, size: "A4", autoFirstPage: true });
 
   const pdfReady = pdfBytes(doc);
   return {

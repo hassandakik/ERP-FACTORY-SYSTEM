@@ -44,7 +44,7 @@ describe("statement totals", () => {
   it("adds up the stored amounts when the server sent no month figures", async () => {
     const { totals, color } = await printed([stored(1, 1, "200.00"), stored(2, 2, "50.00")]);
     expect(totals).toEqual(["TOTALS", "$400", "$250", "$150", ""]);
-    expect(color).toBe("rgb(204, 0, 0)");
+    expect(color).toBe("rgb(185, 28, 28)");
   });
 
   it("shows an overpaid tenant as a credit", async () => {
@@ -59,7 +59,7 @@ describe("statement totals", () => {
       }),
     ]);
     expect(totals).toEqual(["TOTALS", "$200", "$310", "$110 CR", ""]);
-    expect(color).toBe("rgb(0, 102, 0)");
+    expect(color).toBe("rgb(21, 128, 61)");
   });
 
   it("leaves out a guarantee of zero, and shows a settled balance in black", async () => {
@@ -67,7 +67,7 @@ describe("statement totals", () => {
       guaranteeAmount: "0.00",
     });
     expect(totals[3]).toBe("$0");
-    expect(color).toBe("rgb(0, 0, 0)");
+    expect(color).toBe("rgb(23, 32, 51)");
     expect(info).not.toContain("Guarantee");
     expect(info).toContain("05/01/2026");
   });

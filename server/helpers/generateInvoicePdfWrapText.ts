@@ -1,29 +1,30 @@
 // Extracted from ./generateInvoicePdf.ts to keep that module under the source-size cap.
+import { PDF } from "@shared/reportColors";
 
 // ── Brand colours (matches generateStockPdf) ──────────────────────────────────
-export const CLR_BRAND = "#0f172a";
+export const CLR_BRAND = PDF.brand;
 
 // dark navy  — header bar, col header, paid box
-export const CLR_ACCENT = "#059669";
+export const CLR_ACCENT = PDF.success;
 
 // emerald    — total row, paid amount
-export const CLR_WHITE = "#ffffff";
+export const CLR_WHITE = PDF.white;
 
-export const CLR_MUTED = "#94a3b8";
+export const CLR_MUTED = PDF.brandSoft;
 
-// slate-400  — subtitle / meta text
-export const CLR_BODY = "#1e293b";
+// subtitle / meta text on the brand bar
+export const CLR_BODY = PDF.ink;
 
 // slate-800  — item text
-export const CLR_ROW_ALT = "#f8fafc";
+export const CLR_ROW_ALT = PDF.panel;
 
 // slate-50  — alternating stripe
-export const CLR_SEP = "#b0bec8";
+export const CLR_SEP = PDF.line;
 
 // slate-300+ — row divider (visible)
-const CLR_GREEN = "#059669";
+const CLR_GREEN = PDF.success;
 
-const CLR_RED = "#c2272d";
+const CLR_RED = PDF.danger;
 
 // ── Normal (full) page geometry ───────────────────────────────────────────────
 export const PAGE_W = 595;

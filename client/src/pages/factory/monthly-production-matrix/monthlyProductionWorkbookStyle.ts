@@ -1,15 +1,16 @@
 /** Worksheet styling and internal-link helpers for the Monthly Production drill-down sheets. */
+import { XL } from "@shared/reportColors";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import type { ExcelJS } from "@/lib/excelHelper";
 import { factoryProductionText } from "@/i18n/catalog/factory-production";
 
 export const numberFormat = "#,##0";
 export const weightFormat = excelNumberFormat("weight");
-const sectionBlue = "FF1E40AF";
-const darkBlue = "FF182437";
-const headerFill = "FFE2E8F0";
-const lightBlue = "FFDBEAFE";
-const lightRow = "FFF8FAFC";
+const sectionBlue = XL.brandMid;
+const darkBlue = XL.brand;
+const headerFill = XL.brandTint;
+const lightBlue = XL.brandSoft;
+const lightRow = XL.panel;
 
 const fill = (argb: string): ExcelJS.Fill => ({ type: "pattern", pattern: "solid", fgColor: { argb } });
 
@@ -36,13 +37,13 @@ export function initializeSheet(sheet: ExcelJS.Worksheet, title: string, heading
   const last = sheet.getColumn(headings.length).letter;
   sheet.mergeCells("A1:" + last + "1");
   sheet.getCell("A1").value = title;
-  sheet.getCell("A1").font = { name: "Aptos Display", size: 17, bold: true, color: { argb: "FFFFFFFF" } };
+  sheet.getCell("A1").font = { name: "Aptos Display", size: 17, bold: true, color: { argb: XL.white } };
   sheet.getCell("A1").fill = fill(darkBlue);
   sheet.getCell("A1").alignment = { vertical: "middle", indent: 1 };
   sheet.getRow(1).height = 38;
   sheet.mergeCells("A2:" + last + "2");
   sheet.getCell("A2").value = factoryProductionText("factory-production.exportSnapshotNote");
-  sheet.getCell("A2").font = { name: "Aptos", size: 10, color: { argb: "FF475569" } };
+  sheet.getCell("A2").font = { name: "Aptos", size: 10, color: { argb: XL.muted } };
   sheet.getCell("A2").alignment = { vertical: "middle", indent: 1 };
   sheet.getRow(2).height = 26;
   const header = sheet.addRow(headings);
@@ -79,7 +80,7 @@ export function section(sheet: ExcelJS.Worksheet, label: string, matrixRow: numb
   row.height = 26;
   row.eachCell({ includeEmpty: true }, (cell) => {
     cell.fill = fill(sectionBlue);
-    cell.font = { name: "Aptos", size: 10, bold: true, color: { argb: "FFFFFFFF" } };
+    cell.font = { name: "Aptos", size: 10, bold: true, color: { argb: XL.white } };
     cell.alignment = { vertical: "middle", indent: 1 };
   });
   return row.number;
@@ -95,12 +96,12 @@ export function styleDataRow(sheet: ExcelJS.Worksheet, rowNumber: number) {
   }
   row.eachCell({ includeEmpty: true }, (cell) => {
     cell.alignment = { vertical: "middle" };
-    cell.font = { name: "Aptos", size: 10, color: { argb: "FF0F172A" } };
+    cell.font = { name: "Aptos", size: 10, color: { argb: XL.ink } };
   });
 }
 
 export function styleLink(cell: ExcelJS.Cell) {
-  cell.font = { name: "Aptos", size: 10, underline: true, bold: true, color: { argb: "FF1D4ED8" } };
+  cell.font = { name: "Aptos", size: 10, underline: true, bold: true, color: { argb: XL.info } };
 }
 
 export function subtotal(sheet: ExcelJS.Worksheet, label: string, quantity: number, weight: number) {

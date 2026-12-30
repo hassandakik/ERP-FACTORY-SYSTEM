@@ -1,4 +1,5 @@
 // Extracted from ./factoryInvoiceDocumentService.ts to keep that module under the source-size cap.
+import { PDF } from "@shared/reportColors";
 import { FACTORY_INVOICE_EXTRA_LABELS } from "../shared/factoryInvoiceTranslations";
 import type { CanonicalInvoiceDocument, InvoiceRenderOptions } from "./factoryInvoiceDocumentModel";
 import { buildInvoiceRenderGroups, localizedLineCategory, localizedLineProduct } from "./factoryInvoiceRenderGroups";
@@ -84,8 +85,8 @@ export async function buildCanonicalInvoicePdf(
         }
 
         if (stripeIndex % 2 === 1) {
-          doc.rect(pageLeft, y, usableWidth, rowHeight).fill("#F5F5F5");
-          doc.fillColor("#000000");
+          doc.rect(pageLeft, y, usableWidth, rowHeight).fill(PDF.panel);
+          doc.fillColor(PDF.ink);
         }
         stripeIndex += 1;
 
@@ -120,8 +121,8 @@ export async function buildCanonicalInvoicePdf(
         y = drawTableHeader(drawPageBranding(false));
       }
 
-      doc.rect(pageLeft, y, usableWidth, subtotalHeight).fill("#2F75B5");
-      boldFont().fillColor("#FFFFFF").fontSize(8);
+      doc.rect(pageLeft, y, usableWidth, subtotalHeight).fill(PDF.info);
+      boldFont().fillColor(PDF.white).fontSize(8);
       const subtotalValues: string[] = [
         "",
         "",
@@ -146,7 +147,7 @@ export async function buildCanonicalInvoicePdf(
         }
         subtotalX += column.width;
       });
-      normalFont().fillColor("#000000").fontSize(7.5);
+      normalFont().fillColor(PDF.ink).fontSize(7.5);
       y += subtotalHeight;
     };
     processGroupLines();
@@ -156,8 +157,8 @@ export async function buildCanonicalInvoicePdf(
     doc.addPage();
     y = drawTableHeader(drawPageBranding(false));
   }
-  doc.rect(pageLeft, y, usableWidth, 18).fill("#EEF2F9");
-  boldFont().fillColor("#000000").fontSize(8);
+  doc.rect(pageLeft, y, usableWidth, 18).fill(PDF.panel);
+  boldFont().fillColor(PDF.ink).fontSize(8);
   const totalValues: string[] = [
     "",
     "",
@@ -190,16 +191,16 @@ export async function buildCanonicalInvoicePdf(
           y = drawPageBranding(false);
         }
         if (grand) {
-          doc.rect(boxX, y, boxWidth, 19).fill("#1F3864");
-          boldFont().fillColor("#ffffff").fontSize(9);
+          doc.rect(boxX, y, boxWidth, 19).fill(PDF.brand);
+          boldFont().fillColor(PDF.white).fontSize(9);
         } else {
           doc
             .moveTo(boxX, y + 18)
             .lineTo(pageRight, y + 18)
             .lineWidth(0.3)
-            .strokeColor("#cccccc")
+            .strokeColor(PDF.line)
             .stroke();
-          normalFont().fillColor("#000000").fontSize(8.5);
+          normalFont().fillColor(PDF.ink).fontSize(8.5);
         }
         doc.text(label, boxX + 7, y + 5, { width: boxWidth * 0.58, align: textAlign, lineBreak: false });
         doc.text(money(value), boxX + boxWidth * 0.6, y + 5, {

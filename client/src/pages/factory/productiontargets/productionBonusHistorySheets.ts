@@ -1,5 +1,6 @@
 // Per-sheet builders for the production bonus workbook
 // (see ./productionBonusHistoryExcel.ts for the workbook entry point).
+import { XL } from "@shared/reportColors";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import type ExcelJS from "exceljs";
 import type {
@@ -29,7 +30,7 @@ function append(
     cell.font = { name: "Aptos", size: 10, color: { argb: DARK } };
     cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: row.number % 2 ? PALE : WHITE } };
     cell.alignment = { vertical: "middle", wrapText: true };
-    cell.border = { bottom: { style: "hair", color: { argb: "FFDCE3ED" } } };
+    cell.border = { bottom: { style: "hair", color: { argb: XL.line } } };
   });
 }
 

@@ -1,4 +1,6 @@
-import { drawCompanyLogo, streamPdf } from "../../../lib/pdfDocument";
+import { createCompanyPdf } from "../../../services/companyPdf";
+import { PDF } from "@shared/reportColors";
+import { drawCompanyHeading, streamPdf } from "../../../lib/pdfDocument";
 import { createPdfTable } from "../../../lib/pdfTable";
 import { sendUniversalExcelWorkbook } from "../../../services/universalExcelExport";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
@@ -128,8 +130,7 @@ export function registerFactoryDailyReportRoutes(app: Express) {
         return await sendUniversalExcelWorkbook(res, `raw-production-report-${filenameDate}.xlsx`, spec, companyId);
       }
       if (format === "pdf") {
-        const PDFDocument = (await import("pdfkit")).default;
-        const doc = new PDFDocument({ margin: 40, size: "A4", layout: "landscape" });
+        const doc = await createCompanyPdf(companyId, { margin: 40, size: "A4", layout: "landscape" });
         streamPdf(res, doc, `raw-production-report-${filenameDate}.pdf`);
 
         addReportTitle(doc, allTime, dateParam);
@@ -149,7 +150,7 @@ export function registerFactoryDailyReportRoutes(app: Express) {
 }
 
 function addReportTitle(doc: PDFKit.PDFDocument, allTime: boolean, dateParam: string | undefined) {
-  if (drawCompanyLogo(doc)) doc.moveDown(0.4);
+  drawCompanyHeading(doc);
   doc
     .fontSize(16)
     .font("Helvetica-Bold")
@@ -191,7 +192,7 @@ function drawUsageTable(
     rowHeight: 18,
     paddingX: 4,
     paddingY: 4,
-    header: { fontSize: 9, line: "#000000" },
+    header: { fontSize: 9, line: PDF.ink },
   });
   for (const usage of usages) table.row(usageCells(usage, showCost));
   const total = `Total KG Consumed: ${inventoryQuantity(totalKgUsed)} kg`;
@@ -199,6 +200,6 @@ function drawUsageTable(
     bold: true,
     fontSize: 10,
     gap: 8,
-    line: "#000000",
+    line: PDF.ink,
   });
 }

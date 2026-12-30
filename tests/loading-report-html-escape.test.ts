@@ -4,19 +4,23 @@
  */
 import { describe, expect, it } from "vitest";
 
+import { DEFAULT_DOCUMENT_IDENTITY } from "../server/services/companyDocumentIdentity";
 import { renderSessionLoadingReportHtml } from "../server/routes/factory/invoice-loading/reportHtml";
 
 const payload = `<script>alert("x")</script>`;
 
 describe("loading session report HTML", () => {
   it("escapes stored names and keeps weights exact", () => {
-    const html = renderSessionLoadingReportHtml({
-      pdfTitle: "",
-      session: { id: 7, invoiceId: 3, status: "OPEN", truckNo: payload, driverName: null, notes: null },
-      invoice: { invoiceNumber: "INV-1", customerName: payload },
-      sessionBales: [{ baleReference: payload, articleCode: "A1", productName: payload, weightKg: "0.100" }],
-      remainingBales: [{ baleReference: "B2", articleCode: null, productName: null, weightKg: "0.200" }],
-    });
+    const html = renderSessionLoadingReportHtml(
+      {
+        pdfTitle: "",
+        session: { id: 7, companyId: 1, invoiceId: 3, status: "OPEN", truckNo: payload, driverName: null, notes: null },
+        invoice: { invoiceNumber: "INV-1", customerName: payload },
+        sessionBales: [{ baleReference: payload, articleCode: "A1", productName: payload, weightKg: "0.100" }],
+        remainingBales: [{ baleReference: "B2", articleCode: null, productName: null, weightKg: "0.200" }],
+      },
+      { ...DEFAULT_DOCUMENT_IDENTITY, heading: payload }
+    );
 
     expect(html).not.toContain("<script>");
     expect(html).toContain("&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;");

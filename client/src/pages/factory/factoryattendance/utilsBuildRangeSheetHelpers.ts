@@ -1,3 +1,4 @@
+import { PRINT, reportPrintCss } from "@shared/printStyles";
 import { statusPillClass } from "@/lib/statusColors";
 // Extracted from ./utilsBuildRangeSheet.tsx
 
@@ -56,29 +57,23 @@ export const LABELS = {
 export type AttendancePersonKind = "worker" | "employee";
 
 export const WEEKLY_CSS = `
-  @page { size: A4 landscape; margin: 10mm 12mm; }
-  * { box-sizing: border-box; }
-  body { font-family: 'Segoe UI', Tahoma, Arial, 'Noto Sans Arabic', sans-serif; font-size: 7.5pt; color: #111; margin: 0; }
-  h1 { font-size: 13pt; text-align: center; margin: 0 0 2px; }
-  .subtitle { text-align: center; font-size: 8pt; color: #555; margin-bottom: 6px; }
-  table { width: 100%; border-collapse: collapse; margin-top: 4px; table-layout: fixed; }
+  ${reportPrintCss({ landscape: true, margin: "10mm 12mm", fontSize: "7.5pt" })}
+  h1, .subtitle, .legend { text-align: center; }
+  table { margin-top: 4px; table-layout: fixed; }
   col.col-num   { width: 3%; }
   col.col-name  { width: 22%; }
   col.col-day   { width: 10%; }
   col.col-notes { width: 13%; }
-  th { background: #e8e8e8; border: 1px solid #aaa; padding: 3px 2px; font-size: 7pt; text-align: center; white-space: nowrap; overflow: hidden; }
+  th { padding: 3px 2px; font-size: 7pt; text-align: center; white-space: nowrap; overflow: hidden; }
   th.name-col { text-align: left; }
-  td { border: 1px solid #ccc; padding: 2px 3px; font-size: 7.5pt; vertical-align: middle; height: 17px; }
-  td.num { text-align: center; color: #888; }
+  td { padding: 2px 3px; vertical-align: middle; height: 17px; }
+  td.num, td.day { text-align: center; }
   td.name { text-align: left; unicode-bidi: plaintext; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  td.day { text-align: center; }
-  td.notes { font-size: 7pt; }
-  tr:nth-child(even) td { background: #f7f7f7; }
-  .legend { margin-top: 6px; font-size: 7pt; color: #555; text-align: center; }
+  td.notes, .legend { font-size: 7pt; }
+  .legend { margin-top: 6px; color: ${PRINT.muted}; }
   .legend span { margin: 0 10px; }
-  .footer { margin-top: 12px; display: flex; justify-content: space-between; font-size: 7.5pt; }
-  .footer div { border-top: 1px solid #333; padding-top: 3px; width: 120px; text-align: center; }
-  @media print { button { display: none; } }
+  .footer { margin-top: 12px; display: flex; justify-content: space-between; }
+  .footer div { border-top: 1px solid ${PRINT.ink}; padding-top: 3px; width: 120px; text-align: center; }
 `;
 
 export const WEEKLY_COLGROUP = `
