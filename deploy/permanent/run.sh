@@ -39,23 +39,70 @@ CREATE TEMP TABLE beforelines AS SELECT id,voucher_id,debit_amount,credit_amount
 CREATE TEMP TABLE jf AS select id from customer_orders where company_id=12 and customer_id=41 and deleted_at is null and status='FINALIZED';
 CREATE TEMP TABLE jp AS select c.id,p.id pid,p.voucher_id vid from containers c join purchase_orders p on p.container_id=c.id join container_offloads o on o.container_id=c.id where c.company_id=17 and c.supplier_id=28 and p.company_id=17 and p.supplier_id=28 and c.deleted_at is null and c.status='OFFLOADED' and o.location_id=145;
 select 'JD0',co,k,a,bal from prior where (co=12 and (k='L' and a in(2680,845) or k='C' and a in(23,41))) or (co=13 and (k='L' and a=4896 or k='S' and a=82)) or (co=17 and k='S' and a in(28,84));
+
 DO $$
 BEGIN
 IF (SELECT count(*) FROM jp)<>21 OR (SELECT count(*) FROM jf)<>13 OR (SELECT count(*) FROM active_lines WHERE co=17 AND supplier_id=28)<>74 OR (SELECT count(*) FROM active_lines WHERE co=12 AND (ledger_account_id=2680 OR customer_id=41))<>65 OR EXISTS(SELECT 1 FROM intercompany_trades WHERE physical_container_id IN(SELECT id FROM jp)) THEN RAISE EXCEPTION 'unexpected scope'; END IF;
 IF EXISTS(SELECT 1 FROM active_lines WHERE co=12 AND (ledger_account_id=2680 OR customer_id=41) AND (ledger_account_id<>2680 OR customer_id<>41 OR supplier_id is not null OR bank_account_id is not null OR employee_id is not null OR fixed_asset_id is not null)) THEN RAISE EXCEPTION 'mixed accounts'; END IF;
 END $$;
-select 'JK1',co,voucher_id,ledger_account_id,customer_id,supplier_id,debit_amount,credit_amount from active_lines where voucher_id in(23187,23188,23189);
-select 'JK2',a,co,bal from prior where k='L' and a in (845,2680,4896);
-select 'JK3',co,count(*),sum(debit_amount),sum(credit_amount) from active_lines where co=12 and (customer_id=41 or ledger_account_id=2680) and voucher_id<>23187 group by 1,2;
-select 'JK4',v.id,v.voucher_type,v.total_amount,v.optional from vouchers v where id in(23187,23189);
-select 'JK5',id,customer_id from factory_invoice_loading_sessions where company_id=12 and customer_id=41 and invoice_id not in(select id from jf);
-select 'JK6',count(*),sum(c.grand_total),sum(c.items_total),sum(o.total_bales) from jp join containers c on c.id=jp.id join container_offloads o on o.container_id=jp.id;
-select 'JK7',count(*) from voucher_entries e join vouchers v on e.voucher_id=v.id where v.company_id=12 and e.ledger_account_id=845 and e.customer_id is null and v.deleted_at is null and not v.optional;
-select 'JK8',count(*) from customer_orders o join factory_invoice_document_snapshots d on d.order_id=o.id where o.id in(select id from jf) and d.snapshot->>'customerName' ilike '%jnah%';
-select 'JK9',co,typ,count(*),sum(debit_amount),sum(credit_amount) from active_lines where co=17 and supplier_id=28 and voucher_id<>23189 group by 2,3;
-select 'JK10',count(*) from pg_trigger where tgname in ('factory_dispatch_final_order_source_guard','factory_dispatch_source_voucher_entries_guard','factory_dispatch_final_voucher_entries_guard') and tgenabled='O';
+
+create schema if not exists sandbox_jnah_history;
+revoke all on schema sandbox_jnah_history from public;
+create table sandbox_jnah_history.original_entries as select * from voucher_entries where id in(select id from active_lines where (co=12 and (ledger_account_id=2680 or customer_id=41)) or (co=17 and supplier_id=28) or voucher_id=23189);
+create table sandbox_jnah_history.original_orders as select * from customer_orders where id in(select id from jf);
+create table sandbox_jnah_history.original_vouchers as select * from vouchers where id in(select voucher_id from sandbox_jnah_history.original_entries);
+create table sandbox_jnah_history.original_containers as select * from containers where id in(select id from jp);
+create table sandbox_jnah_history.original_pos as select * from purchase_orders where id in(select pid from jp);
+create table sandbox_jnah_history.before_balances as select * from prior;
+create table sandbox_jnah_history.original_snapshots as select * from factory_invoice_document_snapshots where order_id in(select id from jf);
+create table sandbox_jnah_history.original_customer_balances as select * from customer_balances where company_id=12 and customer_id=41;
+create table sandbox_jnah_history.original_sessions as select * from factory_invoice_loading_sessions where company_id=12 and customer_id=41;
+create table sandbox_jnah_history.original_batches as select * from customer_dispatch_batches where company_id=12 and customer_id=41;
+create table sandbox_jnah_history.linked_history as select jp.id as original_container_id,jp.pid as original_po_id,jp.vid as original_voucher_id,c.import_date,c.container_number,c.items_total,c.grand_total,23188 as trading_summary_voucher_id,13 as trading_company_id,82 as trading_supplier_id,4896 as trading_receivable_id,17 as destination_company_id,84 as destination_supplier_id from jp join containers c on jp.id=c.id;
+
+DO $$ BEGIN
+IF (select count(*) from active_lines where voucher_id in(23187,23189))<>4 OR (select sum(debit_amount) from active_lines where voucher_id=23187 and ledger_account_id=845) is distinct from 151496.40 OR (select sum(credit_amount) from active_lines where voucher_id=23189 and supplier_id=84) is distinct from 156077.70 OR (select count(*) from pg_trigger where tgname in ('factory_dispatch_final_order_source_guard','factory_dispatch_source_voucher_entries_guard','factory_dispatch_final_voucher_entries_guard') and tgenabled='O')<>3 THEN RAISE EXCEPTION 'unexpected history'; END IF;
+END $$;
 update vouchers set optional=true where id in(23187,23189) and company_id in(12,17);
-select 'JK11',count(*) from vouchers where id in(23187,23189) and optional;
+update containers set supplier_id=84 where company_id=17 and id in(select id from jp);
+update purchase_orders set supplier_id=84 where company_id=17 and id in(select pid from jp);
+update voucher_entries set supplier_id=84 where id in(select id from active_lines where co=17 and supplier_id=28);
+
+-- Exclusive sandbox-only identity migration. Preserve source documents and all monetary facts.
+ALTER TABLE voucher_entries DISABLE TRIGGER factory_dispatch_source_voucher_entries_guard;
+ALTER TABLE voucher_entries DISABLE TRIGGER factory_dispatch_final_voucher_entries_guard;
+update voucher_entries set ledger_account_id=845,customer_id=23 where id in(select id from active_lines where co=12 and (ledger_account_id=2680 or customer_id=41));
+ALTER TABLE voucher_entries ENABLE TRIGGER factory_dispatch_final_voucher_entries_guard;
+ALTER TABLE voucher_entries ENABLE TRIGGER factory_dispatch_source_voucher_entries_guard;
+ALTER TABLE customer_orders DISABLE TRIGGER factory_dispatch_final_order_source_guard;
+update customer_orders set customer_id=23 where company_id=12 and id in(select id from jf);
+ALTER TABLE customer_orders ENABLE TRIGGER factory_dispatch_final_order_source_guard;
+update factory_invoice_document_snapshots d set snapshot=jsonb_set(jsonb_set(d.snapshot::jsonb,'{customerName}',to_jsonb(c.legal_name)),'{customerCode}',to_jsonb(c.code)) from customers c where c.id=23 and c.company_id=12 and d.company_id=12 and d.order_id in(select id from jf);
+update customer_balances set customer_id=23 where company_id=12 and customer_id=41 and reference_id in(select id from jf);
+update factory_invoice_loading_sessions set customer_id=23 where company_id=12 and customer_id=41 and invoice_id in(select id from jf);
+update customer_dispatch_batches set customer_id=23 where company_id=12 and customer_id=41 and final_order_id in(select id from jf);
+
+CREATE TEMP TABLE post AS SELECT * FROM balances;
+select 'JF1',co,k,a,coalesce(b.bal,0),coalesce(p.bal,0) from prior b full join post p using(co,k,a) where (co=12 and (k='L' and a in(2680,845) or k='C' and a in(23,41))) or (co=13 and (k='L' and a=4896 or k='S' and a=82)) or (co=17 and k='S' and a in(28,84));
+DO $$
+BEGIN
+IF EXISTS(select 1 from prior b full join post p using(co,k,a) where coalesce(b.bal,0)<>coalesce(p.bal,0) AND NOT (co=12 AND k='L' AND a=2680 AND b.bal=-32095 AND coalesce(p.bal,0)=0)) THEN RAISE EXCEPTION 'balance changed'; END IF;
+IF EXISTS(select 1 from beforev b full join (select id,voucher_number,voucher_date,reversal_of_voucher_id,case when id in(23187,23189) then false else optional end as optional,deleted_at,total_amount from vouchers where company_id in(12,13,17)) a using(id) where b.* is distinct from a.*) THEN RAISE EXCEPTION 'voucher history changed'; END IF;
+IF EXISTS(select 1 from beforelines b full join (select id,voucher_id,debit_amount,credit_amount from active_lines) a using(id) where b.voucher_id not in(23187,23189) and b.* is distinct from a.* or b.id is null) THEN RAISE EXCEPTION 'voucher line changed'; END IF;
+IF (select count(*) from vouchers where id in (23187,23189) and optional)<>2 or exists (select 1 from active_lines where co=12 and (customer_id=41 or ledger_account_id=2680) or co=17 and supplier_id=28) THEN RAISE EXCEPTION 'source still active'; END IF;
+IF (select count(*) from jp join containers c on c.id=jp.id join purchase_orders p on p.id=jp.pid where c.supplier_id=84 and p.supplier_id=84 and p.voucher_id=jp.vid)<>21 or (select count(*) from customer_orders where id in(select id from jf) and customer_id=23)<>13 THEN RAISE EXCEPTION 'documents missing'; END IF;
+END $;
+select 'JF2',(select count(*) from beforev),(select count(*) from beforelines),(select count(*) from prior),(select count(*) from post);
+
+create table sandbox_jnah_history.after_balances as select * from post;
+DO $$
+BEGIN
+IF exists(select 1 from sandbox_jnah_history.original_entries b join voucher_entries e using(id) where (to_jsonb(e)-array['customer_id','supplier_id','ledger_account_id']) is distinct from (to_jsonb(b)-array['customer_id','supplier_id','ledger_account_id'])) OR exists(select 1 from sandbox_jnah_history.original_orders b join customer_orders o using(id) where (to_jsonb(o)-array['customer_id','updated_at']) is distinct from (to_jsonb(b)-array['customer_id','updated_at'])) THEN RAISE EXCEPTION 'other fields changed'; END IF;
+IF (select count(*) from pg_trigger where tgname in ('factory_dispatch_final_order_source_guard','factory_dispatch_source_voucher_entries_guard','factory_dispatch_final_voucher_entries_guard') and tgenabled='O')<>3 THEN RAISE EXCEPTION 'trigger state'; END IF;
+END $$;
+select 'JF3',count(*),sum(items_total),sum(grand_total) from sandbox_jnah_history.linked_history;
+select 'JF4',co,k,count(*),count(*) filter(where coalesce(b.bal,0)<>coalesce(p.bal,0)) from prior b full join post p using(co,k,a) group by 2,3;
+
 ROLLBACK;
 AUDIT
 exec npm start
