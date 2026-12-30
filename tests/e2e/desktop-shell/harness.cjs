@@ -143,6 +143,25 @@ async function checkTopBar(win) {
   check("the top bar's reload reloads the page", true);
 }
 
+/** The app's two small windows open with their style and their script. */
+async function checkSmallWindows() {
+  for (const name of ["connect", "officePair"]) {
+    const file = path.resolve(__dirname, `../../../desktop/offline/${name}.html`);
+    const small = new BrowserWindow({ show: false, webPreferences: { sandbox: true } });
+    const problems = [];
+    small.webContents.on("console-message", ({ level, message }) => level === "error" && problems.push(message));
+    await small.loadFile(file);
+    // The script takes over the form; without it, submitting would load the page again.
+    const page = await small.webContents.executeJavaScript(`({
+      background: getComputedStyle(document.body).backgroundColor,
+      handled: !document.getElementById("form").dispatchEvent(new Event("submit", { cancelable: true })),
+    })`);
+    check(`the ${name} window has its style`, page.background === "rgb(12, 11, 9)", { page, problems });
+    check(`the ${name} window's script runs`, page.handled, { page, problems });
+    small.destroy();
+  }
+}
+
 async function onlineScenario() {
   await startServer();
   require(path.resolve(__dirname, "../../../desktop/main.js"));
@@ -160,6 +179,7 @@ async function onlineScenario() {
   check("web security is on", prefs.webSecurity === true, prefs.webSecurity);
 
   await checkTopBar(win.win);
+  await checkSmallWindows();
 
   const page = await inPage(
     win,
