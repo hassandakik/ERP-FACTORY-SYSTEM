@@ -1,15 +1,12 @@
 // Extracted from ./po-import.ts: a stage of importing one purchase order.
-import {
-  infrastructurePostingIdentity,
-  insertInfrastructureVoucherTx,
-} from "../../services/accounting/infrastructureVoucherIdentity";
+import { infrastructurePostingIdentity } from "../../services/accounting/infrastructureVoucherIdentity";
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { getOrCreateLegacyPoAccount } from "../../services/intercompany/legacyPoAccountIdentity";
 import { type InsertVoucherEntry } from "@shared/schema";
 import type { poImportStep, poImportChargePlan } from "./poImportStep";
 import { defined } from "@shared/defined";
-import { insertVoucherEntriesTx } from "../../services/accounting/voucher-entry-writes/voucherEntryWrites";
+import { postPoImportParentVoucher, poImportVoucherDescription } from "../../services/import/poImportVoucherWrites";
 
 type PoImportStepResult = Awaited<ReturnType<typeof poImportStep>>;
 
@@ -120,39 +117,29 @@ export function poImportPoStep({
     // is stored in the parent tenant, so PO-123 from two subsidiaries
     // must never collide. Entries are written in the same transaction as
     // the marker; replay clears and rebuilds them instead of appending.
-    return db.transaction(async (tx) => {
-      const { voucher: parentVoucher } = await insertInfrastructureVoucherTx(
-        tx,
-        {
-          companyId: linkedParentCompanyId,
-          voucherNumber: `IC-${currentCompanyId}-${poNumber}-${Date.now()}`,
-          voucherType: "Journal",
-          voucherDate: importDate,
-          description: `${containerNumber} ${supplier?.legalName || "Unknown"}`,
-          totalAmount: intercoParentTotal.toFixed(2),
-          optional: false,
-          sourceModule: "ERP",
-          currency: "USD",
-        },
-        postingSource,
-        {
-          childCompanyId: currentCompanyId,
-          poNumber,
-          containerNumber: containerNumber,
-          supplierId: supplierId,
-          freightPaidBy: resolvedFreightPaidBy,
-          freightParentAccountId: resolvedFreightParentAccountId,
-          entries: parentEntries,
-        }
-      );
-
-      await insertVoucherEntriesTx(
-        tx,
-        parentEntries.map((entry) => ({ voucherId: parentVoucher.id, ...entry }))
-      );
-
-      return parentVoucher;
-    });
+    return postPoImportParentVoucher(
+      {
+        companyId: linkedParentCompanyId,
+        voucherNumber: `IC-${currentCompanyId}-${poNumber}-${Date.now()}`,
+        voucherType: "Journal",
+        voucherDate: importDate,
+        description: poImportVoucherDescription(containerNumber, supplier?.legalName),
+        totalAmount: intercoParentTotal.toFixed(2),
+        optional: false,
+        sourceModule: "ERP",
+        currency: "USD",
+      },
+      postingSource,
+      {
+        childCompanyId: currentCompanyId,
+        poNumber,
+        containerNumber: containerNumber,
+        supplierId: supplierId,
+        freightPaidBy: resolvedFreightPaidBy,
+        freightParentAccountId: resolvedFreightParentAccountId,
+      },
+      parentEntries
+    );
   };
 
   return {
