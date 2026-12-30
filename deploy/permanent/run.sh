@@ -30,11 +30,36 @@ db <<'FIX' || echo 'REF halted'
 BEGIN ISOLATION LEVEL REPEATABLE READ;
 set local app.company_scope_maintenance='on';
 set local lock_timeout='3s';
-select 'RF',i.stock_item_id,i.quantity,i.rate,i.total_value,i.value_moved,i.cogs_variance,p.rate,s.quantity,s.total_value,s.average_rate from container_offload_items i join po_line_items p on p.po_id=722 and p.stock_item_id=i.stock_item_id join inventory s on s.stock_item_id=i.stock_item_id and s.location_id=145 where i.offload_id=599;
-select 'RT',source_type,count(*) from canonical_stock_movements where company_id=17 and stock_item_id in(select stock_item_id from container_offload_items where offload_id=599) and id>=(select min(id) from canonical_stock_movements where company_id=17 and source_type='container-offload' and source_id='599') group by 2;
-select 'RV',v.id,v.currency,e.debit_amount,e.credit_amount,e.base_debit_amount,e.base_credit_amount,e.transaction_debit_amount,e.transaction_credit_amount from vouchers v join voucher_entries e on e.voucher_id=v.id where v.id in(17269,18826);
-select 'RC',table_name,string_agg(column_name,',') from information_schema.columns where table_schema='public' and table_name in('sales_items','canonical_stock_movements','container_offload_items') group by 2;
-select 'RP',proname from pg_proc where proname~'replay|revalue|recalc.*stock|weighted_average';
+select (to_regclass('sandbox_jnah_history.ref304352_backup') is null) as pending \gset
+\if :pending
+lock table inventory,container_offloads,containers,purchase_orders,po_line_items,container_offload_items,canonical_stock_movements,vouchers,voucher_entries in share row exclusive mode;
+create temp table oldv as select id,voucher_number,voucher_date,reversal_of_voucher_id,optional,deleted_at from vouchers where company_id=17;
+create temp table costs as select i.id,i.stock_item_id k,i.quantity-(i.stock_item_id=8241)::int q,i.value_moved oldval,p.rate+12.38-case when i.stock_item_id=8122 then .07 else 0 end newrate,s.quantity stock,s.total_value val from container_offload_items i join po_line_items p on p.po_id=722 and p.stock_item_id=i.stock_item_id join inventory s on s.stock_item_id=i.stock_item_id and s.location_id=145 and s.company_id=17 where i.offload_id=599;
+do $$ begin
+if current_database()<>'erp_sandbox' or (select count(*) from costs)<>16 or (select sum(q*newrate) from costs)<>4661.75 or (select sum(oldval) from costs)<>4711.75 or not exists(select 1 from costs where k=8241 and stock=30 and q=3 and val=1855.22) or (select count(*) from vouchers where company_id=17 and not optional and deleted_at is null and ((id=17269 and total_amount=4711.75) or (id=18826 and total_amount=1132.50)))<>2 then raise exception 'scope mismatch';end if; end $$;
+create table sandbox_jnah_history.ref304352_backup as
+select 'inventory' src,to_jsonb(t) data from inventory t where location_id=145 and stock_item_id in(select k from costs)
+union all select 'movement',to_jsonb(t) from canonical_stock_movements t where company_id=17 and source_type='container-offload' and source_id='599'
+union all select 'offload',to_jsonb(t) from container_offloads t where id=599
+union all select 'items',to_jsonb(t) from container_offload_items t where offload_id=599
+union all select 'po',to_jsonb(t) from purchase_orders t where id=722
+union all select 'line',to_jsonb(t) from po_line_items t where id=100543
+union all select 'container',to_jsonb(t) from containers t where id=702
+union all select 'voucher',to_jsonb(t) from vouchers t where id in(17269,18826)
+union all select 'entry',to_jsonb(t) from voucher_entries t where voucher_id in(17269,18826);
+update po_line_items set quantity=3,line_total=150 where id=100543 and po_id=722 and quantity=4 and stock_item_id=8241;
+update purchase_orders set items_total=3560 where company_id=17 and id=722 and voucher_id=17269 and container_id=702 and items_total=3610;
+update containers set items_total=3560,grand_total=4661.75,total_kg=case when total_kg>40 then total_kg-40 else total_kg end where id=702 and company_id=17 and container_number='INVJNAH#444' and grand_total=4711.75;
+update container_offloads set total_bales=89,additional_cost_per_bale=12.38 where id=599 and container_id=702 and total_bales=90;
+update container_offload_items i set quantity=q,rate=newrate,total_value=q*newrate,value_moved=q*newrate,cogs_variance=case when stock=0 then q*newrate-oldval else 0 end from costs where i.id=costs.id;
+update inventory i set quantity=stock-(k=8241)::int,total_value=val+q*newrate-oldval,average_rate=(val+q*newrate-oldval)/(stock-(k=8241)::int),last_updated=now() from costs where i.company_id=17 and i.location_id=145 and i.stock_item_id=k and stock>0;
+update canonical_stock_movements m set quantity_delta=q,unit_cost=newrate from costs where m.company_id=17 and m.location_id=145 and m.stock_item_id=k and m.source_type='container-offload' and m.source_id='599';
+update vouchers set total_amount=case id when 17269 then 4661.75 else 1182.50 end,description=case when id=18826 then replace(description,'218282.65','218232.65') else description end where company_id=17 and id in(17269,18826);
+update voucher_entries e set debit_amount=case when debit_amount>0 then v.total_amount else 0 end,credit_amount=case when credit_amount>0 then v.total_amount else 0 end,base_debit_amount=case when debit_amount>0 then v.total_amount else 0 end,base_credit_amount=case when credit_amount>0 then v.total_amount else 0 end,transaction_debit_amount=case when debit_amount>0 then v.total_amount else 0 end,transaction_credit_amount=case when credit_amount>0 then v.total_amount else 0 end from vouchers v where v.id=e.voucher_id and v.id in(17269,18826) and v.company_id=17;
+set constraints all immediate;
+select 'RA',sum(total_value),sum(quantity),sum(cogs_variance) from container_offload_items where offload_id=599;
+select 'RB',sum(quantity_delta),sum(quantity_delta*unit_cost) from canonical_stock_movements where company_id=17 and source_type='container-offload' and source_id='599';
+\endif
 ROLLBACK;
 FIX
 exec npm start
