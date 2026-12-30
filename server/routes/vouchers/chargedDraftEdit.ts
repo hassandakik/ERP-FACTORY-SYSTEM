@@ -13,11 +13,11 @@ export async function authorizeDraftEdit(req: Request, res: Response, next: Next
     if (!(await hasDraftCharges(companyId, Number(req.params.id)))) return next();
     return requireNonPOS(req, res, (err?: unknown) => {
       if (err) return next(err);
-      return authorize(req, res, (failure?: unknown) => {
+      authorize(req, res, (failure?: unknown) => {
         if (failure) return next(failure);
         res.locals.chargedDraft = true;
         next();
-      });
+      }).catch(next);
     });
   } catch (error) {
     return next(error);
