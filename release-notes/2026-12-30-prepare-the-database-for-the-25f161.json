@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-30T06:50:39.997Z",
+  "changes": [
+    "Prepare the database for the AI connector. Nothing changes on screen yet."
+  ]
+}
