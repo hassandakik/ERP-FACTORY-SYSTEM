@@ -59,6 +59,12 @@ export function filterLedgerRowsByDate(rows: SupplierLedgerRow[], dateFilter: Su
   return dateFilter === "all" ? rows : rows.filter((row) => matchesSupplierDate(row.date, dateFilter));
 }
 
+export function isSupplierSettlement(row: SupplierLedgerRow): boolean {
+  if (row.type !== "voucher") return false;
+  return row.voucherType === "Payment" || row.voucherType === "Receipt" ||
+    (row.voucherType === "Journal" && row.paymentJournal === true);
+}
+
 export function filterSupplierLedgerForExport(
   rows: SupplierLedgerRow[],
   destinationFilter: string,
@@ -68,7 +74,7 @@ export function filterSupplierLedgerForExport(
     rows.filter(
       (row) =>
         matchesSupplierDestination(supplierDestinationKey(row), destinationFilter) &&
-        (destinationFilter === "all" || row.type !== "opening")
+        isSupplierSettlement(row)
     ),
     dateFilter
   );
