@@ -2,7 +2,7 @@
 
 Phase 7 of the system-wide performance project. This is a review with
 recommendations only. Nothing here has been purchased, upgraded, migrated or
-reconfigured. Each item needs the owner's approval before anyone acts on it.
+reconfigured by this review. Each item needs the owner's approval before anyone acts on it.
 
 ## Current platform (measured)
 
@@ -38,6 +38,42 @@ These phases reduce database CPU and round trips without any infrastructure chan
 6. **Deploys.** There is no mandatory release window: urgent fixes can still deploy at any time.
    - Grouping routine merges where convenient reduces cold restarts. Phase 1's stable asset hashes already make a code-only deploy re-download almost nothing.
 7. **Housekeeping (optional).** About 1.9 GB of repair-audit tables could be archived. That would speed up backups and restores, not requests.
+
+## Update, 30 December 2026
+
+- **CDN (3): already on.** The live web service has Render's edge caching enabled with the profile `origin-controlled`,
+  which follows our `Cache-Control` headers. Hashed files are sent as `public, max-age=31536000, immutable`, so they
+  are served from the edge; HTML and API answers are not marked for shared caching. Nothing to buy or change. Keep API
+  answers `private` or `no-store`: a `public` one would be shared between users.
+- **Deploys (6).** The live site was deployed more than ten times on 29 December. Each build downloaded over 1,100
+  earlier files (about 23 MB) from the running site. They now come from the build cache
+  ([`retainPreviousAssets.mjs`](../../scripts/lib/retainPreviousAssets.mjs)); the build log shows how many were
+  downloaded. Grouping merges still saves the restarts.
+- **Region (4).** The plan is below. Nothing has been moved.
+
+### Plan for moving to Frankfurt (needs the owner's approval)
+
+Render cannot change the region of an existing service or database, so both are created again and the data is copied.
+Moving only one of them would make every query cross the Atlantic and must not be done.
+
+1. **Measure first.** Run the week of figures after this release. Move only if distance is still the main delay.
+2. **Prepare, with no effect on users.** Create a Frankfurt PostgreSQL with the same version, plan and disk, and a
+   Frankfurt web service from the same branch with auto-deploy off and the same settings. Keep background jobs and
+   WhatsApp off there: two running copies would send messages twice.
+3. **Rehearse.** Restore a fresh backup into the new database as described in
+   [database backup and recovery](database-backup-rollback-recovery.md). Time it, run `npm run db:verify`, and try
+   sign-in, a voucher, a POS sale, a bale label and a report. The restore time sets the length of the window.
+4. **Window** (a quiet hour, announced; everyone signed out and offline devices synced):
+   1. Turn on maintenance mode in Oregon and wait for running work to end.
+   2. Take the final backup, restore it in Frankfurt and compare row counts and the trial balance of each company.
+   3. Start the Frankfurt service, repeat the checks from step 3, then move the domain names and any address that
+      other systems call (WhatsApp, print agents, LAN edge, the AI connector).
+   4. Turn on background jobs in Frankfurt only.
+5. **Way back.** Until the first new entry in Frankfurt, point the domains back to Oregon. After that, going back means
+   the same copy in the other direction. Keep the Oregon database, stopped for writes, for at least two weeks.
+
+Two databases and services are paid for while both exist. The `onrender.com` address belongs to the old service, so
+anyone using it directly must change to the company domain first.
 
 ## Migrations in this release
 

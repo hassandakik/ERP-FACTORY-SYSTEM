@@ -49,3 +49,27 @@ export function onlyForProductCandidates(
       AND ${keys.productId} IS NULL
     ) THEN ${rule} ELSE false END`;
 }
+
+/**
+ * `rule`, tried only on rows that name a product with an Arabic name, by id or
+ * by article code. Any other row resolves to nothing, and most rows with no
+ * Arabic name are like that. Both lists are read once per statement: the
+ * resolver looks the article code up again for each row, and row security keeps
+ * PostgreSQL from using the article code index for that.
+ */
+export function onlyForNamedProductCandidates(
+  item: FactoryBilingualSnapshotTarget,
+  keys: TargetKeys,
+  companyId: number,
+  rule: SQL
+): SQL {
+  const namedProducts = (column: SQL) => sql`(SELECT ${column} FROM factory_bale_products np
+      WHERE np.company_id=${companyId} AND np.deleted_at IS NULL AND NULLIF(BTRIM(np.name_ar), '') IS NOT NULL)`;
+  const namesProduct =
+    item.productIdExpression === PRODUCT_OF_LINKED_BALE
+      ? sql`t.bale_id IN (SELECT b.id FROM factory_bales b WHERE b.product_id IN ${namedProducts(sql`np.id`)})`
+      : sql`${keys.productId} IN ${namedProducts(sql`np.id`)}`;
+  return sql`CASE WHEN ${namesProduct}
+      OR UPPER(BTRIM((${keys.articleCode})::text)) IN ${namedProducts(sql`UPPER(BTRIM(np.article_code))`)}
+    THEN ${rule} ELSE false END`;
+}

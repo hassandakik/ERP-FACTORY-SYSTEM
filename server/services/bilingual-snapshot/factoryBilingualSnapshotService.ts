@@ -1,6 +1,5 @@
 import { sql, type SQL } from "drizzle-orm";
 import { db, type DatabaseOrTransaction } from "../../db";
-import { logger } from "../../lib/logger";
 import {
   bulkBaleScopeGuard,
   snapshotTargetScopeGuard,
@@ -8,100 +7,24 @@ import {
   type FactoryBilingualSnapshotScope,
   type FactoryBilingualSnapshotTarget,
 } from "./snapshotTargetScopeGuard";
+import { FACTORY_BILINGUAL_SNAPSHOT_TARGETS, assertIdentifier } from "./factoryBilingualSnapshotServiceHelpers";
 import {
-  FACTORY_BILINGUAL_SNAPSHOT_TARGETS,
-  assertIdentifier,
-  referencedTables,
-} from "./factoryBilingualSnapshotServiceHelpers";
-import { loadPropagatedProduct, onlyForProductCandidates, type PropagatedProduct } from "./productSnapshotCandidates";
+  loadPropagatedProduct,
+  onlyForNamedProductCandidates,
+  onlyForProductCandidates,
+  type PropagatedProduct,
+} from "./productSnapshotCandidates";
+import { targetExists } from "./snapshotSchemaAvailability";
+import type {
+  FactoryBilingualSnapshotPlan,
+  FactoryBilingualSnapshotPlanRow,
+} from "./factoryBilingualSnapshotPlanTypes";
+export type {
+  FactoryBilingualSnapshotPlan,
+  FactoryBilingualSnapshotPlanRow,
+} from "./factoryBilingualSnapshotPlanTypes";
 export { FACTORY_BILINGUAL_SNAPSHOT_TARGETS } from "./factoryBilingualSnapshotServiceHelpers";
 export type { FactoryBilingualSnapshotScope, FactoryBilingualSnapshotTarget } from "./snapshotTargetScopeGuard";
-
-export interface FactoryBilingualSnapshotPlanRow {
-  table: string;
-  arabicColumn: string;
-  missing: number;
-  resolvable: number;
-  orphaned: number;
-  finalized: number;
-}
-
-export interface FactoryBilingualSnapshotPlan {
-  companyId: number;
-  totals: { missing: number; resolvable: number; orphaned: number; finalized: number };
-  targets: FactoryBilingualSnapshotPlanRow[];
-}
-
-type SnapshotSchemaAvailability = Map<string, Set<string>>;
-let snapshotSchemaAvailabilityPromise: Promise<SnapshotSchemaAvailability> | null = null;
-
-/**
- * The old runtime check issued one information_schema query plus one to_regclass
- * query for every dependency of every target. A single write could therefore do
- * 60-80 schema-probe queries before touching business rows. The schema is stable
- * for the lifetime of a server process, so load all relevant table/column names
- * once and reuse the in-memory capability map until restart/deploy.
- */
-async function loadSnapshotSchemaAvailability(
-  executor: DatabaseOrTransaction = db
-): Promise<SnapshotSchemaAvailability> {
-  if (snapshotSchemaAvailabilityPromise) return snapshotSchemaAvailabilityPromise;
-
-  const tableNames = new Set<string>();
-  for (const item of FACTORY_BILINGUAL_SNAPSHOT_TARGETS) {
-    for (const relation of referencedTables(item)) tableNames.add(assertIdentifier(relation));
-  }
-  const tableList = sql.join(
-    [...tableNames].sort().map((name) => sql`${name}`),
-    sql`, `
-  );
-
-  snapshotSchemaAvailabilityPromise = executor
-    .execute(
-      sql`
-        SELECT table_name, column_name
-        FROM information_schema.columns
-        WHERE table_schema = 'public'
-          AND table_name IN (${tableList})
-      `
-    )
-    .then((result) => {
-      const availability: SnapshotSchemaAvailability = new Map();
-      for (const row of result.rows as Array<{ table_name?: string; column_name?: string }>) {
-        if (!row.table_name || !row.column_name) continue;
-        const columns = availability.get(row.table_name) ?? new Set<string>();
-        columns.add(row.column_name);
-        availability.set(row.table_name, columns);
-      }
-      return availability;
-    })
-    .catch((error) => {
-      snapshotSchemaAvailabilityPromise = null;
-      throw error;
-    });
-
-  return snapshotSchemaAvailabilityPromise;
-}
-
-async function targetExists(
-  item: FactoryBilingualSnapshotTarget,
-  executor: DatabaseOrTransaction = db
-): Promise<boolean> {
-  try {
-    const availability = await loadSnapshotSchemaAvailability(executor);
-    if (!availability.get(item.table)?.has(item.arabicColumn)) return false;
-    return referencedTables(item).every((relation) => availability.has(relation));
-  } catch (error) {
-    logger.error("Factory bilingual schema check failed", {
-      module: "factory-bilingual-snapshot",
-      table: item.table,
-      arabicColumn: item.arabicColumn,
-      dependencies: referencedTables(item),
-      error,
-    });
-    return false;
-  }
-}
 
 /** A developer-written fragment from the frozen target configuration (see FACTORY_BILINGUAL_SNAPSHOT_TARGETS). */
 const configFragment = (expression: string): SQL => sql.raw(expression);
@@ -213,6 +136,21 @@ function snapshotDiffers(item: FactoryBilingualSnapshotTarget, current: SQL, nam
     : nameDiffers;
 }
 
+/** `rule`, tried only on the rows this run can change, so that its lookups run for few rows. */
+function candidateGuard(
+  item: FactoryBilingualSnapshotTarget,
+  run: { companyId: number; product?: PropagatedProduct; scoped: boolean; missing: SQL; changes: SQL; rule: SQL }
+): SQL {
+  const keys = {
+    productId: configFragment(item.productIdExpression),
+    articleCode: configFragment(item.articleCodeExpression),
+  };
+  // A propagated product rewrites only its own snapshots, and only those that differ.
+  if (run.product) return onlyForProductCandidates(item, keys, run.product, sql`${run.changes} AND ${run.rule}`);
+  if (run.scoped) return run.rule;
+  return sql`${run.missing} AND ${onlyForNamedProductCandidates(item, keys, run.companyId, run.rule)}`;
+}
+
 async function applyTargets(
   companyId: number,
   options: {
@@ -244,18 +182,14 @@ async function applyTargets(
         AND ${writableGuard(item, options.includeFinalized)}
         AND ${scopeGuard ?? sql`true`}
         AND NULLIF(BTRIM(${nameValue}), '') IS NOT NULL`;
-    // A propagated product rewrites only its own snapshots, and only those that differ.
-    const rowGuard = options.product
-      ? onlyForProductCandidates(
-          item,
-          {
-            productId: configFragment(item.productIdExpression),
-            articleCode: configFragment(item.articleCodeExpression),
-          },
-          options.product,
-          sql`${resolvedId}=${options.product.id} AND ${snapshotDiffers(item, sql`t.${sql.identifier(ar)}`, nameValue, categoryValue)} AND ${rule}`
-        )
-      : rule;
+    const rowGuard = candidateGuard(item, {
+      companyId,
+      product: options.product,
+      scoped,
+      missing: missingGuard,
+      changes: sql`${resolvedId}=${options.product?.id ?? null} AND ${snapshotDiffers(item, sql`t.${sql.identifier(ar)}`, nameValue, categoryValue)}`,
+      rule,
+    });
     const query = sql`
       UPDATE ${sql.identifier(table)} t
       SET ${sql.identifier(ar)}=${nameValue}${setCategory}
@@ -285,12 +219,30 @@ export function applyFactoryBilingualSnapshotBackfillForScope(
   return applyTargets(companyId, { overwrite: false, includeFinalized: false, scope }, executor);
 }
 
-export async function propagateFactoryArabicCatalogChange(
+async function applyProduct(
   companyId: number,
   productId: number,
-  executor: DatabaseOrTransaction = db
+  overwrite: boolean,
+  executor: DatabaseOrTransaction
 ): Promise<{ updated: number; byTable: Record<string, number> }> {
   const product = await loadPropagatedProduct(executor, companyId, requirePositiveId(productId, "productId"));
   if (!product) return { updated: 0, byTable: {} };
-  return applyTargets(companyId, { overwrite: true, includeFinalized: false, product }, executor);
+  return applyTargets(companyId, { overwrite, includeFinalized: false, product }, executor);
+}
+
+export function propagateFactoryArabicCatalogChange(
+  companyId: number,
+  productId: number,
+  executor: DatabaseOrTransaction = db
+) {
+  return applyProduct(companyId, productId, true, executor);
+}
+
+/** Fill the names still missing on rows that already carry a new product's article code. */
+export function fillFactoryArabicNamesForNewProduct(
+  companyId: number,
+  productId: number,
+  executor: DatabaseOrTransaction = db
+) {
+  return applyProduct(companyId, productId, false, executor);
 }

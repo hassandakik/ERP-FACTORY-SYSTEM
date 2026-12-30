@@ -80,6 +80,51 @@ test("a new build keeps the files the running release no longer shares with it",
   });
 });
 
+test("a file in the build cache is reused, and only missing or damaged ones are downloaded", async () => {
+  const cacheDir = await mkdtemp(path.join(tmpdir(), "erp-assets-cache-"));
+  try {
+    const build = (files, manifest, served, run) =>
+      withBuild(files, async (publicDir) => {
+        const { asked, fetchImpl } = site(manifest, served);
+        const result = await retainPreviousAssets({
+          publicDir,
+          origin: ORIGIN,
+          cacheDir,
+          now: NOW,
+          fetchImpl,
+          log: () => undefined,
+        });
+        await run({ asked, result, manifest: await readManifest(publicDir), publicDir });
+      });
+    let previous = [];
+    await build({ "page-first1.js": "one", "lib-first1.js": "lib" }, null, {}, async ({ manifest }) => {
+      previous = manifest.files;
+    });
+    assert.deepEqual((await readdir(cacheDir)).sort(), ["lib-first1.js", "page-first1.js"]);
+    await writeFile(path.join(cacheDir, "lib-first1.js"), "damaged");
+    await writeFile(path.join(cacheDir, "stray-aaaaaa.js"), "stray");
+    const served = { "page-first1.js": "one", "lib-first1.js": "lib" };
+    await build({ "page-second.js": "two" }, previous, served, async ({ asked, result, publicDir }) => {
+      assert.deepEqual(asked, ["/asset-manifest.json", "/assets/lib-first1.js"]);
+      assert.deepEqual(result.retained.sort(), ["lib-first1.js", "page-first1.js"]);
+      assert.equal(await readFile(path.join(publicDir, "assets", "page-first1.js"), "utf8"), "one");
+    });
+    assert.deepEqual((await readdir(cacheDir)).sort(), ["lib-first1.js", "page-first1.js", "page-second.js"]);
+  } finally {
+    await rm(cacheDir, { recursive: true, force: true });
+  }
+});
+
+test("a cache that cannot be written never fails the build", async () => {
+  await withBuild({ "page-newnew.js": "new" }, async (publicDir) => {
+    const cacheDir = path.join(publicDir, "asset-cache-file");
+    await writeFile(cacheDir, "not a directory");
+    const { fetchImpl } = site(null, {});
+    const result = await retainPreviousAssets({ publicDir, origin: ORIGIN, cacheDir, fetchImpl, log: () => undefined });
+    assert.deepEqual(result, { current: 1, retained: [] });
+  });
+});
+
 test("a missing manifest, an unreachable site or no address never fails the build", async () => {
   const unreachable = async () => {
     throw new Error("connect ECONNREFUSED");

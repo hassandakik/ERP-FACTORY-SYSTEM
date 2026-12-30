@@ -128,6 +128,18 @@ role preparation (`deploy/lan/prepare-restricted-role.sql`, `erp_edge_runtime`).
 If a later migration is ever run by a different owner role, the default privileges
 from 0069 do not apply to its objects: re-run the grants above.
 
+## Speed: which indexes row security allows
+
+Under row security PostgreSQL uses an index only for conditions that cannot leak a value: plain comparisons of a
+column do, but conditions that call `UPPER`, `BTRIM`, `LIKE`, `ILIKE` or a timestamp-to-date cast do not. The same
+query is then a fast index lookup as the owner and a read of the whole company as `erp_app_login`. One such lookup
+per query costs little; one per row does not: after the switch, saving a new factory product took up to 14 seconds,
+because the Arabic name fill looked the article code up again for each of 20,000 rows.
+
+- Never put a condition like that in a subquery that runs once per row. Read the list once and compare with `IN`, as
+  `onlyForNamedProductCandidates` ([`productSnapshotCandidates.ts`](../../server/services/bilingual-snapshot/productSnapshotCandidates.ts)) does.
+- Time heavy queries as `erp_app_login`, not as the owner.
+
 ## Not covered (deferred, with the reason)
 
 - **Nullable `company_id`** (NULL marks a shared/global row that this policy would
