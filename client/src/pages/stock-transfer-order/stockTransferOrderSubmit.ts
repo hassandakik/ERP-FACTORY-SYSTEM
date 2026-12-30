@@ -1,4 +1,3 @@
-import { confirmReviewedSource } from "./finalizeChargedOptional";
 // Request and result handling for saving a Stock Transfer Order, kept out of the processing hook.
 import { stockTransferChargeText } from "@/i18n/catalog/stock-transfer-charges";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -6,7 +5,6 @@ import { API } from "@/lib/api/endpoints";
 import { saveStockTransferEdit } from "@/lib/stockTransferEdit";
 import type { ExistingStockTransfer, ExistingVoucherHeader, OrderItem } from "./types";
 import {
-  orderShape,
   newTransferChargeRequest,
   transferChargeLifecycleRequest,
   type ChargeOrderForm,
@@ -92,10 +90,6 @@ export async function submitStockTransferOrder(ctx: StockTransferOrderSubmitCont
   const firstCharge = editVoucherId && charges.length > 0;
   if (existingTransfer && (existingTransfer.chargeLifecycleStatus || existingTransfer.chargeVoucherId || firstCharge)) {
     const body = transferChargeLifecycleRequest(existingTransfer, ctx.existingVoucher, data, charges, ctx.draftKey);
-    if (editVoucherId === 24461 && existingTransfer.chargeLifecycleStatus === "draft" &&
-        body.chargeLifecycle.action === "finalize" && !data.clearDraftCharges) {
-      Object.assign(body.chargeLifecycle, confirmReviewedSource(data.destinationLocationId, orderShape(data.orderItems)));
-    }
     const response = await apiRequest("POST", API.stockTransferOrder.root.path, body);
     return response.json();
   }

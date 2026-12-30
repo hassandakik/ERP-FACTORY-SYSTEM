@@ -70,7 +70,24 @@ export async function apiRequest(
 
   try {
     assertCompanyMutationSnapshot(actionScope);
-    const res = await fetch(prepared.url, prepared.init);
+    let res = await fetch(prepared.url, prepared.init);
+    if (changing && res.status === 409) {
+      const conflict = await res.clone().json().catch(() => null);
+      if (conflict?.code === "TRANSFER_CONFIRM_SHORTAGE" && conflict.confirmation && conflict.shortages?.length) {
+        assertCompanyMutationSnapshot(actionScope);
+        const lines = conflict.shortages.map((s: Record<string, string>) =>
+          "Location " + s.source + ", item " + s.item + ": " + s.available + " − " + s.required + " = " + s.closing);
+        if (!window.confirm(["Post this transfer with negative source stock?", ...lines,
+          "Any transfer charges will post with the stock movement."].join("\n"))) {
+          throw new Error("Transfer posting cancelled.");
+        }
+        assertCompanyMutationSnapshot(actionScope);
+        assertPreparedCompanyMutationStillCurrent(prepared.init.headers);
+        const headers = new Headers(prepared.init.headers);
+        headers.set("X-Transfer-Confirmation", conflict.confirmation);
+        res = await fetch(prepared.url, { ...prepared.init, headers });
+      }
+    }
 
     clearTimeout(prepared.timeoutId);
 

@@ -1,3 +1,4 @@
+import { checkSourceStock } from "../../services/inventory/stock-transfer-charges/reviewedSourceShortage";
 // Extracted from ./transfers-create.ts to keep that module under the source-size cap.
 import Decimal from "decimal.js";
 import { and, eq, inArray, isNull } from "drizzle-orm";
@@ -158,13 +159,8 @@ export async function assertTransferCompanyScopeTx(
 }
 
 /** Enforce the negative-stock policies against rows that are already locked, before any mutation. */
-type SourceApproval = {
-  source: number;
-  record: (item: { stockItemId: number; available: string; required: string; closing: string }) => void;
-};
-
 function assertTransferStockPolicy(
-  input: { sourceApproval?: SourceApproval; destinationLocationId: number; allowNegativeInventory: boolean; requireNonnegativeDestination?: boolean },
+  input: { destinationLocationId: number; allowNegativeInventory: boolean; requireNonnegativeDestination?: boolean },
   movementItems: ReturnType<typeof groupTransferMovementItems>,
   rows: InventoryBatch
 ) {
@@ -181,13 +177,6 @@ function assertTransferStockPolicy(
     const available = lockedQuantity(item.sourceLocationId, item.stockItemId);
     const required = toInventoryDecimal(item.quantity);
     if (available.lessThan(required)) {
-      if (input.sourceApproval?.source === item.sourceLocationId) {
-        input.sourceApproval.record({
-          stockItemId: item.stockItemId, available: inventoryQuantity(available),
-          required: inventoryQuantity(required), closing: inventoryQuantity(available.minus(required)),
-        });
-        continue;
-      }
       throw new StockTransferPolicyError(
         "STOCK_TRANSFER_NEGATIVE_STOCK_DISABLED",
         `Location ${item.sourceLocationId} has ${inventoryQuantity(available)} available for stock item ${item.stockItemId}, but ${inventoryQuantity(required)} is required`
@@ -213,7 +202,6 @@ export async function applyStockTransferInventoryTx(
     destinationLocationId: number;
     items: TransferMovementItem[];
     allowNegativeInventory: boolean;
-    sourceApproval?: SourceApproval;
     chargeRevision?: number;
     requireNonnegativeDestination?: boolean;
   }
@@ -233,7 +221,9 @@ export async function applyStockTransferInventoryTx(
     keys: transferLegRowKeys(movementItems, input.destinationLocationId),
     createMissing: true,
   });
-  assertTransferStockPolicy(input, movementItems, inventoryRows);
+  const approved = await checkSourceStock(tx, input.companyId, input.transferId,
+    input.destinationLocationId, movementItems, inventoryRows);
+  assertTransferStockPolicy(approved ? { ...input, allowNegativeInventory: true } : input, movementItems, inventoryRows);
   const missingSources = new Set(
     movementItems.filter((item) => !inventoryRows.balance(item.sourceLocationId, item.stockItemId))
   );
