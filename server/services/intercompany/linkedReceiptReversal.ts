@@ -60,44 +60,11 @@ export function validate(input: CorrectLinkedReceiptInput) {
 }
 
 export async function reverseStockTx(tx: DbTransaction, proof: Proof, day: string, actor: EditIdentity) {
-  const { receipt, items, images } = proof;
+  const { receipt, items } = proof;
   const adapter = createDatabaseStockMovementAdapter();
   const movementIds: number[] = [];
   for (const row of items) {
-    const original = defined(images.get(row.stockItemId), `receipt stock image ${row.stockItemId}`);
-    const removed = await reverseInventoryByExactValue(
-      tx,
-      receipt.locationId,
-      row.stockItemId,
-      Number(row.quantity),
-      row.valueMoved,
-      receipt.destinationCompanyId,
-      "intercompany-destination-receipt-reversal",
-      receipt.id
-    );
-    const scope = and(
-      eq(inventory.companyId, receipt.destinationCompanyId),
-      eq(inventory.locationId, receipt.locationId),
-      eq(inventory.stockItemId, row.stockItemId)
-    );
-    const [remaining] = await tx.select().from(inventory).where(scope).for("update");
-    if (
-      !removed ||
-      !money(removed.valueDelta).eq(money(row.valueMoved).negated()) ||
-      !remaining ||
-      !money(remaining.quantity).eq(original.before.quantity) ||
-      !money(remaining.totalValue).eq(original.before.totalValue)
-    )
-      throw new Error("Receipt compensation did not restore the exact pre-receipt quantity and value");
-    // Restore the pre-receipt cost memory through the inventory service; quantity and value are verified above.
-    await setInventoryValuationTx(tx, {
-      companyId: receipt.destinationCompanyId,
-      locationId: receipt.locationId,
-      stockItemId: row.stockItemId,
-      before: remaining,
-      averageRate: original.before.costMemory,
-      totalValue: remaining.totalValue,
-    });
+    await removeReceiptValue(tx, proof, row);
     const movement = await postStockMovementTx(
       tx,
       {
@@ -131,4 +98,44 @@ export async function reverseStockTx(tx: DbTransaction, proof: Proof, day: strin
     movementIds.push(movement.movements[0].id);
   }
   return movementIds;
+}
+
+async function removeReceiptValue(tx: DbTransaction, proof: Proof, row: Proof["items"][number]) {
+  const { receipt, images } = proof;
+  const original = defined(images.get(row.stockItemId), `receipt stock image ${row.stockItemId}`);
+  const removed = await reverseInventoryByExactValue(
+    tx,
+    receipt.locationId,
+    row.stockItemId,
+    Number(row.quantity),
+    row.valueMoved,
+    receipt.destinationCompanyId,
+    "intercompany-destination-receipt-reversal",
+    receipt.id
+  );
+  const scope = and(
+    eq(inventory.companyId, receipt.destinationCompanyId),
+    eq(inventory.locationId, receipt.locationId),
+    eq(inventory.stockItemId, row.stockItemId)
+  );
+  const [remaining] = await tx.select().from(inventory).where(scope).for("update");
+  const later = proof.sales.get(row.stockItemId);
+  const expected = later ?? original.before;
+  if (
+    !removed ||
+    !money(removed.valueDelta).eq(money(row.valueMoved).negated()) ||
+    !remaining ||
+    !money(remaining.quantity).eq(expected.quantity) ||
+    !money(remaining.totalValue).eq(expected.totalValue)
+  )
+    throw new Error("Receipt compensation did not restore the exact pre-receipt quantity and value");
+  // Restore the pre-receipt cost memory through the inventory service; quantity and value are verified above.
+  await setInventoryValuationTx(tx, {
+    companyId: receipt.destinationCompanyId,
+    locationId: receipt.locationId,
+    stockItemId: row.stockItemId,
+    before: remaining,
+    averageRate: later && money(remaining.quantity).gt(0) ? remaining.averageRate : original.before.costMemory,
+    totalValue: remaining.totalValue,
+  });
 }

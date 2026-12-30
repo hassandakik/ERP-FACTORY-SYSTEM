@@ -10,7 +10,8 @@ import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { API } from "@/lib/api/endpoints";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { invalidateLinkedTradeQueries } from "@/lib/invalidateLinkedTradeQueries";
+import { apiRequest } from "@/lib/queryClient";
 import type { OffloadDetailData } from "./offload-detail/OffloadDetailChargeRow";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -24,14 +25,6 @@ const dateCorrectionSchema = z.object({
   date: requiredText(),
 });
 
-function invalidateLinkedOffloadQueries() {
-  return queryClient.invalidateQueries({
-    predicate: ({ queryKey }) =>
-      /^\/api\/(offloads|containers|daybook|tracking|stats|inventory|stock|vouchers|ledger-accounts|accounts|account-statement)(\/|$)/.test(
-        String(queryKey[0])
-      ),
-  });
-}
 
 function linkedOffloadToastTitle(data: { reversed?: boolean; optional?: boolean }) {
   if (data.reversed) return intercompanyText("intercompany.offloadReversedEnterThe");
@@ -62,8 +55,11 @@ function useLinkedReceiptSubmit(offload: OffloadDetailData, originalDay: string,
     },
     onSuccess: async (data) => {
       closeDate();
-      if (data.reversed) navigate(`/containers/${offload.containerId}`);
-      await invalidateLinkedOffloadQueries();
+      await invalidateLinkedTradeQueries();
+      if (data.reversed) {
+        const po = offload.linkedDestinationPoId;
+        navigate(po ? `/purchase-orders/${po}/edit` : `/containers/${offload.containerId}`);
+      }
       toast({ title: linkedOffloadToastTitle(data) });
     },
     onError: saveErrorToast(toast, { title: t("intercompany.linkedOffloadNotChanged") }),

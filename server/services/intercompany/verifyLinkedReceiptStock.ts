@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import {
   accountingPostingRequests,
@@ -13,6 +13,7 @@ import { MoneyDecimal } from "../../lib/money";
 import { canonicalStockMovements } from "../inventory/canonicalStockMovementTables";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import { linkedReceiptStockEvidence } from "./linkedReceiptStockEvidence";
+import { verifyLockedReceiptRows } from "./linkedReceiptSaleEvidence";
 import type { TradeData } from "./tradeSyncLoadTradeTx";
 
 const id = z.number().int().positive().safe();
@@ -175,7 +176,8 @@ function verifyEvent(data: TradeData, receipt: Receipt, payload: unknown, allowZ
 export async function verifyPristineLinkedReceiptStockTx(
   tx: DbTransaction,
   data: TradeData,
-  allowZeroVarianceV2 = false
+  allowZeroVarianceV2 = false,
+  reviewSales = false
 ) {
   const receipt = data.received;
   if (
@@ -236,31 +238,9 @@ export async function verifyPristineLinkedReceiptStockTx(
     )
     .orderBy(inventory.stockItemId)
     .for("update");
-  const balances = new Map(live.map((row) => [row.stockItemId, row]));
-  for (const item of items) {
-    const proof = images.get(item.stockItemId),
-      current = balances.get(item.stockItemId);
-    if (!proof || !current) throw new Error("Receipt stock is no longer available");
-    const [movement] = await tx
-      .select()
-      .from(canonicalStockMovements)
-      .where(eq(canonicalStockMovements.id, proof.movementId))
-      .for("update");
-    if (!movement) throw new Error("Original canonical receipt stock movement is missing");
-    assertReceiptStockImage(receipt, item, proof, movement, current);
-    const result = await tx.execute<{ changed: boolean }>(sql`
-      SELECT EXISTS (
-        SELECT 1 FROM canonical_stock_movements m
-        WHERE m.company_id=${receipt.destinationCompanyId} AND m.location_id=${receipt.locationId}
-          AND m.stock_item_id=${item.stockItemId} AND m.id>${proof.movementId}
-        UNION ALL
-        SELECT 1 FROM inventory i JOIN intercompany_destination_receipts r ON r.id=${receipt.id}
-        WHERE i.id=${current.id} AND i.last_updated>r.created_at
-      ) AS changed`);
-    if (result.rows[0]?.changed !== false)
-      throw new Error("Stock has subsequent use or a legacy inventory change; review before correcting the receipt");
-  }
-  return { receipt, items, images, localCharges: evidence.localCharges, hasDatedSettlement };
+  const sales = await verifyLockedReceiptRows(tx, { receipt, items, images, live,
+    reviewSales: reviewSales && hasDatedSettlement, assertReceiptStockImage });
+  return { receipt, items, images, localCharges: evidence.localCharges, hasDatedSettlement, sales };
 }
 
 function getMovementEvidence(

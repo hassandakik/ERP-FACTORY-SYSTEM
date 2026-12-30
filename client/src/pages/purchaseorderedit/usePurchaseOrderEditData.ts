@@ -8,6 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocation, useRoute } from "wouter";
 import { useBackToParent } from "@/hooks/use-back-to-parent";
 import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
+import { invalidateLinkedTradeQueries } from "@/lib/invalidateLinkedTradeQueries";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useToast } from "@/hooks/use-toast";
@@ -20,17 +21,6 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { purchaseordereditCatalog, purchaseordereditText } from "@/i18n/catalog/purchaseorderedit";
 
 /** A linked edit changes both companies' orders, containers and accounts. */
-function invalidateLinkedTradeQueries() {
-  void queryClient.invalidateQueries({
-    predicate: (q) =>
-      typeof q.queryKey[0] === "string" &&
-      /^\/api\/(purchase-orders|containers|ledger-accounts|daybook|suppliers|intercompany-container-trading)(\/|\?|$)/.test(
-        q.queryKey[0]
-      ),
-  });
-  void queryClient.invalidateQueries({ queryKey: ["/api/containers/active"] });
-  void queryClient.invalidateQueries({ queryKey: ["/api/intercompany-container-trading/linked-trades"] });
-}
 
 export function usePurchaseOrderEditData() {
   const { t } = useModuleTranslation(purchaseordereditCatalog);
@@ -191,7 +181,7 @@ export function usePurchaseOrderEditData() {
     onSaved: () => {
       if (po?.containerId) void queryClient.invalidateQueries({ queryKey: [`/api/containers/${po.containerId}`] });
       if (po?.linkedEdit) {
-        invalidateLinkedTradeQueries();
+        void invalidateLinkedTradeQueries();
         navigate(
           (selectedCompany?.companyType === "properties" ? "/properties" : "") + "/containers/" + po.containerId
         );

@@ -73,6 +73,7 @@ export interface OffloadDetailData {
   postedLandedValue?: string;
   linkedReceipt?: boolean;
   linkedTradeId?: number;
+  linkedDestinationPoId?: number | null;
   linkedTradeVersion?: number;
   linkedPartialReturnAvailable?: boolean;
   linkedReceiptHistoricalAmendmentAvailable?: boolean;
