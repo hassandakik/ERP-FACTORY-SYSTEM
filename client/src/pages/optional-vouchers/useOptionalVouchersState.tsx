@@ -1,3 +1,4 @@
+import { finalizeChargedOptional } from "../stock-transfer-order/finalizeChargedOptional";
 // Extracted from ./OptionalVouchers.tsx to keep that module under the source-size cap.
 import { useSaveAction } from "@/hooks/use-save-action";
 import { ErpRecordAction, useErpDateFormat } from "@/erp-core";
@@ -76,6 +77,7 @@ export function useOptionalVouchersState() {
         "/api/inventory-by-location",
         "/api/location-summary",
         "/api/stock-transfers/list",
+        API.stockTransfers.root.path,
       ]);
       setFinalizeVoucherId(null);
     },
@@ -184,6 +186,10 @@ export function useOptionalVouchersState() {
 
 async function finalizeVoucher(vouchers: Voucher[], id: number) {
   const voucher = vouchers.find((row) => row.id === id);
+  if (!voucher) throw new Error("Refresh Optional Vouchers before finalizing.");
+  if (["Stock Transfer", "StockTransfer", "Transfer"].includes(voucher.voucherType) || id === 24461) {
+    if (await finalizeChargedOptional(id)) return;
+  }
   if (voucher?.voucherType === "Sales") {
     await apiRequest("PATCH", `/api/vouchers/${id}/optional`, { optional: false });
   } else {
