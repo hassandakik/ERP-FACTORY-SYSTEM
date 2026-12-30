@@ -42,6 +42,7 @@ export interface SupplierStatementTransaction {
   voucherId: number | null;
   description: string;
   voucherType: string;
+  paymentJournal?: boolean;
   debit: number;
   credit: number;
   /** Supplier-partner companies only: a supplier-tagged line the engine gives to its account. */
@@ -145,6 +146,29 @@ export async function buildUnifiedSupplierLedger(input: {
     }
   }
 
+  // A supplier debit can also be a return. Only mark journals with a
+  // corresponding funds movement or explicit payment evidence.
+  const journals = transactions.filter(t => t.voucherType === "Journal" && t.voucherId);
+  if (journals.length) {
+    const payments = await pool.query<{id:number}>(`
+      SELECT v.id FROM vouchers v
+      WHERE v.id = ANY($1::int[]) AND v.company_id = ANY($2::int[])
+        AND v.voucher_type='Journal' AND NOT v.optional AND v.deleted_at IS NULL
+        AND NOT EXISTS (SELECT 1 FROM purchase_orders p WHERE p.voucher_id=v.id)
+        AND coalesce(v.description,'') !~* '(original po|po adjustment|purchase order|extra charge|freight|surcharge|fumigation|documentation|clearance|po charge|container cost|container adjustment|linked partial return|supplier balance centralization|container charge|offload charge|freight adjustment|reconciliation|supplier return)'
+        AND (EXISTS (
+          SELECT 1 FROM voucher_entries x
+          LEFT JOIN ledger_accounts l ON l.id=x.ledger_account_id AND l.company_id=v.company_id
+          WHERE x.voucher_id=v.id AND x.company_id=v.company_id
+          AND (x.bank_account_id IS NOT NULL OR lower(l.account_type) IN ('cash','bank','cash in hand','bank account')
+            OR lower(l.sub_type) IN ('cash','bank','cash in hand','bank account'))
+          AND EXISTS (SELECT 1 FROM voucher_entries s WHERE s.voucher_id=v.id AND s.supplier_id=$3
+            AND ((s.debit_amount>0 AND x.credit_amount>0) OR (s.credit_amount>0 AND x.debit_amount>0))))
+          OR coalesce(v.description,'') ~* '(^|[^a-z])(payment|receipt|paid to|received from|cash paid|cash received)([^a-z]|$)')
+    `, [journals.map(t=>t.voucherId), companyIds, supplierId]);
+    const ids = new Set(payments.rows.map(r=>Number(r.id)));
+    for (const row of journals) row.paymentJournal = ids.has(Number(row.voucherId));
+  }
   // Oldest first for the running balance.
   transactions.sort(byTransactionDate);
 
