@@ -1,3 +1,4 @@
+import { SupplierAccounts } from "./SupplierAccounts";
 // Extracted from ./AccountsLegacy.tsx
 import { SearchField } from "@/components/ui/search-field";
 import { FileSearch, Layers } from "lucide-react";
@@ -89,6 +90,10 @@ export function AccountsTabs({
               <ZambiaCashCurrencyTransfer />
               {/* Search — command-palette style */}
               <AccountSearchField value={model.searchTerm} onValueChange={model.setSearchTerm} />
+              {model.selectedCompany?.id && model.appMode !== "factory" && (
+                <SupplierAccounts key={model.selectedCompany.id} companyId={model.selectedCompany.id}
+                  search={model.searchTerm} hidden={!!model.hideBalances} prefix={model.modePrefix || ""} />
+              )}
               <AccountLoadError model={model} />
               {model.accountsLoading ? (
                 <LoadingState title={t("accounts.loadingAccounts")} />
