@@ -9,8 +9,7 @@ export function computeStockPdfTotalsAndTitles(
   { rows }: Pick<ReturnType<typeof loadStockPdfRows>, "rows">,
   locationName: string | undefined,
   companyName: string,
-  stockGroupId: (number | null) | undefined,
-  includeCost = true
+  stockGroupId: (number | null) | undefined
 ) {
   const grandTotalQty = rows.reduce((s, r) => s + r.qty, 0);
   const grandTotalValue = rows.reduce((s, r) => s + r.totalValue, 0);
@@ -24,7 +23,7 @@ export function computeStockPdfTotalsAndTitles(
   const mainTitle = locationName ?? companyName;
   const groupNameForTitle = stockGroupId === null ? "Unassigned" : rows[0]?.groupName;
   const groupTitle = stockGroupId === undefined ? "" : groupNameForTitle || "";
-  const subTitle = includeCost ? ["Godown Summary", groupTitle].filter(Boolean).join(" — ") : groupTitle;
+  const subTitle = groupTitle;
 
   // ── Column geometry ──────────────────────────────────────────────────────────
   // Qty column split: number + UOM label
