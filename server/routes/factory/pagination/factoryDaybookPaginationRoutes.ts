@@ -231,7 +231,7 @@ export function registerFactoryDaybookPaginationRoutes(app: Express): void {
             FROM vouchers v
             WHERE ${voucherConditions.join(" AND ")}
           ),
-          ${factoryDaybookResultSql({ typesOnly, optionsOnly, includeProduction, outerConditions, sortDirection, limitParam, offsetParam })}
+          ${factoryDaybookResultSql({ companyParam, typesOnly, optionsOnly, includeProduction, outerConditions, sortDirection, limitParam, offsetParam })}
         `;
 
       const result = await pool.query(query, values);

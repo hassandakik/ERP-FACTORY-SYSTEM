@@ -1,4 +1,4 @@
-import { linkedProductionBalesSql } from "./linkedProductionBalesSql";
+import { linkedProductionBalesSql, productionBaleRowsSql } from "./linkedProductionBalesSql";
 import { productionBaleDateSql, productionBaleEligibleSql } from "../../../services/factory/productionBaleScope";
 
 interface ProductionDaybookScope {
@@ -66,7 +66,27 @@ export function buildProductionDaybookCtes(scope: ProductionDaybookScope, typesO
         b.company_id AS "companyId", b.production_date::text AS "txDate",
         'BALE_STOCK_ENTRY'::text AS "txType", NULL::int AS "referenceId", NULL::text AS "referenceTable",
         COUNT(*)::text || ' bales - ' || STRING_AGG(DISTINCT b.product_name, ' | ' ORDER BY b.product_name) AS description,
-        JSONB_BUILD_OBJECT(
+        NULL::text AS "metaJson",
+        'USD'::text AS "currencyCode", ROUND(SUM(ROUND(b.price, 2)), 2)::text AS "amountCurrency",
+        '1'::text AS "fxRateToUsd", ROUND(SUM(ROUND(b.price, 2)), 2)::text AS "amountUsd",
+        NULL::text AS "effectiveDate", MIN(COALESCE(b.event_created_at, b.created_at)) AS "createdAt",
+        b.created_by AS "createdBy", FALSE AS optional, NULL::text AS "voucherNumber",
+        b.production_date AS sort_date,
+        1 AS dedup_rank, ARRAY_AGG(b.id) AS bale_ids
+      FROM linked_bales b
+      WHERE ${visibility}
+      GROUP BY b.company_id, b.production_date, b.event_id, b.created_by`
+      }
+    )`;
+}
+
+/**
+ * The bale list ("metaJson") of one production row on the requested page, read
+ * by bale id. Building it for every production row, only to return one page,
+ * took most of the time of a Daybook without dates.
+ */
+export function pageProductionMetaSql(companyParam: string): string {
+  return `(SELECT JSONB_BUILD_OBJECT(
           'valueBasis', 'production price per bale',
           'bales', JSONB_AGG(JSONB_BUILD_OBJECT(
             'id', b.id, 'ref', b.reference_number, 'productName', b.product_name,
@@ -74,15 +94,9 @@ export function buildProductionDaybookCtes(scope: ProductionDaybookScope, typesO
             'status', b.status, 'workerId', b.finalized_by, 'workerName', b.worker_name,
             'locationId', b.erp_location_id, 'productionPrice', ROUND(b.price, 2)::text
           ) ORDER BY b.id)
-        )::text AS "metaJson",
-        'USD'::text AS "currencyCode", ROUND(SUM(ROUND(b.price, 2)), 2)::text AS "amountCurrency",
-        '1'::text AS "fxRateToUsd", ROUND(SUM(ROUND(b.price, 2)), 2)::text AS "amountUsd",
-        NULL::text AS "effectiveDate", MIN(COALESCE(b.event_created_at, b.created_at)) AS "createdAt",
-        b.created_by AS "createdBy", FALSE AS optional, NULL::text AS "voucherNumber",
-        b.production_date AS sort_date
-      FROM linked_bales b
-      WHERE ${visibility}
-      GROUP BY b.company_id, b.production_date, b.event_id, b.created_by`
-      }
-    )`;
+        )::text
+      FROM (
+        ${productionBaleRowsSql(productionBaleDateSql("b"))}
+        WHERE b.company_id = ${companyParam} AND b.id = ANY(page_rows.bale_ids)
+      ) b)`;
 }
