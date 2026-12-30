@@ -29,6 +29,17 @@ const historicalOrder = () =>
   });
 
 describe("an open linked order", () => {
+  it("saves charge-only edits with the trade version", async () => {
+    const page = await openPurchaseOrder(purchaseOrder({ linkedEdit: linkedEdit() }), properties);
+    fill("input-freight", "3730");
+    fill(screen.getByLabelText("Document Charges"), "200");
+    await page.user.click(screen.getByRole("button", { name: "Confirm linked PO changes" }));
+    await waitFor(() =>
+      expect(page.sent("PATCH", TRADE)).toMatchObject([
+        { expectedVersion: 4, supplierCharges: { freight: "3730", documentCharges: "200" } },
+      ])
+    );
+  });
   it("replaces a product and saves both sides, keeping each line's link", async () => {
     const page = await openPurchaseOrder(purchaseOrder({ linkedEdit: linkedEdit() }), properties);
     expect(screen.getByLabelText("PO Number")).toBeDisabled();
@@ -235,9 +246,9 @@ describe("the linked save's own checks", () => {
     expect(() => build(change)).toThrow(message);
   });
 
-  it("refuses changed charges on an open import and unmigrated freight on a historical order", () => {
+  it("accepts imported charge changes and refuses unmigrated freight on a historical order", () => {
     const open = purchaseOrder({ linkedEdit: linkedEdit() });
-    expect(() => build({ surcharge: "11" }, open)).toThrow(/are protected/);
+    expect(build({ surcharge: "11" }, open)).toMatchObject({ supplierCharges: { surcharge: "11" } });
     expect(() => build({ items: [first, { ...second, stockItemId: null }] }, open)).toThrow(/open imported PO/);
     const unmigrated = purchaseOrder({ linkedEdit: linkedEdit({ originKind: "historical-po" }) });
     expect(() => build({ freight: "90" }, unmigrated)).toThrow(/Migrate the original freight account/);
