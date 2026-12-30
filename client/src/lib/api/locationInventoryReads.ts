@@ -68,7 +68,7 @@ export async function fetchAllLocationInventory<T>(): Promise<T[]> {
   // Fetch the first page at the maximum allowed page size.
   const PAGE_SIZE = 5000;
   const first = await readJsonOrThrowText<T[] | { data: T[]; totalPages?: number }>(
-    `${PATHS.inventory}?page=1&pageSize=${PAGE_SIZE}&valuation=financial`
+    `${PATHS.inventory}?page=1&pageSize=${PAGE_SIZE}&valuation=financial`,
   );
 
   // Legacy non-paginated response — return as-is.
@@ -81,16 +81,18 @@ export async function fetchAllLocationInventory<T>(): Promise<T[]> {
   const remaining = await Promise.all(
     Array.from({ length: totalPages - 1 }, (_, i) => i + 2).map(async (page) => {
       const d = await readJsonOrThrowText<T[] | { data?: T[] }>(
-        `${PATHS.inventory}?page=${page}&pageSize=${PAGE_SIZE}&valuation=financial`
+        `${PATHS.inventory}?page=${page}&pageSize=${PAGE_SIZE}&valuation=financial`,
       );
       return Array.isArray(d) ? d : (d.data ?? []);
-    })
+    }),
   );
   return [...data, ...remaining.flat()];
 }
 
 export interface StockSlice {
   companyId: number;
+  canViewCosts?: boolean;
+  costCurrency?: string | null;
   columns: { id: number; name: string }[];
   rows: {
     locationId: number;
@@ -100,6 +102,7 @@ export interface StockSlice {
     unit: string | null;
     stockGroupName?: string | null;
     quantity: string;
+    totalValue?: string | null;
   }[];
 }
 
@@ -114,9 +117,24 @@ export async function fetchCompanyStock(companyId: number, signal: AbortSignal) 
     const page: StockSlice & { next: number | null } = await response.json();
     if (page.companyId !== companyId || !Array.isArray(page.rows) || !Array.isArray(page.columns))
       throw new Error(shellText("shell.couldNotLoadTheData"));
+    // A restricted or older page cannot establish financial visibility for the entire slice.
+    stock.canViewCosts =
+      stock.canViewCosts !== false &&
+      page.canViewCosts === true &&
+      typeof page.costCurrency === "string" &&
+      page.costCurrency.length > 0 &&
+      (stock.costCurrency === undefined || stock.costCurrency === page.costCurrency) &&
+      page.rows.every(
+        (row) =>
+          typeof row.totalValue === "string" && row.totalValue.trim() !== "" && Number.isFinite(Number(row.totalValue)),
+      );
+    stock.costCurrency = stock.canViewCosts ? page.costCurrency : null;
     stock.columns.push(...page.columns);
     stock.rows.push(...page.rows);
-    if (page.next === null) return stock;
+    if (page.next === null) {
+      if (!stock.canViewCosts) stock.rows = stock.rows.map(({ totalValue: _value, ...row }) => row);
+      return stock;
+    }
     if (!Number.isSafeInteger(page.next) || page.next <= after) throw new Error(shellText("shell.couldNotLoadTheData"));
     after = page.next;
   }

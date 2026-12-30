@@ -107,4 +107,44 @@ describe("company stock comparison", () => {
     const footer = defined(screen.getByRole("table").querySelector("tfoot"), "the footer");
     expect(footer.lastElementChild?.lastElementChild?.textContent).toBe("6");
   });
+
+  it("shows weighted costs and totals for authorized company selections", () => {
+    setInterfaceLanguage("en");
+    const first = sample(1, "2");
+    const second = sample(2, "3");
+    first.canViewCosts = second.canViewCosts = true;
+    first.costCurrency = second.costCurrency = "USD";
+    first.rows = first.rows.slice(0, 2).map((row) => ({ ...row, totalValue: "20", stockGroupName: "H" }));
+    second.rows = second.rows.slice(0, 2).map((row) => ({ ...row, totalValue: "60", stockGroupName: "H" }));
+    renderComparison([first, second]);
+    const cells = within(screen.getAllByTestId("company-stock-item-row")[0]).getAllByRole("cell");
+    expect(cells.slice(-2).map((cell) => cell.textContent)).toEqual([
+      expect.stringMatching(/16\.00/),
+      expect.stringMatching(/80\.00/),
+    ]);
+    const footer = defined(screen.getByRole("table").querySelector("tfoot"), "the footer");
+    expect(footer.lastElementChild?.lastElementChild?.textContent).toMatch(/160\.00/);
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "Article-002" } });
+    expect(footer.lastElementChild?.lastElementChild?.textContent).toMatch(/80\.00/);
+  });
+
+  it("withholds both financial columns when any company does not authorize them", () => {
+    setInterfaceLanguage("en");
+    const first = sample(1, "2");
+    const second = sample(2, "3");
+    first.canViewCosts = true;
+    first.costCurrency = "USD";
+    first.rows = first.rows.slice(0, 1).map((row) => ({ ...row, totalValue: "20" }));
+    second.canViewCosts = false;
+    second.rows = second.rows.slice(0, 1);
+    renderComparison([first, second]);
+    expect(screen.queryByRole("columnheader", { name: "Avg Cost" })).toBeNull();
+    expect(screen.queryByRole("columnheader", { name: "Total Value" })).toBeNull();
+    expect(rowCount()).toBe(1);
+    expect(
+      within(screen.getAllByTestId("company-stock-item-row")[0])
+        .getAllByRole("cell")
+        .map((cell) => cell.textContent)
+    ).toEqual(["2", "3", "5"]);
+  });
 });
