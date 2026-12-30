@@ -1,3 +1,4 @@
+import { prepareReopening, restoreReturns, foldReturn } from "./reopenReturnedReceipt";
 import { sql } from "drizzle-orm";
 import { intercompanyAuditEvents, inventoryValueMovements } from "@shared/schema";
 import type { DbTransaction } from "../../db";
@@ -50,22 +51,9 @@ export async function reversePristineExcelReceiptTx(
     refuse("Confirm the original receiving company's mistaken receipt");
   await lockCompany(tx, "linkedTrade", trade.sourceCompanyId);
   const data = await loadTradeTx(tx, trade.id, true);
-  const receipt = data.received;
-  if (
-    data.originKind !== "excel" ||
-    !receipt ||
-    receipt.id !== input.receiptId ||
-    receipt.accountingBasis !== "git" ||
-    !money(receipt.localChargeTotal).isZero() ||
-    receipt.localChargeVoucherId !== null ||
-    data.physical.status !== "OTW" ||
-    data.physical.offloadDate !== null ||
-    data.physical.deletedAt ||
-    data.trade.version !== trade.version
-  ) {
-    refuse("Only an active uncharged Excel Inventory/GIT receipt can use this correction");
-  }
-  const current = await loadLinkedReceiptHoldStateTx(tx, { companyId, receiptId: input.receiptId });
+  const receipt = eligibleReceipt(data, trade, input);
+  const partial = await prepareReopening(tx, data, input.reason);
+  const current = await loadLinkedReceiptHoldStateTx(tx, { companyId, receiptId: input.receiptId, reversingRevision: partial?.revisionId });
   if (!isUnchangedReceipt(current, input)) {
     refuse("Receipt changed, is on hold, or was re-dated; nothing reversed");
   }
@@ -81,22 +69,8 @@ export async function reversePristineExcelReceiptTx(
   }
   const journals = await verifyLinkedReceiptJournalsTx(tx, receipt, proof.localCharges);
   if (!journals.receiptJournal || journals.localJournal) refuse("Original Inventory/GIT journal required");
-  const posting = await postErpVoucherTx(tx, {
-    companyId,
-    voucherType: "Journal",
-    currency: "USD",
-    voucherDate: day,
-    sourceModule: "INTERCOMPANY_CONTAINER",
-    description: "Compensate linked receipt " + receipt.id + " / " + data.physical.containerNumber,
-    source: { type: "ic-linked-receipt-reversal-base", id: receipt.id },
-    actor: { userId: actor.actorUserId, reason: input.reason.trim() },
-    lines: journals.receiptJournal.lines.map((row) => ({
-      ledgerAccountId: row.ledgerAccountId,
-      debit: row.credit,
-      credit: row.debit,
-    })),
-  });
-  if (posting.replayed) refuse("Existing reversal journal without matching reversal event");
+  const posting = await compensateJournal(tx, data, day, actor, { lines: journals.receiptJournal.lines, reason: input.reason });
+  if (partial) await restoreReturns(tx, proof, partial, actor);
   const movementIds = await reverseStockTx(tx, proof, day, actor);
   await recordDatedReversal(tx, proof, day);
   await tx.insert(intercompanyAuditEvents).values({
@@ -123,6 +97,7 @@ export async function reversePristineExcelReceiptTx(
       noSupplierOrIntercompanyPaymentReversed: true,
     },
   });
+  if (partial) await foldReturn(tx, data, partial, actor);
   return { state: "reversed" as const, reversed: true, version: current.version, postingDate: null };
 }
 
@@ -174,4 +149,47 @@ await tx.insert(inventoryValueMovements).values(
     valueDelta: money(item.valueMoved).negated().toFixed(2),
   }))
 );
+}
+
+async function compensateJournal(tx: DbTransaction, data: Awaited<ReturnType<typeof loadTradeTx>>, day: string,
+  actor: EditIdentity, { lines, reason }: { lines: NonNullable<Awaited<ReturnType<typeof verifyLinkedReceiptJournalsTx>>["receiptJournal"]>["lines"]; reason: string }) {
+  const receipt = data.received;
+  if (!receipt) refuse("Missing active receipt");
+  const companyId = receipt.destinationCompanyId;
+  const posting = await postErpVoucherTx(tx, {
+    companyId,
+    voucherType: "Journal",
+    currency: "USD",
+    voucherDate: day,
+    sourceModule: "INTERCOMPANY_CONTAINER",
+    description: "Compensate linked receipt " + receipt.id + " / " + data.physical.containerNumber,
+    source: { type: "ic-linked-receipt-reversal-base", id: receipt.id },
+    actor: { userId: actor.actorUserId, reason: reason.trim() },
+    lines: lines.map((row) => ({
+      ledgerAccountId: row.ledgerAccountId,
+      debit: row.credit,
+      credit: row.debit,
+    })),
+  });
+  if (posting.replayed) refuse("Existing reversal journal without matching reversal event");
+  return posting;
+}
+
+function eligibleReceipt(data: Awaited<ReturnType<typeof loadTradeTx>>, trade: Trade, input: Input) {
+  const receipt = data.received;
+  if (
+    data.originKind !== "excel" ||
+    !receipt ||
+    receipt.id !== input.receiptId ||
+    receipt.accountingBasis !== "git" ||
+    !money(receipt.localChargeTotal).isZero() ||
+    receipt.localChargeVoucherId !== null ||
+    data.physical.status !== "OTW" ||
+    data.physical.offloadDate !== null ||
+    data.physical.deletedAt ||
+    data.trade.version !== trade.version
+  ) {
+    refuse("Only an active uncharged Excel Inventory/GIT receipt can use this correction");
+  }
+  return receipt;
 }

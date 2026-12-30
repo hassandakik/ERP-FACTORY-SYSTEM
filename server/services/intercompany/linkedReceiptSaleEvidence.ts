@@ -4,7 +4,8 @@ import type { DbTransaction } from "../../db";
 import { isPerpetualInventoryActive } from "../accounting/perpetualInventory/cutover";
 import { toMoney } from "../../lib/money";
 import { canonicalStockMovements as journal } from "../inventory/canonicalStockMovementTables";
-import { replayPartialReturnHistory } from "./partialReturnHistoricalReplay";
+import { readLinkedPartialReturn } from "./linkedReceiptPartialReturnEvidence";
+import { replayPartialReturnHistory, verifyOriginalHistory } from "./partialReturnHistoricalReplay";
 import type { LinkedReceiptStockImage } from "./verifyLinkedReceiptStock";
 
 type Movement = typeof journal.$inferSelect;
@@ -40,26 +41,30 @@ async function readSale(tx: DbTransaction, row: Movement): Promise<Step> {
 
 // Prove the signed receipt plus every subsequent sale produces the locked row.
 // No sale, cash leg or customer balance is rewritten during an offload reversal.
-export async function verifyLaterSalesTx(tx: DbTransaction, image: LinkedReceiptStockImage, current: Balance) {
+export async function verifyLaterSalesTx(tx: DbTransaction, image: LinkedReceiptStockImage, current: Balance, partial: Awaited<ReturnType<typeof readLinkedPartialReturn>> = null) {
   const rows = await tx.select().from(journal)
     .where(and(eq(journal.companyId, image.companyId), eq(journal.locationId, image.locationId),
       eq(journal.stockItemId, image.stockItemId), gt(journal.id, image.movementId)))
     .orderBy(asc(journal.id)).for("update");
   if (!rows.length) return null;
-  const ids = new Set(rows.map(saleVoucherId));
-  if (ids.size !== rows.length) throw new Error("Duplicate sale movement after receipt");
+  const returned = partial?.rows.find((r) => r.stockItemId === image.stockItemId);
+  const sales = rows.filter((row) => row.id !== returned?.movementId);
+  const ids = new Set(sales.map(saleVoucherId));
+  if (ids.size !== sales.length) throw new Error("Duplicate sale movement after receipt");
   const receipt = { quantity: image.receivedQuantity, value: image.receivedValue };
   const steps: Step[] = [{ id: image.movementId, type: "receipt", ...receipt }];
-  for (const row of rows) steps.push(await readSale(tx, row));
-  replayPartialReturnHistory({
+  for (const row of rows) steps.push(returned && row.id === returned.movementId
+    ? { type: "return", id: row.id, quantity: returned.quantity, value: returned.inventoryRelief }
+    : await readSale(tx, row));
+  verifyOriginalHistory({
     opening: { quantity: image.before.quantity, value: image.before.totalValue, rate: image.before.costMemory },
     current: { quantity: current.quantity, value: current.totalValue, rate: current.averageRate },
-    steps, amended: receipt,
+    steps,
   });
   return {
     movementIds: rows.map((row) => row.id),
-    quantity: toMoney(current.quantity).minus(receipt.quantity).toFixed(3),
-    totalValue: toMoney(current.totalValue).minus(receipt.value).toFixed(2),
+    quantity: toMoney(current.quantity).minus(receipt.quantity).plus(returned?.quantity ?? 0).toFixed(3),
+    totalValue: toMoney(current.totalValue).minus(receipt.value).plus(returned?.inventoryRelief ?? 0).toFixed(2),
   };
 }
 
@@ -75,6 +80,7 @@ type LockedRows = {
 
 export async function verifyLockedReceiptRows(tx: DbTransaction, input: LockedRows) {
   const { receipt, items, images, live, reviewSales, assertReceiptStockImage } = input;
+  const partial = reviewSales ? await readLinkedPartialReturn(tx, receipt.tradeId) : null;
   const balances = new Map(live.map((row) => [row.stockItemId, row]));
   const sales = new Map<number, NonNullable<Awaited<ReturnType<typeof verifyLaterSalesTx>>>>();
   for (const item of items) {
@@ -87,7 +93,7 @@ export async function verifyLockedReceiptRows(tx: DbTransaction, input: LockedRo
       .where(eq(journal.id, proof.movementId))
       .for("update");
     if (!movement) throw new Error("Original canonical receipt stock movement is missing");
-    const later = reviewSales ? await verifyLaterSalesTx(tx, proof, current) : null;
+    const later = reviewSales ? await verifyLaterSalesTx(tx, proof, current, partial) : null;
     if (later) {
       assertReceiptStockImage(receipt, item, proof, movement, {
         ...current, quantity: proof.after.quantity, totalValue: proof.after.totalValue, averageRate: proof.after.costMemory,

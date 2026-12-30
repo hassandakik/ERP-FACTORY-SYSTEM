@@ -16,8 +16,7 @@ import { containers, intercompanyDestinationReceipts, intercompanyTrades, locati
 import { sortOffloadItemsByName } from "@shared/offloadItemSort";
 import { db } from "../../../db";
 import { sumMoney, toMoney } from "../../../lib/money";
-const r = intercompanyDestinationReceipts;
-const t = intercompanyTrades;
+const r = intercompanyDestinationReceipts, t = intercompanyTrades;
 
 export async function hasLinkedOffloadReadSchema() {
   const found = await db.execute<{ present: boolean }>(sql`SELECT
@@ -38,7 +37,8 @@ function receiptReadScope(receiptId: number, companyId: number) {
 async function loadReceipt(receiptId: number, companyId: number) {
   const [receipt] = await db
     .select({
-      containerId: containers.id,
+      id: r.id, containerId: containers.id,
+      priorReturn: sql<boolean>`EXISTS (SELECT 1 FROM public.intercompany_trade_revisions p WHERE p.trade_id=${t.id} AND p.kind='partial_return')`,
       sourceCompanyId: t.sourceCompanyId,
       tradeId: t.id,
       tradeVersion: t.version,
@@ -211,7 +211,7 @@ async function receiptCapabilities(
       linkedReceiptHoldAvailable: false,
       linkedReceiptHold: receipt.hold === true,
       linkedReceiptPeriodic: receipt.accountingBasis === "historical-periodic",
-      linkedReceiptReverseAvailable: false,
+      linkedReceiptReverseAvailable: !receipt.historicalAmendment && partial.receiptId === receipt.id && await canReverseReceipt(receipt, companyId),
     };
   return {
     linkedReceiptLifecycleVersion: receipt.lifecycleVersion,
@@ -273,7 +273,7 @@ function partialReturnView({
 }) {
   return {
     linkedPartialReturnAvailable:
-      !partial &&
+      !partial && !receipt.priorReturn &&
       receipt.excelReceipt &&
       receipt.accountingBasis === "git" &&
       toMoney(receipt.charges).isZero() &&
@@ -282,7 +282,7 @@ function partialReturnView({
     ...(partial
       ? {
           linkedPartialReturn: {
-            documentReference: partial.documentReference,
+            revisionId: partial.revisionId, documentReference: partial.documentReference,
             documentCharges: partial.documentCharges,
             totalCredit: partial.totalCredit,
             netLandedCost: partial.netLandedCost,

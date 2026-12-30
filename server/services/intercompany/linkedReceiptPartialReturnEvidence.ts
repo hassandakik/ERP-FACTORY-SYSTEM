@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { intercompanyTradeRevisions, intercompanyAuditEvents } from "@shared/schema";
 import { z } from "zod";
 import type { DatabaseOrTransaction } from "../../db";
@@ -17,6 +17,7 @@ const details = z.object({
   inventoryRelief: money,
   rows: z.array(
     z.object({
+      movementId: z.number().int().positive(),
       receiptItemId: z.number().int().positive(),
       stockItemId: z.number().int().positive(),
       sourceLineId: z.number().int().positive(),
@@ -36,7 +37,10 @@ export async function readLinkedPartialReturn(executor: DatabaseOrTransaction, t
       and(
         eq(intercompanyTradeRevisions.tradeId, tradeId),
         eq(intercompanyTradeRevisions.kind, "partial_return"),
-        eq(intercompanyTradeRevisions.state, "completed")
+        eq(intercompanyTradeRevisions.state, "completed"),
+        sql`NOT EXISTS (SELECT 1 FROM public.intercompany_trade_revisions folded
+          WHERE folded.trade_id=${intercompanyTradeRevisions.tradeId} AND folded.kind='line_edit'
+          AND folded.state='completed' AND folded.evidence->>'foldedPartialReturnId'=${intercompanyTradeRevisions.id}::text)`
       )
     );
   if (!revision) return null;
