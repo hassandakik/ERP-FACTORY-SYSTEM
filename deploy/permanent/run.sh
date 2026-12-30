@@ -24,4 +24,16 @@ FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname IN ('factory_
 SQL
 echo 'Isolated ERP database, users, companies, assignments'
 db -c "select current_database(), (select count(*) from public.users), (select count(*) from public.companies), (select count(*) from public.user_company_roles)"
+# JNAH_INVESTIGATION
+[[ "$DATABASE_URL" == *"@dpg-dcqcmnjl550s73bca990-a"* ]] || exit 1
+db -v ON_ERROR_STOP=0 <<'INVESTIGATE' || echo 'query ended'
+BEGIN READ ONLY;
+SET LOCAL app.company_scope_maintenance='on';
+SET LOCAL statement_timeout='20s';
+select 'JSC',table_name,string_agg(column_name,',') from information_schema.columns where table_schema='public' and (table_name in ('container_offload_items','stock_items','factory_bales','factory_bale_products','factory_invoice_loading_bales','factory_dispatch_trip_financial_bales') or (table_name in(select table_name from information_schema.columns where table_schema='public' and column_name in('po_id','purchase_order_id','order_id')) and table_name ~ 'order|purchase|dispatch')) group by 2;
+select 'JKEY',jsonb_object_keys(snapshot::jsonb->'lines'->0) from sandbox_jnah_history.original_snapshots where order_id=143;
+select 'JLN',left((snapshot::jsonb->'lines'->0)::text,650) from sandbox_jnah_history.original_snapshots where order_id=143;
+select 'JTR',order_id,dispatch_id,goods_subtotal,customer_total from factory_dispatch_trip_financials where company_id=12 and order_id in(250,259,268);
+ROLLBACK;
+INVESTIGATE
 exec npm start
