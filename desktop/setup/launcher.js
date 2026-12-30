@@ -3,7 +3,8 @@ const path = require("node:path");
 const fs = require("node:fs");
 const { createHash } = require("node:crypto");
 const { createPanel } = require("./window");
-const { detect, execute, verify, product } = require("./windows");
+const { verify } = require("./signature");
+const { detect, execute, product } = require("./windows");
 const manifest = require("./payload.json");
 const folders = {};
 let state,
@@ -29,7 +30,7 @@ async function checkPayload(file, report) {
     report(Math.floor((bytes * 30) / size), "Verifying application files");
   }
   if (hash.digest("hex") !== manifest.sha256) throw Error("Invalid installation file");
-  await verify(file, manifest.publisher);
+  await verify(file, manifest.fingerprint);
 }
 async function remove(win) {
   const { response } = await dialog.showMessageBox(win, {
@@ -43,7 +44,7 @@ async function remove(win) {
   if (response !== 1) return { cancelled: true };
   locked = true;
   const file = path.join(state.folder, "Uninstall " + product + ".exe");
-  await verify(file, manifest.publisher);
+  await verify(file, manifest.fingerprint);
   await execute(file, { ...state, action: "uninstall" });
   // NSIS can finish in a temporary child process after the parent exits.
   for (let i = 0; i < 120; i++) {
@@ -68,7 +69,7 @@ async function install(options, win) {
   report(90, "Checking installation");
   const actual = await detect(state.version);
   if (actual.installed !== state.version || actual.folder !== state.folder) throw Error("Unexpected installation");
-  await verify(application(), manifest.publisher);
+  await verify(application(), manifest.fingerprint);
   ready = true;
   report(100, "Ready");
   return { cancelled: false };
@@ -101,7 +102,7 @@ async function command(action, win) {
   if (action === "notes")
     await shell.openExternal("https://github.com/hassandakik/ERP-FACTORY-SYSTEM/releases/tag/desktop-updates");
   if (action === "launch" && ready) {
-    await verify(application(), manifest.publisher);
+    await verify(application(), manifest.fingerprint);
     if (await shell.openPath(application())) throw Error("Launch failed");
     win.close();
   }

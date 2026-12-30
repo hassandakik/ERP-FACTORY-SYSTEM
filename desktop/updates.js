@@ -28,6 +28,12 @@ function loadUpdater({ app }) {
     }
   };
   autoUpdater.logger = { info: log('info'), warn: log('warn'), error: log('error') };
+  const { dakzoFingerprint } = require('./package.json');
+  if (!/^[a-f0-9]{64}$/i.test(dakzoFingerprint || '')) {
+    log('error')('The installed app has no signing fingerprint. Automatic updates are disabled.');
+    return null;
+  }
+  require('./setup/signature').pinUpdates(autoUpdater, dakzoFingerprint);
   autoUpdater.disableWebInstaller = true;
   return autoUpdater;
 }

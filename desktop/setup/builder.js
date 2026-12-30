@@ -5,13 +5,12 @@ const fs = require("node:fs");
 const { win } = require("../electron-builder.config");
 const version = process.env.APP_VERSION;
 const source = "dist/DAKZO-Update-" + version + ".exe";
-if (!process.env.DAKZO_PUBLISHER || !process.env.DAKZO_CERT_SHA1) throw Error("Signing identity is required");
+const fingerprint = process.env.DAKZO_CERT_SHA256;
+if (!process.env.DAKZO_CERT_SHA1 || !/^[0-9a-f]{64}$/i.test(fingerprint || ""))
+  throw Error("Signing identity is required");
 const sha256 = createHash("sha256").update(fs.readFileSync(source)).digest("hex");
 const files = require("./copyProgress").samples("dist/win-unpacked");
-fs.writeFileSync(
-  "setup/payload.json",
-  JSON.stringify({ files, version, sha256, publisher: process.env.DAKZO_PUBLISHER })
-);
+fs.writeFileSync("setup/payload.json", JSON.stringify({ files, version, sha256, fingerprint }));
 module.exports = {
   appId: "systems.dakzo.setup",
   productName: "DAKZO Setup",

@@ -29,15 +29,6 @@ async function detect(version) {
   }
   return { version, user, machine, folder: user, scope: "user" };
 }
-async function verify(file, publisher) {
-  const script = `$s=Get-AuthenticodeSignature -LiteralPath $env:DAKZO_FILE
- if ($s.Status -ne 'Valid' -or !$s.TimeStamperCertificate -or
- $s.SignerCertificate.GetNameInfo('SimpleName',$false) -ne $env:DAKZO_PUBLISHER) {exit 1}`;
-  await exec(powershell, ["-NoProfile", "-NonInteractive", "-Command", script], {
-    windowsHide: true,
-    env: { ...process.env, DAKZO_FILE: file, DAKZO_PUBLISHER: publisher },
-  });
-}
 function argumentsFor({ scope, folder, shortcut, action }) {
   if (!["machine", "user"].includes(scope) || !path.isAbsolute(folder) || /["\r\n]/.test(folder))
     throw Error("Invalid destination");
@@ -59,4 +50,4 @@ async function execute(file, options) {
     env: { ...process.env, DAKZO_FILE: file, DAKZO_ARGS: args.join(" ") },
   });
 }
-module.exports = { detect, verify, execute, argumentsFor, product };
+module.exports = { detect, execute, argumentsFor, product };

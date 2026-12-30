@@ -48,7 +48,7 @@ test("direct setup requires an identity and bundles the matching updater with a 
     },
   };
   assert.throws(() => vm.runInNewContext(source, { ...context }), /identity is required/);
-  context.process.env.DAKZO_PUBLISHER = "Test publisher";
+  context.process.env.DAKZO_CERT_SHA256 = "b".repeat(64);
   context.process.env.DAKZO_CERT_SHA1 = "a".repeat(40);
   vm.runInNewContext(source, { ...context });
   assert.equal(context.module.exports.forceCodeSigning, true);
@@ -58,6 +58,7 @@ test("direct setup requires an identity and bundles the matching updater with a 
   assert.ok(config.files.includes("setup/window.js"));
   assert.ok(config.files.includes("setup/preload.js"));
   const manifest = JSON.parse(fs.readFileSync(path.join(folder, "payload.json"), "utf8"));
+  assert.equal(manifest.fingerprint, context.process.env.DAKZO_CERT_SHA256);
   assert.equal(manifest.version, "1.2.3");
   assert.match(manifest.sha256, /^[a-f0-9]{64}$/);
   assert.equal(config.win.verifyUpdateCodeSignature, true);
@@ -70,4 +71,23 @@ test("progress estimates count large files recursively and ignore small ones", (
   fs.writeFileSync(path.join(folder, "tiny"), "ok");
   fs.writeFileSync(path.join(folder, "resources", "data"), Buffer.alloc(1500000));
   assert.deepEqual(progress.samples(folder), [{ name: path.join("resources", "data"), size: 1500000 }]);
+});
+
+test("updater requires the built-in publisher check and the pinned signer", async () => {
+  const { pinUpdates, verify } = (await import("../desktop/setup/signature.js")).default;
+  const pin = "f".repeat(64);
+  await assert.rejects(verify("unused", undefined), /fingerprint/);
+  let attempts = 0;
+  const updater = { verifyUpdateCodeSignature: async ([name]) => (name === "DAKZO Systems" ? null : "bad publisher") };
+  pinUpdates(updater, pin, async (file, expected) => {
+    attempts++;
+    assert.equal(expected, pin);
+    if (file !== "valid.exe") throw Error("untrusted");
+  });
+  assert.equal(await updater.verifyUpdateCodeSignature(["Wrong"], "valid.exe"), "bad publisher");
+  assert.equal(attempts, 0);
+  assert.equal(await updater.verifyUpdateCodeSignature(["DAKZO Systems"], "valid.exe"), null);
+  assert.match(await updater.verifyUpdateCodeSignature(["DAKZO Systems"], "other-key.exe"), /enrolled/);
+  assert.equal(attempts, 2);
+  assert.ok(config.files.includes("setup/signature.js"));
 });

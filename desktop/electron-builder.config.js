@@ -28,6 +28,7 @@ module.exports = {
   files: [
     "main.js",
     "setup/window.js",
+    "setup/signature.js",
     "setup/preload.js",
     "mainMenu.js",
     "preload.js",
@@ -62,6 +63,7 @@ module.exports = {
   },
 
   extraMetadata: {
+    dakzoFingerprint: process.env.DAKZO_CERT_SHA256,
     version: process.env.APP_VERSION || require("./package.json").version,
   },
 

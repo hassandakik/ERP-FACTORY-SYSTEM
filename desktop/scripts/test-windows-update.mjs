@@ -133,9 +133,9 @@ try {
   if (!(await databaseAnswers())) throw new Error("The PC database stopped after the update");
   if (log("offline-pc.log").trim()) throw new Error("The sync process reported a problem");
   await closeApp();
-  if (process.env.DAKZO_PUBLISHER) {
-    const { verify } = await import("../setup/windows.js").then((module) => module.default);
-    await verify(path.join(installed, "Uninstall DAKZO ERP + Factory.exe"), process.env.DAKZO_PUBLISHER);
+  if (process.env.DAKZO_CERT_SHA256) {
+    const { verify } = await import("../setup/signature.js").then((module) => module.default);
+    await verify(path.join(installed, "Uninstall DAKZO ERP + Factory.exe"), process.env.DAKZO_CERT_SHA256);
   }
   console.log("The update works.");
 } catch (error) {

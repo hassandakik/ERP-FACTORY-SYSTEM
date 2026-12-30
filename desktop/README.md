@@ -221,7 +221,7 @@ The app can keep a copy of your companies on the PC and open it when the interne
 is down. Work saved there is sent to the cloud when the internet is back (a PC with
 `"entries": false` in `offline-pc.json` can only view). It is off until someone chooses **Offline copy → Use this
 PC offline**, and the menu appears only in a build that includes the staged
-server. The `build-msix` job uploads such an installer (`.exe`, signed through DigiCert) next to
+server. The `build-msix` job uploads such an installer (`.exe`, signed with the internal DAKZO identity) next to
 the online-only Store package. To build it yourself
 (on Windows, copy `dist/` from a Linux or CI build instead of running the first
 command: some source file names differ only in upper and lower case):
@@ -245,28 +245,77 @@ Repair and reinstall both replay the verified application package. Neither
 requests deletion of user data. The installed updater consumes the smaller
 versioned NSIS payload and block map. Keep the existing app ID and update URL.
 
-Configure the GitHub Actions environment **windows-signing** before merging.
-Restrict deployments to protected main and trusted desktop-v* release tags.
-Use a dedicated DigiCert Software Trust Manager signing identity with KSP
-access to only the production key. The signing key stays in the provider's HSM.
+### Owner setup before the first signed release
 
-| Environment setting | Value |
-| --- | --- |
-| Secret SM_API_KEY | DigiCert API token |
-| Secret SM_CLIENT_CERT_FILE_B64 | Base64 of the client authentication P12 |
-| Secret SM_CLIENT_CERT_PASSWORD | Password for that client certificate |
-| Variable SM_KEYPAIR_ALIAS | Production signing key alias |
-| Variable DAKZO_CERT_SHA1 | Issued signing certificate thumbprint, 40 hex characters without spaces |
-| Variable DAKZO_PUBLISHER | Exact certificate subject common name |
+These steps are for internally managed Windows PCs. Windows does not recognize
+this certificate on other PCs. SmartScreen and administrator prompts can still
+appear. Leave Windows security settings enabled.
 
-The thumbprint selects the certificate. Signatures use SHA-256 and a timestamp.
-Update the thumbprint and key alias on renewal and maintain publisher continuity.
-Never submit credentials in commits, support tickets or chat.
+1. In GitHub Settings → Environments create **windows-signing**. Under Deployment
+   branches and tags choose **Selected branches and tags**, add just the branch
+   `main` and no tags. Protect main and review workflow changes. Anyone who can
+   modify trusted release code can potentially use the signing key.
+2. On a private admin PC use PowerShell 7 and the GitHub CLI. From the reviewed
+   repository checkout run the commands below. The scripts never need your
+   password in a command argument. They use your GitHub account's environment
+   secret and variable permissions.
 
-Run Native Builds with desktop-release and a numeric three-part version for a
-non-publishing qualification. Test the downloaded setup on clean Windows and
-an existing installation, including both scopes, cancel, offline data, shortcuts,
-maintenance and signed updates. A desktop-update run on main publishes after
-checks pass. On the first migration from an unsigned app, distribute a separately
-verified DAKZO-Setup.exe directly and check its Digital Signatures tab.
-The old client cannot retroactively enforce publisher verification.
+```powershell
+gh auth login
+./desktop/signing/create-identity.ps1
+./desktop/signing/configure-github.ps1
+```
+
+3. Keep the encrypted `$HOME/DAKZO-Signing/PRIVATE.pfx` offline and back up the
+   password separately. Do not commit either. Record the printed SHA-256
+   fingerprint separately from the PC folder. To retry upload run only
+   `configure-github.ps1`. It rewraps the same key under a new random password,
+   sets environment secrets `DAKZO_PFX_BASE64` and `DAKZO_PFX_PASSWORD`, and sets
+   the public variable `DAKZO_CERT_SHA256`. Never create a key per release.
+4. Enroll managed PCs before enabling the signed feed. For qualification,
+   run Native Builds → desktop-release from main with a numeric three-part
+   version. Test fresh installs, upgrades and removal with offline data on a
+   Windows test PC. A desktop-update dispatch or a matching main push publishes
+   automatically after checks. Store builds keep Microsoft's separate signing.
+
+### One-time PC enrollment
+
+Copy only the **PC** folder from the owner through a trusted channel. It contains
+`DAKZO.cer`, `identity.ps1` and `enroll-pc.ps1`. Check that the scripts are the
+reviewed copies. Obtain the 64-character fingerprint separately from the owner.
+Place the first signed `DAKZO-Setup.exe` in that folder if available.
+
+In an administrator PowerShell window opened in the PC folder, run
+
+```powershell
+./enroll-pc.ps1 -Fingerprint (Read-Host 'Owner SHA-256')
+```
+
+The script checks the fingerprint, identity, validity and code-signing-only
+extensions. It trusts this public certificate for all users in Local Machine
+Trusted Root Certification Authorities and Trusted Publishers. This is a
+machine-wide trust decision for software signed with this key. If setup is
+present, the script checks its signature and timestamp. If setup was absent,
+rerun with setup present before first launch. Stop on any error.
+
+Close the elevated window and open the verified setup normally. Existing
+unsigned installations cannot authenticate the first transition. Use the
+verified setup directly. Later installs check the pinned certificate automatically.
+The setup, application, update and uninstaller use the same certificate.
+A failed signing or verification step blocks publication.
+
+### Renewal and removal
+
+The certificate lasts five years. Monitor its expiry and plan a supervised
+replacement before expiry, or immediately if the key is compromised. Pause
+publishing, rotate the GitHub secrets and pin, enroll each PC with the new public
+certificate, and install the independently verified replacement setup manually.
+The old client intentionally rejects a new key. From the old PC folder remove
+the old trust, including after expiry, with
+
+```powershell
+./enroll-pc.ps1 -Remove -Fingerprint (Read-Host 'Old owner SHA-256')
+```
+
+The removal command targets only the matching certificate. Application
+uninstallation does not change machine trust.
