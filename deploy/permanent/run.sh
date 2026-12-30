@@ -24,4 +24,15 @@ FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname IN ('factory_
 SQL
 echo 'Isolated ERP database, users, companies, assignments'
 db -c "select current_database(), (select count(*) from public.users), (select count(*) from public.companies), (select count(*) from public.user_company_roles)"
+[[ "$DATABASE_URL" == *"@dpg-dcqcmnjl550s73bca990-a"* ]] || exit 1
+db <<'FIX' || echo 'RFAIL'
+begin read only;
+set local app.company_scope_maintenance='on';
+select 'RC',id,name from companies;
+select 'RL',company_id,id,name,opening_balance from ledger_accounts where company_id in(12,13,17) and name~*'jnah|jn[a-z]*h|beirut|hassan dakik|hmd';
+select 'RS',company_id,id,name,opening_balance from suppliers where company_id in(13,17) and name~*'jnah|beirut|hassan dakik|hmd';
+select 'RX',table_name,string_agg(column_name,',') from information_schema.columns where table_schema='public' and table_name in ('customers','containers','purchase_orders','vouchers','customer_orders','factory_dispatch_trip_financials','suppliers') group by 2;
+select 'RH',table_name from information_schema.tables where table_schema='sandbox_jnah_history';
+rollback;
+FIX
 exec npm start
