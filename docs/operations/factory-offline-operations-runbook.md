@@ -294,10 +294,11 @@ cookie without the Secure flag because it serves plain http on 127.0.0.1 only.
 Covered by `tests/pc-sync-local-agent.test.ts` (a second database built from
 migrations as the PC).
 
-**Desktop app (Phase A3b, off unless enabled on the PC).** The desktop app
-(`desktop/`, Windows and Mac) reads `<userData>/offline-pc.json`; with
-`"enabled": true` (set by **Offline copy → Use this PC offline**, which restarts
-the app) it starts, all on 127.0.0.1 only: an embedded PostgreSQL in
+**Desktop app (Phase A3b, on by itself).** Every build of the desktop app
+(`desktop/`, Windows and Mac) that contains the ERP server keeps an offline copy
+in the background. `"enabled": false` in `<userData>/offline-pc.json` (**Offline
+copy → Use this PC offline**, unticked) turns it off, a PC that works in the
+office main PC's copy keeps none, and a first copy needs 10 GB free. It starts, all on 127.0.0.1 only: an embedded PostgreSQL in
 `<userData>/pc-database`, the sync process (`scripts/pc-sync/local/run-agent.mjs`,
 which builds the schema from `migrations/` and syncs every minute), and, once
 the first copy is complete, the ERP server in read-only local mode (it binds to
@@ -307,9 +308,14 @@ saved page can hide a lost connection, so the app also asks the cloud itself: a
 page opened without internet moves to the copy, and a page in use is replaced
 only if the person agrees. The **Offline
 copy** menu has *Status…* (last sync and any failure code; the sync process's own
-messages are in `<userData>/offline-pc.log`), *Connect this PC…* (sign in once; the password is never written
-anywhere except as the local bcrypt hash), *Sync now*, *Open offline copy* and
-*Back to the cloud*. The title shows how old the copy is when it is over 24
+messages are in `<userData>/offline-pc.log`), *Sync now*, *Change the account of this copy…* (only to give the copy to another account), *Open offline copy* and
+*Back to the cloud*. Nobody connects a PC separately: the ordinary sign-in in the
+window (`POST /api/auth/login`, only once the cloud accepted it) also signs the
+sync process in, with its own cloud session; the password is kept only as the
+local bcrypt hash. The first person's account owns the copy; other people who sign
+in are remembered for working offline and never replace it. When the PC has no
+sign-in, or the cloud ended it, the next start opens on the sign-in page once.
+The title shows the first copy's progress, and how old the copy is when it is over 24
 hours or when the local copy is open. The database password, session secret and
 cloud cookie are kept with the operating system's protected storage.
 

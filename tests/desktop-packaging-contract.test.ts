@@ -123,7 +123,7 @@ describe("the offline copy menu", () => {
   it("is absent from an online-only build and starts as one switch", () => {
     expect(labels({ available: false, enabled: false })).toEqual([]);
     expect(labels({ available: true, enabled: false })).toEqual(["Use this PC offline"]);
-    expect(labels({ available: true, enabled: true })).toContain("Connect this PC…");
+    expect(labels({ available: true, enabled: true })).toContain("Status…");
   });
 });
 
@@ -136,6 +136,16 @@ describe("working in the offline copy", () => {
     expect(parseSettings('{"enabled":true,"entries":false}')).toMatchObject({ enabled: true, entries: false });
     for (const text of ["", "null", '{"entries":true}'])
       expect(parseSettings(text)).toMatchObject({ enabled: false, entries: false });
+  });
+
+  it("is on by itself where the build can, except when turned off or in the office main PC's copy", () => {
+    const { parseSettings } = require(path.join(desktopDir, "offline/settings.js")) as {
+      parseSettings: (text: string, build: { bundled: boolean }) => { enabled: boolean };
+    };
+    const office = '"officePc":{"hosts":["192.168.1.5"],"port":5180,"code":"abc"}';
+    const on = (text: string) => parseSettings(text, { bundled: true }).enabled;
+    expect([on(""), on("{}"), on(`{"enabled":true,${office}}`)]).toEqual([true, true, true]);
+    expect([on('{"enabled":false}'), on(`{${office}}`)]).toEqual([false, false]);
   });
 
   function openPage(hostname: string) {
@@ -225,6 +235,14 @@ describe("turning the offline copy on and off", () => {
       "problem"
     );
     expect(statusText({ problem: () => null, status: () => ({ copyComplete: true }) })).toContain("ready");
+    const during = { problem: () => null, status: () => null, progress: () => ({ done: 45, total: 590 }) };
+    expect(statusText(during)).toContain("45 of 590");
+    expect(statusText({ problem: () => "PC_SYNC_CLOUD_REFUSED", status: () => ({ needsLogin: true }) })).toContain(
+      "Sign in to the ERP"
+    );
+    expect(
+      statusText({ problem: () => "PC_SYNC_TWO_FACTOR_REQUIRED", status: () => ({ needsLogin: true }) })
+    ).toContain("two-step");
     expect(statusText({ problem: () => "OFFLINE_PC_SYNC_DISABLED", status: () => null })).toContain("does not offer");
   });
 });

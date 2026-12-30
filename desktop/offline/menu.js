@@ -8,10 +8,11 @@ function copyItems(context) {
   const open = (url) => getMainWindow() && getMainWindow().loadURL(url);
   return [
     { type: 'separator' },
-    { label: 'Connect this PC…', click: openConnectWindow },
-    { label: 'Sync now', click: () => localMode.syncNow() },
     { label: 'Status…', click: () => showOfflineStatus({ dialog, localMode, getMainWindow }) },
+    { label: 'Sync now', click: () => localMode.syncNow() },
     { label: 'Held entries…', click: reviewHeldEntries },
+    // Only to give the copy to another account; it signs in by itself otherwise.
+    { label: 'Change the account of this copy…', click: openConnectWindow },
     {
       label: localMode.entries ? 'Open offline copy' : 'Open offline copy (read-only)',
       click: () => localMode.ready() && open(localMode.localUrl),

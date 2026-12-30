@@ -136,9 +136,10 @@ Microsoft reviews the submission (usually 1–3 business days).
 The **Offline copy** menu (`offline/`) keeps a copy of the companies you may open
 on this PC, saves work there without internet and sends it when the internet is back.
 
-1. **Use this PC offline**, then **Connect this PC…** and sign in. Wait until
-   **Status…** says the copy is ready.
-2. In an office, do that on one PC only and switch on **This is the office main PC**.
+1. Nothing to switch on: sign in to the ERP as usual. The first copy downloads in
+   the background (the title shows how far it is) and then updates every minute.
+   To keep no copy on a PC, untick **Use this PC offline**.
+2. In an office, choose one main PC and switch on **This is the office main PC**.
    Windows asks once: allow *Private networks*.
 3. On every other PC choose **Use the office main PC…** and type the address and
    code the main PC shows. These PCs do not need a copy of their own.
@@ -233,6 +234,6 @@ npm run stage:offline        # on the same operating system as the build
 npm run build:all            # Windows, or: npm run build:mac
 ```
 
-Then use **Offline copy → Connect this PC…** once. **Offline copy → Status…**
+Then sign in as usual. **Offline copy → Status…**
 shows the last sync and any failure (details in `offline-pc.log`). Details and limits are in
 `docs/operations/factory-offline-operations-runbook.md` (Full offline mode).

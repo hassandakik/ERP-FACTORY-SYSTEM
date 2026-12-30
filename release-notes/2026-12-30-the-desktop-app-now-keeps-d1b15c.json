@@ -1,0 +1,7 @@
+{
+  "bump": "minor",
+  "created": "2026-12-30T07:33:04.351Z",
+  "changes": [
+    "The desktop app now keeps its offline copy by itself: sign in as usual and it downloads in the background, then updates every minute. There is no longer anything to switch on or connect, the title shows how far the first copy is, and Status says what to do when a sign-in has ended."
+  ]
+}

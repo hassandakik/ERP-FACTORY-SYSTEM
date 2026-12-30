@@ -79,11 +79,11 @@ dedicated `TWO_FACTOR_ENCRYPTION_KEY` lets `SESSION_SECRET` rotate without that.
 
 Set `TWO_FACTOR_ENABLED=0` or leave it unset to stop authenticator sign-in for everyone, even previously enrolled users and roles listed in `TWO_FACTOR_REQUIRED_ROLES`. Cancel any open challenge and sign in again with the correct password. To re-enable, set `TWO_FACTOR_ENABLED=1`. No enrollment reset is necessary unless the encryption key was lost.
 
-## Connect this PC (offline mode)
+## Offline copy on a PC
 
-A PC cannot be connected with an account that must use two steps; the sync
-agent reports `PC_SYNC_TWO_FACTOR_REQUIRED`. Connect PCs with the staff account
-that works there.
+The desktop app's offline copy cannot use an account that must use two steps; the
+sync agent reports `PC_SYNC_TWO_FACTOR_REQUIRED`. Sign in on that PC with the
+staff account that works there.
 
 ## Implementation
 

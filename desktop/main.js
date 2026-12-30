@@ -5,6 +5,7 @@ const { decisionRefused, reviewHeldEntries, titleNote } = require('./offline/hel
 const { createLocalMode } = require('./offline/localMode');
 const { createOfficeMode } = require('./offline/officeMode');
 const { createSetupWindows } = require('./offline/setupWindows');
+const { watchSignIn } = require('./offline/signInWatch');
 const { buildApplicationMenu } = require('./mainMenu');
 const { createUpdates, loadUpdater } = require('./updates');
 
@@ -14,12 +15,12 @@ const ICON_PATH = path.join(__dirname, 'icons', 'icon.ico');
 
 let mainWindow = null;
 
-// Full offline mode: the PC's local copy (off unless enabled in offline-pc.json).
+// Full offline mode: the PC's local copy (on unless turned off in the menu).
 const localMode = createLocalMode({
   cloudUrl: APP_URL,
   onStatus: (event) => {
     if (event.event === 'login') setupWindows.connected(event);
-    if (event.event === 'status') updateTitle();
+    if (event.event === 'status' || event.event === 'progress') updateTitle();
     if (event.event === 'ready') {
       leaveOfflinePage();
       office.openShare();
@@ -68,8 +69,19 @@ function updateTitle() {
   if (!mainWindow) return;
   const onCopy = office.copy.isCopyUrl(mainWindow.webContents.getURL());
   if (onCopy && !localMode.isLocalUrl(mainWindow.webContents.getURL())) return mainWindow.setTitle(`${APP_NAME} — office main PC`);
-  const note = titleNote({ status: localMode.status(), onCopy, entries: localMode.entries });
+  const note = titleNote({ status: localMode.status(), onCopy, entries: localMode.entries, progress: localMode.progress() });
   mainWindow.setTitle(note ? `${APP_NAME} — ${note}` : APP_NAME);
+}
+
+/**
+ * Opens the ERP. When the offline copy has no sign-in yet, it opens on the
+ * sign-in page once, so that signing in there signs the copy in as well.
+ */
+async function openCloud() {
+  if (localMode.enabled && net.isOnline() && localMode.takeSignInRequest()) {
+    await session.defaultSession.clearStorageData({ origin: APP_URL, storages: ['cookies'] }).catch(() => undefined);
+  }
+  if (mainWindow) mainWindow.loadURL(APP_URL);
 }
 
 function createWindow() {
@@ -93,7 +105,7 @@ function createWindow() {
     },
   });
 
-  mainWindow.loadURL(APP_URL);
+  openCloud();
 
   mainWindow.once('ready-to-show', () => {
     mainWindow.show();
@@ -170,6 +182,13 @@ app.setName(APP_NAME);
 
 app.whenReady().then(() => {
   cloudWatch.start(app);
+  if (localMode.enabled) {
+    watchSignIn({
+      webRequest: session.defaultSession.webRequest,
+      cloudUrl: APP_URL,
+      onSignIn: ({ username, password }) => localMode.signIn(username, password),
+    });
+  }
   updates.start();
   createWindow();
   office.start(leaveOfflinePage);

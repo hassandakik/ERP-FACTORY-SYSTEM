@@ -9,7 +9,7 @@
  * Started by tests/e2e/desktop-shell/run.mjs, which supplies the certificate
  * and reads the result file.
  */
-const { app, BrowserWindow, shell } = require("electron");
+const { app, BrowserWindow, session, shell } = require("electron");
 const fs = require("node:fs");
 const https = require("node:https");
 const net = require("node:net");
@@ -190,6 +190,44 @@ async function onlineScenario() {
   );
 }
 
+/** The offline copy signs in with the page's own sign-in (desktop/offline/signInWatch.js). */
+async function signInScenario() {
+  await app.whenReady();
+  await startServer();
+  const { watchSignIn } = require(path.resolve(__dirname, "../../../desktop/offline/signInWatch.js"));
+  await session.defaultSession.cookies.set({ url: APP_ORIGIN, name: "old", value: "1" });
+  await session.defaultSession.clearStorageData({ origin: APP_ORIGIN, storages: ["cookies"] });
+  const left = await session.defaultSession.cookies.get({ url: APP_ORIGIN });
+  check("clearing the old sign-in removes the site's cookies", left.length === 0, left.length);
+
+  require(path.resolve(__dirname, "../../../desktop/main.js"));
+  const win = await waitFor("the main window", async () => mainWindow());
+  await loadedOnApp(win);
+  // Electron keeps one listener per event: this one takes the place of the app's own,
+  // which is there only when the build contains the ERP server.
+  const seen = [];
+  watchSignIn({
+    webRequest: session.defaultSession.webRequest,
+    cloudUrl: APP_ORIGIN,
+    onSignIn: (given) => seen.push(given),
+  });
+  const given = { username: "rana", password: "p\u00e4ss \u0633\u0631" };
+  await inPage(
+    win,
+    `fetch("/api/auth/login", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: ${JSON.stringify(JSON.stringify(given))},
+    }).then((res) => res.status)`
+  );
+  await waitFor("the sign-in", async () => seen.length > 0);
+  check(
+    "the page's sign-in reaches the offline copy unchanged",
+    JSON.stringify(seen) === JSON.stringify([given]),
+    seen.length
+  );
+}
+
 async function offlineScenario() {
   require(path.resolve(__dirname, "../../../desktop/main.js"));
 
@@ -253,6 +291,7 @@ async function portIsFree() {
 (async () => {
   if (!(await portIsFree())) throw new Error(`Port ${port} is already in use`);
   if (scenario === "online") await onlineScenario();
+  else if (scenario === "sign-in") await signInScenario();
   else if (scenario === "offline") await offlineScenario();
   else throw new Error(`Unknown scenario: ${scenario}`);
 })()

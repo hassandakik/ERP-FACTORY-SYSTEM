@@ -17,7 +17,8 @@ function waitingText(status) {
 }
 
 /** The title-bar note: how old the copy is and what still has to reach the cloud. */
-function titleNote({ status, onCopy, entries }) {
+function titleNote({ status, onCopy, entries, progress = null }) {
+  if (progress && !onCopy) return `downloading the offline copy, ${progress.done} of ${progress.total}`;
   const queue = waitingText(status);
   if (!onCopy && !status?.freshness?.warn && !queue) return null;
   const hours = status?.freshness?.hours;
@@ -95,7 +96,7 @@ function decisionRefused(event) {
     message: 'The cloud refused that decision.',
     detail:
       event.code === 'OFFLINE_BROWSER_OVERRIDE_NOT_ALLOWED'
-        ? 'Only an Admin or Developer can approve a held entry. Connect this PC as one, then try again.'
+        ? 'Only an Admin or Developer can approve a held entry. Give this copy to one (Offline copy → Change the account of this copy…), then try again.'
         : String(event.code || 'Try again when the internet is up.'),
   };
 }

@@ -1,34 +1,38 @@
 // Full offline mode (Phase A3b): the PC's local copy inside the desktop app.
 //
-// Off unless turned on with Offline copy → Use this PC offline, which sets
-// "enabled": true in <userData>/offline-pc.json. When on, the app
-// starts, all bound to 127.0.0.1 only:
+// On by itself in every build that contains the ERP server, unless it was turned
+// off in the menu ("enabled": false in <userData>/offline-pc.json) or this PC
+// works in the office main PC's copy. The app starts, all bound to 127.0.0.1 only:
 //   1. an embedded PostgreSQL in <userData>/pc-database,
 //   2. the sync agent (scripts/pc-sync/local/run-agent.mjs), which builds the
 //      schema from migrations/ and keeps the copy equal to the cloud,
 //   3. the ERP server against that database with OFFLINE_PC_LOCAL_MODE=entry,
 //      so work can be saved without internet ("entries": false: read-only).
+// The person's ordinary sign-in in the window also signs the copy in (signIn).
 // The window keeps using the cloud; when the cloud cannot be reached it opens
 // the local copy instead of the offline page.
 //
 // Secrets (database password, session secret, cloud cookie) are stored with the
 // operating system's protected storage (Electron safeStorage).
 
-const { app } = require('electron');
-const { fork } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const readline = require('readline');
 const { pathToFileURL } = require('url');
 const { databaseOptions } = require('./databaseOptions');
 const { stopLeftoverDatabase } = require('./leftoverDatabase');
+const { hasRoomForCopy } = require('./diskSpace');
 const { waitForInstaller } = require('./installerRunning');
+const { answers, ended, forkAgent, forkServer, serverRoot } = require('./processes');
 const { parseSettings } = require('./settings');
 const { keepSecret, saveSecret, secret, userFile } = require('./userFiles');
 
+/** Whether this build contains the local server at all. */
+const bundled = () => fs.existsSync(path.join(serverRoot(), 'dist', 'index.js'));
+
 function readConfig() {
   const file = userFile('offline-pc.json');
-  return parseSettings(fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '');
+  return parseSettings(fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '', { bundled: bundled() });
 }
 
 /** Changes some settings for the next start, keeping the others. */
@@ -40,84 +44,6 @@ function saveSettings(changes) {
     // No settings yet.
   }
   fs.writeFileSync(userFile('offline-pc.json'), JSON.stringify({ ...saved, ...changes }, null, 2));
-}
-
-/** Where the bundled ERP server lives (staged by desktop/scripts/stage-local-server.mjs). */
-function serverRoot() {
-  return app.isPackaged
-    ? path.join(process.resourcesPath, 'erp-server')
-    : path.join(__dirname, '..', 'build', 'erp-server');
-}
-
-/** The sync process; what it writes to stderr goes to offline-pc.log. */
-function forkAgent(databaseUrl, cloud) {
-  const root = serverRoot();
-  const log = fs.openSync(userFile('offline-pc.log'), 'w');
-  const agent = fork(path.join(root, 'scripts', 'pc-sync', 'local', 'run-agent.mjs'), [], {
-    cwd: root,
-    execPath: process.execPath,
-    env: {
-      ...process.env,
-      ELECTRON_RUN_AS_NODE: '1',
-      PC_LOCAL_DATABASE_URL: databaseUrl,
-      ...cloud,
-      PC_SYNC_COOKIE: secret('cloud-cookie', () => '') || '',
-    },
-    stdio: ['pipe', 'pipe', log, 'ipc'],
-  });
-  fs.closeSync(log);
-  return agent;
-}
-
-/** The ERP server on the PC's own database; its errors go to offline-pc.log too. */
-function forkServer(databaseUrl, config, cloud) {
-  const root = serverRoot();
-  const log = fs.openSync(userFile('offline-pc.log'), 'a');
-  const server = fork(path.join(root, 'dist', 'index.js'), [], {
-    cwd: root,
-    execPath: process.execPath,
-    env: {
-      ...process.env,
-      ELECTRON_RUN_AS_NODE: '1',
-      NODE_ENV: 'production',
-      PORT: String(config.serverPort),
-      DATABASE_URL: databaseUrl,
-      PGSSLMODE: 'disable',
-      SESSION_SECRET: secret('session-secret'),
-      ...cloud,
-      OFFLINE_PC_LOCAL_MODE: config.entries ? 'entry' : 'read-only',
-      ENABLE_SCHEDULERS: 'false',
-      OFFLINE_PC_SYNC_ENABLED: '0',
-    },
-    stdio: ['ignore', 'ignore', log, 'ipc'],
-  });
-  fs.closeSync(log);
-  return server;
-}
-
-/** True once the local server answers; false if it ends first. */
-async function answers(url, child) {
-  while (child.exitCode === null && child.signalCode === null) {
-    try {
-      await fetch(url);
-      return true;
-    } catch {
-      await new Promise((resolve) => setTimeout(resolve, 500));
-    }
-  }
-  return false;
-}
-
-/** Resolves when the process has ended; one that ignores the request is ended after 5 seconds. */
-function ended(child) {
-  if (!child || child.exitCode !== null || child.signalCode !== null) return Promise.resolve();
-  return new Promise((resolve) => {
-    const force = setTimeout(() => child.kill('SIGKILL'), 5_000);
-    child.once('exit', () => {
-      clearTimeout(force);
-      resolve();
-    });
-  });
 }
 
 /** Runs `work` the first time; everyone who asks waits for that one run. */
@@ -135,6 +61,9 @@ function readEvent(line) {
   }
 }
 
+/** Whether this PC was ever connected; before that it cannot hold any work. */
+const everConnected = () => fs.existsSync(userFile('cloud-cookie.bin'));
+
 function sameOrigin(url, origin) {
   try {
     return new URL(url).origin === origin;
@@ -151,12 +80,49 @@ function createLocalMode({ cloudUrl, onStatus = () => {} }) {
   let ready = false;
   let lastStatus = null;
   let problem = null;
+  let progress = null;
   let stopping = false;
+  // A sign-in while the database is still starting; kept in memory only.
+  let signedInEarly = null;
+  let signInState = config.signIn;
 
   const localUrl = `http://127.0.0.1:${config.serverPort}`;
 
   /** For both processes: the cloud, and the one key that seals people's cloud sessions on this PC. */
   const cloudSettings = once(() => ({ PC_SYNC_CLOUD_URL: cloudUrl, PC_LOCAL_PEOPLE_KEY: secret('people-key') }));
+
+  function setSignIn(state) {
+    if (signInState === state) return;
+    signInState = state;
+    saveSettings({ signIn: state });
+  }
+
+  function tell(command) {
+    if (agent) agent.stdin.write(`${JSON.stringify(command)}\n`);
+    return agent !== null;
+  }
+
+  function onAgentEvent(event, databaseUrl) {
+    if (event.event === 'cookie' && typeof event.cookie === 'string') {
+      saveSecret('cloud-cookie', event.cookie);
+      saveSettings({ enabled: true });
+      setSignIn('ok');
+    }
+    if (event.event === 'error') problem = event.code || 'PC_AGENT_SYNC_FAILED';
+    if (event.event === 'progress') {
+      problem = null;
+      progress = event;
+    }
+    if (event.event === 'status') {
+      if (event.report) problem = null;
+      if (event.copyComplete || event.needsLogin) progress = null;
+      // Asked once each time the sign-in ends, not at every start: others may be using this PC.
+      if (event.needsLogin && signInState !== 'asked') setSignIn('needed');
+      lastStatus = event;
+      if (event.copyComplete && !server) startServer(databaseUrl);
+    }
+    onStatus(event);
+  }
 
   async function startDatabase(password) {
     // Staged next to the server for this operating system (stage-local-server.mjs).
@@ -182,20 +148,14 @@ function createLocalMode({ cloudUrl, onStatus = () => {} }) {
     agent = forkAgent(databaseUrl, cloudSettings());
     readline.createInterface({ input: agent.stdout }).on('line', (line) => {
       const event = readEvent(line);
-      if (!event) return;
-      if (event.event === 'cookie' && typeof event.cookie === 'string') saveSecret('cloud-cookie', event.cookie);
-      if (event.event === 'error') problem = event.code || 'PC_AGENT_SYNC_FAILED';
-      if (event.event === 'status') {
-        if (event.report) problem = null;
-        lastStatus = event;
-        if (event.copyComplete && !server) startServer(databaseUrl);
-      }
-      onStatus(event);
+      if (event) onAgentEvent(event, databaseUrl);
     });
     agent.on('exit', () => {
       agent = null;
       if (!stopping) problem = problem || 'PC_AGENT_STOPPED';
     });
+    if (signedInEarly) tell(signedInEarly);
+    signedInEarly = null;
   }
 
   function startServer(databaseUrl) {
@@ -219,8 +179,7 @@ function createLocalMode({ cloudUrl, onStatus = () => {} }) {
   }
 
   return {
-    /** Whether this build contains the local server at all. */
-    available: fs.existsSync(path.join(serverRoot(), 'dist', 'index.js')),
+    available: bundled(),
     enabled: config.enabled,
     entries: config.entries,
     setEnabled: (enabled) => saveSettings({ enabled }),
@@ -231,13 +190,24 @@ function createLocalMode({ cloudUrl, onStatus = () => {} }) {
     serverPort: config.serverPort,
     officePc: config.officePc,
     keepSecret,
-    /** Whether this PC was ever connected; before that it cannot hold any work. */
-    everConnected: () => fs.existsSync(userFile('cloud-cookie.bin')),
+    everConnected,
+    /**
+     * True once when the copy has no sign-in to the cloud: the app then opens on
+     * the ordinary sign-in page, instead of asking for the password separately.
+     */
+    takeSignInRequest() {
+      const needed = signInState === 'needed' || (!signInState && !everConnected());
+      if (!config.enabled || !needed) return false;
+      setSignIn('asked');
+      return true;
+    },
     localUrl,
     isLocalUrl: (url) => sameOrigin(url, localUrl),
     /** True once the copy is complete and the local server answers. */
     ready: () => ready,
     status: () => lastStatus,
+    /** How far the first copy is, or null: { done, total } lists. */
+    progress: () => progress,
     /** The code of the last failure since a sync last succeeded, or null. */
     problem: () => problem,
     logFile: () => userFile('offline-pc.log'),
@@ -245,6 +215,10 @@ function createLocalMode({ cloudUrl, onStatus = () => {} }) {
       if (!config.enabled) return;
       await waitForInstaller();
       if (stopping) return;
+      if (!hasRoomForCopy(userFile('pc-database'))) {
+        problem = 'PC_DISK_SPACE_LOW';
+        return;
+      }
       try {
         startAgent(await startDatabase(secret('database-password')));
       } catch (error) {
@@ -253,22 +227,22 @@ function createLocalMode({ cloudUrl, onStatus = () => {} }) {
         throw error;
       }
     },
-    connect(username, password) {
-      if (!agent) return false;
-      agent.stdin.write(`${JSON.stringify({ cmd: 'login', username, password })}\n`);
-      return true;
+    connect: (username, password) => tell({ cmd: 'login', username, password }),
+    /** Somebody signed in to the ERP in this window: the copy signs in as them too. */
+    signIn(username, password) {
+      if (!config.enabled || stopping) return;
+      const command = { cmd: 'signed-in', username, password };
+      if (!tell(command)) signedInEarly = command;
     },
     decide(operationId, decision, mergeInto = null) {
-      if (!agent || (decision !== 'approve' && decision !== 'discard')) return;
+      if (decision !== 'approve' && decision !== 'discard') return;
       const merge = decision === 'approve' && Number.isSafeInteger(mergeInto) && mergeInto > 0 ? { mergeInto } : {};
-      agent.stdin.write(`${JSON.stringify({ cmd: decision, operationId, ...merge })}\n`);
+      tell({ cmd: decision, operationId, ...merge });
     },
-    syncNow() {
-      if (agent) agent.stdin.write(`${JSON.stringify({ cmd: 'sync' })}\n`);
-    },
+    syncNow: () => tell({ cmd: 'sync' }),
     stop: once(async () => {
       stopping = true;
-      if (agent) agent.stdin.write(`${JSON.stringify({ cmd: 'stop' })}\n`);
+      tell({ cmd: 'stop' });
       if (server) server.kill();
       // Both use the database and the server holds a port the next start needs.
       await Promise.all([ended(agent), ended(server)]);

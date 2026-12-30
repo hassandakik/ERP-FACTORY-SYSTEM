@@ -1,5 +1,5 @@
-// The two small windows of the offline copy: signing this PC in to the cloud
-// (Connect this PC…) and pairing with the office main PC.
+// The two small windows of the offline copy: giving the copy to another
+// account (Change the account of this copy…) and pairing with the office main PC.
 const path = require('path');
 
 const CONNECT_TIMEOUT_MS = 60_000;
@@ -55,7 +55,7 @@ function createSetupWindows({ BrowserWindow, ipcMain, getMainWindow, localMode, 
   });
 
   return {
-    openConnectWindow: () => show('connect', 'Connect this PC', path.join(__dirname, 'connect.html')),
+    openConnectWindow: () => show('connect', 'Change the account of this copy', path.join(__dirname, 'connect.html')),
     openPairWindow: () => show('pair', 'Use the office main PC', path.join(__dirname, 'officePair.html')),
     /** The sync process answered a sign-in. */
     connected(event) {
