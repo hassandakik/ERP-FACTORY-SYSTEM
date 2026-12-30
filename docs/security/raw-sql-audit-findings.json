@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 11430,
+    "scannedFiles": 11433,
     "perRoot": {
       "server": 5864,
       "shared": 390,
       "scripts": 444,
       "migrations": 229,
-      "tests": 4500
+      "tests": 4503
     },
     "totalSites": 1712,
     "byCategory": {
@@ -2726,7 +2726,7 @@
     },
     {
       "findingId": "RSQL-0112",
-      "id": "419368e7e7fa76e80392",
+      "id": "409a39066cef15751f3c",
       "path": "scripts/pc-sync/local/localStore.mjs",
       "line": 14,
       "category": "plpgsql-execute",
@@ -2734,23 +2734,23 @@
       "context": "<module>",
       "dynamicInputs": [
         {
-          "expression": "format( 'INSERT INTO public.%I (%s) OVERRIDING SYSTEM VALUE SELECT %s FROM jsonb_populate_record(NULL::public.%I, $1) ON CONFLICT (%s) DO UPDATE SET %s', p_table, cols, cols, p_table, keys, sets) USIN",
-          "source": "p_table and the row's column names come from the cloud's change feed or full copy for the signed-in user; the column list is read from this PC's own catalog (pg_attribute) for that table",
-          "validation": "to_regclass(format('public.%I')) must find the table on this PC; only columns that exist in the PC's table and are present in the row are used, each quoted with format('%I'); the row values are a bound parameter cast through jsonb_populate_record"
+          "expression": "p_statement USING p_data",
+          "source": "p_statement is built only by pc_local.apply_row and pc_local.apply_page: the table name and column names come from the cloud's change feed or full copy for the signed-in user, and the column list is read from this PC's own catalog (pg_attribute) for that table",
+          "validation": "to_regclass(format('public.%I')) must find the table on this PC; only columns that exist in the PC's table and are present in the row are used, each quoted with format('%I'); the row or page of rows is the one bound jsonb parameter, cast through jsonb_populate_record"
         }
       ],
       "userControlled": "no",
-      "validation": "to_regclass(format('public.%I')) must find the table on this PC; only columns that exist in the PC's table and are present in the row are used, each quoted with format('%I'); the row values are a bound parameter cast through jsonb_populate_record",
+      "validation": "to_regclass(format('public.%I')) must find the table on this PC; only columns that exist in the PC's table and are present in the row are used, each quoted with format('%I'); the row or page of rows is the one bound jsonb parameter, cast through jsonb_populate_record",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
       "reviewStatus": "closed",
       "disposition": "reviewed:developer-script",
-      "reason": "Runs only inside the PC's own local database: table and column identifiers are checked against the local catalog and quoted with format('%I'), and every value is bound, so nothing from the cloud reaches the SQL text unquoted."
+      "reason": "Writes one row or one page of rows of the cloud in the PC's own local database. Table and column identifiers are checked against the local catalog and quoted with format('%I'), and every value is bound, so nothing from the cloud reaches the SQL text unquoted."
     },
     {
       "findingId": "RSQL-0113",
-      "id": "7f04350b9d5e3b1d1d9f",
+      "id": "624e192be1a9d6175e58",
       "path": "scripts/pc-sync/local/localStore.mjs",
       "line": 14,
       "category": "plpgsql-execute",
@@ -2758,19 +2758,19 @@
       "context": "<module>",
       "dynamicInputs": [
         {
-          "expression": "format( 'INSERT INTO public.%I (%s) OVERRIDING SYSTEM VALUE SELECT %s FROM jsonb_array_elements($1) AS e(item), jsonb_populate_record(NULL::public.%I, e.item->''row'') AS r ON CONFLICT (%s) DO UPDATE ",
-          "source": "p_table and the first row's column names come from the cloud's full copy for the signed-in user; the column list is read from this PC's own catalog (pg_attribute) for that table",
-          "validation": "to_regclass(format('public.%I')) must find the table on this PC; only columns that exist in the PC's table are used, each quoted with format('%I'); the page of rows is one bound jsonb parameter cast through jsonb_populate_record"
+          "expression": "rule; END LOOP",
+          "source": "the CHECK constraint this PC's own catalog reported as broken by a row of the cloud: its name from the error (CONSTRAINT_NAME) and its definition from pg_get_constraintdef",
+          "validation": "only a CHECK constraint that pg_constraint holds for that table is used; table and constraint names are quoted with format('%I'), and the definition is PostgreSQL's own text of the existing constraint, never text from the cloud"
         }
       ],
       "userControlled": "no",
-      "validation": "to_regclass(format('public.%I')) must find the table on this PC; only columns that exist in the PC's table are used, each quoted with format('%I'); the page of rows is one bound jsonb parameter cast through jsonb_populate_record",
+      "validation": "only a CHECK constraint that pg_constraint holds for that table is used; table and constraint names are quoted with format('%I'), and the definition is PostgreSQL's own text of the existing constraint, never text from the cloud",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
       "reviewStatus": "closed",
       "disposition": "reviewed:developer-script",
-      "reason": "Stores one page of the first copy in the PC's own database, the page form of apply_row. Identifiers are catalog-checked and quoted; all row values are bound."
+      "reason": "Puts back, NOT VALID, the one CHECK rule set aside while storing an old row of the cloud in the PC's own local database. No cloud or user text is part of the statement."
     },
     {
       "findingId": "RSQL-0114",
@@ -32872,7 +32872,7 @@
       "findingId": "RSQL-1480",
       "id": "7ed5a771bd22e0e18d89",
       "path": "tests/partial-return-ledger-amendment.database.test.ts",
-      "line": 562,
+      "line": 569,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "<module>",
@@ -32896,7 +32896,7 @@
       "findingId": "RSQL-1481",
       "id": "2a6c1231207d5696265d",
       "path": "tests/partial-return-ledger-amendment.database.test.ts",
-      "line": 568,
+      "line": 575,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "<module>",

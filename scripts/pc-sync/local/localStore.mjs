@@ -202,6 +202,39 @@ BEGIN
 END
 $pc_local$;
 
+-- Writes rows of the cloud. The cloud can hold rows from before a rule existed
+-- (a CHECK it added NOT VALID); this PC takes them as they are. Only the rule
+-- they break is set aside, for this one statement, and then holds again for
+-- everything written afterwards.
+CREATE OR REPLACE FUNCTION pc_local.write_cloud_rows(p_table text, p_statement text, p_data jsonb)
+RETURNS void
+LANGUAGE plpgsql
+AS $pc_local$
+DECLARE
+  broken text;
+  rule text;
+  restore text[] := '{}';
+BEGIN
+  LOOP
+    BEGIN
+      EXECUTE p_statement USING p_data;
+      EXIT;
+    EXCEPTION WHEN check_violation THEN
+      GET STACKED DIAGNOSTICS broken = CONSTRAINT_NAME;
+      SELECT regexp_replace(pg_get_constraintdef(oid), ' NOT VALID$', '') INTO rule
+        FROM pg_constraint
+       WHERE conrelid = format('public.%I', p_table)::regclass AND contype = 'c' AND conname = broken;
+      IF rule IS NULL THEN RAISE; END IF;
+    END;
+    EXECUTE format('ALTER TABLE public.%I DROP CONSTRAINT %I', p_table, broken);
+    restore := restore || format('ALTER TABLE public.%I ADD CONSTRAINT %I %s NOT VALID', p_table, broken, rule);
+  END LOOP;
+  FOREACH rule IN ARRAY restore LOOP
+    EXECUTE rule;
+  END LOOP;
+END
+$pc_local$;
+
 CREATE OR REPLACE FUNCTION pc_local.apply_row(p_table text, p_key jsonb, p_row jsonb)
 RETURNS void
 LANGUAGE plpgsql
@@ -216,8 +249,10 @@ BEGIN
     RAISE EXCEPTION 'PC_LOCAL_TABLE_MISSING' USING ERRCODE = '22023', DETAIL = p_table;
   END IF;
   -- Only the columns the cloud sent: a removed secret column keeps its local value.
+  -- An id GENERATED ALWAYS can be inserted but never set again; it is the key, so it is the same.
   SELECT string_agg(format('%I', a.attname), ', ' ORDER BY a.attnum),
          string_agg(format('%I = EXCLUDED.%I', a.attname, a.attname), ', ' ORDER BY a.attnum)
+           FILTER (WHERE a.attidentity <> 'a')
     INTO cols, sets
     FROM pg_attribute a
    WHERE a.attrelid = rel AND a.attnum > 0 AND NOT a.attisdropped AND a.attgenerated = ''
@@ -226,10 +261,9 @@ BEGIN
   IF cols IS NULL OR keys IS NULL THEN
     RAISE EXCEPTION 'PC_LOCAL_ROW_INVALID' USING ERRCODE = '22023', DETAIL = p_table;
   END IF;
-  EXECUTE format(
+  PERFORM pc_local.write_cloud_rows(p_table, format(
     'INSERT INTO public.%I (%s) OVERRIDING SYSTEM VALUE SELECT %s FROM jsonb_populate_record(NULL::public.%I, $1) ON CONFLICT (%s) DO UPDATE SET %s',
-    p_table, cols, cols, p_table, keys, sets)
-  USING p_row;
+    p_table, cols, cols, p_table, keys, sets), p_row);
 END
 $pc_local$;
 
@@ -251,6 +285,7 @@ BEGIN
   SELECT string_agg(format('%I', a.attname), ', ' ORDER BY a.attnum),
          string_agg(format('r.%I', a.attname), ', ' ORDER BY a.attnum),
          string_agg(format('%I = EXCLUDED.%I', a.attname, a.attname), ', ' ORDER BY a.attnum)
+           FILTER (WHERE a.attidentity <> 'a')
     INTO cols, picked, sets
     FROM pg_attribute a
    WHERE a.attrelid = rel AND a.attnum > 0 AND NOT a.attisdropped AND a.attgenerated = ''
@@ -259,10 +294,9 @@ BEGIN
   IF cols IS NULL OR keys IS NULL THEN
     RAISE EXCEPTION 'PC_LOCAL_ROW_INVALID' USING ERRCODE = '22023', DETAIL = p_table;
   END IF;
-  EXECUTE format(
+  PERFORM pc_local.write_cloud_rows(p_table, format(
     'INSERT INTO public.%I (%s) OVERRIDING SYSTEM VALUE SELECT %s FROM jsonb_array_elements($1) AS e(item), jsonb_populate_record(NULL::public.%I, e.item->''row'') AS r ON CONFLICT (%s) DO UPDATE SET %s',
-    p_table, cols, picked, p_table, keys, sets)
-  USING p_rows;
+    p_table, cols, picked, p_table, keys, sets), p_rows);
 END
 $pc_local$;
 

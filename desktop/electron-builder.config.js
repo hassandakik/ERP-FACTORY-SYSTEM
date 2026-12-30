@@ -31,6 +31,7 @@ module.exports = {
     "updates.js",
     "offline.html",
     "offline/**/*",
+    "frame/**/*",
     "icons/**/*",
     "package.json",
     "!dist/**/*",

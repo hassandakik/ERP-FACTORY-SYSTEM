@@ -81,12 +81,22 @@ function buildLimiter(max: number, store?: Store): RequestHandler {
 const CRITICAL_AUTHED_READS = new Set(["/api/auth/me", "/api/my-erp-pages", "/api/factory/my-access"]);
 
 const authedReadLimiter = buildLimiter(AUTHED_MAX);
+// A PC's first offline copy is thousands of reads. Several PCs of one person may
+// copy at once, which must not slow down that person's own work.
+const PC_COPY_READ = "/api/offline/pc-sync/snapshot";
+const pcCopyLimiter = buildLimiter(AUTHED_MAX);
 // The write budget is one budget across app instances (audit 4.8). The read,
 // access and anonymous lanes stay per process: they are flood guards on hot
 // paths, where a database write per request would cost more than it protects.
 const authedWriteLimiter = buildLimiter(AUTHED_WRITE_MAX, sharedRateLimitStore("api-write"));
 const authedAccessLimiter = buildLimiter(AUTHED_ACCESS_MAX);
 const anonLimiter = buildLimiter(ANON_MAX);
+
+function authedLimiter(method: string, path: string): RequestHandler {
+  if (method !== "GET" && method !== "HEAD") return method === "OPTIONS" ? authedReadLimiter : authedWriteLimiter;
+  if (path === PC_COPY_READ) return pcCopyLimiter;
+  return CRITICAL_AUTHED_READS.has(path) ? authedAccessLimiter : authedReadLimiter;
+}
 
 export function apiRateLimit(req: Request, res: Response, next: NextFunction): void {
   if (!req.session?.userId) {
@@ -98,11 +108,5 @@ export function apiRateLimit(req: Request, res: Response, next: NextFunction): v
   // Never let read-heavy pages, polling or a QA harness cause a normal manual
   // voucher write to fail with API_RATE_LIMITED. Financial writes still have a
   // bounded budget; route-specific security limiters continue to apply.
-  const limiter =
-    (method === "GET" || method === "HEAD") && CRITICAL_AUTHED_READS.has(req.path)
-      ? authedAccessLimiter
-      : method === "GET" || method === "HEAD" || method === "OPTIONS"
-        ? authedReadLimiter
-        : authedWriteLimiter;
-  limiter(req, res, next);
+  authedLimiter(method, req.path)(req, res, next);
 }

@@ -1,0 +1,11 @@
+/* The app's two small windows, in the colours of its top bar and sign-in page. */
+* { box-sizing: border-box; }
+body { font: 13px/1.5 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; background: #0c0b09; color: #efe9da; margin: 0; padding: 28px; }
+h1 { font-size: 19px; font-weight: 650; margin: 0 0 8px; color: #f2c14b; }
+p { color: #a89f8a; margin: 0 0 20px; }
+label { display: block; font-weight: 600; margin: 14px 0 6px; }
+input { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #3a3220; background: #17140d; color: inherit; font: inherit; }
+input:focus { outline: 2px solid #d9ab32; outline-offset: -1px; }
+button { width: 100%; margin-top: 22px; padding: 11px 16px; border: 0; border-radius: 8px; background: #d9ab32; color: #17120a; font: inherit; font-weight: 650; cursor: pointer; }
+button:hover { background: #ecc04a; }
+#result { margin-top: 14px; min-height: 1.5em; }

@@ -27,7 +27,7 @@ import {
   syncCycle,
 } from "../scripts/pc-sync/local/outbox.mjs";
 import { makePcLocalReadOnlyGuard } from "../server/offline/pcLocal/localReadOnlyGuard";
-import { connectCloudAccount } from "../scripts/pc-sync/local/connectAccount.mjs";
+import { connectCloudAccount, signInFromApp } from "../scripts/pc-sync/local/connectAccount.mjs";
 import { createCloudClient } from "../scripts/pc-sync/local/cloudClient.mjs";
 import type { AddressInfo } from "node:net";
 import { applyMigrations, databaseUrlFor } from "./helpers/migrateDisposableDatabase.mjs";
@@ -436,6 +436,40 @@ describe("PC offline entries: switching the connected account", () => {
     } finally {
       await new Promise((resolve) => server.close(resolve));
       await local.query("DELETE FROM pc_local.outbox WHERE user_id = 'previous-person'");
+      await local.query("UPDATE pc_local.state SET cloud_user_id = $1", [ctx.userId]);
+    }
+  });
+
+  it("signs in with the ordinary sign-in, and another person's never takes the copy over", async () => {
+    const server = ctx.app.listen(0, "127.0.0.1");
+    await new Promise((resolve) => server.once("listening", resolve));
+    const cloudUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const signIn = (cloud: ReturnType<typeof createCloudClient>) =>
+      signInFromApp(local, cloudUrl, {
+        username: `${PREFIX}_testuser`,
+        password: "testpassword123",
+        cloud,
+        secret: "people-key",
+      });
+    const account = async () => (await local.query("SELECT cloud_user_id FROM pc_local.state")).rows[0].cloud_user_id;
+    const sessions = async () => (await local.query("SELECT user_id FROM pc_local.cloud_sessions")).rows;
+    const nobody = createCloudClient(cloudUrl);
+    try {
+      // The first person to sign in gives the copy its account; signing in again changes nothing.
+      await local.query("UPDATE pc_local.state SET cloud_user_id = NULL");
+      const first = defined((await signIn(nobody)).cloud, "the first sign-in");
+      expect(await account()).toBe(ctx.userId);
+      expect((await signIn(first)).cloud).toBeNull();
+      // A sign-in the cloud ended is renewed.
+      expect((await signIn(nobody)).cloud).not.toBeNull();
+      // On somebody else's copy the person is only remembered.
+      await local.query("UPDATE pc_local.state SET cloud_user_id = 'previous-person'");
+      expect((await signIn(nobody)).cloud).toBeNull();
+      expect(await account()).toBe("previous-person");
+      expect(await sessions()).toEqual([{ user_id: ctx.userId }]);
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+      await local.query("DELETE FROM pc_local.cloud_sessions");
       await local.query("UPDATE pc_local.state SET cloud_user_id = $1", [ctx.userId]);
     }
   });
