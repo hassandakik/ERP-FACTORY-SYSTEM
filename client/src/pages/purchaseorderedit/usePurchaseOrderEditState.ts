@@ -35,7 +35,6 @@ export function usePurchaseOrderEditState() {
   useOrderEscape(purchaseOrderEditData);
   const {
     navigate,
-    handleBack,
     toast,
     isFactory,
     poNumber,
@@ -233,7 +232,6 @@ export function usePurchaseOrderEditState() {
     fumigation,
     grandTotal,
     handleAddItem,
-    handleBack,
     handleItemChange,
     handleRemoveItem,
     handleSave,

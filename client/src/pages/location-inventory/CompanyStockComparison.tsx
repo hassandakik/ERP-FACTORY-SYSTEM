@@ -84,13 +84,13 @@ function StockMatrix({
       key: slice.companyId + "/" + col.id,
       company: companies.find((c) => c.id === slice.companyId)?.name,
       name: col.name,
-    })),
+    }))
   );
   const visible = columns.filter((c) => !location || c.key === location);
   const filtered = rows.filter(
     (row) =>
       (!search || searchAny(search, row.code, ...row.names)) &&
-      (zeros || visible.some((c) => row.quantities.get(c.key))),
+      (zeros || visible.some((c) => row.quantities.get(c.key)))
   );
   const groupLabels = new Map(options);
   const groupName = (row: (typeof rows)[number]) =>
@@ -106,8 +106,8 @@ function StockMatrix({
     entry.rows.push(row);
     grouped.set(key, entry);
   }
-  const sections = [...grouped.entries()].sort(([, a], [, b]) => a.label.localeCompare(b.label));
-  const ordered = sections.flatMap(([key, section]) => section.rows.map((row) => ({ row, key })));
+  const sections = [...grouped.values()].sort((a, b) => a.label.localeCompare(b.label));
+  const ordered = sections.flatMap((section) => section.rows.map((row) => ({ row, section })));
   return (
     <div className="space-y-4 min-w-0">
       {filtered.length > 0 && <StockStats itemCount={filtered.length} locationCount={visible.length} />}
@@ -132,7 +132,6 @@ function StockMatrix({
         {filtered.length > 0 ? (
           <QuantityTable
             ordered={ordered}
-            sections={new Map(sections)}
             visible={visible}
             complete={complete}
             resetKey={JSON.stringify([search, location, zeros, groups])}
@@ -153,15 +152,24 @@ type StockRow = ReturnType<typeof companyStockRows>[number];
 type StockColumn = { key: string; company?: string; name: string };
 type StockSection = { label: string; rows: StockRow[] };
 
+/** What one company's location holds; faint when the item is not kept there. */
+function QuantityCell({ quantity, text }: { quantity: number | undefined; text: string }) {
+  const negative = quantity !== undefined && quantity < 0;
+  const tone = quantity === undefined ? "opacity-30" : negative ? "text-destructive-soft-foreground" : undefined;
+  return (
+    <td className={stockQuantityCellClass}>
+      <span className={tone}>{text}</span>
+    </td>
+  );
+}
+
 function QuantityTable({
   ordered,
-  sections,
   visible,
   complete,
   resetKey,
 }: {
-  ordered: { row: StockRow; key: string }[];
-  sections: Map<string, StockSection>;
+  ordered: { row: StockRow; section: StockSection }[];
   visible: StockColumn[];
   complete: boolean;
   resetKey: string;
@@ -174,7 +182,7 @@ function QuantityTable({
   const total = (row: StockRow) => visible.reduce((sum, c) => sum + (row.quantities.get(c.key) ?? 0), 0);
   const allRows = ordered.map(({ row }) => row);
   const columnTotals = new Map(
-    visible.map((c) => [c.key, allRows.reduce((sum, row) => sum + (row.quantities.get(c.key) ?? 0), 0)]),
+    visible.map((c) => [c.key, allRows.reduce((sum, row) => sum + (row.quantities.get(c.key) ?? 0), 0)])
   );
   const grandTotal = [...columnTotals.values()].reduce((sum, value) => sum + value, 0);
   return (
@@ -200,52 +208,38 @@ function QuantityTable({
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
-            {shown.map(({ row, key }, index) => {
-              const section = sections.get(key)!;
-              return (
-                <Fragment key={row.key}>
-                  {(index === 0 || shown[index - 1].key !== key) && (
-                    <StockGroupHeading
-                      groupName={section.label}
-                      count={section.rows.length}
-                      colSpan={visible.length + 1 + Number(complete)}
-                      quantity={complete ? show(section.rows.reduce((sum, item) => sum + total(item), 0)) : undefined}
+            {shown.map(({ row, section }, index) => (
+              <Fragment key={row.key}>
+                {(index === 0 || shown[index - 1].section !== section) && (
+                  <StockGroupHeading
+                    groupName={section.label}
+                    count={section.rows.length}
+                    colSpan={visible.length + 1 + Number(complete)}
+                    quantity={complete ? show(section.rows.reduce((sum, item) => sum + total(item), 0)) : undefined}
+                  />
+                )}
+                <tr className="transition-colors hover-elevate" data-testid="company-stock-item-row">
+                  <th scope="row" className={stockNameCellClass + " text-start whitespace-nowrap"}>
+                    <span className="block text-xs text-muted-foreground">
+                      {[row.code, row.unit].filter(Boolean).join(" ")}
+                    </span>
+                    {[...row.names].join(" / ")}
+                  </th>
+                  {visible.map((c) => (
+                    <QuantityCell
+                      key={c.key}
+                      quantity={row.quantities.get(c.key)}
+                      text={show(row.quantities.get(c.key))}
                     />
+                  ))}
+                  {complete && (
+                    <td className="px-4 py-2 text-end font-mono font-semibold whitespace-nowrap border-s">
+                      {show(total(row))}
+                    </td>
                   )}
-                  <tr className="transition-colors hover-elevate" data-testid="company-stock-item-row">
-                    <th scope="row" className={stockNameCellClass + " text-start whitespace-nowrap"}>
-                      <span className="block text-xs text-muted-foreground">
-                        {[row.code, row.unit].filter(Boolean).join(" ")}
-                      </span>
-                      {[...row.names].join(" / ")}
-                    </th>
-                    {visible.map((c) => {
-                      const qty = row.quantities.get(c.key);
-                      return (
-                        <td key={c.key} className={stockQuantityCellClass}>
-                          <span
-                            className={
-                              qty === undefined
-                                ? "opacity-30"
-                                : qty < 0
-                                  ? "text-destructive-soft-foreground"
-                                  : undefined
-                            }
-                          >
-                            {show(qty)}
-                          </span>
-                        </td>
-                      );
-                    })}
-                    {complete && (
-                      <td className="px-4 py-2 text-end font-mono font-semibold whitespace-nowrap border-s">
-                        {show(total(row))}
-                      </td>
-                    )}
-                  </tr>
-                </Fragment>
-              );
-            })}
+                </tr>
+              </Fragment>
+            ))}
           </tbody>
           <tfoot>
             <tr className={stockFooterClass}>
