@@ -133,29 +133,22 @@ describe("offline stock transfer mutations", () => {
       expect(result.current.stockTransferForm.getValues("destinationLocationId")).toBe(5);
     }
   );
-  it("creates the voucher header then its transfer only when online", async () => {
+  it("creates the voucher and its transfer in one request only when online", async () => {
     setKnownOffline(false);
     const { result, request, toast } = await mount();
     await act(async () => {
       await result.current.stockTransferMutation.mutateAsync(data);
     });
-    expect(request).toHaveBeenNthCalledWith(
-      1,
-      "POST",
-      "/api/vouchers",
-      expect.objectContaining({
-        description: "Stock transfer to Destination",
-        totalAmount: "12",
-        optional: false,
-      })
-    );
-    expect(request).toHaveBeenNthCalledWith(
-      2,
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(request).toHaveBeenCalledWith(
       "POST",
       "/api/stock-transfers",
       expect.objectContaining({
-        voucherId: 42,
         destinationLocationId: 5,
+        notes: "Stock transfer to Destination",
+        optional: false,
+        clientRequestId: expect.any(String),
+        items: [{ sourceLocationId: 2, stockItemId: 7, quantity: "3", rate: "4" }],
       })
     );
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ description: "Stock transfer created successfully" }));
