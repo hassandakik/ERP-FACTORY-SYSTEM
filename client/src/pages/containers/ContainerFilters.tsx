@@ -50,13 +50,16 @@ export function ContainerFilters({
     <div className="flex flex-wrap gap-2 items-center">
       <SearchField
         value={searchTerm}
-        onValueChange={onSearchChange}
+        onValueChange={(value) => {
+          if (value.trim() && !searchTerm.trim() && statusFilter === "OTW") onStatusChange("ALL");
+          onSearchChange(value);
+        }}
         placeholder={t("containers.searchContainer")}
         wrapperClassName="w-full min-w-0 sm:flex-1 sm:min-w-[200px]"
         data-testid="input-search-container"
       />
       <div className="flex w-full gap-1 overflow-x-auto pb-1 sm:w-auto sm:flex-wrap sm:overflow-visible sm:pb-0">
-        {(["ALL", "OTW", "OFFLOADED"] as const).map((s) => (
+        {(["ALL", "OTW", "OFFLOADED", "SOLD"] as const).map((s) => (
           <Button
             key={s}
             size="sm"
@@ -65,7 +68,7 @@ export function ContainerFilters({
             className="shrink-0"
             data-testid={`button-status-${s.toLowerCase()}`}
           >
-            {s === "ALL" ? t("containers.all") : s === "OTW" ? "OTW" : t("containers.offloaded")}
+            {s === "ALL" ? t("containers.all") : s === "OTW" ? "OTW" : s === "SOLD" ? "Sold" : t("containers.offloaded")}
           </Button>
         ))}
       </div>
