@@ -64,6 +64,17 @@ describe("company stock comparison", () => {
     expect(screen.getByText("Article-120")).toBeTruthy();
   });
 
+  it("shows only item names while retaining code search", () => {
+    setInterfaceLanguage("en");
+    renderComparison([sample(1, "1"), sample(2, "2")]);
+    const row = screen.getAllByTestId("company-stock-item-row")[0];
+    expect(within(row).getByRole("rowheader").textContent).toBe("Article-001");
+    expect(screen.queryByText("001 BL")).toBeNull();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "120" } });
+    expect(rowCount()).toBe(1);
+    expect(screen.getByText("Article-120")).toBeTruthy();
+  });
+
   it("uses the language's separators and three decimals in cells and totals, preserving absent cells", () => {
     window.localStorage.setItem(APPLICATION_LANGUAGE_STORAGE_KEY, "fr");
     setInterfaceLanguage("fr");
