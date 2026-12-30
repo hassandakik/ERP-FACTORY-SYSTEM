@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-30T06:19:11.348Z",
+  "changes": [
+    "The nightly accounting check no longer reports correct entries as problems: payments settled through an agent's account, foreign-currency vouchers, returned goods of cancelled sales, imported credit sales and one-cent rounding. It now also reports a payment or receipt that has the same account on both sides."
+  ]
+}

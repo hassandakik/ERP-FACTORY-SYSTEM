@@ -10,6 +10,7 @@ import {
   type VoucherAuditSnapshot,
 } from "../accounting-audit/accountingAudit";
 import { requiredTextCheck } from "../../../lib/requiredValue";
+import { toMoney } from "../../../lib/money";
 
 export type DrizzleTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -27,6 +28,10 @@ type VoucherRow = {
   tx_credit: string;
   cash_tx_debit: string;
   cash_tx_credit: string;
+  cash_base_debit: string;
+  cash_base_credit: string;
+  cash_line_count: number;
+  single_account: boolean;
 };
 
 type SaleRow = {
@@ -38,6 +43,7 @@ type SaleRow = {
   cogs_value: string;
   movement_quantity: string;
   movement_value: string;
+  movement_count: number;
 };
 
 export function asPositiveInteger(value: unknown, field: string): number {
@@ -51,6 +57,51 @@ export function asPositiveInteger(value: unknown, field: string): number {
 export const asDecimal = requiredTextCheck(
   (message) => new Phase3AccountingAuditError("PHASE3_DATABASE_ROW_INVALID", message)
 );
+
+const HALF_CENT = "0.005";
+
+/**
+ * The posting engine stores a foreign-currency voucher's header total in USD;
+ * older vouchers store it in their own currency. The side the header agrees
+ * with is the one to audit, and a header that agrees with neither is reported.
+ */
+function headerIsInUsd(row: VoucherRow, voucherId: number): boolean {
+  if (row.voucher_type === "Sales") return true;
+  const total = toMoney(asDecimal(row.total_amount, `voucher:${voucherId}.totalAmount`));
+  return [row.base_debit, row.base_credit].every((side) => total.minus(toMoney(side)).abs().lt(HALF_CENT));
+}
+
+function readVoucherRow(row: VoucherRow): { voucher: VoucherAuditSnapshot; payment: PaymentAuditSnapshot | null } {
+  const voucherId = asPositiveInteger(row.voucher_id, "voucher.voucherId");
+  const voucherType = String(row.voucher_type ?? "").trim();
+  const totalAmount = asDecimal(row.total_amount, `voucher:${voucherId}.totalAmount`);
+  const ledgerDebit = asDecimal(row.base_debit, `voucher:${voucherId}.baseDebit`);
+  const ledgerCredit = asDecimal(row.base_credit, `voucher:${voucherId}.baseCredit`);
+  const txDebit = asDecimal(row.tx_debit, `voucher:${voucherId}.txDebit`);
+  const txCredit = asDecimal(row.tx_credit, `voucher:${voucherId}.txCredit`);
+  const inUsd = headerIsInUsd(row, voucherId);
+  const shared = { voucherId, totalAmount, ledgerDebit, ledgerCredit, cancelled: row.deleted_at != null };
+  const voucher: VoucherAuditSnapshot = {
+    ...shared,
+    voucherType,
+    documentDebit: inUsd ? ledgerDebit : txDebit,
+    documentCredit: inUsd ? ledgerCredit : txCredit,
+    ledgerExpectation: classifyVoucherLedgerExpectation(voucherType),
+  };
+  if (voucherType !== "Payment" && voucherType !== "Receipt") return { voucher, payment: null };
+  const cashDebit = inUsd ? row.cash_base_debit : row.cash_tx_debit;
+  const cashCredit = inUsd ? row.cash_base_credit : row.cash_tx_credit;
+  const payment: PaymentAuditSnapshot = {
+    ...shared,
+    voucherType,
+    cashDebit: asDecimal(cashDebit, `payment:${voucherId}.cashDebit`),
+    cashCredit: asDecimal(cashCredit, `payment:${voucherId}.cashCredit`),
+    // Duties, rent and deposits are often settled through an agent's or partner's account.
+    settledWithoutCash: Number(row.cash_line_count) === 0,
+    singleAccount: row.single_account,
+  };
+  return { voucher, payment };
+}
 
 export async function loadDatabasePhase3AccountingAuditRows(input: { tx: DrizzleTransaction; companyId: number }) {
   const { tx, companyId } = input;
@@ -89,7 +140,20 @@ export async function loadDatabasePhase3AccountingAuditRows(input: { tx: Drizzle
           THEN COALESCE(ve.transaction_credit_amount, ve.base_credit_amount, ve.credit_amount, 0)
           ELSE 0
         END
-      ), 0)::text AS cash_tx_credit
+      ), 0)::text AS cash_tx_credit,
+      COALESCE(SUM(COALESCE(ve.base_debit_amount, ve.debit_amount, 0)) FILTER (
+        WHERE ve.bank_account_id IS NOT NULL OR lower(COALESCE(la.account_type, '')) IN ('cash', 'bank')
+      ), 0)::text AS cash_base_debit,
+      COALESCE(SUM(COALESCE(ve.base_credit_amount, ve.credit_amount, 0)) FILTER (
+        WHERE ve.bank_account_id IS NOT NULL OR lower(COALESCE(la.account_type, '')) IN ('cash', 'bank')
+      ), 0)::text AS cash_base_credit,
+      (COUNT(ve.id) FILTER (
+        WHERE ve.bank_account_id IS NOT NULL OR lower(COALESCE(la.account_type, '')) IN ('cash', 'bank')
+      ))::int AS cash_line_count,
+      (COUNT(ve.id) > 1 AND COUNT(DISTINCT ROW(
+        ve.ledger_account_id, ve.bank_account_id, ve.fixed_asset_id, ve.supplier_id,
+        ve.employee_id, ve.customer_id, ve.factory_supplier_id
+      )) = 1) AS single_account
     FROM vouchers v
     LEFT JOIN voucher_entries ve ON ve.voucher_id = v.id
     LEFT JOIN ledger_accounts la ON la.id = ve.ledger_account_id
@@ -102,40 +166,9 @@ export async function loadDatabasePhase3AccountingAuditRows(input: { tx: Drizzle
   const vouchers: VoucherAuditSnapshot[] = [];
   const payments: PaymentAuditSnapshot[] = [];
   for (const row of voucherRows) {
-    const voucherId = asPositiveInteger(row.voucher_id, "voucher.voucherId");
-    const voucherType = String(row.voucher_type ?? "").trim();
-    const totalAmount = asDecimal(row.total_amount, `voucher:${voucherId}.totalAmount`);
-    const baseDebit = asDecimal(row.base_debit, `voucher:${voucherId}.baseDebit`);
-    const baseCredit = asDecimal(row.base_credit, `voucher:${voucherId}.baseCredit`);
-    const txDebit = asDecimal(row.tx_debit, `voucher:${voucherId}.txDebit`);
-    const txCredit = asDecimal(row.tx_credit, `voucher:${voucherId}.txCredit`);
-    const isErpPosSale = voucherType === "Sales";
-
-    vouchers.push({
-      voucherId,
-      voucherType,
-      totalAmount,
-      ledgerDebit: baseDebit,
-      ledgerCredit: baseCredit,
-      // Generic ERP POS headers are USD even when their display currency is CFA/EUR.
-      documentDebit: isErpPosSale ? baseDebit : txDebit,
-      documentCredit: isErpPosSale ? baseCredit : txCredit,
-      ledgerExpectation: classifyVoucherLedgerExpectation(voucherType),
-      cancelled: row.deleted_at != null,
-    });
-
-    if (voucherType === "Payment" || voucherType === "Receipt") {
-      payments.push({
-        voucherId,
-        voucherType,
-        totalAmount,
-        ledgerDebit: baseDebit,
-        ledgerCredit: baseCredit,
-        cashDebit: asDecimal(row.cash_tx_debit, `payment:${voucherId}.cashDebit`),
-        cashCredit: asDecimal(row.cash_tx_credit, `payment:${voucherId}.cashCredit`),
-        cancelled: row.deleted_at != null,
-      });
-    }
+    const { voucher, payment } = readVoucherRow(row);
+    vouchers.push(voucher);
+    if (payment) payments.push(payment);
   }
 
   const salesResult = await tx.execute(sql`
@@ -152,10 +185,15 @@ export async function loadDatabasePhase3AccountingAuditRows(input: { tx: Drizzle
       SELECT
         csm.source_id,
         COALESCE(SUM(csm.quantity_delta), 0) AS movement_quantity,
-        COALESCE(SUM(csm.quantity_delta * csm.unit_cost), 0) AS movement_value
+        COALESCE(SUM(csm.quantity_delta * csm.unit_cost), 0) AS movement_value,
+        COUNT(*)::int AS movement_count
       FROM canonical_stock_movements csm
       WHERE csm.company_id = ${companyId}
-        AND csm.source_type IN ('pos-sale', 'pos-import')
+        AND csm.source_type IN (
+          'pos-sale', 'pos-import', 'credit-sales-import',
+          -- A deleted sale's goods come back under the deletion's own source.
+          'voucher_delete_pos_sale', 'bulk_voucher_delete_pos_sale', 'storage_voucher_delete_pos_sale'
+        )
       GROUP BY csm.source_id
     ), revenue AS (
       SELECT
@@ -182,7 +220,8 @@ export async function loadDatabasePhase3AccountingAuditRows(input: { tx: Drizzle
       COALESCE(si.sold_quantity, 0)::text AS sold_quantity,
       COALESCE(si.cogs_value, 0)::text AS cogs_value,
       m.movement_quantity::text AS movement_quantity,
-      m.movement_value::text AS movement_value
+      m.movement_value::text AS movement_value,
+      m.movement_count
     FROM vouchers v
     JOIN movements m ON m.source_id = v.id::text
     LEFT JOIN sale_items si ON si.voucher_id = v.id
@@ -201,6 +240,7 @@ export async function loadDatabasePhase3AccountingAuditRows(input: { tx: Drizzle
       recordedCogsValue: asDecimal(row.cogs_value, `sale:${voucherId}.cogsValue`),
       inventoryMovementQuantity: asDecimal(row.movement_quantity, `sale:${voucherId}.movementQuantity`),
       inventoryMovementValue: asDecimal(row.movement_value, `sale:${voucherId}.movementValue`),
+      inventoryMovementCount: Number(row.movement_count ?? 0),
       cancelled: row.deleted_at != null,
     };
   });
