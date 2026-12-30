@@ -24,4 +24,14 @@ FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname IN ('factory_
 SQL
 echo 'Isolated ERP database, users, companies, assignments'
 db -c "select current_database(), (select count(*) from public.users), (select count(*) from public.companies), (select count(*) from public.user_company_roles)"
+[[ "$DATABASE_URL" == *"@dpg-dcqcmnjl550s73bca990-a"* ]] || exit 1
+db <<'FIX' || echo 'RFAIL'
+begin read only;
+set local app.company_scope_maintenance='on';
+select 'RT',table_name,string_agg(column_name,',') from information_schema.columns where table_schema='public' and (table_name in ('factory_bales','factory_dispatch_trip_financial_bales','customer_order_bales','container_offloads','container_offload_charges','factory_bale_products','sacks','sack_sales','sales_items','factory_dispatch_trips') or table_name~'(bale_cost|sack_sale|offload_payment|sack_profit|container_expense)') group by 2;
+select 'RN',string_agg(table_name,',') from information_schema.tables where table_schema='public' and table_name~'sack|offload|bale.*cost|container.*payment|dispatch_trip';
+select 'RO',o.id,c.container_number,o.duties,o.transport_fees,o.total_charges from container_offloads o join containers c on c.id=o.container_id where c.supplier_id in(27,84) order by o.id desc limit 6;
+select 'RV',v.company_id,v.voucher_type,left(v.description,65),v.total_amount from vouchers v where v.description~'FFAU5500906|CMAU9572470' and not optional and deleted_at is null limit 18;
+rollback;
+FIX
 exec npm start
