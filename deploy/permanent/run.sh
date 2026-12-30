@@ -27,16 +27,23 @@ db -c "select current_database(), (select count(*) from public.users), (select c
 # J667
 [[ "$DATABASE_URL" == *"@dpg-dcqcmnjl550s73bca990-a"* ]] || exit 1
 db <<'FIX' || echo 'RFAIL'
-begin;set local app.company_scope_maintenance='on';
+begin isolation level repeatable read;
+set local app.company_scope_maintenance='on';
+set local lock_timeout='4s';
 create temp table cmap(n text primary key,num int);insert into cmap values ('INV1',143),('INVOICE-2',153),('INV3',165),('INV-04',169),('INV#5',209),('INV#6',210),('ZAATARINV1',217),('INVJANH#2',224),('INVJNAH#444',247),('INVJNAH#555',15),('INVJNAH#666',16),('INVJNAH#667',17),('INV#777',19),('INV#8776',23),('INV#87767',24),('INV#22868',257),('INV#112344',258),('INV9986',26),('INV17137',27),('INV#77897',28),('INV8876528',29);
 create temp view factory as select n,article_code code,count(*) q,sum(price_used) g from cmap join customer_order_bales on order_id=num where num>100 group by 1,2 union all select n,b.article_code,count(*),sum(b.line_total) from cmap join factory_dispatch_trip_financial_bales b on (case when b.dispatch_id between 19 and 22 then 19 else b.dispatch_id end)=num join factory_dispatch_trip_financials f on f.id=b.financial_id and f.snapshot_revision=b.snapshot_revision where b.company_id=12 group by 1,2;
 create temp view tot as select n,grand_total t from cmap join customer_orders on id=num where num>100 union all select n,sum(customer_total) from cmap join factory_dispatch_trip_financials on (case when dispatch_id between 19 and 22 then 19 else dispatch_id end)=num where company_id=12 group by 1;
-select 'RV',v.id,v.description,e.ledger_account_id,e.supplier_id,e.debit_amount,e.credit_amount,e.narration from vouchers v join voucher_entries e on e.voucher_id=v.id where v.id in (17734,17751,17744,17747,17757,17185,17526) order by 2;
-select 'RM',id,source_id,quantity_delta,unit_cost,idempotency_key,occurred_at from canonical_stock_movements where company_id=17 and ((source_type='erp-supplier-return' and source_id in ('24','41','34','37','47')) or id in (114645,114636) or (source_type='container-offload' and source_id='598' and stock_item_id=8228));
-select 'RA',batch_id,input_row,return_line_id,requested_quantity,allocated_quantity from erp_supplier_return_allocation_rows where company_id=17 and return_line_id in(24,41,34,37,47);
-select 'RI',o.id,count(*),sum(i.quantity),sum(i.total_value),sum(i.value_moved),sum(i.cogs_variance),count(*) filter(where z.quantity<=0),count(*) filter(where i.value_moved<>i.total_value),count(m.id),min(i.id) filter(where i.quantity=1 and z.quantity>0) from container_offloads o join container_offload_items i on i.offload_id=o.id join inventory z on z.location_id=145 and z.stock_item_id=i.stock_item_id left join canonical_stock_movements m on m.source_type='container-offload' and m.source_id=o.id::text and m.stock_item_id=i.stock_item_id and m.company_id=17 where o.id in(598,636,666) group by 2;
-select 'RS',n,code,q,g from factory where code in('HMD11106','HMD11102','HMD11115','HMD11003','HMD12587') and n in('INV1','INVOICE-2','INV-04','ZAATARINV1','INVJANH#2','INVJNAH#667');
-select 'RT',n,t from tot order by 2;
-rollback;
+create temp view jlines as select c.container_number n,s.code,sum(i.quantity) q,sum(i.line_total) g from sandbox_jnah_history.original_pos p join containers c on c.id=p.container_id join po_line_items i on i.po_id=p.id join stock_items s on s.id=i.stock_item_id group by 1,2;
+create temp view rtn as select c.container_number n,l.article_code code,sum(l.quantity) q,sum(l.quantity*i.rate) g,sum(l.supplier_credit_usd) cr from erp_supplier_return_lines l join containers c on c.id=l.container_id join purchase_orders p on p.container_id=c.id and p.company_id=17 join po_line_items i on i.po_id=p.id and i.stock_item_id=l.stock_item_id where l.company_id=17 group by 1,2;
+create temp view dif as select n,code,coalesce(j.q,0)-coalesce(r.q,0)-coalesce(f.q,0) dq,coalesce(j.g,0)-coalesce(r.g,0)-coalesce(f.g,0) dg from jlines j full join rtn r using(n,code) full join factory f using(n,code);
+create temp view recon as select n,sum(abs(dq)) dq,sum(abs(dg)) dg, c.grand_total-coalesce((select sum(g) from rtn r where r.n=d.n),0)-t.t gap,c.grand_total-coalesce((select sum(cr) from rtn r where r.n=d.n),0)-t.t ledger_gap from dif d join tot t using(n) join containers c on c.company_id=17 and c.container_number=d.n and c.deleted_at is null group by n,c.grand_total,t.t;
+select 'RREC',* from recon order by n;
+select 'RDEL',* from dif where dq<>0 or dg<>0 limit 25;
+select 'RVAL',sum(ledger_gap),sum(abs(gap)),sum(dq),sum(dg),count(*) from recon;
+select 'RE',id,company_id,transaction_currency,historical_exchange_rate,rate_convention,ledger_account_id from voucher_entries where voucher_id=17747;
+select 'RKEY',indexdef from pg_indexes where tablename='erp_supplier_return_lines';
+select 'RITEM',i.id,i.stock_item_id,i.quantity,i.rate,i.total_value,i.value_moved,z.quantity,z.total_value from container_offload_items i join inventory z on z.location_id=145 and z.stock_item_id=i.stock_item_id where i.offload_id in (598,636,666) and (i.total_value<>i.value_moved or z.quantity=0);
+select 'RDIS',d.article_code,d.unit_price,count(*) from factory_dispatch_trip_financial_bales d where d.company_id=12 and d.dispatch_id=28 and d.article_code in ('HMD11123','HMD11291','HMD12003') group by 2,3;
+select 'RCON',conname,pg_get_constraintdef(oid) from pg_constraint where conrelid='erp_supplier_return_lines'::regclass and contype='c';rollback;
 FIX
 exec npm start
