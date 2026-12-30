@@ -2,6 +2,7 @@
   "bump": "patch",
   "created": "2026-12-30T06:50:39.997Z",
   "changes": [
-    "Prepare the database for the AI connector. Nothing changes on screen yet."
+    "Prepare the database for the AI connector. Nothing changes on screen yet.",
+    "Updates the live-update connection library to a version without a known memory fault."
   ]
 }
