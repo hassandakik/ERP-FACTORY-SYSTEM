@@ -12,6 +12,7 @@ import {
   seedTestData,
   type TestContext,
 } from "./setup";
+import { postConfirmedShortage } from "./helpers/confirmTransferShortage";
 import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "invhard";
@@ -111,7 +112,7 @@ describe("Inventory API hardening", () => {
       (await getInventoryQty(ctx.locationId, ctx.stockItemIds[0])) +
       (await getInventoryQty(ctx.location2Id, ctx.stockItemIds[0]));
 
-    const res = await agent.post("/api/stock-transfers").send({
+    const res = await postConfirmedShortage(agent, "/api/stock-transfers", {
       sourceLocationId: ctx.locationId,
       destinationLocationId: ctx.location2Id,
       items: [
