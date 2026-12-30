@@ -20,6 +20,7 @@ import {
 import { sumMoney } from "../../lib/money";
 import { computeLocationMonthOpeningBalance } from "./computeLocationMonthOpeningBalance";
 import { collectLocationMonthVoucherRows } from "./collectLocationMonthVoucherRows";
+import { OFFLINE_MONTH_VOUCHERS_PATH } from "./offlineMonthVouchersPath";
 import { collectLocationMonthOffloadRows } from "./collectLocationMonthOffloadRows";
 import { replyToPermissionContextError } from "../../lib/permissionContextReply";
 
@@ -39,7 +40,7 @@ const locationMonthlyVoucherRateLimit = rateLimit({
 
 export function registerLocationMonthlyVoucherRoutes(app: Express) {
   app.get(
-    "/api/offline-reports/location-stock-movements/:locationId/stock-items/:stockItemId/vouchers/:year/:month",
+    OFFLINE_MONTH_VOUCHERS_PATH,
     locationMonthlyVoucherRateLimit,
     requireAuth,
     requireNonPOS,
