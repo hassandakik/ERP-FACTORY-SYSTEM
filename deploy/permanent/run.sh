@@ -17,9 +17,10 @@ if [[ ${COPY_SOURCE:-disabled} != disabled ]]; then
   fi
   unset COPY_SOURCE
   echo "Snapshot loaded"
-  db -c 'select count(*) from public.users'
+  db -c "select current_database(), (select count(*) from public.users) as users, (select count(*) from public.companies) as companies, (select count(*) from public.user_company_roles) as assignments"
   exec node -e "require('http').createServer((req,res)=>{res.statusCode=req.url==='/api/health/ready'?200:503;res.end('Initializing')}).listen(process.env.PORT||10000)"
 fi
 unset COPY_SOURCE
-db -c 'select count(*) from public.users'
+echo 'Isolated ERP database, users, companies, assignments'
+db -c "select current_database(), (select count(*) from public.users), (select count(*) from public.companies), (select count(*) from public.user_company_roles)"
 exec npm start
