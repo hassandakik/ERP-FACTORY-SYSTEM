@@ -26,14 +26,11 @@ echo 'Isolated ERP database, users, companies, assignments'
 db -c "select current_database(), (select count(*) from public.users), (select count(*) from public.companies), (select count(*) from public.user_company_roles)"
 [[ "$DATABASE_URL" == *"@dpg-dcqcmnjl550s73bca990-a"* ]] || exit 1
 db <<'FIX' || echo 'RFAIL'
-begin read only; set local app.company_scope_maintenance='on';select 'RI',s.id,s.company_id,s.code,s.name,s.uom,s.deleted_at,s.stock_group_id from stock_items s where s.code in('HMD11126','AS10043') or (s.company_id=13 and s.name~*'HALLOWEEN|DIVING SUIT') limit 18;
-select 'RG',id,name from stock_groups where company_id=13;
-select 'RP',p.id,p.status,p.freight,p.other_charges,p.surcharge,p.document_charges,p.freight_paid_by,c.id,c.import_date,c.status from purchase_orders p join containers c on c.id=p.container_id where p.company_id=13 and p.supplier_id=82 limit 4;
-select 'RD',charge_type,charge_name,amount,ledger_account_id from container_charges where container_id in(select id from containers where company_id=13 and supplier_id=82) limit 10;
-select 'RC',e.ledger_account_id,e.customer_id,sum(debit_amount-credit_amount),count(*) from vouchers v join voucher_entries e on e.voucher_id=v.id where e.company_id=13 and not v.optional and v.deleted_at is null and (e.customer_id=58 or e.ledger_account_id=4777) group by 2,3;
-select 'RF',table_name,string_agg(column_name,',') from information_schema.columns where table_schema='public' and table_name~'customer_order.*(snapshot|financial)|supplier.*central|account.*migration.*item' group by 2;
-select 'RO',count(*),count(distinct (article_code,price_used)),sum(price_used) from customer_order_bales where order_id=206;
-select 'RT',id,company_id,container_number from containers where container_number='CAAU5989692';
-select 'RA',id,name from ledger_accounts where id in(3409,793,887,4745);rollback;
+begin read only; set local app.company_scope_maintenance='on';select 'RA',v.id,v.voucher_number,regexp_replace(v.description,'\s+',' ','g'),e.ledger_account_id,e.customer_id,e.debit_amount-e.credit_amount from vouchers v join voucher_entries e on e.voucher_id=v.id where v.id in(select voucher_id from voucher_entries where ledger_account_id=4776) and v.deleted_at is null and not v.optional limit 14;
+select 'RP',count(*),count(voucher_id) from purchase_orders where company_id=13 and supplier_id=82;
+select 'RG',count(*),sum(debit_amount-credit_amount) from voucher_entries e join vouchers v on e.voucher_id=v.id where e.company_id=12 and v.deleted_at is null and not v.optional and (e.ledger_account_id=3847 or e.customer_id=42);
+select 'RS',id,company_id,name from stock_groups where id in(137,140);
+select 'RF',id,order_date,finalized_at,loading_finalized_at,location_id,status from customer_orders where id=206;
+select 'RT',table_name from information_schema.tables where table_schema='public' and table_name like '%centraliz%';rollback;
 FIX
 exec npm start
