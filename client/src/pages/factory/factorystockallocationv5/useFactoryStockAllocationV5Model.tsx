@@ -1,3 +1,5 @@
+import type { UniversalExcelColumn } from "@shared/universal-excel/engine";
+import { optionalSpecializedExcelAppearance } from "@/lib/excelAppearanceClient";
 import type { Workbook } from "exceljs";
 import { defined } from "@shared/defined";
 import { useState, useEffect, useRef } from "react";
@@ -94,6 +96,7 @@ export function useFactoryStockAllocationV5Model() {
       const { workbook } = buildUniversalExcelWorkbook({
         schemaVersion: 1,
         mode: "report",
+        appearance: await optionalSpecializedExcelAppearance(),
         title: t("factory-sales.factoryStockAllocation"),
         filters: [
           { label: t("factory-sales.search"), value: hs.searchQuery.trim() || t("factory-sales.all2") },
@@ -111,14 +114,7 @@ export function useFactoryStockAllocationV5Model() {
           {
             kind: "table",
             name: "Stock Allocation",
-            columns: [
-              { key: "articleCode", header: t("factory-sales.articleCode"), width: 16 },
-              { key: "productName", header: t("factory-sales.productName"), width: 36 },
-              { key: "stockAvailable", header: t("factory-sales.stockAvailable"), type: "decimal", width: 16 },
-              { key: "expectedToLoad", header: t("factory-sales.expectedToLoad"), type: "decimal", width: 18 },
-              { key: "totalLoaded", header: t("factory-sales.totalLoaded"), type: "decimal", width: 14 },
-              { key: "freeToPromise", header: t("factory-sales.availableBalance"), type: "decimal", width: 18 },
-            ],
+            columns: allocationColumns(t),
             rows,
             footer: totals,
           },
@@ -245,4 +241,15 @@ function tintAvailableBalance(workbook: Workbook, rows: { freeToPromise: number 
       color: { argb: row.freeToPromise > 0 ? "FF15803D" : row.freeToPromise < 0 ? "FFDC2626" : "FF64748B" },
     };
   });
+}
+
+function allocationColumns(t: (key: keyof typeof factorySalesCatalog.english) => string): UniversalExcelColumn[] {
+  return [
+    { key: "articleCode", header: t("factory-sales.articleCode"), width: 16 },
+    { key: "productName", header: t("factory-sales.productName"), width: 36 },
+    { key: "stockAvailable", header: t("factory-sales.stockAvailable"), type: "decimal", width: 16 },
+    { key: "expectedToLoad", header: t("factory-sales.expectedToLoad"), type: "decimal", width: 18 },
+    { key: "totalLoaded", header: t("factory-sales.totalLoaded"), type: "decimal", width: 14 },
+    { key: "freeToPromise", header: t("factory-sales.availableBalance"), type: "decimal", width: 18 },
+  ];
 }

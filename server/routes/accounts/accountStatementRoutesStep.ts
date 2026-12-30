@@ -22,7 +22,7 @@ export async function accountStatementRoutesStep({ req, res }: { req: Request; r
   if (resolved.done) return resolved;
   const { request, account } = resolved;
   const { accountId, accountType, startDate, endDate } = request;
-  const { company, accountName, ownedCustomerId } = account;
+  const { accountName, ownedCustomerId } = account;
   const party = await exportBalance(request, companyId, ownedCustomerId);
   // Dr positive (the worksheet's balance column).
   const masterOpening = toMoney(party?.masterOpening);
@@ -148,7 +148,6 @@ export async function accountStatementRoutesStep({ req, res }: { req: Request; r
     startDate,
     endDate,
     accountName,
-    company,
     openingBalanceSide,
     txRows,
     openingBalance,

@@ -63,6 +63,7 @@ const EXAMPLES = {
     'cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1F3864" } };',
     'cell.fill = solidFill("FF1F3864");',
   ],
+  "document-heading": ['sheet.addRow(["DAKZO SYSTEMS"]);', "sheet.addRow([identity.heading]);"],
   "file-dates": [
     'const printed = new Date().toLocaleDateString("en-GB");',
     "const printed = fileDates.day(new Date());",

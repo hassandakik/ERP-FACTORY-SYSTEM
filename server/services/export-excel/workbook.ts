@@ -1,5 +1,5 @@
+import { loadBackupAppearance, styleSummarySheet } from "./styleSummarySheet";
 import { writeWorkbookBuffer } from "../../lib/exportWorker/workbookWorker";
-import { styleSpecializedWorkbook } from "@shared/universal-excel/specializedWorkbookStyle";
 
 import { ALT_FILL, HDR_FILL, HDR_FONT } from "./sheet-helpers";
 import { qStream, EXPORT_DATE_INVALID_MESSAGE, assertExportDate } from "./workbookHelpers";
@@ -241,8 +241,6 @@ export async function streamCompanyWorkbookDirect(
     totalRow.getCell(2).font = { bold: true, size: 11 };
     totalRow.getCell(2).numFmt = "#,##0";
   }
-  styleSpecializedWorkbook(wb, {
-    sheets: [{ name: "SUMMARY", purpose: "report" }],
-  });
+  styleSummarySheet(wb, await loadBackupAppearance(companyId));
   return writeWorkbookBuffer(wb);
 }

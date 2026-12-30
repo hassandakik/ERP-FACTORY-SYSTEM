@@ -1,6 +1,7 @@
+import type { Worksheet } from "exceljs";
+import { sendFinancialReport } from "../../../services/companyReportWorkbook";
+import { loadCompanyDocumentIdentity } from "../../../services/companyDocumentIdentity";
 import { loadFileDates } from "../../../lib/fileDates";
-import { sendWorkbook } from "../../../excelHelper";
-import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 /**
  * factoryCustomersRoutes: FactoryCustomerStatementExcel endpoints.
  *
@@ -36,9 +37,11 @@ export function registerFactoryCustomerStatementExcelRoutes(app: Express) {
         rows,
       } = customerStatementExcelRows;
 
+      const identity = await loadCompanyDocumentIdentity(customer.companyId);
       const { closingLedger, closingNotInLedger, numFmt, allBorders, workbook, sheet, hdrRow } =
         await buildCustomerStatementWorkbook({
           printedOn: (await loadFileDates(req.session.userId)).day(new Date()),
+          identity,
           rows,
           bfCombined,
           bfLedger,
@@ -73,27 +76,29 @@ export function registerFactoryCustomerStatementExcelRoutes(app: Express) {
         splitRow.getCell(6).numFmt = numFmt;
       }
 
-      // Statement note (if set)
-      if (customer.statementNote) {
-        sheet.addRow([]);
-        const noteRow = sheet.addRow(["Note:", customer.statementNote, "", "", "", ""]);
-        sheet.mergeCells(`B${noteRow.number}:F${noteRow.number}`);
-        noteRow.getCell(1).font = { bold: true, size: 10 };
-        noteRow.getCell(2).font = { italic: true, size: 10 };
-        noteRow.getCell(2).alignment = { wrapText: true, vertical: "top" };
-        noteRow.height = Math.max(18, Math.ceil(customer.statementNote.length / 60) * 15);
-      }
+      if (customer.statementNote) addStatementNote(sheet, customer.statementNote);
 
       // Build buffer BEFORE setting headers so ExcelJS errors can still return a clean JSON 500.
-      styleUniversalFinancialWorkbook(workbook, [{ name: "Statement", headerRow: hdrRow.number }]);
-      await sendWorkbook(
-        res,
-        workbook,
-        buildSafeFilename([customer.legalName || customer.code || String(customerId), getClientDate(req)], "xlsx")
+      const fileName = buildSafeFilename(
+        [customer.legalName || customer.code || String(customerId), getClientDate(req)],
+        "xlsx"
       );
+      await sendFinancialReport(res, workbook, fileName, identity.appearance, [
+        { name: "Statement", headerRow: hdrRow.number },
+      ]);
     } catch (error: unknown) {
       logger.error("Error exporting customer statement Excel:", { error: error });
       if (!res.headersSent) sendHttpError(res, error);
     }
   });
+}
+
+function addStatementNote(sheet: Worksheet, note: string): void {
+  sheet.addRow([]);
+  const noteRow = sheet.addRow(["Note:", note, "", "", "", ""]);
+  sheet.mergeCells(`B${noteRow.number}:F${noteRow.number}`);
+  noteRow.getCell(1).font = { bold: true, size: 10 };
+  noteRow.getCell(2).font = { italic: true, size: 10 };
+  noteRow.getCell(2).alignment = { wrapText: true, vertical: "top" };
+  noteRow.height = Math.max(18, Math.ceil(note.length / 60) * 15);
 }

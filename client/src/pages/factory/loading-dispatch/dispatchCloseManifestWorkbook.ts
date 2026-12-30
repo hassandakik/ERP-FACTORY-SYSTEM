@@ -1,3 +1,4 @@
+import type { UniversalExcelAppearance } from "@shared/universal-excel/design";
 import type { UniversalExcelColumn } from "@shared/universal-excel/engineAsCell";
 import type { UniversalExcelWorkbookSpec } from "@shared/universal-excel/engine";
 import type { Report } from "./useFactoryLoadingDispatchReportStateTypes";
@@ -33,7 +34,8 @@ export function parseDispatchClosureTarget(
 
 export function buildDispatchCloseManifestSpec(
   report: Report,
-  target: DispatchClosureTarget
+  target: DispatchClosureTarget,
+  appearance?: UniversalExcelAppearance
 ): UniversalExcelWorkbookSpec {
   if (getReportSource(report, target)) {
     throw new Error(factoryLoadingText("factory-loading.theExactClosedDispatch"));
@@ -77,6 +79,7 @@ export function buildDispatchCloseManifestSpec(
     schemaVersion: 1,
     title: factoryLoadingText("factory-loading.dispatchBaleManifest"),
     mode: "report",
+    appearance,
     sheets: [
       {
         kind: "table",

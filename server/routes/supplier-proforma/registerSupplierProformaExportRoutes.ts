@@ -1,7 +1,7 @@
 // Extracted from ./supplierProformaRoutes.ts
+import { sendDocumentWorkbook } from "../../services/companyReportWorkbook";
 import { loadFileDates } from "../../lib/fileDates";
 import { solidFill } from "../../lib/excelSheet";
-import { sendWorkbook } from "../../excelHelper";
 import { parseId } from "../../lib/parseId";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -254,7 +254,7 @@ export function registerSupplierProformaExportRoutes(app: Express, requireAuth: 
 
         // ── Send ──────────────────────────────────────────────────────────────
         const safeRef = (proforma.reference || "proforma").replace(/[^a-zA-Z0-9 \-_]/g, "").trim();
-        await sendWorkbook(res, wb, `${safeRef}.xlsx`);
+        await sendDocumentWorkbook(res, wb, `${safeRef}.xlsx`, companyId);
       } catch (error: unknown) {
         logger.error("Proforma export error:", { error: error });
         sendHttpError(res, error);

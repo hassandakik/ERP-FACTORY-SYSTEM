@@ -21,7 +21,8 @@ export interface FactoryOperationalSheetLayout {
 export function styleFactoryOperationalWorkbook(
   workbook: ExcelJS.Workbook,
   layouts: readonly FactoryOperationalSheetLayout[],
-  appearance?: UniversalExcelAppearance
+  /** Required, so a new report cannot forget the company's saved design. */
+  appearance: UniversalExcelAppearance | undefined
 ): void {
   const design = resolveUniversalExcelAppearance(appearance);
   workbook.creator = design.brandName;

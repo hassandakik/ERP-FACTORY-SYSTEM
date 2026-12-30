@@ -1,3 +1,4 @@
+import { documentHeading } from "../../../../services/companyDocumentIdentity";
 import { solidFill } from "../../../../lib/excelSheet";
 import type ExcelJS from "exceljs";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
@@ -131,7 +132,7 @@ export function buildPostedTripInvoiceWorkbook(
     row.getCell(1).alignment = { horizontal: "center", vertical: "middle" };
   };
   ws.addRow([]);
-  addTitle(String(h.company || "DAKZO SYSTEMS"), 26, 16);
+  addTitle(documentHeading(String(h.company || "")), 26, 16);
   addTitle("Commercial Invoice — Financially Finalized Trip", 23, 14);
   ws.addRow([]);
   const details: Array<[string, unknown]> = [

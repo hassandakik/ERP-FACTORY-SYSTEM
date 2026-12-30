@@ -1,9 +1,5 @@
 // Extracted from ./export.ts
 import { solidFill } from "../../lib/excelSheet";
-import { writeWorkbookBuffer } from "../../lib/exportWorker/workbookWorker";
-import { sendWorkbookBytes } from "../../excelHelper";
-import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
-import type { Response } from "express";
 import ExcelJS from "exceljs";
 
 export const NAVY = "1A2C5B";
@@ -36,12 +32,4 @@ export function applyHeader(cell: ExcelJS.Cell) {
   cell.font = { bold: true, color: { argb: WHITE } };
   cell.fill = solidFill(GOLD);
   cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
-}
-
-export async function sendWorkbook(res: Response, workbook: ExcelJS.Workbook, filename: string) {
-  styleUniversalFinancialWorkbook(
-    workbook,
-    workbook.worksheets.map((ws) => ({ name: ws.name }))
-  );
-  sendWorkbookBytes(res, await writeWorkbookBuffer(workbook), filename);
 }

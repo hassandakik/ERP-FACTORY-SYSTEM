@@ -1,3 +1,5 @@
+import { allSheets } from "@shared/universal-excel/sheetLayouts";
+import type { UniversalExcelAppearance } from "@shared/universal-excel/design";
 import { solidFill } from "../../../../lib/excelSheet";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factoryOperationalStyle";
@@ -104,7 +106,10 @@ function formatTrip(trip: { dispatchNumber: number }) {
   return "Trip #" + String(trip.dispatchNumber).padStart(3, "0");
 }
 
-export function buildFactoryLoadingDispatchWorkbook(report: DispatchReport): ExcelJS.Workbook {
+export function buildFactoryLoadingDispatchWorkbook(
+  report: DispatchReport,
+  appearance?: UniversalExcelAppearance
+): ExcelJS.Workbook {
   const wb = createWorkbook();
   wb.creator = "Factory Dispatch Verification";
   wb.subject = "Read-only physical truck verification against an existing loading";
@@ -237,10 +242,7 @@ export function buildFactoryLoadingDispatchWorkbook(report: DispatchReport): Exc
       JSON.stringify(a.details),
     ])
   );
-  styleFactoryOperationalWorkbook(
-    wb,
-    wb.worksheets.map((worksheet) => ({ name: worksheet.name, headerRow: 1 }))
-  );
+  styleFactoryOperationalWorkbook(wb, allSheets(wb, { headerRow: 1 }), appearance);
   return wb;
 }
 

@@ -1,3 +1,5 @@
+import { allSheets } from "@shared/universal-excel/sheetLayouts";
+import { loadCompanyExcelAppearance } from "../../services/excelAppearanceSettings";
 import { writeWorkbookBuffer } from "../../lib/exportWorker/workbookWorker";
 import { sendWorkbookBytes } from "../../excelHelper";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
@@ -115,10 +117,7 @@ export function registerNetProfitExcelRoute(app: Express) {
 
       const safeCompanyName = companyName.replace(/[^a-z0-9]/gi, "_");
       const safePeriod = periodLabel.replace(/[^a-z0-9]/gi, "_");
-      styleUniversalFinancialWorkbook(
-        workbook,
-        workbook.worksheets.map((ws) => ({ name: ws.name }))
-      );
+      styleUniversalFinancialWorkbook(workbook, allSheets(workbook), await loadCompanyExcelAppearance(companyId));
       const xlsBuffer = await writeWorkbookBuffer(workbook);
       // Non-fatal audit write: must not corrupt the export response if it fails
       try {

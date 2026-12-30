@@ -1,0 +1,8 @@
+{
+  "bump": "minor",
+  "created": "2026-12-30T00:07:21.154Z",
+  "changes": [
+    "Excel reports now use the colour, logo and name each company saved in its Excel settings. Before, most reports ignored them.",
+    "Invoices, proformas, customer statements, loading status and supplier usage Excel files now show the company's own name at the top, or the brand name saved in the Excel settings."
+  ]
+}

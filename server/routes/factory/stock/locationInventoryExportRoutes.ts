@@ -1,5 +1,4 @@
-import { sendWorkbook } from "../../../excelHelper";
-import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factoryOperationalStyle";
+import { sendFactoryReport } from "../../../services/companyReportWorkbook";
 /**
  * factoryStockRoutes: FactoryLocationInventoryExport endpoints.
  *
@@ -57,14 +56,13 @@ async function exportAllLocationInventory(req: Request, res: Response) {
             undefined,
             req.query.includeSellPrice !== "0"
           );
-    styleFactoryOperationalWorkbook(workbook, [
+    await sendFactoryReport(res, workbook, `inventory_all_locations_${dateStr}.xlsx`, companyId, [
       ...independentSheets,
       { name: "Stock Summary", headerRow: 1 },
       { name: "Wipers & Garbage", headerRow: 1 },
       { name: "Bale Details", headerRow: 1 },
       { name: "Garbage & Wiper Details", headerRow: 1 },
     ]);
-    await sendWorkbook(res, workbook, `inventory_all_locations_${dateStr}.xlsx`);
   } catch (error: unknown) {
     logger.error("Error exporting all-locations inventory Excel:", { error: error });
     if (!res.headersSent) sendHttpError(res, error);

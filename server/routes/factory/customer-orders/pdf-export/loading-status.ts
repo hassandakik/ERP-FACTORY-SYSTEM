@@ -4,8 +4,9 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { sendDocumentWorkbook } from "../../../../services/companyReportWorkbook";
+import { loadCompanyDocumentIdentity } from "../../../../services/companyDocumentIdentity";
 import { loadFileDates } from "../../../../lib/fileDates";
-import { sendWorkbook } from "../../../../excelHelper";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
@@ -24,7 +25,7 @@ export function registerOrderLoadingStatusExportRoutes(app: Express) {
       try {
         const orderLoadingStatus = await loadOrderLoadingStatus(req, res);
         if (orderLoadingStatus.done) return orderLoadingStatus.value;
-        const { orderId, order, proformaMap, baleLinks, loadedMap, productNameMap } = orderLoadingStatus;
+        const { companyId, orderId, order, proformaMap, baleLinks, loadedMap, productNameMap } = orderLoadingStatus;
 
         const { rows } = buildLoadingStatusRows({
           proformaMap,
@@ -33,9 +34,10 @@ export function registerOrderLoadingStatusExportRoutes(app: Express) {
           order,
         });
 
+        const identity = await loadCompanyDocumentIdentity(companyId);
         const fileDates = await loadFileDates(req.session.userId);
-        const loadingStatusWorkbook = await writeLoadingStatusWorkbook({ order, orderId, rows, fileDates });
-        const { workbook, DARK_BLUE, WHITE, LIGHT_GRAY, setFill } = loadingStatusWorkbook;
+        const book = await writeLoadingStatusWorkbook({ order, orderId, rows, fileDates, identity });
+        const { workbook, DARK_BLUE, WHITE, LIGHT_GRAY, setFill } = book;
 
         // ── Second sheet: individual Bale References ──
         const refSheet = workbook.addWorksheet("Bale References");
@@ -90,11 +92,8 @@ export function registerOrderLoadingStatusExportRoutes(app: Express) {
           });
         });
 
-        await sendWorkbook(
-          res,
-          workbook,
-          buildExportFilename([order.containerNumber, order.customerName, order.destination], "xlsx")
-        );
+        const fileName = buildExportFilename([order.containerNumber, order.customerName, order.destination], "xlsx");
+        await sendDocumentWorkbook(res, workbook, fileName, identity.appearance);
       } catch (error: unknown) {
         logger.error("Error exporting loading status:", { error: error });
         if (!res.headersSent) sendHttpError(res, error);

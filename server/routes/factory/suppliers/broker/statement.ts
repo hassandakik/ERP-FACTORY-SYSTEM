@@ -1,9 +1,8 @@
+import { sendFinancialReport } from "../../../../services/companyReportWorkbook";
 import { loadFileDates } from "../../../../lib/fileDates";
 import { solidFill } from "../../../../lib/excelSheet";
-import { sendWorkbook } from "../../../../excelHelper";
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
-import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 /**
  * supplierBrokerRoutes: SupplierBrokerStatement endpoints.
  *
@@ -178,15 +177,14 @@ export function registerSupplierBrokerStatementRoutes(app: Express) {
         { width: 18 },
       ];
 
-      styleUniversalFinancialWorkbook(wb, [
+      const fileName = buildSafeFilename(
+        ["broker-statement", data.supplier.name || String(brokerId), getClientDate(req)],
+        "xlsx"
+      );
+      await sendFinancialReport(res, wb, fileName, companyId, [
         ...data.currencyLedgers.map((section) => ({ name: section.currencyCode, titleRow: 1, headerRow: 3 })),
         { name: "Summary", titleRow: 1, headerRow: 4 },
       ]);
-      await sendWorkbook(
-        res,
-        wb,
-        buildSafeFilename(["broker-statement", data.supplier.name || String(brokerId), getClientDate(req)], "xlsx")
-      );
 
       function drawCurrencyLedgers(statement: NonNullable<Awaited<ReturnType<typeof buildBrokerStatement>>>) {
         for (const section of statement.currencyLedgers) {

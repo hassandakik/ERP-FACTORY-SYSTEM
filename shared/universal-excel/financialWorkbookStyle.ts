@@ -22,7 +22,8 @@ export interface FinancialSheetAppearance {
 export function styleUniversalFinancialWorkbook(
   workbook: ExcelJS.Workbook,
   layouts: readonly FinancialSheetAppearance[],
-  appearance?: UniversalExcelAppearance
+  /** Required, so a new report cannot forget the company's saved design. */
+  appearance: UniversalExcelAppearance | undefined
 ): void {
   const design = resolveUniversalExcelAppearance(appearance);
   workbook.creator = design.brandName;

@@ -1,4 +1,5 @@
 // Extracted from ./exports.ts
+import { documentHeading } from "../../services/companyDocumentIdentity";
 import { drawCompanyLogo, streamPdf } from "../../lib/pdfDocument";
 import { createPdfTable } from "../../lib/pdfTable";
 import type { Database } from "../../db";
@@ -85,10 +86,7 @@ export function registerFactoryPayrollPdfExportRoutes(app: Express, requireAuth:
         streamPdf(res, doc, `payroll_${startDate}_${endDate}.pdf`);
 
         if (drawCompanyLogo(doc)) doc.moveDown(0.5);
-        doc
-          .fontSize(12)
-          .font("Helvetica")
-          .text(company?.name || "DAKZO SYSTEMS", { align: "center" });
+        doc.fontSize(12).font("Helvetica").text(documentHeading(company?.name), { align: "center" });
         doc.fontSize(11).text("Factory Payroll Report", { align: "center" });
         doc.fontSize(9).text(`Period: ${startDate} to ${endDate}`, { align: "center" });
         doc.moveDown(1);

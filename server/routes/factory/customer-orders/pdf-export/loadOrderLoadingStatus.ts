@@ -91,5 +91,5 @@ export async function loadOrderLoadingStatus(req: Request, res: Response) {
       if (p.articleCode) productNameMap.set(p.articleCode, p.name);
     }
   }
-  return { done: false as const, orderId, order, proformaMap, baleLinks, loadedMap, productNameMap };
+  return { done: false as const, companyId, orderId, order, proformaMap, baleLinks, loadedMap, productNameMap };
 }

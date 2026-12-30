@@ -1,4 +1,5 @@
 // Extracted from ./export.ts
+import { sendFinancialReport } from "../../services/companyReportWorkbook";
 import { solidFill } from "../../lib/excelSheet";
 import type { Express, Request, Response, RequestHandler } from "express";
 import ExcelJS from "exceljs";
@@ -19,7 +20,6 @@ import {
   LIGHT_YELLOW,
   numberOrNull,
   applyHeader,
-  sendWorkbook,
 } from "./exportHelpers";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
@@ -223,7 +223,7 @@ export function registerSupplierProfitInternalExportRoutes(app: Express, officeO
           summary.getCell(column).numFmt = "#,##0.00";
         }
 
-        await sendWorkbook(res, workbook, `profit-analysis-${proformaRef || "export"}.xlsx`);
+        await sendFinancialReport(res, workbook, `profit-analysis-${proformaRef || "export"}.xlsx`, companyId);
       } catch (err: unknown) {
         logger.error("[supplier-profit-check/export-internal]", { error: getErrorMessage(err) });
         sendHttpError(res, err);

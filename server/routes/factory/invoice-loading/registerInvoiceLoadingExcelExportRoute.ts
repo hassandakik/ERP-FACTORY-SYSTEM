@@ -1,6 +1,5 @@
 // Extracted from ./invoice-reports.ts
-import { sendWorkbook } from "../../../excelHelper";
-import { styleSpecializedWorkbook } from "@shared/universal-excel/specializedWorkbookStyle";
+import { sendDocumentWorkbook } from "../../../services/companyReportWorkbook";
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
 import { sendHttpError } from "../../../lib/httpHandlers";
@@ -272,11 +271,7 @@ export function registerInvoiceLoadingExcelExportRoute(app: Express) {
 
         const filename = buildSafeFilename([inv.containerNumber, inv.customerName, inv.destination], "xlsx");
         // Build buffer BEFORE setting headers so a failed writeBuffer() can still return a JSON 500.
-        styleSpecializedWorkbook(wb, {
-          expectedSheetNames: ["Summary", "Loaded Bales", "Remaining Bales"],
-          sheets: wb.worksheets.map((ws) => ({ name: ws.name, purpose: "report" as const })),
-        });
-        await sendWorkbook(res, wb, filename);
+        await sendDocumentWorkbook(res, wb, filename, companyId);
       } catch (error: unknown) {
         logger.error("loading report excel error:", { error: error });
         if (!res.headersSent) sendHttpError(res, error);

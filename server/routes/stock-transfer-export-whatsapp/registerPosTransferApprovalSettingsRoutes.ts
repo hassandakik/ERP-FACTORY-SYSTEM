@@ -1,4 +1,5 @@
 // Extracted from ./posTransferDelegatedApprovalRoutes.ts to keep that module under the source-size cap.
+import type { UniversalExcelAppearance } from "@shared/universal-excel/design";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request, Response } from "express";
 import { requireAuth } from "../../auth";
@@ -18,6 +19,7 @@ export type ExcelBuilder = (params: {
   destinationName: string;
   transferDate: string;
   items: NoCostItem[];
+  appearance?: UniversalExcelAppearance;
 }) => Promise<Buffer>;
 
 export async function context(req: Request) {

@@ -1,6 +1,7 @@
 // Extracted from ./weekly-report.ts
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
+import { sendDocumentWorkbook } from "../../../services/companyReportWorkbook";
 import { solidFill } from "../../../lib/excelSheet";
-import { sendWorkbook } from "../../../excelHelper";
 import type { Request, Response } from "express";
 import { weeklyReportStep } from "./weeklyReportStep";
 import { computeWeeklyReportBalances } from "./computeWeeklyReportBalances";
@@ -184,7 +185,7 @@ export async function exportWeeklyReportExcel(req: Request, res: Response) {
       row++; // blank gap between weeks
     }
 
-    await sendWorkbook(res, wb, "weekly-production-report.xlsx");
+    await sendDocumentWorkbook(res, wb, "weekly-production-report.xlsx", Number(resolveActiveCompanyId(req)));
     return { done: true as const, value: res };
   }
   return {

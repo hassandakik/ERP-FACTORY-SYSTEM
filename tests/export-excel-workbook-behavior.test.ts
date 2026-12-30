@@ -10,6 +10,8 @@ const harness = vi.hoisted(() => ({
 
 vi.mock("../server/db", () => ({
   pool: { query: harness.poolQuery },
+  // No saved Excel design: the reports use the default one.
+  db: { select: () => ({ from: () => ({ where: () => ({ limit: async () => [] }) }) }) },
 }));
 vi.mock("../server/lib/logger", () => ({ logger: { warn: harness.loggerWarn } }));
 vi.mock("../server/lib/bufferCompatibility", () => ({

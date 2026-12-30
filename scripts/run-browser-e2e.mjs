@@ -15,6 +15,7 @@ const password = process.env.ERP_E2E_PASSWORD || "";
 const posUsername = process.env.ERP_E2E_POS_USERNAME || "";
 const posPassword = process.env.ERP_E2E_POS_PASSWORD || "";
 const timeoutMs = Number(process.env.ERP_E2E_TIMEOUT_MS || 45_000);
+const caseTimeoutMs = Number(process.env.ERP_E2E_CASE_TIMEOUT_MS || 180_000);
 const outputDir = path.resolve("artifacts/phase7-browser-e2e");
 const fixturePath = path.join(outputDir, "fixture.json");
 
@@ -365,10 +366,23 @@ async function capture(page, name) {
   return path.relative(process.cwd(), file);
 }
 
+/** Fails a case that never settles, so one stuck wait cannot use up the whole job. */
+async function withinCaseLimit(work) {
+  let timer;
+  const limit = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`Case did not finish within ${caseTimeoutMs} ms`)), caseTimeoutMs);
+  });
+  try {
+    return await Promise.race([work, limit]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function runCase(name, page, fn) {
   const startedAt = new Date().toISOString();
   try {
-    const evidence = await fn();
+    const evidence = await withinCaseLimit(fn());
     const screenshot = await capture(page, name);
     report.cases.push({ name, status: "passed", startedAt, evidence, screenshot });
     console.log(`PASS ${name}`);

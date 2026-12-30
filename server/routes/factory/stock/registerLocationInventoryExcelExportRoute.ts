@@ -1,8 +1,7 @@
+import { sendFactoryReport } from "../../../services/companyReportWorkbook";
 import { solidFill } from "../../../lib/excelSheet";
-import { sendWorkbook } from "../../../excelHelper";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 // Extracted from ./locationInventoryRoutes.ts to keep that module under the source-size cap.
-import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factoryOperationalStyle";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -186,14 +185,13 @@ export function registerLocationInventoryExcelExportRoute(app: Express) {
           req.query.view === "book"
             ? []
             : await appendIndependentInventoryExport(workbook, req, companyId, locationId, includeSellPrice);
-        styleFactoryOperationalWorkbook(workbook, [
+        await sendFactoryReport(res, workbook, `inventory_location_${locationId}_${dateStr}.xlsx`, companyId, [
           ...independentSheets,
           { name: "Stock Summary", headerRow: 1 },
           { name: "Wipers & Garbage", headerRow: 1 },
           { name: "Bale Details", headerRow: 1 },
           { name: "Garbage & Wiper Details", headerRow: 1 },
         ]);
-        await sendWorkbook(res, workbook, `inventory_location_${locationId}_${dateStr}.xlsx`);
       } catch (error: unknown) {
         logger.error("Error exporting inventory Excel:", { error: error });
         if (!res.headersSent) sendHttpError(res, error);

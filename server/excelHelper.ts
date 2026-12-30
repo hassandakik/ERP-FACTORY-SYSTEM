@@ -139,7 +139,7 @@ export async function writeWorkbookToResponse(
 }
 
 /** The part of a response a finished file needs. */
-interface FileResponse {
+export interface FileResponse {
   setHeader(name: string, value: number | string): unknown;
   end(bytes: Buffer): unknown;
 }

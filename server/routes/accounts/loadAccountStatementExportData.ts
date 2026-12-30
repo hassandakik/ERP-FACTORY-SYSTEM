@@ -1,6 +1,7 @@
 // Extracted from ./accountStatementRoutes.ts
+import { addCompanyHeading } from "../../lib/excelSheet";
+import { loadCompanyDocumentIdentity } from "../../services/companyDocumentIdentity";
 import { loadFileDates } from "../../lib/fileDates";
-import { companyLogoImage } from "../../lib/excelSheet";
 import type { Request, Response } from "express";
 import { normalizeStatementDate } from "../../lib/accountStatementExportSafety";
 import { accountStatementRoutesStep } from "./accountStatementRoutesStep";
@@ -11,7 +12,6 @@ export async function loadAccountStatementExportData(req: Request, res: Response
   const {
     sheet,
     workbook,
-    company,
     accountName,
     accountType,
     openingBalance,
@@ -42,16 +42,14 @@ export async function loadAccountStatementExportData(req: Request, res: Response
     { key: "balance", width: 18 },
   ];
 
-  const logoId = companyLogoImage(workbook);
-  if (logoId !== null) {
-    sheet.addRow([]).height = 80;
-    sheet.addImage(logoId, { tl: { col: 2.5, row: 0 }, ext: { width: 260, height: 80 } });
-    sheet.mergeCells("A1:F1");
-  }
-
-  const rComp = sheet.addRow([company?.name || "Company"]);
-  rComp.getCell(1).font = { bold: true, size: 14, color: { argb: "FF1F3864" } };
-  sheet.mergeCells(`A${rComp.number}:F${rComp.number}`);
+  const identity = await loadCompanyDocumentIdentity(req.session.currentCompanyId as number);
+  addCompanyHeading(workbook, sheet, identity, {
+    columns: 6,
+    logoColumn: 2.5,
+    logoWidth: 260,
+    logoHeight: 80,
+    fontSize: 14,
+  });
 
   const rTitle = sheet.addRow(["Account Statement"]);
   rTitle.getCell(1).font = { bold: true, size: 11 };
@@ -160,5 +158,6 @@ export async function loadAccountStatementExportData(req: Request, res: Response
     closingBalance2,
     txRows,
     hdr,
+    appearance: identity.appearance,
   };
 }

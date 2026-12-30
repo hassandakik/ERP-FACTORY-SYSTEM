@@ -1,8 +1,8 @@
 import { drawCompanyLogo, streamPdf } from "../../../lib/pdfDocument";
 import { createPdfTable } from "../../../lib/pdfTable";
-import { sendWorkbook } from "../../../excelHelper";
+import { sendUniversalExcelWorkbook } from "../../../services/universalExcelExport";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
-import { buildUniversalExcelWorkbook, type UniversalExcelColumn } from "@shared/universal-excel/engine";
+import type { UniversalExcelColumn, UniversalExcelWorkbookSpec } from "@shared/universal-excel/engine";
 /**
  * factoryBaleExportRoutes: FactoryDailyReport endpoints.
  *
@@ -103,7 +103,7 @@ export function registerFactoryDailyReportRoutes(app: Express) {
           notes: usage.notes || "",
         }));
         const resolveCostCostPerKg = () => (showCost ? { costPerKg: null } : {});
-        const { workbook } = buildUniversalExcelWorkbook({
+        const spec: UniversalExcelWorkbookSpec = {
           schemaVersion: 1,
           mode: "report",
           title: "Factory Raw Production",
@@ -124,8 +124,8 @@ export function registerFactoryDailyReportRoutes(app: Express) {
               },
             },
           ],
-        });
-        return await sendWorkbook(res, workbook, `raw-production-report-${filenameDate}.xlsx`);
+        };
+        return await sendUniversalExcelWorkbook(res, `raw-production-report-${filenameDate}.xlsx`, spec, companyId);
       }
       if (format === "pdf") {
         const PDFDocument = (await import("pdfkit")).default;

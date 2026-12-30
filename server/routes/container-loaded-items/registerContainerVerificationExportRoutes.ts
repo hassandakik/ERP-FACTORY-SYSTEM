@@ -1,7 +1,7 @@
 // Extracted from ./reports.ts to keep that module under the source-size cap.
+import { sendDocumentWorkbook } from "../../services/companyReportWorkbook";
 import { loadFileDates } from "../../lib/fileDates";
 import { solidFill } from "../../lib/excelSheet";
-import { sendWorkbook } from "../../excelHelper";
 import type { Express, Request, RequestHandler, Response } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -160,7 +160,7 @@ export function registerContainerVerificationExportRoutes(app: Express, requireA
         const safeSupplier = (supplier?.legalName || "").replace(/[^a-zA-Z0-9 ]/g, "").trim();
         const safeContainer = (container?.containerNumber || String(containerId)).replace(/[^a-zA-Z0-9]/g, "");
         const fileName = `Verification ${safeSupplier} ${safeContainer}.xlsx`;
-        await sendWorkbook(res, workbook, fileName);
+        await sendDocumentWorkbook(res, workbook, fileName, Number(req.session.currentCompanyId));
       } catch (error: unknown) {
         logger.error("Export error:", { error: error });
         if (!res.headersSent) sendHttpError(res, error);

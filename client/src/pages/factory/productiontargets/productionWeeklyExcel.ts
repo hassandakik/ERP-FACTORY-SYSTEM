@@ -1,3 +1,6 @@
+import { allSheets } from "@shared/universal-excel/sheetLayouts";
+import { optionalSpecializedExcelAppearance } from "@/lib/excelAppearanceClient";
+import type { UniversalExcelAppearance } from "@shared/universal-excel/design";
 import { interfaceLocale } from "@/lib/format/formatSettings";
 import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factoryOperationalStyle";
 import type ExcelJS from "exceljs";
@@ -27,7 +30,8 @@ function createWorkbook(
   data: ReturnType<typeof buildWeeklyProductionData>,
   start: string,
   end: string,
-  WorkbookCtor: new () => ExcelJS.Workbook
+  WorkbookCtor: new () => ExcelJS.Workbook,
+  appearance?: UniversalExcelAppearance
 ) {
   const book = new WorkbookCtor();
   book.creator = "Factory Production Targets";
@@ -254,14 +258,7 @@ function createWorkbook(
     if (typeof cell.value === "number") cell.numFmt = "0";
   });
   addNote(workerSheet, factoryProductionText("factory-production.totalProducedBalesFinalized"), 12);
-  styleFactoryOperationalWorkbook(
-    book,
-    book.worksheets.map((worksheet) => ({
-      name: worksheet.name,
-      titleRow: 1,
-      headerRow: 5,
-    }))
-  );
+  styleFactoryOperationalWorkbook(book, allSheets(book, { titleRow: 1, headerRow: 5 }), appearance);
   return book;
 }
 
@@ -286,7 +283,7 @@ export async function exportWeeklyProductionExcel(
   const data = buildWeeklyProductionData(days);
   const excelModule = await import("exceljs");
   const runtime = excelModule.default ?? excelModule;
-  const workbook = createWorkbook(data, start, end, runtime.Workbook);
+  const workbook = createWorkbook(data, start, end, runtime.Workbook, await optionalSpecializedExcelAppearance());
   const raw = await workbook.xlsx.writeBuffer();
   const blob = new Blob([raw], {
     type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

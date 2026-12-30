@@ -1,6 +1,7 @@
 import ExcelJS from "exceljs";
 import { describe, expect, it, vi } from "vitest";
 import { toArrayBuffer } from "../server/lib/bufferCompatibility";
+import { DEFAULT_EXCEL_APPEARANCE_SETTINGS } from "../shared/universal-excel/appearanceSettings";
 
 vi.mock("../server/db", () => ({
   db: { execute: vi.fn() },
@@ -10,6 +11,7 @@ import {
   buildCanonicalInvoiceExcel,
   buildCanonicalInvoicePdf,
   type CanonicalInvoiceDocument,
+  type InvoiceRenderOptions,
 } from "../server/services/invoice-document/factoryInvoiceDocumentService";
 
 const invoice: CanonicalInvoiceDocument = {
@@ -88,6 +90,21 @@ describe("canonical factory invoice rendering", () => {
     expect(dataRow.getCell(totalWeightColumn).value).toBe(90);
     expect(dataRow.getCell(unitPriceColumn).value).toBe(120);
     expect(dataRow.getCell(totalColumn).value).toBe(240);
+  });
+
+  it("heads the invoice with the company it is made for, in that company's colour", async () => {
+    const appearance = { ...DEFAULT_EXCEL_APPEARANCE_SETTINGS, brandName: "Green Yard", accentColor: "#0A7D3C" };
+    const read = async (options: InvoiceRenderOptions) => {
+      const workbook = new ExcelJS.Workbook();
+      const { buffer } = await buildCanonicalInvoiceExcel(invoice, options);
+      await workbook.xlsx.load(toArrayBuffer(buffer));
+      return { heading: workbook.worksheets[0].getCell("A2").value, creator: workbook.creator };
+    };
+    expect(await read({ identity: { heading: "Green Yard", appearance } })).toEqual({
+      heading: "Green Yard",
+      creator: "Green Yard",
+    });
+    expect((await read({})).heading).toBe("DAKZO SYSTEMS");
   });
 
   it("groups Cream first, then Number 1/2, and writes readable blue subtotal bands", async () => {

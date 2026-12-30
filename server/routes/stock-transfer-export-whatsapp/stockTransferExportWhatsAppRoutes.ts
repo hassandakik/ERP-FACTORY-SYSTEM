@@ -1,3 +1,4 @@
+import { loadCompanyExcelAppearance } from "../../services/excelAppearanceSettings";
 import { hasDistinctIds } from "./validSelection";
 /**
  * Manually send a cost-free Stock Transfer Order workbook to 1-2 configured
@@ -173,12 +174,7 @@ export function registerStockTransferExportWhatsAppRoutes(app: Express) {
         const items = parseItems(req.body?.items);
         const transferDate = String(req.body?.transferDate || "");
         const destination = excelText(req.body?.destination, 100);
-        if (
-          !items ||
-          !destination ||
-          !/^\d{4}-\d{2}-\d{2}$/.test(transferDate) ||
-          Number.isNaN(Date.parse(transferDate + "T00:00:00Z"))
-        ) {
+        if (!items || !destination || !isTransferDate(transferDate)) {
           return res.status(400).json({ message: "Invalid transfer order, date or destination." });
         }
         const [selected, company, wa] = await Promise.all([
@@ -199,6 +195,7 @@ export function registerStockTransferExportWhatsAppRoutes(app: Express) {
             .json({ message: "Connect and enable the main WhatsApp instance in Settings → Export Center." });
         }
         const workbook = await createNoCostExcel({
+          appearance: await loadCompanyExcelAppearance(id),
           companyName: company.rows[0].name,
           destinationName: destination,
           transferDate,
@@ -245,4 +242,8 @@ export function registerStockTransferExportWhatsAppRoutes(app: Express) {
   );
   registerPosTransferDelegatedApprovalRoutes(app, { createNoCostExcel });
   registerStockTransferOrderWaApprovalRoutes(app);
+}
+
+function isTransferDate(value: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + "T00:00:00Z"));
 }

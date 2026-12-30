@@ -1,7 +1,8 @@
-import { companyLogoImage, fitColumns } from "../../lib/excelSheet";
-import { sendWorkbook } from "../../excelHelper";
+import { sendFinancialReport } from "../../services/companyReportWorkbook";
+import { addCompanyHeading } from "../../lib/excelSheet";
+import type { CompanyDocumentIdentity } from "../../services/companyDocumentIdentity";
+import { fitColumns } from "../../lib/excelSheet";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
-import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 /**
  * Shared state and helpers for the factoryReportRoutes routes.
  *
@@ -35,7 +36,7 @@ const rateFmt = excelNumberFormat("unit-price", { currencyCode: "USD", maximumFr
 
 export async function generateExcel(
   res: ReportDownloadResponse,
-  companyName: string,
+  company: CompanyDocumentIdentity,
   startDate: string,
   endDate: string,
   supplierSummaries: SupplierUsageSummaryRow[],
@@ -47,14 +48,8 @@ export async function generateExcel(
 ) {
   const workbook = new ExcelJS.Workbook();
   const boldFont = { bold: true };
-  const xlLogoId2 = companyLogoImage(workbook);
   const sheet1 = workbook.addWorksheet("Summary");
-  const lr1 = sheet1.addRow([]);
-  lr1.height = 90;
-  if (xlLogoId2 !== null) sheet1.addImage(xlLogoId2, { tl: { col: 1.5, row: 0 }, ext: { width: 300, height: 90 } });
-  const rn1 = sheet1.addRow(["DAKZO SYSTEMS"]);
-  rn1.getCell(1).font = { bold: true, size: 16, color: { argb: "FF1F3864" } };
-  rn1.getCell(1).alignment = { horizontal: "center" };
+  addCompanyHeading(workbook, sheet1, company, { columns: hideAllCosts ? 6 : 9, logoColumn: 1.5 });
   const rn1Title = sheet1.addRow(["Supplier Usage Report"]);
   rn1Title.getCell(1).font = boldFont;
   rn1Title.getCell(1).alignment = { horizontal: "center" };
@@ -212,11 +207,7 @@ export async function generateExcel(
 
   fitColumns(sheet4);
 
-  styleUniversalFinancialWorkbook(
-    workbook,
-    workbook.worksheets.map((ws) => ({ name: ws.name }))
-  );
-  await sendWorkbook(res, workbook, `supplier_usage_report_${startDate}_${endDate}.xlsx`);
+  await sendFinancialReport(res, workbook, `supplier_usage_report_${startDate}_${endDate}.xlsx`, company.appearance);
 }
 
 function mixCells(

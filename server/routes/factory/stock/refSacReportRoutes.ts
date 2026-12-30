@@ -1,3 +1,4 @@
+import { loadCompanyExcelAppearance } from "../../../services/excelAppearanceSettings";
 import { contentDisposition } from "../../../lib/contentDisposition";
 import type { Express, Request, Response } from "express";
 import { requireAuth } from "../../../auth";
@@ -24,7 +25,7 @@ async function sendExport(req: Request, res: Response, includeSales: boolean) {
   try {
     const { query } = validatedInput(req, input);
     const report = await loadRefSacReport(req, query, includeSales);
-    const buffer = await buildRefSacReportWorkbook(report);
+    const buffer = await buildRefSacReportWorkbook(report, await loadCompanyExcelAppearance(report.companyId));
     res.set({
       "Cache-Control": "private, no-store",
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

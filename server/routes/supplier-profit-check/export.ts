@@ -1,3 +1,4 @@
+import { sendFinancialReport } from "../../services/companyReportWorkbook";
 import { loadFileDates } from "../../lib/fileDates";
 import { solidFill } from "../../lib/excelSheet";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
@@ -13,7 +14,7 @@ import ExcelJS from "exceljs";
 import { pool } from "../../db";
 import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
-import { NAVY, LIGHT_GOLD, WHITE, applyHeader, sendWorkbook } from "./exportHelpers";
+import { NAVY, LIGHT_GOLD, WHITE, applyHeader } from "./exportHelpers";
 import { registerSupplierProfitInternalExportRoutes } from "./registerSupplierProfitInternalExportRoutes";
 import { apiError } from "@shared/i18n/serverMessages";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
@@ -157,7 +158,7 @@ export function registerSupplierProfitExportRoutes(app: Express, officeOnly: Req
         totalRow.getCell(3).numFmt = "#,##0";
         totalRow.getCell(5).numFmt = excelNumberFormat("money", { currencyCode: "USD" });
 
-        await sendWorkbook(res, workbook, `proforma-${proforma.reference}.xlsx`);
+        await sendFinancialReport(res, workbook, `proforma-${proforma.reference}.xlsx`, companyId);
       } catch (err: unknown) {
         logger.error("[supplier-profit-check/export-supplier]", { error: getErrorMessage(err) });
         sendHttpError(res, err);

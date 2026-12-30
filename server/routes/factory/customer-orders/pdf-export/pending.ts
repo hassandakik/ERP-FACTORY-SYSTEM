@@ -1,5 +1,8 @@
-import { companyLogoImage, solidFill } from "../../../../lib/excelSheet";
-import { sendWorkbook } from "../../../../excelHelper";
+import { addCompanyHeading } from "../../../../lib/excelSheet";
+import { loadCompanyDocumentIdentity } from "../../../../services/companyDocumentIdentity";
+import type { CompanyDocumentIdentity } from "../../../../services/companyDocumentIdentity";
+import { sendFinancialReport } from "../../../../services/companyReportWorkbook";
+import { solidFill } from "../../../../lib/excelSheet";
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Workbook, Worksheet } from "exceljs";
 /**
@@ -56,12 +59,8 @@ export function registerOrderPendingExportRoutes(app: Express) {
       const workbook = new ExcelJS.Workbook();
       const sheet = workbook.addWorksheet("Loading");
 
-      const NUM_COLS_LOADING = 6;
-      configurePendingColumns(sheet, workbook);
-      const ldTitle = sheet.addRow([`Loading List — ${customerName}`]);
-      ldTitle.getCell(1).font = { bold: true, size: 13 };
-      ldTitle.getCell(1).alignment = { horizontal: "center" };
-      sheet.mergeCells(ldTitle.number, 1, ldTitle.number, NUM_COLS_LOADING);
+      const identity = await loadCompanyDocumentIdentity(companyId);
+      addLoadingHeading(sheet, workbook, identity, customerName);
       sheet.addRow([]);
 
       const ldHdr = sheet.addRow(["#", "Ref Code", "Article Code", "Name", "Weight (kg)", "Total Weight (kg)"]);
@@ -101,7 +100,9 @@ export function registerOrderPendingExportRoutes(app: Express) {
       totalRow.getCell("totalWeight").numFmt = "#,##0.00";
 
       const safeName = buildExportFilename([String(orderId), customerName], "xlsx");
-      await sendWorkbook(res, workbook, `loading_${safeName}`);
+      await sendFinancialReport(res, workbook, `loading_${safeName}`, identity.appearance, [
+        { name: "Loading", headerRow: ldHdr.number },
+      ]);
     } catch (error: unknown) {
       logger.error("Error exporting pending loading:", { error: error });
       if (!res.headersSent) sendHttpError(res, error);
@@ -113,7 +114,12 @@ export function registerOrderPendingExportRoutes(app: Express) {
   // ───────────────────────────────────────────────
 }
 
-function configurePendingColumns(sheet: Worksheet, workbook: Workbook) {
+function addLoadingHeading(
+  sheet: Worksheet,
+  workbook: Workbook,
+  identity: CompanyDocumentIdentity,
+  customerName: string
+) {
   sheet.columns = [
     { key: "seq", width: 6 },
     { key: "refCode", width: 20 },
@@ -123,10 +129,9 @@ function configurePendingColumns(sheet: Worksheet, workbook: Workbook) {
     { key: "totalWeight", width: 18 },
   ];
 
-  // Logo header rows
-  const logoId = companyLogoImage(workbook);
-  if (logoId !== null) {
-    sheet.addRow([]).height = 90;
-    sheet.addImage(logoId, { tl: { col: 2.4, row: 0 }, ext: { width: 300, height: 90 } });
-  }
+  addCompanyHeading(workbook, sheet, identity, { columns: 6, logoColumn: 2.4 });
+  const title = sheet.addRow([`Loading List — ${customerName}`]);
+  title.getCell(1).font = { bold: true, size: 13 };
+  title.getCell(1).alignment = { horizontal: "center" };
+  sheet.mergeCells(title.number, 1, title.number, 6);
 }

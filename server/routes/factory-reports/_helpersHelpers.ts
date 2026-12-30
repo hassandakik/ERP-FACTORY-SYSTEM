@@ -1,8 +1,8 @@
 // Extracted from ./_helpers.ts
+import { sendFinancialReport } from "../../services/companyReportWorkbook";
+import { addCompanyHeading } from "../../lib/excelSheet";
+import type { CompanyDocumentIdentity } from "../../services/companyDocumentIdentity";
 import { streamPdf } from "../../lib/pdfDocument";
-import { companyLogoImage } from "../../lib/excelSheet";
-import { sendWorkbook } from "../../excelHelper";
-import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 import PDFDocument from "pdfkit";
 import ExcelJS from "exceljs";
 import { addPdfBranding, type ReportDownloadResponse } from "./_helpersGeneratePdf";
@@ -24,19 +24,13 @@ export function generateEmptyPdf(res: ReportDownloadResponse, companyName: strin
 
 export async function generateEmptyExcel(
   res: ReportDownloadResponse,
-  companyName: string,
+  company: CompanyDocumentIdentity,
   startDate: string,
   endDate: string
 ) {
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet("Summary");
-  const xlLogoId = companyLogoImage(workbook);
-  const lr = sheet.addRow([]);
-  lr.height = 90;
-  if (xlLogoId !== null) sheet.addImage(xlLogoId, { tl: { col: 1.5, row: 0 }, ext: { width: 300, height: 90 } });
-  const rn = sheet.addRow(["DAKZO SYSTEMS"]);
-  rn.getCell(1).font = { bold: true, size: 16, color: { argb: "FF1F3864" } };
-  rn.getCell(1).alignment = { horizontal: "center" };
+  addCompanyHeading(workbook, sheet, company, { columns: 6, logoColumn: 1.5 });
   const rnTitle = sheet.addRow(["Supplier Usage Report"]);
   rnTitle.getCell(1).font = { bold: true, size: 13 };
   rnTitle.getCell(1).alignment = { horizontal: "center" };
@@ -44,8 +38,7 @@ export async function generateEmptyExcel(
   sheet.addRow([]);
   sheet.addRow(["No data found for the selected period and filters."]);
 
-  styleUniversalFinancialWorkbook(workbook, [{ name: "Summary" }]);
-  await sendWorkbook(res, workbook, `supplier_usage_report_${startDate}_${endDate}.xlsx`);
+  await sendFinancialReport(res, workbook, `supplier_usage_report_${startDate}_${endDate}.xlsx`, company.appearance);
 }
 
 /** A factory_mix_batch_sources row as the supplier-usage report reads it. */
