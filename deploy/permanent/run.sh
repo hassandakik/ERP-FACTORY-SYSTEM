@@ -24,21 +24,4 @@ FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname IN ('factory_
 SQL
 echo 'Isolated ERP database, users, companies, assignments'
 db -c "select current_database(), (select count(*) from public.users), (select count(*) from public.companies), (select count(*) from public.user_company_roles)"
-[[ "$DATABASE_URL" == *"@dpg-dcqcmnjl550s73bca990-a"* ]] || exit 1
-cat > angola-check.ts <<'CHECK'
-import {db} from "./server/db";
-import {sql} from "drizzle-orm";
-import {syncAngola} from "./server/routes/containers/syncAngola";
-(async()=>{try{await db.transaction(async tx=>{
-await tx.execute(sql.raw("set local app.company_scope_maintenance='on'"));
-for(const cost of ["21296.00","21276.00","21286.00"]){
-await syncAngola(tx,{session:{}} as any,24584,cost);
-await tx.execute(sql.raw("set constraints all immediate"));
-const r=await tx.execute(sql.raw("select v.id,v.total_amount,sum(e.debit_amount-e.credit_amount) gap,sum(e.debit_amount-e.credit_amount) filter(where e.customer_id=58 or e.supplier_id=82) delta,s.total_amount bill from vouchers v join voucher_entries e on e.voucher_id=v.id cross join container_sales s where s.container_id=779 and v.id in (24584,24585) group by v.id,s.total_amount order by v.id"));
-console.log("RTEST"+JSON.stringify(r.rows));
-await tx.execute(sql.raw("set constraints all deferred"));
-} throw Error("rollback-test");});}catch(e:any){console.log("RRESULT",e.cause?.message||e.message?.slice(0,220));}process.exit(0)})();
-CHECK
-timeout 25 ./node_modules/.bin/tsx angola-check.ts || echo RFAIL
-rm -f angola-check.ts
 exec npm start
