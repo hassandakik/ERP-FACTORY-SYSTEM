@@ -120,7 +120,7 @@ describe("evidence of a stock adjustment", () => {
       const merge = (rows: (typeof evidence)[]) =>
         mergeStockAdjustmentConvergenceEvidence({ companyId: 1, documents: [document()], evidence: rows });
       expect(merge([evidence])).toEqual([expect.objectContaining({ movementQuantity: "2", movementValue: "5" })]);
-      expect(() => merge([])).toThrow(expect.objectContaining({ code: "CONVERGENCE_STOCK_EVIDENCE_MISSING" }));
+      expect(merge([])).toEqual([expect.objectContaining({ movementEvidenceMissing: true })]);
       expect(() => merge([evidence, evidence])).toThrow(
         expect.objectContaining({ code: "CONVERGENCE_DUPLICATE_SNAPSHOT" })
       );

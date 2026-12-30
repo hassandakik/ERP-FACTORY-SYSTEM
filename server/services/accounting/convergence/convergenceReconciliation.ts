@@ -1,3 +1,4 @@
+import { checkDaybookMirror } from "./checkDaybookMirror";
 import { checkSingleSidedLedger } from "./checkSingleSidedLedger";
 import type { AccountingConvergenceSnapshot, StockConvergenceSnapshot } from "./convergenceReconciliationTypes";
 import Decimal from "decimal.js";
@@ -136,7 +137,8 @@ export async function reconcileConvergenceTx<
 
     const voucherDebit = checkVoucherLedger(row, identity, discrepancies);
 
-    checkDaybook(row, identity, voucherDebit, discrepancies);
+    const daybook = row.daybookBaseAmount == null ? null : decimal(row.daybookBaseAmount, "daybookBaseAmount");
+    checkDaybookMirror({ row, identity, voucher: voucherDebit, daybook }, discrepancies);
   }
 
   checkStockSnapshots(stock, companyId, discrepancies);
@@ -247,6 +249,19 @@ function checkStockSnapshots(
       });
     }
 
+    // Reported per document: rejecting the company instead would leave every
+    // other voucher and stock document in it unchecked.
+    if (row.movementEvidenceMissing) {
+      discrepancies.push({
+        domain: "inventory",
+        identity,
+        code: "STOCK_EVIDENCE_MISSING",
+        expected: "canonical movement evidence",
+        actual: "missing",
+      });
+      continue;
+    }
+
     compare(
       discrepancies,
       "inventory",
@@ -263,38 +278,5 @@ function checkStockSnapshots(
       decimal(row.documentValue, "documentValue"),
       decimal(row.movementValue, "movementValue")
     );
-  }
-}
-
-function checkDaybook(
-  row: AccountingConvergenceSnapshot, identity: string, voucherDebit: Decimal, discrepancies: ConvergenceDiscrepancy[]
-) {
-  if (row.expectsDaybook) {
-    if (row.daybookBaseAmount == null) {
-      discrepancies.push({
-        domain: "accounting",
-        identity,
-        code: "DAYBOOK_MISSING",
-        expected: voucherDebit.toFixed(),
-        actual: "missing",
-      });
-    } else {
-      compare(
-        discrepancies,
-        "accounting",
-        identity,
-        "DAYBOOK_AMOUNT_MISMATCH",
-        voucherDebit,
-        decimal(row.daybookBaseAmount, "daybookBaseAmount")
-      );
-    }
-  } else if (row.daybookBaseAmount != null) {
-    discrepancies.push({
-      domain: "accounting",
-      identity,
-      code: "DAYBOOK_UNEXPECTED",
-      expected: "missing",
-      actual: decimal(row.daybookBaseAmount, "daybookBaseAmount").toFixed(),
-    });
   }
 }
