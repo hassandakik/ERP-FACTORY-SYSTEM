@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { searchAny } from "@shared/searchNormalization";
 import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -139,7 +140,8 @@ function MobileQuantityFields({
   index: number;
 }) {
   const { t } = useModuleTranslation(vouchersCatalog);
-  const { isPOS, stockTransferToEdit, voucherIdToEdit } = model;
+  const initialQuantity = useRef("");
+  const { isPOS } = model;
   const { stockTransferForm } = model.lines;
   const { setTransferQtyDraft, transferQtyDraft } = model.lookup;
   return (
@@ -150,7 +152,10 @@ function MobileQuantityFields({
           type="text"
           inputMode="decimal"
           value={transferQtyDraft[`m${index}`] !== undefined ? transferQtyDraft[`m${index}`] : entry?.quantity || ""}
-          onFocus={() => setTransferQtyDraft((prev) => ({ ...prev, [`m${index}`]: entry?.quantity || "" }))}
+          onFocus={() => {
+            initialQuantity.current = entry?.quantity || "";
+            setTransferQtyDraft((prev) => ({ ...prev, [`m${index}`]: entry?.quantity || "" }));
+          }}
           onChange={(e) => {
             const raw = e.target.value;
             setTransferQtyDraft((prev) => ({ ...prev, [`m${index}`]: raw }));
@@ -165,14 +170,10 @@ function MobileQuantityFields({
               delete n[`m${index}`];
               return n;
             });
-            const quantity = typedTransferQuantity(
-              raw,
-              entry,
-              voucherIdToEdit ? stockTransferToEdit?.items : undefined
-            );
-            if (quantity !== null) stockTransferForm.setValue(`entries.${index}.quantity`, quantity);
+            const quantity = typedTransferQuantity(raw, initialQuantity.current);
+            stockTransferForm.setValue(`entries.${index}.quantity`, quantity);
           }}
-          placeholder={voucherIdToEdit ? t("vouchers.t1ToReduce2") : "0"}
+          placeholder="8 / +2 / -2"
           data-testid={`input-transfer-quantity-mobile-${index}`}
           className="w-full px-3 py-2 text-sm border rounded-md bg-background outline-hidden focus:ring-1 focus:ring-ring font-mono text-end"
         />
