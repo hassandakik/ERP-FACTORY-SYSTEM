@@ -1,6 +1,5 @@
-import { createCompanyPdf } from "../../../services/companyPdf";
 import { PDF } from "@shared/reportColors";
-import { pdfCompanyName, pdfBytes } from "../../../lib/pdfDocument";
+import { createDesignedPdf, pdfBytes, pdfCompanyName, type PdfDesign } from "../../../lib/pdfDocument";
 
 import { sumMoney, toMoney } from "../../../lib/money";
 import type { LoadingSummary, SessionLoadingReportInput } from "./reportHtml";
@@ -15,8 +14,13 @@ function dateTime(value?: Date | string | null, fallback = "—"): string {
   return value ? new Date(value).toLocaleString() : fallback;
 }
 
-async function renderPdf(title: string, companyId: number, write: (doc: PDFKit.PDFDocument) => void): Promise<Buffer> {
-  const doc = await createCompanyPdf(companyId, { size: "A4", margin: 36, info: { Title: title } });
+/** Draws only: the caller reads the company's design, so this needs no database. */
+async function renderPdf(
+  title: string,
+  design: PdfDesign | undefined,
+  write: (doc: PDFKit.PDFDocument) => void
+): Promise<Buffer> {
+  const doc = createDesignedPdf(design, { margin: 36, info: { Title: title } });
   const bytes = pdfBytes(doc);
 
   registerLoadingReportFonts(doc);
@@ -69,12 +73,12 @@ function writeRemainingBales(doc: PDFKit.PDFDocument, bales: Bale[], finished: s
   );
 }
 
-export function renderInvoiceLoadingReportPdf(summary: LoadingSummary): Promise<Buffer> {
+export function renderInvoiceLoadingReportPdf(summary: LoadingSummary, design?: PdfDesign): Promise<Buffer> {
   const { invoice, totals, lines, sessions, invoiceBales } = summary;
   const loaded = invoiceBales.filter((bale) => bale.loaded);
   const remaining = invoiceBales.filter((bale) => !bale.loaded);
 
-  return renderPdf("INVOICE LOADING REPORT", invoice.companyId, (doc) => {
+  return renderPdf("INVOICE LOADING REPORT", design, (doc) => {
     writeReportTable(
       doc,
       "Invoice details",
@@ -138,13 +142,11 @@ export function renderInvoiceLoadingReportPdf(summary: LoadingSummary): Promise<
   });
 }
 
-export function renderSessionLoadingReportPdf({
-  session,
-  invoice,
-  sessionBales,
-  remainingBales,
-}: SessionLoadingReportInput): Promise<Buffer> {
-  return renderPdf(`LOADING SESSION #${session.id}`, session.companyId, (doc) => {
+export function renderSessionLoadingReportPdf(
+  { session, invoice, sessionBales, remainingBales }: SessionLoadingReportInput,
+  design?: PdfDesign
+): Promise<Buffer> {
+  return renderPdf(`LOADING SESSION #${session.id}`, design, (doc) => {
     writeReportTable(
       doc,
       "Session details",

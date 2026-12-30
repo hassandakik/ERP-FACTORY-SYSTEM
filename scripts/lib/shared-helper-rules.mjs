@@ -268,7 +268,7 @@ export const SHARED_HELPER_RULES = [
   {
     id: "company-pdf",
     roots: ["server"],
-    homes: ["server/services/companyPdf.ts"],
+    homes: ["server/lib/pdfDocument.ts"],
     pattern: /\bnew PDFDocument\(/g,
     use: "createCompanyPdf(companyId, { margin }) from server/services/companyPdf.ts, which gives the PDF the company's name, logo and colour",
   },

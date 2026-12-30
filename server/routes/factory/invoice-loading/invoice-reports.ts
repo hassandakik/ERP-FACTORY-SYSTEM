@@ -40,7 +40,7 @@ export function registerInvoiceLoadingReportRoutes(app: Express) {
 
         res.vary("Accept");
         if (req.accepts(["html", "pdf"]) === "pdf") {
-          const pdf = await renderInvoiceLoadingReportPdf(summary);
+          const pdf = await renderInvoiceLoadingReportPdf(summary, await documentIdentityOrDefault(companyId));
           res.setHeader(
             "Content-Disposition",
             contentDisposition(buildSafeFilename([`invoice-${invoiceId}-loading-report`], "pdf"))

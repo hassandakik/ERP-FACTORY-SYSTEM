@@ -35,7 +35,7 @@ export function registerSessionPdfExport(app: Express) {
         const report = { pdfTitle, session, invoice, sessionBales, remainingBales };
         res.vary("Accept");
         if (req.accepts(["html", "pdf"]) === "pdf") {
-          const pdf = await renderSessionLoadingReportPdf(report);
+          const pdf = await renderSessionLoadingReportPdf(report, await documentIdentityOrDefault(companyId));
           res.setHeader(
             "Content-Disposition",
             contentDisposition(buildSafeFilename([`loading-session-${sessionId}`], "pdf"))

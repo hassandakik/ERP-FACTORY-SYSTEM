@@ -1,6 +1,7 @@
 import bidiFactory from "bidi-js";
 import fs from "fs";
 import path from "path";
+import PDFDocument from "pdfkit";
 import { PDF, printedBrandColors } from "@shared/reportColors";
 import { COMPANY_LOGO_PATH } from "./companyLogo";
 import { contentDisposition } from "./contentDisposition";
@@ -34,7 +35,7 @@ export function streamPdf(res: PdfResponse, doc: PDFKit.PDFDocument, fileName: s
 }
 
 /** Whose document it is: the name it prints, and the company's saved design. */
-interface PdfDesign {
+export interface PdfDesign {
   heading: string;
   appearance: { accentColor: string; logoDataUrl: string | null };
 }
@@ -56,6 +57,17 @@ export function applyPdfDesign(doc: PDFKit.PDFDocument, design: PdfDesign): PDFK
   doc.fillColor = (color, opacity) => fillColor(inCompanyColor(color), opacity);
   doc.strokeColor = (color, opacity) => strokeColor(inCompanyColor(color), opacity);
   return doc;
+}
+
+export type PdfOptions = PDFKit.PDFDocumentOptions & { landscape?: boolean };
+
+/** Starts a PDF in a design already read, without touching the database. A4 unless told otherwise. */
+export function createDesignedPdf(
+  design: PdfDesign | undefined,
+  { landscape, ...options }: PdfOptions
+): PDFKit.PDFDocument {
+  const doc = new PDFDocument({ size: "A4", layout: landscape ? "landscape" : "portrait", ...options });
+  return design ? applyPdfDesign(doc, design) : doc;
 }
 
 /** The name of the company the document was made for, or "" when it was not given one. */
