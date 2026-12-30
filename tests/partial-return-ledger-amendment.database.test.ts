@@ -45,7 +45,8 @@ async function approveFixtureContainer(
     "SELECT pg_get_functiondef('public.ic_receipt_amendment_transition_allowed(text,jsonb,jsonb)'::regprocedure) AS rule"
   );
   expect(rule.split(approved)).toHaveLength(2);
-  await w.q(rule.replace(approved, `c.id=${containerId}`));
+  await w.q("SELECT set_config('app.test_approved_container',$1,true)", [String(containerId)]);
+  await w.q(rule.replace(approved, "c.id::text=current_setting('app.test_approved_container')"));
 }
 
 it(
