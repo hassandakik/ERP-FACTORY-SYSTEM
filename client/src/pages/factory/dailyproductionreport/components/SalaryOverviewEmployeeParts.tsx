@@ -33,27 +33,28 @@ export function SalaryOverviewEmployeeTrigger({
           event.preventDefault();
           setEmpPayrollOpen((open) => !open);
         }}
-        className="py-3 px-4 cursor-pointer select-none rounded-[inherit] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+        className="cursor-pointer select-none p-5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         data-testid="trigger-employee-payroll"
       >
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            {t("factory-production.employeeExpected")}
-          </p>
+          <p className="text-sm text-muted-foreground">{t("factory-production.employeeExpected")}</p>
           <ChevronDown
             className={`h-3.5 w-3.5 text-muted-foreground shrink-0 transition-transform duration-150 ${empPayrollOpen ? "rotate-180" : ""}`}
           />
         </div>
         <div className="flex items-baseline gap-3 mt-1 flex-wrap">
           {empExpected !== null ? (
-            <p className="text-xl font-bold tabular-nums text-foreground" data-testid="text-employee-expected-salary">
+            <p
+              className="text-2xl font-semibold tracking-tight tabular-nums text-foreground"
+              data-testid="text-employee-expected-salary"
+            >
               {fmtSalary(empExpected)}
             </p>
           ) : (
-            <p className="text-xl font-bold tabular-nums text-muted-foreground">—</p>
+            <p className="text-2xl font-semibold tracking-tight tabular-nums text-muted-foreground">—</p>
           )}
           {ms && ms.daysInMonth > 0 && (
-            <p className="text-sm font-semibold tabular-nums text-muted-foreground">
+            <p className="text-sm tabular-nums text-muted-foreground">
               {fmtSalary(ms.totalEmployeeMonthlySalary / ms.daysInMonth)}
               <span className="text-xs font-normal text-muted-foreground ms-1">/day</span>
             </p>
@@ -75,7 +76,7 @@ export function SalaryOverviewEmployeeBreakdown({ ms }: { ms: MonthlySalarySumma
   const { t } = useModuleTranslation(factoryProductionCatalog);
   const fmtSalary = useDisplayUsdNumberFormatter();
   return (
-    <div className="border-t px-4 pb-3 pt-2 space-y-1">
+    <div className="px-5 pb-5 space-y-1">
       {ms?.employeeBreakdown && ms.employeeBreakdown.length > 0 ? (
         <>
           <div className="grid grid-cols-[minmax(0,1.4fr)_1fr_1fr] gap-1 text-xs font-medium text-muted-foreground mb-1.5 px-0.5">
@@ -89,7 +90,7 @@ export function SalaryOverviewEmployeeBreakdown({ ms }: { ms: MonthlySalarySumma
               <div key={e.id} className="grid grid-cols-[minmax(0,1.4fr)_1fr_1fr] gap-1 text-xs py-0.5">
                 <span className="truncate text-foreground/90">{e.name}</span>
                 <span className="text-end tabular-nums text-foreground">{fmtSalary(e.expected)}</span>
-                <span className="text-end tabular-nums text-sky-600 dark:text-sky-400">{fmtSalary(daily)}</span>
+                <span className="text-end tabular-nums text-foreground">{fmtSalary(daily)}</span>
               </div>
             );
           })}
@@ -98,7 +99,7 @@ export function SalaryOverviewEmployeeBreakdown({ ms }: { ms: MonthlySalarySumma
             <span className="text-end tabular-nums font-semibold text-foreground">
               {fmtSalary(ms.employeeBreakdown.reduce((sum, e) => sum + e.expected, 0))}
             </span>
-            <span className="text-end tabular-nums font-semibold text-sky-600 dark:text-sky-400">
+            <span className="text-end tabular-nums font-semibold text-foreground">
               {ms.daysInMonth > 0 ? fmtSalary(ms.totalEmployeeMonthlySalary / ms.daysInMonth) : "—"}
             </span>
           </div>

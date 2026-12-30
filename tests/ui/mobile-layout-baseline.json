@@ -41,7 +41,6 @@
     "client/src/components/CompanySelector.tsx",
     "client/src/pages/barcodelookup/BarcodeLookupView.tsx",
     "client/src/pages/factory/dailyproductionreport/FactoryOtwTrackingTab.tsx",
-    "client/src/pages/factory/dailyproductionreport/components/ProductionTabPanelSection.tsx",
     "client/src/pages/factory/factorycontainerloadingscan/FactoryContainerLoadingScan.tsx",
     "client/src/pages/factory/factorysheetsandsacks/FactorySheetsAndSacksSection.tsx",
     "client/src/pages/factory/factoryshippingcontainers/components/ShippingDashboardOverview.tsx",

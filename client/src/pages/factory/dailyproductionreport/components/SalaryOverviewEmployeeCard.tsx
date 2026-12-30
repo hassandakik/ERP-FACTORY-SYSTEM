@@ -1,7 +1,7 @@
 // Extracted from ./SalaryOverviewSection.tsx to keep that module under the source-size cap.
-import { Card } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 
+import { FIGURE_CELL_CLASS } from "./productionLook";
 import type { DailyProductionReportState } from "../useDailyProductionReport";
 import { SalaryOverviewEmployeeBreakdown, SalaryOverviewEmployeeTrigger } from "./SalaryOverviewEmployeeParts";
 
@@ -18,8 +18,8 @@ export function SalaryOverviewEmployeeCard({
   setEmpPayrollOpen: DailyProductionReportState["setEmpPayrollOpen"];
 }) {
   return (
-    <Collapsible open={empPayrollOpen} onOpenChange={setEmpPayrollOpen}>
-      <Card data-testid="card-employee-expected-salary">
+    <Collapsible className={FIGURE_CELL_CLASS} open={empPayrollOpen} onOpenChange={setEmpPayrollOpen}>
+      <div data-testid="card-employee-expected-salary">
         <SalaryOverviewEmployeeTrigger
           ms={ms}
           empExpected={empExpected}
@@ -29,7 +29,7 @@ export function SalaryOverviewEmployeeCard({
         <CollapsibleContent>
           <SalaryOverviewEmployeeBreakdown ms={ms} />
         </CollapsibleContent>
-      </Card>
+      </div>
     </Collapsible>
   );
 }

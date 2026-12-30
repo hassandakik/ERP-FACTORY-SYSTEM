@@ -4,39 +4,29 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import { FilteredNote } from "@/pages/stock-ledger/columnFilterParts";
 // Extracted from ./ProductionTabPanel.tsx to keep that module under the source-size cap.
-import { Card, CardContent } from "@/components/ui/card";
+import { SURFACE_CLASS } from "@/components/pageLook";
+import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { FlaskConical } from "lucide-react";
 import { useCompactDisplayUsdFormatter, useDisplayUsdNumberFormatter } from "@/hooks/use-display-usd-formatter";
 import { ExpandableCard } from "./ExpandableCard";
-import {
-  getProductionSummaryFormulas,
-  ProductionSummaryFormulaScope,
-  ProductionSummaryMetric,
-} from "./ProductionSummaryMetric";
+import { getProductionSummaryFormulas, ProductionSummaryFormulaScope } from "./ProductionSummaryMetric";
 import { useProductionTabPanelState } from "./ProductionTabPanelSection";
-import { type SummaryState, type SummaryFormulas, ProductionMoneySummary } from "./ProductionMoneySummary";
+import { type SummaryState, ProductionMoneySummary } from "./ProductionMoneySummary";
+import { ProductionWeightSummary } from "./ProductionWeightSummary";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
 
 export function ProductionTabPanelCardSummaryBar({
   data,
   isLoading,
-  isOwner,
   productionProfitMarginPct,
   productionProfitValue,
   showMoneySummary,
   valuationMode,
 }: Pick<
   ReturnType<typeof useProductionTabPanelState>,
-  | "data"
-  | "isLoading"
-  | "isOwner"
-  | "productionProfitMarginPct"
-  | "productionProfitValue"
-  | "showMoneySummary"
-  | "valuationMode"
+  "data" | "isLoading" | "productionProfitMarginPct" | "productionProfitValue" | "showMoneySummary" | "valuationMode"
 >) {
   const { tNode } = useModuleTranslation(factoryProductionCatalog);
   const money = useCompactDisplayUsdFormatter();
@@ -46,96 +36,45 @@ export function ProductionTabPanelCardSummaryBar({
   });
   return (
     <ProductionSummaryFormulaScope>
-      <Card data-testid="card-summary-bar">
-        <CardContent className="py-3 px-4">
-          {isLoading ? (
-            <div className="flex gap-6 flex-wrap">
-              <Skeleton className="h-5 w-40" />
-              <Skeleton className="h-5 w-40" />
-              <Skeleton className="h-5 w-40" />
-            </div>
-          ) : (
-            <div className="flex flex-col gap-2">
-              {/* Row 1 — money summary */}
-              {showMoneySummary && (
+      <section
+        className={cn("grid", showMoneySummary && "lg:grid-cols-[minmax(0,1fr)_22rem]", SURFACE_CLASS)}
+        data-testid="card-summary-bar"
+      >
+        {isLoading ? (
+          <div className="space-y-4 p-5 sm:p-7">
+            <Skeleton className="h-5 w-24" />
+            <Skeleton className="h-11 w-48" />
+            <Skeleton className="h-5 w-full max-w-md" />
+          </div>
+        ) : (
+          <>
+            {showMoneySummary && (
+              <div className="min-w-0 p-5 sm:p-7">
                 <ProductionMoneySummary
-                  {...{ isOwner, productionProfitMarginPct, productionProfitValue, valuationMode, formulas }}
+                  {...{ data, productionProfitMarginPct, productionProfitValue, valuationMode, formulas }}
                 />
+                {data && data.summary.missingSellingPriceBales > 0 && (
+                  <p role="status" className="mt-4 text-sm font-medium text-warning-soft-foreground">
+                    {tNode("factory-production.missingSellingPricesFor", {
+                      count: Number(data.summary.missingSellingPriceBales),
+                      missingSellingPriceBales: data.summary.missingSellingPriceBales,
+                    })}
+                  </p>
+                )}
+              </div>
+            )}
+            <div
+              className={cn(
+                "flex items-center p-5 sm:p-7",
+                showMoneySummary && "border-t border-border/60 bg-muted/30 lg:border-s lg:border-t-0"
               )}
-
-              {showMoneySummary && data && data.summary.missingSellingPriceBales > 0 && (
-                <p role="status" className="text-sm font-medium text-amber-700 dark:text-amber-300">
-                  {tNode("factory-production.missingSellingPricesFor", {
-                    count: Number(data.summary.missingSellingPriceBales),
-                    missingSellingPriceBales: data.summary.missingSellingPriceBales,
-                  })}
-                </p>
-              )}
-
-              {/* Row 2 — weight breakdown */}
-              <ProductionWeightSummary data={data} showMoneySummary={showMoneySummary} formulas={formulas} />
+            >
+              <ProductionWeightSummary data={data} formulas={formulas} />
             </div>
-          )}
-        </CardContent>
-      </Card>
+          </>
+        )}
+      </section>
     </ProductionSummaryFormulaScope>
-  );
-}
-
-function ProductionWeightSummary({
-  data,
-  showMoneySummary,
-  formulas,
-}: Pick<SummaryState, "data" | "showMoneySummary"> & {
-  formulas: SummaryFormulas;
-}) {
-  const { t } = useModuleTranslation(factoryProductionCatalog);
-  const origKg = data?.rawMaterial.totalWeightKg ?? 0;
-  const productionsKg = (data?.production.totalWeightKg ?? 0) + (data?.wipersGarbage.totalWeightKg ?? 0);
-  // Total = Productions − Original Batches (material consumed → finished goods + waste)
-  const totalKg = productionsKg - origKg;
-  const isPositive = totalKg >= 0;
-  return (
-    <div
-      className={
-        showMoneySummary
-          ? "production-premium-weights flex flex-wrap items-center gap-5 pt-2 border-t border-border"
-          : "production-premium-weights flex flex-wrap items-center gap-5"
-      }
-    >
-      <div className="flex items-center gap-2">
-        <span className="text-sm font-semibold text-muted-foreground">{t("factory-production.productions")}</span>
-        <ProductionSummaryMetric
-          className="text-base font-bold"
-          testId="text-weight-productions"
-          formula={formulas.productions}
-        >
-          {formatKg(productionsKg)}
-        </ProductionSummaryMetric>
-      </div>
-      <span className="text-muted-foreground text-base font-semibold">&#8722;</span>
-      <div className="flex items-center gap-2">
-        <span className="text-sm font-semibold text-muted-foreground">{t("factory-production.originalBatches")}</span>
-        <ProductionSummaryMetric
-          className="text-base font-bold"
-          testId="text-weight-batches"
-          formula={formulas.batches}
-        >
-          {formatKg(origKg)}
-        </ProductionSummaryMetric>
-      </div>
-      <span className="text-muted-foreground text-base font-semibold">=</span>
-      <div className="flex items-center gap-2">
-        <span className="text-sm font-semibold text-muted-foreground">{t("factory-production.total")}</span>
-        <ProductionSummaryMetric
-          className={`text-base font-bold ${isPositive ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
-          testId="text-weight-total"
-          formula={formulas.total}
-        >
-          {formatKg(totalKg)}
-        </ProductionSummaryMetric>
-      </div>
-    </div>
   );
 }
 
@@ -244,7 +183,6 @@ export function ProductionTabPanelExpandableCardSection({
       badge={
         isLoading ? undefined : t("factory-production.mixBatchCount", { count: data?.rawMaterial.totalBatches ?? 0 })
       }
-      icon={FlaskConical}
       testId="card-mix-breakdown"
     >
       {isLoading ? (

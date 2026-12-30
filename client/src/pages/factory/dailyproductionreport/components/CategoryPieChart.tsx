@@ -4,9 +4,9 @@
  * Extracted from DailyProductionReport.tsx during the Phase 4 god-file split.
  */
 import { useMemo } from "react";
-import { Sun } from "lucide-react";
 import { ProductionDonutLegend } from "./ProductionDonutLegend";
 import { ProductionDonutPlot } from "./ProductionDonutPlot";
+import { CHART_PANEL_CLASS, CHART_TITLE_CLASS } from "./productionLook";
 import { ResponsiveChartPanel, ResponsiveChartViewport, ResponsiveLegendList } from "@/components/ui/responsive-report";
 
 import { GROUP_ORDER, PIE_COLORS, classifyCategory } from "../utils";
@@ -45,24 +45,24 @@ export function CategoryPieChart({
 
   return (
     <ResponsiveChartPanel
+      className={CHART_PANEL_CLASS}
       data-testid="card-category-pie"
       aria-label={t("factory-production.productionWeightByCategory")}
     >
-      <div className="production-premium-chart-title">
-        <Sun className="h-4 w-4" aria-hidden="true" />
-        {t("factory-production.productionBySeason")}
-      </div>
-      <div className="production-premium-chart-content grid min-w-0">
-        <ResponsiveLegendList aria-label={t("factory-production.categoryChartLegend")}>
-          <ProductionDonutLegend slices={slices} total={total} />
-        </ResponsiveLegendList>
-
+      <h3 className={CHART_TITLE_CLASS}>{t("factory-production.productionBySeason")}</h3>
+      <div className="production-premium-chart-content grid min-w-0 gap-4">
         <ResponsiveChartViewport
           label={t("factory-production.productionCategoryPieChart")}
-          className="w-full min-w-0 max-w-[9rem]"
+          className="mx-auto min-h-[10.75rem] w-full min-w-0 max-w-[9rem] text-center"
         >
           <ProductionDonutPlot slices={slices} total={total} />
         </ResponsiveChartViewport>
+        <ResponsiveLegendList
+          className="grid-cols-1 gap-0 divide-y divide-border/50 min-[420px]:grid-cols-1"
+          aria-label={t("factory-production.categoryChartLegend")}
+        >
+          <ProductionDonutLegend slices={slices} total={total} />
+        </ResponsiveLegendList>
       </div>
     </ResponsiveChartPanel>
   );

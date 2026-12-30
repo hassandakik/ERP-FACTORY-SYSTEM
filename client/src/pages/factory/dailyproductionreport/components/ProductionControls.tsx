@@ -39,14 +39,9 @@ export function ProductionControls({ state }: { state: ReturnType<typeof useProd
   const { t } = useModuleTranslation(factoryProductionCatalog);
   const { data, costsHidden, valuationMode } = state;
   return (
-    <div className="production-premium-topbar">
-      <div className="production-premium-heading">
-        <h2>
-          {t("factory-production.production")} <span>{t("factory-production.overview")}</span>
-        </h2>
-        <p>{t("factory-production.monitorProductionBatchesCosts")}</p>
-      </div>
-      <div className="production-premium-controls">
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+      <h2 className="text-xl font-semibold tracking-tight">{t("factory-production.productionOverview")}</h2>
+      <div className="flex flex-wrap items-center gap-2">
         <ProductionDateControls report={state.report} />
 
         <ProductionOverviewExportMenu {...{ data, costsHidden, valuationMode }} />

@@ -149,7 +149,7 @@ describe("Production overview figures", () => {
     openOverview({
       report: { ...REPORT, runningTableBalance: { weightKg: 400, value: 208.89, costPerKg: 0.5222222222 } },
     });
-    await screen.findByTestId("section-overall-balance-on-table");
+    await screen.findByTestId("card-balance-on-table");
     expect(screen.queryByTestId("text-running-rate")).toBeNull();
     expect(screen.queryByTestId("text-running-rate-formula")).toBeNull();
   });
