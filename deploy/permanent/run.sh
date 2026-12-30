@@ -69,13 +69,20 @@ update purchase_orders set supplier_id=84 where company_id=17 and id in(select p
 update voucher_entries set supplier_id=84 where id in(select id from active_lines where co=17 and supplier_id=28);
 
 -- Exclusive sandbox-only identity migration. Preserve source documents and all monetary facts.
+SET CONSTRAINTS ALL IMMEDIATE;
 ALTER TABLE voucher_entries DISABLE TRIGGER factory_dispatch_source_voucher_entries_guard;
+SET CONSTRAINTS ALL IMMEDIATE;
 ALTER TABLE voucher_entries DISABLE TRIGGER factory_dispatch_final_voucher_entries_guard;
+SET CONSTRAINTS ALL DEFERRED;
 update voucher_entries set ledger_account_id=845,customer_id=23 where id in(select id from active_lines where co=12 and (ledger_account_id=2680 or customer_id=41));
+SET CONSTRAINTS ALL IMMEDIATE;
 ALTER TABLE voucher_entries ENABLE TRIGGER factory_dispatch_final_voucher_entries_guard;
+SET CONSTRAINTS ALL IMMEDIATE;
 ALTER TABLE voucher_entries ENABLE TRIGGER factory_dispatch_source_voucher_entries_guard;
+SET CONSTRAINTS ALL IMMEDIATE;
 ALTER TABLE customer_orders DISABLE TRIGGER factory_dispatch_final_order_source_guard;
 update customer_orders set customer_id=23 where company_id=12 and id in(select id from jf);
+SET CONSTRAINTS ALL IMMEDIATE;
 ALTER TABLE customer_orders ENABLE TRIGGER factory_dispatch_final_order_source_guard;
 update factory_invoice_document_snapshots d set snapshot=jsonb_set(jsonb_set(d.snapshot::jsonb,'{customerName}',to_jsonb(c.legal_name)),'{customerCode}',to_jsonb(c.code)) from customers c where c.id=23 and c.company_id=12 and d.company_id=12 and d.order_id in(select id from jf);
 update customer_balances set customer_id=23 where company_id=12 and customer_id=41 and reference_id in(select id from jf);
@@ -91,7 +98,7 @@ IF EXISTS(select 1 from beforev b full join (select id,voucher_number,voucher_da
 IF EXISTS(select 1 from beforelines b full join (select id,voucher_id,debit_amount,credit_amount from active_lines) a using(id) where b.voucher_id not in(23187,23189) and b.* is distinct from a.* or b.id is null) THEN RAISE EXCEPTION 'voucher line changed'; END IF;
 IF (select count(*) from vouchers where id in (23187,23189) and optional)<>2 or exists (select 1 from active_lines where co=12 and (customer_id=41 or ledger_account_id=2680) or co=17 and supplier_id=28) THEN RAISE EXCEPTION 'source still active'; END IF;
 IF (select count(*) from jp join containers c on c.id=jp.id join purchase_orders p on p.id=jp.pid where c.supplier_id=84 and p.supplier_id=84 and p.voucher_id=jp.vid)<>21 or (select count(*) from customer_orders where id in(select id from jf) and customer_id=23)<>13 THEN RAISE EXCEPTION 'documents missing'; END IF;
-END $;
+END $$;
 select 'JF2',(select count(*) from beforev),(select count(*) from beforelines),(select count(*) from prior),(select count(*) from post);
 
 create table sandbox_jnah_history.after_balances as select * from post;
@@ -102,6 +109,11 @@ IF (select count(*) from pg_trigger where tgname in ('factory_dispatch_final_ord
 END $$;
 select 'JF3',count(*),sum(items_total),sum(grand_total) from sandbox_jnah_history.linked_history;
 select 'JF4',co,k,count(*),count(*) filter(where coalesce(b.bal,0)<>coalesce(p.bal,0)) from prior b full join post p using(co,k,a) group by 2,3;
+select 'JF5',v.company_id,v.voucher_type,count(distinct v.id) from vouchers v join sandbox_jnah_history.original_vouchers b using(id) where not v.optional group by 2,3;
+select 'JF6',v.company_id,count(*) filter(where v.reversal_of_voucher_id is not null),count(*) from vouchers v where v.company_id in(12,13,17) group by 2;
+select 'JF7',count(*),sum(o.total_bales),sum(c.items_total),sum(c.grand_total) from containers c join container_offloads o on c.id=o.container_id where c.id in(select id from jp) and c.supplier_id=84 and o.location_id=145 and c.company_id=17;
+select 'JF8',count(*),sum(subtotal_bales),sum(grand_total) from customer_orders where id in(select id from jf) and customer_id=23;
+select 'JF9',count(*),sum(debit_amount),sum(credit_amount) from active_lines where co=17 and supplier_id=84;
 
 ROLLBACK;
 AUDIT
