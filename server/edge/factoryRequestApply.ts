@@ -22,10 +22,12 @@ import type { Phase9FactoryWrite } from "./factoryRequestEnvelope.d.mts";
  *    (same table, same order) and filed, so later requests naming them are
  *    translated. A replay that created a different number of rows than the PC
  *    can only be rejected (PHASE9_FACTORY_REPLAY_DIVERGED).
+ *
+ * A route handled as "review" (a merge, a bulk delete, year end) is always held
+ * first (PHASE9_FACTORY_REVIEW_REQUIRED); approved, it runs over the cloud's own
+ * current records, whatever the PC had.
  */
 import type { PoolClient } from "pg";
-import { runWithPinnedDbClient } from "../lib/pinnedDbClient";
-import { injectRequest } from "../offline/factoryReplay/injectRequest";
 
 import {
   canonicalFactoryRow,
@@ -39,12 +41,11 @@ import { Phase9PcRecordNotYetSynced, recordPhase9PcRecordMapping } from "./pcRec
 import {
   authorize,
   insertedByTable,
-  replaySession,
-  replayUrl,
   type Queryable,
   type Phase9FactoryRequestEvent,
 } from "./factoryRequestApplyHelpers";
 import { sha256Hex } from "../lib/sha256";
+import { replayRequest } from "./factoryReplayBody";
 
 /** Answers the next sync run retries: a server failure, a timeout, too early, or the request rate spent. */
 const RETRYABLE_STATUSES: ReadonlySet<number> = new Set([408, 425, 429]);
@@ -157,23 +158,14 @@ async function apply(client: Queryable, event: Phase9FactoryRequestEvent, contex
 
     matchesCloudRow();
   }
-  const app = rejectConflicts(changed, context);
+  const review = match.route.handling === "review";
+  const app = rejectConflicts(changed, context, review);
   const positions = new Map<string, number | null>();
   for (const table of inserted.keys()) {
     const found = await client.query("SELECT factory_edge_serial_position($1) AS position", [table]);
     positions.set(table, found.rows[0]?.position == null ? null : Number(found.rows[0].position));
   }
-  const { session, csrfToken } = await replaySession(client, event);
-  const body = JSON.stringify(translateLocalIds(JSON.parse(p.bodyJson) as unknown, map));
-  const response = await runWithPinnedDbClient(client as PoolClient, () =>
-    injectRequest(app, {
-      method: p.method,
-      url: replayUrl(p.path, p.query, map),
-      headers: { ...p.headers, "x-csrf-token": csrfToken },
-      body,
-      session,
-    })
-  );
+  const response = await replayRequest(client as PoolClient, event, { siteId: context.siteId, map, app });
   checkReplayResponse(response);
 
   // 5. File the rows the replay created against the PC's.
@@ -188,6 +180,8 @@ async function apply(client: Queryable, event: Phase9FactoryRequestEvent, contex
       ]);
       const cloudIds = found.rows.map((row) => Number(row.id));
       if (cloudIds.length !== localIds.length) {
+        // Approved over the cloud's own records, which may be more or fewer than the PC had.
+        if (review) continue;
         throw new Phase9EventConflict("PHASE9_FACTORY_REPLAY_DIVERGED", {
           table,
           pcRows: localIds.length,

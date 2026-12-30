@@ -10,14 +10,14 @@
  * once; envelopes on the browser route are refused; the PC writes these
  * envelopes in the change's transaction and names its own transfers and
  * revisions by their local ids; the guard opens the transfer routes only in
- * entry mode, refuses finalizing anything but a transfer, and keeps a new
+ * entry mode, records finalizing any other voucher as a request, and keeps a new
  * transfer's own id as its reference.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import request from "supertest";
 import express from "express";
-import { Client } from "pg";
+import { Client, type PoolClient } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "@shared/schema";
 import { db, pool } from "../server/db";
@@ -63,6 +63,8 @@ async function transferQuantity(transferId: number): Promise<number> {
   );
   return Number(rows[0].q);
 }
+/** The PC's own connection for a change recorded as a whole request. */
+const leaseOf = (local: Client) => async (): Promise<PoolClient> => Object.assign(local, { release: () => undefined });
 
 beforeAll(async () => {
   process.env.OFFLINE_PC_SYNC_ENABLED = "1";
@@ -241,7 +243,7 @@ describe("PC offline transfer changes: on the PC", () => {
         Object.assign(req, { session: { userId: "u1", currentCompanyId: 1 } });
         next();
       });
-      app.use(makePcLocalReadOnlyGuard({ OFFLINE_PC_LOCAL_MODE: mode }, connect));
+      app.use(makePcLocalReadOnlyGuard({ OFFLINE_PC_LOCAL_MODE: mode }, connect, leaseOf(local)));
       const ok = (_req: express.Request, res: express.Response) => res.json({ ok: true });
       app.put("/api/stock-transfers/:id", ok);
       app.post("/api/stock-transfers/:id/approve", ok);
@@ -261,9 +263,7 @@ describe("PC offline transfer changes: on the PC", () => {
     expect((await request(entry).post("/api/stock-transfer-revisions/5/approve")).status).toBe(200);
     expect((await request(entry).post("/api/stock-transfer-revisions/5/reject").send({})).status).toBe(200);
     expect((await request(entry).post("/api/vouchers/192/finalize")).status).toBe(200);
-    const journal = await request(entry).post("/api/vouchers/191/finalize");
-    expect(journal.status).toBe(423);
-    expect(journal.body).toEqual({ code: "OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED" });
+    expect((await request(entry).post("/api/vouchers/191/finalize")).status).toBe(200);
 
     const created = await request(entry)
       .post("/api/stock-transfers")

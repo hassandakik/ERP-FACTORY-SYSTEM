@@ -60,6 +60,14 @@ function statusText(localMode) {
   return status.copyComplete ? 'The offline copy is ready.' : 'The first copy is still downloading.';
 }
 
+/** People whose work waits because their cloud sign-in ran out. */
+function signInNote(status) {
+  const people = status?.signInNeeded || [];
+  if (!people.length) return [];
+  const names = people.map((person) => `${person.username} (${person.entries})`).join(', ');
+  return [`Work waiting for its owner to sign in on this PC again with internet: ${names}`];
+}
+
 async function showOfflineStatus({ dialog, localMode, getMainWindow }) {
   const status = localMode.status();
   const problem = localMode.problem();
@@ -68,6 +76,7 @@ async function showOfflineStatus({ dialog, localMode, getMainWindow }) {
     title: 'Offline copy',
     message: statusText(localMode),
     detail: [
+      ...signInNote(status),
       `Last sync: ${status?.lastSyncAt ? new Date(status.lastSyncAt).toLocaleString() : 'never'}`,
       ...(problem ? [`Code: ${problem}`, `Log: ${localMode.logFile()}`] : []),
     ].join('\n'),

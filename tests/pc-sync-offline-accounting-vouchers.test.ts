@@ -16,7 +16,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import request from "supertest";
 import express from "express";
-import { Client } from "pg";
+import { Client, type PoolClient } from "pg";
 import { pool } from "../server/db";
 import { makePcLocalReadOnlyGuard } from "../server/offline/pcLocal/localReadOnlyGuard";
 import { loadPcSyncPolicy } from "../server/offline/pcSync/tablePolicy.mjs";
@@ -66,6 +66,8 @@ async function salesNamed(description: string, voucherType = "Sales"): Promise<A
   );
   return rows.map((r) => ({ id: Number(r.id), total: Number(r.total) }));
 }
+/** The PC's own connection for a change recorded as a whole request. */
+const leaseOf = (local: Client) => async (): Promise<PoolClient> => Object.assign(local, { release: () => undefined });
 
 beforeAll(async () => {
   process.env.OFFLINE_PC_SYNC_ENABLED = "1";
@@ -171,7 +173,7 @@ describe("PC offline Sales and Purchase vouchers: on the PC", () => {
     await admin?.end().catch(() => undefined);
   });
 
-  it("records Sales and Purchase vouchers as their own kinds, and refuses other types and optional vouchers before the route runs", async () => {
+  it("records Sales and Purchase vouchers as their own kinds, and other types and optional vouchers as whole requests", async () => {
     await local.query("UPDATE pc_local.state SET copy_complete = true, last_sync_at = now()");
     const connect = async () => ({
       query: (text: string, values?: unknown[]) => local.query(text, values as unknown[]),
@@ -184,7 +186,7 @@ describe("PC offline Sales and Purchase vouchers: on the PC", () => {
       Object.assign(req, { session: { userId: "u1", currentCompanyId: 1 } });
       next();
     });
-    app.use(makePcLocalReadOnlyGuard({ OFFLINE_PC_LOCAL_MODE: "entry" }, connect));
+    app.use(makePcLocalReadOnlyGuard({ OFFLINE_PC_LOCAL_MODE: "entry" }, connect, leaseOf(local)));
     const seen = new Set<string>();
     app.post("/api/vouchers/with-entries", (req, res) => {
       handled.push(String(req.body.voucher?.voucherType));
@@ -209,25 +211,23 @@ describe("PC offline Sales and Purchase vouchers: on the PC", () => {
       replayed: true,
     });
     expect((await request(app).post("/api/vouchers/with-entries").send(body("Purchase"))).status).toBe(200);
-    const contra = await request(app).post("/api/vouchers/with-entries").send(body("Contra"));
-    expect(contra.status).toBe(423);
-    expect(contra.body).toEqual({ code: "OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED" });
+    // Neither kind carries these: the request itself is recorded (it changed nothing here, so nothing is kept).
+    expect((await request(app).post("/api/vouchers/with-entries").send(body("Contra"))).status).toBe(200);
     expect(
       (
         await request(app)
           .post("/api/vouchers/with-entries")
           .send(body("Sales", { optional: true }))
       ).status
-    ).toBe(423);
-    // What the cloud would refuse is refused here too: the envelope's limits.
+    ).toBe(200);
     expect(
       (
         await request(app)
           .post("/api/vouchers/with-entries")
           .send(body("Sales", { description: "x".repeat(2001) }))
       ).status
-    ).toBe(423);
-    expect(handled).toEqual(["Sales", "Sales", "Purchase"]);
+    ).toBe(200);
+    expect(handled).toEqual(["Sales", "Sales", "Purchase", "Contra", "Sales", "Sales"]);
 
     const outbox = async () =>
       (await local.query("SELECT kind, status FROM pc_local.outbox ORDER BY kind")).rows as Array<{

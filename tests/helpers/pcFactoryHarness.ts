@@ -97,7 +97,21 @@ export async function createPcFactoryHarness(
     async clearOutbox() {
       await copy.local.query("DELETE FROM pc_local.outbox");
     },
-    deliver(envelope, override) {
+    async deliver(envelope, override) {
+      if (envelope.bodyFile) {
+        // As the sync process does: the bytes first, then the entry that names them.
+        const kept = await copy.local.query(
+          "SELECT content FROM pc_local.request_files WHERE operation_id = $1::uuid",
+          [envelope.requestId]
+        );
+        const sent = await cloud
+          .post("/api/offline/pc-sync/files")
+          .set("content-type", "application/octet-stream")
+          .set("x-pc-sync-device-id", deviceId)
+          .set("x-file-sha256", envelope.bodyFile.sha256)
+          .send(kept.rows[0].content as Buffer);
+        if (sent.status !== 200) return sent;
+      }
       return cloud.post("/api/offline/pc-sync/operations").send({
         deviceId,
         pcKey,
@@ -135,6 +149,9 @@ export async function createPcFactoryHarness(
       await pool.query("ALTER TABLE factory_edge_applied_events DISABLE TRIGGER USER");
       await pool.query("DELETE FROM factory_edge_applied_events WHERE site_id = $1::uuid", [deviceId]);
       await pool.query("ALTER TABLE factory_edge_applied_events ENABLE TRIGGER USER");
+      await pool.query("ALTER TABLE factory_edge_staged_files DISABLE TRIGGER USER");
+      await pool.query("DELETE FROM factory_edge_staged_files WHERE site_id = $1::uuid", [deviceId]);
+      await pool.query("ALTER TABLE factory_edge_staged_files ENABLE TRIGGER USER");
       await pool.query("ALTER TABLE factory_edge_pc_record_map DISABLE TRIGGER USER");
       await pool.query("DELETE FROM factory_edge_pc_record_map WHERE site_id = $1::uuid", [pcKey]);
       await pool.query("ALTER TABLE factory_edge_pc_record_map ENABLE TRIGGER USER");

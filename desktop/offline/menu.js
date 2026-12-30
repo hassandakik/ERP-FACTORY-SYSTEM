@@ -1,8 +1,10 @@
 // The "Offline copy" menu. It is shown only when this build contains the local
 // server; the items that need the copy appear once this PC is used offline.
+const { mainPcItems, otherPcItems } = require('./officeMenu');
 const { showOfflineStatus, toggleOfflineUse } = require('./toggle');
 
-function copyItems({ dialog, getMainWindow, localMode, openConnectWindow, reviewHeldEntries, APP_URL }) {
+function copyItems(context) {
+  const { dialog, getMainWindow, localMode, openConnectWindow, reviewHeldEntries } = context;
   const open = (url) => getMainWindow() && getMainWindow().loadURL(url);
   return [
     { type: 'separator' },
@@ -14,7 +16,8 @@ function copyItems({ dialog, getMainWindow, localMode, openConnectWindow, review
       label: localMode.entries ? 'Open offline copy' : 'Open offline copy (read-only)',
       click: () => localMode.ready() && open(localMode.localUrl),
     },
-    { label: 'Back to the cloud', click: () => open(APP_URL) },
+    { type: 'separator' },
+    ...(context.office ? mainPcItems(context) : []),
   ];
 }
 
@@ -32,7 +35,15 @@ function offlineCopyMenu(context) {
       await toggleOfflineUse({ app, dialog, localMode, getMainWindow });
     },
   };
-  return [{ label: 'Offline copy', submenu: [useOffline, ...(localMode.enabled ? copyItems(context) : [])] }];
+  const submenu = [useOffline, ...(localMode.enabled ? copyItems(context) : [])];
+  if (context.office) {
+    // The main PC itself does not work in another one's copy.
+    if (!context.office.sharing()) submenu.push({ type: 'separator' }, ...otherPcItems(context));
+    if (context.office.copy.enabled()) {
+      submenu.push({ label: 'Back to the cloud', click: () => getMainWindow()?.loadURL(context.APP_URL) });
+    }
+  }
+  return [{ label: 'Offline copy', submenu }];
 }
 
 module.exports = { offlineCopyMenu };

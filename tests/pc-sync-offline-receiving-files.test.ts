@@ -16,7 +16,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import request from "supertest";
 import express from "express";
-import { Client } from "pg";
+import { Client, type PoolClient } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "@shared/schema";
 import { pool } from "../server/db";
@@ -72,6 +72,8 @@ function receivingEvidence(requestId: string, containerId: number) {
     offload: offload(),
   };
 }
+/** The PC's own connection for a change recorded as a whole request. */
+const leaseOf = (local: Client) => async (): Promise<PoolClient> => Object.assign(local, { release: () => undefined });
 
 beforeAll(async () => {
   process.env.OFFLINE_PC_SYNC_ENABLED = "1";
@@ -236,7 +238,7 @@ describe("PC offline receiving and file changes: on the PC", () => {
         Object.assign(req, { session: { userId: "u1", currentCompanyId: 1 } });
         next();
       });
-      app.use(makePcLocalReadOnlyGuard({ OFFLINE_PC_LOCAL_MODE: mode }, connect));
+      app.use(makePcLocalReadOnlyGuard({ OFFLINE_PC_LOCAL_MODE: mode }, connect, leaseOf(local)));
       const ok = (_req: express.Request, res: express.Response) => res.json({ ok: true });
       app.post("/api/containers/:id/offload", ok);
       app.patch("/api/containers/:id/offload", ok);
@@ -250,8 +252,8 @@ describe("PC offline receiving and file changes: on the PC", () => {
     expect((await request(entry).patch("/api/containers/9/offload").send({})).status).toBe(200);
     expect((await request(entry).patch("/api/files/9").send({})).status).toBe(200);
     expect((await request(entry).post("/api/files/upload").send({})).status).toBe(200);
-    // Not replayable from a PC.
-    expect((await request(entry).delete("/api/files/9")).status).toBe(423);
+    // Recorded as a whole request.
+    expect((await request(entry).delete("/api/files/9")).status).toBe(200);
     expect((await request(build("read-only")).patch("/api/files/9").send({})).status).toBe(423);
   });
 });

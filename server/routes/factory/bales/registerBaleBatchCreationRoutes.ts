@@ -1,4 +1,5 @@
 // Extracted from ./balesPressingRoutes.ts
+import { takeBaleNumbers } from "../../../services/factory/baleNumbers";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -8,7 +9,7 @@ import { requireAuth } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
 import { createBatchInput, createMultiInput } from "./balesPressingRoutesSchemas";
 import { writeDaybookEntry } from "../../../services/factory/helpers/factoryRecordHelpers";
-import { factoryBaleProducts, factoryPressingBatches, factoryBaleSequences } from "@shared/schema";
+import { factoryBaleProducts, factoryPressingBatches } from "@shared/schema";
 import { eq, and, inArray } from "drizzle-orm";
 import { requireCreateOnlyVerifiedCreate } from "../../../services/security/createOnlyVerifiedCreates";
 import { defined } from "@shared/defined";
@@ -66,26 +67,7 @@ export function registerBaleBatchCreationRoutes(app: Express) {
             })
             .returning();
 
-          const [seqRecord] = await tx
-            .select()
-            .from(factoryBaleSequences)
-            .where(eq(factoryBaleSequences.companyId, companyId))
-            .for("update");
-
-          let nextNumber: number;
-          if (seqRecord) {
-            nextNumber = seqRecord.nextNumber;
-            await tx
-              .update(factoryBaleSequences)
-              .set({ nextNumber: nextNumber + totalExpected })
-              .where(eq(factoryBaleSequences.id, seqRecord.id));
-          } else {
-            nextNumber = 200000;
-            await tx.insert(factoryBaleSequences).values({
-              companyId,
-              nextNumber: 200000 + totalExpected,
-            });
-          }
+          const nextNumber = await takeBaleNumbers(tx, companyId, totalExpected);
 
           const bales = [];
           let baleIndex = 0;
@@ -188,26 +170,7 @@ export function registerBaleBatchCreationRoutes(app: Express) {
             })
             .returning();
 
-          const [seqRecord] = await tx
-            .select()
-            .from(factoryBaleSequences)
-            .where(eq(factoryBaleSequences.companyId, companyId))
-            .for("update");
-
-          let nextNumber: number;
-          if (seqRecord) {
-            nextNumber = seqRecord.nextNumber;
-            await tx
-              .update(factoryBaleSequences)
-              .set({ nextNumber: nextNumber + quantity })
-              .where(eq(factoryBaleSequences.id, seqRecord.id));
-          } else {
-            nextNumber = 200000;
-            await tx.insert(factoryBaleSequences).values({
-              companyId,
-              nextNumber: 200000 + quantity,
-            });
-          }
+          const nextNumber = await takeBaleNumbers(tx, companyId, quantity);
 
           const bales = [];
           for (let i = 0; i < quantity; i++) {

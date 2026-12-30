@@ -239,7 +239,7 @@ describe("when the cloud cannot be reached", () => {
     const showMessageBox = vi.fn(async () => ({ response }));
     const watch = createCloudWatch({
       cloudUrl,
-      localMode: { enabled: true, localUrl, ready: () => state.ready },
+      copy: { enabled: () => true, ready: () => state.ready, url: () => localUrl, refresh: async () => state.ready },
       getMainWindow: () => ({
         webContents: { getURL: () => state.url },
         loadURL: (url: string) => {
@@ -313,6 +313,7 @@ describe("desktop local server staged assets", () => {
         "server/schema",
         "server/edge",
         "server/lib/databaseSsl.mjs",
+        "server/offline/pcLocal/peopleSessions.mjs",
         "server/offline/pcSync/tablePolicy.mjs",
         "config/pc-sync-table-policy.json",
       ];

@@ -169,6 +169,9 @@ function assertsAgainstFileContents(source) {
   return READS_FILE_CONTENTS.test(source) && TEXT_ASSERTION.test(source);
 }
 
+// These say what an offline PC does with a route (keep it, hold it, refuse it). They name paths; they own none.
+const OFFLINE_ROUTE_LIST = /^server\/offline\/factoryReplay\/\w*Routes\.ts$/;
+
 const API_PREFIX = "/api/";
 const MENTION_KEY_LENGTH = 12;
 
@@ -298,7 +301,7 @@ export function auditWriteRouteCoverage(options = {}) {
     let owners = registrationOwners.get(routePath) ?? null;
     if (!owners) {
       for (const [file, source] of sources) {
-        if (source.includes(`"${routePath}"`)) {
+        if (!OFFLINE_ROUTE_LIST.test(file) && source.includes(`"${routePath}"`)) {
           owners = [file];
           break;
         }

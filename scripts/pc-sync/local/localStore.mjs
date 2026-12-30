@@ -8,6 +8,7 @@
 // it switches off foreign-key triggers while applying (rows of other companies
 // that a row points to are not on the PC) and lets secret columns be empty.
 
+import { prepareExtraSchema } from "./extraSchema.mjs";
 import { prepareSchemaUpgrade } from "./schemaUpgradeSql.mjs";
 
 const STATIC_SQL = String.raw`
@@ -50,7 +51,6 @@ CREATE TABLE IF NOT EXISTS pc_local.local_logins (
 
 -- Phase B: entries made on this PC while offline.
 ALTER TABLE pc_local.state ADD COLUMN IF NOT EXISTS device_id uuid NOT NULL DEFAULT gen_random_uuid();
-ALTER TABLE pc_local.state ADD COLUMN IF NOT EXISTS cloud_user_id text;
 
 CREATE TABLE IF NOT EXISTS pc_local.outbox (
   id bigserial PRIMARY KEY,
@@ -333,6 +333,7 @@ $pc_local$;
  */
 export async function prepareLocalDatabase(client, redact) {
   await client.query(STATIC_SQL);
+  await prepareExtraSchema(client);
   await prepareSchemaUpgrade(client);
   await client.query("SELECT pc_local.allow_empty_secrets($1::jsonb)", [JSON.stringify(redact ?? {})]);
   await client.query("SELECT pc_local.use_local_id_range()");

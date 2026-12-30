@@ -3,7 +3,11 @@ import { getReplayApp } from "../offline/factoryReplay/injectRequest";
 import { matchFactoryOfflineRoute } from "../offline/factoryReplay/factoryOfflineRoutes";
 import { localIdOf } from "../offline/factoryReplay/factoryRowCanonical";
 import { Phase9ApplyRefusal, Phase9EventConflict } from "./cloudEventStore.mjs";
-import { PHASE9_FACTORY_REPLAY_APP_MISSING, PHASE9_FACTORY_ROW_CHANGED_CONFLICT } from "./factoryRequestEnvelope.mjs";
+import {
+  PHASE9_FACTORY_REPLAY_APP_MISSING,
+  PHASE9_FACTORY_REVIEW_CONFLICT,
+  PHASE9_FACTORY_ROW_CHANGED_CONFLICT,
+} from "./factoryRequestEnvelope.mjs";
 import { Phase9PcRecordNotYetSynced } from "./pcRecordMap.mjs";
 import { type Phase9FactoryRequestEvent } from "./factoryRequestApplyHelpers";
 import type { Context } from "./factoryRequestApply";
@@ -25,8 +29,18 @@ export function hasLocalKey(key: Phase9FactoryRowKey) {
   return Object.values(key).some((value) => localIdOf(value) !== null) ? null : key;
 }
 
-export function rejectConflicts(changed: { table: string; key: Record<string, unknown> }[], context: Context) {
-  if (changed.length && !context.overrideConflicts.includes(PHASE9_FACTORY_ROW_CHANGED_CONFLICT)) {
+export function rejectConflicts(
+  changed: { table: string; key: Record<string, unknown> }[],
+  context: Context,
+  review: boolean
+) {
+  if (review && !context.overrideConflicts.includes(PHASE9_FACTORY_REVIEW_CONFLICT)) {
+    throw new Phase9EventConflict(PHASE9_FACTORY_REVIEW_CONFLICT, {
+      changedInCloud: changed.length,
+      rows: changed.slice(0, 20),
+    });
+  }
+  if (!review && changed.length && !context.overrideConflicts.includes(PHASE9_FACTORY_ROW_CHANGED_CONFLICT)) {
     throw new Phase9EventConflict(PHASE9_FACTORY_ROW_CHANGED_CONFLICT, { rows: changed.slice(0, 20) });
   }
 

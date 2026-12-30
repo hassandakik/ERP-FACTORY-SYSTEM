@@ -5,6 +5,7 @@
  * Registered by registerBalesCrudRoutes in ./balesCrudRoutes.ts at the
  * original position; Express resolves first-match, so that order is behaviour.
  */
+import { takeBaleNumbers } from "../../../services/factory/baleNumbers";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { logAudit } from "../../../services/helpers/auditHelpers";
@@ -15,7 +16,7 @@ import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
 import { productNameInput, repackInput } from "./balesMaintenanceRoutesSchemas";
-import { factoryBales, factoryBaleSequences, factoryBaleProductionAttributions } from "@shared/schema";
+import { factoryBales, factoryBaleProductionAttributions } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { registerBaleWorkerAndWeightRoutes } from "./registerBaleWorkerAndWeightRoutes";
 import { getSessionUserId } from "../../../lib/requestContext";
@@ -91,26 +92,7 @@ export function registerBalesMaintenanceRoutes(app: Express) {
           if (originalBale.status === "REPACKED") throw new Error("Bale has already been repacked");
           if (originalBale.status === "SOLD") throw new Error("Cannot repack a sold bale");
 
-          const [seqRecord] = await tx
-            .select()
-            .from(factoryBaleSequences)
-            .where(eq(factoryBaleSequences.companyId, companyId))
-            .for("update");
-
-          let nextNumber: number;
-          if (seqRecord) {
-            nextNumber = seqRecord.nextNumber;
-            await tx
-              .update(factoryBaleSequences)
-              .set({ nextNumber: nextNumber + 1 })
-              .where(eq(factoryBaleSequences.id, seqRecord.id));
-          } else {
-            nextNumber = 200000;
-            await tx.insert(factoryBaleSequences).values({
-              companyId,
-              nextNumber: 200001,
-            });
-          }
+          const nextNumber = await takeBaleNumbers(tx, companyId, 1);
 
           const newRefNum = `REF${String(nextNumber).padStart(6, "0")}`;
 

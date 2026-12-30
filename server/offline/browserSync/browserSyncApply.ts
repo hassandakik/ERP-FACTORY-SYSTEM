@@ -38,6 +38,7 @@ import { verifyBrowserJournal } from "./browserJournalAccess";
 import { PHASE9_RECEIVING_KIND } from "../../edge/receivingEnvelope.mjs";
 import { verifyBrowserReceiving } from "./browserReceivingSnapshot";
 import { PHASE9_FACTORY_REQUEST_KIND } from "../../edge/factoryRequestEnvelope.mjs";
+import { nameSharedRecords, shareCreatedRecord } from "../pcSync/pcSharedRecords";
 import { browserFactoryScanHandler } from "./browserFactoryScanApply";
 import { BROWSER_RENT_RECEIPT_KIND } from "@shared/browserTransactionInput";
 import { browserRentalReceiptHandler } from "./browserRentalReceiptApply";
@@ -111,10 +112,12 @@ export async function applyBrowserOperation(
       const handler = resolveApplyHandler(pcRoute, prepared.event.kind);
       // Records the device made itself (stock items; a PC's customers and their
       // ledgers) are named by the cloud's ids before the handler sees them.
+      const sharing = { pcRoute, recordSite: extras.recordSite, deviceId };
+      const named = await nameSharedRecords(client, sharing, prepared.event);
       const handled = await translatePhase9PcRecords(
         client,
         extras.recordSite,
-        await translatePhase9LanStockItems(client, deviceId, prepared.event)
+        await translatePhase9LanStockItems(client, deviceId, named)
       );
       await handler.authorize(client, handled);
       const result = (await handler.apply(client, handled, {
@@ -131,6 +134,7 @@ export async function applyBrowserOperation(
       if (!(await handler.verify(client, handled, result))) {
         throw new BrowserSyncRefusal("OFFLINE_BROWSER_READ_AFTER_APPLY_FAILED", 500);
       }
+      await shareCreatedRecord(client, sharing, prepared.event, result.cloudRef);
       if (!pcRoute) {
         await verifyBrowserJournal(client, handled, result.cloudRef);
         await verifyBrowserReceiving(client, handled, result.cloudRef);
