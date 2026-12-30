@@ -24,4 +24,15 @@ FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname IN ('factory_
 SQL
 echo 'Isolated ERP database, users, companies, assignments'
 db -c "select current_database(), (select count(*) from public.users), (select count(*) from public.companies), (select count(*) from public.user_company_roles)"
+# JNAH_CHECK98
+[[ "$DATABASE_URL" == *"@dpg-dcqcmnjl550s73bca990-a"* ]] || exit 1
+
+db -v ON_ERROR_STOP=0 <<'CHECK98' || echo 'query ended'
+SET default_transaction_read_only=on;
+SET app.company_scope_maintenance='on';
+SET statement_timeout='30s';
+select 'JTABLE',string_agg(tablename,',') from pg_tables where schemaname='public' and tablename ~ 'stock|inventory|return|sack|adjustment|voucher_item|sales_item';
+select 'JC',table_name,string_agg(column_name,',') from information_schema.columns where table_schema='public' and (table_name in ('stock_movements','stock_adjustments','stock_adjustment_items','voucher_items','inventory','inventory_movements','stock_transfer_items','stock_transfers','sales_items','daybook_entries') or column_name ~ 'bale_ref|sack_ref') group by 2;
+select 'JV',voucher_type,count(*),sum(total_amount) from vouchers where company_id=17 and (description ~* 'return|deduct|factory|beirut|back to|رجع|مرتجع|رد |adjust|6930|7300|7280|98 bale|93 bale' or voucher_date between '2026-11-13' and '2026-11-19') and deleted_at is null group by 2;
+CHECK98
 exec npm start
