@@ -2,11 +2,11 @@ import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { DATE_TO_TYPE_COLUMNS, debitCreditColumns } from "./supplierLedgerColumns";
 import { useLedgerRules } from "./useLedgerRules";
 // Extracted from ./SupplierDetailDialog.tsx to keep that module under the source-size cap.
-import { Button } from "@/components/ui/button";
+
 import { Skeleton } from "@/components/ui/skeleton";
 import { DataTable } from "@/components/ui/data-table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { DollarSign, ExternalLink, EyeOff, FileText } from "lucide-react";
+import { DollarSign, ExternalLink, FileText } from "lucide-react";
 import { useSupplierDetailDialogState, type SupplierDetailTab } from "./useSupplierDetailDialogState";
 import { useSupplierOrderMenus, SupplierOrderTable } from "./SupplierOrderTable";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -19,15 +19,12 @@ export function SupplierDetailDialogTabsSection({
   filteredLedgerRows,
   formatAmount,
   grandTotal,
-  hiddenCount,
   hidePayments,
   ledgerLoading,
   onContainerClick,
   onDialogTabChange,
   onPOClick,
-  onToggleHidePayments,
   onTransactionClick,
-  openingEntry,
   posLoading,
   runningDestinationNet,
   sortedPOs,
@@ -142,26 +139,13 @@ export function SupplierDetailDialogTabsSection({
             {tNode("suppliers.purchaseOrders", { value: sortedPOs.length > 0 ? `(${sortedPOs.length})` : "" })}
           </TabsTrigger>
         </TabsList>
-        {dialogTab === "transactions" && (
-          <Button
-            variant={hidePayments ? "default" : "outline"}
-            size="sm"
-            className="gap-1.5 ms-auto"
-            onClick={onToggleHidePayments}
-            data-testid="button-hide-payments"
-          >
-            <EyeOff className="h-3.5 w-3.5" />
-            {hidePayments
-              ? t("suppliers.paymentsHidden", { hiddenCount: String(hiddenCount) })
-              : t("suppliers.hidePayments")}
-          </Button>
-        )}
+
       </div>
       {/* Transactions tab */}
       <TabsContent value="transactions" className="mt-0 px-6 pb-5 pt-3 flex-1 overflow-hidden">
         {ledgerLoading ? (
           renderSupplierDetailDialogTabsSectionDiv()
-        ) : filteredLedgerRows.length === 0 && !openingEntry ? (
+        ) : filteredLedgerRows.length === 0 ? (
           <div className="border rounded-lg bg-muted/20 flex flex-col items-center justify-center py-16 gap-3 text-center">
             <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
               <DollarSign className="w-5 h-5 text-muted-foreground" />
@@ -173,12 +157,7 @@ export function SupplierDetailDialogTabsSection({
           </div>
         ) : (
           <div className="space-y-2">
-            {openingEntry && (
-              <div className="flex items-center justify-between rounded-lg border bg-muted/30 px-4 py-2.5">
-                <span className="text-xs font-medium text-muted-foreground">{uiLabel("openingBalance")}</span>
-                <span className="font-mono font-semibold text-sm">{formatAmount(openingEntry.balance)}</span>
-              </div>
-            )}
+
             {ledgerRules.controls}
             {renderSupplierLedger()}
           </div>
