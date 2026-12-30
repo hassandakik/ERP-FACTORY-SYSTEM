@@ -1,3 +1,4 @@
+import { AngolaOrderDetails } from "./AngolaOrderDetails";
 import { renderPurchaseEntries } from "./renderPurchaseEntries";
 import { useVoucherTransferDetail } from "./useVoucherTransferDetail";
 import { voucherDialogPresentation } from "./voucherDialogPresentation";
@@ -145,6 +146,8 @@ export function VoucherDetailsDialog(props: VoucherDetailsDialogProps) {
                 : `${selectedVoucher.voucherNumber} — ${props.formatDisplayDate(selectedVoucher.voucherDate)}`}
             </DialogDescription>
           </DialogHeader>
+          {props.open && !isPOSUser && company?.id === 13 && selectedVoucher.id === 21472 &&
+            selectedVoucher.description?.includes("CAAU5989692") && <AngolaOrderDetails />}
 
           <div className="space-y-6 py-4">
             {isInvoiceLike ? (
