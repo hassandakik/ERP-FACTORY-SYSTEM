@@ -8,6 +8,7 @@ import bcrypt from "bcryptjs";
 import { rolledBackApp } from "./helpers/rolledBackFactoryApp";
 import { createIntercompanyTradeWorld } from "./helpers/intercompanyTradeFixture";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
+import { approveAmendmentOfContainer } from "./helpers/receiptAmendmentScope";
 import { appendLinkedTradeArticle } from "../server/services/intercompany/appendLinkedTradeArticle";
 import { runLinkedReceiptCorrection } from "../server/services/intercompany/runLinkedReceiptCorrection";
 import { receiveLinkedTrade } from "../server/services/intercompany/receipt";
@@ -394,6 +395,12 @@ it(
         sale: await w.q("SELECT * FROM sales_items WHERE voucher_id=$1", [saleId]),
       });
       const baseline = await snapshot();
+      // The database restates only the container it names; any other is refused with its books unchanged.
+      await expect(applyPartialReturnReceiptAmendment(input, actor)).rejects.toMatchObject({
+        cause: { message: "Amended historical journal and its entries are immutable" },
+      });
+      expect(await snapshot()).toEqual(baseline);
+      await approveAmendmentOfContainer(client, t.tradeId);
       await expect(
         scoped(() =>
           db.transaction(async () => {
