@@ -4,12 +4,11 @@ import type { Company } from "@/contexts/CompanyContext";
 import type { SupplierLedgerRow, SupplierPurchaseOrder, SupplierWithStats } from "./supplierDisplay";
 import {
   computeLedgerKpis,
+  isSupplierSettlement,
   currentLedgerBalance,
-  displayedLedgerRows,
   enrichPurchaseOrderTotals,
   filterLedgerRowsByDate,
   filterPurchaseOrdersByDate,
-  hiddenPaymentsCount,
   matchesSupplierDestination,
   supplierDestinationKey,
   purchaseOrderGrandTotal,
@@ -72,12 +71,13 @@ export function useSupplierDetailDialogState({
   onContainerClick,
 }: SupplierDetailDialogProps) {
   const matchesDestination = (id: number | null | undefined) => matchesSupplierDestination(id, destinationFilter);
-  const openingEntry = destinationFilter === "all" ? unifiedLedger.find((t) => t.type === "opening") : undefined;
+  const openingEntry = undefined;
   const ledgerRows = unifiedLedger.filter((t) => t.type !== "opening");
   const filteredLedgerRows = filterLedgerRowsByDate(ledgerRows, dateFilter).filter((row) =>
     matchesDestination(supplierDestinationKey(row))
   );
-  const { txCount, totalPurchases, totalPayments, totalPurchasesQty } = computeLedgerKpis(filteredLedgerRows);
+  const settlements = filteredLedgerRows.filter(isSupplierSettlement);
+  const { txCount, totalPayments } = computeLedgerKpis(settlements);
   // A single destination cannot inherit the combined supplier opening balance.
   // In this mode display the period's net movement, not a misleading global balance.
   const currentBalance =
@@ -90,8 +90,8 @@ export function useSupplierDetailDialogState({
     destinationNet += Number(row.credit || 0) - Number(row.debit || 0);
     runningDestinationNet.set(row, destinationNet);
   }
-  const displayedRows = displayedLedgerRows(filteredLedgerRows, hidePayments);
-  const hiddenCount = hiddenPaymentsCount(filteredLedgerRows, hidePayments);
+  const displayedRows = settlements;
+  const hiddenCount = 0;
   const sortedPOs = enrichPurchaseOrderTotals(
     filterPurchaseOrdersByDate(purchaseOrders, dateFilter).filter((po) => matchesDestination(supplierDestinationKey(po)))
   );
@@ -121,7 +121,7 @@ export function useSupplierDetailDialogState({
     dialogTab,
     displayedRows,
     exportUnavailableReason,
-    filteredLedgerRows,
+    filteredLedgerRows: settlements,
     formatAmount,
     grandTotal,
     hasUnassigned,
@@ -144,8 +144,8 @@ export function useSupplierDetailDialogState({
     sortedPOs,
     supplier,
     totalPayments,
-    totalPurchases,
-    totalPurchasesQty,
+    totalPurchases: grandTotal,
+    totalPurchasesQty: sortedPOs.length,
     txCount,
     unifiedLedger,
   };
