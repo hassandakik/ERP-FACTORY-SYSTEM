@@ -24,4 +24,11 @@ FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname IN ('factory_
 SQL
 echo 'Isolated ERP database, users, companies, assignments'
 db -c "select current_database(), (select count(*) from public.users), (select count(*) from public.companies), (select count(*) from public.user_company_roles)"
+[[ "$DATABASE_URL" == *"@dpg-dcqcmnjl550s73bca990-a"* ]] || exit 1
+db <<'FIX' || echo RFAIL
+begin read only;set local app.company_scope_maintenance='on';
+select 'RV',v.company_id,v.id,v.voucher_date,v.voucher_type,left(regexp_replace(v.description,'\s+',' ','g'),60),string_agg(concat(e.ledger_account_id,'/',e.supplier_id,'/',e.bank_account_id,'=',e.debit_amount-e.credit_amount),',') from vouchers v join voucher_entries e on v.id=e.voucher_id where not v.optional and v.deleted_at is null and v.id in(select voucher_id from voucher_entries where (company_id=13 and ledger_account_id in(4896,4799)) or (company_id=17 and supplier_id=84 and v.voucher_type not in('Purchase') and v.description!~*'supplier return')) group by v.id order by v.company_id,v.voucher_date;
+select 'RT',table_name,string_agg(column_name,',') from information_schema.columns where table_schema='sandbox_jnah_history' and table_name in ('linked_history','after_balances','before_balances') group by 2;
+rollback;
+FIX
 exec npm start
