@@ -401,14 +401,7 @@ export function verifyFactoryIntelligenceDelta(review,attendance,read) {
       for(const list of [lock.sources,reconciliation.sources])list.find(entry=>entry.path===ACCESS_MANIFEST).blobSha=review.sources[0].blobSha;
       reconciliation.accessRegistrations+=removed.length;
       reconciliation.reviewedAdditions+=removed.length;
-      for(const change of review.sourceChanges){
-        const records=evidence.flat().filter(entry=>entry.path===change.path);
-        assert.ok(records.length>0,"Missing reviewed source: "+change.path);
-        for(const record of records){
-          assert.equal(record.blobSha,change.previousBlobSha);
-          record.blobSha=change.blobSha;
-        }
-      }
+      applySourceChanges(review.sourceChanges,evidence);
     },
   };
 }
@@ -491,4 +484,65 @@ export function verifyJnahSelfRoleReadDelta(review,earlier,read){
       reconciliation.reviewedAdditions+=1;
     }
   };
+}
+
+// The developer-only pause, the draft-charge save and the transfer shortage
+// question: one reviewed record, never a connector tool. The six changed rows may
+// only gain the question (and one draft check); sign-in, roles, company scope and
+// permissions stay as they were, because undoing the guards restores every byte.
+const TRANSFER_CONFIRMATION_IDS=["GET /api/auth/system-availability#1","POST /api/admin/system-availability#1","POST /api/stock-transfers/:transferId/draft-revisions#1"];
+const TRANSFER_CONFIRMATION_ROW=/^(?:PUT|PATCH|POST) \/api\/(?:stock-transfers|stock-transfer-orders|vouchers\/:id\/(?:transfer|finalize))(?:\/|#)/;
+const AVAILABILITY_MOUNT="USE / [systemAvailabilityBoundary]";
+
+export function verifyTransferConfirmationDelta(review,earlier,read){
+  assert.equal(review.enabled,false);
+  assert.deepEqual(review.ids,TRANSFER_CONFIRMATION_IDS);
+  assert.deepEqual(review.sourceChanges.map(entry=>entry.path),["client/src/App.tsx"]);
+  assert.equal(review.guardChanges.length,6);
+  for(const {id,previous,current} of review.guardChanges){
+    assert.match(id,TRANSFER_CONFIRMATION_ROW);
+    assert.ok(current.includes("transferConfirmation > "),id);
+    assert.equal(current.replace("transferConfirmation > ","").replace("authorizeDraftEdit > ",""),previous,id);
+  }
+  // The baseline holds the pause routes; the transfer rows are reviewed allowances over it.
+  const pauseIds=review.ids.slice(0,2);
+  const prior=new Map();
+  for(const [file,access] of MANIFESTS){
+    const text=read(file);
+    assert.equal(blob(text),sourceBlob(review,file));
+    const restored=access?undoRouteDelta(text,true,{additions:review.ids,guardChanges:review.guardChanges}):undoAvailabilityMount(undoRouteDelta(text,false,{additions:pauseIds,guardChanges:[]}));
+    const previous=earlier.find(older=>older.sources.some(entry=>entry.path===file));
+    assert.ok(previous,"No earlier review covers "+file);
+    assert.equal(blob(restored),sourceBlob(previous,file));
+    prior.set(file,restored);
+  }
+  return {
+    read:file=>prior.has(file)?prior.get(file):read(file),
+    apply(lock,reconciliation,pageSources){
+      for(const [file] of MANIFESTS)for(const evidence of [lock,reconciliation])evidence.sources.find(entry=>entry.path===file).blobSha=sourceBlob(review,file);
+      reconciliation.baselineRegistrations+=pauseIds.length;
+      reconciliation.accessRegistrations+=review.ids.length;
+      reconciliation.reviewedAdditions+=review.ids.length-pauseIds.length;
+      reconciliation.reviewedGuardReplacements+=review.guardChanges.length;
+      applySourceChanges(review.sourceChanges,pageSources);
+    },
+  };
+}
+
+function undoAvailabilityMount(text){
+  const line="    "+JSON.stringify(AVAILABILITY_MOUNT)+",\n";
+  assert.equal(text.split(line).length,2,"Reviewed mount not found once");
+  const count=JSON.parse(text).middlewareMountCount;
+  return text.replace(line,"").replace('"middlewareMountCount": '+count+',','"middlewareMountCount": '+(count-1)+',');
+}
+
+function applySourceChanges(changes,evidence){
+  for(const change of changes){
+    const records=evidence.flat().filter(entry=>entry.path===change.path);
+    assert.ok(records.length>0,"Missing reviewed source: "+change.path);
+    for(const record of records){
+      assert.equal(record.blobSha,change.previousBlobSha);
+      record.blobSha=change.blobSha;
+    }
+  }
 }

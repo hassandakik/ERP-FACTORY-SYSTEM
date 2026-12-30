@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { checkConnectorContract, verifyAccountTwoFactorDelta, verifyAttendanceDelta, verifyChatAttachmentDelta, verifyCompanyReach, verifyFactoryIntelligenceDelta, verifyLabelArtworkCompany, verifyPartialReturnReplayPreviewDelta, verifyPartialReturnReplayApplyDelta, verifyJnahSelfRoleReadDelta, verifyPosTempPdfRemoval, verifySignInDelta, verifyPrintSettingsAuthorizationDelta, verifyRouteGuardTightening, verifyShopTillRefusals } from "./lib/hmd-connector-contract.mjs";
+import { checkConnectorContract, verifyAccountTwoFactorDelta, verifyAttendanceDelta, verifyChatAttachmentDelta, verifyCompanyReach, verifyFactoryIntelligenceDelta, verifyLabelArtworkCompany, verifyPartialReturnReplayPreviewDelta, verifyPartialReturnReplayApplyDelta, verifyJnahSelfRoleReadDelta, verifyPosTempPdfRemoval, verifySignInDelta, verifyPrintSettingsAuthorizationDelta, verifyRouteGuardTightening, verifyShopTillRefusals, verifyTransferConfirmationDelta } from "./lib/hmd-connector-contract.mjs";
 
 const [erp, connector] = process.argv.slice(2);
 assert.ok(erp && connector && process.argv.length === 4, "Usage: node scripts/hmd-connector-contract-check.mjs ERP_DIR CONNECTOR_DIR");
@@ -32,7 +32,9 @@ const posTempPdfReview = read(connector,"audit/pos-temp-pdf-removal.json");
 const labelArtworkReview = read(connector,"audit/label-artwork-company.json");
 const replayPreviewReview=read(connector,"audit/partial-return-replay-preview-exclusion.json");
 const replayApplyReview=read(connector,"audit/partial-return-replay-apply-exclusion.json");
-const jnahSelfRoleRead=verifyJnahSelfRoleReadDelta(read(connector,"audit/jnah-self-role-read-exclusion.json"),replayApplyReview,file=>readFileSync(path.join(erp,file),"utf8"));
+const jnahSelfRoleReview=read(connector,"audit/jnah-self-role-read-exclusion.json");
+const transferConfirmation=verifyTransferConfirmationDelta(read(connector,"audit/transfer-confirmation.json"),[jnahSelfRoleReview,posTempPdfReview],file=>readFileSync(path.join(erp,file),"utf8"));
+const jnahSelfRoleRead=verifyJnahSelfRoleReadDelta(jnahSelfRoleReview,replayApplyReview,transferConfirmation.read);
 const replayApply=verifyPartialReturnReplayApplyDelta(replayApplyReview,replayPreviewReview,jnahSelfRoleRead.read);
 const replayPreview=verifyPartialReturnReplayPreviewDelta(replayPreviewReview,labelArtworkReview,replayApply.read);
 const labelArtwork = verifyLabelArtworkCompany(labelArtworkReview,[posTempPdfReview],replayPreview.read);
@@ -59,6 +61,7 @@ labelArtwork.apply(sourceLock,reconciliation);
 replayPreview.apply(sourceLock,reconciliation);
 replayApply.apply(sourceLock,reconciliation);
 jnahSelfRoleRead.apply(sourceLock,reconciliation);
+transferConfirmation.apply(sourceLock,reconciliation,[navigation.sources,permissionSources.files]);
 const facts = checkConnectorContract({
   pin,
   sourceLock,
