@@ -7,7 +7,7 @@ function createSyncState() {
 
   const taking = {
     error(event) {
-      problem = event.code || "PC_AGENT_SYNC_FAILED";
+      problem = event.code || 'PC_AGENT_SYNC_FAILED';
     },
     progress(event) {
       problem = null;
