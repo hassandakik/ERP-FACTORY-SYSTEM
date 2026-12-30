@@ -21,6 +21,8 @@ import type { FactoryOfflineMatch } from "../factoryReplay/factoryOfflineRoutes"
 import { keepUploadBody } from "../requestReplay/requestBodyFile";
 import { keepEntry } from "./factoryRequestEntry";
 
+const UNFINISHED = "OFFLINE_PC_LOCAL_REQUEST_UNFINISHED";
+
 type Chunk = string | Uint8Array;
 type Callback = () => void;
 
@@ -78,7 +80,7 @@ export async function captureFactoryRequest(
   const baleNumbers: BaleNumberRun[] = [];
   let finished = false;
   const close = async (commit: boolean) => {
-    scope.end();
+    await scope.end();
     try {
       await client.query(commit ? "COMMIT" : "ROLLBACK");
     } finally {
@@ -118,6 +120,8 @@ export async function captureFactoryRequest(
         let refused = false;
         try {
           if (ok && !replayed && match.route.handling !== "local") {
+            // A line the route writes after its answer belongs to the entry too.
+            if (!(await scope.end())) throw new Error(UNFINISHED);
             await keepEntry(client, { req, match, marker, upload, baleNumbers });
             await close(true);
           } else {

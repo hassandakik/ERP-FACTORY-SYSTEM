@@ -61,6 +61,8 @@ export const FACTORY_OFFLINE_SETUP_ROUTES: readonly FactoryOfflineRoute[] = Obje
   route("F2", "POST", "/api/factory/pressing-machines/report/views"),
   route("F2", "POST", "/api/factory/pressing-machines/report/views/:id/remove"),
   route("F2", "POST", "/api/factory/production-target-bonuses/settings"),
+  // Only checks who may open the printer settings; the PC keeps no password, so a colleague's approval still needs the cloud.
+  route("F2", "POST", "/api/factory/print-settings-authorize", "local"),
   route("F2", "POST", "/api/factory/ref-stock-transfers/confirm"),
   route("F2", "POST", "/api/factory/ref-stock-transfers/lost/confirm"),
   route("F2", "POST", "/api/factory/ref-stock-transfers/lost/preview", "local"),

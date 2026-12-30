@@ -24,7 +24,6 @@ export const FACTORY_ONLINE_ONLY_ROUTES: readonly OnlineOnlyRoute[] = Object.fre
   online("PATCH", "/api/factory/master-bales/:id/ref-sacs/:sackId", WHY.REFSAC),
   online("POST", "/api/factory/master-bales/:id/ref-sacs/:sackId/void", WHY.REFSAC),
   online("POST", "/api/factory/master-bales/:id/ref-sacs/labels", WHY.REFSAC),
-  online("POST", "/api/factory/print-settings-authorize", WHY.SECURITY),
   online("POST", "/api/factory/raw-stock/post-offload/repair", WHY.REPAIR),
   online("POST", "/api/factory/raw-stock/recalc-opening", WHY.REPAIR),
   online("POST", "/api/factory/raw-stock/recalc/apply", WHY.REPAIR),
