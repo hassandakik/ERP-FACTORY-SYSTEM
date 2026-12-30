@@ -96,8 +96,8 @@ export function usePurchaseOrderEditData() {
   const isNew = poId === null;
   const {
     data: nextPoData,
-    refetch: refetchNextPo,
-    isFetching: isFetchingNextPo,
+    refetch,
+    isFetching,
   } = useQuery<{ poNumber: string }>({
     queryKey: ["/api/purchase-orders/next-po-number"],
     enabled: isNew,
@@ -254,8 +254,7 @@ export function usePurchaseOrderEditData() {
     ledgerAccounts,
     parentFreightAccounts,
     isNew,
-    refetchNextPo,
-    isFetchingNextPo,
+    nextPoNumber: { refetch, isFetching },
     updateMutation,
     syncParentJvMutation,
   };

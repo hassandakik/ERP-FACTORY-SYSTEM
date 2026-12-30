@@ -1,18 +1,21 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import express from "express";
 import request from "supertest";
 import { COMPANY_ROLE_NAMES } from "@shared/accessControlV2RolePermissions";
 import { SYSTEM_OFFLINE_CODE, SYSTEM_OFFLINE_DURATION_MS } from "@shared/systemAvailability";
 
-const { query, state } = vi.hoisted(() => ({
-  query: vi.fn(),
-  state: { value: null as string | null },
-}));
-vi.mock("../server/db", () => ({ pool: { query } }));
-vi.mock("../server/lib/logger", () => ({ logger: { warn: vi.fn(), info: vi.fn() } }));
-
 import { readGlobalOfflineUntil, setGlobalSystemOffline } from "../server/services/globalSystemAvailability";
+import { pool } from "../server/db";
 import { systemAvailabilityBoundary } from "../server/middleware/systemAvailabilityBoundary";
+
+/** Stands in for the one shared settings row, so the suite never locks a real database. */
+function inMemorySetting() {
+  let value: string | undefined;
+  vi.spyOn(pool, "query").mockImplementation(async (sql: string, parameters: string[]) => {
+    if (sql.startsWith("INSERT")) value = parameters[1];
+    return { rows: value === undefined ? [] : [{ value }] };
+  });
+}
 
 function application(role: string) {
   const app = express();
@@ -27,11 +30,10 @@ function application(role: string) {
 }
 
 describe("global system availability", () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it("defaults online, gates every non-Developer role, restores early and expires automatically", async () => {
-    query.mockImplementation(async (sql: string, parameters: string[]) => {
-      if (sql.startsWith("INSERT")) state.value = parameters[1];
-      return { rows: state.value == null ? [] : [{ value: state.value }] };
-    });
+    inMemorySetting();
 
     expect(await readGlobalOfflineUntil()).toBe(0);
     expect((await request(application("Owner")).post("/api/test")).status).toBe(200);

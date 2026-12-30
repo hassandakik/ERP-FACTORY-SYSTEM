@@ -1,7 +1,7 @@
 /**
  * New stock transfer: the user picks where stock goes, adds lines from a source
- * location's inventory, sees line amounts and the grand total, and Save posts
- * the voucher and the transfer with exactly those lines.
+ * location's inventory, sees line amounts and the grand total, and Save sends
+ * one request that creates the voucher and the transfer with exactly those lines.
  */
 import { screen, waitFor } from "@testing-library/react";
 import { respond } from "../pageHarness";
@@ -44,13 +44,12 @@ describe("Stock transfer form", () => {
     expect(screen.getByTestId("transfer-actions")).toHaveTextContent("2 items · 7 qty · $ 78.5");
   });
 
-  it("posts the voucher and then the transfer lines with the exact request", async () => {
+  it("sends the header and the lines together in one exact request", async () => {
     const page = openTransferForm(
       {},
       {
         api: (api) => {
-          api.post("/api/vouchers", respond(201, { id: 501, voucherNumber: "TRANSFER-1" }));
-          api.post("/api/stock-transfers", respond(201, { id: 77 }));
+          api.post("/api/stock-transfers", respond(201, { voucher: { id: 501, voucherNumber: "TRANSFER-1" } }));
         },
       }
     );
@@ -60,26 +59,18 @@ describe("Stock transfer form", () => {
     await saveTransfer(page);
 
     await waitFor(() => expect(page.sent("POST", "/api/stock-transfers")).toHaveLength(1));
-    expect(page.sent("POST", "/api/vouchers")).toEqual([
-      {
-        companyId: 1,
-        voucherType: "Stock Transfer",
-        voucherNumber: expect.stringMatching(/^TRANSFER-\d+$/),
-        voucherDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
-        description: "Weekly restock",
-        totalAmount: "50",
-        optional: false,
-        clientRequestId: expect.any(String),
-      },
-    ]);
     expect(page.sent("POST", "/api/stock-transfers")).toEqual([
       {
-        voucherId: 501,
         destinationLocationId: BRANCH.id,
+        voucherDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
         notes: "Weekly restock",
+        optional: false,
+        clientRequestId: expect.any(String),
         items: [{ stockItemId: RICE.id, sourceLocationId: WAREHOUSE.id, quantity: "4", rate: "12.50" }],
       },
     ]);
+    // A separate voucher request could leave an empty voucher behind when the lines are refused.
+    expect(page.sent("POST", "/api/vouchers")).toEqual([]);
     expect(await screen.findByText("Stock transfer created successfully")).toBeInTheDocument();
     // The form starts over for the next transfer.
     await waitFor(() => expect(screen.getByTestId("input-item-name-0")).toHaveValue(""));
@@ -91,8 +82,7 @@ describe("Stock transfer form", () => {
       {},
       {
         api: (api) => {
-          api.post("/api/vouchers", respond(201, { id: 502 }));
-          api.post("/api/stock-transfers", respond(201, { id: 78 }));
+          api.post("/api/stock-transfers", respond(201, { voucher: { id: 502 } }));
         },
       }
     );
@@ -103,15 +93,10 @@ describe("Stock transfer form", () => {
     await saveTransfer(page);
 
     await waitFor(() => expect(page.sent("POST", "/api/stock-transfers")).toHaveLength(1));
-    expect(page.sent("POST", "/api/vouchers")[0]).toMatchObject({
-      description: "Stock transfer to Warehouse",
-      totalAmount: "20",
-      optional: true,
-    });
-    expect(page.sent("POST", "/api/stock-transfers")[0]).toEqual({
-      voucherId: 502,
+    expect(page.sent("POST", "/api/stock-transfers")[0]).toMatchObject({
       destinationLocationId: WAREHOUSE.id,
-      notes: "",
+      notes: "Stock transfer to Warehouse",
+      optional: true,
       items: [{ stockItemId: RICE.id, sourceLocationId: MAIN.id, quantity: "2", rate: "10" }],
     });
   });
@@ -153,7 +138,6 @@ describe("Stock transfer form", () => {
       {},
       {
         api: (api) => {
-          api.post("/api/vouchers", respond(201, { id: 503 }));
           api.post("/api/stock-transfers", respond(400, { message: "Source and destination must differ" }));
         },
       }
@@ -168,12 +152,13 @@ describe("Stock transfer form", () => {
     });
   });
 
-  it("shows the server's refusal when the voucher cannot be saved", async () => {
+  it("shows the server's refusal when the transfer cannot be saved", async () => {
     const page = openTransferForm(
       {},
       {
         role: "View Only",
-        api: (api) => api.post("/api/vouchers", respond(403, { message: "View Only users cannot create vouchers" })),
+        api: (api) =>
+          api.post("/api/stock-transfers", respond(403, { message: "View Only users cannot create vouchers" })),
       }
     );
     await chooseDestination(page, BRANCH.name);
@@ -181,6 +166,6 @@ describe("Stock transfer form", () => {
     await saveTransfer(page);
     expect(await screen.findByText("Save failed")).toBeInTheDocument();
     expect(screen.getByText("View Only users cannot create vouchers")).toBeInTheDocument();
-    expect(page.sent("POST", "/api/stock-transfers")).toEqual([]);
+    expect(page.sent("POST", "/api/vouchers")).toEqual([]);
   });
 });

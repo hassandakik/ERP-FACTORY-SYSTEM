@@ -1,5 +1,6 @@
 import { transferConfirmation } from "../../services/inventory/stock-transfer-charges/reviewedSourceShortage";
-import { authorizeDraftEdit, DraftEditConflict, saveChargedDraft } from "./chargedDraftEdit";
+import { authorizeDraftEdit } from "./chargedDraftEdit";
+import { DraftEditConflict, saveChargedDraft } from "../../services/inventory/chargedTransferDraftEdit";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, NextFunction, Request, Response } from "express";
 import { z } from "zod";
@@ -75,6 +76,13 @@ const putInput = {
 
 const approveInput = { params: idParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
+type VoucherRow = typeof vouchers.$inferSelect;
+
+/** Older rows carry one of two earlier names for the same voucher type. */
+function isTransferVoucher(voucher: VoucherRow | undefined): voucher is VoucherRow {
+  return !!voucher && ["Stock Transfer", "StockTransfer", "Transfer"].includes(voucher.voucherType);
+}
+
 async function getVoucher(voucherId: number) {
   const [voucher] = await db.select().from(vouchers).where(eq(vouchers.id, voucherId)).limit(1);
   return voucher;
@@ -116,13 +124,7 @@ export function registerStockTransferLifecycleRoutes(app: Express) {
         return res.status(400).json({ message: "Invalid voucher ID" });
 
       const voucher = await getVoucher(voucherId);
-      if (
-        !voucher ||
-        (voucher.voucherType !== "Stock Transfer" &&
-          voucher.voucherType !== "StockTransfer" &&
-          voucher.voucherType !== "Transfer")
-      )
-        return next();
+      if (!isTransferVoucher(voucher)) return next();
       if (voucher.companyId !== companyId)
         return res.status(403).json({ message: "Voucher belongs to a different company" });
 
@@ -143,41 +145,48 @@ export function registerStockTransferLifecycleRoutes(app: Express) {
     }
   });
 
-  app.put("/api/stock-transfers/:id", requireAuth, transferConfirmation, validateRequest(putInput), authorizeDraftEdit, async (req: Request, res: Response) => {
-    try {
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) return sendNoCompanySelected(res);
-      const transferId = validatedInput(req, putInput).params.id;
+  app.put(
+    "/api/stock-transfers/:id",
+    requireAuth,
+    transferConfirmation,
+    validateRequest(putInput),
+    authorizeDraftEdit,
+    async (req: Request, res: Response) => {
+      try {
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) return sendNoCompanySelected(res);
+        const transferId = validatedInput(req, putInput).params.id;
 
-      const parsed = putSchema.parse(req.body);
-      // On the factory LAN server the edit is recorded for the cloud in the same transaction.
-      const save = res.locals.chargedDraft ? saveChargedDraft : saveStockTransferWithCapture;
-      const result = await save(req, {
-        companyId,
-        transferId,
-        destinationLocationId: parsed.destinationLocationId,
-        notes: parsed.notes,
-        items: parsed.items,
-        versionCheck: { expectedVersion: expectedVoucherVersion(parsed), route: "PUT /api/stock-transfers/:id" },
-      });
-      return res.json({
-        transfer: {
-          id: result.transferId,
-          voucherId: result.voucherId,
-          inventoryApplied: result.inventoryApplied,
-        },
-        items: result.items,
-        lifecycle: result,
-        editVersion: await readVoucherEditVersionForClient(result.voucherId, companyId),
-      });
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        return res.status(400).json({ message: "Invalid stock transfer data", errors: error.issues });
+        const parsed = putSchema.parse(req.body);
+        // On the factory LAN server the edit is recorded for the cloud in the same transaction.
+        const save = res.locals.chargedDraft ? saveChargedDraft : saveStockTransferWithCapture;
+        const result = await save(req, {
+          companyId,
+          transferId,
+          destinationLocationId: parsed.destinationLocationId,
+          notes: parsed.notes,
+          items: parsed.items,
+          versionCheck: { expectedVersion: expectedVoucherVersion(parsed), route: "PUT /api/stock-transfers/:id" },
+        });
+        return res.json({
+          transfer: {
+            id: result.transferId,
+            voucherId: result.voucherId,
+            inventoryApplied: result.inventoryApplied,
+          },
+          items: result.items,
+          lifecycle: result,
+          editVersion: await readVoucherEditVersionForClient(result.voucherId, companyId),
+        });
+      } catch (error) {
+        if (error instanceof z.ZodError) {
+          return res.status(400).json({ message: "Invalid stock transfer data", errors: error.issues });
+        }
+        if (error instanceof DraftEditConflict) return res.status(409).json({ message: error.message });
+        return sendError(res, error, "Update");
       }
-      if (error instanceof DraftEditConflict) return res.status(409).json({ message: error.message });
-      return sendError(res, error, "Update");
     }
-  });
+  );
 
   /** Shadows the old single-source voucher edit path with multi-source-safe lifecycle logic. */
   app.patch(
@@ -194,13 +203,7 @@ export function registerStockTransferLifecycleRoutes(app: Express) {
           return res.status(400).json({ message: "Invalid voucher ID" });
 
         const voucher = await getVoucher(voucherId);
-        if (
-          !voucher ||
-          (voucher.voucherType !== "Stock Transfer" &&
-            voucher.voucherType !== "StockTransfer" &&
-            voucher.voucherType !== "Transfer")
-        )
-          return next();
+        if (!isTransferVoucher(voucher)) return next();
         if (voucher.companyId !== companyId)
           return res.status(403).json({ message: "Voucher belongs to a different company" });
 
@@ -256,12 +259,7 @@ export function registerStockTransferLifecycleRoutes(app: Express) {
           return res.status(400).json({ message: "Invalid voucher ID" });
 
         const voucher = await getVoucher(voucherId);
-        if (
-          !voucher ||
-          (voucher.voucherType !== "Stock Transfer" &&
-            voucher.voucherType !== "StockTransfer" &&
-            voucher.voucherType !== "Transfer")
-        ) {
+        if (!isTransferVoucher(voucher)) {
           // The factory LAN server records only transfer finalizes; other vouchers stay online-only.
           if (isPhase9LanPrimary()) {
             return res.status(423).json({

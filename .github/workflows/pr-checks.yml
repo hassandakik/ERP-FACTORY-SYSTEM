@@ -779,6 +779,7 @@ jobs:
             config/ratchets.json
             scripts/hmd-connector-contract-check.mjs
             scripts/lib/hmd-connector-contract.mjs
+            scripts/lib/hmd-connector-excluded-routes.mjs
             tests/hmd-connector-contract.node.test.mjs
       - name: Set up canonical Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1

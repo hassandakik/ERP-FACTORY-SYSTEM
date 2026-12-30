@@ -78,7 +78,8 @@
         "POST /api/factory/intelligence-suite/balance-control/observations [requireAuth > validateRequest > <anonymous>]",
         "DELETE /api/factory/intelligence-suite/balance-control/observations/:id [requireAuth > validateRequest > <anonymous>]",
         "GET /api/factory/intelligence-suite/:feature/report [requireAuth > validateRequest > <anonymous>]",
-        "GET /api/factory/intelligence-suite/:feature/details [requireAuth > validateRequest > <anonymous>]"
+        "GET /api/factory/intelligence-suite/:feature/details [requireAuth > validateRequest > <anonymous>]",
+        "POST /api/stock-transfers/:transferId/draft-revisions [requireAuth > requireNonPOS > <anonymous> > validateRequest > <anonymous>]"
       ],
       "routeManifestMountAdditions": [],
       "routeManifestReplacements": [
@@ -553,6 +554,30 @@
         {
           "expected": "GET /api/files/:id/preview [requireAuth > <anonymous>]",
           "actual": "GET /api/files/:id/preview [requireAuth > requireNonPOS > <anonymous>]"
+        },
+        {
+          "expected": "PUT /api/stock-transfers/:id [requireAuth > validateRequest > <anonymous>]",
+          "actual": "PUT /api/stock-transfers/:id [requireAuth > transferConfirmation > validateRequest > authorizeDraftEdit > <anonymous>]"
+        },
+        {
+          "expected": "PATCH /api/vouchers/:id/transfer [requireAuth > requireNonPOS > <anonymous>]",
+          "actual": "PATCH /api/vouchers/:id/transfer [requireAuth > transferConfirmation > requireNonPOS > <anonymous>]"
+        },
+        {
+          "expected": "POST /api/vouchers/:id/finalize [requireAuth > requireNonPOS > <anonymous>]",
+          "actual": "POST /api/vouchers/:id/finalize [requireAuth > transferConfirmation > requireNonPOS > <anonymous>]"
+        },
+        {
+          "expected": "POST /api/stock-transfers/:id/approve [requireAuth > requireNonPOS > <anonymous> > validateRequest > <anonymous>]",
+          "actual": "POST /api/stock-transfers/:id/approve [requireAuth > transferConfirmation > requireNonPOS > <anonymous> > validateRequest > <anonymous>]"
+        },
+        {
+          "expected": "POST /api/stock-transfers [requireAuth > validateRequest > <anonymous>]",
+          "actual": "POST /api/stock-transfers [requireAuth > validateRequest > transferConfirmation > <anonymous>]"
+        },
+        {
+          "expected": "POST /api/stock-transfer-orders [requireAuth > validateRequest > <anonymous>]",
+          "actual": "POST /api/stock-transfer-orders [requireAuth > validateRequest > transferConfirmation > <anonymous>]"
         }
       ],
       "sourceTextAssertionDelta": {

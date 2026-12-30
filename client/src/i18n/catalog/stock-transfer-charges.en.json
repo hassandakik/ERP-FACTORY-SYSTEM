@@ -41,5 +41,10 @@
   "creditPayableAccount": "Credit / payable account",
   "amount": "Amount",
   "currency": "Currency",
-  "retry": "Try again"
+  "retry": "Try again",
+  "confirmNegativeSourceTitle": "Post this transfer with negative source stock?",
+  "confirmNegativeSourceDescription": "Any transfer charges will post with the stock movement.",
+  "confirmNegativeSourcePost": "Post transfer",
+  "confirmNegativeSourceLine": "Location {location}, item {item}",
+  "transferPostingCancelled": "Transfer posting cancelled."
 }

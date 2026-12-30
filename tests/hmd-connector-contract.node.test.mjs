@@ -7,9 +7,6 @@ import {
   verifyAccountTwoFactorDelta,
   verifyAttendanceDelta,
   verifyLabelArtworkCompany,
-  verifyPartialReturnReplayPreviewDelta,
-  verifyPartialReturnReplayApplyDelta,
-  verifyJnahSelfRoleReadDelta,
   verifyPosTempPdfRemoval,
   verifyPrintSettingsAuthorizationDelta,
   verifyRouteGuardTightening,
@@ -19,6 +16,12 @@ import {
   verifySignInDelta,
   verifyFactoryIntelligenceDelta,
 } from "../scripts/lib/hmd-connector-contract.mjs";
+import {
+  verifyJnahSelfRoleReadDelta,
+  verifyPartialReturnReplayApplyDelta,
+  verifyPartialReturnReplayPreviewDelta,
+  verifyTransferConfirmationDelta,
+} from "../scripts/lib/hmd-connector-excluded-routes.mjs";
 
 const sha = "a".repeat(40);
 const paths = [
@@ -142,7 +145,91 @@ const ownRoleRead = {
   ids: ["GET /api/auth/me/jnah-correction-memberships#1"],
   sources: [{ path: accessPath, blobSha: "49b8e20bddc231ce58181e9640de79b453f66f49" }],
 };
-const beforeOwnRole = verifyJnahSelfRoleReadDelta(ownRoleRead, replayApply, readCurrent);
+const routePath = "config/route-manifest.json";
+const beforePause = { sources: [{ path: routePath, blobSha: "a1b51c45bea17cf74271cd4071fc2b6b359d3a02" }] };
+const pauseAndDraft = {
+  base: ownRoleRead.base,
+  enabled: false,
+  ids: [
+    "GET /api/auth/system-availability#1",
+    "POST /api/admin/system-availability#1",
+    "POST /api/stock-transfers/:transferId/draft-revisions#1",
+  ],
+  guardChanges: [
+    [
+      "PUT /api/stock-transfers/:id#1",
+      "requireAuth > validateRequest > <anonymous>",
+      "requireAuth > transferConfirmation > validateRequest > authorizeDraftEdit > <anonymous>",
+    ],
+    [
+      "PATCH /api/vouchers/:id/transfer#2",
+      "requireAuth > requireNonPOS > <anonymous>",
+      "requireAuth > transferConfirmation > requireNonPOS > <anonymous>",
+    ],
+    [
+      "POST /api/vouchers/:id/finalize#2",
+      "requireAuth > requireNonPOS > <anonymous>",
+      "requireAuth > transferConfirmation > requireNonPOS > <anonymous>",
+    ],
+    [
+      "POST /api/stock-transfers/:id/approve#1",
+      "requireAuth > requireNonPOS > <anonymous> > validateRequest > <anonymous>",
+      "requireAuth > transferConfirmation > requireNonPOS > <anonymous> > validateRequest > <anonymous>",
+    ],
+    [
+      "POST /api/stock-transfers#1",
+      "requireAuth > validateRequest > <anonymous>",
+      "requireAuth > validateRequest > transferConfirmation > <anonymous>",
+    ],
+    [
+      "POST /api/stock-transfer-orders#1",
+      "requireAuth > validateRequest > <anonymous>",
+      "requireAuth > validateRequest > transferConfirmation > <anonymous>",
+    ],
+  ].map(([id, previous, current]) => ({ id, previous, current })),
+  sources: [
+    { path: "config/route-manifest.json", blobSha: "cb1d10a1394b29151700b5a6fc4f00499bf6efed" },
+    { path: "config/route-access-manifest.json", blobSha: "4ef2d7ed6ca48dd2ed1fb9123216da8e6ac1b53c" },
+  ],
+};
+const appSource = { path: "client/src/App.tsx", blobSha: "8e2c3f92af2bde12633c5280063dd880d2bd11ec" };
+pauseAndDraft.sourceChanges = [
+  { path: appSource.path, previousBlobSha: appSource.blobSha, blobSha: "c4e167c40345e20b630591c49e7f0e6e884bcbdf" },
+];
+const undonePause = verifyTransferConfirmationDelta(pauseAndDraft, ownRoleRead, beforePause, readCurrent);
+const readBeforePause = undonePause.read;
+test("the ERP pause and the charged draft save stay outside the connector", () => {
+  const lock = { sources: structuredClone([...ownRoleRead.sources, ...beforePause.sources]) };
+  const counts = {
+    baselineRegistrations: 0,
+    accessRegistrations: 0,
+    reviewedAdditions: 0,
+    reviewedGuardReplacements: 0,
+  };
+  const reconciliation = { ...counts, sources: structuredClone(lock.sources) };
+  const navigation = { sources: [{ ...appSource }] };
+  undonePause.apply(lock, reconciliation, navigation);
+  assert.equal(navigation.sources[0].blobSha, pauseAndDraft.sourceChanges[0].blobSha);
+  assert.throws(() => undonePause.apply(lock, { ...reconciliation }, navigation));
+  assert.deepEqual(
+    lock.sources.map((entry) => entry.blobSha),
+    [pauseAndDraft.sources[1].blobSha, pauseAndDraft.sources[0].blobSha]
+  );
+  assert.deepEqual(
+    Object.keys(counts).map((name) => reconciliation[name]),
+    [2, 3, 1, 6]
+  );
+  const refuses = (edit, reader = readCurrent) =>
+    assert.throws(() =>
+      verifyTransferConfirmationDelta({ ...pauseAndDraft, ...edit }, ownRoleRead, beforePause, reader)
+    );
+  refuses({ enabled: true });
+  refuses({ ids: pauseAndDraft.ids.slice(1) });
+  refuses({ guardChanges: pauseAndDraft.guardChanges.slice(1) });
+  refuses({}, (file) => readCurrent(file).replace("requireAuth > transferConfirmation", "transferConfirmation"));
+});
+
+const beforeOwnRole = verifyJnahSelfRoleReadDelta(ownRoleRead, replayApply, readBeforePause);
 const beforeApply = verifyPartialReturnReplayApplyDelta(replayApply, replayPreview, beforeOwnRole.read);
 // Older exact fixtures operate against their verified prior bytes, after undoing
 // each subsequently reviewed non-tool route in reverse order.
@@ -158,13 +245,13 @@ test("private Jnah own-role read rejects any unreviewed route or enabled connect
   assert.deepEqual(lock.sources, ownRoleRead.sources);
   assert.equal(reconciliation.reviewedAdditions, 36);
   assert.equal(reconciliation.accessRegistrations, 2694);
-  assert.throws(() => verifyJnahSelfRoleReadDelta({ ...ownRoleRead, enabled: true }, replayApply, readCurrent));
+  assert.throws(() => verifyJnahSelfRoleReadDelta({ ...ownRoleRead, enabled: true }, replayApply, readBeforePause));
   assert.throws(() =>
-    verifyJnahSelfRoleReadDelta({ ...ownRoleRead, ids: ["GET /api/users#1"] }, replayApply, readCurrent)
+    verifyJnahSelfRoleReadDelta({ ...ownRoleRead, ids: ["GET /api/users#1"] }, replayApply, readBeforePause)
   );
   assert.throws(() =>
     verifyJnahSelfRoleReadDelta(ownRoleRead, replayApply, (file) =>
-      readCurrent(file).replace("readOwnCorrectionMemberships", "unverifiedHandler")
+      readBeforePause(file).replace("readOwnCorrectionMemberships", "unverifiedHandler")
     )
   );
 });

@@ -268,9 +268,9 @@ describe("after the cut-over", () => {
       { stockItemId: item.id, quantity: "1", rate: "2.5" },
     ]);
     expect(await stockValue(ctx.locationId, item.id)).toBe("10.00");
-    for (const location of ["", `&locationId=${ctx.locationId}`]) {
-      const query = `stockItemId=${item.id}&startDate=${today}&endDate=${today}${location}`;
-      const summary = await agent.get(`/api/inventory/movement?${query}`);
+    for (const location of [{}, { locationId: ctx.locationId }]) {
+      const query = { stockItemId: item.id, startDate: today, endDate: today, ...location };
+      const summary = await agent.get("/api/inventory/movement").query(query);
       expect(summary.status).toBe(200);
       expect(summary.body.months[0]).toMatchObject({
         openingQty: 3,
@@ -280,7 +280,7 @@ describe("after the cut-over", () => {
         closingValue: 10,
       });
       const [year, month] = today.split("-");
-      const drill = await agent.get(`/api/inventory/movement/drill?${query}&year=${year}&month=${month}`);
+      const drill = await agent.get("/api/inventory/movement/drill").query({ ...query, year, month });
       expect(drill.status).toBe(200);
       expect(drill.body.transactions).toMatchObject([
         { isOpeningBalance: true, closingQty: 3, closingValue: 7.5 },

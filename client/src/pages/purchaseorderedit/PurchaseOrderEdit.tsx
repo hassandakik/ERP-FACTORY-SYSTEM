@@ -82,11 +82,10 @@ export default function PurchaseOrderEdit() {
           <fieldset id="po-edit-details" className="min-w-0 scroll-mt-20" disabled={!!linked}>
             <PurchaseOrderEditContent
               currency={model.currency}
-              isFetchingNextPo={model.isFetchingNextPo}
               isNew={model.isNew}
               po={model.po}
               poNumber={model.poNumber}
-              refetchNextPo={model.refetchNextPo}
+              nextPoNumber={model.nextPoNumber}
               setCurrency={model.setCurrency}
               setPoNumber={model.setPoNumber}
               setStatus={model.setStatus}

@@ -41,5 +41,10 @@
   "creditPayableAccount": "Compte créditeur / fournisseur",
   "amount": "Montant",
   "currency": "Devise",
-  "retry": "Réessayer"
+  "retry": "Réessayer",
+  "confirmNegativeSourceTitle": "Valider ce transfert avec un stock source négatif ?",
+  "confirmNegativeSourceDescription": "Les frais de transfert éventuels seront comptabilisés avec le mouvement de stock.",
+  "confirmNegativeSourcePost": "Valider le transfert",
+  "confirmNegativeSourceLine": "Emplacement {location}, article {item}",
+  "transferPostingCancelled": "Validation du transfert annulée."
 }
