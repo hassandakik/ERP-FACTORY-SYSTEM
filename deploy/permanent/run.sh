@@ -28,9 +28,11 @@ db -c "select current_database(), (select count(*) from public.users), (select c
 db <<'FIX' || echo 'RFAIL'
 begin read only;
 set local app.company_scope_maintenance='on';
-select 'R'||tag||floor((rn-1)/10),json_agg(data order by rn) from (
-select 'C' tag,row_number() over() rn,row_to_json(t) data from (select id,company_id,container_number,items_total,grand_total from containers where supplier_id in(27,82,84) and deleted_at is null) t union all select 'O' tag,row_number() over() rn,row_to_json(t) data from (select id,invoice_number,container_number,grand_total,destination,status from customer_orders where customer_id=23 and deleted_at is null) t union all select 'V' tag,row_number() over() rn,row_to_json(t) data from (select v.id,v.voucher_number,e.debit_amount-e.credit_amount a,left(v.description,95) d,left(e.narration,75) n from vouchers v join voucher_entries e on e.voucher_id=v.id where e.ledger_account_id=845 and v.company_id=12 and not v.optional and v.deleted_at is null) t union all select 'T' tag,row_number() over() rn,row_to_json(t) data from (select dispatch_id,order_id,status,customer_total from factory_dispatch_trip_financials where company_id=12) t
-) x group by 1 order by 1;
+select 'RC',c.id,c.company_id,c.container_number,c.status,c.grand_total,c.deleted_at,s.legal_name,p.po_number,p.items_total from containers c left join suppliers s on s.id=c.supplier_id left join purchase_orders p on p.container_id=c.id where c.container_number ilike '%5202280%' or c.id in(744,756,757,758) or c.container_number like '%012014%';
+select 'RV',v.company_id,v.voucher_number,left(v.description,95),v.total_amount,v.optional,v.deleted_at is null from vouchers v where v.description~*'5202280|012014|012008|INV8876527|INV8875527|INV8876\y' order by v.id desc limit 32;
+select 'RO',id,container_notes,booking_info,destination,subtotal_bales,other_charges_total from customer_orders where id in(265,262,227,277);
+select 'RB',order_id,article_code,count(*),sum(price_used) from customer_order_bales where order_id in(265,262) group by 2,3 limit 12;
+select 'RI',p.container_id,s.code,sum(i.quantity),sum(i.line_total) from purchase_orders p join po_line_items i on i.po_id=p.id join stock_items s on s.id=i.stock_item_id where p.container_id in(756,757,758) and p.supplier_id=82 group by 2,3 limit 15;
 rollback;
 FIX
 exec npm start
