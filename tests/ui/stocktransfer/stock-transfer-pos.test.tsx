@@ -67,8 +67,7 @@ describe("POS stock transfer", () => {
 
   it("saves a line picked from the cashier's stock with its average rate", async () => {
     const page = openPos((api) => {
-      api.post("/api/vouchers", respond(201, { id: 610 }));
-      api.post("/api/stock-transfers", respond(201, { id: 61 }));
+      api.post("/api/stock-transfers", respond(201, { voucher: { id: 610 }, transfer: { id: 61 } }));
     });
     await chooseDestination(page, BRANCH.name);
     await chooseItem(page, 0, RICE.name);
@@ -78,12 +77,13 @@ describe("POS stock transfer", () => {
 
     await waitFor(() => expect(page.sent("POST", "/api/stock-transfers")).toHaveLength(1));
     expect(page.sent("POST", "/api/stock-transfers")[0]).toEqual({
-      voucherId: 610,
       destinationLocationId: BRANCH.id,
-      notes: "",
+      voucherDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      notes: `Stock transfer to ${BRANCH.name}`,
+      optional: false,
+      clientRequestId: expect.any(String),
       items: [{ stockItemId: RICE.id, sourceLocationId: MAIN.id, quantity: "2", rate: "13" }],
     });
-    expect(page.sent("POST", "/api/vouchers")[0]).toMatchObject({ totalAmount: "26" });
   });
 
   it("lets a cashier with several locations switch the From location", async () => {
@@ -99,8 +99,7 @@ describe("POS stock transfer", () => {
 
   it("loads the sheet's rows into the form, adding up repeated codes, and saves them", async () => {
     const page = openPos((api) => {
-      api.post("/api/vouchers", respond(201, { id: 611 }));
-      api.post("/api/stock-transfers", respond(201, { id: 62 }));
+      api.post("/api/stock-transfers", respond(201, { voucher: { id: 611 }, transfer: { id: 62 } }));
     });
     const dialog = await loadSheet(page, csv("Item Code,Quantity\nrice,3\nRICE,2\nOIL,1\n"));
     expect(await screen.findByText(/2 stock item\(s\) loaded from Excel/)).toBeInTheDocument();
@@ -115,16 +114,17 @@ describe("POS stock transfer", () => {
     await page.user.click(screen.getByTestId("button-save-transfer-voucher"));
     await waitFor(() => expect(page.sent("POST", "/api/stock-transfers")).toHaveLength(1));
     expect(page.sent("POST", "/api/stock-transfers")[0]).toEqual({
-      voucherId: 611,
       destinationLocationId: BRANCH.id,
-      notes: "",
+      voucherDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      notes: `Stock transfer to ${BRANCH.name}`,
+      optional: false,
+      clientRequestId: expect.any(String),
       items: [
         { stockItemId: RICE.id, sourceLocationId: MAIN.id, quantity: "5", rate: "13" },
         // Main Store holds no oil, so it has no average rate to carry.
         { stockItemId: OIL.id, sourceLocationId: MAIN.id, quantity: "1", rate: "0" },
       ],
     });
-    expect(page.sent("POST", "/api/vouchers")[0]).toMatchObject({ totalAmount: "65" });
   });
 
   it("lists every bad row and changes nothing", async () => {
