@@ -76,7 +76,7 @@ export function VoucherDetailsDialog(props: VoucherDetailsDialogProps) {
       <div className="border rounded-lg overflow-hidden">
         {selectedVoucher.voucherType === "Purchase" ? (
           renderPurchaseEntries(props, isPOSUser, appMode, company)
-        ) : isSalesLike ? (
+        ) : isSalesLike && selectedVoucher.id !== 24585 ? (
           renderSalesVoucherEntries({
             viewVoucherEntries: props.viewVoucherEntries,
             viewProfitFilter: props.viewProfitFilter,
@@ -146,7 +146,7 @@ export function VoucherDetailsDialog(props: VoucherDetailsDialogProps) {
                 : `${selectedVoucher.voucherNumber} — ${props.formatDisplayDate(selectedVoucher.voucherDate)}`}
             </DialogDescription>
           </DialogHeader>
-          {props.open && !isPOSUser && company?.id === 13 && selectedVoucher.id === 21472 &&
+          {props.open && !isPOSUser && company?.id === 13 && [24584,24585].includes(selectedVoucher.id) &&
             selectedVoucher.description?.includes("CAAU5989692") && <AngolaOrderDetails />}
 
           <div className="space-y-6 py-4">
