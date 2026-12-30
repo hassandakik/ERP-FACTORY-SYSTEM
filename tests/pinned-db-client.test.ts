@@ -5,6 +5,7 @@
  * savepoint, the caller's ROLLBACK undoes everything, and two transactions of
  * the same scope never interleave.
  */
+import type { PoolClient } from "pg";
 import { afterAll, describe, expect, it } from "vitest";
 import { sql } from "drizzle-orm";
 import { db, pool } from "../server/db";
@@ -120,11 +121,11 @@ describe("pinned database client", () => {
     try {
       await client.query("BEGIN");
       await client.query("CREATE TEMP TABLE pin_test (id serial PRIMARY KEY, v text) ON COMMIT DROP");
-      let lease: Awaited<ReturnType<typeof pool.connect>> | undefined;
+      const leases: PoolClient[] = [];
       await runWithPinnedDbClient(
         client,
         async () => {
-          lease = await pool.connect();
+          leases.push(await pool.connect());
           void pool.query("SELECT pg_sleep(0.05)");
           void pool.query("INSERT INTO pin_test (v) VALUES ('after the answer')");
           void db.transaction(async (tx) => {
@@ -136,7 +137,7 @@ describe("pinned database client", () => {
         { isolateFailures: true }
       );
       expect((await rows(client)).sort()).toEqual(["after the answer", "its own transaction"]);
-      await expect(lease?.query("SELECT 1")).rejects.toThrow("PINNED_SCOPE_CLOSED");
+      await expect(leases[0].query("SELECT 1")).rejects.toThrow("PINNED_SCOPE_CLOSED");
       await client.query("ROLLBACK");
     } finally {
       client.release();
