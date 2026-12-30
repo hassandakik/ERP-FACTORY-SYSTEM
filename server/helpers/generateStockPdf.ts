@@ -96,7 +96,7 @@ export async function generateStockPdf(
   const stockPdfRows = loadStockPdfRows(options, result);
   const { rows, grouped } = stockPdfRows;
 
-  const stockPdfTotalsAndTitles = computeStockPdfTotalsAndTitles({ rows }, locationName, companyName, stockGroupId, includeCost);
+  const stockPdfTotalsAndTitles = computeStockPdfTotalsAndTitles({ rows }, locationName, companyName, stockGroupId);
   const { grandTotalQty, grandTotalValue, uomFirst, dateStr, printedStr, mainTitle, subTitle, COL_UOM_W, COL_NUM_W } =
     stockPdfTotalsAndTitles;
   const { X_NUM, COL_RATE_W, COL_VAL_W, X_VAL, X_RATE, HEADER_BAR_H, META_H, COL_HDR_H, doc, pdfReady } =
@@ -162,9 +162,9 @@ export async function generateStockPdf(
     // Particulars
     doc.text("PARTICULARS", X_LEFT + 4, thY + 7, { lineBreak: false });
 
-    // Align the POS heading with the numeric column, excluding the unit.
+    // Align the heading with the numeric column, excluding the unit.
     const qtyHdrX = X_NUM - COL_NUM_W;
-    const qtyHdrW = includeCost ? COL_NUM_W + 4 + COL_UOM_W : COL_NUM_W;
+    const qtyHdrW = COL_NUM_W;
     doc.text("QTY", qtyHdrX, thY + 7, { width: qtyHdrW, align: "right", lineBreak: false });
 
     if (includeCost) {
