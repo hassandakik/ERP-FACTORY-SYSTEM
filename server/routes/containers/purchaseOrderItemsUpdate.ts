@@ -1,3 +1,4 @@
+import { syncAngola } from "./syncAngola";
 import { auditItemUpdate } from "./purchaseOrderItemAudit";
 import type { Request } from "express";
 import { eq, and } from "drizzle-orm";
@@ -77,7 +78,11 @@ export async function applyPurchaseOrderItemsUpdate(
         purchaseOrderItemsResult;
 
       // Update the associated voucher; its freight lines, if any, keep the freight only.
-      if (existingPO.voucherId && !hasRetiredPurchaseVoucher) {
+      const angola = existingPO.companyId===13 && existingPO.id===1072 && existingPO.containerId===779;
+      if (angola) {
+        if (!existingPO.voucherId || hasRetiredPurchaseVoucher || b1FreightPaidBy!=="supplier") throw new HttpError(409,"Keep HMD as freight payer for this migrated sale.");
+        await syncAngola(tx,req,existingPO.voucherId,cents(poGrandTotalExact));
+      } else if (existingPO.voucherId && !hasRetiredPurchaseVoucher) {
         const poVoucherId = existingPO.voucherId;
         // Phase 22 (C), G4: an audited open-period edit of the posted PO voucher
         // (409 in a closed period: reverse and re-post); every amount column.
@@ -103,7 +108,7 @@ export async function applyPurchaseOrderItemsUpdate(
       // Freight for same-company POs is embedded directly in the PO voucher above.
       {
         const _b1ParentId = linkedParentCompanyId;
-        if (!hasRetiredPurchaseVoucher && _b1ParentId && existingPO.companyId !== _b1ParentId) {
+        if (!angola && !hasRetiredPurchaseVoucher && _b1ParentId && existingPO.companyId !== _b1ParentId) {
           const { _b1FreightParentAccountId, _b1HasParentFreight, _b1PoNums } = parentPostingDetails(
             req,
             poi1,
@@ -159,7 +164,7 @@ export async function applyPurchaseOrderItemsUpdate(
       // Perpetual inventory (wave 8.2): goods in transit follows the edited PO voucher.
       // Do not regenerate GIT from a retired voucher during the reversed-offload
       // editing window; the next offload must post a fresh live accounting source.
-      if (!hasRetiredPurchaseVoucher) {
+      if (!angola && !hasRetiredPurchaseVoucher) {
         await syncPurchaseOrderGitTx(tx, existingPO.companyId, existingPO.id);
       }
 
