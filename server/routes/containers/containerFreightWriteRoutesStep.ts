@@ -77,6 +77,7 @@ export async function containerFreightWriteRoutesStep({ req, res }: { req: Reque
     return { done: true as const, value: res.json(await applyPurchaseOrderItemsUpdate(req, { id, existingPO })) };
   }
 
+  if (id===1072 && existingPO.companyId===13) return {done:true as const,value:res.status(409).json({message:"Save the full PO in the order editor so the Angola sale is updated together."})};
   // Charge-only Kwacha edits: keep the native amounts and rewrite the
   // request's charges to historical USD at the locked rate before the
   // existing voucher, parent and inventory synchronizers run.
