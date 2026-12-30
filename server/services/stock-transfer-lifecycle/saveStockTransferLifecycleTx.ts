@@ -1,3 +1,4 @@
+import { checkSourceStock } from "../../services/inventory/stock-transfer-charges/reviewedSourceShortage";
 // Extracted from ./stockTransferLifecycle.ts to keep that module under the source-size cap.
 import { eq } from "drizzle-orm";
 import type Decimal from "decimal.js";
@@ -60,6 +61,7 @@ export async function validateAndApplyItems(
     keys: transferLegRowKeys(items, destinationLocationId),
     createMissing: true,
   });
+  if (journal) await checkSourceStock(tx, companyId, journal.transferId, destinationLocationId, items, inventoryRows);
   const evidence = await openStockMovementBatchTx(tx, {
     companyId,
     stockItemIds: items.map((item) => item.stockItemId),

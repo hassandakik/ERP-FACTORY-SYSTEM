@@ -1,3 +1,4 @@
+import { XL } from "@shared/reportColors";
 import { addCompanyHeading } from "../../../../lib/excelSheet";
 import { loadCompanyDocumentIdentity } from "../../../../services/companyDocumentIdentity";
 import type { CompanyDocumentIdentity } from "../../../../services/companyDocumentIdentity";
@@ -65,8 +66,8 @@ export function registerOrderPendingExportRoutes(app: Express) {
 
       const ldHdr = sheet.addRow(["#", "Ref Code", "Article Code", "Name", "Weight (kg)", "Total Weight (kg)"]);
       ldHdr.eachCell((cell) => {
-        cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
-        cell.fill = solidFill("FF1F3864");
+        cell.font = { bold: true, color: { argb: XL.white } };
+        cell.fill = solidFill(XL.brand);
       });
       let runningTotal = 0;
       for (let i = 0; i < baleLinks.length; i++) {

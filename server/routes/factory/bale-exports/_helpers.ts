@@ -1,3 +1,4 @@
+import { XL } from "@shared/reportColors";
 import { loadCompanyExcelAppearance } from "../../../services/excelAppearanceSettings";
 import { solidFill } from "../../../lib/excelSheet";
 import { writeWorkbookBuffer } from "../../../lib/exportWorker/workbookWorker";
@@ -49,11 +50,11 @@ export async function buildWeeklyReportExcelBuffer(companyId: number, period: st
   const ExcelJS = (await import("exceljs")).default;
   const wb = new ExcelJS.Workbook();
   const sh = wb.addWorksheet("Weekly Report");
-  const BLUE = "FF1E40AF",
-    LB = "FFE0EAFF",
-    DG = "FF374151",
-    TBG = "FFD1FAE5";
-  const BS: import("exceljs").Border = { style: "thin", color: { argb: "FFD1D5DB" } };
+  const BLUE = XL.brand,
+    LB = XL.brandSoft,
+    DG = XL.ink,
+    TBG = XL.successSoft;
+  const BS: import("exceljs").Border = { style: "thin", color: { argb: XL.line } };
   const BA = { top: BS, left: BS, bottom: BS, right: BS };
   sh.getColumn(1).width = 24;
   sh.getColumn(2).width = 14;
@@ -67,7 +68,7 @@ export async function buildWeeklyReportExcelBuffer(companyId: number, period: st
     const tCols = 3 + days.length + 2;
     const tRow = sh.getRow(row);
     tRow.getCell(1).value = `Week of ${_wrFmtDate(monDate)} – ${_wrFmtDate(days[6])}  |  ${wk}`;
-    tRow.getCell(1).font = { bold: true, size: 11, color: { argb: "FFFFFFFF" } };
+    tRow.getCell(1).font = { bold: true, size: 11, color: { argb: XL.white } };
     tRow.getCell(1).fill = solidFill(BLUE);
     tRow.getCell(1).alignment = { horizontal: "center", vertical: "middle" };
     sh.mergeCells(row, 1, row, tCols);
@@ -85,7 +86,7 @@ export async function buildWeeklyReportExcelBuffer(companyId: number, period: st
     hdrs.forEach((h, ci) => {
       const c = hRow.getCell(ci + 1);
       c.value = h;
-      c.font = { bold: true, size: 9, color: { argb: "FFFFFFFF" } };
+      c.font = { bold: true, size: 9, color: { argb: XL.white } };
       c.fill = solidFill(DG);
       c.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
       c.border = BA;

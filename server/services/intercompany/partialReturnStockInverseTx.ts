@@ -20,6 +20,7 @@ export type AmendmentStockContext = {
   companyId: number;
   locationId: number;
   diagnostic: Diagnostic;
+  closedPairBalance?: string;
 };
 export function refuseStock(message: string): never {
   throw Error(message);
@@ -118,6 +119,29 @@ async function lockOriginal(tx: DbTransaction, ctx: AmendmentStockContext, artic
   exactQty(row.quantityDelta, movement.quantityDelta);
   return row;
 }
+async function verifyPairBalance(tx: DbTransaction, ctx: AmendmentStockContext, article: Article, added: string) {
+  const expected = defined(ctx.closedPairBalance, "original journal balance");
+  const balances = await createDatabaseStockMovementAdapter().lockBalances({
+    tx,
+    companyId: ctx.companyId,
+    stockItemId: article.item.stockItemId,
+    locationIds: [ctx.locationId],
+  });
+  exactQty(balances[ctx.locationId], toMoney(expected).plus(added).toFixed());
+}
+
+async function verifyPairedReceiptInverse(tx: DbTransaction, ctx: AmendmentStockContext, article: Article) {
+  const [receipt, returned, extra] = originalMovements(article);
+  if (extra || !returned || returned.sourceType !== "linked-receipt-partial-return" ||
+      returned.sourceId !== String(ctx.amendmentId) || receipt.movementKind !== "receipt")
+    refuseStock("AMENDMENT_ORIGINAL_MOVEMENT_CHANGED");
+  exactQty(receipt.quantityDelta, toMoney(returned.quantityDelta).negated().toFixed());
+  await verifyPairBalance(tx, ctx, article, receipt.quantityDelta);
+  const locked = await lockBalance(tx, ctx, article.item.stockItemId);
+  assertBalance(locked, { quantity: article.image.after.quantity, value: article.image.after.totalValue });
+  if (toMoney(locked.quantity).lt(receipt.quantityDelta)) refuseStock("AMENDMENT_NEGATIVE_STOCK");
+}
+
 async function reverseOne(tx: DbTransaction, ctx: AmendmentStockContext, article: Article, movement: Movement) {
   const row = await lockOriginal(tx, ctx, article, movement);
   const request = buildExactStockMovementReversal({
@@ -130,6 +154,13 @@ async function reverseOne(tx: DbTransaction, ctx: AmendmentStockContext, article
     },
     actor: { userId: ctx.actorUserId, reason: "Audited linked receipt historical replay" },
   });
+  // The return inverse has already put the exact stock back. Like ordinary
+  // offload reversal, account for a legacy journal without an opening entry.
+  // Require equal locked balances around the pair and the signed physical image.
+  if (ctx.closedPairBalance !== undefined && row.id === article.item.canonicalMovementId) {
+    await verifyPairedReceiptInverse(tx, ctx, article);
+    request.allowNegativeStock = true;
+  }
   const posted = await postStockMovementTx(tx, request, createDatabaseStockMovementAdapter());
   if (posted.idempotent || posted.movements.length !== 1) refuseStock("AMENDMENT_DUPLICATE_INVERSE");
   const value = originalMovementValue(ctx, article, movement);
@@ -150,8 +181,10 @@ async function reverseOne(tx: DbTransaction, ctx: AmendmentStockContext, article
 }
 export async function inverseArticleTx(tx: DbTransaction, ctx: AmendmentStockContext, article: Article) {
   const inverses = [];
+  if (ctx.closedPairBalance !== undefined) await verifyPairBalance(tx, ctx, article, "0");
   for (const movement of originalMovements(article).reverse())
     inverses.push(await reverseOne(tx, ctx, article, movement));
+  if (ctx.closedPairBalance !== undefined) await verifyPairBalance(tx, ctx, article, "0");
   const before = article.image.before;
   const row = await lockBalance(tx, ctx, article.item.stockItemId);
   assertBalance(row, { quantity: before.quantity, value: before.totalValue });

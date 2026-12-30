@@ -1,4 +1,5 @@
 import { assertCompanyReadSnapshot, type CompanyReadSnapshot } from "../companyCacheScope";
+import { mayFallbackToOfflinePage } from "./offlinePageResponsePolicy";
 import { API_PATH_PREFIX } from "@/lib/api/offlineEndpoints";
 
 export async function prepareOfflinePageTransport(
@@ -35,7 +36,7 @@ export async function prepareOfflinePageTransport(
     return cached;
   };
   async function handleResponse(fallbackRes: Response) {
-    if ((exactReadUrl || pageContext) && [502, 503, 504].includes(fallbackRes.status)) {
+    if (mayFallbackToOfflinePage(Boolean(exactReadUrl || pageContext), fallbackRes)) {
       const { isServiceWorkerOfflineResponse } = await import("./offlineReadCache");
       if (pageContext || (await isServiceWorkerOfflineResponse(fallbackRes))) {
         const cached = await fromOfflineRead();

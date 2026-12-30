@@ -1,3 +1,4 @@
+import { planLinkedNetRemovalTx } from "./planLinkedNetRemovalTx";
 import { defined } from "@shared/defined";
 import type { DbTransaction } from "../../db";
 import { checkPartialReturnLedgerReadinessTx } from "./partialReturnLedgerTransitions";
@@ -32,6 +33,7 @@ export async function checkPartialReturnAmendmentReadinessTx(
     return { ok: false, stage: "stock-readiness", code: "AMENDMENT_PERPETUAL_MODE_UNSUPPORTED" };
   return refusedStage("stock-readiness", async () => {
     qualifyPartialReturnReplay(diagnostic, "periodic");
+    await planLinkedNetRemovalTx(tx, diagnostic);
     const locationId = defined(diagnostic.stock[0]?.image.locationId, "receipt location");
     await assertAmendmentNoNegativeLayers(tx, { companyId: diagnostic.companyIds[1], locationId }, diagnostic.stock);
   });

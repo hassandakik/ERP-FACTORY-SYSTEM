@@ -1,3 +1,5 @@
+import { escapeHtml } from "@shared/escapeHtml";
+import { PRINT, reportPrintCss } from "@shared/printStyles";
 import { useMemo } from "react";
 import { exportFileName } from "@/lib/exportFile";
 import { POPUP_BLOCKED_TOAST } from "@/lib/popupBlockedToast";
@@ -31,11 +33,11 @@ export function useERPRunPayrollModel() {
 
     const statusBadge =
       run.status === "PAID"
-        ? `<span style="background:#16a34a;color:#fff;font-weight:700;padding:2px 10px;border-radius:4px;font-size:11px">PAID</span>`
-        : `<span style="background:#ca8a04;color:#fff;font-weight:700;padding:2px 10px;border-radius:4px;font-size:11px">DRAFT</span>`;
+        ? `<span style="background:${PRINT.success};color:${PRINT.white};font-weight:700;padding:2px 10px;border-radius:4px;font-size:11px">PAID</span>`
+        : `<span style="background:${PRINT.warning};color:${PRINT.white};font-weight:700;padding:2px 10px;border-radius:4px;font-size:11px">DRAFT</span>`;
 
     const TH = (txt: string, align = "right") =>
-      `<th style="background:#111;color:#fff;font-weight:700;font-size:10px;padding:6px 8px;text-align:${align};border:1px solid #333;white-space:nowrap">${txt}</th>`;
+      `<th style="background:${PRINT.brand};color:${PRINT.white};font-weight:700;font-size:10px;padding:6px 8px;text-align:${align};border:1px solid ${PRINT.line};white-space:nowrap">${txt}</th>`;
 
     const headerCols = [
       TH(payrollText("payroll.name"), "left"),
@@ -48,20 +50,21 @@ export function useERPRunPayrollModel() {
 
     const bodyRows = items
       .map((it, i) => {
-        const bg = i % 2 === 0 ? "#fff" : "#f5f5f5";
+        const bg = i % 2 === 0 ? PRINT.white : PRINT.panel;
         const ded = parseFloat(it.deduction || "0");
         const payrollDed = parseFloat(it.payrollDeduction || "0");
         const TD = (txt: string, align = "right", bold = false) =>
-          `<td style="border:1px solid #ccc;padding:5px 8px;text-align:${align};background:${bg};font-size:10px;${bold ? "font-weight:700;" : ""}">${txt}</td>`;
+          `<td style="border:1px solid ${PRINT.line};padding:5px 8px;text-align:${align};background:${bg};font-size:10px;${bold ? "font-weight:700;" : ""}">${txt}</td>`;
         const cells = [
-          TD(it.employeeName, "left", true),
-          TD(it.groupName || "—", "left"),
+          TD(escapeHtml(it.employeeName), "left", true),
+          TD(escapeHtml(it.groupName || "—"), "left"),
           TD(`${unit}${formatFixed(parseFloat(it.baseSalary || "0"))}`),
         ];
-        if (hasDed) cells.push(TD(ded > 0 ? `<span style="color:#b91c1c">-${unit}${formatFixed(ded)}</span>` : "—"));
+        if (hasDed)
+          cells.push(TD(ded > 0 ? `<span style="color:${PRINT.danger}">-${unit}${formatFixed(ded)}</span>` : "—"));
         if (hasPayrollDed)
           cells.push(
-            TD(payrollDed > 0 ? `<span style="color:#c2410c">-${unit}${formatFixed(payrollDed)}</span>` : "—")
+            TD(payrollDed > 0 ? `<span style="color:${PRINT.warning}">-${unit}${formatFixed(payrollDed)}</span>` : "—")
           );
         cells.push(TD(`<strong>${unit}${formatFixed(parseFloat(it.netPay || "0"))}</strong>`));
         return `<tr>${cells.join("")}</tr>`;
@@ -69,42 +72,35 @@ export function useERPRunPayrollModel() {
       .join("");
 
     const totalCells = [
-      `<td colspan="2" style="border:1px solid #333;padding:5px 8px;font-weight:700;font-size:10px;background:#111;color:#fff;text-align:left">${payrollText("payroll.printTotalWorkers", { count: items.length })}</td>`,
-      `<td style="border:1px solid #333;padding:5px 8px;font-weight:700;font-size:10px;background:#111;color:#fff;text-align:right">${unit}${formatFixed(totalBase)}</td>`,
+      `<td colspan="2" style="border:1px solid ${PRINT.line};padding:5px 8px;font-weight:700;font-size:10px;background:${PRINT.brand};color:${PRINT.white};text-align:left">${payrollText("payroll.printTotalWorkers", { count: items.length })}</td>`,
+      `<td style="border:1px solid ${PRINT.line};padding:5px 8px;font-weight:700;font-size:10px;background:${PRINT.brand};color:${PRINT.white};text-align:right">${unit}${formatFixed(totalBase)}</td>`,
     ];
     if (hasDed)
       totalCells.push(
-        `<td style="border:1px solid #333;padding:5px 8px;font-weight:700;font-size:10px;background:#b91c1c;color:#fff;text-align:right">-${unit}${formatFixed(totalDed)}</td>`
+        `<td style="border:1px solid ${PRINT.line};padding:5px 8px;font-weight:700;font-size:10px;background:${PRINT.danger};color:${PRINT.white};text-align:right">-${unit}${formatFixed(totalDed)}</td>`
       );
     if (hasPayrollDed)
       totalCells.push(
-        `<td style="border:1px solid #333;padding:5px 8px;font-weight:700;font-size:10px;background:#c2410c;color:#fff;text-align:right">-${unit}${formatFixed(totalPayrollDed)}</td>`
+        `<td style="border:1px solid ${PRINT.line};padding:5px 8px;font-weight:700;font-size:10px;background:${PRINT.warning};color:${PRINT.white};text-align:right">-${unit}${formatFixed(totalPayrollDed)}</td>`
       );
     totalCells.push(
-      `<td style="border:1px solid #333;padding:5px 8px;font-weight:700;font-size:11px;background:#16a34a;color:#fff;text-align:right">${unit}${formatFixed(totalNet)}</td>`
+      `<td style="border:1px solid ${PRINT.line};padding:5px 8px;font-weight:700;font-size:11px;background:${PRINT.success};color:${PRINT.white};text-align:right">${unit}${formatFixed(totalNet)}</td>`
     );
 
     const notesRow = run.notes
-      ? `<p style="margin:6px 0 0;font-size:10px;color:#555"><strong>${payrollText("payroll.printNotes")}</strong> ${run.notes}</p>`
+      ? `<p style="margin:6px 0 0;font-size:10px;color:${PRINT.muted}"><strong>${payrollText("payroll.printNotes")}</strong> ${escapeHtml(run.notes)}</p>`
       : "";
 
     const html = `<!DOCTYPE html><html><head><title>${payrollText("payroll.workerSalaries")} — ${run.date}</title>
-      <style>
-        body{font-family:Arial,sans-serif;font-size:11px;margin:16px;color:#000}
-        table{border-collapse:collapse;width:100%}
-        @media print{
-          @page{size:A4 portrait;margin:12mm}
-          .no-print{display:none}
-        }
-      </style>
+      <style>${reportPrintCss({ margin: "12mm", fontSize: "11px" })}</style>
       </head><body>
       <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px">
         <div>
           <h2 style="margin:0 0 4px;font-size:15px">${payrollText("payroll.workerSalaries")}</h2>
-          <div style="font-size:11px;color:#444"><strong>${payrollText("payroll.date")}:</strong> ${run.date} &nbsp; ${statusBadge}</div>
+          <div style="font-size:11px;color:${PRINT.muted}"><strong>${payrollText("payroll.date")}:</strong> ${run.date} &nbsp; ${statusBadge}</div>
           ${notesRow}
         </div>
-        <div style="font-size:11px;color:#555;text-align:right">
+        <div style="font-size:11px;color:${PRINT.muted};text-align:right">
           <div><strong>${payrollText("payroll.workers")}:</strong> ${items.length}</div>
           <div style="margin-top:2px;font-size:13px;font-weight:700">${payrollText("payroll.total")} ${unit}${formatFixed(totalNet)}</div>
         </div>
@@ -115,12 +111,10 @@ export function useERPRunPayrollModel() {
         <tfoot><tr>${totalCells.join("")}</tr></tfoot>
       </table>
       <div class="no-print" style="margin-top:14px;text-align:right">
-        <button onclick="window.print()" style="padding:6px 16px;background:#000;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px">${payrollText("payroll.print")}</button>
+        <button onclick="window.print()" style="padding:6px 16px;background:${PRINT.brand};color:${PRINT.white};border:none;border-radius:4px;cursor:pointer;font-size:12px">${payrollText("payroll.print")}</button>
       </div>
-      <script>window.onload=()=>window.print();</script>
-    </body></html>`;
-    // The page prints itself on load (its own script), so the helper only opens it.
-    printDocument(html, { print: false, onBlocked: () => hs.toast(POPUP_BLOCKED_TOAST) });
+          </body></html>`;
+    printDocument(html, { onBlocked: () => hs.toast(POPUP_BLOCKED_TOAST) });
   }
 
   // ── Excel export (payroll amounts) ─────────────────────────────────────────

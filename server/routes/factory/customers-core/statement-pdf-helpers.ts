@@ -1,4 +1,6 @@
+import { pdfCompanyName } from "../../../lib/pdfDocument";
 // Extracted from ./statement-pdf.ts
+import { PDF } from "@shared/reportColors";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -44,17 +46,17 @@ export function registerFactoryCustomerStatementPdfRoutes(app: Express) {
       }
 
       // ── Company name below logo ──
-      const resolveCompanyName = () => company?.name || "";
+      const resolveCompanyName = () => pdfCompanyName(doc) || company?.name || "";
       doc
-        .fillColor("#000000")
+        .fillColor(PDF.ink)
         .font("Helvetica-Bold")
         .fontSize(10)
         .text(resolveCompanyName(), MARGIN, y, { width: CONTENT_W, align: "center", lineBreak: false });
       y += 15;
       // ── "Account Statement" banner ──
-      doc.rect(MARGIN, y, CONTENT_W, 30).fill("#1F3864");
+      doc.rect(MARGIN, y, CONTENT_W, 30).fill(PDF.brand);
       doc
-        .fillColor("#FFFFFF")
+        .fillColor(PDF.white)
         .font("Helvetica-Bold")
         .fontSize(13)
         .text("Account Statement", MARGIN, y + 8, { width: CONTENT_W, align: "center", lineBreak: false });
@@ -69,7 +71,7 @@ export function registerFactoryCustomerStatementPdfRoutes(app: Express) {
         const periodParts = statementPeriod(dateFromParam, dateToParam, fmtDate);
         if (destFilterParam) periodParts.push(`Destination: ${destFilterParam.toUpperCase()}`);
         doc
-          .fillColor("#555555")
+          .fillColor(PDF.muted)
           .font("Helvetica")
           .fontSize(8)
           .text(periodParts.join("   |   "), MARGIN, y, { width: CONTENT_W, align: "center", lineBreak: false });
@@ -108,9 +110,9 @@ function startStatementTable(doc: PDFKit.PDFDocument): PdfTable {
     fontSize: 7.5,
     rowHeight: 20,
     paddingX: 3,
-    header: { fill: "#1F3864", color: "#FFFFFF", height: 16 },
-    stripe: "#F7F8FC",
-    rowLine: "#DADADA",
+    header: { fill: PDF.brand, color: PDF.white, height: 16 },
+    stripe: PDF.panel,
+    rowLine: PDF.line,
   });
 }
 
@@ -121,7 +123,7 @@ function drawStatementRows(
   // Balance B/F: only for a start date, when there is an earlier balance.
   if (dateFromParam && Math.abs(bfRunning) > 0.005) {
     table.row(["", "", "", "Balance B/F", ...onSide(fmtAmt(Math.abs(bfRunning)), bfRunning >= 0)], {
-      fill: "#EFF3FB",
+      fill: PDF.brandSoft,
       bold: true,
     });
   }
@@ -139,8 +141,8 @@ function drawStatementRows(
     );
     if (row.rowNote) {
       table.row(["", "", { text: row.rowNote, span: 4 }], {
-        fill: "#FFFFFF",
-        color: "#666666",
+        fill: PDF.white,
+        color: PDF.muted,
         fontSize: 6.5,
         height: 12,
       });
@@ -155,16 +157,16 @@ function drawStatementTotals(
   const totals = { bold: true, height: 16 };
   table.row(["", "", "TOTAL", "", fmtAmt(totalDr) || "$0", fmtAmt(totalCr) || "$0"], {
     ...totals,
-    fill: "#1F3864",
-    color: "#FFFFFF",
+    fill: PDF.brand,
+    color: PDF.white,
     gap: 10,
-    line: "#888888",
+    line: PDF.muted,
     keepWithNext: 18,
   });
   const closing = fmtBalance(closingBalance, closingBalanceSide);
   table.row(["", "", "Closing Balance", "", ...onSide(closing, closingBalanceSide === "Dr")], {
     ...totals,
-    fill: "#EFF3FB",
+    fill: PDF.brandSoft,
     gap: 2,
   });
   if (customer.statementNote) {
@@ -174,8 +176,8 @@ function drawStatementTotals(
         { text: customer.statementNote, span: 5 },
       ],
       {
-        fill: "#F4F6FB",
-        color: "#333333",
+        fill: PDF.panel,
+        color: PDF.ink,
         gap: 4,
       }
     );

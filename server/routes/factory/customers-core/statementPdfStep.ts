@@ -1,7 +1,8 @@
 // Extracted from ./statement-pdf.ts: a stage of statement-pdf.
+import { createCompanyPdf } from "../../../services/companyPdf";
 import { loadFileDates } from "../../../lib/fileDates";
 import { COMPANY_LOGO_PATH } from "../../../lib/companyLogo";
-import { registerArabicFont, streamPdf } from "../../../lib/pdfDocument";
+import { savedPdfLogo, registerArabicFont, streamPdf } from "../../../lib/pdfDocument";
 import { get as httpGet, type IncomingMessage } from "node:http";
 import { get as httpsGet } from "node:https";
 import { buildSafeFilename } from "../../../lib/contentDisposition";
@@ -16,8 +17,18 @@ import type { Request, Response } from "express";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 
+/** The saved logo, else the one at the company's logo address, else the system one. */
+async function statementLogo(
+  doc: PDFKit.PDFDocument,
+  settings: { logoUrl: string | null } | undefined
+): Promise<Buffer | null> {
+  const own = savedPdfLogo(doc) ?? (await fetchLogo(settings?.logoUrl));
+  if (own) return own;
+  return fs.existsSync(COMPANY_LOGO_PATH) ? fs.readFileSync(COMPANY_LOGO_PATH) : null;
+}
+
 /** The company logo, or null when it has none or it cannot be downloaded. */
-async function fetchLogo(logoUrl: string | undefined): Promise<Buffer | null> {
+async function fetchLogo(logoUrl: string | null | undefined): Promise<Buffer | null> {
   if (!logoUrl) return null;
   try {
     return await new Promise<Buffer>((resolve, reject) => {
@@ -169,15 +180,9 @@ export async function statementPdfStep({ req, res }: { req: Request; res: Respon
     return map[type] || type.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
   };
 
-  const PDFDocument = (await import("pdfkit")).default;
-
-  // ── Fetch company logo — prefer companySettings.logoUrl, fall back to disk ──
-  let logoBuffer = await fetchLogo(settings?.logoUrl as string | undefined);
-
-  drawCustomerLogo();
-
   // ── PDF document ──
-  const doc = new PDFDocument({ margin: 40, size: "A4", autoFirstPage: true });
+  const doc = await createCompanyPdf(companyId, { margin: 40, size: "A4", autoFirstPage: true });
+  const logoBuffer = await statementLogo(doc, settings);
   const custHasArabicFont = registerArabicFont(doc);
   streamPdf(
     res,
@@ -206,16 +211,6 @@ export async function statementPdfStep({ req, res }: { req: Request; res: Respon
     logoBuffer,
     doc,
   };
-
-  function drawCustomerLogo() {
-    if (!logoBuffer && fs.existsSync(COMPANY_LOGO_PATH)) {
-      try {
-        logoBuffer = fs.readFileSync(COMPANY_LOGO_PATH);
-      } catch {
-        // Failure here is non-fatal and the surrounding flow continues deliberately.
-      }
-    }
-  }
 
   function filterStatementDates() {
     if (dateFromParam) {

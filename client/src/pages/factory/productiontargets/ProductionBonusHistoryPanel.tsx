@@ -1,3 +1,4 @@
+import { pressingToday } from "@shared/pressingTimeZone";
 import { formatDateTime } from "@/lib/format";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { labelSet } from "@/i18n/labelSet";
@@ -17,7 +18,6 @@ import {
   type ProductionTargetBonusReport,
 } from "@shared/productionTargetBonusReporting";
 import { addIsoDays } from "../factoryProductionTargetsModel";
-import { factoryProductionToday } from "./productionWeeklyExcel";
 import { exportProductionBonusHistoryExcel } from "./productionBonusHistoryExcel";
 import {
   ProductionBonusHistoryAwards,
@@ -110,8 +110,8 @@ export function ProductionBonusHistoryPanel() {
   const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
-  const [start, setStart] = useState(() => addIsoDays(factoryProductionToday(), -29));
-  const [end, setEnd] = useState(() => factoryProductionToday());
+  const [start, setStart] = useState(() => addIsoDays(pressingToday(), -29));
+  const [end, setEnd] = useState(() => pressingToday());
   const [worker, setWorker] = useState("all");
   const [status, setStatus] = useState("all");
   const [exporting, setExporting] = useState(false);

@@ -241,19 +241,54 @@ describe("after the cut-over", () => {
     expect(journals[0]).toEqual(movementLines(net, "INVENTORY_ADJUSTMENT"));
   }, 60_000);
 
-  it("posts silent production at the value received", async () => {
+  it("posts silent adjustment journals but hides them from Stock Movement", async () => {
     await asRole("Developer");
     const item = await newItem();
-    const response = await agent.post("/api/inventory/silent-production").send({
-      locationId: ctx.locationId,
-      type: "Production",
-      items: [{ stockItemId: item.id, quantity: "4", rate: "2.5" }],
-    });
-    expect(response.status, JSON.stringify(response.body)).toBe(200);
+    for (const [type, quantity, net] of [
+      ["Production", "4", "10.00"],
+      ["Consumption", "1", "-2.50"],
+    ]) {
+      const response = await agent.post("/api/inventory/silent-production").send({
+        locationId: ctx.locationId,
+        type,
+        items: [{ stockItemId: item.id, quantity, rate: "2.5" }],
+      });
+      expect(response.status, JSON.stringify(response.body)).toBe(200);
+      expect((await movementJournals(`silent-${type.toLowerCase()}`)).at(-1)).toEqual(
+        movementLines(net, "INVENTORY_ADJUSTMENT")
+      );
+    }
+    expect(await stockValue(ctx.locationId, item.id)).toBe("7.50");
+    const productionId = await voucher("Production");
+    await createStockAdjustment(productionId, ctx.locationId, "Production", "w11", [
+      { stockItemId: item.id, quantity: "2", rate: "2.5" },
+    ]);
+    const consumptionId = await voucher("Consumption");
+    await createStockAdjustment(consumptionId, ctx.locationId, "Consumption", "w11", [
+      { stockItemId: item.id, quantity: "1", rate: "2.5" },
+    ]);
     expect(await stockValue(ctx.locationId, item.id)).toBe("10.00");
-    expect((await movementJournals("silent-production")).at(-1)).toEqual(
-      movementLines("10.00", "INVENTORY_ADJUSTMENT")
-    );
+    for (const location of ["", `&locationId=${ctx.locationId}`]) {
+      const query = `stockItemId=${item.id}&startDate=${today}&endDate=${today}${location}`;
+      const summary = await agent.get(`/api/inventory/movement?${query}`);
+      expect(summary.status).toBe(200);
+      expect(summary.body.months[0]).toMatchObject({
+        openingQty: 3,
+        inwardQty: 2,
+        outwardQty: 1,
+        closingQty: 4,
+        closingValue: 10,
+      });
+      const [year, month] = today.split("-");
+      const drill = await agent.get(`/api/inventory/movement/drill?${query}&year=${year}&month=${month}`);
+      expect(drill.status).toBe(200);
+      expect(drill.body.transactions).toMatchObject([
+        { isOpeningBalance: true, closingQty: 3, closingValue: 7.5 },
+        { voucherId: productionId, vchType: "Production", inwardQty: 2 },
+        { voucherId: consumptionId, vchType: "Consumption", outwardQty: 1, closingQty: 4, closingValue: 10 },
+      ]);
+      expect(drill.body.totals).toMatchObject({ inwardQty: 2, outwardQty: 1 });
+    }
   }, 60_000);
 
   it("requires the location import to be labelled, keeps opening stock to the Owner and posts it", async () => {

@@ -1,3 +1,4 @@
+import { XL } from "@shared/reportColors";
 import { sendFinancialReport } from "../../../services/companyReportWorkbook";
 import { loadFileDates, type FileDates } from "../../../lib/fileDates";
 import { solidFill } from "../../../lib/excelSheet";
@@ -32,9 +33,9 @@ const MONTH_LABELS = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug"
 const TITLE_FONT = { bold: true, size: 14 };
 const HEADER_FONT = { bold: true, size: 10 };
 const BODY_FONT = { size: 10 };
-const GRAY_FILL: ExcelJS.Fill = solidFill("FFEEEEEE");
-const BLUE_FILL: ExcelJS.Fill = solidFill("FF1A56DB");
-const TOTAL_FILL: ExcelJS.Fill = solidFill("FFE5E7EB");
+const GRAY_FILL: ExcelJS.Fill = solidFill(XL.panel);
+const BLUE_FILL: ExcelJS.Fill = solidFill(XL.info);
+const TOTAL_FILL: ExcelJS.Fill = solidFill(XL.panel);
 
 const fmtNum = (v: unknown) => Number(v || 0);
 
@@ -48,7 +49,7 @@ function addStatementHeader(
   // Title row
   const titleRow = ws.addRow(["RENTAL STATEMENT", "", "", "", ""]);
   ws.mergeCells(`A${titleRow.number}:E${titleRow.number}`);
-  titleRow.getCell(1).font = { ...TITLE_FONT, color: { argb: "FFFFFFFF" } };
+  titleRow.getCell(1).font = { ...TITLE_FONT, color: { argb: XL.white } };
   titleRow.getCell(1).fill = BLUE_FILL;
   titleRow.getCell(1).alignment = { horizontal: "center", vertical: "middle" };
   titleRow.height = 28;
@@ -79,10 +80,10 @@ function addStatementHeader(
   // Table header
   const hdr = ws.addRow(["Month", "Expected ($)", "Paid ($)", "Outstanding ($)", "Notes"]);
   hdr.eachCell((c) => {
-    c.font = { ...HEADER_FONT, color: { argb: "FFFFFFFF" } };
+    c.font = { ...HEADER_FONT, color: { argb: XL.white } };
     c.fill = BLUE_FILL;
     c.alignment = { horizontal: "center" };
-    c.border = { bottom: { style: "thin", color: { argb: "FFAAAAAA" } } };
+    c.border = { bottom: { style: "thin", color: { argb: XL.faint } } };
   });
   hdr.height = 18;
   return hdr;
@@ -200,9 +201,9 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
         r.getCell(3).alignment = { horizontal: "right" };
         r.getCell(4).numFmt = moneyFmt;
         r.getCell(4).alignment = { horizontal: "right" };
-        const resolveArgb = () => (out > 0 ? "FFCC0000" : out < 0 ? "FF006600" : "FF666666");
+        const resolveArgb = () => (out > 0 ? XL.danger : out < 0 ? XL.success : XL.muted);
         r.getCell(4).font = { ...BODY_FONT, color: { argb: resolveArgb() } };
-        r.getCell(5).font = { ...BODY_FONT, color: { argb: "FF666666" } };
+        r.getCell(5).font = { ...BODY_FONT, color: { argb: XL.muted } };
         r.height = 15;
       }
       // Totals row
@@ -219,7 +220,7 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
           c.font = {
             bold: true,
             size: 10,
-            color: { argb: balance > 0 ? "FFCC0000" : balance < 0 ? "FF006600" : "FF000000" },
+            color: { argb: balance > 0 ? XL.danger : balance < 0 ? XL.success : XL.ink },
           };
       });
       tot.height = 18;

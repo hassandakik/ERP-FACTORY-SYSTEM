@@ -1,7 +1,8 @@
 // Extracted from ./fxAgentWalletStatementRoutes.ts
-import { pdfBytes } from "../../../lib/pdfDocument";
+import { createCompanyPdf } from "../../../services/companyPdf";
+import { PDF } from "@shared/reportColors";
+import { pdfCompanyName, pdfBytes } from "../../../lib/pdfDocument";
 import { createPdfTable } from "../../../lib/pdfTable";
-import PDFDocument from "pdfkit";
 
 export type EurRow = {
   id: number;
@@ -34,20 +35,24 @@ export const isoDate = /^\d{4}-\d{2}-\d{2}$/;
 export const money = (v: string) =>
   Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 6 });
 
-export async function pdf(s: EurStatement): Promise<Buffer> {
-  const doc = new PDFDocument({ size: "A4", margin: 36 });
+export async function pdf(s: EurStatement, companyId: number | null): Promise<Buffer> {
+  const doc = await createCompanyPdf(companyId, { size: "A4", margin: 36 });
   const bytes = pdfBytes(doc);
-  doc.font("Helvetica-Bold").fontSize(18).fillColor("#1e293b").text("EUR Account Ledger");
-  doc.moveDown(0.3).font("Helvetica").fontSize(11).text(s.accountName);
+  doc.font("Helvetica-Bold").fontSize(18).fillColor(PDF.brand).text("EUR Account Ledger");
+  doc
+    .moveDown(0.3)
+    .font("Helvetica")
+    .fontSize(11)
+    .text([pdfCompanyName(doc), s.accountName].filter(Boolean).join(" · "));
   doc
     .fontSize(9)
-    .fillColor("#64748b")
+    .fillColor(PDF.muted)
     .text("Period: " + (s.fromDate || s.activatedOn) + " to " + s.toDate);
   doc
     .moveDown(0.6)
     .font("Helvetica-Bold")
     .fontSize(10)
-    .fillColor("#0f172a")
+    .fillColor(PDF.ink)
     .text("Opening: EUR " + money(s.openingEur) + "    Closing: EUR " + money(s.closingEur));
   doc.moveDown();
   doc.y += 5;
@@ -63,9 +68,9 @@ export async function pdf(s: EurStatement): Promise<Buffer> {
     fontSize: 7.8,
     rowHeight: 22,
     paddingY: 5,
-    color: "#1e293b",
-    header: { fill: "#e9eef5", color: "#334155", fontSize: 7.5, height: 20 },
-    rowLine: "#e2e8f0",
+    color: PDF.ink,
+    header: { fill: PDF.brandSoft, color: PDF.ink, fontSize: 7.5, height: 20 },
+    rowLine: PDF.line,
   });
   table.row([s.fromDate || s.activatedOn, "Opening Balance", "", "", "", money(s.openingEur)]);
   for (const row of s.rows) {
@@ -78,19 +83,19 @@ export async function pdf(s: EurStatement): Promise<Buffer> {
         row.eurOut === "0.000000" ? "" : money(row.eurOut),
         row.deleted ? "—" : money(row.balance),
       ],
-      { color: row.deleted ? "#94a3b8" : undefined }
+      { color: row.deleted ? PDF.faint : undefined }
     );
   }
   table.row(["", "CLOSING TOTAL", "", money(s.totalEurIn), money(s.totalEurOut), money(s.closingEur)], {
     bold: true,
     fontSize: 8,
-    color: "#0f172a",
+    color: PDF.ink,
     keepWithNext: 30,
   });
   doc
     .font("Helvetica")
     .fontSize(8)
-    .fillColor("#64748b")
+    .fillColor(PDF.muted)
     .text(
       "All amounts in EUR. Deleted payments (if shown) are excluded from balances. Historical USD vouchers are separate.",
       36,

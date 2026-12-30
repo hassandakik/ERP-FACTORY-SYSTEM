@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-30T11:16:46.148Z",
+  "changes": [
+    "Purchase order imports now accept zero-priced goods and post only meaningful accounting amounts, including separately paid freight."
+  ]
+}

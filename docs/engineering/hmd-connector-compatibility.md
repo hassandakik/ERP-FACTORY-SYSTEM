@@ -109,3 +109,11 @@ The connector's consent page now works in real browsers, so the test service no 
 permission, operation or audit evidence changed. The pin moves to the connector commit that carries this release, and
 the 26 actions the ERP has no function for are recorded there as excluded from the first release in
 `audit/release-exclusions.json`. The full PostgreSQL 18 matrix passed on this version. No connector tool is activated.
+
+### Global developer system-offline control (2026-12-30)
+
+Interactive emergency access control only. The status and Developer-only mutation
+are browser UI endpoints, not HMD connector operations. No connector tool may
+activate or extend the global access pause. While active, all non-Developer
+interactive ERP traffic is temporarily refused; existing role and tenant checks
+remain unchanged. No production setting is activated by this change.

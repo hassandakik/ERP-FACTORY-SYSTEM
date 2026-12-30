@@ -1,8 +1,10 @@
 /**
  * payrollCoreRoutes: PayrollPaymentSummaryPdf endpoints.
  */
+import { createCompanyPdf } from "../../../services/companyPdf";
+import { PDF } from "@shared/reportColors";
 import { loadFileDates } from "../../../lib/fileDates";
-import { drawCompanyLogo, pdfBytes } from "../../../lib/pdfDocument";
+import { drawCompanyHeading, pdfBytes } from "../../../lib/pdfDocument";
 import { createPdfTable } from "../../../lib/pdfTable";
 import { contentDisposition } from "../../../lib/contentDisposition";
 import type { Express, Request, Response } from "express";
@@ -12,7 +14,7 @@ import { requireAuth } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
 import { payrollPaymentSummaryPdfInput } from "./payrollCoreSchemas";
 import { eq, and, inArray } from "drizzle-orm";
-import { factoryWorkers, factoryPayrolls, companies } from "@shared/schema";
+import { factoryWorkers, factoryPayrolls } from "@shared/schema";
 import { getFactoryCompanyId } from "./_helpers";
 import { minusMoney, plusMoney, toMoney } from "../../../lib/money";
 import { getProductionBonusTotalsForPayrollIds } from "../../../services/payroll/productionBonusPayrollService";
@@ -46,29 +48,20 @@ export function registerPayrollPaymentSummaryPdfRoutes(app: Express) {
           .from(factoryWorkers)
           .where(inArray(factoryWorkers.id, workerIdList));
         const workerMap = new Map(workerRows.map((worker) => [worker.id, worker.fullName]));
-        const [companyRow] = await db
-          .select({ name: companies.name })
-          .from(companies)
-          .where(eq(companies.id, companyId));
 
         const printedOn = (await loadFileDates(req.session.userId)).day(new Date());
-        const PDFDocument = (await import("pdfkit")).default;
-        const doc = new PDFDocument({ margin: 40, size: "A4" });
+        const doc = await createCompanyPdf(companyId, { margin: 40, size: "A4" });
         const bytes = pdfBytes(doc);
 
-        if (drawCompanyLogo(doc)) doc.moveDown(0.5);
-        doc
-          .fontSize(11)
-          .font("Helvetica")
-          .text(companyRow?.name || "Company", { align: "center" });
+        drawCompanyHeading(doc, { gap: 0.5 });
         doc.fontSize(10).text("Payroll Payment Summary", { align: "center" }).moveDown(0.3);
-        doc.fontSize(8).fillColor("#666666").text(`Generated: ${printedOn}`, { align: "center" });
+        doc.fontSize(8).fillColor(PDF.muted).text(`Generated: ${printedOn}`, { align: "center" });
         doc.moveDown(0.8);
 
         const periods = [...new Set(payrollRows.map((payroll) => `${payroll.periodStart} – ${payroll.periodEnd}`))];
         doc
           .fontSize(8)
-          .fillColor("#333333")
+          .fillColor(PDF.ink)
           .text(`Period: ${periods.join(", ")}`);
         doc.moveDown(0.5);
 
@@ -86,8 +79,8 @@ export function registerPayrollPaymentSummaryPdfRoutes(app: Express) {
           fontSize: 7,
           rowHeight: 20,
           paddingY: 6,
-          header: { fill: "#1F3864", color: "#ffffff", height: 20 },
-          stripe: "#f5f7fa",
+          header: { fill: PDF.brand, color: PDF.white, height: 20 },
+          stripe: PDF.panel,
         });
         const days = (value: number | null) => (value == null ? "—" : value.toFixed(value % 1 === 0 ? 0 : 1));
 
@@ -117,7 +110,7 @@ export function registerPayrollPaymentSummaryPdfRoutes(app: Express) {
           doc
             .moveTo(555 - signatureWidth, signatureY)
             .lineTo(550, signatureY)
-            .strokeColor("#aaaaaa")
+            .strokeColor(PDF.faint)
             .lineWidth(0.5)
             .stroke();
         });
@@ -131,7 +124,7 @@ export function registerPayrollPaymentSummaryPdfRoutes(app: Express) {
             toMoney(totalOther).toFixed(2),
             toMoney(totalNet).toFixed(2),
           ],
-          { fill: "#1F3864", color: "#ffffff", bold: true, gap: 2 }
+          { fill: PDF.brand, color: PDF.white, bold: true, gap: 2 }
         );
         doc.end();
         const pdf = await bytes;

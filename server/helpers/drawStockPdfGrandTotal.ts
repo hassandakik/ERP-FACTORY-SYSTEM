@@ -1,4 +1,6 @@
 // Extracted from ./generateStockPdf.ts
+import { pdfCompanyName } from "../lib/pdfDocument";
+import { PDF } from "@shared/reportColors";
 import type { createStockPdfDocument } from "./createStockPdfDocument";
 import type { computeStockPdfTotalsAndTitles } from "./computeStockPdfTotalsAndTitles";
 import { X_RIGHT } from "./createStockPdfDocument";
@@ -8,9 +10,9 @@ export const X_LEFT = 40;
 
 export const CONTENT_W = X_RIGHT - X_LEFT; // 515 pt
 
-const CLR_ACCENT = "#059669"; // emerald    — grand total bar
+const CLR_ACCENT = PDF.success;
 
-export const CLR_WHITE = "#ffffff";
+export const CLR_WHITE = PDF.white;
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 export function fmtQty(n: number): string {
@@ -72,8 +74,8 @@ export function drawStockPdfGrandTotal(
 
   // ── Footer on last page ───────────────────────────────────────────────────────
   const footerY = pageBottom() - 14;
-  doc.font("Helvetica").fontSize(7).fillColor("#b0b8c4");
-  doc.text("Dakzo Systems · Confidential", X_LEFT, footerY, {
+  doc.font("Helvetica").fontSize(7).fillColor(PDF.line);
+  doc.text(`${pdfCompanyName(doc) || "Dakzo Systems"} · Confidential`, X_LEFT, footerY, {
     width: CONTENT_W,
     align: "center",
     lineBreak: false,

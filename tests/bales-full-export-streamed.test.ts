@@ -145,7 +145,7 @@ describe("GET /api/factory/bales/stock-register.xlsx", () => {
 
       const sold = sheet.getRow(4);
       expect([sold.getCell(7).value, sold.getCell(8).value]).toEqual([1.5, "SOLD"]);
-      expect((sold.getCell(1).fill as ExcelJS.FillPattern).fgColor?.argb).toBe("FFDBEAFE");
+      expect((sold.getCell(1).fill as ExcelJS.FillPattern).fgColor?.argb).toBe("FFE3ECF8");
       expect(sold.getCell(7).numFmt).toBe("#,##0.000");
       expect((sheet.getRow(1).getCell(1).fill as ExcelJS.FillPattern).fgColor?.argb).toBe(
         resolveUniversalExcelAppearance().palette.primary

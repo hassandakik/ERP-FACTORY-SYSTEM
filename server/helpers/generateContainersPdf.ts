@@ -3,20 +3,21 @@
  * Dark-themed A3 landscape with company section headers.
  */
 
+import { PDF } from "@shared/reportColors";
 import { pdfBytes } from "../lib/pdfDocument";
 import { createPdfTable, type PdfTableCell } from "../lib/pdfTable";
 import PDFDocument from "pdfkit";
 import { pool } from "../db";
 
 // ── Colours ───────────────────────────────────────────────────────────────────
-const CLR_BG = "#0f172a";
-const CLR_ROW_ALT = "#1e293b";
-const CLR_HDR_ROW = "#fbbf24"; // amber company header
-const CLR_COL_HDR = "#1e3a5f"; // column header fill
-const CLR_COL_LBL = "#93c5fd"; // column header text
-const CLR_TEXT = "#f1f5f9";
-const CLR_DIM = "#94a3b8";
-const CLR_DELAYED = "#f87171";
+const CLR_BG = PDF.ink;
+const CLR_ROW_ALT = PDF.ink;
+const CLR_HDR_ROW = PDF.highlight;
+const CLR_COL_HDR = PDF.brand;
+const CLR_COL_LBL = PDF.brandTint;
+const CLR_TEXT = PDF.panel;
+const CLR_DIM = PDF.faint;
+const CLR_DELAYED = PDF.danger;
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 interface Row {

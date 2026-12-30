@@ -1,3 +1,5 @@
+import { escapeHtml } from "@shared/escapeHtml";
+import { PRINT, reportPrintCss } from "@shared/printStyles";
 import { errorToast } from "@/lib/errorToast";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { useMutation } from "@tanstack/react-query";
@@ -150,11 +152,11 @@ function printBulkBonus(
   printDocument(
     `
     <html><head><title>${payrollText("payroll.bulkBonusDeposit")} — ${bulkBonusDate}</title>
-    <style>body{font-family:sans-serif;padding:24px}h2{margin-bottom:8px}ul{list-style:none;padding:0}li{padding:6px 0;border-bottom:1px solid #eee}.total{font-weight:bold;margin-top:12px}</style>
+    <style>${reportPrintCss({ margin: "12mm", fontSize: "12px" })}ul{list-style:none;padding:0}li{padding:6px 0;border-bottom:1px solid ${PRINT.line}}.total{font-weight:700}</style>
     </head><body>
-    <h2>${payrollText("payroll.bulkBonusDeposit")}</h2>
-    <p>${payrollText("payroll.printDate", { date: bulkBonusDate })}${bulkBonusNotes ? ` &nbsp;·&nbsp; ${bulkBonusNotes}` : ""}</p>
-    <ul>${rows.map((r) => `<li>${r}</li>`).join("")}</ul>
+    <div class="title">${payrollText("payroll.bulkBonusDeposit")}</div>
+    <p>${payrollText("payroll.printDate", { date: bulkBonusDate })}${bulkBonusNotes ? ` &nbsp;·&nbsp; ${escapeHtml(bulkBonusNotes)}` : ""}</p>
+    <ul>${rows.map((r) => `<li>${escapeHtml(r)}</li>`).join("")}</ul>
     <p class="total">${payrollText("payroll.printTotal", { amount: `$${total.toFixed(2)}` })}</p>
     </body></html>
   `,

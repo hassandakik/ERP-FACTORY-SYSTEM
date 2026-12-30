@@ -1,4 +1,5 @@
 // Extracted from ./preview.ts
+import { XL } from "@shared/reportColors";
 import { sendFinancialReport } from "../../../services/companyReportWorkbook";
 import { addCompanyHeading } from "../../../lib/excelSheet";
 import { loadCompanyDocumentIdentity } from "../../../services/companyDocumentIdentity";
@@ -75,13 +76,13 @@ export function registerPayrollPreviewExcelRoutes(app: Express) {
 
         // Row 3 — report title
         const rTitle = ws.addRow(["Payroll Preview"]);
-        rTitle.getCell(1).font = { bold: true, size: 12, color: { argb: "FF1F3864" } };
+        rTitle.getCell(1).font = { bold: true, size: 12, color: { argb: XL.brand } };
         rTitle.getCell(1).alignment = { horizontal: "center" };
         ws.mergeCells(rTitle.number, 1, rTitle.number, NUM_COLS);
 
         // Row 4 — period
         const rPeriod = ws.addRow([`Period: ${periodStart}  →  ${periodEnd}`]);
-        rPeriod.getCell(1).font = { size: 10, color: { argb: "FF555555" }, italic: true };
+        rPeriod.getCell(1).font = { size: 10, color: { argb: XL.muted }, italic: true };
         rPeriod.getCell(1).alignment = { horizontal: "center" };
         ws.mergeCells(rPeriod.number, 1, rPeriod.number, NUM_COLS);
 
@@ -91,8 +92,8 @@ export function registerPayrollPreviewExcelRoutes(app: Express) {
         ws.columns = [...SHEET_COLUMNS];
 
         // ── Header row ────────────────────────────────────────────────────────
-        const HDR_BG = "FF1F3864";
-        const HDR_FG = "FFFFFFFF";
+        const HDR_BG = XL.brand;
+        const HDR_FG = XL.white;
         const hdr = ws.addRow([
           "Code",
           "Name",
@@ -115,18 +116,18 @@ export function registerPayrollPreviewExcelRoutes(app: Express) {
           cell.font = { bold: true, color: { argb: HDR_FG }, size: 10 };
           cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
           cell.border = {
-            top: { style: "thin", color: { argb: "FFB8CCE4" } },
-            bottom: { style: "thin", color: { argb: "FFB8CCE4" } },
-            left: { style: "thin", color: { argb: "FFB8CCE4" } },
-            right: { style: "thin", color: { argb: "FFB8CCE4" } },
+            top: { style: "thin", color: { argb: XL.brandTint } },
+            bottom: { style: "thin", color: { argb: XL.brandTint } },
+            left: { style: "thin", color: { argb: XL.brandTint } },
+            right: { style: "thin", color: { argb: XL.brandTint } },
           };
         });
 
         // ── Data rows ─────────────────────────────────────────────────────────
         const MONEY_FMT = "#,##0.00";
         const DAYS_FMT = "#,##0.0";
-        const EVEN_BG = "FFFFFFFF";
-        const ODD_BG = "FFF0F4FA"; // very light blue
+        const EVEN_BG = XL.white;
+        const ODD_BG = XL.panel;
 
         let totalBase = 0,
           totalBonus = 0,
@@ -160,10 +161,10 @@ export function registerPayrollPreviewExcelRoutes(app: Express) {
             cell.fill = solidFill(bg);
             cell.alignment = { vertical: "middle" };
             cell.border = {
-              top: { style: "hair", color: { argb: "FFDDDDDD" } },
-              bottom: { style: "hair", color: { argb: "FFDDDDDD" } },
-              left: { style: "hair", color: { argb: "FFDDDDDD" } },
-              right: { style: "hair", color: { argb: "FFDDDDDD" } },
+              top: { style: "hair", color: { argb: XL.line } },
+              bottom: { style: "hair", color: { argb: XL.line } },
+              left: { style: "hair", color: { argb: XL.line } },
+              right: { style: "hair", color: { argb: XL.line } },
             };
           });
 
@@ -213,14 +214,14 @@ export function registerPayrollPreviewExcelRoutes(app: Express) {
         });
         totRow.height = 22;
         totRow.eachCell((cell) => {
-          cell.fill = solidFill("FF1F3864");
-          cell.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 10 };
+          cell.fill = solidFill(XL.brand);
+          cell.font = { bold: true, color: { argb: XL.white }, size: 10 };
           cell.alignment = { horizontal: "right", vertical: "middle" };
           cell.border = {
-            top: { style: "medium", color: { argb: "FF4472C4" } },
-            bottom: { style: "medium", color: { argb: "FF4472C4" } },
-            left: { style: "thin", color: { argb: "FF4472C4" } },
-            right: { style: "thin", color: { argb: "FF4472C4" } },
+            top: { style: "medium", color: { argb: XL.info } },
+            bottom: { style: "medium", color: { argb: XL.info } },
+            left: { style: "thin", color: { argb: XL.info } },
+            right: { style: "thin", color: { argb: XL.info } },
           };
         });
         totRow.getCell("name").alignment = { horizontal: "left", vertical: "middle" };
@@ -230,7 +231,7 @@ export function registerPayrollPreviewExcelRoutes(app: Express) {
 
         // ── Worker count sub-label ────────────────────────────────────────────
         const rCount = ws.addRow([`${rows.length} worker${rows.length !== 1 ? "s" : ""}`]);
-        rCount.getCell(1).font = { size: 9, italic: true, color: { argb: "FF888888" } };
+        rCount.getCell(1).font = { size: 9, italic: true, color: { argb: XL.muted } };
         ws.mergeCells(rCount.number, 1, rCount.number, NUM_COLS);
 
         // ── Freeze pane below header ──────────────────────────────────────────

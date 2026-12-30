@@ -47,29 +47,21 @@ export async function createTransferOffline(
   return result.json();
 }
 
-/** Creates the voucher first, then the transfer that belongs to it. */
+/** Keep the header and lines in one transaction, including when a shortage is declined. */
 export async function createTransfer(
   modeApiRequest: Request,
   data: StockTransferFormData,
-  { companyId, locations, validEntries, totalAmount }: TransferLines & { companyId: number | undefined }
+  { locations, validEntries }: TransferLines & { companyId: number | undefined }
 ) {
-  const voucherRes = await modeApiRequest("POST", API.vouchers.root.path, {
-    companyId,
-    voucherType: "Stock Transfer",
-    voucherNumber: `TRANSFER-${Date.now()}`,
-    voucherDate: toIsoLocalDate(data.voucherDate),
-    description: transferDescription(data, locations),
-    totalAmount,
-    optional: data.optional,
-  });
-  const voucher = await voucherRes.json();
-  await modeApiRequest("POST", API.stockTransfers.root.path, {
-    voucherId: voucher.id,
+  const response = await modeApiRequest("POST", API.stockTransfers.root.path, {
     destinationLocationId: data.destinationLocationId,
-    notes: data.notes || "",
+    voucherDate: toIsoLocalDate(data.voucherDate),
+    notes: transferDescription(data, locations),
+    optional: data.optional,
+    clientRequestId: crypto.randomUUID(),
     items: validEntries.map(transferItem),
   });
-  return voucher;
+  return (await response.json()).voucher;
 }
 
 /** Saves an edit, and finalizes the voucher when the user turned "optional" off. */

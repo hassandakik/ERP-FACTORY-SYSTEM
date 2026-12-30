@@ -1,3 +1,4 @@
+import { PRINT, reportPrintCss } from "@shared/printStyles";
 import { optionalSpecializedExcelAppearance } from "@/lib/excelAppearanceClient";
 import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factoryOperationalStyle";
 /**
@@ -140,8 +141,8 @@ export function generateWeeklyResultsSheetHtml(
   </div>
   <div class="summary">
     <div>${P.total}: <span>${workers.length}</span></div>
-    <div>${lang === "ar" ? "\u062D\u0627\u0636\u0631" : "Present"}: <span style="color:#15803d">${present}</span></div>
-    <div>${lang === "ar" ? "\u063A\u0627\u0626\u0628" : "Absent"}: <span style="color:#b91c1c">${absent}</span></div>
+    <div>${lang === "ar" ? "\u062D\u0627\u0636\u0631" : "Present"}: <span style="color:${PRINT.success}">${present}</span></div>
+    <div>${lang === "ar" ? "\u063A\u0627\u0626\u0628" : "Absent"}: <span style="color:${PRINT.danger}">${absent}</span></div>
   </div>
   <table>
     ${WEEKLY_COLGROUP}
@@ -244,24 +245,19 @@ export function generateRangePrintHtml(
   <meta charset="utf-8" />
   <title>${titleLabel}</title>
   <style>
-    @page { size: A4 landscape; margin: 8mm 10mm; }
-    * { box-sizing: border-box; }
-    body { font-family: 'Segoe UI', Tahoma, Arial, 'Noto Sans Arabic', sans-serif; font-size: 7pt; color: #111; margin: 0; }
-    h1 { font-size: 12pt; text-align: center; margin: 0 0 2px; }
-    .subtitle { text-align: center; font-size: 8pt; color: #555; margin-bottom: 6px; }
-    table { width: 100%; border-collapse: collapse; margin-top: 4px; table-layout: fixed; }
-    th { background: #e8e8e8; border: 1px solid #aaa; padding: 2px 1px; font-size: 6.5pt; text-align: center; white-space: nowrap; overflow: hidden; }
+    ${reportPrintCss({ landscape: true, margin: "8mm 10mm", fontSize: "7pt" })}
+    h1, .subtitle, .legend { text-align: center; }
+    table { margin-top: 4px; table-layout: fixed; }
+    th { padding: 2px 1px; font-size: 6.5pt; text-align: center; white-space: nowrap; overflow: hidden; }
     th.name-col { text-align: left; width: 18%; }
     th.num-col { width: 3%; }
-    th.total-col { width: ${dateColWidth + 2}%; background: #dde8f0; }
-    td { border: 1px solid #ccc; padding: 1px 2px; vertical-align: middle; height: 15px; }
-    td.num { text-align: center; color: #888; width: 3%; }
+    th.total-col { width: ${dateColWidth + 2}%; }
+    td { padding: 1px 2px; vertical-align: middle; height: 15px; }
+    td.num { text-align: center; width: 3%; }
     td.name { text-align: left; unicode-bidi: plaintext; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; width: 18%; }
     td.day { text-align: center; width: ${dateColWidth}%; }
-    tr:nth-child(even) td { background: #f9f9f9; }
-    .legend { margin-top: 5px; font-size: 6.5pt; color: #555; text-align: center; }
+    .legend { margin-top: 5px; font-size: 6.5pt; color: ${PRINT.muted}; }
     .legend span { margin: 0 8px; }
-    @media print { button { display: none; } }
   </style>
 </head>
 <body>

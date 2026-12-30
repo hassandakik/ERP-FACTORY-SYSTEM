@@ -4,6 +4,7 @@
  * Rendered at 2× scale for crisp display on high-DPI screens (WhatsApp).
  */
 
+import { PDF } from "@shared/reportColors";
 import { createCanvas } from "@napi-rs/canvas";
 import { clamp, fmtQty, roundRect, type RevisedTransferImageData } from "./generateTransferImageBuffer";
 export { generateTransferImageBuffer } from "./generateTransferImageBuffer";
@@ -29,20 +30,20 @@ export function generateRevisedTransferImageBuffer(data: RevisedTransferImageDat
   const CARD_H = HEADER_H + ROUTE_H + ITEMS_HDR + ROW_H * data.items.length + FOOTER_H;
   const TOTAL_H = CARD_H + MARGIN * 2;
 
-  const AMBER = "#d97706";
-  const AMBER_LT = "#fde68a";
-  const AMBER_BG = "#fffbeb";
-  const AMBER_TXT = "#92400e";
-  const BLUE = "#2563eb";
-  const RED = "#ef4444";
-  const GREEN = "#059669";
-  const SLATE_50 = "#f8fafc";
-  const SLATE_200 = "#e2e8f0";
-  const SLATE_400 = "#94a3b8";
-  const SLATE_700 = "#334155";
-  const SLATE_800 = "#1e293b";
-  const WHITE = "#ffffff";
-  const BG = "#fffbeb";
+  const AMBER = PDF.highlight;
+  const AMBER_LT = PDF.warningSoft;
+  const AMBER_BG = PDF.warningSoft;
+  const AMBER_TXT = PDF.warning;
+  const BLUE = PDF.info;
+  const RED = PDF.danger;
+  const GREEN = PDF.success;
+  const SLATE_50 = PDF.panel;
+  const SLATE_200 = PDF.line;
+  const SLATE_400 = PDF.faint;
+  const SLATE_700 = PDF.ink;
+  const SLATE_800 = PDF.ink;
+  const WHITE = PDF.white;
+  const BG = PDF.warningSoft;
 
   // Canvas is physically 2× but we draw in logical units via scale()
   const canvas = createCanvas(W * SCALE, TOTAL_H * SCALE);
@@ -96,7 +97,7 @@ export function generateRevisedTransferImageBuffer(data: RevisedTransferImageDat
   ctx.fillText("REVISED", MARGIN + 52, y + 38);
 
   // Date
-  ctx.fillStyle = "#fef3c7";
+  ctx.fillStyle = PDF.warningSoft;
   ctx.font = "500 11px sans-serif";
   ctx.fillText(`${data.date}  ·  ${data.voucherNumber}`, MARGIN + 16, y + 56);
 
@@ -179,7 +180,7 @@ export function generateRevisedTransferImageBuffer(data: RevisedTransferImageDat
 
   data.items.forEach((item, idx) => {
     if (idx > 0) {
-      ctx.strokeStyle = "#f1f5f9";
+      ctx.strokeStyle = PDF.panel;
       ctx.lineWidth = 0.5;
       ctx.beginPath();
       ctx.moveTo(MARGIN, y);

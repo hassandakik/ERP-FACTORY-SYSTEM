@@ -7,6 +7,7 @@
  * company-scoped overrides without changing import-template contracts.
  */
 import type ExcelJS from "exceljs";
+import { luminance } from "../reportColors";
 
 export type UniversalExcelPreset = "dakzo" | "slate";
 
@@ -93,12 +94,9 @@ export const DEFAULT_UNIVERSAL_EXCEL_APPEARANCE: ResolvedUniversalExcelAppearanc
   maxAlternatingRows: 3_000,
 };
 
-function readableTextOn(color: string): string {
-  const components = [2, 4, 6].map((position) => parseInt(color.slice(position, position + 2), 16) / 255);
-  const linear = components.map((c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)));
-  const luminance = 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+export function readableTextOn(color: string): string {
   // Pick the foreground with better relative contrast on this accent.
-  return luminance > 0.179 ? "FF172334" : "FFFFFFFF";
+  return luminance(color.slice(2)) > 0.179 ? "FF172334" : "FFFFFFFF";
 }
 
 export function resolveUniversalExcelAppearance(

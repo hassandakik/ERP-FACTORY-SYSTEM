@@ -23,7 +23,7 @@ function rowsOf<T>(result: unknown): T[] {
 /** Read the locked receipt's effective lifecycle state. */
 export async function loadLinkedReceiptHoldStateTx(
   tx: CompanyScopedTransaction,
-  input: { companyId: number; receiptId: number }
+  input: { companyId: number; receiptId: number; reversingRevision?: number }
 ) {
   if (!Number.isSafeInteger(input.receiptId) || input.receiptId < 1) throw new Error("Invalid receipt");
   const companyId = await assertTransactionCompanyScope(tx, input.companyId);
@@ -61,7 +61,8 @@ export async function loadLinkedReceiptHoldStateTx(
   if (found.length !== 1) throw new Error("Linked receipt not found in the active company");
   const returned = rowsOf<{ returned: boolean }>(
     await tx.execute(
-      sql`SELECT EXISTS (SELECT 1 FROM public.intercompany_trade_revisions WHERE trade_id=${found[0].tradeId} AND kind='partial_return' AND state='completed') AS returned`
+      sql`SELECT EXISTS (SELECT 1 FROM public.intercompany_trade_revisions WHERE trade_id=${found[0].tradeId} AND kind='partial_return' AND state='completed'
+        AND evidence#>>'{partialReturn,receiptId}'=${String(input.receiptId)} AND id<>${input.reversingRevision ?? -1}) AS returned`
     )
   );
   if (returned[0]?.returned)

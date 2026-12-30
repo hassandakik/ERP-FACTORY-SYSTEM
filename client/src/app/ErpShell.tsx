@@ -15,7 +15,7 @@ import { AppSidebar } from "@/components/AppSidebar";
 import { AppTopBar } from "@/components/AppTopBar";
 import { ErpMobileBottomNav } from "@/components/ErpMobileBottomNav";
 import { useVisualViewportMetrics } from "@/hooks/use-visual-viewport-metrics";
-import { LazyOfflineBanner as OfflineBanner } from "@/components/LazyOfflineBanner";
+import { ShellBanners } from "@/components/ShellBanners";
 import { RealtimeStatusIndicator } from "@/components/RealtimeStatusIndicator";
 import { useCommandPaletteLauncher } from "@/components/useCommandPaletteLauncher";
 import { SkipLink } from "@/components/ui/responsive-accessibility";
@@ -90,7 +90,7 @@ export function ErpShell({ user, hasErpAccess, handleLogout, leaveConfirmDialog 
               {!isExistingRecordReadOnlyRole(user.role) && <CompanyDailyRateModal />}
               <AppSidebar user={user} onLogout={handleLogout} />
               <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-                <OfflineBanner />
+                <ShellBanners />
                 <RealtimeStatusIndicator />
                 {hasRolePermission(user.role, "restricted.view_only") && (
                   <div
