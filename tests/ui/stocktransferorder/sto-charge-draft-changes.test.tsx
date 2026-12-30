@@ -1,6 +1,7 @@
 /** Saving an existing order with draft charges: item changes, charge changes and removing every charge. */
 import { describe, expect, it } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
+import type { FakeHandler } from "../fakeApi";
 import { respond } from "../pageHarness";
 import { EDIT_VOUCHER_ID, EXISTING_TRANSFER, SHIRTS, SHOP, TRANSFER_ID, YARD } from "./stoFixtures";
 import { findToast, openOrder, processOrder, waitForOrderRows } from "./stoPage";
@@ -17,7 +18,10 @@ const charge = {
   creditAccountId: 102,
 };
 
-async function openDraft({ optional = true, revisionReply = { success: true } as unknown } = {}) {
+async function openDraft({
+  optional = true,
+  revisionReply = { success: true },
+}: { optional?: boolean; revisionReply?: FakeHandler } = {}) {
   const page = openOrder({
     edit: true,
     sources: [YARD.id],
