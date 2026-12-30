@@ -6,6 +6,19 @@ import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 
 const require = createRequire(import.meta.url);
+const Module = require("node:module") as { _load: (request: string, ...rest: unknown[]) => unknown };
+
+/** The app's files need Electron only for the PC's folders and protected storage, which these tests do not use. */
+function loadWithoutElectron(file: string) {
+  const load = Module._load;
+  Module._load = (request, ...rest) => (request === "electron" ? {} : load(request, ...rest));
+  try {
+    return require(file);
+  } finally {
+    Module._load = load;
+  }
+}
+
 const { watchSignIn } = require("../desktop/offline/signInWatch.js");
 const { hasRoomForCopy } = require("../desktop/offline/diskSpace.js");
 
@@ -53,6 +66,50 @@ describe("the offline copy signs in with the ordinary sign-in", () => {
     send(3, "not json");
     on.done({ id: 3, statusCode: 200 });
     expect(signedIn).toEqual([]);
+  });
+});
+
+describe("asking for a sign-in", () => {
+  const { createCloudSignIn } = loadWithoutElectron("../desktop/offline/cloudSignIn.js");
+  const start = (config: object, connected = false) => {
+    const saved: object[] = [];
+    const signIn = createCloudSignIn({
+      config: { enabled: true, signIn: null, ...config },
+      saveSettings: (changes: object) => saved.push(changes),
+      connected: () => connected,
+    });
+    return { signIn, saved };
+  };
+
+  it("asks once on a new PC, and never on one that is signed in or keeps no copy", () => {
+    const { signIn, saved } = start({});
+    expect([signIn.takeRequest(), signIn.takeRequest()]).toEqual([true, false]);
+    expect(saved).toEqual([{ signIn: "asked" }]);
+    expect(start({}, true).signIn.takeRequest()).toBe(false);
+    expect(start({ enabled: false }).signIn.takeRequest()).toBe(false);
+  });
+
+  it("asks at the next start after the cloud ended the sign-in, but not at every start", () => {
+    const { signIn, saved } = start({ signIn: "ok" }, true);
+    signIn.take({ event: "status", needsLogin: true });
+    expect(saved).toEqual([{ signIn: "needed" }]);
+    expect(start({ signIn: "needed" }, true).signIn.takeRequest()).toBe(true);
+    const asked = start({ signIn: "asked" }, true);
+    asked.signIn.take({ event: "status", needsLogin: true });
+    expect(asked.saved).toEqual([]);
+  });
+});
+
+describe("what the sync process reported", () => {
+  it("drops an old problem as soon as the first copy moves on", () => {
+    const { createSyncState } = require("../desktop/offline/syncState.js");
+    const sync = createSyncState();
+    sync.take({ event: "error", code: "PC_SYNC_CLOUD_REFUSED" });
+    expect(sync.problem()).toBe("PC_SYNC_CLOUD_REFUSED");
+    sync.take({ event: "progress", done: 3, total: 9 });
+    expect([sync.problem(), sync.progress()]).toEqual([null, { event: "progress", done: 3, total: 9 }]);
+    sync.take({ event: "status", copyComplete: true, report: {} });
+    expect(sync.progress()).toBeNull();
   });
 });
 

@@ -9,8 +9,10 @@
  * a real Electron process.
  */
 import { createRequire } from "node:module";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defined } from "@shared/defined";
 
 const require = createRequire(import.meta.url);
@@ -20,6 +22,10 @@ const DESKTOP_DIR = path.resolve(import.meta.dirname, "../desktop");
 const MAIN_PATH = path.join(DESKTOP_DIR, "main.js");
 const PRELOAD_PATH = path.join(DESKTOP_DIR, "preload.js");
 const APP_ORIGIN = "https://www.hmdinternationalgroup.com";
+
+const userData = mkdtempSync(path.join(tmpdir(), "desktop-shell-behavior-"));
+writeFileSync(path.join(userData, "offline-pc.json"), '{"enabled":false}');
+afterAll(() => rmSync(userData, { recursive: true, force: true }));
 
 type Handler = (...args: unknown[]) => unknown;
 
@@ -108,9 +114,9 @@ function createElectronStub() {
       getVersion: vi.fn(() => "9.9.9"),
       quit: vi.fn(),
       whenReady: vi.fn(() => whenReady),
-      // The offline-copy module reads its settings from here; a folder with no
-      // offline-pc.json leaves it switched off, as on every PC by default.
-      getPath: vi.fn(() => "/nonexistent-user-data"),
+      // The offline copy reads its settings from here. It is off in these tests, also on
+      // a machine where the ERP server is staged into desktop/build.
+      getPath: vi.fn(() => userData),
       isPackaged: false,
     },
     BrowserWindow,
