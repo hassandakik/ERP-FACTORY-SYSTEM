@@ -31,9 +31,10 @@ select to_regclass('sandbox_jnah_history.trade206_split') is null as pending \gs
 begin isolation level repeatable read;
 set local app.company_scope_maintenance='on';
 set local lock_timeout='5s';
-create temp view totals as select ledger_account_id,supplier_id,customer_id,sum(debit_amount-credit_amount) net from voucher_entries e join vouchers v on v.id=e.voucher_id where v.company_id=13 and not v.optional and v.deleted_at is null group by 1,2,3;
+create temp view totals as select ledger_account_id,e.supplier_id,customer_id,sum(debit_amount-credit_amount) net from voucher_entries e join vouchers v on v.id=e.voucher_id where v.company_id=13 and not v.optional and v.deleted_at is null group by 1,2,3;
 create temp table opening as table totals;
 create table sandbox_jnah_history.trade206_split as select to_jsonb(v) header,to_jsonb(e) line from vouchers v join voucher_entries e on e.voucher_id=v.id where v.id in(20696,21472);
+select 'RG',id,account_statement_handover_voucher_held(id) from vouchers where id in(21472,20696);
 update vouchers set voucher_type='Sales',description='Container sale CAAU5989692 to ANGOLA NEW 2025 / INV-011995 · '||description where id=21472 and company_id=13 and voucher_type='Journal' and total_amount=21286;
 update vouchers set total_amount=2124598.15,description=description||' (CAAU5989692 separated into PU-13-CAAU5989692)' where id=20696 and company_id=13 and total_amount=2145884.15;
 update voucher_entries set debit_amount=2124598.15,transaction_debit_amount=2124598.15,base_debit_amount=2124598.15 where id=69479 and voucher_id=20696 and debit_amount=2145884.15;
