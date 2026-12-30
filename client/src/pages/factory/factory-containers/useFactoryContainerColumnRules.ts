@@ -1,3 +1,4 @@
+import { FACTORY_CONTAINERS_ON_THE_WAY } from "@shared/factoryContainersOnTheWay";
 import { useMemo } from "react";
 import { searchAny } from "@shared/searchNormalization";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
@@ -9,7 +10,6 @@ import {
   otwContainerByCurrency,
   otwMergeCurrencyMaps,
   otwNum,
-  STATUS_ACTIVE,
 } from "./otwHelpers";
 
 /**
@@ -121,7 +121,7 @@ export function useFactoryContainerColumnRules(
   clearSelection: () => void
 ) {
   const all = containers ?? NONE;
-  const otwRows = useMemo(() => all.filter((c) => STATUS_ACTIVE.has(c.status)), [all]);
+  const otwRows = useMemo(() => all.filter((c) => FACTORY_CONTAINERS_ON_THE_WAY.has(c.status)), [all]);
   const listRows = useMemo(
     () => toolbarContainers(all, toolbar.searchQuery, toolbar.statusFilter),
     [all, toolbar.searchQuery, toolbar.statusFilter]

@@ -63,6 +63,14 @@ const EXAMPLES = {
     'cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1F3864" } };',
     'cell.fill = solidFill("FF1F3864");',
   ],
+  "business-day": [
+    'new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Beirut" }).format(new Date());',
+    "await companyBusinessDate(companyId);",
+  ],
+  "containers-on-the-way": [
+    'const otw = new Set(["PENDING", "IN_TRANSIT", "ARRIVED"]);',
+    "FACTORY_CONTAINERS_ON_THE_WAY.has(container.status);",
+  ],
   "document-heading": ['sheet.addRow(["DAKZO SYSTEMS"]);', "sheet.addRow([identity.heading]);"],
   "file-dates": [
     'const printed = new Date().toLocaleDateString("en-GB");',

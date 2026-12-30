@@ -1,3 +1,4 @@
+import { pressingToday } from "@shared/pressingTimeZone";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { requireAuth } from "../../../auth";
@@ -10,7 +11,6 @@ import { defined } from "@shared/defined";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import {
   guard,
-  todayBeirut,
   loadWeeklyFlatBonusProposal,
 } from "../../../services/factory/staff-tracking/productionTargetBonusWeeklyPreviewData";
 
@@ -32,7 +32,7 @@ export function registerProductionTargetBonusWeeklyPreviewRoutes(app: Express): 
       const companyId = companyFor(req);
       if (!companyId) return res.status(400).json(apiError("FACTORY_COMPANY_REQUIRED"));
       const weekOf = req.query.weekOf;
-      if (!isBonusCategoryDate(weekOf) || weekOf > todayBeirut())
+      if (!isBonusCategoryDate(weekOf) || weekOf > pressingToday())
         return res.status(400).json({ message: "Select a valid past or current production date" });
       const weekStart = defined(mondayOfProductionBonusWeek(weekOf), "production bonus week start");
       try {

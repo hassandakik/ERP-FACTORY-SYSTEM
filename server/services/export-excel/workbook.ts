@@ -2,7 +2,7 @@ import { loadBackupAppearance, styleSummarySheet } from "./styleSummarySheet";
 import { writeWorkbookBuffer } from "../../lib/exportWorker/workbookWorker";
 
 import { ALT_FILL, HDR_FILL, HDR_FONT } from "./sheet-helpers";
-import { qStream, EXPORT_DATE_INVALID_MESSAGE, assertExportDate } from "./workbookHelpers";
+import { qStream, EXPORT_DATE_INVALID_MESSAGE, assertExportDate, IMPORT_LOGS_SQL } from "./workbookHelpers";
 import { workbookStep } from "./workbookStep";
 import { appendFactoryWorkbookSheets } from "./appendFactoryWorkbookSheets";
 export { EXPORT_DATE_INVALID_MESSAGE, assertExportDate } from "./workbookHelpers";
@@ -125,9 +125,9 @@ export async function streamCompanyWorkbookDirect(
   // ── Misc ───────────────────────────────────────────────────────────────────
   await fetch1(
     "Spreadsheets",
-    `SELECT id, name, created_at, updated_at FROM spreadsheets WHERE company_id = ${cid} ORDER BY name`
+    `SELECT id, name, created_by, updated_at FROM spreadsheets WHERE company_id = ${cid} ORDER BY name`
   );
-  await fetch1("Import Logs", `SELECT * FROM import_logs WHERE company_id = ${cid} ORDER BY id DESC LIMIT 10000`);
+  await fetch1("Import Logs", IMPORT_LOGS_SQL, [String(cid)]);
   await fetch1(
     "Audit Log",
     `SELECT * FROM audit_log WHERE company_id = ${cid} ${df("created_at::date")} ORDER BY created_at DESC LIMIT 50000`
@@ -226,7 +226,7 @@ export async function streamCompanyWorkbookDirect(
       cell.font = HDR_FONT;
     });
     headerRow.height = 18;
-    const total = summaryRows.reduce((s, [, n]) => s + n, 0);
+    const total = summaryRows.reduce((s, [, n]) => s + (Number(n) || 0), 0);
     summaryRows.forEach(([label, count], i) => {
       const r = summaryWs.addRow([label, count]);
       r.getCell(2).numFmt = "#,##0";
@@ -237,8 +237,7 @@ export async function streamCompanyWorkbookDirect(
     });
     summaryWs.addRow([]);
     const totalRow = summaryWs.addRow(["TOTAL RECORDS", total]);
-    totalRow.getCell(1).font = { bold: true, size: 11 };
-    totalRow.getCell(2).font = { bold: true, size: 11 };
+    totalRow.font = { bold: true, size: 11 };
     totalRow.getCell(2).numFmt = "#,##0";
   }
   styleSummarySheet(wb, await loadBackupAppearance(companyId));

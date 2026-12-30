@@ -229,6 +229,21 @@ export const SHARED_HELPER_RULES = [
     use: "solidFill(argb) from server/lib/excelSheet.ts, which also has companyLogoImage and fitColumns",
   },
   {
+    id: "business-day",
+    roots: ["server", "shared", "client/src"],
+    homes: ["shared/pressingTimeZone.ts"],
+    // "Today" worked out in one typed place, whichever company is asking.
+    pattern: /timeZone:\s*["'](?:Asia|Africa|Europe)\/|AT TIME ZONE\s+'(?:Asia|Africa|Europe)\/|getCompanyBusinessDate\(\s*["']/g,
+    use: "companyBusinessDate(companyId) from server/services/accounting/companyBusinessDate.ts; for the pressing hall, pressingToday() from shared/pressingTimeZone.ts",
+  },
+  {
+    id: "containers-on-the-way",
+    roots: ["server", "shared", "client/src"],
+    homes: ["shared/factoryContainersOnTheWay.ts"],
+    pattern: /\[\s*["']PENDING["'],\s*["']IN_TRANSIT["'],\s*["']ARRIVED["']\s*(?:,\s*["']RECEIVED["']\s*)?\]/g,
+    use: "FACTORY_CONTAINERS_ON_THE_WAY from shared/factoryContainersOnTheWay.ts",
+  },
+  {
     id: "document-heading",
     roots: ["server"],
     homes: ["server/services/companyDocumentIdentity.ts"],

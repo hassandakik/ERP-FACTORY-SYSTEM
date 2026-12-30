@@ -1,4 +1,5 @@
 // Extracted from ./PressingHourlyTargets.tsx to keep that module under the source-size cap.
+import { PRESSING_TIME_ZONE } from "@shared/pressingTimeZone";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { NumericInput } from "@/components/ui/numeric-input";
@@ -10,8 +11,6 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
 
 export const ENDPOINT = "/api/factory/pressing-machines/report/hourly-targets";
-
-export const ZONE = "Asia/Beirut";
 
 export const SCHEDULE_HOURS = Array.from({ length: 10 }, (_, index) => index + 7);
 
@@ -86,7 +85,7 @@ type HourlyResponse = PressingHourlySnapshot;
 export function localHour(iso: string): number {
   return Number(
     new Intl.DateTimeFormat("en-GB", {
-      timeZone: ZONE,
+      timeZone: PRESSING_TIME_ZONE,
       hour: "2-digit",
       hourCycle: "h23",
     }).format(new Date(iso))
@@ -95,7 +94,7 @@ export function localHour(iso: string): number {
 
 export function hourLabel(iso: string): string {
   return new Date(iso).toLocaleTimeString("en-GB", {
-    timeZone: ZONE,
+    timeZone: PRESSING_TIME_ZONE,
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",
@@ -215,7 +214,7 @@ export function usePressingHourlyTargetsState({
   }, [data, companyId, onDataChange]);
   const serverDate = data?.serverNow
     ? new Intl.DateTimeFormat("en-GB", {
-        timeZone: ZONE,
+        timeZone: PRESSING_TIME_ZONE,
         year: "numeric",
         month: "2-digit",
         day: "2-digit",
