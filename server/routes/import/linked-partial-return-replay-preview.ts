@@ -31,7 +31,8 @@ function actor(req: Request): EditIdentity {
   };
 }
 function amendmentReview(result: Awaited<ReturnType<typeof previewPartialReturnReceiptAmendment>>) {
-  if (result.accountingMode !== "periodic") return null;
+  if (result.accountingMode !== "periodic" || ("amendmentPreflight" in result && !result.amendmentPreflight?.ok))
+    return null;
   try {
     const stock = qualifyPartialReturnReplay(result, "periodic");
     const ledger = planPartialReturnLedgerAmendment(result);

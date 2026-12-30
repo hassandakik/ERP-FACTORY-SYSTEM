@@ -9,6 +9,7 @@ import { logger } from "../../lib/logger";
 import { IntercompanyEditError } from "../../services/intercompany/tradeSyncLoadTradeTx";
 import { receiptAmendmentEnabledFor } from "../../services/intercompany/receiptAmendmentFeatureGate";
 import { applyPartialReturnReceiptAmendment } from "../../services/intercompany/applyPartialReturnReceiptAmendment";
+import { safeAmendmentPrecheckCode } from "../../services/intercompany/partialReturnAmendmentRefusal";
 
 const id = z.number().int().positive().safe();
 const inputSchema = {
@@ -58,7 +59,7 @@ async function handleApply(req: Request, res: Response) {
   } catch (error) {
     if (error instanceof IntercompanyEditError)
       return res.status(error.status).json({ code: error.code, message: error.message });
-    logger.warn("Historical linked receipt amendment refused", {
+    logger.warn(`Historical linked receipt amendment refused (${safeAmendmentPrecheckCode(error)})`, {
       event: "linked_return_replay_apply_refused",
       errorType: error instanceof Error ? error.name : "Unknown",
       tradeId: input.params.tradeId,
