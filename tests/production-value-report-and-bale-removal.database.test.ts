@@ -82,6 +82,47 @@ async function entered(w: FactoryWorld) {
   return { shirts, hats, shirt, hat, ana, bale, insert };
 }
 
+describe("produced bales in the production value report", () => {
+  it("adds up bales of a product, whatever worker, batch or stored name they carry", async () => {
+    await withFactoryWorld(async (w) => {
+      const e = await entered(w);
+      const company_id = w.companyId;
+      await w.q("UPDATE factory_bale_products SET production_price = '20', selling_price = '30' WHERE id = $1", [
+        e.shirt,
+      ]);
+      const ben = await e.insert("factory_workers", { company_id, full_name: "Ben" });
+      await e.bale("P-1", { product_id: e.shirt, finalized_by: e.ana, weight_kg: "45.5" });
+      await e.bale("P-2", { product_id: e.shirt, finalized_by: e.ana, weight_kg: "44.25" });
+      await e.bale("P-3", { product_id: e.shirt, finalized_by: ben, product_name: "Old name" });
+      await e.bale("P-4", { article_code: "LOOSE", product_name: "Loose bale", worker_name: "Guest" });
+      await e.bale("P-5", { product_id: e.shirt, stock_entry_date: "2026-05-09" });
+      await e.bale("P-6", { product_id: e.shirt, status: "REPACKED" });
+      const report = await ok(w, "get", `${REPORT}?from=2026-05-04&to=2026-05-05`);
+      expect(report.production).toMatchObject({ totalBales: 4, totalWeightKg: 189.75, totalValue: 60 });
+      expect(report.production.byProduct).toEqual([
+        expect.objectContaining({
+          articleCode: "LOOSE",
+          productName: "Loose bale",
+          qty: 1,
+          workers: [{ id: null, name: "Guest", qty: 1 }],
+        }),
+        expect.objectContaining({
+          articleCode: "SH",
+          productName: "Shirt",
+          qty: 3,
+          totalWeightKg: 139.75,
+          totalValue: 60,
+          workers: [
+            { id: e.ana, name: "Ana", qty: 2 },
+            { id: ben, name: "Ben", qty: 1 },
+          ],
+        }),
+      ]);
+      expect(report.summary).toMatchObject({ costValue: 60, sellingValue: 90, missingSelectedPriceBales: 1 });
+    });
+  });
+});
+
 describe("stock entry history", () => {
   it("filters by worker, product, categories, status and reference, page by page", async () => {
     await withFactoryWorld(async (w) => {

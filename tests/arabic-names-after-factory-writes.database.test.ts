@@ -138,6 +138,33 @@ describe("Arabic names after a factory write", () => {
     });
   });
 
+  it("fills in only a new product's own article code, and keeps names that are already there", async () => {
+    await withFactoryWorld(async (w) => {
+      const app = appFor(w.companyId);
+      const r = await records(w);
+      const [waiting, kept] = [await r.proforma("P1"), await r.proforma("P2")];
+      const other = await rowInserter(w.one)("factory_bale_products", {
+        company_id: w.companyId,
+        code: "BAG",
+        article_code: "BAG",
+        name: "Bags",
+        name_ar: "حقائب",
+      });
+      await r.blank();
+      const create = (id: number) =>
+        request(app).post("/api/factory/bale-products").send({ reply: { id } }).expect(200, { id });
+      await create(other);
+      expect(await r.named()).toEqual(NONE);
+      await w.q("UPDATE customer_proforma_lines SET product_name_ar = 'قديم' WHERE id = $1", [kept.lineId]);
+      await create(r.productId);
+      expect(await r.named()).toEqual({ ...NONE, proformaLines: [waiting.lineId] });
+      const [line] = await w.q("SELECT product_name_ar AS ar FROM customer_proforma_lines WHERE id = $1", [
+        kept.lineId,
+      ]);
+      expect(line.ar).toBe("قديم");
+    });
+  });
+
   it("leaves names alone after refusals, notes, price edits, scans and requests without a factory", async () => {
     await withFactoryWorld(async (w) => {
       const app = appFor(w.companyId);

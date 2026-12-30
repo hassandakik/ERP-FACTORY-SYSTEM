@@ -48,11 +48,13 @@ interface VoucherTies {
 
 /**
  * Exact legacy parent number candidates, even if their supplier or credit-account lines no longer
- * match. The planner will reject ambiguity.
+ * match. The planner will reject ambiguity. The prefix tests are implied by the match: they keep
+ * the order-by-order comparison to the few vouchers that can have such a number.
  */
 function legacyParentNumberCandidate(erpCompanyId: number, relevantPos: CutoverDocumentScope["relevantPos"]) {
   return and(
     eq(vouchers.companyId, erpCompanyId),
+    or(like(vouchers.voucherNumber, "IC-%"), like(vouchers.voucherNumber, "INTERCO-%")),
     sql`EXISTS (
     SELECT 1 FROM ${purchaseOrders} AS audit_parent_po
     WHERE audit_parent_po.id IN (${relevantPos}) AND audit_parent_po.company_id <> ${erpCompanyId}
@@ -85,16 +87,17 @@ function documentVouchers(tx: DbTransaction, scope: CutoverDocumentScope) {
           AND ${accountingPostingRequests.sourceId} = audit_git_po.id::text)`
       )
     );
-  const relevantGitVoucher = sql`EXISTS (SELECT 1 FROM ${purchaseOrders} AS audit_po
+  const relevantGitVoucher = sql`(${vouchers.voucherNumber} LIKE 'GIT-PO-%' AND EXISTS (SELECT 1 FROM ${purchaseOrders} AS audit_po
     WHERE audit_po.id IN (${relevantPos}) AND audit_po.company_id = ${vouchers.companyId}
-      AND ${vouchers.voucherNumber} = concat('GIT-PO-',audit_po.id))`;
-  const relevantStockIn = sql`EXISTS (SELECT 1 FROM ${containers} AS audit_container
+      AND ${vouchers.voucherNumber} = concat('GIT-PO-',audit_po.id)))`;
+  const relevantStockIn = sql`(${vouchers.voucherNumber} LIKE 'STOCK-IN-%' AND EXISTS (SELECT 1 FROM ${containers} AS audit_container
     WHERE audit_container.id IN (${relevantContainerIds}) AND audit_container.company_id = ${vouchers.companyId}
       AND (${vouchers.voucherNumber} = concat('STOCK-IN-',audit_container.id)
-        OR ${vouchers.voucherNumber} LIKE concat('STOCK-IN-',audit_container.id,'-%')))`;
+        OR ${vouchers.voucherNumber} LIKE concat('STOCK-IN-',audit_container.id,'-%'))))`;
   return or(inArray(vouchers.id, poVoucherIds), relevantGitVoucher, relevantStockIn, inArray(vouchers.id, gitMarkers));
 }
 
+/** The vouchers tied to the audit by an order, container, account, supplier or durable marker. */
 function selectedVouchers(tx: DbTransaction, scope: CutoverDocumentScope, ties: VoucherTies) {
   const { allCompanyIds, relevantPos } = scope;
   const { erpCompanyId, supplierIds, creditAccountIds: ids, parentVoucherIds } = ties;
@@ -110,7 +113,7 @@ function selectedVouchers(tx: DbTransaction, scope: CutoverDocumentScope, ties: 
         )
       )
     );
-  const selectedVoucherPredicate = and(
+  return and(
     inArray(vouchers.companyId, allCompanyIds),
     or(
       legacyParentNumberCandidate(erpCompanyId, relevantPos),
@@ -119,18 +122,33 @@ function selectedVouchers(tx: DbTransaction, scope: CutoverDocumentScope, ties: 
       parentVoucherIds.length ? inArray(vouchers.id, parentVoucherIds) : sql`false`
     )
   );
-  const selectedVoucherIds = tx.select({ id: vouchers.id }).from(vouchers).where(selectedVoucherPredicate);
-  // Preserve originals, reversals and complete mixed journal/payment counterpart lines.
+}
+
+/** One array parameter, however many IDs there are. */
+const idArray = (ids: number[]) => sql`${`{${ids.join(",")}}`}::int[]`;
+
+/**
+ * Preserve originals, reversals and complete mixed journal/payment counterpart lines. The selection
+ * compares voucher numbers with every order, so it is read once and its IDs find the reversals.
+ */
+async function withReversals(
+  tx: DbTransaction,
+  allCompanyIds: number[],
+  selection: ReturnType<typeof selectedVouchers>
+) {
+  const selected = await tx
+    .select({ id: vouchers.id, reversalOfVoucherId: vouchers.reversalOfVoucherId })
+    .from(vouchers)
+    .where(selection)
+    .orderBy(vouchers.id)
+    .limit(limit);
+  boundedEvidence(selected, "vouchers");
+  const selectedIds = idArray(selected.map((voucher) => voucher.id));
+  const reversedIds = idArray(selected.flatMap((voucher) => voucher.reversalOfVoucherId ?? []));
   return and(
     inArray(vouchers.companyId, allCompanyIds),
-    or(
-      selectedVoucherPredicate,
-      inArray(vouchers.reversalOfVoucherId, selectedVoucherIds),
-      inArray(
-        vouchers.id,
-        tx.select({ id: vouchers.reversalOfVoucherId }).from(vouchers).where(selectedVoucherPredicate)
-      )
-    )
+    sql`(${vouchers.id} = ANY(${selectedIds}) OR ${vouchers.reversalOfVoucherId} = ANY(${selectedIds})
+      OR ${vouchers.id} = ANY(${reversedIds}))`
   );
 }
 
@@ -141,7 +159,7 @@ export async function collectVoucherEvidence(tx: DbTransaction, scope: CutoverDo
     await tx
       .select()
       .from(vouchers)
-      .where(selectedVouchers(tx, scope, ties))
+      .where(await withReversals(tx, allCompanyIds, selectedVouchers(tx, scope, ties)))
       .orderBy(vouchers.id)
       .limit(limit),
     "vouchers"

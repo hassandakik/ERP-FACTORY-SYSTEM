@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readdir, readFile, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 /**
@@ -10,6 +10,10 @@ import path from "node:path";
  * answered 404 and the tab had to reload itself. Each build now publishes
  * asset-manifest.json, and the next build copies the files that release no
  * longer produces from the running site, for a few days.
+ *
+ * The build machine's cache holds a copy of the last build's files, so only a
+ * file missing from it is downloaded. Without that, every deploy pulled over a
+ * thousand files (about 23 MB) out of the running site.
  *
  * This is best effort and must never fail a build: anything missing, slow or
  * different from its recorded hash is left out, which is how it worked before.
@@ -72,16 +76,30 @@ export function selectRetainedAssets(previousFiles, currentNames, now, limits = 
   return kept;
 }
 
-async function copyAsset(file, { assetsDir, origin, fetchImpl, signal, limits }) {
+const matchesRecord = (file, bytes) => bytes.length === file.bytes && sha256(bytes) === file.sha256;
+
+/** The file from the build cache, or null when there is no exact copy. */
+async function readCachedAsset(file, cacheDir) {
+  if (!cacheDir) return null;
+  const bytes = await readFile(path.join(cacheDir, file.name)).catch(() => null);
+  return bytes && matchesRecord(file, bytes) ? bytes : null;
+}
+
+async function copyAsset(file, { assetsDir, cacheDir, origin, fetchImpl, signal, limits }) {
   try {
+    const cached = await readCachedAsset(file, cacheDir);
+    if (cached) {
+      await writeFile(path.join(assetsDir, file.name), cached, { flag: "wx" });
+      return "cache";
+    }
     const response = await fetchImpl(`${origin}/assets/${file.name}`, {
       signal: AbortSignal.any([signal, AbortSignal.timeout(limits.requestTimeoutMs)]),
     });
     if (!response.ok) return false;
     const bytes = Buffer.from(await response.arrayBuffer());
-    if (bytes.length !== file.bytes || sha256(bytes) !== file.sha256) return false;
+    if (!matchesRecord(file, bytes)) return false;
     await writeFile(path.join(assetsDir, file.name), bytes, { flag: "wx" });
-    return true;
+    return "site";
   } catch {
     return false;
   }
@@ -89,20 +107,35 @@ async function copyAsset(file, { assetsDir, origin, fetchImpl, signal, limits })
 
 async function copyRetainedAssets(files, context) {
   const copied = [];
+  let downloaded = 0;
   const queue = [...files];
   const worker = async () => {
     for (let file = queue.shift(); file; file = queue.shift()) {
       if (context.signal.aborted) return;
-      if (await copyAsset(file, context)) copied.push(file);
+      const source = await copyAsset(file, context);
+      if (source) copied.push(file);
+      if (source === "site") downloaded += 1;
     }
   };
   await Promise.all(Array.from({ length: context.limits.concurrency }, worker));
-  return copied;
+  return { copied, downloaded };
+}
+
+/** Leave exactly this build's files in the cache for the next build. */
+async function refreshCache(files, assetsDir, cacheDir) {
+  await mkdir(cacheDir, { recursive: true });
+  const wanted = new Set(files.map((file) => file.name));
+  const cached = new Set(await readdir(cacheDir));
+  for (const name of cached) {
+    if (!wanted.has(name)) await rm(path.join(cacheDir, name), { recursive: true, force: true });
+  }
+  for (const { name } of files) await copyFile(path.join(assetsDir, name), path.join(cacheDir, name));
 }
 
 export async function retainPreviousAssets({
   publicDir,
   origin,
+  cacheDir,
   now = Date.now(),
   fetchImpl = fetch,
   limits = RETENTION_LIMITS,
@@ -117,8 +150,12 @@ export async function retainPreviousAssets({
       const siteOrigin = new URL(origin).origin;
       const previous = await readPreviousManifest(siteOrigin, fetchImpl, signal);
       const wanted = selectRetainedAssets(previous, new Set(current.map((file) => file.name)), now, limits);
-      retained = await copyRetainedAssets(wanted, { assetsDir, origin: siteOrigin, fetchImpl, signal, limits });
-      log(`[build] previous assets: kept ${retained.length} of ${wanted.length} from earlier releases`);
+      const context = { assetsDir, cacheDir, origin: siteOrigin, fetchImpl, signal, limits };
+      const { copied, downloaded } = await copyRetainedAssets(wanted, context);
+      retained = copied;
+      log(
+        `[build] previous assets: kept ${retained.length} of ${wanted.length} from earlier releases (${downloaded} downloaded)`
+      );
     } catch (error) {
       log(`[build] previous assets: skipped (${error instanceof Error ? error.message : String(error)})`);
     }
@@ -127,5 +164,10 @@ export async function retainPreviousAssets({
   }
   const files = [...current, ...retained].sort((left, right) => left.name.localeCompare(right.name));
   await writeFile(path.join(publicDir, ASSET_MANIFEST), JSON.stringify({ version: 1, files }));
+  if (cacheDir) {
+    await refreshCache(files, assetsDir, cacheDir).catch((error) =>
+      log(`[build] previous assets: cache not saved (${error instanceof Error ? error.message : String(error)})`)
+    );
+  }
   return { current: current.length, retained: retained.map((file) => file.name) };
 }
