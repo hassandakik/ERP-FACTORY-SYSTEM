@@ -1,3 +1,4 @@
+import { confirmReviewedSource } from "./finalizeChargedOptional";
 // Request and result handling for saving a Stock Transfer Order, kept out of the processing hook.
 import { stockTransferChargeText } from "@/i18n/catalog/stock-transfer-charges";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -93,12 +94,7 @@ export async function submitStockTransferOrder(ctx: StockTransferOrderSubmitCont
     const body = transferChargeLifecycleRequest(existingTransfer, ctx.existingVoucher, data, charges, ctx.draftKey);
     if (editVoucherId === 24461 && existingTransfer.chargeLifecycleStatus === "draft" &&
         body.chargeLifecycle.action === "finalize" && !data.clearDraftCharges) {
-      if (!window.confirm("Post ST-1-2026-000048 to Kolwezi with $999 in charges? Any shortages at Hadi 2 will remain visible as negative stock. Other sources must have enough stock.")) {
-        throw new Error("Posting cancelled. The transfer remains Optional.");
-      }
-      Object.assign(body.chargeLifecycle, {
-        sourceApproval: { source: 135, destination: data.destinationLocationId, lines: orderShape(data.orderItems) },
-      });
+      Object.assign(body.chargeLifecycle, confirmReviewedSource(data.destinationLocationId, orderShape(data.orderItems)));
     }
     const response = await apiRequest("POST", API.stockTransferOrder.root.path, body);
     return response.json();
