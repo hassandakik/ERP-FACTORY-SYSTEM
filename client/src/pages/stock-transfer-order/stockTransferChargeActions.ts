@@ -67,18 +67,26 @@ export function orderShape(items: NonNullable<ExistingStockTransfer["items"]>) {
     .join("|");
 }
 
-/** A posted or draft charged order may change only its charges: same destination, lines and date. */
-function assertChargesOnlyChange(
+function canChangeDate(header: ExistingVoucherHeader | undefined, data: ChargeOrderForm, transfer: ExistingStockTransfer) {
+  return header?.optional || (data.optional && transfer.chargeLifecycleStatus === "posted");
+}
+
+/** Stock lines stay fixed. Only an Optional order can take a new date. */
+function orderDateEdit(
   transfer: ExistingStockTransfer,
   originalVoucher: ExistingVoucherHeader | undefined,
   data: ChargeOrderForm
-) {
-  if (data.reverseCharges) return;
+): { dateChange?: { from: string; to: string } } {
+  if (data.reverseCharges) return {};
   const changedOrder =
     data.destinationLocationId !== transfer.destinationLocationId ||
-    orderShape(data.orderItems) !== orderShape(transfer.items ?? []) ||
-    data.voucherDate !== originalVoucher?.voucherDate?.slice(0, 10);
-  if (changedOrder) throw new Error(stockTransferChargeText("chargesOnly"));
+    orderShape(data.orderItems) !== orderShape(transfer.items ?? []);
+  const from = originalVoucher?.voucherDate?.slice(0, 10);
+  if (changedOrder || !from) throw new Error(stockTransferChargeText("chargesOnly"));
+  if (data.voucherDate === from) return {};
+  if (!canChangeDate(originalVoucher, data, transfer))
+    throw new Error(stockTransferChargeText("chargesOnly"));
+  return { dateChange: { from, to: data.voucherDate } };
 }
 
 function chargeLifecycleAction(status: ExistingStockTransfer["chargeLifecycleStatus"], data: ChargeOrderForm) {
@@ -104,15 +112,16 @@ export function transferChargeLifecycleRequest(
     if (transfer.workflowOrigin !== "stock_transfer_order" || data.reverseCharges) {
       throw new Error(stockTransferChargeText("readOnly"));
     }
-    assertChargesOnlyChange(transfer, originalVoucher, data);
+    const dateEdit = orderDateEdit(transfer, originalVoucher, data);
     if (data.optional && !originalVoucher?.optional) throw new Error(stockTransferChargeText("chargesOnly"));
     return {
       chargeLifecycle: {
         transferId: transfer.id,
         action: "attach",
+        ...dateEdit,
         expectedRevision: 0,
         expectedOrder: {
-          voucherDate: data.voucherDate,
+          voucherDate: originalVoucher!.voucherDate!.slice(0, 10),
           destinationLocationId: data.destinationLocationId,
           optional: originalVoucher?.optional === true,
           lines: orderShape(data.orderItems),
@@ -126,13 +135,14 @@ export function transferChargeLifecycleRequest(
   if (!chargeRevision || !chargeLifecycleStatus || !draftKey) {
     throw new Error(stockTransferChargeText("readOnly"));
   }
-  assertChargesOnlyChange(transfer, originalVoucher, data);
+  const dateEdit = orderDateEdit(transfer, originalVoucher, data);
   const action = chargeLifecycleAction(chargeLifecycleStatus, data);
   const key = `${draftKey}:charge-request:${chargeRevision}:${action}`;
   return {
     chargeLifecycle: {
       transferId: transfer.id,
       action,
+      ...dateEdit,
       expectedRevision: chargeRevision,
       ...(data.clearDraftCharges && chargeLifecycleStatus === "draft" && charges.length === 0
         ? { clearDraftCharges: true }

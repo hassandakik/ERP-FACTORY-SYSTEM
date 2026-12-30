@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-30T06:17:25.065Z",
+  "changes": [
+    "Change the date on an Optional Stock Transfer Order with charges when saving or finalizing it."
+  ]
+}
