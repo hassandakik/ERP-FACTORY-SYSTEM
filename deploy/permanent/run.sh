@@ -28,13 +28,13 @@ db -c "select current_database(), (select count(*) from public.users), (select c
 db <<'FIX' || echo 'RFAIL'
 begin read only;
 set local app.company_scope_maintenance='on';
-select 'RP',c.company_id,c.supplier_id,s.legal_name,c.status,count(*),sum(c.items_total),sum(c.grand_total) from containers c join suppliers s on s.id=c.supplier_id where c.deleted_at is null and c.company_id<>13 and (s.legal_name~*'hmd|hassan|beirut|jnah' or exists(select from customer_orders o where o.customer_id=23 and o.deleted_at is null and (o.invoice_number=c.container_number or o.container_number=c.container_number))) group by 2,3,4,5;
-with e as (select e.* from voucher_entries e join vouchers v on v.id=e.voucher_id where v.deleted_at is null and not v.optional and v.company_id=e.company_id) select 'RE',ledger_account_id,customer_id,count(*),sum(debit_amount-credit_amount) from e where company_id=12 and (customer_id in(23,41) or ledger_account_id=845) group by 2,3;
-select 'RI',o.invoice_number,o.container_number,o.grand_total,o.destination from customer_orders o where customer_id=23 and deleted_at is null and status='FINALIZED' order by id desc limit 6;
-select 'RF',f.status,o.status,count(*),sum(customer_total),sum(goods_subtotal) from factory_dispatch_trip_financials f join customer_orders o on o.id=f.order_id where o.customer_id=23 and o.deleted_at is null group by 2,3;
-select 'RT',table_name,string_agg(column_name,',') from information_schema.columns where table_schema='public' and (table_name like '%intercompany%container%' or table_name like '%dispatch_trips%' or table_name like '%container_transfer%') group by 2;
-select 'RN',id,company_id,legal_name from suppliers where legal_name~*'hmd|hassan trading|beirut';
-select 'RJ',c.container_number,c.grand_total from containers c where c.supplier_id=82 and deleted_at is null order by id desc limit 6;
+with x as (select * from containers where deleted_at is null and supplier_id in(27,82,84)) select 'RS',count(*),count(distinct container_number),sum(grand_total),sum(items_total),sum(charges_total),sum(grand_total) filter(where status='OFFLOADED') from x;
+with x as (select * from containers where deleted_at is null and supplier_id in(27,82,84)) select 'RP',x.company_id,p.supplier_id,p.status,count(*),sum(x.grand_total),sum(p.items_total),sum(p.freight),sum(p.other_charges),sum(p.discount),sum(p.fumigation),sum(p.surcharge),sum(p.document_charges) from x left join purchase_orders p on p.container_id=x.id group by 2,3,4;
+with x as (select * from containers where deleted_at is null and supplier_id in(27,82,84)) select 'RO',x.company_id,count(*),sum(o.total_charges),sum(o.total_bales) from x join container_offloads o on o.container_id=x.id where not o.optional group by 2;
+select 'RT',table_name,string_agg(column_name,',') from information_schema.columns where table_schema='public' and table_name like '%intercompany%trade%' group by 2;
+select 'RA',v.voucher_number,v.description,e.debit_amount,e.credit_amount from vouchers v join voucher_entries e on v.id=e.voucher_id where e.ledger_account_id=845 and e.customer_id is null and v.deleted_at is null and not v.optional;
+select 'RJ',sum(amount) from sandbox_jnah_history.container_settlement;
+select 'RD',p.supplier_id,c.company_id,c.supplier_id,c.status,count(*),sum(c.grand_total) from purchase_orders p join containers c on c.id=p.container_id where p.supplier_id in(27,82,84) and c.deleted_at is null group by 2,3,4,5;
 rollback;
 FIX
 exec npm start
