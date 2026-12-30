@@ -133,12 +133,15 @@ Microsoft reviews the submission (usually 1–3 business days).
 
 ## Offline copy and the office main PC
 
-The **Offline copy** menu (`offline/`) keeps a copy of the companies you may open
-on this PC, saves work there without internet and sends it when the internet is back.
+The app (`offline/`) keeps a copy of the companies you may open on this PC, saves
+work there without internet and sends it when the internet is back. It does all of
+this by itself; the bar at the top of the window (`frame/`) says how far it is.
 
-1. **Use this PC offline**, then **Connect this PC…** and sign in. Wait until
-   **Status…** says the copy is ready.
-2. In an office, do that on one PC only and switch on **This is the office main PC**.
+1. Sign in to the ERP as usual. The first copy downloads in the background and then
+   updates every minute. Without internet the window opens the copy, and it goes
+   back to the cloud when the internet returns.
+2. In an office, choose one main PC and switch on **This is the office main PC** (menu →
+   **Office and offline**).
    Windows asks once: allow *Private networks*.
 3. On every other PC choose **Use the office main PC…** and type the address and
    code the main PC shows. These PCs do not need a copy of their own.
@@ -155,6 +158,7 @@ How it works, and what stays online-only:
 ```
 desktop/
 ├── main.js                    — Electron main process; opens hmdinternationalgroup.com
+├── frame/                     — The window: its top bar, with the ERP page below it
 ├── preload.js                 — Context bridge (security boundary)
 ├── offline.html               — Shown when the server is unreachable
 ├── package.json               — Electron + electron-builder dependencies & build scripts
@@ -215,12 +219,12 @@ No files in the existing web app (`client/`, `server/`, `shared/`) were changed.
 
 ---
 
-## Offline copy (full offline mode, off by default)
+## Offline copy (full offline mode)
 
 The app can keep a copy of your companies on the PC and open it when the internet
 is down. Work saved there is sent to the cloud when the internet is back (a PC with
-`"entries": false` in `offline-pc.json` can only view). It is off until someone chooses **Offline copy → Use this
-PC offline**, and the menu appears only in a build that includes the staged
+`"entries": false` in `offline-pc.json` can only view; `"offlineCopy": false` keeps no
+copy). It is part of every build that includes the staged
 server. The `build-msix` job uploads such an installer (`.exe`, unsigned) next to
 the online-only Store package. To build it yourself
 (on Windows, copy `dist/` from a Linux or CI build instead of running the first
@@ -233,6 +237,6 @@ npm run stage:offline        # on the same operating system as the build
 npm run build:all            # Windows, or: npm run build:mac
 ```
 
-Then use **Offline copy → Connect this PC…** once. **Offline copy → Status…**
+Then sign in as usual. Clicking the status in the top bar
 shows the last sync and any failure (details in `offline-pc.log`). Details and limits are in
 `docs/operations/factory-offline-operations-runbook.md` (Full offline mode).

@@ -172,6 +172,89 @@ describe("PC local copy: sync agent", () => {
     expect(state.rows[0].last_sync_at).not.toBeNull();
   });
 
+  it("can write a row of every table the cloud sends, whatever kind of columns it has", async () => {
+    const { rows: tables } = await local.query(
+      `SELECT c.relname AS name,
+              (SELECT jsonb_object_agg(a.attname, NULL) FROM pg_attribute a
+                WHERE a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped) AS row
+         FROM pg_class c WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'r' AND c.relname = ANY($1)`,
+      [[...resolvePcSyncPolicy(loadPcSyncPolicy(), await readPublicSchema(local)).rules.keys()]]
+    );
+    expect(tables.length).toBeGreaterThan(400);
+    const keys = await readPrimaryKeys(local);
+    const unwritable: string[] = [];
+    await local.query("BEGIN; SET LOCAL session_replication_role = replica");
+    for (const { name, row } of tables) {
+      const key = Object.fromEntries(defined(keys.get(name), name).map((column: string) => [column, null]));
+      const page = JSON.stringify([{ key, row }]);
+      const writes = {
+        page: () => local.query("SELECT pc_local.apply_page($1, $2::jsonb)", [name, page]),
+        row: () =>
+          local.query("SELECT pc_local.apply_row($1, $2::jsonb, $3::jsonb)", [
+            name,
+            JSON.stringify(key),
+            JSON.stringify(row),
+          ]),
+      };
+      for (const [form, write] of Object.entries(writes)) {
+        await local.query("SAVEPOINT one");
+        // The empty row itself is refused (23502, no value for the key): the statement was accepted.
+        const code = await write().then(
+          () => "",
+          (error: { code?: string }) => error.code
+        );
+        if (code !== "23502") unwritable.push(`${name} ${form}: ${code}`);
+        await local.query("ROLLBACK TO SAVEPOINT one");
+      }
+    }
+    await local.query("ROLLBACK");
+    expect(unwritable).toEqual([]);
+  });
+
+  it("takes the cloud's old rows that break a newer rule, and keeps the rule for new work", async () => {
+    const voucherId = 900_000_001;
+    const line = (id: number, debit: number) =>
+      local.query("SELECT pc_local.apply_page('voucher_entries', $1::jsonb)", [
+        JSON.stringify([
+          {
+            key: { id },
+            row: {
+              id,
+              voucher_id: voucherId,
+              company_id: ctx.companyId,
+              debit_amount: debit,
+              created_at: "2026-01-01",
+            },
+          },
+        ]),
+      ]);
+    const rules = async () =>
+      (
+        await local.query(
+          "SELECT conname FROM pg_constraint WHERE conrelid = 'voucher_entries'::regclass AND contype = 'c' ORDER BY 1"
+        )
+      ).rows;
+    const before = await rules();
+    await local.query("BEGIN; SET LOCAL session_replication_role = replica");
+    try {
+      await line(900_000_001, -5);
+      await line(900_000_002, 5);
+      const { rows } = await local.query("SELECT debit_amount FROM voucher_entries WHERE voucher_id = $1 ORDER BY id", [
+        voucherId,
+      ]);
+      expect(rows.map((row) => Number(row.debit_amount))).toEqual([-5, 5]);
+      expect(await rules()).toEqual(before);
+      await expect(
+        local.query("INSERT INTO voucher_entries (voucher_id, company_id, debit_amount) VALUES ($1, $2, -1)", [
+          voucherId,
+          ctx.companyId,
+        ])
+      ).rejects.toMatchObject({ code: "23514" });
+    } finally {
+      await local.query("ROLLBACK");
+    }
+  });
+
   it("follows inserts, updates, deletes and a row moved to another company", async () => {
     const [changed, removed, moved] = [
       await insertVoucher(ctx.companyId),

@@ -9,11 +9,12 @@
 //   PC_LOCAL_PEOPLE_KEY    seals the cloud sessions of the people who sign in on this PC
 //
 // Commands arrive as JSON lines on stdin:
-//   {"cmd":"login","username":"...","password":"..."}   sign in and remember on this PC
+//   {"cmd":"signed-in","username":"...","password":"..."} somebody signed in to the ERP in the app
+//   {"cmd":"login","username":"...","password":"..."}   give the copy to this account
 //   {"cmd":"sync"}                                      sync now
 //   {"cmd":"approve"|"discard","operationId":"..."}     decide a held entry (approve: Admin/Developer only)
 //   {"cmd":"stop"}
-// Events leave as JSON lines on stdout: status, cookie, login, error. The
+// Events leave as JSON lines on stdout: status, progress (first copy only), cookie, login, error. The
 // password never appears in an event or a log line.
 
 import { createInterface } from "node:readline";
@@ -21,7 +22,7 @@ import { fileURLToPath } from "node:url";
 import pg from "pg";
 import { loadPcSyncPolicy } from "../../../server/offline/pcSync/tablePolicy.mjs";
 import { createCloudClient } from "./cloudClient.mjs";
-import { connectCloudAccount } from "./connectAccount.mjs";
+import { connectCloudAccount, signInFromApp } from "./connectAccount.mjs";
 import { updateLocalDatabase } from "./localDatabase.mjs";
 import { prepareLocalDatabase, readLocalState } from "./localStore.mjs";
 import { createPeople, peopleToSignIn } from "./people.mjs";
@@ -29,6 +30,8 @@ import { pcSyncFreshness } from "./syncAgent.mjs";
 import { decideUnconfirmed, outboxSummary, resolveConflict, syncCycle } from "./outbox.mjs";
 
 const send = (event) => process.stdout.write(`${JSON.stringify(event)}\n`);
+
+const PROGRESS_EVERY_MS = 2_000;
 
 const signedOut = (error) => error?.detail?.status === 401 || error?.code === "PC_SYNC_LOGIN_EXPIRED";
 
@@ -116,8 +119,15 @@ async function main() {
     });
   }
 
+  let progressSentAt = 0;
+  function reportProgress({ done, total }) {
+    if (Date.now() - progressSentAt < PROGRESS_EVERY_MS) return;
+    progressSentAt = Date.now();
+    send({ event: "progress", done, total });
+  }
+
   async function runCycle() {
-    const options = { people: people.clients(), onExpired: people.expired };
+    const options = { people: people.clients(), onExpired: people.expired, onProgress: reportProgress };
     try {
       return await syncCycle(local, cloud, options);
     } catch (error) {
@@ -163,6 +173,20 @@ async function main() {
     }
   }
 
+  async function signedIn(username, password) {
+    try {
+      const secret = process.env.PC_LOCAL_PEOPLE_KEY || "";
+      const answer = await signInFromApp(local, cloudUrl, { username, password, cloud, secret });
+      if (!answer.cloud) return;
+      cloud = answer.cloud;
+      send({ event: "cookie", cookie: cloud.cookie() });
+    } catch (error) {
+      send({ event: "error", code: error?.code || "PC_AGENT_SYNC_FAILED" });
+      return;
+    }
+    await syncNow();
+  }
+
   const lines = createInterface({ input: process.stdin });
   lines.on("line", (line) => {
     let command;
@@ -172,6 +196,8 @@ async function main() {
       return send({ event: "error", code: "PC_AGENT_COMMAND_INVALID" });
     }
     if (command?.cmd === "login") serial(() => login(command.username, command.password));
+    else if (command?.cmd === "signed-in" && typeof command.username === "string" && typeof command.password === "string")
+      serial(() => signedIn(command.username, command.password));
     else if (command?.cmd === "sync") serial(syncNow);
     else if ((command?.cmd === "approve" || command?.cmd === "discard") && typeof command.operationId === "string") {
       serial(async () => {

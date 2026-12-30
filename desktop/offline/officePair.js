@@ -2,7 +2,7 @@ const form = document.getElementById('form');
 const result = document.getElementById('result');
 
 const MESSAGES = {
-  ok: 'Connected. Sign in once in the window behind this one, so you can also sign in there when the internet is down. Then choose Offline copy → Back to the cloud.',
+  ok: 'Connected. Sign in once in the window behind this one, so you can also sign in there when the internet is down. The app then goes back to the cloud by itself.',
   address: 'That is not an address. Type it as the main PC shows it.',
   code: 'That is not a complete code. It has 16 letters and numbers.',
   unreachable:

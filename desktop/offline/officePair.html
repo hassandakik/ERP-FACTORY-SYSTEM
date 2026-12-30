@@ -2,21 +2,13 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'unsafe-inline'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'" />
     <title>Use the office main PC</title>
-    <style>
-      body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 24px; }
-      h1 { font-size: 18px; margin: 0 0 8px; }
-      p { font-size: 13px; color: #94a3b8; margin: 0 0 16px; }
-      label { display: block; font-size: 13px; margin: 12px 0 4px; }
-      input { width: 100%; box-sizing: border-box; padding: 8px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: inherit; }
-      button { margin-top: 16px; padding: 8px 16px; border: 0; border-radius: 6px; background: #2563eb; color: #fff; cursor: pointer; }
-      #result { margin-top: 12px; font-size: 13px; min-height: 1em; }
-    </style>
+    <link rel="stylesheet" href="windows.css" />
   </head>
   <body>
     <h1>Use the office main PC</h1>
-    <p>When the internet is down, this PC works in the office main PC’s copy, together with everyone else in the office. On the main PC choose Offline copy → Address and code for other PCs… and type what it shows.</p>
+    <p>When the internet is down, this PC works in the office main PC’s copy, together with everyone else in the office. On the main PC open the menu → Office and offline → Address and code for other PCs… and type what it shows.</p>
     <form id="form">
       <label for="address">Address</label>
       <input id="address" autocomplete="off" required />

@@ -1,30 +1,13 @@
-// The questions about entries the cloud held for review (menu: Held entries…).
+// The questions about entries the cloud held for review (top bar or menu: Held entries…).
 
 const WAITING = ['capturing', 'pending', 'waiting'];
 
-/** What still has to reach the cloud, in words; '' when nothing does. */
-function waitingText(status) {
-  const waiting = (status?.outbox || []).filter((o) => WAITING.includes(o.status));
-  const held = (status?.conflicts || []).length;
-  const signIn = (status?.signInNeeded || []).length;
-  return [
-    waiting.length ? `${waiting.reduce((n, o) => n + o.count, 0)} entries to send` : '',
-    held ? `${held} held for review` : '',
-    signIn ? `${signIn} must sign in again` : '',
-  ]
-    .filter(Boolean)
-    .join(', ');
-}
+/** Entries saved on this PC that are still on their way to the cloud. */
+const waitingCount = (status) =>
+  (status?.outbox || []).filter((o) => WAITING.includes(o.status)).reduce((total, o) => total + o.count, 0);
 
-/** The title-bar note: how old the copy is and what still has to reach the cloud. */
-function titleNote({ status, onCopy, entries }) {
-  const queue = waitingText(status);
-  if (!onCopy && !status?.freshness?.warn && !queue) return null;
-  const hours = status?.freshness?.hours;
-  const age = hours == null ? 'never synced' : `last sync ${Math.floor(hours)}h ago`;
-  const mode = onCopy ? (entries ? 'offline copy, ' : 'offline copy (read-only), ') : '';
-  return `${mode}${age}${queue ? `, ${queue}` : ''}`;
-}
+/** Entries that wait for somebody's decision. */
+const heldCount = (status) => (status?.conflicts || []).length;
 
 const RECORD_NAMES = { supplier: 'supplier', ledger_account: 'account' };
 const recordName = (entry) => RECORD_NAMES[entry.kind.split('.')[0]] || 'customer';
@@ -95,9 +78,9 @@ function decisionRefused(event) {
     message: 'The cloud refused that decision.',
     detail:
       event.code === 'OFFLINE_BROWSER_OVERRIDE_NOT_ALLOWED'
-        ? 'Only an Admin or Developer can approve a held entry. Connect this PC as one, then try again.'
+        ? 'Only an Admin or Developer can approve a held entry. Give this copy to one (menu → Office and offline → Change the account of this copy…), then try again.'
         : String(event.code || 'Try again when the internet is up.'),
   };
 }
 
-module.exports = { decisionRefused, reviewHeldEntries, titleNote };
+module.exports = { decisionRefused, heldCount, reviewHeldEntries, waitingCount };

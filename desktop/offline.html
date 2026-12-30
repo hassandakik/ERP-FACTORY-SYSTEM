@@ -3,45 +3,34 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ERP Warehouse — Offline</title>
+  <title>ERP Warehouse</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-      background: #0f172a;
-      color: #e2e8f0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      font: 15px/1.6 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+      background: radial-gradient(60rem 30rem at 50% -10rem, #2a210c, #0c0b09 70%);
+      color: #efe9da;
+      display: grid;
+      place-items: center;
       height: 100vh;
       text-align: center;
       padding: 2rem;
     }
     .container { max-width: 420px; }
-    .icon { font-size: 3rem; margin-bottom: 1.5rem; opacity: 0.6; }
-    h1 { font-size: 1.5rem; font-weight: 600; margin-bottom: 0.75rem; }
-    p { color: #94a3b8; font-size: 0.95rem; line-height: 1.6; margin-bottom: 1.5rem; }
-    button {
-      background: #3b82f6;
-      color: #fff;
-      border: none;
-      border-radius: 6px;
-      padding: 0.6rem 1.5rem;
-      font-size: 0.95rem;
-      cursor: pointer;
-      transition: background 0.15s;
-    }
-    button:hover { background: #2563eb; }
+    svg { width: 52px; height: 52px; margin-bottom: 1.25rem; fill: none; stroke: #d9ab32; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+    h1 { font-size: 1.5rem; font-weight: 650; margin-bottom: 0.6rem; }
+    p { color: #a89f8a; margin-bottom: 1.6rem; }
+    button { background: #d9ab32; color: #17120a; border: 0; border-radius: 8px; padding: 0.65rem 1.6rem; font: inherit; font-weight: 650; cursor: pointer; }
+    button:hover { background: #ecc04a; }
   </style>
 </head>
 <body>
   <div class="container">
-    <div class="icon">&#x1F4F5;</div>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M8.5 16.4a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 5.2-2.8M19 12.9a10 10 0 0 0-3-2.1M2 8.8a15 15 0 0 1 4.2-2.6M22 8.8a15 15 0 0 0-11.3-3.7M12 20h.01" /></svg>
     <h1>No Connection</h1>
-    <p>ERP Warehouse couldn't reach <strong>hmdinternationalgroup.com</strong>.<br />
-    Please check your internet connection and try again.</p>
+    <p>This PC has no internet and its offline copy is not ready yet. The app opens by itself as soon as either one is there.</p>
     <button onclick="window.location.href='https://www.hmdinternationalgroup.com'">
-      Retry
+      Try now
     </button>
   </div>
 </body>

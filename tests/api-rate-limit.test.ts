@@ -54,6 +54,17 @@ function buildApp(apiRateLimit: (req: Request, res: Response, next: NextFunction
   return app;
 }
 
+describe("a PC copying the cloud", () => {
+  it("never uses up the same person's budget for their own work", async () => {
+    const { apiRateLimit } = await loadLimiter({ API_RATE_LIMIT_MAX: "2", API_RATE_LIMIT_WINDOW_MS: "60000" });
+    const app = buildApp(apiRateLimit, "user-a");
+    app.get("/api/offline/pc-sync/snapshot", (_req, res) => res.status(200).json({ rows: [] }));
+    const copy = () => request(app).get("/api/offline/pc-sync/snapshot");
+    expect([(await copy()).status, (await copy()).status, (await copy()).status]).toEqual([200, 200, 429]);
+    await request(app).get("/api/ping").expect(200);
+  });
+});
+
 describe("global api rate limit", () => {
   it("allows anonymous requests under budget and 429s past it", async () => {
     const { apiRateLimit } = await loadLimiter({

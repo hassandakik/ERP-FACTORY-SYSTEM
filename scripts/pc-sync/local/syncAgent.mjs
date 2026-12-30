@@ -103,9 +103,9 @@ async function readChanges(cloud, query) {
 /**
  * @param {{ query: Function }} local a client of the PC's local database
  * @param {{ get(path: string, query?: Record<string, unknown>): Promise<{ status: number, body: any }> }} cloud
- * @param {{ pageSize?: number, maxPages?: number }} [options]
+ * @param {{ pageSize?: number, maxPages?: number, onProgress?: (at: { done: number, total: number }) => void }} [options]
  */
-export async function syncOnce(local, cloud, { pageSize = 1000, maxPages = 10_000 } = {}) {
+export async function syncOnce(local, cloud, { pageSize = 1000, maxPages = 10_000, onProgress } = {}) {
   let pages = 0;
   const report = { copiedRows: 0, appliedChanges: 0, skippedChanges: 0, upToDate: false };
   const start = await startOfSameSchema(local, cloud);
@@ -141,7 +141,8 @@ export async function syncOnce(local, cloud, { pageSize = 1000, maxPages = 10_00
     const { rows: pending } = await local.query(
       "SELECT table_name, after FROM pc_local.copy_progress WHERE NOT done ORDER BY table_name"
     );
-    for (const { table_name: table, after: startAfter } of pending) {
+    const firstCopy = !state.copy_complete;
+    for (const [index, { table_name: table, after: startAfter }] of pending.entries()) {
       let after = startAfter;
       for (;;) {
         if (pages++ >= maxPages) return report;
@@ -159,6 +160,7 @@ export async function syncOnce(local, cloud, { pageSize = 1000, maxPages = 10_00
           ]);
         });
         report.copiedRows += page.rows.length;
+        if (firstCopy) onProgress?.({ done: state.tables.length - pending.length + index, total: state.tables.length });
         after = page.after;
         if (after == null) break;
       }
@@ -174,7 +176,7 @@ export async function syncOnce(local, cloud, { pageSize = 1000, maxPages = 10_00
       if (!page) {
         if (fresh) throw new PcSyncAgentError("OFFLINE_PC_SYNC_CURSOR_EXPIRED", { status: 410 });
         await inApplyTransaction(local, () => clearCopy(local, state));
-        return syncOnce(local, cloud, { pageSize, maxPages });
+        return syncOnce(local, cloud, { pageSize, maxPages, onProgress });
       }
       await inApplyTransaction(local, async () => {
         for (const change of page.changes) {
