@@ -34,19 +34,14 @@ SET default_transaction_read_only=on;
 SET app.company_scope_maintenance='on';
 SET statement_timeout='30s';
 \o '|node /tmp/j-check.cjs'
-select json_build_array('rem',order_id,reference_number,article_code,removed_at,weight_kg) from customer_order_bale_removals where reference_number='REF304352';
-select json_build_array('bale',b.id,b.reference_number,b.status,b.weight_kg,b.product_name,b.deleted_at,o.invoice_number,x.price_used,x.scanned_at) from factory_bales b left join customer_order_bales x on x.bale_id=b.id left join customer_orders o on o.id=x.order_id where b.company_id=12 and b.reference_number='REF304352';
-select json_build_array('scan',order_id,dispatch_id,scanned_at,removed_at,removal_reason) from factory_loading_dispatch_scans where company_id=12 and bale_reference='REF304352';
-select json_build_array('old',invoice_id,bale_reference,scanned_at) from factory_invoice_loading_bales where company_id=12 and (bale_reference='REF304352' or (invoice_id=247 and article_code='HMD12972'));
-select json_build_array('history',order_id,bale_reference,cancelled_at,price_used) from customer_order_bales_history where bale_reference='REF304352';
-select json_build_array('po',c.id,c.container_number,c.import_date,c.items_total,c.charges_total,c.grand_total,p.id,p.po_number,p.voucher_id,p.items_total,i.id,i.quantity,i.rate,i.line_total,o.id,o.total_bales,o.duties,o.total_charges,o.additional_cost_per_bale,oi.quantity,oi.rate,oi.total_value,oi.value_moved) from containers c join purchase_orders p on p.container_id=c.id join po_line_items i on i.po_id=p.id join container_offloads o on o.container_id=c.id join container_offload_items oi on oi.offload_id=o.id and oi.stock_item_id=i.stock_item_id where c.company_id=17 and i.stock_item_id=8241 and c.container_number in ('INVJNAH#444','INV#87767');
-select json_build_array('v',v.id,v.voucher_number,v.voucher_date,v.voucher_type,v.description,v.total_amount,v.optional,v.deleted_at,e.ledger_account_id,e.supplier_id,e.debit_amount,e.credit_amount) from vouchers v join voucher_entries e on v.id=e.voucher_id where v.company_id=17 and (v.description ~* 'JNAH#444|87767|304352|offload #599' or v.id in (select voucher_id from purchase_orders where container_id in(select id from containers where company_id=17 and container_number in('INVJNAH#444','INV#87767'))));
-select json_build_array('inv',quantity,total_value,average_rate,last_updated) from inventory where company_id=17 and location_id=145 and stock_item_id=8241;
-select json_build_array('factory',o.id,o.invoice_number,o.total_qty_bales,o.subtotal_bales,o.grand_total,b.bale_reference,b.price_used) from customer_orders o join customer_order_bales b on o.id=b.order_id where o.company_id=12 and o.id=247 and b.article_code='HMD12972';
-select json_build_array('line',table_name,string_agg(column_name,',')) from information_schema.columns where table_schema='public' and(table_name in('container_charges','factory_dispatch_trip_exports','container_offloads') or column_name in('bale_reference','reference_number')) group by table_name;
-select json_build_array('snapshot',s.order_id,x) from sandbox_jnah_history.original_snapshots s cross join lateral jsonb_array_elements(s.snapshot::jsonb->'lines') x where s.order_id=247 and x->>'articleCode'='HMD12972';
-select json_build_array('trip',dispatch_id,bale_reference,line_total) from factory_dispatch_trip_financial_bales where order_id=250 and dispatch_id=24 and article_code='HMD12972' and company_id=12;
-select json_build_array('return',count(*)) from erp_supplier_return_lines where company_id=17 and stock_item_id=8241;
+select json_build_array('adj',v.id,v.voucher_number,v.voucher_date,left(v.description,130),e.supplier_id,e.ledger_account_id,e.debit_amount,e.credit_amount,left(e.narration,125)) from vouchers v join voucher_entries e on e.voucher_id=v.id where v.company_id=17 and not v.optional and v.deleted_at is null and (v.description~*'variance|reconcil|304352|JNAH#444|011876|011981' or v.id in(select voucher_id from voucher_entries where company_id=17 and supplier_id in (28,84) and (debit_amount=50 or credit_amount=50)));
+select json_build_array('tot',v.company_id,sum(e.debit_amount-e.credit_amount)) from vouchers v join voucher_entries e on v.id=e.voucher_id where not v.optional and v.deleted_at is null and (v.company_id=17 and e.supplier_id=84 or v.company_id=13 and e.ledger_account_id=4896) group by v.company_id;
+select json_build_array('c',container_id,charge_name,amount) from container_charges where container_id in (702,716);
+select json_build_array('sales',sum(i.quantity),sum(i.total_cost)) from sales_items i join vouchers v on v.id=i.voucher_id where v.company_id=17 and v.voucher_date>='2026-11-05' and v.deleted_at is null and not v.optional and i.stock_item_id=8241;
+select json_build_array('return',count(*)) from factory_finalized_sale_returns where company_id=12 and bale_reference='REF304352';
+select json_build_array('other',table_name,string_agg(column_name,',')) from information_schema.columns where table_schema='public' and table_name in('factory_ref_sacs','bales','bale_transfer_items','factory_ground_scan_items','factory_daily_bale_scans');
+select json_build_array('copy',count(*)) from intercompany_trades where physical_container_id in(702,716);
+select json_build_array('supplier',id,legal_name,opening_balance) from suppliers where company_id=17 and id=84;
 \o
 CHECK98
 exec npm start
