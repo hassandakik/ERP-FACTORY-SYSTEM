@@ -116,47 +116,45 @@ export async function loadDatabasePhase3AccountingAuditRows(input: { tx: Drizzle
   }
   const isSupplierPartner = String(company.company_type ?? "").toLowerCase() === "supplier_partner";
 
+  // Each voucher's lines are read once, split into its cash side and the rest.
   const voucherResult = await tx.execute(sql`
+    WITH sides AS (
+      SELECT
+        ve.voucher_id,
+        (ve.bank_account_id IS NOT NULL OR lower(COALESCE(la.account_type, '')) IN ('cash', 'bank')) AS is_cash,
+        SUM(COALESCE(ve.base_debit_amount, ve.debit_amount, 0)) AS base_debit,
+        SUM(COALESCE(ve.base_credit_amount, ve.credit_amount, 0)) AS base_credit,
+        SUM(COALESCE(ve.transaction_debit_amount, ve.base_debit_amount, ve.debit_amount, 0)) AS tx_debit,
+        SUM(COALESCE(ve.transaction_credit_amount, ve.base_credit_amount, ve.credit_amount, 0)) AS tx_credit,
+        COUNT(*) AS line_count,
+        COUNT(DISTINCT ROW(
+          ve.ledger_account_id, ve.bank_account_id, ve.fixed_asset_id, ve.supplier_id,
+          ve.employee_id, ve.customer_id, ve.factory_supplier_id
+        )) AS account_count
+      FROM voucher_entries ve
+      JOIN vouchers v ON v.id = ve.voucher_id
+      LEFT JOIN ledger_accounts la ON la.id = ve.ledger_account_id
+      WHERE v.company_id = ${companyId}
+      GROUP BY ve.voucher_id, is_cash
+    )
     SELECT
       v.id AS voucher_id,
       v.voucher_type,
       v.currency,
       v.total_amount,
       v.deleted_at,
-      COALESCE(SUM(COALESCE(ve.base_debit_amount, ve.debit_amount, 0)), 0)::text AS base_debit,
-      COALESCE(SUM(COALESCE(ve.base_credit_amount, ve.credit_amount, 0)), 0)::text AS base_credit,
-      COALESCE(SUM(COALESCE(ve.transaction_debit_amount, ve.base_debit_amount, ve.debit_amount, 0)), 0)::text AS tx_debit,
-      COALESCE(SUM(COALESCE(ve.transaction_credit_amount, ve.base_credit_amount, ve.credit_amount, 0)), 0)::text AS tx_credit,
-      COALESCE(SUM(
-        CASE
-          WHEN ve.bank_account_id IS NOT NULL OR lower(COALESCE(la.account_type, '')) IN ('cash', 'bank')
-          THEN COALESCE(ve.transaction_debit_amount, ve.base_debit_amount, ve.debit_amount, 0)
-          ELSE 0
-        END
-      ), 0)::text AS cash_tx_debit,
-      COALESCE(SUM(
-        CASE
-          WHEN ve.bank_account_id IS NOT NULL OR lower(COALESCE(la.account_type, '')) IN ('cash', 'bank')
-          THEN COALESCE(ve.transaction_credit_amount, ve.base_credit_amount, ve.credit_amount, 0)
-          ELSE 0
-        END
-      ), 0)::text AS cash_tx_credit,
-      COALESCE(SUM(COALESCE(ve.base_debit_amount, ve.debit_amount, 0)) FILTER (
-        WHERE ve.bank_account_id IS NOT NULL OR lower(COALESCE(la.account_type, '')) IN ('cash', 'bank')
-      ), 0)::text AS cash_base_debit,
-      COALESCE(SUM(COALESCE(ve.base_credit_amount, ve.credit_amount, 0)) FILTER (
-        WHERE ve.bank_account_id IS NOT NULL OR lower(COALESCE(la.account_type, '')) IN ('cash', 'bank')
-      ), 0)::text AS cash_base_credit,
-      (COUNT(ve.id) FILTER (
-        WHERE ve.bank_account_id IS NOT NULL OR lower(COALESCE(la.account_type, '')) IN ('cash', 'bank')
-      ))::int AS cash_line_count,
-      (COUNT(ve.id) > 1 AND COUNT(DISTINCT ROW(
-        ve.ledger_account_id, ve.bank_account_id, ve.fixed_asset_id, ve.supplier_id,
-        ve.employee_id, ve.customer_id, ve.factory_supplier_id
-      )) = 1) AS single_account
+      COALESCE(SUM(s.base_debit), 0)::text AS base_debit,
+      COALESCE(SUM(s.base_credit), 0)::text AS base_credit,
+      COALESCE(SUM(s.tx_debit), 0)::text AS tx_debit,
+      COALESCE(SUM(s.tx_credit), 0)::text AS tx_credit,
+      COALESCE(SUM(s.tx_debit) FILTER (WHERE s.is_cash), 0)::text AS cash_tx_debit,
+      COALESCE(SUM(s.tx_credit) FILTER (WHERE s.is_cash), 0)::text AS cash_tx_credit,
+      COALESCE(SUM(s.base_debit) FILTER (WHERE s.is_cash), 0)::text AS cash_base_debit,
+      COALESCE(SUM(s.base_credit) FILTER (WHERE s.is_cash), 0)::text AS cash_base_credit,
+      COALESCE(SUM(s.line_count) FILTER (WHERE s.is_cash), 0)::int AS cash_line_count,
+      COALESCE(SUM(s.line_count) > 1 AND SUM(s.account_count) = 1, false) AS single_account
     FROM vouchers v
-    LEFT JOIN voucher_entries ve ON ve.voucher_id = v.id
-    LEFT JOIN ledger_accounts la ON la.id = ve.ledger_account_id
+    LEFT JOIN sides s ON s.voucher_id = v.id
     WHERE v.company_id = ${companyId}
     GROUP BY v.id, v.voucher_type, v.currency, v.total_amount, v.deleted_at
     ORDER BY v.id
