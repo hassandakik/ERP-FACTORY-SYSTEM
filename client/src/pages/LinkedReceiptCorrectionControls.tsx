@@ -120,7 +120,7 @@ async function confirmReverseOffload(offload: OffloadDetailData, submit: Submit)
   if (
     await confirmAction({
       title: intercompanyText("intercompany.reverseOffloadAndReturn"),
-      description: intercompanyText("intercompany.thisRemovesTheOriginal"),
+      description: offload.linkedPartialReturn ? intercompanyText("intercompany.reopenReturned") : intercompanyText("intercompany.thisRemovesTheOriginal"),
       confirmText: intercompanyText("intercompany.reverseOffload"),
       tone: "destructive",
       details: [
@@ -129,7 +129,7 @@ async function confirmReverseOffload(offload: OffloadDetailData, submit: Submit)
       ],
     })
   )
-    submit("reverse", "Reverse mistaken offload to enter corrected charges");
+    submit("reverse", offload.linkedPartialReturn ? `Reopen net purchase orders retaining credit ${offload.linkedPartialReturn.revisionId} version ${offload.linkedTradeVersion}` : "Reverse mistaken offload to enter corrected charges");
 }
 
 interface ControlButtonsProps {

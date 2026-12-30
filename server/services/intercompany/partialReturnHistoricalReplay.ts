@@ -97,6 +97,18 @@ function reconcileReplay(original: State, amended: State, current: Balance) {
   if (current.rate !== undefined && !original.rate.eq(current.rate)) fail("UNRECONCILED_CURRENT_COST_MEMORY");
 }
 
+export function verifyOriginalHistory(input: Omit<ReplayInput, "amended">) {
+  checkSequence(input.steps);
+  const original = read(input.opening);
+  receive(original, input.steps[0]);
+  for (const step of input.steps.slice(1)) {
+    const relief = issue(original, toMoney(step.quantity));
+    if (!relief.eq(step.value)) fail("RECORDED_MOVEMENT_VALUE_MISMATCH");
+    if (step.type === "sale" && (!step.sale || !relief.eq(step.sale.cost))) fail("UNPROVEN_SALE_OR_COGS");
+  }
+  reconcileReplay(original, original, input.current);
+}
+
 /** Only sale/return movements with verified source evidence; other flows are blocked by caller. */
 export function replayPartialReturnHistory(input: ReplayInput) {
   checkSequence(input.steps);

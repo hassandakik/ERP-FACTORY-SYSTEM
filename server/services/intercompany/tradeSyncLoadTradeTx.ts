@@ -1,3 +1,4 @@
+import { omitReturnedPairs } from "./activePurchaseLines";
 import { validateReturnedImportCost } from "./linkedReceiptPartialReturnEvidence";
 import { COMPANY_LOCKS } from "../../lib/companyLocks";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
@@ -224,7 +225,8 @@ export async function loadTradeTx(
   if (lineMappingCrossesTrade(links, srcLines, dstLines)) {
     rejectEdit("A mapped purchase line belongs to the wrong trade");
   }
-  const source = sourcePos.map((po) => ({ po, lines: srcLines.filter((l) => l.poId === po.id) }));
+  const { sourceLines, destinationLines, activeLinks } = await omitReturnedPairs(tx, tradeId, srcLines, dstLines, links);
+  const source = sourcePos.map((po) => ({ po, lines: sourceLines.filter((l) => l.poId === po.id) }));
   const total = sumMoney(source.map((g) => fullPoCost(g.po)));
   requireCostEqual("Source/destination POs", total, fullPoCost(dest));
   await validatePhysicalCost(tx, tradeId, total, physical, imported);
@@ -233,15 +235,13 @@ export async function loadTradeTx(
     physical,
     policy,
     source,
-    destination: { po: dest, lines: dstLines },
-    links,
-    imported,
+    destination: { po: dest, lines: destinationLines },
+    links: activeLinks, imported,
     received: received ?? null,
     originKind: resolveOriginKind(batch),
     ...(historicalReceiptBasis ? { historicalReceiptBasis } : {}),
   };
 }
-
 /**
  * The import audit locks the accounting treatment per trade. Older imports
  * retain their historical accounting until an explicit reviewed restatement.
