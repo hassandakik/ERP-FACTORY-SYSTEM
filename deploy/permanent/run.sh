@@ -34,9 +34,10 @@ BEGIN READ ONLY;
 SET LOCAL app.company_scope_maintenance='on';
 SET LOCAL statement_timeout='20s';
 \o '|node /tmp/jnah-report.cjs'
-select json_build_array('r',r.order_id,r.article_code,r.reference_number,r.removed_at,b.status,b.reference_number,x.order_id,o.invoice_number,o.status) from customer_order_bale_removals r left join factory_bales b on b.id=r.bale_id and b.company_id=12 left join customer_order_bales x on x.bale_id=r.bale_id left join customer_orders o on o.id=x.order_id and o.company_id=12 where r.order_id in(select id from sandbox_jnah_history.original_orders) and r.article_code in('HMD11002','HMD11036','HMD11060','HMD11102','HMD11106','HMD11107','HMD11115','HMD11543','HMD12022','HMD12034','HMD11003','HMD11046','HMD12004','HMD12587','HMD12972') order by r.removed_at;
-select json_build_array('s',table_name,string_agg(column_name,',')) from information_schema.columns where table_schema='public' and table_name like '%return%' and table_name ~ 'factory|customer|sale' group by table_name;
-select json_build_array('z',invoice_number,count(*)) from factory_finalized_sale_returns where company_id=12 and invoice_number in(select invoice_number from sandbox_jnah_history.original_orders) group by invoice_number;
+select json_build_array('ret',r.order_id,r.article_code,r.bale_reference,r.sale_price,r.returned_at::date,b.status,o.invoice_number,r.product_name) from factory_finalized_sale_returns r left join factory_bales b on b.id=r.bale_id left join customer_order_bales x on x.bale_id=r.bale_id left join customer_orders o on o.id=x.order_id and o.company_id=12 where r.company_id=12 and r.order_id in(select id from sandbox_jnah_history.original_orders);
+select json_build_array('log',order_id,article_code,bale_reference,price_used,cancelled_at::date) from customer_order_bales_history where order_id in(select id from sandbox_jnah_history.original_orders);
+select json_build_array('rem',r.order_id,r.article_code,r.reference_number,r.removed_at::date,b.status,o.invoice_number,r.product_name) from customer_order_bale_removals r left join factory_bales b on b.id=r.bale_id left join customer_order_bales x on x.bale_id=r.bale_id left join customer_orders o on o.id=x.order_id and o.company_id=12 where r.order_id in(143,165,247) and not exists(select 1 from factory_finalized_sale_returns t where t.bale_id=r.bale_id and t.order_id=r.order_id) order by r.removed_at;
+select json_build_array('chg',c.container_number,o.duties,o.office_charges,o.transfer_charges,o.transport_fees,o.total_charges) from sandbox_jnah_history.original_containers c join container_offloads o on o.container_id=c.id where c.container_number='INV#77897';
 \o
 ROLLBACK;
 INVESTIGATE
