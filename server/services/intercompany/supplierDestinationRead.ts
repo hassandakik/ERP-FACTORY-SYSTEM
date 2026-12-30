@@ -4,10 +4,11 @@
  * intercompany trade links; no narration parsing or guessed company IDs.
  */
 import { and, eq, inArray, or } from "drizzle-orm";
-import { companies, intercompanyTrades, intercompanyTradeSourcePos, purchaseOrders } from "@shared/schema";
+import { customers, containerSales, containers, companies, intercompanyTrades, intercompanyTradeSourcePos, purchaseOrders } from "@shared/schema";
 import { db } from "../../db";
 
 export interface SupplierDestination {
+  destinationCustomerId?: number;
   destinationCompanyId: number;
   destinationCompanyName: string;
 }
@@ -92,6 +93,23 @@ export async function resolveSupplierDestinations(input: {
     assign(row.destinationPoId, destination);
   }
 
+  // A completed customer sale supersedes the receiving company for display.
+  const buyers = await db.select({
+    ownerId: purchaseOrders.companyId, poId: purchaseOrders.id, customerId: customers.id, name: customers.legalName,
+    companyId: containerSales.companyId,
+  }).from(purchaseOrders)
+    .innerJoin(containers, eq(containers.id, purchaseOrders.containerId))
+    .innerJoin(containerSales, eq(containerSales.containerId, containers.id))
+    .innerJoin(customers, and(eq(customers.id, containerSales.customerId), eq(customers.companyId, containerSales.companyId)))
+    .where(and(inArray(purchaseOrders.id, ids), inArray(purchaseOrders.companyId, accessible),
+      inArray(containerSales.companyId, accessible)));
+  for (const buyer of buyers) {
+    const prior = byPoId.get(buyer.poId);
+    if (buyer.ownerId !== buyer.companyId && prior?.destinationCompanyId !== buyer.companyId) continue;
+    byPoId.set(buyer.poId, {destinationCompanyId: buyer.companyId,
+      destinationCustomerId: buyer.customerId, destinationCompanyName: buyer.name});
+  }
+
   // One voucher may theoretically have multiple POs. Only attribute it when
   // every associated PO resolves to the same actual destination.
   const grouped = new Map<number, Array<SupplierDestination | undefined>>();
@@ -105,7 +123,7 @@ export async function resolveSupplierDestinations(input: {
     const first = destinations[0];
     if (
       first &&
-      destinations.every((destination) => destination?.destinationCompanyId === first.destinationCompanyId)
+      destinations.every((destination) => destination?.destinationCompanyId === first.destinationCompanyId && destination?.destinationCustomerId === first.destinationCustomerId)
     ) {
       byVoucherId.set(voucherId, first);
     }
