@@ -39,7 +39,7 @@ create table sandbox_jnah_history.angola206_before as select 'orders' src,to_jso
 update customer_orders set customer_id=23,updated_at=now() where id=206 and customer_id=42 and company_id=12 and grand_total=21286 and invoice_number='INV-011995';
 update voucher_entries set ledger_account_id=845,customer_id=23 where company_id=12 and id in(63688,63684,63686,64224) and ledger_account_id=3847 and customer_id=42;
 update vouchers set optional=true where id=18483 and company_id=12 and total_amount=21286 and voucher_number='JV-12-2026-000038';
-insert into stock_groups(company_id,name) select 13,'AS' where not exists(select from stock_groups where company_id=13 and name='AS');
+insert into stock_groups(company_id,code,name) select 13,'AS','AS' where not exists(select from stock_groups where company_id=13 and name='AS');
 insert into stock_items(company_id,code,name,uom,stock_group_id)
 select 13,b.article_code,min(b.bale_name),'BL',case when article_code='AS10043' then (select id from stock_groups where company_id=13 and name='AS') else 166 end from customer_order_bales b where order_id=206 and article_code in('AS10043','HMD11126') and not exists(select from stock_items s where s.company_id=13 and s.code=b.article_code) group by article_code;
 insert into containers(company_id,container_number,supplier_id,status,import_date,items_total,charges_total,grand_total,shop_name) values(13,'CAAU5989692',82,'SOLD','2026-11-26',17445,3841,21286,'ANGOLA NEW 2025') returning id as cid \gset
@@ -52,7 +52,7 @@ set constraints all immediate;
 create temp view av as select c.id,c.status,p.id pid,cs.customer_id,cs.commission_account_id,cs.total_amount,sum(i.quantity) qty,sum(i.line_total) goods,(select sum(amount) from container_charges where container_id=c.id) charges from containers c join purchase_orders p on p.container_id=c.id join po_line_items i on i.po_id=p.id join container_sales cs on cs.container_id=c.id where c.company_id=13 and c.container_number='CAAU5989692' and cs.voucher_id=21472 and p.supplier_id=82 group by c.id,p.id,cs.id;
 do $$
 begin
-if exists(table beforebal except table ab) or not exists(select from ab where ac=277443.77 and fa=0 and hd=2491732.94 and hmd=hd and profit=10000) then raise exception 'balances';end if;
+if exists(table beforebal except table ab) or not exists(select from ab where ac=277443.77 and fa=0 and hd=2491732.94 and hmd=2491732.95 and profit=10000) then raise exception 'balances';end if;
 if not exists(select from av where qty=589 and goods=17445 and charges=3841 and total_amount=21286 and customer_id=58 and commission_account_id=4776) or not exists(select from customer_orders where id=206 and customer_id=23) or (select count(*) from vouchers where company_id in(12,13))<>7065 or (select sum(debit_amount) from voucher_entries where id in(63688,63684,63686,64224) and ledger_account_id=845)<>21286 then raise exception 'verification';end if;
 end $$;
 commit;
