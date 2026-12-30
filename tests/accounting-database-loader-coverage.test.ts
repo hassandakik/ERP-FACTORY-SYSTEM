@@ -36,6 +36,10 @@ const voucherRow = (over: Record<string, unknown> = {}) => ({
   tx_credit: "10",
   cash_tx_debit: "0",
   cash_tx_credit: "10",
+  cash_base_debit: "0",
+  cash_base_credit: "10",
+  cash_line_count: 1,
+  single_account: false,
   ...over,
 });
 const stockRow = { operational_value: "5", accounting_value: "5", inventory_account_count: 1 };
@@ -194,7 +198,7 @@ describe("loadDatabasePhase3AccountingAudit row mapping", () => {
   it.each([
     ["voucher id", [[voucherRow({ voucher_id: -1 })]], /voucher.voucherId must be a positive integer/],
     ["voucher amount", [[voucherRow({ total_amount: " " })]], /voucher:11.totalAmount is required/],
-    ["cash side", [[voucherRow({ cash_tx_credit: null })]], /payment:11.cashCredit is required/],
+    ["cash side", [[voucherRow({ cash_base_credit: null })]], /payment:11.cashCredit is required/],
     [
       "sale amount",
       [[], [{ voucher_id: 2, total_amount: "1", revenue_credit: null }]],
