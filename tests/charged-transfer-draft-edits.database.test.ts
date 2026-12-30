@@ -126,3 +126,51 @@ describe("an optional transfer with draft charges", () => {
       expect(await effects(w)).toEqual(before);
     }));
 });
+
+describe("the voucher step the transfer editor sends before the lines", () => {
+  const header = async (w: FactoryWorld, r: RevisionWorld) =>
+    (
+      await w.q("SELECT voucher_date::text AS date, description, optional, total_amount FROM vouchers WHERE id=$1", [
+        r.voucherId,
+      ])
+    )[0];
+  const editorStep = (date: unknown) => ({
+    voucherDate: String(date).slice(0, 10),
+    description: "Typed in the editor",
+    totalAmount: "99.00",
+    optional: true,
+  });
+
+  it("only checks the version of a charged draft, and leaves the voucher as it is", () =>
+    chargedDraft(async (w, r) => {
+      const before = await header(w, r);
+      const checked = await w.agent.patch(`/api/vouchers/${r.voucherId}`).send(editorStep(before.date));
+      expect(checked.status, checked.text).toBe(200);
+      expect(checked.body.editVersion).toBeTruthy();
+      expect(await header(w, r)).toEqual(before);
+    }));
+
+  it("refuses to re-date a charged draft", () =>
+    chargedDraft(async (w, r) => {
+      const before = await header(w, r);
+      const nextDay = new Date(`${String(before.date).slice(0, 10)}T00:00:00Z`);
+      nextDay.setUTCDate(nextDay.getUTCDate() + 1);
+      const refused = await w.agent
+        .patch(`/api/vouchers/${r.voucherId}`)
+        .send(editorStep(nextDay.toISOString().slice(0, 10)));
+      expect([refused.status, refused.body.message]).toEqual([
+        409,
+        "Keep the original date when editing a charged draft.",
+      ]);
+      expect(await header(w, r)).toEqual(before);
+    }));
+
+  it("saves the header of an optional transfer that has no charges", () =>
+    chargedDraft(async (w, r) => {
+      await w.q("UPDATE stock_transfer_vouchers SET charge_lifecycle=NULL WHERE id=$1", [r.transferId]);
+      const before = await header(w, r);
+      const saved = await w.agent.patch(`/api/vouchers/${r.voucherId}`).send(editorStep(before.date));
+      expect(saved.status, saved.text).toBe(200);
+      expect(await header(w, r)).toMatchObject({ description: "Typed in the editor", optional: true });
+    }));
+});
