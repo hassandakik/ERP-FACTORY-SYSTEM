@@ -34,7 +34,7 @@ await tx.execute(sql.raw("set local app.company_scope_maintenance='on'"));
 for(const cost of ["21296.00","21276.00","21286.00"]){
 await syncAngola(tx,{session:{}} as any,24584,cost);
 await tx.execute(sql.raw("set constraints all immediate"));
-const r=await tx.execute(sql.raw("select v.id,v.total_amount,sum(e.debit_amount-e.credit_amount) gap,sum(e.debit_amount-e.credit_amount) filter(where customer_id=58 or e.supplier_id=82) delta,s.total_amount bill from vouchers v join voucher_entries e on e.voucher_id=v.id cross join container_sales s where s.container_id=779 and v.id in (24584,24585) group by v.id,s.total_amount order by v.id"));
+const r=await tx.execute(sql.raw("select v.id,v.total_amount,sum(e.debit_amount-e.credit_amount) gap,sum(e.debit_amount-e.credit_amount) filter(where e.customer_id=58 or e.supplier_id=82) delta,s.total_amount bill from vouchers v join voucher_entries e on e.voucher_id=v.id cross join container_sales s where s.container_id=779 and v.id in (24584,24585) group by v.id,s.total_amount order by v.id"));
 console.log("RTEST"+JSON.stringify(r.rows));
 await tx.execute(sql.raw("set constraints all deferred"));
 } throw Error("rollback-test");});}catch(e:any){console.log("RRESULT",e.cause?.message||e.message?.slice(0,220));}process.exit(0)})();
