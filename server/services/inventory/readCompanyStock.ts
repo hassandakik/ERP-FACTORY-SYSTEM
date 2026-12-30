@@ -1,11 +1,11 @@
 import { and, asc, eq, gt, inArray, isNull } from "drizzle-orm";
-import { inventory, locations, stockItems } from "@shared/schema";
+import { inventory, locations, stockGroups, stockItems } from "@shared/schema";
 import { db } from "../../db";
 
 const PAGE_SIZE = 2000;
 
 // The request boundary has already authorized targetCompanyId as a secondary tenant.
-// Restrict both joins independently and never select rates, costs or financial totals.
+// Restrict all joins independently and never select rates, costs or financial totals.
 export async function readCompanyStock(companyId: number, after: number, allowed?: number[]) {
   const scope = and(
     eq(locations.companyId, companyId),
@@ -27,11 +27,13 @@ export async function readCompanyStock(companyId: number, after: number, allowed
       code: stockItems.code,
       name: stockItems.name,
       unit: stockItems.uom,
+      stockGroupName: stockGroups.name,
       quantity: inventory.quantity,
     })
     .from(inventory)
     .innerJoin(locations, eq(locations.id, inventory.locationId))
     .innerJoin(stockItems, eq(stockItems.id, inventory.stockItemId))
+    .leftJoin(stockGroups, and(eq(stockGroups.id, stockItems.stockGroupId), eq(stockGroups.companyId, companyId)))
     .where(
       and(
         scope,

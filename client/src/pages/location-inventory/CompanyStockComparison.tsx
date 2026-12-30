@@ -10,7 +10,9 @@ import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
 import type { Company } from "@/contexts/CompanyContext";
 import { fetchCompanyStock, LOCATION_INVENTORY_PATHS, type StockSlice } from "@/lib/api/locationInventoryReads";
-import { companyStockRows } from "./companyStockRows";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { ChevronDown } from "lucide-react";
+import { companyStockGroups, companyStockRows } from "./companyStockRows";
 
 export function CompanyStockComparison({ companies, activeId }: { companies: Company[]; activeId: number }) {
   const { t } = useModuleTranslation(locationInventoryCatalog);
@@ -55,19 +57,21 @@ function StockMatrix({
   const [search, setSearch] = useState("");
   const [location, setLocation] = useState("");
   const [zeros, setZeros] = useState(false);
-  const rows = useMemo(() => companyStockRows(slices), [slices]);
+  const [groups, setGroups] = useState<string[]>([]);
+  const options = useMemo(() => companyStockGroups(slices), [slices]);
+  const rows = useMemo(() => companyStockRows(slices, groups), [slices, groups]);
   const columns = slices.flatMap((slice) =>
     slice.columns.map((col) => ({
       key: slice.companyId + "/" + col.id,
       company: companies.find((c) => c.id === slice.companyId)?.name,
       name: col.name,
-    }))
+    })),
   );
   const visible = columns.filter((c) => !location || c.key === location);
   const filtered = rows.filter(
     (row) =>
       (!search || searchAny(search, row.code, ...row.names)) &&
-      (zeros || visible.some((c) => row.quantities.get(c.key)))
+      (zeros || visible.some((c) => row.quantities.get(c.key))),
   );
   return (
     <div className="min-w-0 rounded-lg border">
@@ -80,6 +84,7 @@ function StockMatrix({
           aria-label={t("location-inventory.searchItemsByName2")}
           placeholder={t("location-inventory.searchItemsByName2")}
         />
+        <GroupPicker options={options} selected={groups} onChange={setGroups} />
         <select
           className="max-w-full rounded-md border bg-background p-2"
           value={location}
@@ -102,7 +107,7 @@ function StockMatrix({
         filtered={filtered}
         visible={visible}
         complete={complete}
-        resetKey={JSON.stringify([search, location, zeros])}
+        resetKey={JSON.stringify([search, location, zeros, groups])}
       />
     </div>
   );
@@ -188,5 +193,86 @@ function QuantityRows({
       stickyFirstColumn
       emptyMessage={t("location-inventory.noItemsMatchThese")}
     />
+  );
+}
+
+function GroupPicker({
+  options,
+  selected,
+  onChange,
+}: {
+  options: ReturnType<typeof companyStockGroups>;
+  selected: string[];
+  onChange: (groups: string[]) => void;
+}) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
+  const [query, setQuery] = useState("");
+  const label = (key: string) =>
+    key ? (options.find(([id]) => id === key)?.[1] ?? key) : t("location-inventory.unassigned");
+  return (
+    <Popover
+      onOpenChange={(open) => {
+        if (!open) setQuery("");
+      }}
+    >
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full sm:w-52 justify-between font-normal"
+          aria-label={t("location-inventory.stockGroups")}
+          data-testid="company-stock-groups"
+        >
+          <span className="truncate">
+            {selected.length === 0
+              ? t("location-inventory.allStockGroups2")
+              : selected.length === 1
+                ? label(selected[0])
+                : `${t("location-inventory.stockGroups")} (${selected.length})`}
+          </span>
+          <ChevronDown className="h-4 w-4 shrink-0" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-72 max-w-[90vw] p-2">
+        <input
+          type="search"
+          className="w-full rounded-md border bg-background p-2"
+          value={query}
+          aria-label={t("location-inventory.searchGroups")}
+          placeholder={t("location-inventory.searchGroups")}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+        <div className="my-2 max-h-60 overflow-y-auto">
+          {options.map(([key, name]) => {
+            const title = name || t("location-inventory.unassigned");
+            if (query && !searchAny(query, title)) return null;
+            return (
+              <label key={key} className="flex cursor-pointer items-center gap-2 rounded-md p-2 hover:bg-muted">
+                <input
+                  type="checkbox"
+                  checked={selected.includes(key)}
+                  onChange={(event) =>
+                    onChange(event.target.checked ? [...selected, key] : selected.filter((id) => id !== key))
+                  }
+                />
+                {title}
+              </label>
+            );
+          })}
+        </div>
+        <Button
+          type="button"
+          variant="ghost"
+          className="w-full"
+          disabled={!selected.length}
+          onClick={() => {
+            onChange([]);
+            setQuery("");
+          }}
+        >
+          {t("location-inventory.clear")}
+        </Button>
+      </PopoverContent>
+    </Popover>
   );
 }
