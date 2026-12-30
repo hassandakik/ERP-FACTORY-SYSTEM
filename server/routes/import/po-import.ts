@@ -19,7 +19,7 @@ import { storage } from "../../storage";
 import { requireAuth } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
 import { poImportRequestInput } from "./poImportRequestSchema";
-import { voucherEntries } from "@shared/schema";
+import { writePoImportEntriesTx, poImportVoucherDescription } from "./poImportVoucherWrites";
 import {
   ParentCompanyPostingScopeError,
   runWithVerifiedParentCompanyScope,
@@ -126,7 +126,7 @@ export function registerPoImportRoutes(app: Express) {
               voucherNumber: `PO-${poNumber}-${Date.now()}`,
               voucherType: "Purchase",
               voucherDate: importDate,
-              description: `${containerNumber} ${supplier?.legalName || "Unknown"}`,
+              description: poImportVoucherDescription(containerNumber, supplier?.legalName),
               totalAmount: (resolvedFreightPaidBy === "parent" ? poGrandTotal : poIntercoTotal).toFixed(2),
               optional: false,
               sourceModule: "ERP",
@@ -138,11 +138,7 @@ export function registerPoImportRoutes(app: Express) {
               voucherFields,
               { replaceEntriesOnReplay: false }
             );
-            if (localEntries.length > 0) {
-              await tx
-                .insert(voucherEntries)
-                .values(localEntries.map((entry) => ({ voucherId: localVoucher.id, ...entry })));
-            }
+            await writePoImportEntriesTx(tx, localVoucher.id, localEntries);
             return localVoucher;
           });
 
