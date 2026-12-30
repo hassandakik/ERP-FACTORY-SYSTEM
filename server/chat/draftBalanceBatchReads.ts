@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { db } from "../db";
 import { resultRows } from "../lib/queryResult";
 import { toMoney } from "../lib/money";
+import { loadLedgerAccountBalances } from "./reports/chatPartyBalances";
 
 /**
  * Read-only chat draft enrichment: gather all requested item quantities in
@@ -62,22 +63,5 @@ export async function loadChatDraftAccountBalances(
 ): Promise<Map<number, number>> {
   const ids = validIds(requestedIds);
   if (!ids.length) return new Map();
-  const result = await db.execute(sql`
-    SELECT ve.ledger_account_id AS "ledgerAccountId",
-      (
-        COALESCE(SUM(CAST(ve.debit_amount AS numeric)), 0) -
-        COALESCE(SUM(CAST(ve.credit_amount AS numeric)), 0)
-      )::text AS net
-    FROM voucher_entries ve
-    JOIN vouchers v ON v.id = ve.voucher_id
-      AND v.deleted_at IS NULL
-      AND v.optional = false
-      AND v.company_id = ${companyId}
-    WHERE ve.ledger_account_id IN (${sql.join(
-      ids.map((id) => sql`${id}`),
-      sql`, `
-    )})
-    GROUP BY ve.ledger_account_id
-  `);
-  return new Map(resultRows(result).map((row) => [Number(row.ledgerAccountId), toMoney(row.net as string).toNumber()]));
+  return loadLedgerAccountBalances(companyId, ids);
 }

@@ -21,10 +21,10 @@
  *     listed and counted; a line the engine gives to the account carries
  *     `spPayableEvidence: true`.
  */
-import { pool } from "../../db";
+import { db } from "../../db";
 import { storage } from "../../storage";
 import { MoneyDecimal, toMoney } from "../../lib/money";
-import { higherPriorityTargetsAbsent } from "../accounting/balances/partyLineRules";
+import { loadStatementNetBefore } from "../accounting/balances/statementNetBefore";
 import { getSupplierBalanceForContext } from "../helpers/supplierBalanceContext";
 
 /**
@@ -60,21 +60,10 @@ export interface SupplierStatementRow extends SupplierStatementTransaction {
   destinationCompanyName?: string | null;
 }
 
-const SUPPLIER_OWNED_LINE = higherPriorityTargetsAbsent("ve", "supplier_id");
-
 /** Cr-positive net of supplier-tagged lines the engine gives to another target, before `startDate`. */
 async function evidenceBroughtForward(supplierId: number, companyId: number, startDate: string) {
-  const result = await pool.query<{ net: string }>(
-    `SELECT COALESCE(SUM(ve.credit_amount::numeric - ve.debit_amount::numeric), 0)::text AS net
-       FROM voucher_entries ve
-       JOIN vouchers v ON v.id = ve.voucher_id
-      WHERE ve.supplier_id = $1 AND v.company_id = $2
-        AND v.optional = false AND v.deleted_at IS NULL
-        AND NOT (${SUPPLIER_OWNED_LINE})
-        AND COALESCE(v.effective_date::date, v.voucher_date::date) < $3::date`,
-    [supplierId, companyId, startDate]
-  );
-  return toMoney(result.rows[0]?.net ?? 0);
+  const query = { companyId, target: "supplierPayableEvidence", id: supplierId, before: startDate } as const;
+  return toMoney(await loadStatementNetBefore(db, query)).negated();
 }
 
 function companiesById<T extends { id: number }>(rows: ReadonlyArray<T | null | undefined>): Map<number, T> {

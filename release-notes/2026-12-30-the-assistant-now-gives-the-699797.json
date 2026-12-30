@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-30T07:27:18.888Z",
+  "changes": [
+    "The assistant now gives the same balances as the books: bank, cash, supplier and customer figures include every posted entry, its trial balance includes every account and party, and draft vouchers start from the full account balance."
+  ]
+}

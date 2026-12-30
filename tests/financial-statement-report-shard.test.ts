@@ -83,12 +83,23 @@ describe("Phase 33F phase 5 report shard", () => {
   });
 
   it("builds a balanced trial-balance table and grand totals from scoped rows", async () => {
-    harness.execute.mockResolvedValueOnce({
-      rows: [
-        { name: "Cash", account_type: "ASSET", code: "1000", total_dr: "125", total_cr: "25" },
-        { name: "Sales", account_type: "INCOME", code: "4000", total_dr: "5", total_cr: "105" },
-      ],
+    const account = (id: number, name: string, account_type: string, code: string) => ({
+      kind: "ledger",
+      id,
+      name,
+      account_type,
+      code,
+      opening_balance: "0",
     });
+    const moved = (target_id: number, period_debit: string, period_credit: string) => ({
+      kind: "ledger",
+      target_id,
+      period_debit,
+      period_credit,
+    });
+    harness.execute
+      .mockResolvedValueOnce({ rows: [account(1, "Cash", "ASSET", "1000"), account(2, "Sales", "INCOME", "4000")] })
+      .mockResolvedValueOnce({ rows: [moved(1, "125", "25"), moved(2, "5", "105")] });
 
     const result = await runShard(ctx("trial_balance"));
     expect(result.queryType).toBe("trial_balance");

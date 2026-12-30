@@ -111,3 +111,21 @@ it("groups only matching current and retired ledger lines across equal-date curs
     client.release();
   }
 });
+
+it("brings forward the retired rent account's lines only while it is archived", async () => {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await seedStatement(client);
+    await client.query("INSERT INTO voucher_entries (voucher_id, ledger_account_id, debit_amount) VALUES (1, 881, 3)");
+    await runWithPinnedDbClient(client, async () => {
+      const page = async () => (await runVoucherEntryStatement(options)).periodPreNetBalance;
+      expect(await page()).toBe(8);
+      await client.query("UPDATE ledger_accounts SET active = true WHERE id = 881");
+      expect(await page()).toBe(5);
+    });
+  } finally {
+    await client.query("ROLLBACK");
+    client.release();
+  }
+});

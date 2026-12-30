@@ -1,8 +1,11 @@
 // Extracted from ./financialStatementReportShard.ts: report query handlers.
-import { db, sql } from "./reportShardSupport";
+import { db } from "./reportShardSupport";
 import type { DataQueryContext } from "../types";
 import { toMoney } from "../../../lib/money";
+import { loadBalanceRows, type BalanceRow } from "../../../services/accounting/balances/ledgerBalanceEngine";
 export { runPhase5WorkerDocumentExpiry, runPhase5PurchaseOrderDetail } from "./financialStatementReportCasesHelpers";
+
+const typeName = (row: BalanceRow) => row.accountType ?? "Unassigned";
 
 export async function runPhase5TrialBalance({
   companyId,
@@ -15,41 +18,16 @@ export async function runPhase5TrialBalance({
   dateTo: DataQueryContext["dateTo"];
   fmt: DataQueryContext["fmt"];
 }) {
-  const rows = await db.execute<{
-    name: string;
-    account_type: string;
-    code: string | null;
-    total_dr: string;
-    total_cr: string;
-  }>(sql`
-        SELECT la.name, la.account_type, la.code,
-          COALESCE(SUM(CAST(ve.debit_amount AS numeric)), 0) AS total_dr,
-          COALESCE(SUM(CAST(ve.credit_amount AS numeric)), 0) AS total_cr
-        FROM ledger_accounts la
-        -- Only lines of live, non-optional vouchers of this company dated in the
-        -- range are summed. The voucher filters used to sit on a second LEFT
-        -- JOIN, which kept every entry (deleted, optional and out-of-range
-        -- vouchers included) and only dropped the voucher row.
-        LEFT JOIN (
-          voucher_entries ve
-          JOIN vouchers v ON v.id = ve.voucher_id
-            AND v.company_id = ${companyId}
-            AND v.deleted_at IS NULL AND v.optional = false
-            AND CAST(COALESCE(v.effective_date, v.voucher_date) AS text) BETWEEN ${dateFrom} AND ${dateTo}
-        ) ON ve.ledger_account_id = la.id
-        WHERE la.company_id = ${companyId}
-          AND la.deleted_at IS NULL
-          AND la.is_hidden = false
-        GROUP BY la.id, la.name, la.account_type, la.code
-        HAVING COALESCE(SUM(CAST(ve.debit_amount AS numeric)), 0) > 0
-          OR COALESCE(SUM(CAST(ve.credit_amount AS numeric)), 0) > 0
-        ORDER BY la.account_type, la.name
-      `);
+  // Every account and party with movement in the range, so debits equal credits.
+  const balances = await loadBalanceRows(db, { companyId, from: dateFrom, asOf: dateTo });
+  const rows = balances
+    .filter((row) => !row.periodDebit.isZero() || !row.periodCredit.isZero())
+    .sort((a, b) => typeName(a).localeCompare(typeName(b)) || a.name.localeCompare(b.name));
   let grandDrExact = toMoney(0),
     grandCrExact = toMoney(0);
-  const tableRows5 = rows.rows.map((r) => {
-    const drExact = toMoney(r.total_dr);
-    const crExact = toMoney(r.total_cr);
+  const tableRows5 = rows.map((r) => {
+    const drExact = r.periodDebit;
+    const crExact = r.periodCredit;
     grandDrExact = grandDrExact.plus(drExact);
     grandCrExact = grandCrExact.plus(crExact);
     const dr = drExact.toNumber();
@@ -58,7 +36,7 @@ export async function runPhase5TrialBalance({
     return [
       r.code || "—",
       r.name,
-      r.account_type,
+      typeName(r),
       fmt(dr),
       fmt(cr),
       net >= 0 ? fmt(net) : "—",

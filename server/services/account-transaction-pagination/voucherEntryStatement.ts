@@ -1,4 +1,5 @@
-import { pool } from "../../db";
+import { db, pool } from "../../db";
+import { loadStatementNetBefore } from "../accounting/balances/statementNetBefore";
 import { withPropertiesRentalStatementNames } from "../rental/rentalVoucherTenantRead";
 import { ledgerStatementCte, ledgerStatementChunk } from "./ledgerStatementQueries";
 import { higherPriorityTargetsAbsent } from "../accounting/balances/partyLineRules";
@@ -100,43 +101,15 @@ export function genericFilteredCte(
   };
 }
 
-export async function loadVoucherPrePeriodNet(options: {
-  accountId: number;
-  companyId?: number;
-  column: string;
-  dates: DateContext;
-}): Promise<number> {
-  const { accountId, companyId, column, dates } = options;
-  if (!dates.rawStart) return 0;
-  const ledgerMatch = consolidatedHadiRentLedgerPredicate(
-    `ve.${column}`,
-    "$1",
-    companyId,
-    column === "ledger_account_id" ? accountId : -1
-  );
-  const preValues: unknown[] = [accountId];
-  let companyCondition = "";
-  if (companyId) {
-    preValues.push(companyId);
-    companyCondition = `AND v.company_id = $${preValues.length}`;
-  }
-  preValues.push(dates.rawStart);
-  const preResult = await pool.query(
-    `SELECT COALESCE(
-       SUM(ve.debit_amount::numeric - ve.credit_amount::numeric),
-       0
-     )::text AS net
-     FROM voucher_entries ve
-     JOIN vouchers v ON v.id = ve.voucher_id
-     WHERE ${ledgerMatch}
-       AND ${column === "supplier_id" ? higherPriorityTargetsAbsent("ve", "supplier_id") : "TRUE"}
-       AND v.optional = false
-       AND v.deleted_at IS NULL
-       ${companyCondition}
-       AND COALESCE(v.effective_date::date, v.voucher_date::date) < $${preValues.length}::date`,
-    preValues
-  );
-  return toMoney(preResult.rows[0]?.net).toNumber();
+async function loadVoucherPrePeriodNet(
+  kind: AccountKind,
+  id: number,
+  companyId: number | undefined,
+  before: string | undefined
+): Promise<number> {
+  if (!before) return 0;
+  const target = kind === "fixed-asset" ? "fixedAsset" : kind;
+  return toMoney(await loadStatementNetBefore(db, { companyId, target, id, before })).toNumber();
 }
 
 export async function runVoucherEntryStatement(options: {
@@ -148,7 +121,7 @@ export async function runVoucherEntryStatement(options: {
   continuous?: ContinuousWindow;
 }): Promise<StatementPage> {
   const { kind, accountId, companyId, pagination, dates, continuous } = options;
-  const { cte, values, order, column, baseFrom, ledgerMatch } = genericFilteredCte(kind, accountId, companyId, dates);
+  const { cte, values, order, baseFrom, ledgerMatch } = genericFilteredCte(kind, accountId, companyId, dates);
   const baseCount = values.length;
   const count = kind === "ledger" ? "COUNT(DISTINCT ve.voucher_id)" : "COUNT(*)";
   const summaryQuery = `SELECT ${count}::int AS total,
@@ -183,7 +156,7 @@ export async function runVoucherEntryStatement(options: {
       const [firstChunkResult, summaryResult, prePeriodNet] = await Promise.all([
         pool.query(chunkQuery, chunkValues),
         pool.query(summaryQuery, values),
-        loadVoucherPrePeriodNet({ accountId, companyId, column, dates }),
+        loadVoucherPrePeriodNet(kind, accountId, companyId, dates.rawStart),
       ]);
       chunkResult = firstChunkResult;
       meta = continuousMeta(summaryResult.rows[0], prePeriodNet);
@@ -217,7 +190,7 @@ export async function runVoucherEntryStatement(options: {
     precedingQuery
       ? pool.query(precedingQuery, [...values, pagination.offset])
       : Promise.resolve({ rows: [{ net: "0" }] }),
-    loadVoucherPrePeriodNet({ accountId, companyId, column, dates }),
+    loadVoucherPrePeriodNet(kind, accountId, companyId, dates.rawStart),
   ]);
   const rows = pageResult.rows.map(({ sort_date: _date, sort_id: _id, sort_entry_id: _entry, ...row }) => row);
   return buildPageResponse(

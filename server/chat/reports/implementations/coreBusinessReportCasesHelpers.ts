@@ -1,18 +1,8 @@
 // Extracted from ./coreBusinessReportCases.ts
-import {
-  db,
-  sql,
-  nonPartyAccountTypesSql,
-  schema,
-  eq,
-  and,
-  desc,
-  isNull,
-  ilike,
-  profitAndLossAccountTypesSql,
-} from "./reportShardSupport";
+import { db, sql, schema, eq, and, desc, isNull, ilike, profitAndLossAccountTypesSql } from "./reportShardSupport";
 import type { DataQueryContext } from "../types";
-import { plusMoney, toMoney, MoneyDecimal } from "../../../lib/money";
+import { toMoney, MoneyDecimal } from "../../../lib/money";
+import { loadOutstandingParties } from "../chatPartyBalances";
 import { classifyAccountType, expenseCategory } from "../../../services/accounting/account/accountClassification";
 import { notFiscalClosingVoucher } from "../../../services/accounting/balances/periodReportRules";
 
@@ -25,40 +15,8 @@ export async function runPhase1OutstandingSuppliers({
   rowLimit: DataQueryContext["rowLimit"];
   fmt: DataQueryContext["fmt"];
 }) {
-  const rows = await db.execute<{
-    name: string;
-    opening_balance: string | null;
-    opening_balance_side: string | null;
-    total_debit: string;
-    total_credit: string;
-  }>(sql`
-        SELECT la.name, la.opening_balance, la.opening_balance_side,
-          COALESCE(SUM(CASE WHEN v.deleted_at IS NULL AND v.optional = false THEN CAST(ve.debit_amount AS numeric) ELSE 0 END), 0) AS total_debit,
-          COALESCE(SUM(CASE WHEN v.deleted_at IS NULL AND v.optional = false THEN CAST(ve.credit_amount AS numeric) ELSE 0 END), 0) AS total_credit
-        FROM ledger_accounts la
-        LEFT JOIN voucher_entries ve ON ve.ledger_account_id = la.id
-        LEFT JOIN vouchers v ON v.id = ve.voucher_id
-        WHERE la.company_id = ${companyId} AND la.active = true AND la.deleted_at IS NULL
-          AND LOWER(TRIM(la.account_type)) NOT IN (${nonPartyAccountTypesSql()})
-        GROUP BY la.id, la.name, la.opening_balance, la.opening_balance_side
-        HAVING (
-          CASE WHEN la.opening_balance_side = 'Cr' THEN -CAST(la.opening_balance AS numeric) ELSE CAST(la.opening_balance AS numeric) END
-          + COALESCE(SUM(CASE WHEN v.deleted_at IS NULL AND v.optional = false THEN CAST(ve.debit_amount AS numeric) ELSE 0 END), 0)
-          - COALESCE(SUM(CASE WHEN v.deleted_at IS NULL AND v.optional = false THEN CAST(ve.credit_amount AS numeric) ELSE 0 END), 0)
-        ) < -100
-        ORDER BY (
-          CASE WHEN la.opening_balance_side = 'Cr' THEN -CAST(la.opening_balance AS numeric) ELSE CAST(la.opening_balance AS numeric) END
-          + COALESCE(SUM(CASE WHEN v.deleted_at IS NULL AND v.optional = false THEN CAST(ve.debit_amount AS numeric) ELSE 0 END), 0)
-          - COALESCE(SUM(CASE WHEN v.deleted_at IS NULL AND v.optional = false THEN CAST(ve.credit_amount AS numeric) ELSE 0 END), 0)
-        ) ASC
-        LIMIT ${rowLimit}
-      `);
-  const tableRows = rows.rows.map((row) => {
-    const ob = toMoney(row.opening_balance).toNumber();
-    const obAdj = row.opening_balance_side === "Cr" ? -ob : ob;
-    const bal = plusMoney(obAdj, toMoney(row.total_debit).minus(toMoney(row.total_credit)));
-    return [row.name, fmt(Math.abs(bal))];
-  });
+  const owed = await loadOutstandingParties(companyId, { owesUs: false, minimum: 100, limit: rowLimit });
+  const tableRows = owed.map(({ party, amount }) => [party.name, fmt(amount)]);
   return {
     queryType: "outstanding_suppliers",
     title: "Outstanding Supplier Balances",
