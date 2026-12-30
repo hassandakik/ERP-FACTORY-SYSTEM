@@ -1,5 +1,11 @@
 // Extracted from ./TabAgentDuty.tsx
 import { useEffect } from "react";
+import {
+  agentAdjustmentsBulkPath,
+  agentAdjustmentsPath,
+  agentNotePath,
+  agentNotesBulkPath,
+} from "@/lib/api/agentCardPaths";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { AgentDutyCompanySection } from "./types";
 
@@ -11,11 +17,11 @@ export function useAgentCardPrefetch(sections: AgentDutyCompanySection[], combin
     const uniqueCompanyIds = [...new Set(sections.map((s) => s.companyId))];
     for (const cid of uniqueCompanyIds) {
       if (!Number.isSafeInteger(cid) || cid <= 0) continue;
-      apiRequest("GET", `/api/git/agent-notes-bulk/${cid}`)
+      apiRequest("GET", agentNotesBulkPath(cid))
         .then((r) => r.json())
         .then((body: { notes: { agentName: string; note: string }[] }) => {
           for (const { agentName, note } of body.notes) {
-            const key = `/api/git/agent-note/${cid}/${encodeURIComponent(agentName)}`;
+            const key = agentNotePath(cid, agentName);
             if (!queryClient.getQueryData([key])) queryClient.setQueryData([key], { note });
           }
         })
@@ -23,18 +29,18 @@ export function useAgentCardPrefetch(sections: AgentDutyCompanySection[], combin
           // Note prefetch is a cache warm-up; each note query fetches on its own otherwise.
         });
 
-      apiRequest("GET", `/api/git/agent-adjustments-bulk/${cid}`)
+      apiRequest("GET", agentAdjustmentsBulkPath(cid))
         .then((r) => r.json())
         .then(
           (body: { byAgent: Record<string, { id: number; description: string; amount: number; type: string }[]> }) => {
             for (const [agentName, adjustments] of Object.entries(body.byAgent)) {
-              const key = `/api/git/agent-adjustments/${cid}/${encodeURIComponent(agentName)}`;
+              const key = agentAdjustmentsPath(cid, agentName);
               if (!queryClient.getQueryData([key])) queryClient.setQueryData([key], adjustments);
             }
             const section = sections.find((s) => s.companyId === cid);
             if (section) {
               for (const agent of section.agents) {
-                const key = `/api/git/agent-adjustments/${cid}/${encodeURIComponent(agent.agentName)}`;
+                const key = agentAdjustmentsPath(cid, agent.agentName);
                 if (!queryClient.getQueryData([key])) queryClient.setQueryData([key], []);
               }
             }

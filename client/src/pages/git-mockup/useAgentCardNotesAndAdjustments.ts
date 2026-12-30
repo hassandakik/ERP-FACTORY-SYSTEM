@@ -1,4 +1,5 @@
 // Extracted from ./useAgentCardState.ts
+import { agentAdjustmentsPath, agentNotePath } from "@/lib/api/agentCardPaths";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useCallback, useMemo } from "react";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
@@ -65,12 +66,12 @@ export function useAgentCardNotesAndAdjustments(
   const { note, saveNote, cancelNote } = useAgentNote({ draftNote, setEditingNote, setDraftNote }, companyId, agent);
 
   // ── Adjustments ──────────────────────────────────────────────────────────
-  const adjQKey = [`/api/git/agent-adjustments/${companyId}/${encodeURIComponent(agent.agentName)}`];
+  const adjQKey = [agentAdjustmentsPath(companyId, agent.agentName)];
   const { data: adjData } = useQuery<AdjEntry[]>({ queryKey: adjQKey, staleTime: 120_000 });
   const adjustments: AdjEntry[] = useMemo(() => adjData ?? [], [adjData]);
   const createAdjMutation = useSaveAction({
     mutationFn: (body: { description: string; amount: number; type: "debit" | "credit" }) =>
-      apiRequest("POST", `/api/git/agent-adjustments/${companyId}/${encodeURIComponent(agent.agentName)}`, body),
+      apiRequest("POST", agentAdjustmentsPath(companyId, agent.agentName), body),
     invalidate: [{ queryKey: adjQKey }],
     onSaved: () => {
       setNewDesc("");
@@ -81,8 +82,7 @@ export function useAgentCardNotesAndAdjustments(
     errorTitle: t("git-mockup.failedToAddEntry"),
   });
   const deleteAdjMutation = useSaveAction({
-    mutationFn: (id: number) =>
-      apiRequest("DELETE", `/api/git/agent-adjustments/${companyId}/${encodeURIComponent(agent.agentName)}/${id}`),
+    mutationFn: (id: number) => apiRequest("DELETE", `${agentAdjustmentsPath(companyId, agent.agentName)}/${id}`),
     invalidate: [{ queryKey: adjQKey }],
     errorTitle: t("git-mockup.failedToDelete"),
   });
@@ -159,12 +159,11 @@ function useAgentNote(
   agent: AgentDutySummary
 ) {
   const { t } = useModuleTranslation(gitMockupCatalog);
-  const noteQKey = [`/api/git/agent-note/${companyId}/${encodeURIComponent(agent.agentName)}`];
+  const noteQKey = [agentNotePath(companyId, agent.agentName)];
   const { data: noteData } = useQuery<{ note: string }>({ queryKey: noteQKey, staleTime: 120_000 });
   const note = noteData?.note ?? "";
   const noteMutation = useSaveAction({
-    mutationFn: (newNote: string) =>
-      apiRequest("PUT", `/api/git/agent-note/${companyId}/${encodeURIComponent(agent.agentName)}`, { note: newNote }),
+    mutationFn: (newNote: string) => apiRequest("PUT", agentNotePath(companyId, agent.agentName), { note: newNote }),
     invalidate: [{ queryKey: noteQKey }],
     errorTitle: t("git-mockup.saveFailed"),
   });
