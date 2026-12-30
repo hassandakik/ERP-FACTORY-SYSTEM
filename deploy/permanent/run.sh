@@ -34,14 +34,12 @@ SET default_transaction_read_only=on;
 SET app.company_scope_maintenance='on';
 SET statement_timeout='30s';
 \o '|node /tmp/j-check.cjs'
-select json_build_array('adj',v.id,v.voucher_number,v.voucher_date,left(v.description,130),e.supplier_id,e.ledger_account_id,e.debit_amount,e.credit_amount,left(e.narration,125)) from vouchers v join voucher_entries e on e.voucher_id=v.id where v.company_id=17 and not v.optional and v.deleted_at is null and (v.description~*'variance|reconcil|304352|JNAH#444|011876|011981' or v.id in(select voucher_id from voucher_entries where company_id=17 and supplier_id in (28,84) and (debit_amount=50 or credit_amount=50)));
-select json_build_array('tot',v.company_id,sum(e.debit_amount-e.credit_amount)) from vouchers v join voucher_entries e on v.id=e.voucher_id where not v.optional and v.deleted_at is null and (v.company_id=17 and e.supplier_id=84 or v.company_id=13 and e.ledger_account_id=4896) group by v.company_id;
-select json_build_array('c',container_id,charge_name,amount) from container_charges where container_id in (702,716);
-select json_build_array('sales',sum(i.quantity),sum(i.total_cost)) from sales_items i join vouchers v on v.id=i.voucher_id where v.company_id=17 and v.voucher_date>='2026-11-05' and v.deleted_at is null and not v.optional and i.stock_item_id=8241;
-select json_build_array('return',count(*)) from factory_finalized_sale_returns where company_id=12 and bale_reference='REF304352';
-select json_build_array('other',table_name,string_agg(column_name,',')) from information_schema.columns where table_schema='public' and table_name in('factory_ref_sacs','bales','bale_transfer_items','factory_ground_scan_items','factory_daily_bale_scans');
-select json_build_array('copy',count(*)) from intercompany_trades where physical_container_id in(702,716);
-select json_build_array('supplier',id,legal_name,opening_balance) from suppliers where company_id=17 and id=84;
+select json_build_array('ledger',id,name,account_type) from ledger_accounts where id in(4552,2681) and company_id=17;
+select json_build_array('period',count(*),sum(v.total_amount),sum(v.total_amount)- (select sum(supplier_credit_usd) from erp_supplier_return_batches where company_id=17 and return_date<'2026-12-01') from sandbox_jnah_history.original_pos p join vouchers v on v.id=p.voucher_id where v.company_id=17 and v.voucher_date<'2026-12-01' and v.deleted_at is null and not v.optional;
+select json_build_array('linked',v.id, v.voucher_date, e.ledger_account_id,e.supplier_id, e.debit_amount,e.credit_amount) from vouchers v join voucher_entries e on e.voucher_id=v.id where v.company_id=13 and v.deleted_at is null and not v.optional and (v.total_amount=1132.50 or v.description ilike '%011876%');
+select json_build_array('other',table_name,string_agg(column_name,',')) from information_schema.columns where table_schema='public' and table_name in('factory_ref_sacs','bales','bale_transfer_items','factory_ground_scan_items','factory_daily_bale_scans') group by table_name;
+select json_build_array('cost',o.total_bales,sum(i.quantity),sum(i.total_value),sum(i.value_moved),sum(i.quantity) filter(where i.stock_item_id=8241),count(*)) from container_offloads o join container_offload_items i on i.offload_id=o.id where o.id=599 group by o.total_bales;
+select json_build_array('supplier',sum(e.credit_amount-e.debit_amount),sum(e.credit_amount-e.debit_amount+case v.id when 17269 then -50 when 18826 then 50 else 0 end)) from vouchers v join voucher_entries e on e.voucher_id=v.id where v.company_id=17 and e.supplier_id=84 and v.deleted_at is null and not v.optional;
 \o
 CHECK98
 exec npm start
