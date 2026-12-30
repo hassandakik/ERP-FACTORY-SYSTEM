@@ -24,4 +24,13 @@ FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname IN ('factory_
 SQL
 echo 'Isolated ERP database, users, companies, assignments'
 db -c "select current_database(), (select count(*) from public.users), (select count(*) from public.companies), (select count(*) from public.user_company_roles)"
+[[ "$DATABASE_URL" == *"@dpg-dcqcmnjl550s73bca990-a"* ]] || exit 1
+db <<'FIX' || echo 'RFAIL'
+begin read only;
+set local app.company_scope_maintenance='on';
+with z as (select i.*,s.code,l.name loc from inventory i join stock_items s on s.id=i.stock_item_id join locations l on l.id=i.location_id where i.company_id=1 and i.quantity=0 and i.total_value<>0), a as (select z.id k,sum(quantity_delta) q,sum(quantity_delta*unit_cost) v,count(*) ct,(array_agg(source_type order by occurred_at desc,m.id desc))[1] typ from z join canonical_stock_movements m using(company_id,location_id,stock_item_id) group by z.id), b as (select * from z left join a on k=id) select 'RL',loc,count(*),sum(total_value),sum(total_value) filter(where total_value<0),min(last_updated)::date,max(last_updated)::date,count(k),count(*) filter(where q=0),count(*) filter(where round(v,2)=total_value) from b group by loc order by 4 desc;
+with z as (select i.*,s.code,l.name loc from inventory i join stock_items s on s.id=i.stock_item_id join locations l on l.id=i.location_id where i.company_id=1 and i.quantity=0 and i.total_value<>0), a as (select z.id k,sum(quantity_delta) q,sum(quantity_delta*unit_cost) v,count(*) ct,(array_agg(source_type order by occurred_at desc,m.id desc))[1] typ from z join canonical_stock_movements m using(company_id,location_id,stock_item_id) group by z.id), b as (select * from z left join a on k=id) select 'RT',code,loc,total_value,average_rate,last_updated,q,round(v,2),ct,typ from b order by abs(total_value) desc limit 15;
+with z as (select i.*,s.code,l.name loc from inventory i join stock_items s on s.id=i.stock_item_id join locations l on l.id=i.location_id where i.company_id=1 and i.quantity=0 and i.total_value<>0), a as (select z.id k,sum(quantity_delta) q,sum(quantity_delta*unit_cost) v,count(*) ct,(array_agg(source_type order by occurred_at desc,m.id desc))[1] typ from z join canonical_stock_movements m using(company_id,location_id,stock_item_id) group by z.id), b as (select * from z left join a on k=id) select 'RD',last_updated::date,typ,count(*),sum(total_value) from b group by 2,3 order by 4 desc limit 15;
+rollback;
+FIX
 exec npm start
