@@ -3091,6 +3091,16 @@
     "fr": "Le transfert a changé pendant l’enregistrement de la révision. Rechargez le transfert et réessayez."
   },
   {
+    "en": "Draft changed. Reload the transfer before revising it.",
+    "ar": "تغيّرت المسودة. أعد تحميل التحويل قبل مراجعته.",
+    "fr": "Le brouillon a changé. Rechargez le transfert avant de le réviser."
+  },
+  {
+    "en": "Review pending revisions before editing this draft.",
+    "ar": "راجع المراجعات المعلقة قبل تعديل هذه المسودة.",
+    "fr": "Examinez les révisions en attente avant de modifier ce brouillon."
+  },
+  {
     "en": "Revision is stale for item ${result.stockItemId} at source ${result.sourceLocationId}. Expected ${result.expected} or saved value ${result.proposed}, current transfer quantity is ${result.current}.",
     "ar": "المراجعة قديمة للصنف {0} في المصدر {1}. المتوقع {2} أو القيمة المحفوظة {3}، وكمية التحويل الحالية هي {4}.",
     "fr": "La révision est obsolète pour l’article {0} à la source {1}. Attendu {2} ou valeur enregistrée {3}, la quantité de transfert actuelle est {4}."
