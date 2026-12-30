@@ -1,3 +1,4 @@
+import { HttpError } from "../../../lib/httpError";
 import { updateVoucherHeaderTx } from "../../../services/vouchers/sales-update/updateVoucherHeaderTx";
 import { applyVoucherLineChangesTx } from "../../../services/vouchers/sales-update/applyVoucherLineChangesTx";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
@@ -24,7 +25,7 @@ import { syncEmployeeBalancesFromEntries } from "../../helpers/_helpers";
 import { readVoucherAuditState, writeVoucherAuditTx } from "../../../services/helpers/voucherAuditTrail";
 import { vouchers } from "@shared/schema";
 import { apiError } from "@shared/i18n/serverMessages";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
 import {
   assertReplacementEntryAmounts,
@@ -156,6 +157,22 @@ export function registerVoucherUpdateRoutes(app: Express) {
       // description-only edit stays allowed.
       const { after, editVersion } = await db.transaction(async (tx) => {
         const before = await openVoucherEditTx(tx, req, existingVoucher, financialEdit);
+        // The normal transfer form sends notes again with the lines. For a
+        // protected draft the PATCH is only a locked version preflight.
+        if (existingVoucher.voucherType === "Stock Transfer" && wasOptional && willBeOptional &&
+            !replacesEntries && req.body.totalAmount !== undefined) {
+          const draft = await tx.execute(sql`
+            SELECT 1 FROM stock_transfer_vouchers s JOIN vouchers v ON v.id=s.voucher_id
+            WHERE v.id=${id} AND v.company_id=${existingVoucher.companyId} AND v.optional
+              AND v.deleted_at IS NULL AND s.inventory_applied IS FALSE
+              AND s.charge_lifecycle->>'status'='draft'
+              AND s.charge_voucher_id IS NULL AND s.charge_posting IS NULL
+          `);
+          if (draft.rows.length) {
+            if (financialEdit) throw new HttpError(409, "Keep the original date when editing a charged draft.", "TRANSFER_DATE_LOCKED");
+            return { after: before, editVersion: await readVoucherEditVersion(tx, id, existingVoucher.companyId) };
+          }
+        }
         await updateVoucherHeaderTx(tx, req, existingVoucher);
 
         await applyVoucherLineChangesTx(tx, existingVoucher, req, replacementTargets, {

@@ -1,3 +1,4 @@
+import { authorizeDraftEdit, DraftEditConflict, saveChargedDraft } from "./chargedDraftEdit";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, NextFunction, Request, Response } from "express";
 import { z } from "zod";
@@ -141,7 +142,7 @@ export function registerStockTransferLifecycleRoutes(app: Express) {
     }
   });
 
-  app.put("/api/stock-transfers/:id", requireAuth, validateRequest(putInput), async (req: Request, res: Response) => {
+  app.put("/api/stock-transfers/:id", requireAuth, validateRequest(putInput), authorizeDraftEdit, async (req: Request, res: Response) => {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return sendNoCompanySelected(res);
@@ -149,7 +150,8 @@ export function registerStockTransferLifecycleRoutes(app: Express) {
 
       const parsed = putSchema.parse(req.body);
       // On the factory LAN server the edit is recorded for the cloud in the same transaction.
-      const result = await saveStockTransferWithCapture(req, {
+      const save = res.locals.chargedDraft ? saveChargedDraft : saveStockTransferWithCapture;
+      const result = await save(req, {
         companyId,
         transferId,
         destinationLocationId: parsed.destinationLocationId,
@@ -171,6 +173,7 @@ export function registerStockTransferLifecycleRoutes(app: Express) {
       if (error instanceof z.ZodError) {
         return res.status(400).json({ message: "Invalid stock transfer data", errors: error.issues });
       }
+      if (error instanceof DraftEditConflict) return res.status(409).json({ message: error.message });
       return sendError(res, error, "Update");
     }
   });
