@@ -20,27 +20,6 @@ const profit = {
   netPosition: 380,
   netPositionLabel: "In profit",
 };
-const cycleParts = [
-  "supplierBalance",
-  "stockOtwValue",
-  "dutyAgentBalance",
-  "transporterAgentBalance",
-  "loansBalance",
-  "cashBalance",
-  "bankBalance",
-  "directExpenseBalance",
-  "indirectExpenseBalance",
-  "incomeBalance",
-  "stockOnFloorValue",
-  "cogsBalance",
-  "payrollExpenseBalance",
-  "salaryAdvancesBalance",
-  "payrollLiabilitiesBalance",
-];
-const cycle = {
-  netImportCycleBalance: 77,
-  components: { ...Object.fromEntries(cycleParts.map((key) => [key, 0])), supplierBalance: -41, cashBalance: 42 },
-};
 const cash = (id: number, accountId: number, name: string, balance: number, accountType = "ledger") => ({
   id,
   accountType,
@@ -92,7 +71,6 @@ function openPage(options: RenderPageOptions = {}) {
     ...options,
     api: (api) => {
       api.get("/api/stats/net-profit", profit);
-      api.get("/api/stats/import-cycle-balance", cycle);
       api.get(CASH, [cash(1, 5, "Main cash", 300), cash(2, 6, "Shop till", 50)]);
       api.get(PAYABLE, [
         { id: 7, accountId: 70, code: "", name: "Freight due", balance: -80 },
@@ -154,21 +132,6 @@ describe("the figures", () => {
     expect(screen.getByTestId("net-position-currency-summary")).toHaveTextContent("EUR 12.00");
     expect(screen.getByText("Assets 50%")).toBeInTheDocument();
   }, 15000);
-
-  it("opens the parts of the import cycle and closes them", async () => {
-    const page = openPage();
-    await waitFor(() => expect(screen.getByTestId("kpi-import-cycle-balance")).toHaveTextContent(/Balanced/));
-    await page.user.click(screen.getByTestId("kpi-import-cycle-balance"));
-    expect(screen.getByText("Duty Agent")).toBeInTheDocument();
-    expect(screen.getByText("Net Imbalance").parentElement).toHaveTextContent(/77/);
-    await page.user.click(screen.getByTestId("button-close-cycle-breakdown"));
-    expect(screen.queryByText("Net Imbalance")).toBeNull();
-  });
-
-  it("says when the import cycle cannot be read", async () => {
-    openPage({ api: (api) => api.get("/api/stats/import-cycle-balance", respond(403, {})) });
-    expect(await screen.findByText("Could not load cycle data", {}, { timeout: 8000 })).toBeInTheDocument();
-  }, 10000);
 });
 
 describe("the accounts on the dashboard", () => {

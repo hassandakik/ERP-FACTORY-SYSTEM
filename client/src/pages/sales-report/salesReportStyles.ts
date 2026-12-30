@@ -1,11 +1,8 @@
+import { PLAIN_HEADER_CLASS } from "@/components/pageLook";
+
 /** The page heading without its side bar and rule, and Export as the one filled button (beside the title on phones). */
 export const PAGE_CLASS = [
-  "[&_[data-testid=page-header]]:border-b-0 [&_[data-testid=page-header]]:pb-0",
-  "max-sm:[&_[data-testid=page-header]]:flex max-sm:[&_[data-testid=page-header]]:items-center",
-  "max-sm:[&_[data-testid=page-header-actions]]:flex-none",
-  "[&_[data-testid=page-header]>div:has([data-testid=text-page-title])]:flex-1",
-  "[&_[data-testid=page-header]>div:has([data-testid=text-page-title])]:border-s-0",
-  "[&_[data-testid=page-header]>div:has([data-testid=text-page-title])]:ps-0",
+  PLAIN_HEADER_CLASS,
   "[&_[data-testid=button-export-dropdown]]:rounded-full [&_[data-testid=button-export-dropdown]]:border-transparent",
   "[&_[data-testid=button-export-dropdown]]:bg-primary [&_[data-testid=button-export-dropdown]]:text-primary-foreground",
 ].join(" ");
