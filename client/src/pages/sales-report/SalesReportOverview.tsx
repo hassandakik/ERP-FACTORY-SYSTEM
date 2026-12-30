@@ -1,3 +1,5 @@
+import { SURFACE_CLASS } from "@/components/pageLook";
+import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatQuantity } from "@/lib/format";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -12,7 +14,7 @@ export function SalesReportOverview({ sr }: { sr: SalesReportLegacyModel }) {
   const share = (part: number) => (totals.totalSales > 0 ? part / totals.totalSales : 0);
   const signed = (value: number) => (value < 0 ? "-" : "") + formatAmount(Math.abs(value));
   return (
-    <section className="grid overflow-hidden rounded-2xl bg-card shadow-[0_1px_2px_rgb(15_23_42/0.06),0_12px_32px_-16px_rgb(15_23_42/0.18)] ring-1 ring-border/60 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <section className={cn("grid lg:grid-cols-[minmax(0,1fr)_20rem]", SURFACE_CLASS)}>
       <div className="min-w-0 space-y-5 p-5 sm:p-7">
         <div>
           <p className="text-sm text-muted-foreground">{t("sales-report.totalSales")}</p>

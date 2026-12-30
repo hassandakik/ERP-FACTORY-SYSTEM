@@ -41,16 +41,11 @@ export function useDashboard() {
     setBalesExpanded,
     categoriesExpanded,
     setCategoriesExpanded,
-    importCycleExpanded,
-    setImportCycleExpanded,
     profitData,
     incomeStatus,
     isLoading,
     isError,
     refetchProfit,
-    importCycleData,
-    importCycleIsError,
-    importCycleIsLoading,
     factoryKPIs,
     dashboardCashAccounts,
     cashAccountsError,
@@ -197,9 +192,6 @@ export function useDashboard() {
   // isError from net-profit: show the rest of the dashboard with an inline warning
   // rather than a blank error screen.  Other queries are unaffected.
 
-  const importCycleBalance = importCycleData?.netImportCycleBalance ?? null;
-  const isImportCycleBalanced = importCycleBalance !== null && Math.abs(importCycleBalance) < 1;
-
   const accountDialogs = { isAddDialogOpen, setIsAddDialogOpen, isAddPayableDialogOpen, setIsAddPayableDialogOpen };
   return {
     selectedCompany,
@@ -223,16 +215,11 @@ export function useDashboard() {
     setBalesExpanded,
     categoriesExpanded,
     setCategoriesExpanded,
-    importCycleExpanded,
-    setImportCycleExpanded,
     profitData,
     incomeStatus,
     isLoading,
     isError,
     refetchProfit,
-    importCycleData,
-    importCycleIsError,
-    importCycleIsLoading,
     factoryKPIs,
     cashAccountsError,
     allAccounts,
@@ -252,7 +239,5 @@ export function useDashboard() {
     totalAvailable,
     totalPayable,
     netCashPosition,
-    importCycleBalance,
-    isImportCycleBalanced,
   };
 }

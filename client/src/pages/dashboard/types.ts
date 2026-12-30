@@ -57,27 +57,6 @@ export type ProfitData = {
   };
 };
 
-export type ImportCycleBalanceData = {
-  netImportCycleBalance: number;
-  components: {
-    supplierBalance: number;
-    stockOtwValue: number;
-    dutyAgentBalance: number;
-    transporterAgentBalance: number;
-    loansBalance: number;
-    cashBalance: number;
-    bankBalance: number;
-    directExpenseBalance: number;
-    indirectExpenseBalance: number;
-    incomeBalance: number;
-    stockOnFloorValue: number;
-    cogsBalance: number;
-    payrollExpenseBalance: number;
-    salaryAdvancesBalance: number;
-    payrollLiabilitiesBalance: number;
-  };
-};
-
 export type DashboardCashAccount = {
   id: number;
   accountType: string;
