@@ -81,25 +81,37 @@ export function StockGroupHeading({
   colSpan,
   quantity,
   children,
+  stickyLabels = false,
 }: {
   groupName: string;
   count: number;
   colSpan: number;
   quantity?: string;
   children?: ReactNode;
+  stickyLabels?: boolean;
 }) {
   const { tNode } = useModuleTranslation(locationInventoryCatalog);
   return (
-    <tr className="bg-muted/30" data-stock-group-heading>
-      <td colSpan={colSpan} className="px-4 py-1.5 sticky start-0 bg-muted/30 z-10">
+    <tr className={stickyLabels ? "bg-muted" : "bg-muted/30"} data-stock-group-heading>
+      <td colSpan={colSpan} className={stickyLabels ? "px-4 py-1.5" : "px-4 py-1.5 sticky start-0 bg-muted/30 z-10"}>
         <div className="flex items-center justify-between gap-4">
-          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+          <span
+            className={
+              "text-xs font-semibold text-muted-foreground uppercase tracking-wide" +
+              (stickyLabels ? " sticky start-4 z-10 bg-muted max-w-[50vw] truncate" : "")
+            }
+          >
             {groupName}
             <span className="ms-2 font-normal normal-case text-muted-foreground/70">
               {tNode("location-inventory.items2", { count })}
             </span>
           </span>
-          <span className="text-xs font-mono text-muted-foreground whitespace-nowrap">
+          <span
+            className={
+              "text-xs font-mono text-muted-foreground whitespace-nowrap" +
+              (stickyLabels ? " sticky end-4 z-10 bg-muted" : "")
+            }
+          >
             {quantity !== undefined && tNode("location-inventory.units", { groupTotal: quantity })}
             {children}
           </span>

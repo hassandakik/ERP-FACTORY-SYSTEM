@@ -107,7 +107,10 @@ function StockMatrix({
     grouped.set(key, entry);
   }
   const sections = [...grouped.values()].sort((a, b) => a.label.localeCompare(b.label));
-  const ordered = sections.flatMap((section) => section.rows.map((row) => ({ row, section })));
+  const displayName = (row: (typeof rows)[number]) => [...row.names].join(" / ");
+  const ordered = sections.flatMap((section) =>
+    [...section.rows].sort((a, b) => displayName(a).localeCompare(displayName(b))).map((row) => ({ row, section }))
+  );
   return (
     <div className="space-y-4 min-w-0">
       {filtered.length > 0 && <StockStats itemCount={filtered.length} locationCount={visible.length} />}
@@ -187,11 +190,11 @@ function QuantityTable({
   const grandTotal = [...columnTotals.values()].reduce((sum, value) => sum + value, 0);
   return (
     <>
-      <div className="w-full overflow-x-auto">
+      <div className="w-full max-w-full overflow-x-auto md:px-5">
         <MobileCardsTable mobileLayout="scroll" className={stockTableClass}>
           <thead className={stockHeaderClass}>
             <tr className={stockHeaderRowClass}>
-              <th scope="col" className={stockNameHeaderClass}>
+              <th scope="col" className={stockNameHeaderClass + " w-[clamp(15rem,30vw,27rem)]"}>
                 {t("location-inventory.itemName")}
               </th>
               {visible.map((c) => (
@@ -202,7 +205,7 @@ function QuantityTable({
               ))}
               {complete && (
                 <th scope="col" className={stockNumberHeaderClass + " border-s"}>
-                  {t("location-inventory.total")}
+                  {t("location-inventory.totalQuantity")}
                 </th>
               )}
             </tr>
@@ -213,17 +216,17 @@ function QuantityTable({
                 {(index === 0 || shown[index - 1].section !== section) && (
                   <StockGroupHeading
                     groupName={section.label}
+                    stickyLabels
                     count={section.rows.length}
                     colSpan={visible.length + 1 + Number(complete)}
                     quantity={complete ? show(section.rows.reduce((sum, item) => sum + total(item), 0)) : undefined}
                   />
                 )}
                 <tr className="transition-colors hover-elevate" data-testid="company-stock-item-row">
-                  <th scope="row" className={stockNameCellClass + " text-start whitespace-nowrap"}>
-                    <span className="block text-xs text-muted-foreground">
-                      {[row.code, row.unit].filter(Boolean).join(" ")}
-                    </span>
-                    {[...row.names].join(" / ")}
+                  <th scope="row" className={stockNameCellClass + " text-start"}>
+                    <div className="w-[clamp(15rem,30vw,27rem)] whitespace-normal break-words">
+                      {[...row.names].join(" / ")}
+                    </div>
                   </th>
                   {visible.map((c) => (
                     <QuantityCell
@@ -299,7 +302,7 @@ function GroupPicker({
         >
           <span className="truncate">
             {selected.length === 0
-              ? t("location-inventory.allStockGroups2")
+              ? t("location-inventory.allGroups")
               : selected.length === 1
                 ? label(selected[0])
                 : `${t("location-inventory.stockGroups")} (${selected.length})`}

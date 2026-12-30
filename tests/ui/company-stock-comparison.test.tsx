@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it } from "vitest";
@@ -37,7 +38,7 @@ function renderComparison(slices: StockSlice[]) {
   render(
     <QueryClientProvider client={client}>
       <CompanyStockComparison companies={companies} activeId={1} />
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
 }
 
@@ -60,6 +61,17 @@ describe("company stock comparison", () => {
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "Article-" } });
     expect(rowCount()).toBe(50);
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "Article-120" } });
+    expect(rowCount()).toBe(1);
+    expect(screen.getByText("Article-120")).toBeTruthy();
+  });
+
+  it("shows only item names while retaining code search", () => {
+    setInterfaceLanguage("en");
+    renderComparison([sample(1, "1"), sample(2, "2")]);
+    const row = screen.getAllByTestId("company-stock-item-row")[0];
+    expect(within(row).getByRole("rowheader").textContent).toBe("Article-001");
+    expect(screen.queryByText("001 BL")).toBeNull();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "120" } });
     expect(rowCount()).toBe(1);
     expect(screen.getByText("Article-120")).toBeTruthy();
   });
@@ -92,7 +104,7 @@ describe("company stock comparison", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "AS" }));
     expect(rowCount()).toBe(2);
     expect(screen.queryByText("Article-003")).toBeNull();
-    const footer = screen.getByRole("table").querySelector("tfoot")!;
+    const footer = defined(screen.getByRole("table").querySelector("tfoot"), "the footer");
     expect(footer.lastElementChild?.lastElementChild?.textContent).toBe("6");
   });
 });
