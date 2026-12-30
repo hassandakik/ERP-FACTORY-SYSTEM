@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, RefreshCw } from "lucide-react";
+import { Loader2, RefreshCw, FileText, Users, Container, Coins, Activity } from "lucide-react";
 import { usePurchaseOrderEditState } from "./usePurchaseOrderEditState";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -46,9 +46,12 @@ export function PurchaseOrderEditContent({
 >) {
   const { t } = useModuleTranslation(purchaseordereditCatalog);
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-      <div>
-        <Label htmlFor="poNumber">{t("purchaseorderedit.poNumber")}</Label>
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 xl:grid-cols-5">
+      <div className="rounded-lg border bg-card p-3 space-y-1 min-w-0">
+        <Label className="flex items-center gap-2 text-muted-foreground" htmlFor="poNumber">
+          <FileText className="size-4 text-primary" />
+          {t("purchaseorderedit.poNumber")}
+        </Label>
         <div className="flex gap-2">
           <Input
             id="poNumber"
@@ -76,8 +79,55 @@ export function PurchaseOrderEditContent({
           )}
         </div>
       </div>
-      <div>
-        <Label htmlFor="currency">{t("purchaseorderedit.currency")}</Label>
+      <OrderIdentityCards po={po} />
+      <OrderStatusFields {...{ currency, setCurrency, po, status, setStatus }} />
+    </div>
+  );
+}
+
+function OrderIdentityCards({ po }: { po: ReturnType<typeof usePurchaseOrderEditState>["po"] }) {
+  const { t } = useModuleTranslation(purchaseordereditCatalog);
+  return (
+    <>
+      {" "}
+      <div className="rounded-lg border bg-card p-3 space-y-2 min-w-0">
+        <Label className="flex items-center gap-2 text-muted-foreground">
+          <Users className="size-4 text-primary" />
+          {t("purchaseorderedit.supplier2")}
+        </Label>
+        <p className="font-semibold truncate" title={po?.supplierName}>
+          {po?.supplierName} ({po?.supplierCode})
+        </p>
+      </div>
+      <div className="rounded-lg border bg-card p-3 space-y-2 min-w-0">
+        <Label className="flex items-center gap-2 text-muted-foreground">
+          <Container className="size-4 text-primary" />
+          {t("purchaseorderedit.containerLabel")}
+        </Label>
+        <p className="font-semibold truncate" title={po?.containerNumber}>
+          {po?.containerNumber}
+        </p>
+      </div>
+    </>
+  );
+}
+
+function OrderStatusFields({
+  currency,
+  setCurrency,
+  po,
+  status,
+  setStatus,
+}: Pick<ReturnType<typeof usePurchaseOrderEditState>, "currency" | "setCurrency" | "po" | "status" | "setStatus">) {
+  const { t } = useModuleTranslation(purchaseordereditCatalog);
+  return (
+    <>
+      {" "}
+      <div className="rounded-lg border bg-card p-3 space-y-1 min-w-0">
+        <Label className="flex items-center gap-2 text-muted-foreground" htmlFor="currency">
+          <Coins className="size-4 text-primary" />
+          {t("purchaseorderedit.currency")}
+        </Label>
         <Select value={currency} onValueChange={setCurrency} disabled={po?.currency === "ZMW"}>
           <SelectTrigger id="currency" data-testid="select-currency">
             <SelectValue />
@@ -91,8 +141,11 @@ export function PurchaseOrderEditContent({
           </SelectContent>
         </Select>
       </div>
-      <div>
-        <Label htmlFor="status">{t("purchaseorderedit.status")}</Label>
+      <div className="rounded-lg border bg-card p-3 space-y-1 min-w-0">
+        <Label className="flex items-center gap-2 text-muted-foreground" htmlFor="status">
+          <Activity className="size-4 text-primary" />
+          {t("purchaseorderedit.status")}
+        </Label>
         <Select value={status} onValueChange={setStatus}>
           <SelectTrigger id="status" data-testid="select-status">
             <SelectValue />
@@ -100,6 +153,6 @@ export function PurchaseOrderEditContent({
           <OrderStatusOptions />
         </Select>
       </div>
-    </div>
+    </>
   );
 }
