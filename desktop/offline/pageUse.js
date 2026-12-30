@@ -17,8 +17,12 @@ function createPageUse() {
   let used = false;
   return {
     used: () => used,
-    use(input) {
-      if (USES.includes(input?.type)) used = true;
+    follow(contents, { opened, movedInPage }) {
+      contents.on('did-navigate', opened);
+      contents.on('did-navigate-in-page', (_event, to, isMainFrame) => isMainFrame && movedInPage(to));
+      contents.on('input-event', (_event, input) => {
+        if (USES.includes(input?.type)) used = true;
+      });
     },
     opened(url) {
       path = pathOf(url);

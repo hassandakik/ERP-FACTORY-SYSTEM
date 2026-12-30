@@ -140,11 +140,7 @@ function createCloudWatch({ cloudUrl, copy, page, unsent, syncNow, askToMove, pr
       staying = true;
       page()?.loadURL(target);
     },
-    watch(contents) {
-      contents.on('did-navigate', opened);
-      contents.on('did-navigate-in-page', (_event, to, isMainFrame) => isMainFrame && movedInPage(to));
-      contents.on('input-event', (_event, input) => use.use(input));
-    },
+    watch: (contents) => use.follow(contents, { opened, movedInPage }),
     start: () => setInterval(check, CHECK_EVERY_MS),
   };
 }
