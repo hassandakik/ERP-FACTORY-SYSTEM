@@ -60,6 +60,14 @@ async function lockCurrent(tx: DbTransaction, ctx: AmendmentStockContext, articl
 export async function lockAllStock(tx: DbTransaction, ctx: AmendmentStockContext) {
   const sorted = [...ctx.diagnostic.stock].sort((a, b) => a.item.stockItemId - b.item.stockItemId);
   for (const article of sorted) await lockCurrent(tx, ctx, article);
+  await assertAmendmentNoNegativeLayers(tx, ctx, sorted);
+  return sorted;
+}
+export async function assertAmendmentNoNegativeLayers(
+  tx: DbTransaction,
+  ctx: Pick<AmendmentStockContext, "companyId" | "locationId">,
+  articles: Article[]
+) {
   const layers = await tx
     .select({ id: inventoryNegativeLayers.id })
     .from(inventoryNegativeLayers)
@@ -69,13 +77,12 @@ export async function lockAllStock(tx: DbTransaction, ctx: AmendmentStockContext
         eq(inventoryNegativeLayers.locationId, ctx.locationId),
         inArray(
           inventoryNegativeLayers.stockItemId,
-          sorted.map((row) => row.item.stockItemId)
+          articles.map((row) => row.item.stockItemId)
         )
       )
     )
     .limit(1);
   if (layers.length) refuseStock("AMENDMENT_NEGATIVE_LAYER_REPLAY_REQUIRED");
-  return sorted;
 }
 function originalMovementValue(ctx: AmendmentStockContext, article: Article, movement: Movement) {
   if (movement.id === article.item.canonicalMovementId) return cents(article.item.valueMoved);

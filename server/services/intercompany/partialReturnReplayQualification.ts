@@ -1,9 +1,13 @@
 import { cents } from "./payment-core/tradeRevisionMath";
 import { sumMoney, toMoney } from "../../lib/money";
 import { replayPartialReturnHistory } from "./partialReturnHistoricalReplay";
-import type { previewPartialReturnReceiptAmendment } from "./previewPartialReturnReceiptAmendment";
+import type { collectPartialReturnReplayEvidence } from "./previewPartialReturnReceiptAmendment";
 
-export type Diagnostic = Awaited<ReturnType<typeof previewPartialReturnReceiptAmendment>>;
+export type Diagnostic = Awaited<ReturnType<typeof collectPartialReturnReplayEvidence>> & {
+  status: "evidence-only";
+  applyAvailable: boolean;
+  reviewFingerprint: string;
+};
 type Article = Diagnostic["stock"][number];
 type Movement = Article["movements"][number];
 type Sale = Diagnostic["financial"]["sales"][number];
