@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { Client } from "pg";
 
 // Only the ephemeral GitHub PostgreSQL service may provision this test database.
-// Migration 0130 creates the connector's own tables in it.
+// Migration 0131 creates the connector's own tables in it.
 export default async function setup(project) {
   const env = process.env;
   if (env.GITHUB_ACTIONS !== "true" || env.NODE_ENV !== "test" || !env.DATABASE_URL) return;

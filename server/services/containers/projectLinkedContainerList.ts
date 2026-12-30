@@ -63,6 +63,7 @@ function readLinkedTrades(companyId: number, containerIds: number[]) {
         and(
           eq(intercompanyTradeRevisions.tradeId, intercompanyTrades.id),
           eq(intercompanyTradeRevisions.kind, "partial_return"),
+          sql`${intercompanyTradeRevisions.evidence}#>>'{partialReturn,receiptId}'=${intercompanyDestinationReceipts.id}::text`,
           eq(intercompanyTradeRevisions.state, "completed")
         )
       )

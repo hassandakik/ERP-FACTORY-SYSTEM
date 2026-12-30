@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-30T08:18:52.013Z",
+  "changes": [
+    "Edit supplier charges on open linked imports and update both purchase orders, supplier balances and container totals together."
+  ]
+}

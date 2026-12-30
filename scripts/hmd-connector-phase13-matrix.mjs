@@ -151,7 +151,7 @@ async function main() {
     });
     if (migrate.status !== 0) throw new Error(`Fresh migration failed (output sha256 ${migrate.outputSha256})`);
     const securitySchema = readFileSync(path.join(connectorRoot, "schema", "security-store.sql"), "utf8");
-    // Migration 0130 creates these tables; tests/hmd-connector-storage.database.test.ts compares the two.
+    // Migration 0131 creates these tables; tests/hmd-connector-storage.database.test.ts compares the two.
     const securitySchemaSha256 = createHash("sha256").update(securitySchema).digest("hex");
     const databaseClient = new Client({ connectionString: db });
     await databaseClient.connect();

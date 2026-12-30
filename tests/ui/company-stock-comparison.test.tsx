@@ -37,12 +37,12 @@ function renderComparison(slices: StockSlice[]) {
   render(
     <QueryClientProvider client={client}>
       <CompanyStockComparison companies={companies} activeId={1} />
-    </QueryClientProvider>
+    </QueryClientProvider>,
   );
 }
 
 function rowCount() {
-  return screen.getAllByRole("row").length - 1;
+  return screen.getAllByTestId("company-stock-item-row").length;
 }
 
 describe("company stock comparison", () => {
@@ -64,6 +64,17 @@ describe("company stock comparison", () => {
     expect(screen.getByText("Article-120")).toBeTruthy();
   });
 
+  it("shows only item names while retaining code search", () => {
+    setInterfaceLanguage("en");
+    renderComparison([sample(1, "1"), sample(2, "2")]);
+    const row = screen.getAllByTestId("company-stock-item-row")[0];
+    expect(within(row).getByRole("rowheader").textContent).toBe("Article-001");
+    expect(screen.queryByText("001 BL")).toBeNull();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "120" } });
+    expect(rowCount()).toBe(1);
+    expect(screen.getByText("Article-120")).toBeTruthy();
+  });
+
   it("uses the language's separators and three decimals in cells and totals, preserving absent cells", () => {
     window.localStorage.setItem(APPLICATION_LANGUAGE_STORAGE_KEY, "fr");
     setInterfaceLanguage("fr");
@@ -71,12 +82,68 @@ describe("company stock comparison", () => {
     const second = sample(2, "0.1231");
     second.rows = second.rows.slice(1);
     renderComparison([first, second]);
-    const rows = screen.getAllByRole("row");
+    const rows = screen.getAllByTestId("company-stock-item-row");
     const cells = (row: HTMLElement) =>
       within(row)
         .getAllByRole("cell")
         .map((cell) => cell.textContent);
-    expect(cells(rows[1])).toEqual(["1\u202f234,567", "—", "1\u202f234,567"]);
-    expect(cells(rows[2])).toEqual(["1\u202f234,567", "0,123", "1\u202f234,69"]);
+    expect(cells(rows[0])).toEqual(["1\u202f234,567", "—", "1\u202f234,567"]);
+    expect(cells(rows[1])).toEqual(["1\u202f234,567", "0,123", "1\u202f234,69"]);
+  });
+
+  it("keeps merged quantities and computes the footer across all selected groups", () => {
+    setInterfaceLanguage("en");
+    const first = sample(1, "1");
+    const second = sample(2, "2");
+    first.rows = first.rows.slice(0, 3).map((row, i) => ({ ...row, stockGroupName: ["H", "AS", "C"][i] }));
+    second.rows = second.rows.slice(0, 3).map((row, i) => ({ ...row, stockGroupName: ["H", "AS", "C"][i] }));
+    renderComparison([first, second]);
+    fireEvent.click(screen.getByTestId("company-stock-groups"));
+    fireEvent.click(screen.getByRole("checkbox", { name: "H" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "AS" }));
+    expect(rowCount()).toBe(2);
+    expect(screen.queryByText("Article-003")).toBeNull();
+    const footer = screen.getByRole("table").querySelector("tfoot")!;
+    expect(footer.lastElementChild?.lastElementChild?.textContent).toBe("6");
+  });
+
+  it("shows weighted costs and totals for authorized company selections", () => {
+    setInterfaceLanguage("en");
+    const first = sample(1, "2");
+    const second = sample(2, "3");
+    first.canViewCosts = second.canViewCosts = true;
+    first.costCurrency = second.costCurrency = "USD";
+    first.rows = first.rows.slice(0, 2).map((row) => ({ ...row, totalValue: "20", stockGroupName: "H" }));
+    second.rows = second.rows.slice(0, 2).map((row) => ({ ...row, totalValue: "60", stockGroupName: "H" }));
+    renderComparison([first, second]);
+    const cells = within(screen.getAllByTestId("company-stock-item-row")[0]).getAllByRole("cell");
+    expect(cells.slice(-2).map((cell) => cell.textContent)).toEqual([
+      expect.stringMatching(/16\.00/),
+      expect.stringMatching(/80\.00/),
+    ]);
+    const footer = screen.getByRole("table").querySelector("tfoot")!;
+    expect(footer.lastElementChild?.lastElementChild?.textContent).toMatch(/160\.00/);
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "Article-002" } });
+    expect(footer.lastElementChild?.lastElementChild?.textContent).toMatch(/80\.00/);
+  });
+
+  it("withholds both financial columns when any company does not authorize them", () => {
+    setInterfaceLanguage("en");
+    const first = sample(1, "2");
+    const second = sample(2, "3");
+    first.canViewCosts = true;
+    first.costCurrency = "USD";
+    first.rows = first.rows.slice(0, 1).map((row) => ({ ...row, totalValue: "20" }));
+    second.canViewCosts = false;
+    second.rows = second.rows.slice(0, 1);
+    renderComparison([first, second]);
+    expect(screen.queryByRole("columnheader", { name: "Avg Cost" })).toBeNull();
+    expect(screen.queryByRole("columnheader", { name: "Total Value" })).toBeNull();
+    expect(rowCount()).toBe(1);
+    expect(
+      within(screen.getAllByTestId("company-stock-item-row")[0])
+        .getAllByRole("cell")
+        .map((cell) => cell.textContent),
+    ).toEqual(["2", "3", "5"]);
   });
 });

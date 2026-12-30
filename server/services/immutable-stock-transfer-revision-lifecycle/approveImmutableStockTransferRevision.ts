@@ -293,7 +293,7 @@ function assertDestinationStock(change: Approval["changes"][number], required: n
 
 // lockedRevision already holds both rows until commit. Use the same transient
 // state as finalizeChargedDraft, but restore the draft before recording approval.
-async function beginDraftRevision(tx: Transaction, transferId: number, voucherId: number, companyId: number) {
+export async function beginDraftRevision(tx: Transaction, transferId: number, voucherId: number, companyId: number) {
   const [order] = await tx
     .select({
       state: stockTransferVouchers.chargeLifecycle,

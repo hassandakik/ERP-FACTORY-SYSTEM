@@ -1,0 +1,7 @@
+{
+  "bump": "minor",
+  "created": "2026-12-30T10:04:25.663Z",
+  "changes": [
+    "Reverse linked offloads with posted returns and reopen both purchase orders at net quantities while retaining supplier credits."
+  ]
+}

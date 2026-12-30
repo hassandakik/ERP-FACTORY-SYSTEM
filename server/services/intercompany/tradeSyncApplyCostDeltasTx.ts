@@ -1,5 +1,5 @@
+import { buildChargeEvidence } from "./trade-sync/chargeEvidence";
 import { hasCommittedHistoricalLifecycleAuthority } from "./historical-receipt/committedHistoricalLifecycleAuthority";
-// Extracted from ./tradeSync.ts to keep that module under the source-size cap.
 import type Decimal from "decimal.js";
 import { eq } from "drizzle-orm";
 import { containers, intercompanyImportBatchContainers, purchaseOrders } from "@shared/schema";
@@ -11,8 +11,6 @@ import { cents, fullPoCost, signedPair } from "./payment-core/tradeRevisionMath"
 import { isNettedIntercompanyTradeTx, rejectEdit, type TradeData } from "./tradeSyncLoadTradeTx";
 import { defined } from "@shared/defined";
 
-/** Exact source PO deltas, mirrored sale/COGS and destination GIT/supplier payable, without touching old vouchers. */
-/** The parts of the loaded trade that a cost revision reads. */
 type CostDeltaTradeData = {
   trade: Pick<TradeData["trade"], "id" | "sourceCompanyId" | "destinationCompanyId">;
   policy: Pick<
@@ -52,6 +50,7 @@ type CostDeltaInput = {
     poId: number;
     goods: Decimal;
     charge: Decimal;
+    supplierCorrection?: boolean;
     chargeField?: "freight" | "surcharge" | "fumigation" | "documentCharges" | "otherCharges";
   }[];
 };
@@ -66,7 +65,7 @@ function sourcePoUpdate(po: SourcePo, change: PoDelta) {
     if (goods.lt(0)) rejectEdit("Original supplier PO items cannot become negative");
     update.itemsTotal = goods.toFixed(2);
   }
-  if (!change.charge.isZero()) {
+  if (!change.supplierCorrection && !change.charge.isZero()) {
     const field = change.chargeField;
     if (!field) rejectEdit("Confirmed charge has no mapped charge type");
     const value = cents(po[field] ?? "0").plus(change.charge);
@@ -94,8 +93,6 @@ export async function applyCostDeltasTx(tx: DbTransaction, data: CostDeltaTradeD
     return { destinationBasisId, after };
   };
   const { destinationBasisId, after } = destinationCostBasis();
-  // Confirmed charges must carry evidence (CHECK intercompany_import_confirmed_charge_evidence):
-  // keep the import's own evidence, otherwise record the invoice evidence of this revision.
   const chargeEvidence = buildChargeEvidence(chargesDelta, data, input);
   const netted = await isNettedIntercompanyTradeTx(tx, data.trade.id);
   const collectVouchers = async () => {
@@ -104,24 +101,7 @@ export async function applyCostDeltasTx(tx: DbTransaction, data: CostDeltaTradeD
       if (change.goods.isZero() && change.charge.isZero()) continue;
       const po = original.get(change.poId);
       if (!po) rejectEdit("Source PO does not belong to the linked container");
-      const lines = [
-        ...signedPair(
-          { ledgerAccountId: defined(p.sourcePurchaseAccountId, "policy sourcePurchaseAccountId") },
-          { supplierId: po.supplierId },
-          change.goods,
-          "External supplier price adjustment, PO " + po.poNumber
-        ),
-        ...signedPair(
-          { ledgerAccountId: defined(p.sourcePurchaseAccountId, "policy sourcePurchaseAccountId") },
-          input.freightCreditorAccountId != null
-            ? { ledgerAccountId: input.freightCreditorAccountId }
-            : netted
-              ? { supplierId: po.supplierId }
-              : { ledgerAccountId: defined(p.sourceChargeAccrualAccountId, "policy sourceChargeAccrualAccountId") },
-          change.charge,
-          "Confirmed charge accrual adjustment, PO " + po.poNumber
-        ),
-      ];
+      const lines = supplierVoucherLines({ p, po, change, netted, input });
       const voucher = await postErpVoucherTx(tx, {
         companyId: data.trade.sourceCompanyId,
         voucherType: "Journal",
@@ -135,6 +115,7 @@ export async function applyCostDeltasTx(tx: DbTransaction, data: CostDeltaTradeD
       if (historical && voucher.replayed) rejectEdit("Historical adjustment already posted without revision evidence");
       vouchers.push(voucher.voucher.id);
       const update = sourcePoUpdate(po, change);
+      if (!Object.keys(update).length) continue;
       if (historical) await assertTransactionCompanyScope(tx, data.trade.sourceCompanyId);
       await tx.update(purchaseOrders).set(update).where(eq(purchaseOrders.id, po.id));
     }
@@ -202,10 +183,11 @@ export async function applyCostDeltasTx(tx: DbTransaction, data: CostDeltaTradeD
     return vouchers;
   };
   const vouchers = await prepareVoucherSet();
-  if (!totalDelta.isZero()) {
+  if (!goodsDelta.isZero() || !chargesDelta.isZero()) {
     const update = buildCostUpdate(goodsDelta, data, chargesDelta, input);
     if (historical) await assertTransactionCompanyScope(tx, data.trade.destinationCompanyId);
-    await tx.update(purchaseOrders).set(update).where(eq(purchaseOrders.id, data.destination.po.id));
+    if (Object.keys(update).length)
+      await tx.update(purchaseOrders).set(update).where(eq(purchaseOrders.id, data.destination.po.id));
     if (historical) await assertTransactionCompanyScope(tx, data.trade.sourceCompanyId);
     await updateDestinationContainer(tx, goodsDelta, data, chargesDelta, after);
     await tx
@@ -217,11 +199,6 @@ export async function applyCostDeltasTx(tx: DbTransaction, data: CostDeltaTradeD
       .where(eq(intercompanyImportBatchContainers.id, data.imported.id));
   }
   return { amountAfter: after.toFixed(2), vouchers };
-}
-
-function validEvidence(value: string | null | undefined) {
-  const trimmed = value?.trim();
-  return trimmed && trimmed.length >= 3 ? trimmed : null;
 }
 
 function calculateTradeDelta(input: CostDeltaInput, goodsDelta: Decimal, data: CostDeltaTradeData, tx: DbTransaction) {
@@ -248,7 +225,7 @@ function buildCostUpdate(goodsDelta: Decimal, data: CostDeltaTradeData, chargesD
     update.itemsTotal = cents(data.destination.po.itemsTotal ?? "0")
       .plus(goodsDelta)
       .toFixed(2);
-  if (!chargesDelta.isZero()) {
+  if (!chargesDelta.isZero() && !input.poDeltas.some((d) => d.supplierCorrection)) {
     const fields = [...new Set(input.poDeltas.filter((x) => !x.charge.isZero()).map((x) => x.chargeField))];
     if (fields.length !== 1 || !fields[0]) rejectEdit("A confirmed revision must use one charge type");
     const field = fields[0],
@@ -258,16 +235,6 @@ function buildCostUpdate(goodsDelta: Decimal, data: CostDeltaTradeData, chargesD
     update.chargesEdited = true;
   }
   return update;
-}
-
-function buildChargeEvidence(chargesDelta: Decimal, data: CostDeltaTradeData, input: CostDeltaInput) {
-  const chargeEvidence = chargesDelta.isZero()
-    ? null
-    : (validEvidence(data.imported.chargeEvidenceReference) ?? validEvidence(input.chargeEvidenceReference));
-  if (!chargesDelta.isZero() && !chargeEvidence) {
-    rejectEdit("Confirmed charges need an invoice evidence reference", "IC_CHARGE_EVIDENCE_REQUIRED", 422);
-  }
-  return chargeEvidence;
 }
 
 function updateDestinationContainer(
@@ -297,4 +264,37 @@ function updateDestinationContainer(
       grandTotal: after.toFixed(2),
     })
     .where(eq(containers.id, data.physical.id));
+}
+
+function supplierVoucherLines({
+  p,
+  po,
+  change,
+  netted,
+  input,
+}: {
+  p: CostDeltaTradeData["policy"];
+  po: SourcePo;
+  change: PoDelta;
+  netted: boolean;
+  input: CostDeltaInput;
+}) {
+  return [
+    ...signedPair(
+      { ledgerAccountId: defined(p.sourcePurchaseAccountId, "policy sourcePurchaseAccountId") },
+      { supplierId: po.supplierId },
+      change.goods,
+      "External supplier price adjustment, PO " + po.poNumber
+    ),
+    ...signedPair(
+      { ledgerAccountId: defined(p.sourcePurchaseAccountId, "policy sourcePurchaseAccountId") },
+      input.freightCreditorAccountId != null
+        ? { ledgerAccountId: input.freightCreditorAccountId }
+        : netted
+          ? { supplierId: po.supplierId }
+          : { ledgerAccountId: defined(p.sourceChargeAccrualAccountId, "policy sourceChargeAccrualAccountId") },
+      change.charge,
+      "Confirmed charge accrual adjustment, PO " + po.poNumber
+    ),
+  ];
 }

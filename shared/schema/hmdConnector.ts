@@ -13,7 +13,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 /**
- * Sign-in state of the HMD AI connector (migration 0130). The connector package
+ * Sign-in state of the HMD AI connector (migration 0131). The connector package
  * writes it; a record key is the hash of a secret, never the secret itself.
  */
 export const hmdConnectorSecurityRecords = pgTable(

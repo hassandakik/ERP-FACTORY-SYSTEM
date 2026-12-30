@@ -1,3 +1,11 @@
+import {
+  stockTableClass,
+  stockHeaderClass,
+  stockHeaderRowClass,
+  stockNameHeaderClass,
+  stockNumberHeaderClass,
+  stockFooterClass,
+} from "./stockViewPresentation";
 import { DraftHeader, DraftCell, useDraftColumn } from "./mhd/MhdDraftEditor";
 import { useContext } from "react";
 import { MhdSales, SoldCell, SoldHeader } from "./mhd/MhdSales";
@@ -37,7 +45,7 @@ export function CombinedStockViewContent({
   const draftColumn = useDraftColumn();
   const mhd = useContext(MhdSales);
   return (
-    <MobileCardsTable {...mobileCards.tableProps} className="w-full text-sm border-collapse">
+    <MobileCardsTable {...mobileCards.tableProps} className={stockTableClass}>
       <CombinedStockHeadings {...{ renderColumnHeader, uniqueCategories, visibleLocations }} />
       <tbody className="divide-y divide-border">
         {(() => {
@@ -62,7 +70,7 @@ export function CombinedStockViewContent({
                     (uniqueCategories.length > 0 ? 1 : 0)
                   }
                   formatAmount={formatAmount}
-                />
+                />,
               );
             }
             rows.push(
@@ -75,7 +83,7 @@ export function CombinedStockViewContent({
                 visibleLocations={visibleLocations}
                 openMovement={openMovement}
                 formatAmount={formatAmount}
-              />
+              />,
             );
           }
           return rows;
@@ -83,7 +91,7 @@ export function CombinedStockViewContent({
       </tbody>
       {/* Grand total footer */}
       <tfoot>
-        <tr className="bg-muted/50 border-t-2 font-semibold">
+        <tr className={stockFooterClass}>
           <td className="px-4 py-2.5 whitespace-nowrap sticky start-0 bg-muted/50 z-10">
             {tNode("location-inventory.totalItems", { count: filteredCombinedRows.length })}
           </td>
@@ -134,30 +142,24 @@ function CombinedStockHeadings({
   "renderColumnHeader" | "uniqueCategories" | "visibleLocations"
 >) {
   return (
-    <thead className="sticky top-0 z-30 bg-muted">
-      <tr className="bg-muted/60 border-b">
-        <th className="text-start px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap sticky start-0 bg-muted/60 z-10">
-          {renderColumnHeader("name")}
-        </th>
+    <thead className={stockHeaderClass}>
+      <tr className={stockHeaderRowClass}>
+        <th className={stockNameHeaderClass}>{renderColumnHeader("name")}</th>
         {uniqueCategories.length > 0 && (
           <th className="text-start px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap">
             {renderColumnHeader("category")}
           </th>
         )}
         {visibleLocations.map((loc) => (
-          <th key={loc.name} className="text-end px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap">
+          <th key={loc.name} className={stockNumberHeaderClass}>
             {renderColumnHeader(`location:${loc.id}`)}
           </th>
         ))}
         <th className="text-end px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap border-s">
           {renderColumnHeader("totalQty")}
         </th>
-        <th className="text-end px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap">
-          {renderColumnHeader("avgCost")}
-        </th>
-        <th className="text-end px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap">
-          {renderColumnHeader("totalValue")}
-        </th>
+        <th className={stockNumberHeaderClass}>{renderColumnHeader("avgCost")}</th>
+        <th className={stockNumberHeaderClass}>{renderColumnHeader("totalValue")}</th>
         <SoldHeader />
         <DraftHeader />
       </tr>

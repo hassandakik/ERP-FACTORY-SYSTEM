@@ -167,20 +167,35 @@ export function useStockTransferOrderWorkflows({
         return;
       }
 
-      await saveStockTransferEdit(apiRequest, {
-        voucherId: editVoucherId,
-        transferId: existingTransfer.id,
-        header: {
+      if ("chargeLifecycleStatus" in existingTransfer && existingTransfer.chargeLifecycleStatus === "draft") {
+        if (!isOptional || !("chargeRevision" in existingTransfer) || !existingTransfer.chargeRevision) {
+          refuse(t("stock-transfer-order.cannotSave"), t("stock-transfer-order.restoreTheSavedCharges"));
+          return;
+        }
+        await apiRequest("POST", `/api/stock-transfers/${existingTransfer.id}/draft-revisions`, {
+          voucherId: editVoucherId,
+          chargeRevision: existingTransfer.chargeRevision,
+          destinationLocationId,
           voucherDate: format(transferDate, "yyyy-MM-dd"),
-          description: persistedDescription,
-          optional: isOptional,
-        },
-        lines: { destinationLocationId, notes: persistedDescription, items: nonZeroItems.map(transferOrderLine) },
-      });
-      await apiRequest("POST", `/api/stock-transfers/${existingTransfer.id}/revisions`, {
-        note: revisionNote.trim() || null,
-        items: revisionItems,
-      });
+          note: revisionNote.trim() || null,
+          items: revisionItems,
+        });
+      } else {
+        await saveStockTransferEdit(apiRequest, {
+          voucherId: editVoucherId,
+          transferId: existingTransfer.id,
+          header: {
+            voucherDate: format(transferDate, "yyyy-MM-dd"),
+            description: persistedDescription,
+            optional: isOptional,
+          },
+          lines: { destinationLocationId, notes: persistedDescription, items: nonZeroItems.map(transferOrderLine) },
+        });
+        await apiRequest("POST", `/api/stock-transfers/${existingTransfer.id}/revisions`, {
+          note: revisionNote.trim() || null,
+          items: revisionItems,
+        });
+      }
 
       void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
       void queryClient.invalidateQueries({ queryKey: [API.stockTransfers.root.path, editVoucherId] });

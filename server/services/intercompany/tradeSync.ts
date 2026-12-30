@@ -1,8 +1,8 @@
+import { planSupplierCharges, writeSupplierCharges } from "./trade-sync/supplierCharges";
 import { validatedTradeLines } from "./linkedTradeLines";
 import { resolveLinkedProductPair } from "./trade-sync/resolveLinkedProductPair";
 import { auditDigest } from "./cutoverAuditJson";
 import type Decimal from "decimal.js";
-/** Phase 3: atomically mirror source/destination PO pricing, and append adjustment journals. */
 import { eq } from "drizzle-orm";
 import { intercompanyTradeRevisions, poLineItems } from "@shared/schema";
 import { db, type DbTransaction } from "../../db";
@@ -61,7 +61,7 @@ export async function editLinkedTrade(input: LinkedTradeEditInput, identity: Edi
   const trade = await assertTradeAccess(input.tradeId, identity);
   validateTradeEdit(input);
   const replacementRequested = input.lines.some((line) => line.replacementStockItemId !== undefined);
-  const replacementFingerprint = replacementRequested ? auditDigest(input) : null;
+  const replacementFingerprint = replacementRequested || input.supplierCharges ? auditDigest(input) : null;
   return withTradeScope(identity, [trade.sourceCompanyId, trade.destinationCompanyId], () =>
     db.transaction(async (tx) => {
       await lockCompany(tx, "linkedTrade", trade.sourceCompanyId);
@@ -125,14 +125,7 @@ export async function editLinkedTrade(input: LinkedTradeEditInput, identity: Edi
         goodsByPo.set(a.poId, (goodsByPo.get(a.poId) ?? new MoneyDecimal(0)).plus(total));
         if (lineChanged(a, row)) changed = true;
       }
-      if (!changed) rejectEdit("No purchase-order values changed", "IC_EDIT_NO_CHANGE", 422);
-      const poDeltas = data.source.map((g) => ({
-        poId: g.po.id,
-        goods: (goodsByPo.get(g.po.id) ?? new MoneyDecimal(0)).minus(cents(g.po.itemsTotal ?? "0")),
-        charge: new MoneyDecimal(0),
-      }));
-      const next = fullPoCost(data.destination.po).plus(sumMoney(poDeltas.map((d) => d.goods)));
-      if (!next.gt(0)) rejectEdit("A linked PO cannot have non-positive landed cost");
+      const { chargePlan, next, poDeltas } = planCosts(data, input, goodsByPo, changed);
       const revision = await loadRevision({
         tx,
         data,
@@ -144,24 +137,14 @@ export async function editLinkedTrade(input: LinkedTradeEditInput, identity: Edi
         productReplacements,
         replacementFingerprint,
       });
-      const replacementsBySource = new Map(productReplacements.map((p) => [p.sourceId, p]));
-      for (const line of updates) {
-        const patch = { quantity: line.quantity, rate: line.rate, lineTotal: line.lineTotal, itemName: line.itemName };
-        const replacement = replacementsBySource.get(line.sourceId);
-        await tx
-          .update(poLineItems)
-          .set({ ...patch, ...(replacement ? { stockItemId: replacement.sourceAfterId } : {}) })
-          .where(eq(poLineItems.id, line.sourceId));
-        await tx
-          .update(poLineItems)
-          .set({ ...patch, ...(replacement ? { stockItemId: replacement.destAfterId } : {}) })
-          .where(eq(poLineItems.id, line.destId));
-      }
+      await writeSupplierCharges(tx, data, chargePlan);
+      await writeLinkedLines(tx, updates, productReplacements);
       const result = await applyCostDeltasTx(tx, data, {
         revisionId: revision.id,
         postingDate: input.postingDate,
         reason: input.reason,
         actorUserId: identity.actorUserId,
+        chargeEvidenceReference: chargePlan?.reference,
         poDeltas,
       });
       const releasedCredit = await releaseEditOverallocationTx(tx, {
@@ -221,7 +204,12 @@ async function loadRevision({
     postingDate: input.postingDate,
     amountAfter: next.toFixed(2),
     reason: input.reason.trim(),
-    evidence: { lines: updates, ...(replacementRequested ? { productReplacements, replacementFingerprint } : {}) },
+    evidence: {
+      lines: updates,
+      ...(replacementRequested ? { productReplacements } : {}),
+      ...(input.supplierCharges ? { supplierCharges: input.supplierCharges } : {}),
+      replacementFingerprint,
+    },
   });
 }
 
@@ -275,4 +263,38 @@ function validateReplayedEdit(
   }
   const saved = (duplicate.evidence as { replacementFingerprint?: string | null }).replacementFingerprint ?? null;
   if (saved !== replacementFingerprint) rejectEdit("Request key was used for another product change", "IC_EDIT_REPLAY");
+}
+
+async function writeLinkedLines(
+  tx: DbTransaction,
+  updates: LinkedLineUpdate[],
+  productReplacements: LinkedProductReplacement[]
+) {
+  const replacementsBySource = new Map(productReplacements.map((p) => [p.sourceId, p]));
+  for (const line of updates) {
+    const patch = { quantity: line.quantity, rate: line.rate, lineTotal: line.lineTotal, itemName: line.itemName };
+    const replacement = replacementsBySource.get(line.sourceId);
+    await tx
+      .update(poLineItems)
+      .set({ ...patch, ...(replacement ? { stockItemId: replacement.sourceAfterId } : {}) })
+      .where(eq(poLineItems.id, line.sourceId));
+    await tx
+      .update(poLineItems)
+      .set({ ...patch, ...(replacement ? { stockItemId: replacement.destAfterId } : {}) })
+      .where(eq(poLineItems.id, line.destId));
+  }
+}
+
+function planCosts(data: TradeData, input: LinkedTradeEditInput, goodsByPo: Map<number, Decimal>, changed: boolean) {
+  const chargePlan = planSupplierCharges(data, input.supplierCharges);
+  if (!changed && !chargePlan) rejectEdit("No purchase-order values changed", "IC_EDIT_NO_CHANGE", 422);
+  const poDeltas = data.source.map((g) => ({
+    poId: g.po.id,
+    goods: (goodsByPo.get(g.po.id) ?? new MoneyDecimal(0)).minus(cents(g.po.itemsTotal ?? "0")),
+    charge: chargePlan?.delta ?? new MoneyDecimal(0),
+    supplierCorrection: !!chargePlan,
+  }));
+  const next = fullPoCost(data.destination.po).plus(sumMoney(poDeltas.map((d) => d.goods.plus(d.charge))));
+  if (!next.gt(0)) rejectEdit("A linked PO cannot have non-positive landed cost");
+  return { chargePlan, next, poDeltas };
 }

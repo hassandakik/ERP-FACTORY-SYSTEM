@@ -518,7 +518,11 @@
       "checksum": "2f283001799347fa940c9a9e9144d1603fad70712e0a896f229cc868a6687538"
     },
     {
-      "id": "0130_hmd_connector_storage",
+      "id": "0130_reopened_return_receipt_totals",
+      "checksum": "7bce4ee01658d046043dcbff2b411e94d8ed5e5af979eaa9995f37afa0703462"
+    },
+    {
+      "id": "0131_hmd_connector_storage",
       "checksum": "ff48fa3aef44e6df5d55345eddf52f54caff9f1a92178d5331d845b0d412b9be"
     }
   ]
