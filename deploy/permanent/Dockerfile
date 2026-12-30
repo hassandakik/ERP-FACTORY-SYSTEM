@@ -19,6 +19,7 @@ ARG TRIAL_REF=sandbox/permanent-erp
 RUN git clone --branch "$TRIAL_REF" https://github.com/hassandakik/ERP-FACTORY-SYSTEM.git /app
 WORKDIR /app
 RUN npm ci --include=dev --no-audit
+COPY --chown=postgres:postgres client/src/pages/containers/useContainerQueries.ts client/src/pages/containers/ContainerFilters.tsx /app/client/src/pages/containers/
 RUN NODE_OPTIONS=--max-old-space-size=4096 node build.mjs
 COPY deploy/permanent/run.sh /srv/trial/
 EXPOSE 10000
