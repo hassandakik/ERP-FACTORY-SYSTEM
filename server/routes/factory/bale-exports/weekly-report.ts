@@ -4,7 +4,10 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
-import { drawCompanyLogo, streamPdf } from "../../../lib/pdfDocument";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
+import { createCompanyPdf } from "../../../services/companyPdf";
+import { PDF } from "@shared/reportColors";
+import { drawCompanyHeading, streamPdf } from "../../../lib/pdfDocument";
 import { createPdfTable } from "../../../lib/pdfTable";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
@@ -40,8 +43,7 @@ export function registerFactoryWeeklyReportExportRoutes(app: Express) {
 
       // PDF format
       if (format === "pdf") {
-        const PDFDocument = (await import("pdfkit")).default;
-        const doc = new PDFDocument({ margin: 30, size: "A4", layout: "landscape" });
+        const doc = await createCompanyPdf(resolveActiveCompanyId(req), { margin: 30, landscape: true });
         streamPdf(res, doc, "weekly-production-report.pdf");
 
         const pageW = doc.page.width - 60;
@@ -84,7 +86,7 @@ export function registerFactoryWeeklyReportExportRoutes(app: Express) {
               amount("REMAINS", 65),
             ],
             fontSize: 7,
-            header: { height: 14, line: "#000000" },
+            header: { height: 14, line: PDF.ink },
           });
           const opening = defined(openingBalances.get(wk), "week opening balances");
           const sMap = defined(weekStockIn.get(wk), "week stock-in");
@@ -138,7 +140,7 @@ export function registerFactoryWeeklyReportExportRoutes(app: Express) {
               weekTotalTotal > 0.5 ? Math.round(weekTotalTotal).toLocaleString() : "-",
               Math.round(weekTotalRemains).toLocaleString(),
             ],
-            { bold: true, gap: 3, line: "#000000" }
+            { bold: true, gap: 3, line: PDF.ink }
           );
         }
 
@@ -154,13 +156,12 @@ export function registerFactoryWeeklyReportExportRoutes(app: Express) {
   });
 }
 
-function addReportLogo(doc: PDFKit.PDFDocument) {
-  if (!drawCompanyLogo(doc, { y: 10 })) return;
-  if (doc.y < 130) doc.y = 130;
-  doc.moveDown(0.5);
+function addReportLogo(doc: PDFKit.PDFDocument): number {
+  drawCompanyHeading(doc, { y: 10 });
+  return (doc.y = Math.max(doc.y, 130));
 }
 
 /** Where a week starts: at the top margin, or below the logo on the first page. */
 function weekTop(doc: PDFKit.PDFDocument, firstPage: boolean): number {
-  return firstPage && drawCompanyLogo(doc, { y: 10 }) ? Math.max(doc.y, 130) : 30;
+  return firstPage ? addReportLogo(doc) : 30;
 }

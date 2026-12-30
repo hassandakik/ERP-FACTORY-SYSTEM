@@ -4,6 +4,7 @@
  * (company_id, idempotency_key) constraint. No stock or vouchers are posted.
  * These transaction helpers have no HTTP entry point in Phase 1.
  */
+import { hasRolePermissionIgnoringCase } from "@shared/accessControlV2RolePermissions";
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { companies, customers, locations, retailStockOperations, userCompanyRoles } from "@shared/schema";
@@ -27,7 +28,7 @@ export const FACTORY_RETAIL_PAIR = "sack_factory_pair";
 export const FACTORY_RETAIL_CLAIM = "sack_factory_claim";
 export const RETAIL_SOURCE_RESERVATION = "sack_source_reservation";
 
-const roleAllowed = (role: string) => ["owner", "admin", "developer"].includes(role.toLowerCase());
+const roleAllowed = (role: string) => hasRolePermissionIgnoringCase(role, "company.privileged");
 function validatePairRequest(
   pair: Pick<FactoryRetailPair, "factoryCompanyId" | "retailCompanyId">,
   companyIds: number[]

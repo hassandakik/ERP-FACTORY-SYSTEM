@@ -1,3 +1,4 @@
+import { companyBusinessDate } from "../../services/accounting/companyBusinessDate";
 import type { Request, Response } from "express";
 import { normalizeInventoryReportDay } from "../../services/stats/inventoryReconciliationMath";
 import { readInventoryReconciliation } from "../../services/stats/inventoryReconciliation";
@@ -10,7 +11,7 @@ export async function sendInventoryReconciliation(req: Request, res: Response) {
   // It's a consistency check, not an override: never query a different tenant.
   if (req.query.expectedCompany !== String(companyId))
     return res.status(409).json({ message: "Selected company changed" });
-  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Beirut" }).format(new Date());
+  const today = await companyBusinessDate(companyId);
   const day = normalizeInventoryReportDay(req.query.day, today);
   if (!day) return res.status(400).json({ message: "Invalid inventory reconciliation date" });
   const previousDay = new Date(Date.parse(day + "T00:00:00Z") - 86_400_000).toISOString().slice(0, 10);

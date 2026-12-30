@@ -1,3 +1,4 @@
+import { XL } from "@shared/reportColors";
 import { solidFill } from "../../../lib/excelSheet";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 // Extracted from ./locationInventoryExportRoutes.ts
@@ -63,20 +64,20 @@ export async function buildLocationInventoryExportWorkbook({
   workbook.creator = "Factory System";
   workbook.created = new Date();
 
-  const HEADER_BLUE = "FF1F4E79";
-  const HEADER_PURPLE = "FF4B2D7F";
-  const HEADER_TEAL = "FF1D5F6A";
-  const ROW_ALT = "FFF5F8FF";
-  const ROW_WG_ALT = "FFFAF5FF";
-  const TOTAL_BG = "FFE8F0FE";
+  const HEADER_BLUE = XL.brand;
+  const HEADER_PURPLE = XL.accent;
+  const HEADER_TEAL = XL.teal;
+  const ROW_ALT = XL.panel;
+  const ROW_WG_ALT = XL.accentSoft;
+  const TOTAL_BG = XL.brandSoft;
 
   const styleHeaderRow = (row: ExcelJS.Row, argbColor: string) => {
     row.height = 20;
     row.eachCell((cell: ExcelJS.Cell) => {
-      cell.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 11 };
+      cell.font = { bold: true, color: { argb: XL.white }, size: 11 };
       cell.fill = solidFill(argbColor);
       cell.alignment = { vertical: "middle", horizontal: "center" };
-      cell.border = { bottom: { style: "medium", color: { argb: "FFD0D0D0" } } };
+      cell.border = { bottom: { style: "medium", color: { argb: XL.line } } };
     });
   };
 

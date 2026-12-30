@@ -1,3 +1,4 @@
+import { XL } from "@shared/reportColors";
 import { allSheets } from "@shared/universal-excel/sheetLayouts";
 import { optionalSpecializedExcelAppearance } from "@/lib/excelAppearanceClient";
 import type { UniversalExcelAppearance } from "@shared/universal-excel/design";
@@ -33,9 +34,9 @@ export interface WeeklyBonusPaymentExportRow {
   voucherId: number | null;
   reversalVoucherId: number | null;
 }
-const NAVY = "FF17324F",
-  PALE = "FFF1F5F9",
-  WHITE = "FFFFFFFF";
+const NAVY = XL.brand,
+  PALE = XL.panel,
+  WHITE = XL.white;
 const safeText = (text: string | null | undefined) => {
   const value = Array.from(String(text ?? ""), (char) => ((char.codePointAt(0) ?? 0) < 0x20 ? " " : char))
     .join("")

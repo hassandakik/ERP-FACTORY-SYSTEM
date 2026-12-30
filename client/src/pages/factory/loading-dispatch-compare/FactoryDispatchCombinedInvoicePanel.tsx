@@ -204,11 +204,11 @@ export default function FactoryDispatchCombinedInvoicePanel(props: Props) {
               {t("factory-loading.cancel")}
             </Button>
             <Button
-              disabled={!canFinalize || mutation.isPending}
+              disabled={!canFinalize}
+              isLoading={mutation.isPending && t("factory-loading.confirmFinalInvoice")}
               onClick={() => mutation.mutate()}
               data-testid="button-confirm-combined-invoice"
             >
-              {mutation.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
               {t("factory-loading.confirmFinalInvoice")}
             </Button>
           </DialogFooter>

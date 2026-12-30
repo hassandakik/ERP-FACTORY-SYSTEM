@@ -86,7 +86,7 @@ const TYPE_CHIPS = [
 
 const COMPANY_STYLES = [
   "border-violet-200/80 bg-blue-50 text-violet-700 dark:border-violet-400/25 dark:bg-blue-950/70 dark:text-violet-200",
-  "border-emerald-200/80 bg-emerald-50 text-success-soft-foreground dark:border-emerald-400/25 dark:bg-emerald-950/70  ",
+  "border-emerald-200/80 bg-success-soft text-success-soft-foreground dark:border-emerald-400/25  ",
   "border-fuchsia-200/80 bg-blue-50 text-fuchsia-700 dark:border-fuchsia-400/25 dark:bg-blue-950/65 dark:text-fuchsia-200",
 ] as const;
 

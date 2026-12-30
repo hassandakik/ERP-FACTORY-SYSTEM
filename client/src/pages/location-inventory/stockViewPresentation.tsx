@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
+import { formatCount } from "@/lib/format/numbers";
 
 export const stockTableClass = "w-full text-sm border-collapse";
 export const stockHeaderClass = "sticky top-0 z-30 bg-muted";
@@ -33,12 +34,12 @@ export function StockStats({
     <div className="flex flex-wrap gap-3 mb-4">
       <div className="flex items-center gap-2 bg-muted/60 rounded-lg px-3 py-2">
         <Package className="h-4 w-4 text-muted-foreground" />
-        <span className="text-sm font-semibold">{itemCount.toLocaleString()}</span>
+        <span className="text-sm font-semibold">{formatCount(itemCount)}</span>
         <span className="text-xs text-muted-foreground">{t("location-inventory.items")}</span>
       </div>
       <div className="flex items-center gap-2 bg-muted/60 rounded-lg px-3 py-2">
         <Warehouse className="h-4 w-4 text-muted-foreground" />
-        <span className="text-sm font-semibold">{locationCount.toLocaleString()}</span>
+        <span className="text-sm font-semibold">{formatCount(locationCount)}</span>
         <span className="text-xs text-muted-foreground">{t("location-inventory.locations")}</span>
       </div>
       {children}

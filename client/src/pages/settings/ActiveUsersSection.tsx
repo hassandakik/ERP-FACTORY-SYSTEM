@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { DataTableColumn } from "@/components/ui/data-table";
@@ -127,7 +128,7 @@ export function ActiveUsersSection() {
   const [watchingUser, setWatchingUser] = useState<{ userId: string; username: string } | null>(null);
 
   const { data: currentUser } = useQuery<AuthMe>({ queryKey: [API.auth.me.path] });
-  const canWatchUsers = ["Admin", "Owner", "Developer"].includes(currentUser?.role ?? "");
+  const canWatchUsers = hasRolePermission(currentUser?.role, "company.privileged");
 
   type PresenceRow = typeof userPresence.$inferSelect;
 

@@ -106,10 +106,10 @@ export function FactoryCustomerStatementTab(props: {
           <Button
             size="sm"
             onClick={() => props.saveNoteMutation.mutate(props.draftNote ?? "")}
-            disabled={props.saveNoteMutation.isPending}
+            isLoading={props.saveNoteMutation.isPending && t("factory-sales.saving")}
             data-testid="button-save-statement-note"
           >
-            {props.saveNoteMutation.isPending ? t("factory-sales.saving") : t("factory-sales.saveNote")}
+            {t("factory-sales.saveNote")}
           </Button>
         )}
       </div>

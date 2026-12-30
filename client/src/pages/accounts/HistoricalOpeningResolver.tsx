@@ -226,10 +226,10 @@ export function HistoricalOpeningResolver() {
               cell: ({ row, key, draft, isSaving, invalidRate }) => (
                 <Button
                   size="sm"
-                  disabled={isSaving || invalidRate || !rowKeys.has(key)}
+                  disabled={invalidRate || !rowKeys.has(key)}
+                  isLoading={isSaving && t("accounts.resolve")}
                   onClick={() => mutation.mutate({ row, draft })}
                 >
-                  {isSaving && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
                   {t("accounts.resolve")}
                 </Button>
               ),

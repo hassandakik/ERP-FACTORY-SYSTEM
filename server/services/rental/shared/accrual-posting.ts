@@ -8,6 +8,7 @@
  * locked and only unaccrued rows are taken, so a second run finds nothing; the
  * identity makes a replay of the same batch return the voucher already posted.
  */
+import { COMPANY } from "@shared/knownCompanies";
 import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { propertyMonthlyLedger } from "@shared/schema";
 import type { DbTransaction } from "../../../db";
@@ -165,7 +166,7 @@ export async function postAccrualPassTx(tx: DbTransaction, input: AccrualPassPos
     eq(propertyMonthlyLedger.module, input.module)
   );
   const linkedHadiRows =
-    input.companyId === 1 && input.module === "ERP" && input.pass === "accrual"
+    input.companyId === COMPANY.HADI && input.module === "ERP" && input.pass === "accrual"
       ? and(
           eq(propertyMonthlyLedger.companyId, 13),
           eq(propertyMonthlyLedger.module, "PROPERTIES"),

@@ -171,12 +171,11 @@ export function CleanEmptyAccountsDialog({ open, onOpenChange, companyId }: Clea
           </Button>
           <Button
             variant="destructive"
-            disabled={selected.length === 0 || deleteMutation.isPending}
+            disabled={selected.length === 0}
+            isLoading={deleteMutation.isPending && t("settings-system.deleting")}
             onClick={() => deleteMutation.mutate(selected)}
           >
-            {deleteMutation.isPending
-              ? t("settings-system.deleting")
-              : t("settings-system.deleteAccounts", { count: String(selected.length) })}
+            {t("settings-system.deleteAccounts", { count: String(selected.length) })}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -1,3 +1,4 @@
+import { PDF } from "@shared/reportColors";
 import { containsArabic, createArabicLayout, registerArabicFont } from "./pdfDocument";
 
 type Align = "left" | "center" | "right";
@@ -136,7 +137,7 @@ function rowHeightFor(row: Box[], oneLine: number, paddingY: number, texts: Text
  * row `doc.y` is just below the table.
  */
 export function createPdfTable(doc: PDFKit.PDFDocument, options: PdfTableOptions): PdfTable {
-  const { columns, fontSize = 8, rowHeight = 14, paddingX = 2, paddingY = 3, color = "#000000" } = options;
+  const { columns, fontSize = 8, rowHeight = 14, paddingX = 2, paddingY = 3, color = PDF.ink } = options;
   const { header = {}, stripe, rowLine } = options;
   const { margins, height: pageHeight } = doc.page;
   const { x = margins.left, top = margins.top } = options;

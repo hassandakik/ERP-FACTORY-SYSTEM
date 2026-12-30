@@ -1,17 +1,17 @@
 /* Properties rentals body styling (KPI tiles). The page header is the shared PageHeader
    and the section tabs are the shared RentalsHub in every module (Phase 9f). */
 .properties-rentals-premium {
-  --rent-border: rgba(65, 83, 128, 0.18);
+  --rent-border: hsl(var(--shell-hue) 33% 38% / 0.18);
   --rent-surface: #ffffff;
-  --rent-ink: #111c34;
-  --rent-muted: #657189;
+  --rent-ink: hsl(var(--shell-hue) 51% 14%);
+  --rent-muted: hsl(var(--shell-hue) 15% 47%);
 }
 
 .dark .properties-rentals-premium {
-  --rent-border: rgba(164, 181, 230, 0.15);
-  --rent-surface: #1b2336;
-  --rent-ink: #f2f5ff;
-  --rent-muted: #aeb9cf;
+  --rent-border: hsl(var(--shell-hue) 57% 77% / 0.15);
+  --rent-surface: hsl(var(--shell-hue) 33% 16%);
+  --rent-ink: hsl(var(--shell-hue) 100% 97%);
+  --rent-muted: hsl(var(--shell-hue) 26% 75%);
 }
 
 .properties-rentals-premium {
@@ -22,8 +22,8 @@
   align-items: stretch;
 }
 .properties-rentals-stat {
-  --stat-accent: #64748b;
-  --stat-tint: rgba(100, 116, 139, 0.1);
+  --stat-accent: hsl(var(--shell-hue) 16% 47%);
+  --stat-tint: hsl(var(--shell-hue) 16% 47% / 0.1);
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -33,7 +33,7 @@
   background: var(--rent-surface) !important;
   border: 1px solid var(--rent-border) !important;
   border-radius: 15px !important;
-  box-shadow: 0 6px 24px rgba(15, 23, 42, 0.05);
+  box-shadow: 0 6px 24px hsl(var(--shell-hue) 47% 11% / 0.05);
   color: var(--rent-ink);
 }
 .properties-rentals-stat::after {
@@ -50,12 +50,12 @@
   pointer-events: none;
 }
 .properties-rentals-stat--units {
-  --stat-accent: #9aa9c5;
-  --stat-tint: rgba(135, 156, 209, 0.12);
+  --stat-accent: hsl(var(--shell-hue) 27% 69%);
+  --stat-tint: hsl(var(--shell-hue) 45% 67% / 0.12);
 }
 .properties-rentals-stat--rent {
-  --stat-accent: #57a0ff;
-  --stat-tint: rgba(47, 114, 238, 0.16);
+  --stat-accent: hsl(var(--shell-hue) 100% 67%);
+  --stat-tint: hsl(var(--shell-hue) 85% 56% / 0.16);
 }
 .properties-rentals-stat--guarantee {
   --stat-accent: #fa7285;
@@ -66,8 +66,8 @@
   --stat-tint: rgba(16, 185, 129, 0.14);
 }
 .properties-rentals-stat--collect {
-  --stat-accent: #5186db;
-  --stat-tint: rgba(20, 83, 184, 0.14);
+  --stat-accent: hsl(var(--shell-hue) 66% 59%);
+  --stat-tint: hsl(var(--shell-hue) 80% 40% / 0.14);
 }
 .properties-rentals-stat--owed {
   --stat-accent: #fa8a95;
@@ -130,16 +130,16 @@
   border-radius: 14px;
   border: 1px solid var(--rent-border);
   background: var(--rent-surface);
-  box-shadow: 0 5px 16px rgba(15, 23, 42, 0.05);
+  box-shadow: 0 5px 16px hsl(var(--shell-hue) 47% 11% / 0.05);
 }
 .properties-rentals-mobile-stats > div:nth-child(1) {
-  --mobile-stat-tint: rgba(135, 156, 209, 0.12);
+  --mobile-stat-tint: hsl(var(--shell-hue) 45% 67% / 0.12);
 }
 .properties-rentals-mobile-stats > div:nth-child(2) {
-  --mobile-stat-tint: rgba(47, 114, 238, 0.14);
+  --mobile-stat-tint: hsl(var(--shell-hue) 85% 56% / 0.14);
 }
 .properties-rentals-mobile-stats > div:nth-child(3) {
-  --mobile-stat-tint: rgba(16, 81, 185, 0.13);
+  --mobile-stat-tint: hsl(var(--shell-hue) 84% 39% / 0.13);
 }
 .properties-rentals-mobile-stats > div:nth-child(4) {
   --mobile-stat-tint: rgba(225, 78, 100, 0.13);
@@ -148,7 +148,7 @@
   --mobile-stat-tint: rgba(221, 75, 97, 0.13);
 }
 .properties-rentals-mobile-stats > div:nth-child(6) {
-  --mobile-stat-tint: rgba(16, 81, 185, 0.14);
+  --mobile-stat-tint: hsl(var(--shell-hue) 84% 39% / 0.14);
 }
 .properties-rentals-mobile-stats dt {
   color: var(--rent-muted);

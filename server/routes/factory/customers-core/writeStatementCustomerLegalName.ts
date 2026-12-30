@@ -1,4 +1,5 @@
 // Extracted from ./statement-pdf.ts
+import { PDF } from "@shared/reportColors";
 import { containsArabic, createArabicLayout } from "../../../lib/pdfDocument";
 import type { statementPdfStep } from "./statementPdfStep";
 
@@ -15,7 +16,7 @@ export function writeStatementCustomerLegalName({
 > & { x: number; y: number; width: number }) {
   const label = "Customer:  ";
   const lnm = customer.legalName || "";
-  doc.fillColor("#000000").font("Helvetica").fontSize(9);
+  doc.fillColor(PDF.ink).font("Helvetica").fontSize(9);
   if (custHasArabicFont && containsArabic(lnm)) {
     const labelWidth = doc.widthOfString(label);
     doc.text(label, x, y, { lineBreak: false });

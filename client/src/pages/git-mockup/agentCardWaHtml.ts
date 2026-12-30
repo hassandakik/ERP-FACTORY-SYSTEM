@@ -1,11 +1,12 @@
 // Extracted from ./agentCardWaSend.ts: the HTML sections of the agent duty card sent to WhatsApp.
+import { PRINT } from "@shared/printStyles";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { fmtD } from "./helpers";
 import type { AdjEntry, buildAgentCardWaRows } from "./buildAgentCardWaRows";
 import type { loadAgentCardWaContext } from "./loadAgentCardWaContext";
 
 type WaRows = ReturnType<typeof buildAgentCardWaRows>;
-type Esc = Awaited<ReturnType<typeof loadAgentCardWaContext>>["esc"];
+type Esc = ReturnType<typeof loadAgentCardWaContext>["esc"];
 type PrepaidRow = WaRows["waPrepaidRows"][number];
 type OpenPartialRow = WaRows["waVisibleOpenPartial"][number];
 type TransitRow = WaRows["waRemainingRows"][number];
@@ -155,7 +156,7 @@ function transitRowHtml(
   esc: Esc,
   usd0: AmountFormatter
 ): string {
-  const bg = i % 2 === 0 ? "#f0f9ff" : "#e0f2fe";
+  const bg = i % 2 === 0 ? PRINT.white : PRINT.panel;
   return `<tr style="background:${bg}">
           <td style="${tdTransit("left", true)}">${esc(r.containerNumber)}</td>
           <td style="${tdTransit()}">${esc(r.supplierCode ?? r.supplierName ?? "—")}</td>
@@ -187,11 +188,11 @@ export function transitHtml(
     });
     const transitCols = ["CONTAINER", "SUPPLIER", "PLATE", "BORDER DATE", "TRANSPORTER", "LOCATION", "DUTY"];
     transitHtml = `
-        <div style="background:#1e293b;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;margin-top:2px;">
-          <span style="font-size:12px;font-weight:700;color:#f8fafc;text-transform:uppercase;letter-spacing:0.08em;">
+        <div style="background:${PRINT.brand};padding:12px 16px;display:flex;align-items:center;justify-content:space-between;margin-top:2px;">
+          <span style="font-size:12px;font-weight:700;color:${PRINT.white};text-transform:uppercase;letter-spacing:0.08em;">
             In Transit — ${waTransitRows.length} Container${waTransitRows.length !== 1 ? "s" : ""}${waPrepaidRows.length > 0 ? ` (${waPrepaidRows.length} Prepaid)` : ""}
           </span>
-          <span style="font-size:12px;font-weight:700;color:#94a3b8;letter-spacing:0.04em;">${esc(usd0(transitTotal))} Upcoming Duty</span>
+          <span style="font-size:12px;font-weight:700;color:${PRINT.brandTint};letter-spacing:0.04em;">${esc(usd0(transitTotal))} Upcoming Duty</span>
         </div>
         <table style="width:100%;border-collapse:collapse;">
           <thead><tr>${transitCols.map((h) => `<th style="${thTransit()}">${h}</th>`).join("")}</tr></thead>

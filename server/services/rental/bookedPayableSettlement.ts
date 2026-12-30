@@ -1,4 +1,5 @@
 // Extracted from ./rentalPaymentPostingServicePostGroupCore.ts
+import { COMPANY } from "@shared/knownCompanies";
 import { type RentalModule } from "../../routes/rental/shared";
 import {
   getRentalBillingDay,
@@ -25,7 +26,7 @@ export function shopBillingSchedule(contract: RentalContractRef | null | undefin
 
 /** Company 19 / contract 52 (Kitwe) legacy calendar-month contract. */
 export function isKitweCalendarContract(companyId: number, contractId: number): boolean {
-  return companyId === 19 && contractId === 52 && isKitweCalendarMonthContract(contractId);
+  return companyId === COMPANY.ZAMBIA && contractId === 52 && isKitweCalendarMonthContract(contractId);
 }
 
 /**

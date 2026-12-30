@@ -1,3 +1,4 @@
+import { isRoleIn, ADMIN_OR_OWNER_ROLES } from "@shared/roleGroups";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { parseDecision, type WeeklyDecision } from "./weeklyBonusReviewDecision";
 import type { Express, Request, Response } from "express";
@@ -34,7 +35,7 @@ const weeklyDecideInput = {
 } satisfies RequestSchemas;
 const guard = requireFactoryTabAccess("factory/stock-entry", "hide_tab_stockentry_production_targets");
 const allowed = (req: Request): boolean =>
-  ["Admin", "Owner"].includes(String(req.session.currentRole || req.user?.role || ""));
+  isRoleIn(ADMIN_OR_OWNER_ROLES, String(req.session.currentRole || req.user?.role || ""));
 const companyFor = (req: Request): number | null => {
   const id = Number(resolveActiveCompanyId(req));
   return Number.isSafeInteger(id) && id > 0 ? id : null;

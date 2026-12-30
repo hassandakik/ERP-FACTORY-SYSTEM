@@ -2,6 +2,7 @@
  * Container-specific additions to expected items, separate from the reusable
  * customer proforma. Only Admin, Developer and Owner may write/read these edits.
  */
+import { hasRolePermissionIgnoringCase } from "@shared/accessControlV2RolePermissions";
 import { readEveryRow } from "../../../../lib/rowErrors";
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
@@ -51,9 +52,7 @@ const deleteExtraItemInput = {
 } satisfies RequestSchemas;
 
 function allowed(req: Request): boolean {
-  return ["admin", "developer", "owner"].includes(
-    String(req.session.currentRole || req.session.role || "").toLowerCase()
-  );
+  return hasRolePermissionIgnoringCase(String(req.session.currentRole || req.session.role || ""), "company.privileged");
 }
 
 function validateExtraItems(raw: unknown): ExtraInput[] {

@@ -1,3 +1,4 @@
+import { XL } from "@shared/reportColors";
 import { addCompanyHeading } from "../../lib/excelSheet";
 import { loadCompanyDocumentIdentity } from "../../services/companyDocumentIdentity";
 import { solidFill } from "../../lib/excelSheet";
@@ -77,7 +78,7 @@ export function registerFactoryPayrollExportRoutes(app: Express, requireAuth: Re
           titleRow.getCell(1).alignment = { horizontal: "center" };
           sheet.mergeCells(titleRow.number, 1, titleRow.number, numCols);
           const periodRow = sheet.addRow([`Period: ${startDate} to ${endDate}`]);
-          periodRow.getCell(1).font = { size: 10, color: { argb: "FF555555" } };
+          periodRow.getCell(1).font = { size: 10, color: { argb: XL.muted } };
           sheet.mergeCells(periodRow.number, 1, periodRow.number, numCols);
           sheet.addRow([]);
         }
@@ -130,8 +131,8 @@ export function registerFactoryPayrollExportRoutes(app: Express, requireAuth: Re
           ]);
           headerRow.alignment = { horizontal: "center" };
           headerRow.eachCell((cell) => {
-            cell.fill = solidFill("FF1F3864");
-            cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
+            cell.fill = solidFill(XL.brand);
+            cell.font = { bold: true, color: { argb: XL.white } };
           });
 
           for (const row of payrollData) {
@@ -185,8 +186,8 @@ export function registerFactoryPayrollExportRoutes(app: Express, requireAuth: Re
         const detailsHeaderRow = detailHeaders(detailsSheet);
         detailsHeaderRow.alignment = { horizontal: "center" };
         detailsHeaderRow.eachCell((cell) => {
-          cell.fill = solidFill("FF1F3864");
-          cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
+          cell.fill = solidFill(XL.brand);
+          cell.font = { bold: true, color: { argb: XL.white } };
         });
 
         const seenWorkers = new Set<number>();

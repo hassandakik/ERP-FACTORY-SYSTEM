@@ -1,3 +1,4 @@
+import { XL } from "@shared/reportColors";
 import { formatDateTime } from "@/lib/format";
 import type { MessageParamValue } from "@shared/i18n/messageFormat";
 import { useEffect, useRef, useState } from "react";
@@ -72,8 +73,8 @@ export function MhdViewManager() {
         { header: mt("factory-setup.articleCode2"), key: "articleCode", width: 28 },
         { header: mt("factory-setup.itemName"), key: "itemName", width: 50 },
       ];
-      worksheet.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
-      worksheet.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1C2541" } };
+      worksheet.getRow(1).font = { bold: true, color: { argb: XL.white } };
+      worksheet.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: XL.ink } };
       worksheet.getColumn(1).numFmt = "@";
       if (withProducts && data) {
         const existing = new Map(data.rows.map((row) => [normalize(row.articleCode), row.itemName]));

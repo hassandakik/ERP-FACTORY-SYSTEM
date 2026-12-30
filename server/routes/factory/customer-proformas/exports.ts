@@ -1,3 +1,5 @@
+import { currencyAmountPrefix } from "@shared/currencyCatalog";
+import { XL } from "@shared/reportColors";
 import { sendDocumentWorkbook } from "../../../services/companyReportWorkbook";
 import { addCompanyHeading } from "../../../lib/excelSheet";
 import { loadCompanyDocumentIdentity } from "../../../services/companyDocumentIdentity";
@@ -75,30 +77,7 @@ export function registerFactoryCustomerProformaExportRoutes(app: Express) {
       const { hideProformaPrice: hideSellingExcel } = await getExportPriceVisibility(req);
       const resolveBaseCurrency = () => company?.baseCurrency || "USD";
       const baseCurrency = resolveBaseCurrency();
-      const currencySymbolMap: Record<string, string> = {
-        USD: "$ ",
-        GBP: "£",
-        EUR: "€",
-        CFA: "CFA ",
-        XOF: "CFA ",
-        XAF: "CFA ",
-        CAD: "CA$ ",
-        AUD: "A$ ",
-        CHF: "CHF ",
-        JPY: "¥",
-        INR: "₹",
-        AED: "AED ",
-        MXN: "MX$ ",
-        BRL: "R$ ",
-        ZAR: "R",
-        SGD: "S$ ",
-        HKD: "HK$ ",
-        NOK: "kr ",
-        SEK: "kr ",
-        DKK: "kr ",
-      };
-      const resolveCurrSym = () => currencySymbolMap[baseCurrency.toUpperCase()] ?? baseCurrency + " ";
-      const currSym = resolveCurrSym();
+      const currSym = currencyAmountPrefix(baseCurrency);
       const fmtPrice = (n: number) => currSym + (n % 1 === 0 ? n.toLocaleString() : n.toFixed(2));
       const fmtKg = (n: number) => (n % 1 === 0 ? String(n) : n.toFixed(2));
       const ExcelJS = (await import("exceljs")).default;
@@ -118,11 +97,11 @@ export function registerFactoryCustomerProformaExportRoutes(app: Express) {
 
       const dateStr = (await loadFileDates(req.session.userId)).day(new Date());
       const r3 = sheet.addRow([`Date: ${dateStr}`]);
-      r3.getCell(1).font = { size: 10, color: { argb: "FF555555" } };
+      r3.getCell(1).font = { size: 10, color: { argb: XL.muted } };
       sheet.mergeCells(r3.number, 1, r3.number, COL_COUNT);
 
       const r4 = sheet.addRow([`Proforma: ${proforma.name}`]);
-      r4.getCell(1).font = { size: 10, color: { argb: "FF555555" } };
+      r4.getCell(1).font = { size: 10, color: { argb: XL.muted } };
       sheet.mergeCells(r4.number, 1, r4.number, COL_COUNT);
 
       sheet.addRow([]);
@@ -133,8 +112,8 @@ export function registerFactoryCustomerProformaExportRoutes(app: Express) {
       if (!hideSellingExcel) hdrCells.push("Total Price");
       const hdrRow = sheet.addRow(hdrCells);
       hdrRow.eachCell((cell) => {
-        cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
-        cell.fill = solidFill("FF1F3864");
+        cell.font = { bold: true, color: { argb: XL.white } };
+        cell.fill = solidFill(XL.brand);
         cell.alignment = { horizontal: "center" };
       });
 
@@ -171,7 +150,7 @@ export function registerFactoryCustomerProformaExportRoutes(app: Express) {
         }
         if (idx % 2 === 1) {
           dr.eachCell((cell) => {
-            cell.fill = solidFill("FFF5F5F5");
+            cell.fill = solidFill(XL.panel);
           });
         }
       });

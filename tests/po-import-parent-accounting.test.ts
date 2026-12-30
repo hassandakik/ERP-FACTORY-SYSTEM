@@ -419,6 +419,41 @@ describe("PO import parent accounting", () => {
     await db.update(schema.companies).set({ parentCompanyId }).where(eq(schema.companies.id, ctx.companyId));
   });
 
+  it("posts only the parent-paid freight when the goods themselves cost zero", async () => {
+    const result = await agent.post("/api/po-import/import").send(
+      importPayload({
+        suffix: "SP-FREIGHT-ONLY",
+        poNumber: "PO-SP-FREIGHT-ONLY",
+        itemTotal: 0,
+        freight: 10,
+        freightPaidBy: "parent",
+      })
+    );
+    expect(result.status, result.text).toBe(200);
+    const posting = defined(await postingFor("PO-SP-FREIGHT-ONLY"), "freight-only posting");
+    expect(posting.entries).toHaveLength(2);
+    expect(posting.entries).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ ledger_account_id: parentFreightAccountId, credit_amount: "10.00" }),
+        expect.objectContaining({ debit_amount: "10.00", credit_amount: "0.00" }),
+      ])
+    );
+  });
+
+  it("imports fully zero-value linked orders without a parent journal", async () => {
+    const result = await agent.post("/api/po-import/import").send(
+      importPayload({
+        suffix: "SP-ZERO",
+        poNumber: "PO-SP-ZERO",
+        itemTotal: 0,
+        freight: 0,
+        freightPaidBy: "supplier",
+      })
+    );
+    expect(result.status, result.text).toBe(200);
+    expect(await postingFor("PO-SP-ZERO")).toBeNull();
+  });
+
   it("keeps the normal linked ERP subsidiary path working", async () => {
     await db.update(schema.companies).set({ companyType: "erp" }).where(eq(schema.companies.id, ctx.companyId));
 

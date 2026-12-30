@@ -22,8 +22,8 @@ export function computeStockPdfTotalsAndTitles(
   // Title lines
   const mainTitle = locationName ?? companyName;
   const groupNameForTitle = stockGroupId === null ? "Unassigned" : rows[0]?.groupName;
-  const subTitle =
-    stockGroupId !== undefined && groupNameForTitle ? `Godown Summary — ${groupNameForTitle}` : "Godown Summary";
+  const groupTitle = stockGroupId === undefined ? "" : groupNameForTitle || "";
+  const subTitle = groupTitle;
 
   // ── Column geometry ──────────────────────────────────────────────────────────
   // Qty column split: number + UOM label

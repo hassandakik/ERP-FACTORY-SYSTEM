@@ -10,6 +10,7 @@
  * The operator tool refreshes the intercompany POS mirror for the date after
  * the apply commits.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { eq } from "drizzle-orm";
 import type { PoolClient } from "pg";
 import * as schema from "@shared/schema";
@@ -49,7 +50,7 @@ async function authorize(client: Queryable, event: Phase9PosSaleCancelEvent): Pr
   if (!row || row.active !== true) {
     throw new Phase9EventConflict("PHASE9_ACTOR_ACCESS_REVOKED", { actorUserId: event.actorUserId });
   }
-  if (!["Admin", "Developer"].includes(String(row.role))) {
+  if (!hasRolePermission(String(row.role), "system.admin")) {
     throw new Phase9EventConflict("PHASE9_ACTOR_ROLE_NOT_PERMITTED", {
       actorUserId: event.actorUserId,
       role: String(row.role),

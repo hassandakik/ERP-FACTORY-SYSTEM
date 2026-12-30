@@ -13,6 +13,7 @@
  */
 import type ExcelJS from "exceljs";
 import { resolveUniversalExcelAppearance, type UniversalExcelAppearance } from "./design";
+import { applySheetAccent } from "./companyAccent";
 import { defined } from "../defined";
 
 export type SpecializedSheetPurpose = "report" | "import-template" | "formula-support";
@@ -87,6 +88,7 @@ export function styleSpecializedWorkbook(workbook: ExcelJS.Workbook, options: Sp
     const ws = defined(workbook.getWorksheet(settings.name), "validated worksheet");
     const purpose = settings.purpose ?? "report";
     if (purpose === "import-template" || purpose === "formula-support") continue;
+    applySheetAccent(ws, design);
     // Existing report colors are intentionally preserved by default. Table
     // reports use the regular engine, not this specialized adapter.
     const applyBrandHeader = () => {

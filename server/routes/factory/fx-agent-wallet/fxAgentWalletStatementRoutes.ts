@@ -1,3 +1,4 @@
+import { XL } from "@shared/reportColors";
 import { loadCompanyExcelAppearance } from "../../../services/excelAppearanceSettings";
 import type { UniversalExcelAppearance } from "@shared/universal-excel/design";
 import { solidFill } from "../../../lib/excelSheet";
@@ -182,7 +183,7 @@ async function xlsx(s: EurStatement, appearance: UniversalExcelAppearance): Prom
   sheet.columns = [{ width: 16 }, { width: 41 }, { width: 57 }, { width: 20 }, { width: 20 }, { width: 22 }];
   sheet.mergeCells("A1:F1");
   sheet.getCell("A1").value = "EUR Account Ledger";
-  sheet.getCell("A1").font = { bold: true, size: 17, color: { argb: "FF183153" } };
+  sheet.getCell("A1").font = { bold: true, size: 17, color: { argb: XL.brand } };
   sheet.mergeCells("A2:F2");
   sheet.getCell("A2").value = s.accountName;
   sheet.mergeCells("A3:F3");
@@ -190,8 +191,8 @@ async function xlsx(s: EurStatement, appearance: UniversalExcelAppearance): Prom
   sheet.mergeCells("A4:F4");
   sheet.getCell("A4").value = "Opening EUR: " + money(s.openingEur) + "    Closing EUR: " + money(s.closingEur);
   const head = sheet.addRow(["Date", "Particulars", "Notes / Agreed Rate", "EUR Debit", "EUR Credit", "EUR Balance"]);
-  head.font = { bold: true, color: { argb: "FFFFFFFF" } };
-  head.fill = solidFill("FF183153");
+  head.font = { bold: true, color: { argb: XL.white } };
+  head.fill = solidFill(XL.brand);
   sheet.addRow([s.fromDate || s.activatedOn, "Opening Balance", "", null, null, Number(s.openingEur)]);
   const appendSettlements = () => {
     for (const row of s.rows) {
@@ -211,7 +212,7 @@ async function xlsx(s: EurStatement, appearance: UniversalExcelAppearance): Prom
         row.eurOut === "0.000000" ? null : Number(row.eurOut),
         row.deleted ? null : Number(row.balance),
       ]);
-      if (row.deleted) record.font = { italic: true, color: { argb: "FF94A3B8" } };
+      if (row.deleted) record.font = { italic: true, color: { argb: XL.faint } };
     }
   };
   appendSettlements();
@@ -224,7 +225,7 @@ async function xlsx(s: EurStatement, appearance: UniversalExcelAppearance): Prom
     Number(s.closingEur),
   ]);
   total.font = { bold: true };
-  total.fill = solidFill("FFEAF0F7");
+  total.fill = solidFill(XL.brandSoft);
   for (let n = 6; n <= total.number; n++) {
     for (const col of [4, 5, 6])
       sheet.getRow(n).getCell(col).numFmt = excelNumberFormat("money", {
@@ -253,7 +254,7 @@ export function registerFactoryFxAgentStatementRoutes(app: Express) {
   app.get(route + ".pdf", requireAuth, async (req: Request, res: Response) => {
     try {
       const statement = await build(req);
-      const buffer = await pdf(statement);
+      const buffer = await pdf(statement, readWalletScope(req).companyId);
       res.setHeader("Content-Type", "application/pdf");
       res.setHeader("Content-Disposition", contentDisposition(filename(statement, "pdf")));
       res.setHeader("Cache-Control", "no-store");

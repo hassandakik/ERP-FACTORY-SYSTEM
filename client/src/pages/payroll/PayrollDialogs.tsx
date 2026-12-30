@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
-import { Loader2 } from "lucide-react";
 import type { Employee } from "@shared/schema";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { payrollCatalog } from "@/i18n/catalog/payroll";
@@ -85,10 +84,10 @@ export function WorkerDeductionDialog({
           </Button>
           <Button
             onClick={() => mutation.mutate()}
-            disabled={mutation.isPending || !amount}
+            disabled={!amount}
+            isLoading={mutation.isPending && t("payroll.saveDeduction")}
             data-testid="button-submit-worker-deduction"
           >
-            {mutation.isPending ? <Loader2 className="h-4 w-4 animate-spin me-2" /> : null}
             {t("payroll.saveDeduction")}
           </Button>
         </div>

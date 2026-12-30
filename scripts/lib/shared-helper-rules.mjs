@@ -229,12 +229,83 @@ export const SHARED_HELPER_RULES = [
     use: "solidFill(argb) from server/lib/excelSheet.ts, which also has companyLogoImage and fitColumns",
   },
   {
+    id: "business-day",
+    roots: ["server", "shared", "client/src"],
+    homes: ["shared/pressingTimeZone.ts"],
+    // "Today" worked out in one typed place, whichever company is asking.
+    pattern: /timeZone:\s*["'](?:Asia|Africa|Europe)\/|AT TIME ZONE\s+'(?:Asia|Africa|Europe)\/|getCompanyBusinessDate\(\s*["']/g,
+    use: "companyBusinessDate(companyId) from server/services/accounting/companyBusinessDate.ts; for the pressing hall, pressingToday() from shared/pressingTimeZone.ts",
+  },
+  {
+    id: "containers-on-the-way",
+    roots: ["server", "shared", "client/src"],
+    homes: ["shared/factoryContainersOnTheWay.ts"],
+    pattern: /\[\s*["']PENDING["'],\s*["']IN_TRANSIT["'],\s*["']ARRIVED["']\s*(?:,\s*["']RECEIVED["']\s*)?\]/g,
+    use: "FACTORY_CONTAINERS_ON_THE_WAY from shared/factoryContainersOnTheWay.ts",
+  },
+  {
     id: "document-heading",
     roots: ["server"],
     homes: ["server/services/companyDocumentIdentity.ts"],
     // A document made for one company, headed with a typed name.
     pattern: /["'`]DAKZO SYSTEMS["'`]/g,
     use: "loadCompanyDocumentIdentity(companyId) from server/services/companyDocumentIdentity.ts, which gives the heading, logo and design the company saved",
+  },
+  {
+    id: "company-number",
+    roots: ["server", "shared", "client/src"],
+    homes: ["shared/knownCompanies.ts"],
+    pattern: /[cC]ompanyId\s*[!=]==\s*[1-9]\d*\b/g,
+    use: "a setting for a rule that any company could have, or COMPANY.ZAMBIA from shared/knownCompanies.ts for an agreement of one company",
+  },
+  {
+    id: "role-list",
+    roots: ["server", "shared", "client/src"],
+    homes: ["shared/roleGroups.ts", "shared/accessControlV2RolePermissions.ts"],
+    pattern: /\[\s*"(?:Admin|Owner|Developer|admin|owner|developer)"\s*,[^\]]*\]\.includes\(/g,
+    use: 'hasRolePermission(role, "company.privileged") from shared/accessControlV2RolePermissions.ts, or isRoleIn(MANAGEMENT_ROLES, role) from shared/roleGroups.ts',
+  },
+  {
+    id: "button-spinner",
+    roots: ["client/src"],
+    homes: ["client/src/components/ui/button.tsx"],
+    pattern: /isPending\s*(?:\?|&&)\s*\(?\s*<Loader2/g,
+    use: '<Button isLoading={save.isPending && t("module.saving")}> from client/src/components/ui/button.tsx',
+  },
+  {
+    id: "currency-symbols",
+    roots: ["server", "shared", "client/src"],
+    homes: ["shared/currencyCatalog.ts"],
+    pattern: /\bUSD:\s*["'`]\$ ?["'`]/g,
+    use: "currencySymbol(code), or currencyAmountPrefix(code) straight before an amount, from shared/currencyCatalog.ts",
+  },
+  {
+    id: "avatar-colors",
+    roots: ["client/src"],
+    homes: ["client/src/lib/avatars.ts"],
+    pattern: /\b(?:EMP_)?AVATAR_COLORS\s*=|\bavatarColors\s*=/g,
+    use: "avatarColor(name) and initials(name) from client/src/lib/avatars.ts",
+  },
+  {
+    id: "report-colors",
+    roots: ["server", "shared", "client/src"],
+    homes: ["shared/reportColors.ts", "shared/universal-excel/design.ts"],
+    // Files people fill in and send back, and the colours of real bales and labels, keep their own.
+    ignore: [
+      "server/services/sp-sales-form-v2/constants.ts",
+      "server/services/factory/companyLabelColors.ts",
+      "shared/priorityScanColors.ts",
+    ],
+    pattern:
+      /["'`]FF[0-9A-Fa-f]{6}["'`]|(?:fillColor|strokeColor|\.fill|\.stroke)\(\s*["'`]#[0-9A-Fa-f]{3,6}["'`]/g,
+    use: "XL.brand, XL.danger and the other named colours (PDF.* in a PDF) from shared/reportColors.ts, which follow the company's accent colour",
+  },
+  {
+    id: "company-pdf",
+    roots: ["server"],
+    homes: ["server/lib/pdfDocument.ts"],
+    pattern: /\bnew PDFDocument\(/g,
+    use: "createCompanyPdf(companyId, { margin }) from server/services/companyPdf.ts, which gives the PDF the company's name, logo and colour",
   },
   {
     id: "pdf-document",

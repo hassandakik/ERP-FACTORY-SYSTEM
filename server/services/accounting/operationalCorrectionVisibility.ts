@@ -1,3 +1,4 @@
+import { COMPANY } from "@shared/knownCompanies";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 /**
  * Routine browsing-only visibility policy for an already-posted accounting correction.
@@ -7,7 +8,7 @@ import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
  * every posted entry, including the correcting journal.
  */
 export const ROUTINE_CORRECTION_VOUCHER_ID = 16303;
-export const ROUTINE_CORRECTION_COMPANY_ID = 8;
+export const ROUTINE_CORRECTION_COMPANY_ID = COMPANY.KINSHASA;
 
 export function filterRoutineCorrection(companyId: number, role: string | null | undefined): boolean {
   return companyId === ROUTINE_CORRECTION_COMPANY_ID && !hasRolePermission(role, "system.developer");

@@ -1,4 +1,5 @@
 // Extracted from ./weekly-report.ts
+import { XL } from "@shared/reportColors";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { sendDocumentWorkbook } from "../../../services/companyReportWorkbook";
 import { solidFill } from "../../../lib/excelSheet";
@@ -23,11 +24,11 @@ export async function exportWeeklyReportExcel(req: Request, res: Response) {
     const wb = new ExcelJS.Workbook();
     const sh = wb.addWorksheet("Weekly Report");
 
-    const BLUE = "FF1E40AF";
-    const LIGHT_BLUE = "FFE0EAFF";
-    const DARK_GRAY = "FF374151";
-    const TOTAL_BG = "FFD1FAE5";
-    const BORDER_STYLE: import("exceljs").Border = { style: "thin", color: { argb: "FFD1D5DB" } };
+    const BLUE = XL.brand;
+    const LIGHT_BLUE = XL.brandSoft;
+    const DARK_GRAY = XL.ink;
+    const TOTAL_BG = XL.successSoft;
+    const BORDER_STYLE: import("exceljs").Border = { style: "thin", color: { argb: XL.line } };
     const BORDER_ALL = { top: BORDER_STYLE, left: BORDER_STYLE, bottom: BORDER_STYLE, right: BORDER_STYLE };
 
     sh.getColumn(1).width = 24;
@@ -57,7 +58,7 @@ export async function exportWeeklyReportExcel(req: Request, res: Response) {
       const titleText = `Week of ${fmtDate(monDate)} – ${fmtDate(weekDaysMoSa[6])}  |  ${wk}`;
       const titleCell = titleRow.getCell(1);
       titleCell.value = titleText;
-      titleCell.font = { bold: true, size: 11, color: { argb: "FFFFFFFF" } };
+      titleCell.font = { bold: true, size: 11, color: { argb: XL.white } };
       titleCell.fill = solidFill(BLUE);
       titleCell.alignment = { horizontal: "center", vertical: "middle" };
       sh.mergeCells(row, 1, row, totalCols);
@@ -77,7 +78,7 @@ export async function exportWeeklyReportExcel(req: Request, res: Response) {
       colHeaders.forEach((h, ci) => {
         const cell = headerRow.getCell(ci + 1);
         cell.value = h;
-        cell.font = { bold: true, size: 9, color: { argb: "FFFFFFFF" } };
+        cell.font = { bold: true, size: 9, color: { argb: XL.white } };
         cell.fill = solidFill(DARK_GRAY);
         cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
         cell.border = BORDER_ALL;

@@ -1,4 +1,6 @@
 /** Phase 15 — strictly scoped accounting certification and pilot operations. */
+import { isRoleIn, ADMIN_OR_OWNER_ROLES } from "@shared/roleGroups";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request, Response } from "express";
 import { z } from "zod";
 import { db } from "../../db";
@@ -73,9 +75,9 @@ function owner(req: Request) {
 function reviewer(req: Request, kind: string) {
   const current = role(req);
   if (kind === "FINANCE") {
-    if (!["Admin", "Owner"].includes(current))
+    if (!isRoleIn(ADMIN_OR_OWNER_ROLES, current))
       throw new ReleaseError("RELEASE_FINANCE_REVIEWER_REQUIRED", "Finance review requires Admin or Owner", 403);
-  } else if (!["Developer", "Admin"].includes(current))
+  } else if (!hasRolePermission(current, "system.admin"))
     throw new ReleaseError(
       "RELEASE_TECH_REVIEWER_REQUIRED",
       "Technical/security review requires Developer or Admin",

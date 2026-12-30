@@ -1,4 +1,5 @@
 // Extracted from ./retailSackIntakeRoutes.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request, Response } from "express";
 import { z } from "zod";
 import { saveSackInvoiceBatch } from "../services/retail/saveSackInvoiceBatch";
@@ -35,7 +36,7 @@ async function intakeCompany(req: Request, res: Response) {
   const context = await getActiveCompanyPermissionContext(req);
   if (
     context.companyId !== companyId ||
-    !["Owner", "Admin", "Developer"].includes(context.role) ||
+    !hasRolePermission(context.role, "company.privileged") ||
     context.assignedLocationId !== null
   ) {
     res.status(403).json({ message: "Unrestricted Retail administrator access is required for sack intake" });
@@ -119,7 +120,8 @@ export function registerSackDraftRoutes(app: Express) {
         ...record,
         confirmationAvailable: canPost && sackConfirmationEnabled(),
         submissionAvailable: canPost && sackSubmissionEnabled(),
-        reversalAvailable: canPost && ["Owner", "Developer"].includes(context.role) && sackReversalEnabled(),
+        reversalAvailable:
+          canPost && hasRolePermission(context.role, "company.owner_or_developer") && sackReversalEnabled(),
       });
     })
   );

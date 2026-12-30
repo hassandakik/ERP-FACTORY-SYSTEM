@@ -256,7 +256,7 @@ export function JournalVoucherList({ model }: { model: TransactionJournalModel }
 function JournalTableHeader({ hideAmounts }: { hideAmounts: boolean }) {
   const { t } = useModuleTranslation(transactionJournalCatalog);
   return (
-    <TableHeader className="bg-slate-100 dark:bg-slate-800">
+    <TableHeader className="bg-muted">
       <TableRow className="border-b border-border dark:border-white/10">
         <TableHead className="w-[110px] text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
           {t("transaction-journal.date")}

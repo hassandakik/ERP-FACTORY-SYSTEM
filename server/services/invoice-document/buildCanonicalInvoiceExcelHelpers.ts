@@ -1,27 +1,12 @@
+export { currencySymbol } from "@shared/currencyCatalog";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 // Extracted from ./buildCanonicalInvoiceExcel.ts
 import { sql } from "drizzle-orm";
 import { db, type DatabaseOrTransaction } from "../../db";
 import { buildSafeFilename } from "../../lib/contentDisposition";
 import { FACTORY_DOCUMENT_LABELS, type FactoryDocumentLanguage } from "../factoryDocumentLanguage";
-import { type CanonicalInvoiceDocument, resultRows, safeNumber, safeString } from "./factoryInvoiceDocumentModel";
+import { type CanonicalInvoiceDocument, resultRows, safeNumber } from "./factoryInvoiceDocumentModel";
 import { buildLiveCanonicalInvoiceDocument } from "./factoryInvoiceDocumentSource";
-
-export function currencySymbol(currency: unknown): string {
-  const code = safeString(currency, "USD").toUpperCase();
-  return (
-    (
-      {
-        USD: "$",
-        GBP: "£",
-        EUR: "€",
-        CFA: "CFA",
-        XOF: "CFA",
-        XAF: "CFA",
-      } as Record<string, string>
-    )[code] ?? code
-  );
-}
 
 export function excelMoneyFormat(currency: string): string {
   const code = currency.trim().toUpperCase();

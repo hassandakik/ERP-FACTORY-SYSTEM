@@ -1,14 +1,19 @@
 // Extracted from ./_helpers.ts
+import { createCompanyPdf } from "../../services/companyPdf";
 import { sendFinancialReport } from "../../services/companyReportWorkbook";
 import { addCompanyHeading } from "../../lib/excelSheet";
 import type { CompanyDocumentIdentity } from "../../services/companyDocumentIdentity";
 import { streamPdf } from "../../lib/pdfDocument";
-import PDFDocument from "pdfkit";
 import ExcelJS from "exceljs";
 import { addPdfBranding, type ReportDownloadResponse } from "./_helpersGeneratePdf";
 
-export function generateEmptyPdf(res: ReportDownloadResponse, companyName: string, startDate: string, endDate: string) {
-  const doc = new PDFDocument({ margin: 40, size: "A4" });
+export async function generateEmptyPdf(
+  res: ReportDownloadResponse,
+  companyId: number,
+  startDate: string,
+  endDate: string
+) {
+  const doc = await createCompanyPdf(companyId, { margin: 40, size: "A4" });
   streamPdf(res, doc, `supplier_usage_report_${startDate}_${endDate}.pdf`);
 
   addPdfBranding(doc);

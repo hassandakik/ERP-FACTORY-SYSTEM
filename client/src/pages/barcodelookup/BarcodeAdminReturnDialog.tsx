@@ -117,16 +117,16 @@ function ReturnToStockFooter({
       </Button>
       <Button
         disabled={
-          model.returnToStockMutation.isPending ||
           model.orderInfoLoading ||
           (!releasingOpenLoading &&
             model.returnToStockOrderInfo !== null &&
             (model.returnToStockOrderInfo?.totalBalesInOrder ?? 0) <= 1)
         }
+        isLoading={model.returnToStockMutation.isPending && t("barcodelookup.processing")}
         onClick={onConfirm}
         data-testid="button-confirm-return-to-stock"
       >
-        {model.returnToStockMutation.isPending ? t("barcodelookup.processing") : t("barcodelookup.returnStock")}
+        {t("barcodelookup.returnStock")}
       </Button>
     </DialogFooter>
   );

@@ -1,0 +1,7 @@
+{
+  "bump": "minor",
+  "created": "2026-12-30T11:37:41.457Z",
+  "changes": [
+    "Developer-only system offline control pauses access for all other ERP users for up to one minute and permits immediate restoration."
+  ]
+}

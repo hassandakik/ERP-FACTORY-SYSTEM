@@ -1,3 +1,4 @@
+import { FACTORY_CHARGE_CURRENCIES, currencyAmountPrefix } from "@shared/currencyCatalog";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 // Extracted from ./ContainerFormBody.tsx
 import { Input } from "@/components/ui/input";
@@ -77,8 +78,7 @@ export function ContainerFormPricing({
         const total = rate * kg;
         const fx = parseFloat(fxRate || "0");
         const totalUsd = currency !== "USD" && fx > 0 ? total * fx : null;
-        const SYMBOLS: Record<string, string> = { USD: "$", EUR: "€", AUD: "A$", GBP: "£", LBP: "LL" };
-        const sym = SYMBOLS[currency] ?? currency + " ";
+        const sym = currencyAmountPrefix(currency);
         return (
           <div
             className="rounded-md bg-muted/50 border px-3 py-2 text-sm space-y-0.5"
@@ -222,7 +222,7 @@ function CommissionCurrencySelect({
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        {["USD", "EUR", "AUD", "GBP", "LBP"].map((c) => (
+        {FACTORY_CHARGE_CURRENCIES.map((c) => (
           <SelectItem key={c} value={c}>
             {c}
           </SelectItem>
@@ -258,7 +258,7 @@ function renderCurrencyFields({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {["USD", "EUR", "AUD", "LBP", "GBP"].map((c) => (
+            {FACTORY_CHARGE_CURRENCIES.map((c) => (
               <SelectItem key={c} value={c}>
                 {c}
               </SelectItem>

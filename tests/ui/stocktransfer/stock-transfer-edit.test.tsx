@@ -84,7 +84,7 @@ describe("Editing a stock transfer", () => {
     expect(screen.getByTestId("input-transfer-date")).toHaveValue("2026-08-01");
     expect(screen.getByTestId("input-transfer-notes")).toHaveValue("original");
     expect(screen.getByTestId("text-transfer-total")).toHaveTextContent("$ 66");
-    expect(screen.getByTestId("input-transfer-quantity-0")).toHaveAttribute("placeholder", "-1 to reduce, 2 to add");
+    expect(screen.getByTestId("input-transfer-quantity-0")).toHaveAttribute("placeholder", "8 / +2 / -2");
     expect(screen.getByRole("button", { name: "Update Voucher" })).toBeEnabled();
     expect(page.writes()).toEqual([]);
   });

@@ -16,7 +16,7 @@ function shareText({ on, problem, port, addresses, code }) {
     type: 'info',
     message: on ? 'Other office PCs can work in this PC’s copy.' : 'This starts as soon as this PC’s copy is ready.',
     detail: [
-      'On each other PC choose Offline copy → Use the office main PC… and type:',
+      'On each other PC open the menu → Office and offline → Use the office main PC… and type:',
       '',
       `Address: ${addresses.map((address) => withPort(address, port)).join('  or  ')}`,
       `Code: ${code}`,
@@ -69,13 +69,13 @@ function mainPcItems(context) {
 }
 
 /** For every other PC of the office. */
-function otherPcItems({ dialog, office, getMainWindow, openPairWindow, rebuildMenu }) {
+function otherPcItems({ dialog, office, getMainWindow, visitOffice, openPairWindow, rebuildMenu }) {
   if (!office.client.enabled()) return [{ label: 'Use the office main PC…', click: openPairWindow }];
   return [
     {
       label: 'Open the office main PC',
       click: async () => {
-        if (await office.client.refresh()) return getMainWindow()?.loadURL(office.client.url());
+        if (await office.client.refresh()) return visitOffice();
         await dialog.showMessageBox(getMainWindow(), {
           type: 'warning',
           title: 'Office main PC',

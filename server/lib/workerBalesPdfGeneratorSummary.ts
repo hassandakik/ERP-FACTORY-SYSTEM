@@ -1,4 +1,5 @@
 // Extracted from ./workerBalesPdfGenerator.ts
+import { PDF } from "@shared/reportColors";
 
 import {
   BORDER,
@@ -47,7 +48,7 @@ export function drawWorkerBalesSummary(args: WorkerBalesSummaryArgs): void {
   fill(doc, NAVY);
   doc.rect(LM, y, PAGE_W, S_HDR_H + 4).fill();
   doc.font("Helvetica-Bold").fontSize(12);
-  fill(doc, "#ffffff");
+  fill(doc, PDF.white);
   doc.text("Worker Summary", LM + 4, y + 7, { width: PAGE_W * 0.5 });
   doc.font("Helvetica").fontSize(8);
   doc.text(`${date}  ·  ${workerCount} workers  ·  ${grandBales} BL`, LM + PAGE_W * 0.45, y + 9, {
@@ -57,7 +58,7 @@ export function drawWorkerBalesSummary(args: WorkerBalesSummaryArgs): void {
   y += S_HDR_H + 4 + 4;
 
   // Summary column headers
-  fill(doc, "#dbeafe");
+  fill(doc, PDF.brandSoft);
   doc.rect(LM, y, PAGE_W, S_HDR_H).fill();
   stroke(doc, NAVY);
   doc
@@ -73,7 +74,7 @@ export function drawWorkerBalesSummary(args: WorkerBalesSummaryArgs): void {
   y += S_HDR_H;
 
   summaryRows.forEach((r, idx) => {
-    fill(doc, idx % 2 === 0 ? "#ffffff" : GREY);
+    fill(doc, idx % 2 === 0 ? PDF.white : GREY);
     doc.rect(LM, y, PAGE_W, S_ROW_H).fill();
     stroke(doc, BORDER);
     doc
@@ -111,7 +112,7 @@ export function drawWorkerBalesSummary(args: WorkerBalesSummaryArgs): void {
   fill(doc, NAVY);
   doc.rect(LM, y, PAGE_W, S_ROW_H).fill();
   doc.font("Helvetica-Bold").fontSize(9);
-  fill(doc, "#ffffff");
+  fill(doc, PDF.white);
   doc.text("TOTAL", LM + 4, y + 4, { width: S_COL_W - 8 });
   doc.text(String(grandBales), LM + S_COL_W + 2, y + 4, { width: S_COL_B - 4, align: "right" });
   doc.text(grandKg.toFixed(0), LM + S_COL_W + S_COL_B + 2, y + 4, { width: S_COL_KG - 4, align: "right" });

@@ -1,3 +1,4 @@
+import { pressingToday } from "@shared/pressingTimeZone";
 import { sql } from "drizzle-orm";
 import type { DatabaseOrTransaction } from "../../../db";
 import { resultRows } from "../../../lib/queryResult";
@@ -36,7 +37,7 @@ export async function loadLiveTargetBonusRows(
     WITH work_days AS (
       SELECT day::date AS work_date
       FROM generate_series(${start}::date, ${end}::date, '1 day'::interval) days(day)
-      WHERE day::date <= (now() AT TIME ZONE 'Asia/Beirut')::date
+      WHERE day::date <= ${pressingToday()}::date
     ),
     -- Count physical bales ONCE by work date and person. The old correlated
     -- subquery scanned factory_bales for every worker/day (thousands of times).

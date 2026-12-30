@@ -1,11 +1,12 @@
+import { XL } from "@shared/reportColors";
 import { solidFill } from "../../lib/excelSheet";
 import ExcelJS from "exceljs";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { exactExcelDecimal, isKnownExportDecimal } from "./numericExportValues";
 
-export const HDR_FILL: ExcelJS.Fill = solidFill("FF1E3A5F");
-export const HDR_FONT: Partial<ExcelJS.Font> = { bold: true, color: { argb: "FFFFFFFF" }, size: 10 };
-export const ALT_FILL: ExcelJS.Fill = solidFill("FFF0F4FA");
+export const HDR_FILL: ExcelJS.Fill = solidFill(XL.brand);
+export const HDR_FONT: Partial<ExcelJS.Font> = { bold: true, color: { argb: XL.white }, size: 10 };
+export const ALT_FILL: ExcelJS.Fill = solidFill(XL.panel);
 const MAX_ROWS = 30000;
 
 // Convert snake_case db column name to a readable Title Case header
@@ -70,7 +71,7 @@ function styleHeaderRow(ws: ExcelJS.Worksheet, colCount: number) {
     const cell = hdr.getCell(i);
     cell.fill = HDR_FILL;
     cell.font = HDR_FONT;
-    cell.border = { bottom: { style: "thin", color: { argb: "FF3B82F6" } } };
+    cell.border = { bottom: { style: "thin", color: { argb: XL.info } } };
     cell.alignment = { vertical: "middle" };
   }
   hdr.height = 20;

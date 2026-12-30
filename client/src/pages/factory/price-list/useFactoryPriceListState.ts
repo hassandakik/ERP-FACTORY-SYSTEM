@@ -1,4 +1,5 @@
 // Extracted from ./FactoryPriceList.tsx to keep that module under the source-size cap.
+import { XL } from "@shared/reportColors";
 import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factoryOperationalStyle";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { exportFileName } from "@/lib/exportFile";
@@ -201,8 +202,8 @@ function createDownloadTemplate({
     ];
 
     const headerRow = ws.getRow(1);
-    headerRow.font = { bold: true, color: { argb: "FF1F4E79" } };
-    headerRow.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFBDD7EE" } };
+    headerRow.font = { bold: true, color: { argb: XL.brand } };
+    headerRow.fill = { type: "pattern", pattern: "solid", fgColor: { argb: XL.brandTint } };
     headerRow.alignment = { vertical: "middle" };
     headerRow.height = 18;
 
@@ -217,12 +218,12 @@ function createDownloadTemplate({
       });
       // Gray out read-only columns (ID, Article Code, Bale Name)
       for (let c = 1; c <= 3; c++) {
-        row.getCell(c).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF2F2F2" } };
-        row.getCell(c).font = { color: { argb: "FF666666" } };
+        row.getCell(c).fill = { type: "pattern", pattern: "solid", fgColor: { argb: XL.panel } };
+        row.getCell(c).font = { color: { argb: XL.muted } };
       }
       // Highlight editable price columns
       for (let c = 4; c <= 4; c++) {
-        row.getCell(c).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFF9E6" } };
+        row.getCell(c).fill = { type: "pattern", pattern: "solid", fgColor: { argb: XL.warningSoft } };
       }
     }
 

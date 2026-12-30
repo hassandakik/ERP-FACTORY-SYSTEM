@@ -1,4 +1,5 @@
-import { formatDateTime } from "@/lib/format";
+import { PRINT } from "@shared/printStyles";
+import { REPORT_CARD_WIDTH, captureReportCard, reportCardFooter } from "@/lib/reportCard";
 import { getErrorDetails } from "@shared/errorUtils";
 import type { AgentDutySummary } from "./types";
 import { loadAgentCardWaContext } from "./loadAgentCardWaContext";
@@ -18,8 +19,6 @@ export interface SendAgentDutyWaParams {
   formatDisplayAmount?: (amount: number) => string;
 }
 
-type WaContext = Awaited<ReturnType<typeof loadAgentCardWaContext>>;
-
 interface AgentCardSections {
   openRowsHtml: string;
   adjustmentsHtml: string;
@@ -29,15 +28,13 @@ interface AgentCardSections {
 
 /** Renders the card off-screen and returns it as a JPEG. agentName is already escaped. */
 async function renderAgentCardImage(
-  html2canvas: WaContext["html2canvas"],
   sections: AgentCardSections,
   { agentName, today, thOpen }: { agentName: string; today: string; thOpen: (bg?: string) => string }
 ): Promise<Blob> {
-  const W = 1060;
   const capture = document.createElement("div");
   capture.setAttribute("aria-hidden", "true");
   capture.style.cssText =
-    `position:fixed;top:-9999px;left:-9999px;width:${W}px;` +
+    `position:fixed;top:-9999px;left:-9999px;width:${REPORT_CARD_WIDTH}px;` +
     "background:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;" +
     "border:1px solid #d1d5db;border-radius:6px;overflow:hidden;";
   const openCols = [
@@ -55,9 +52,9 @@ async function renderAgentCardImage(
   ];
 
   capture.innerHTML = `
-      <div style="background:#1e293b;padding:18px 16px;display:flex;align-items:center;justify-content:space-between;">
-        <div style="font-size:22px;font-weight:800;color:#f8fafc;letter-spacing:0.08em;text-transform:uppercase;">${agentName}</div>
-        <div style="font-size:11px;color:#94a3b8;font-weight:500;">Agent Duty Summary &nbsp;·&nbsp; ${today}</div>
+      <div style="background:${PRINT.brand};padding:18px 16px;display:flex;align-items:center;justify-content:space-between;">
+        <div style="font-size:22px;font-weight:800;color:${PRINT.white};letter-spacing:0.08em;text-transform:uppercase;">${agentName}</div>
+        <div style="font-size:11px;color:${PRINT.brandTint};font-weight:500;">Agent Duty Summary &nbsp;·&nbsp; ${today}</div>
       </div>
       ${sections.adjustmentsHtml}
       <table style="width:100%;border-collapse:collapse;table-layout:auto;">
@@ -65,24 +62,10 @@ async function renderAgentCardImage(
         <tbody>${sections.openRowsHtml}${sections.balanceRowHtml}</tbody>
       </table>
       ${sections.transitHtml}
-      <div style="background:#f9fafb;border-top:1px solid #e5e7eb;padding:5px 12px;font-size:10px;color:#9ca3af;text-align:right;">
-        Dakzo Systems &nbsp;·&nbsp; ERP System &nbsp;·&nbsp; ${formatDateTime(new Date())}
-      </div>`;
+      ${reportCardFooter()}`;
 
   document.body.appendChild(capture);
-  const canvas = await html2canvas(capture, {
-    // 2x is still crisp on WhatsApp but is much faster and far smaller than
-    // the old 3x PNG path, especially for agents with dozens of containers.
-    scale: 2,
-    useCORS: true,
-    allowTaint: true,
-    backgroundColor: "#ffffff",
-    logging: false,
-    width: W,
-    height: capture.scrollHeight,
-    windowWidth: W,
-    windowHeight: capture.scrollHeight,
-  });
+  const canvas = await captureReportCard(capture);
   document.body.removeChild(capture);
 
   const imageBlob = await new Promise<Blob>((resolve, reject) => {
@@ -102,18 +85,9 @@ export async function sendAgentCardToWhatsApp(params: SendAgentDutyWaParams): Pr
   const { agent, customOrder, dbPrepaidIds, adjustments, transitTransporterFilter, toast, setWaSending } = params;
   setWaSending(true);
   try {
-    const waContext = await loadAgentCardWaContext(agent, customOrder);
-    const {
-      html2canvas,
-      esc,
-      today,
-      agentName,
-      ledgerBalance,
-      hasBalance,
-      activePreviewRows,
-      cbAllOpenPartial,
-      openAndPartial,
-    } = waContext;
+    const waContext = loadAgentCardWaContext(agent, customOrder);
+    const { esc, today, agentName, ledgerBalance, hasBalance, activePreviewRows, cbAllOpenPartial, openAndPartial } =
+      waContext;
 
     const waRows = buildAgentCardWaRows(
       { openAndPartial, ledgerBalance, hasBalance, activePreviewRows, cbAllOpenPartial },
@@ -127,7 +101,7 @@ export async function sendAgentCardToWhatsApp(params: SendAgentDutyWaParams): Pr
       balanceRowHtml: balanceRowHtml(waRows, hasBalance, esc, params.formatDisplayAmount),
       transitHtml: transitHtml(waRows, transitTransporterFilter, esc, params.formatDisplayAmount),
     };
-    const imageBlob = await renderAgentCardImage(html2canvas, cardSections, {
+    const imageBlob = await renderAgentCardImage(cardSections, {
       agentName: esc(agentName),
       today,
       thOpen: waRows.thOpen,

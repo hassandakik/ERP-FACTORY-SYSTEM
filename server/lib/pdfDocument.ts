@@ -1,6 +1,8 @@
 import bidiFactory from "bidi-js";
 import fs from "fs";
 import path from "path";
+import PDFDocument from "pdfkit";
+import { PDF, printedBrandColors } from "@shared/reportColors";
 import { COMPANY_LOGO_PATH } from "./companyLogo";
 import { contentDisposition } from "./contentDisposition";
 
@@ -32,20 +34,93 @@ export function streamPdf(res: PdfResponse, doc: PDFKit.PDFDocument, fileName: s
   doc.pipe(res);
 }
 
+/** Whose document it is: the name it prints, and the company's saved design. */
+export interface PdfDesign {
+  heading: string;
+  appearance: { accentColor: string; logoDataUrl: string | null };
+}
+
+const designs = new WeakMap<PDFKit.PDFDocument, PdfDesign>();
+
+/**
+ * Gives the document a company's name and logo, and draws every brand colour of
+ * `PDF` in the company's accent colour. Colours with a meaning stay as they are.
+ */
+export function applyPdfDesign(doc: PDFKit.PDFDocument, design: PdfDesign): PDFKit.PDFDocument {
+  designs.set(doc, design);
+  const colors = printedBrandColors(design.appearance.accentColor);
+  if (colors.size === 0) return doc;
+  const inCompanyColor = (color: PDFKit.Mixins.ColorValue) =>
+    typeof color === "string" ? (colors.get(color) ?? color) : color;
+  const fillColor = doc.fillColor.bind(doc);
+  const strokeColor = doc.strokeColor.bind(doc);
+  doc.fillColor = (color, opacity) => fillColor(inCompanyColor(color), opacity);
+  doc.strokeColor = (color, opacity) => strokeColor(inCompanyColor(color), opacity);
+  return doc;
+}
+
+export type PdfOptions = PDFKit.PDFDocumentOptions & { landscape?: boolean };
+
+/** Starts a PDF in a design already read, without touching the database. A4 unless told otherwise. */
+export function createDesignedPdf(
+  design: PdfDesign | undefined,
+  { landscape, ...options }: PdfOptions
+): PDFKit.PDFDocument {
+  const doc = new PDFDocument({ size: "A4", layout: landscape ? "landscape" : "portrait", ...options });
+  return design ? applyPdfDesign(doc, design) : doc;
+}
+
+/** The name of the company the document was made for, or "" when it was not given one. */
+export function pdfCompanyName(doc: PDFKit.PDFDocument): string {
+  return designs.get(doc)?.heading ?? "";
+}
+
+/** The logo the company saved, ready for `doc.image`. Null when it saved none. */
+export function savedPdfLogo(doc: PDFKit.PDFDocument): Buffer | null {
+  const dataUrl = designs.get(doc)?.appearance.logoDataUrl;
+  return dataUrl ? Buffer.from(dataUrl.slice(dataUrl.indexOf(",") + 1), "base64") : null;
+}
+
 /**
  * Draws the company logo in the middle of the page, at `y` or where the text has
  * reached, and moves `doc.y` below it: the bottom of the picture is empty, so the
  * text starts there. False when it cannot be read: a report is still made without it.
  */
 export function drawCompanyLogo(doc: PDFKit.PDFDocument, { width = 220, y = doc.y } = {}): boolean {
-  if (!fs.existsSync(COMPANY_LOGO_PATH)) return false;
+  const saved = savedPdfLogo(doc);
+  if (!saved && !fs.existsSync(COMPANY_LOGO_PATH)) return false;
+  const x = (doc.page.width - width) / 2;
   try {
-    doc.image(COMPANY_LOGO_PATH, (doc.page.width - width) / 2, y, { width });
+    if (saved) {
+      doc.image(saved, x, y, { fit: [width, width * LOGO_TEXT_START - 6], align: "center", valign: "center" });
+    } else doc.image(COMPANY_LOGO_PATH, x, y, { width });
     doc.y = Math.max(doc.y, y + width * LOGO_TEXT_START);
     return true;
   } catch {
     return false;
   }
+}
+
+/** The top of a report: the company's logo with its name below, in the middle of the page. */
+export function drawCompanyHeading(
+  doc: PDFKit.PDFDocument,
+  { width, y, gap = 0.4 }: { width?: number; y?: number; gap?: number } = {}
+): void {
+  drawCompanyLogo(doc, { width, y });
+  const name = pdfCompanyName(doc);
+  if (name) {
+    const { left, right } = doc.page.margins;
+    const nameWidth = doc.page.width - left - right;
+    doc.fontSize(12).fillColor(PDF.brand);
+    if (containsArabic(name) && registerArabicFont(doc)) {
+      const nameHeight = createArabicLayout(doc)(name, nameWidth, "left");
+      const textWidth = Math.min(nameWidth, doc.widthOfString(name));
+      createArabicLayout(doc)(name, nameWidth, "left", { x: left + (nameWidth - textWidth) / 2, y: doc.y });
+      doc.y += nameHeight;
+    } else doc.font("Helvetica-Bold").text(name, left, doc.y, { width: nameWidth, align: "center" });
+    doc.font("Helvetica").fillColor(PDF.ink);
+  }
+  doc.moveDown(gap);
 }
 
 /** Makes the "Arabic" font available to the document. False when the font file is missing. */

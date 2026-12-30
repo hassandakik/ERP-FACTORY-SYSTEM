@@ -4,6 +4,7 @@
  * Every piece takes its data and handlers from the page, so each roster keeps
  * its own API, permission checks and payroll figures.
  */
+import { avatarColor as avatarColorOf, initials as initialsOf } from "@/lib/avatars";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { Pencil, SlidersHorizontal, UserCheck, UserX, Users } from "lucide-react";
@@ -14,7 +15,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { StatusBadge } from "@/components/StatusBadge";
-import { getAvatarColor, getInitials } from "../factoryworkers/utils";
 import type { PeopleKpiCard } from "./PeopleRosterParts";
 import { StopRowActivation } from "@/components/StopRowActivation";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -111,13 +111,13 @@ export function PersonNameCell({
   badge?: ReactNode;
   testIdSuffix: string | number;
 }) {
-  const avatarColor = getAvatarColor(name);
+  const avatarColor = avatarColorOf(name);
   return (
     <div className="flex min-w-0 items-center gap-3">
       <div className="relative shrink-0">
         <Avatar className={`h-8 w-8 text-xs font-semibold ${avatarColor}`}>
           {photoUrl ? <AvatarImage src={photoUrl} /> : null}
-          <AvatarFallback className={avatarColor}>{getInitials(name)}</AvatarFallback>
+          <AvatarFallback className={avatarColor}>{initialsOf(name)}</AvatarFallback>
         </Avatar>
         {badge}
       </div>

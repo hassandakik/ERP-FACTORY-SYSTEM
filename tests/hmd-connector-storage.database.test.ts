@@ -1,5 +1,5 @@
 /**
- * Storage of the AI connector (migration 0131): the same tables the connector
+ * Storage of the AI connector (migration 0133): the same tables the connector
  * package declares, an audit log nobody can rewrite and a single switch.
  */
 import { readFileSync } from "node:fs";

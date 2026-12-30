@@ -1,4 +1,5 @@
 /** Row readings shared by the attendance table, its Excel export and its print-out. */
+import { reportPrintCss } from "@shared/printStyles";
 import type { RowsExportColumn } from "@/components/export/RowsExportMenu";
 import { formatZonedClock } from "@/lib/format";
 import { printDocument } from "@/lib/printDocument";
@@ -177,9 +178,8 @@ export function printRows(rows: MachineAttendanceRow[], from: string, to: string
   const headings = exportColumns.slice(0, 18);
   const html =
     "<!doctype html><html><head><title>Machine attendance</title><style>" +
-    "@page{size:A4 landscape;margin:9mm}body{font:10px Arial,sans-serif;color:#172033}table{border-collapse:collapse;width:100%}" +
-    "th,td{border:1px solid #ddd;padding:4px;text-align:start}th{background:#eee}thead{display:table-header-group}tr{break-inside:avoid}" +
-    "</style></head><body><h2>Factory Machine Attendance</h2><p>" +
+    reportPrintCss({ landscape: true, margin: "9mm", fontSize: "10px" }) +
+    '</style></head><body><div class="title">Factory Machine Attendance</div><p>' +
     escapeHtml(from) +
     " to " +
     escapeHtml(to) +

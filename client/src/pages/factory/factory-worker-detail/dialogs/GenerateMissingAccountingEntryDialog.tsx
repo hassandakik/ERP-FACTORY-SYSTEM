@@ -86,10 +86,11 @@ export function GenerateMissingAccountingEntryDialog({
                 t("factory-staff.generateEntry")
               )
             }
-            disabled={fixAcctMutation.isPending || !fixAcctCashId}
+            disabled={!fixAcctCashId}
+            isLoading={fixAcctMutation.isPending && t("factory-staff.generating")}
             data-testid="button-confirm-fix-acct"
           >
-            {fixAcctMutation.isPending ? t("factory-staff.generating") : t("factory-staff.generateEntry")}
+            {t("factory-staff.generateEntry")}
           </Button>
         </DialogFooter>
       </DialogContent>

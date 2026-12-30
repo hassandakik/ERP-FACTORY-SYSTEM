@@ -1,3 +1,4 @@
+import { COMPANY } from "@shared/knownCompanies";
 import type { propertyPayments } from "@shared/schema";
 import Decimal from "decimal.js";
 import { toMoney } from "../../lib/money";
@@ -53,8 +54,8 @@ export function isSharedReceipt(
 ) {
   return (
     isSharedPayment &&
-    companyId === 1 &&
-    contractCompanyId === 13 &&
+    companyId === COMPANY.HADI &&
+    contractCompanyId === COMPANY.HASSAN_PROPERTIES &&
     HADI_UNLINK_CONTRACT_IDS.some((id) => id === contract.id)
   );
 }

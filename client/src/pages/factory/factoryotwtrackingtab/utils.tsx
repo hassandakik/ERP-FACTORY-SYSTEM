@@ -4,32 +4,11 @@
  * Extracted from FactoryOtwTrackingTab.tsx during the Phase 4 god-file split.
  */
 
+import { currencySymbol } from "@shared/currencyCatalog";
 import type { ContainerWithSupplier } from "./types";
 import { formatNumber } from "@/lib/format/numbers";
 
-export const STATUS_ACTIVE = new Set(["PENDING", "IN_TRANSIT", "ARRIVED"]);
-
 // ── Currency helpers ────────────────────────────────────────────────────────
-
-export // ── Currency helpers ────────────────────────────────────────────────────────
-const CCY_SYMBOLS: Record<string, string> = {
-  USD: "$",
-  EUR: "€",
-  GBP: "£",
-  AUD: "A$",
-  CAD: "C$",
-  CHF: "CHF",
-  JPY: "¥",
-  CNY: "¥",
-  AED: "AED",
-  SAR: "SAR",
-  LBP: "LL",
-};
-
-export function ccySym(code: string | null | undefined): string {
-  if (!code) return "$";
-  return CCY_SYMBOLS[code] || code;
-}
 
 export function num(v: string | null | undefined): number {
   const n = parseFloat(v ?? "");
@@ -43,7 +22,7 @@ export function fmtAmt(symbol: string, amount: number): string {
 
 export function containerCost(c: ContainerWithSupplier): { symbol: string; amount: number } {
   const ccy = c.currencyCode || "USD";
-  const symbol = ccySym(ccy);
+  const symbol = currencySymbol(ccy);
   const amount = num(c.finalPayableAmount) > 0 ? num(c.finalPayableAmount) : num(c.ratePerKg) * num(c.totalKg);
   return { symbol, amount };
 }

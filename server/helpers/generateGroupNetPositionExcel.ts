@@ -1,3 +1,4 @@
+import { XL } from "@shared/reportColors";
 import { allSheets } from "@shared/universal-excel/sheetLayouts";
 import { DEFAULT_EXCEL_APPEARANCE_SETTINGS } from "@shared/universal-excel/appearanceSettings";
 import { solidFill } from "../lib/excelSheet";
@@ -8,14 +9,14 @@ import ExcelJS from "exceljs";
 import type { GroupNetPositionSnapshot, GroupNetPositionCompany } from "./groupNetPosition";
 
 const COLORS = {
-  navy: "FF1F3864",
-  blue: "FF2D5F8A",
-  green: "FF166534",
-  red: "FF991B1B",
-  lightGreen: "FFDCFCE7",
-  lightRed: "FFFEE2E2",
-  gray: "FFF3F4F6",
-  white: "FFFFFFFF",
+  navy: XL.brand,
+  blue: XL.brandMid,
+  green: XL.success,
+  red: XL.danger,
+  lightGreen: XL.successSoft,
+  lightRed: XL.dangerSoft,
+  gray: XL.panel,
+  white: XL.white,
 };
 
 const amountFormat = excelNumberFormat("money", { currencyCode: "USD" }).replace(";-", ";[Red]-");

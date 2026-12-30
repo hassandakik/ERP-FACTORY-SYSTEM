@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { germanGoodsBaleBannerForCompany } from "@/lib/germanGoodsBaleLabels";
 // Extracted from ./useBaleProductsModel.tsx to keep that module under the source-size cap.
@@ -86,7 +87,7 @@ export function useBaleProductsState(catalogView?: CatalogView) {
     }
   }, [editingProduct]);
   const { data: currentUser } = useQuery<AuthMe>({ queryKey: [API.auth.me.path] });
-  const isAdmin = ["Admin", "Owner", "Developer"].includes(currentUser?.currentRole ?? currentUser?.role ?? "");
+  const isAdmin = hasRolePermission(currentUser?.currentRole ?? currentUser?.role, "company.privileged");
 
   const { accessReady, hideAvgRate, hideSellingPriceBP } = useBaleProductCostVisibility(selectedCompany?.id);
 

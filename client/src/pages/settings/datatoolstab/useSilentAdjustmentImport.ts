@@ -1,3 +1,4 @@
+import { XL } from "@shared/reportColors";
 import { formatDate } from "@/lib/format";
 import { useRef, useState, type RefObject } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -212,8 +213,8 @@ async function writeSilentAdjustmentTemplate(): Promise<void> {
   worksheet.getColumn(4).width = 12;
   worksheet.addRow(["ABC123", "Example Item A", 50, 10.5]);
   worksheet.addRow(["XYZ456", "Example Item B", -20, ""]);
-  worksheet.getRow(2).font = { italic: true, color: { argb: "FF999999" } };
-  worksheet.getRow(3).font = { italic: true, color: { argb: "FF999999" } };
+  worksheet.getRow(2).font = { italic: true, color: { argb: XL.faint } };
+  worksheet.getRow(3).font = { italic: true, color: { argb: XL.faint } };
   await writeFile(workbook, "silent_adjustment_template.xlsx");
 }
 

@@ -1,3 +1,4 @@
+import { currencySymbol } from "@shared/currencyCatalog";
 import type { ReactNode } from "react";
 import { Ship, Building2, Package, Boxes, ChevronDown, Coins } from "lucide-react";
 import { EmptyState } from "@/components/ui/page-state";
@@ -6,7 +7,7 @@ import { DataTable } from "@/components/ui/data-table";
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { OtwNotes, OtwCurrencyInline } from "./ContainerBadges";
-import { otwContainerByCurrency, otwNum, otwFmtCcy, otwCcySymbol, OTW_STATUS_LABEL } from "./otwHelpers";
+import { otwContainerByCurrency, otwNum, otwFmtCcy, OTW_STATUS_LABEL } from "./otwHelpers";
 import type { ContainerWithSupplier } from "./otwHelpers";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryContainersCatalog, factoryContainersText } from "@/i18n/catalog/factory-containers";
@@ -86,7 +87,7 @@ function OtwGrandTotalBar({ otwGrandTotals, fmtOtwKg }: Pick<OtwSummaryViewProps
                   <div key={ccy} className="flex flex-col">
                     <span className="text-xs text-muted-foreground">{ccy}</span>
                     <span className="whitespace-nowrap font-mono text-xl font-bold tabular-nums tracking-tight">
-                      {otwFmtCcy(otwCcySymbol(ccy), amt)}
+                      {otwFmtCcy(currencySymbol(ccy), amt)}
                     </span>
                   </div>
                 ))}

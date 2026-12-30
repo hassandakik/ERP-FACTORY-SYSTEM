@@ -1,10 +1,10 @@
 // Extracted from ./PressingHourlyTargets.tsx: saving an hour target and the weekly KG schedule.
+import { PRESSING_TIME_ZONE } from "@shared/pressingTimeZone";
 import { type PressingHourlySnapshot } from "../pressing-scanner/pressingHourlyKpi";
 import {
   ENDPOINT,
   SCHEDULE_DAYS,
   SCHEDULE_HOURS,
-  ZONE,
   hourLabel,
   localHour,
   scheduleHourLabel,
@@ -74,7 +74,7 @@ function scheduleTargets(selectedFields: Record<string, string>): { targetsKg: n
 /** The schedule weekday id of the server's current date in Beirut (Monday when it is Sunday). */
 function scheduleWeekdayOf(serverNow: PressingHourlySnapshot["serverNow"]): number {
   const todayName = new Intl.DateTimeFormat("en-US", {
-    timeZone: ZONE,
+    timeZone: PRESSING_TIME_ZONE,
     weekday: "long",
   }).format(new Date(serverNow));
   return SCHEDULE_DAYS.find((day) => day.day === todayName)?.id ?? 1;

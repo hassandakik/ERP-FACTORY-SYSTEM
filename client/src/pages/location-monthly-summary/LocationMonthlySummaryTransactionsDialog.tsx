@@ -1,4 +1,5 @@
 // Extracted from ./LocationMonthlySummary.tsx
+import { stockMovementPillClass } from "@/lib/statusColors";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -76,17 +77,6 @@ export function LocationMonthlySummaryTransactionsDialog({
             (() => {
               const rows = detailQuery.data?.[`${detailDirection}Transactions`] ?? [];
 
-              const typeBadgeClass = (type: string) => {
-                if (type === "Sale") return "bg-destructive-soft text-destructive-soft-foreground";
-                if (type.startsWith("Transfer In")) return "bg-success-soft text-success-soft-foreground";
-                if (type.startsWith("Transfer Out")) return "bg-warning-soft text-warning-soft-foreground";
-                if (type.startsWith("Adjustment"))
-                  return "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300";
-                if (type === "Credit Note")
-                  return "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300";
-                return "bg-muted text-muted-foreground";
-              };
-
               if (!rows.length) {
                 return <EmptyState title={t("monthly-summary.noTransactionsFoundFor")} className="m-4 py-12" />;
               }
@@ -105,7 +95,7 @@ export function LocationMonthlySummaryTransactionsDialog({
                       <tr key={i} className="border-b hover:bg-muted/30 transition-colors">
                         <td className="px-3 py-2">
                           <span
-                            className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${typeBadgeClass(tx.type)}`}
+                            className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${stockMovementPillClass(tx.type)}`}
                           >
                             {tx.type}
                           </span>

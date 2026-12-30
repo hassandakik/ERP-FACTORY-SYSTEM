@@ -1,4 +1,5 @@
 // Extracted from ./generateInvoicePdfBuildPdf.ts
+import { PDF } from "@shared/reportColors";
 import { CLR_BODY, CLR_BRAND, CLR_MUTED, CLR_WHITE, PAGE_W, type InvoiceData } from "./generateInvoicePdfWrapText";
 import type { resolveInvoicePdfLayout } from "./resolveInvoicePdfLayout";
 
@@ -40,13 +41,13 @@ export function drawInvoicePdfHeader(
   if ((isMali || isZmwInvoice) && d.exchangeRate) {
     const rateH = d.compactMode ? 14 : 18;
     doc.save();
-    doc.rect(MARGIN_X, y, USABLE_W, rateH).fill("#fffbeb");
-    doc.rect(MARGIN_X, y, USABLE_W, rateH).strokeColor("#fde68a").lineWidth(0.75).stroke();
+    doc.rect(MARGIN_X, y, USABLE_W, rateH).fill(PDF.warningSoft);
+    doc.rect(MARGIN_X, y, USABLE_W, rateH).strokeColor(PDF.warningSoft).lineWidth(0.75).stroke();
     doc.restore();
     doc
       .font("Helvetica-Bold")
       .fontSize(d.compactMode ? 7 : 8)
-      .fillColor("#92400e");
+      .fillColor(PDF.warning);
     const shownRate = isZmwInvoice
       ? d.exchangeRate.toLocaleString("en-US", { maximumFractionDigits: 6 })
       : Math.round(d.exchangeRate).toLocaleString("en-US");
@@ -59,13 +60,13 @@ export function drawInvoicePdfHeader(
   if (d.isCreditSale && d.customerName) {
     const boxH = d.compactMode ? 20 : 28;
     doc.save();
-    doc.rect(MARGIN_X, y, USABLE_W, boxH).fill("#eff6ff");
-    doc.rect(MARGIN_X, y, USABLE_W, boxH).strokeColor("#bfdbfe").lineWidth(0.75).stroke();
+    doc.rect(MARGIN_X, y, USABLE_W, boxH).fill(PDF.panel);
+    doc.rect(MARGIN_X, y, USABLE_W, boxH).strokeColor(PDF.brandTint).lineWidth(0.75).stroke();
     doc.restore();
     doc
       .font("Helvetica-Bold")
       .fontSize(d.compactMode ? 6.5 : 7.5)
-      .fillColor("#1e40af");
+      .fillColor(PDF.brand);
     doc.text("CREDIT SALE", MARGIN_X + 6, y + (d.compactMode ? 3 : 5), { lineBreak: false });
     doc
       .font("Helvetica")

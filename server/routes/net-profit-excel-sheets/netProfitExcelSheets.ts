@@ -1,3 +1,4 @@
+import { XL } from "@shared/reportColors";
 import { solidFill } from "../../lib/excelSheet";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import ExcelJS from "exceljs";
@@ -29,8 +30,8 @@ export function writeSummarySheet(
   ws.mergeCells(1, 1, 1, totalCol);
   const titleCell = ws.getCell(1, 1);
   titleCell.value = `P&L Summary — ${ctx.companyName}`;
-  titleCell.font = { bold: true, size: 16, color: { argb: "FFFFFFFF" } };
-  titleCell.fill = solidFill("FF1E3A5F");
+  titleCell.font = { bold: true, size: 16, color: { argb: XL.white } };
+  titleCell.fill = solidFill(XL.brand);
   titleCell.alignment = { horizontal: "center", vertical: "middle" };
   ws.getRow(1).height = 36;
 
@@ -41,8 +42,8 @@ export function writeSummarySheet(
   const hdrRow = ws.addRow(hdrRowData);
   hdrRow.eachCell((cell: ExcelJS.Cell, col: number) => {
     if (col === 1) return;
-    cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
-    cell.fill = solidFill(col === totalCol ? "FF1E3A5F" : "FF374151");
+    cell.font = { bold: true, color: { argb: XL.white } };
+    cell.fill = solidFill(col === totalCol ? XL.brand : XL.ink);
     cell.alignment = { horizontal: "right" };
   });
   ws.getRow(2).height = 22;
@@ -66,7 +67,7 @@ export function writeSummarySheet(
     for (let i = 0; i <= numMonths; i++) rowData.push("");
     const row = ws.addRow(rowData);
     row.eachCell((cell: ExcelJS.Cell) => {
-      cell.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 11 };
+      cell.font = { bold: true, color: { argb: XL.white }, size: 11 };
       cell.fill = solidFill(color);
     });
     ws.mergeCells(row.number, 1, row.number, totalCol);
@@ -76,7 +77,7 @@ export function writeSummarySheet(
   const blankRow = () => ws.addRow(Array(totalCol).fill(""));
 
   // === INCOME ===
-  writeSectionHdr("INCOME", "FF1E3A5F");
+  writeSectionHdr("INCOME", XL.brand);
   writeRow(
     "Sales Revenue",
     monthStatsList.map((s) => s.salesTotal),
@@ -98,7 +99,7 @@ export function writeSummarySheet(
   blankRow();
 
   // === COGS ===
-  writeSectionHdr("COST OF GOODS SOLD (COGS)", "FFDC2626");
+  writeSectionHdr("COST OF GOODS SOLD (COGS)", XL.danger);
   // Opening Stock: only show in total column (not per-month)
   {
     const rowData: (string | number)[] = ["Opening Stock"];
@@ -107,7 +108,7 @@ export function writeSummarySheet(
     const row = ws.addRow(rowData);
     row.getCell(1).font = { italic: true };
     row.getCell(totalCol).numFmt = numFmt;
-    row.getCell(totalCol).font = { color: { argb: "FFDC2626" } };
+    row.getCell(totalCol).font = { color: { argb: XL.danger } };
   }
   writeRow(
     "Purchases",
@@ -135,7 +136,7 @@ export function writeSummarySheet(
     const row = ws.addRow(rowData);
     row.getCell(1).font = { italic: true };
     row.getCell(totalCol).numFmt = numFmt;
-    row.getCell(totalCol).font = { color: { argb: "FF16A34A" } };
+    row.getCell(totalCol).font = { color: { argb: XL.success } };
   }
   writeRow(
     "TOTAL COGS",
@@ -146,7 +147,7 @@ export function writeSummarySheet(
   blankRow();
 
   // === GROSS PROFIT ===
-  writeSectionHdr("GROSS PROFIT", "FF059669");
+  writeSectionHdr("GROSS PROFIT", XL.success);
   writeRow(
     "Gross Profit",
     monthStatsList.map((s) => s.grossProfit),
@@ -156,7 +157,7 @@ export function writeSummarySheet(
   blankRow();
 
   // === NET PROFIT ===
-  writeSectionHdr("NET PROFIT", "FF2563EB");
+  writeSectionHdr("NET PROFIT", XL.info);
   // Indirect income (wave 13), only when some month has it, so the layout of
   // a workbook without indirect income is unchanged.
   if (totalStats.indirectIncDetails.length > 0 || monthStatsList.some((s) => s.indirectIncDetails.length > 0)) {
@@ -176,7 +177,7 @@ export function writeSummarySheet(
   blankRow();
 
   // === RATIOS ===
-  writeSectionHdr("RATIOS", "FF4B5563");
+  writeSectionHdr("RATIOS", XL.muted);
   writeRow(
     "Gross Margin %",
     monthStatsList.map((s) => s.grossMarginPct),
@@ -223,7 +224,7 @@ function styleSummaryCells(
     const val = c === totalCol ? totalVal : monthVals[c - 2];
     cell.numFmt = opts.pct ? "0.00%" : numFmt;
     if (opts.bold) cell.font = { bold: true };
-    if (opts.colorize) cell.font = { bold: opts.bold, color: { argb: val >= 0 ? "FF16A34A" : "FFDC2626" } };
-    if (opts.highlight) cell.fill = solidFill(val >= 0 ? "FFD1FAE5" : "FFFEE2E2");
+    if (opts.colorize) cell.font = { bold: opts.bold, color: { argb: val >= 0 ? XL.success : XL.danger } };
+    if (opts.highlight) cell.fill = solidFill(val >= 0 ? XL.successSoft : XL.dangerSoft);
   }
 }

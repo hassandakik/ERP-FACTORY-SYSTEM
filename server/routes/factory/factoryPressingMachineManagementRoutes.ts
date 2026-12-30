@@ -7,6 +7,7 @@
  * Old supervisor machine/assignment/target management APIs are intentionally
  * retired; existing rows and audit history are retained.
  */
+import { isRoleIn, READ_ONLY_ROLES } from "@shared/roleGroups";
 import type { Express, Request, Response } from "express";
 
 import { db } from "../../db";
@@ -42,7 +43,7 @@ export function registerFactoryPressingMachineManagementRoutes(app: Express) {
         canManage: isPrivilegedRole(ctx.role) && !ctx.posViewOnly,
         // Read-only accounts must not auto-activate a station or capture scans.
         // This mirrors the POST /activate role guard and the global write policy.
-        canScan: !ctx.posViewOnly && !["View Only", "Create Only", "ERP Tester"].includes(ctx.role),
+        canScan: !ctx.posViewOnly && !isRoleIn(READ_ONLY_ROLES, ctx.role),
         assignment: await db.transaction(async (tx) => currentAssignment(ctx.companyId, ctx.userId, tx)),
       });
     } catch (error) {
@@ -53,7 +54,7 @@ export function registerFactoryPressingMachineManagementRoutes(app: Express) {
   app.post("/api/factory/pressing-machines/activate", requireAuth, validateRequest(activateInput), async (req, res) => {
     try {
       const ctx = await getActiveCompanyPermissionContext(req);
-      if (ctx.posViewOnly || ["View Only", "Create Only", "ERP Tester"].includes(ctx.role))
+      if (ctx.posViewOnly || isRoleIn(READ_ONLY_ROLES, ctx.role))
         throw new AccessError(403, "PRESSING_WRITE_DENIED", "Your account is not permitted to scan");
       const data = await activatePressingMachine({ ctx, sessionUsername: req.session.username });
       return res.json({ companyId: ctx.companyId, userId: ctx.userId, assignment: data });

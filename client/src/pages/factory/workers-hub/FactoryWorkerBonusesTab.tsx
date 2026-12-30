@@ -1,7 +1,7 @@
 import { formatFixed } from "@/lib/format";
 import { ErrorState } from "@/components/ui/page-state";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
-import { Plus, Gift, Loader2 } from "lucide-react";
+import { Plus, Gift } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -154,10 +154,10 @@ export default function FactoryWorkerBonusesTab() {
             </Button>
             <Button
               onClick={() => wrapAdminAction(() => payMutation.mutate(), t("factory-staff.payBonus"))}
-              disabled={payMutation.isPending || !payForm.cashAccountId}
+              disabled={!payForm.cashAccountId}
+              isLoading={payMutation.isPending && t("factory-staff.markPaid")}
               data-testid="button-confirm-pay-bonus"
             >
-              {payMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin me-2" /> : null}
               {t("factory-staff.markPaid")}
             </Button>
           </DialogFooter>
@@ -188,10 +188,9 @@ export default function FactoryWorkerBonusesTab() {
                   t("factory-staff.reverseBonus")
                 )
               }
-              disabled={deleteMutation.isPending}
+              isLoading={deleteMutation.isPending && t("factory-staff.delete")}
               data-testid="button-confirm-delete-worker-bonus"
             >
-              {deleteMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin me-2" /> : null}
               {t("factory-staff.delete")}
             </Button>
           </DialogFooter>

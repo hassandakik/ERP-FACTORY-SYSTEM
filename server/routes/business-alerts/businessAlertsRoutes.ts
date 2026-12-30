@@ -1,3 +1,4 @@
+import { isRoleIn, MANAGEMENT_ROLES } from "@shared/roleGroups";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { pool } from "../../db";
@@ -43,7 +44,7 @@ export function registerBusinessAlertRoutes(app: Express) {
       const role = req.session.currentRole ?? "";
       const companyId = req.session.currentCompanyId;
       if (!companyId) return sendNoCompanySelected(res);
-      if (!["Admin", "Developer", "Owner", "Manager"].includes(role)) {
+      if (!isRoleIn(MANAGEMENT_ROLES, role)) {
         return res.status(403).json({ message: "Access denied" });
       }
       const { status } = req.query;

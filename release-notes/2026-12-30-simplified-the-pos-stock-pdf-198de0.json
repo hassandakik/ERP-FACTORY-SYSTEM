@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-30T17:43:37.669Z",
+  "changes": [
+    "Simplified the POS stock PDF header and aligned QTY with the bale counts."
+  ]
+}

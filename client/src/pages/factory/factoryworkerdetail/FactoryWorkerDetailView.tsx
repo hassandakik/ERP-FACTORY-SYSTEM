@@ -1,3 +1,4 @@
+import { avatarColor as avatarColorOf, initials as initialsOf } from "@/lib/avatars";
 import { PageHeader } from "@/components/PageHeader";
 import { ArrowLeft, UserX, UserCheck, Upload, DollarSign, Phone, Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -5,7 +6,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 
-import { getAvatarColor, getInitials } from "./utils";
 import { ViewUsd } from "@/components/ViewUsd";
 import { EndContractDialog } from "../factory-worker-detail/dialogs/EndContractDialog";
 import { GenerateMissingAccountingEntryDialog } from "../factory-worker-detail/dialogs/GenerateMissingAccountingEntryDialog";
@@ -63,7 +63,7 @@ export function FactoryWorkerDetailView({ model }: FactoryWorkerDetailModelProps
     <PersonInfoRow label={label} value={value || "—"} testId={testId} />
   );
 
-  const avatarColor = getAvatarColor(model.worker.fullName);
+  const avatarColor = avatarColorOf(model.worker.fullName);
 
   const renderDollarSign = (activeModelWorker: NonNullable<FactoryWorkerDetailModelProps["model"]["worker"]>) => (
     <div className="border-t pt-3 space-y-2">
@@ -123,7 +123,7 @@ export function FactoryWorkerDetailView({ model }: FactoryWorkerDetailModelProps
                       />
                     ) : null}
                     <AvatarFallback className={avatarColor} data-testid="text-worker-avatar">
-                      {getInitials(model.worker.fullName)}
+                      {initialsOf(model.worker.fullName)}
                     </AvatarFallback>
                   </Avatar>
                 </div>

@@ -9,7 +9,6 @@ import { stockChargeConflict, type StockChargeLifecycleState } from "../stockTra
 import type { ExpectedOrder } from "./firstChargeEligibility";
 
 export interface LifecycleInput {
-  sourceApproval?: { source: number; destination: number; lines: string };
   dateChange?: { from: string; to: string };
   expectedOrder?: ExpectedOrder;
   clearDraftCharges?: true;

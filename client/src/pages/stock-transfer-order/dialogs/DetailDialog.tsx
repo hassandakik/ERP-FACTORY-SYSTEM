@@ -1,3 +1,4 @@
+import { stockMovementPillClass } from "@/lib/statusColors";
 import {
   StockReportColumnControls,
   useStockReportColumnMenus,
@@ -39,8 +40,6 @@ export function DetailDialog(props: DetailDialogProps) {
   const typedDetailData = props.detailData as StockMovementDetailData | undefined;
   const rows =
     props.detailDirection === "in" ? (typedDetailData?.inTransactions ?? []) : (typedDetailData?.outTransactions ?? []);
-
-  const typeBadgeClass = buildTypeBadgeClass();
 
   const { displayRate, displayValue } = movementDisplay(props.detailDirection);
   const totalQty = rows.reduce((sum, row) => sum + (row.qty || 0), 0);
@@ -99,7 +98,7 @@ export function DetailDialog(props: DetailDialogProps) {
             <tr key={index} className="border-b hover:bg-muted/30 transition-colors">
               <td className="px-3 py-2">
                 <span
-                  className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${typeBadgeClass(transaction.type)}`}
+                  className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${stockMovementPillClass(transaction.type)}`}
                 >
                   {transaction.type}
                 </span>
@@ -163,17 +162,6 @@ export function DetailDialog(props: DetailDialogProps) {
       </DialogContent>
     </Dialog>
   );
-}
-
-function buildTypeBadgeClass() {
-  return (type: string) => {
-    if (type === "Sale") return "bg-destructive-soft text-destructive-soft-foreground";
-    if (type.startsWith("Transfer In")) return "bg-success-soft text-success-soft-foreground";
-    if (type.startsWith("Transfer Out")) return "bg-warning-soft text-warning-soft-foreground";
-    if (type.startsWith("Adjustment")) return "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300";
-    if (type === "Credit Note") return "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300";
-    return "bg-muted text-muted-foreground";
-  };
 }
 
 function renderDialogTitle(detailDirection: string, detailMonthName: string, detailYear: number) {

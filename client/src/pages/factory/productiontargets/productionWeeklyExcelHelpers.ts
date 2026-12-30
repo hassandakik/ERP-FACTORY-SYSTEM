@@ -1,13 +1,14 @@
 // Extracted from ./productionWeeklyExcel.ts
+import { XL } from "@shared/reportColors";
 import type ExcelJS from "exceljs";
 import { INK, WHITE } from "./buildWeeklyProductionData";
 import { factoryProductionText } from "@/i18n/catalog/factory-production";
 
-const PALE = "FFF1F5F9";
+const PALE = XL.panel;
 
-export const GREEN = "FF047857";
+export const GREEN = XL.success;
 
-const RED = "FFB91C1C";
+const RED = XL.danger;
 
 export function appendBody(
   sheet: ExcelJS.Worksheet,
@@ -22,7 +23,7 @@ export function appendBody(
     cell.font = { name: "Aptos", size: 10, color: { argb: INK } };
     cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: alternating ? WHITE : PALE } };
     cell.alignment = { vertical: "middle", wrapText: col === 3 || col === 4 || col === 11 };
-    cell.border = { bottom: { style: "hair", color: { argb: "FFDCE3ED" } } };
+    cell.border = { bottom: { style: "hair", color: { argb: XL.line } } };
     if (typeof cell.value === "number") cell.numFmt = "0";
   });
   if (differenceColumn) {

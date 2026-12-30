@@ -98,7 +98,7 @@ function sheetText(sheet: ExcelJS.Worksheet): string {
 describe("supplier usage report — empty period", () => {
   it("sends a PDF that says so rather than an empty file", async () => {
     const res = collectingResponse();
-    generateEmptyPdf(res, "Test Company", "2026-01-01", "2026-01-31");
+    await generateEmptyPdf(res, 1, "2026-01-01", "2026-01-31");
     await res.done;
 
     expect(String(res.headers.get("Content-Type"))).toBe("application/pdf");
@@ -121,7 +121,7 @@ describe("supplier usage report — empty period", () => {
 describe("supplier usage report — PDF", () => {
   it("streams a PDF that carries the period in its filename", async () => {
     const res = collectingResponse();
-    await generatePdf(res, "Test Company", "2026-02-01", "2026-02-28", supplierSummaries, baleBreakdown, false);
+    await generatePdf(res, { id: 1 }, "2026-02-01", "2026-02-28", supplierSummaries, baleBreakdown, false);
     await res.done;
 
     expect(String(res.headers.get("Content-Disposition"))).toContain("supplier_usage_report_2026-02-01_2026-02-28");
@@ -131,7 +131,7 @@ describe("supplier usage report — PDF", () => {
 
   it("still produces a document when there is nothing to break down", async () => {
     const res = collectingResponse();
-    await generatePdf(res, "Test Company", "2026-02-01", "2026-02-28", supplierSummaries, [], true);
+    await generatePdf(res, { id: 1 }, "2026-02-01", "2026-02-28", supplierSummaries, [], true);
     await res.done;
 
     expect(res.body().subarray(0, 4).toString()).toBe("%PDF");

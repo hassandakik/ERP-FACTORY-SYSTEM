@@ -1,3 +1,4 @@
+import { FACTORY_CONTAINERS_ON_THE_WAY } from "@shared/factoryContainersOnTheWay";
 import { factoryRawText } from "@/i18n/catalog/factory-raw";
 /** Calculation rules transcribed from the 05 Oct 2026 production-planning workbook.
  * In the workbook: E=G*15/20, F=G*17.5/20, H=IFERROR(D/F,0),
@@ -5,8 +6,6 @@ import { factoryRawText } from "@/i18n/catalog/factory-raw";
  */
 export const PLANNER_WORKING_DAYS = 26;
 export const PLANNER_CONTAINER_CAPACITY_KG = 20000;
-export const PLANNER_OTW_STATUSES = new Set(["PENDING", "IN_TRANSIT", "ARRIVED"]);
-
 export interface FixedPlanSupplier {
   id: number;
   name: string;
@@ -65,7 +64,7 @@ export function calculateFixedProductionRows(
 
   const otw = new Map<number, number>();
   for (const container of containers) {
-    if (container.supplierId == null || !PLANNER_OTW_STATUSES.has(container.status)) continue;
+    if (container.supplierId == null || !FACTORY_CONTAINERS_ON_THE_WAY.has(container.status)) continue;
     otw.set(container.supplierId, (otw.get(container.supplierId) ?? 0) + numberOrZero(container.totalKg));
   }
 
@@ -123,7 +122,7 @@ export function calculateFixedProductionCategoryRows(
   }
   const otw = new Map<string, number>();
   for (const container of containers) {
-    if (container.supplierId == null || !PLANNER_OTW_STATUSES.has(container.status)) continue;
+    if (container.supplierId == null || !FACTORY_CONTAINERS_ON_THE_WAY.has(container.status)) continue;
     const catId = supplierCategory.get(container.supplierId);
     const key = catId == null ? "cat:uncategorized" : `cat:${catId}`;
     otw.set(key, (otw.get(key) ?? 0) + numberOrZero(container.totalKg));

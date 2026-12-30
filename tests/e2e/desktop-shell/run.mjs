@@ -5,9 +5,12 @@
  *   cd desktop && npm ci && node node_modules/electron/install.js && cd ..
  *   xvfb-run -a node tests/e2e/desktop-shell/run.mjs
  *
- * Two scenarios, each in a fresh Electron process:
+ * Four scenarios, each in a fresh Electron process:
  *   online  - the shell loads the hosted application, the page is isolated from
  *             Node, and popups/navigation to other origins never open in-app.
+ *   sign-in - the page's own sign-in also signs the offline copy in.
+ *   automatic - the internet goes and comes back; the window follows by itself
+ *             but leaves a page somebody typed in alone.
  *   offline - the site is unreachable, the bundled offline page appears, and
  *             Retry returns to the application once it is reachable.
  *
@@ -80,7 +83,7 @@ try {
   const binary = electronBinary();
   if (!existsSync(binary)) throw new Error(`Electron binary not found at ${binary}`);
 
-  for (const scenario of ["online", "offline"]) {
+  for (const scenario of ["online", "sign-in", "automatic", "offline"]) {
     const resultPath = path.join(workDir, `${scenario}.json`);
     const port = await freePort();
     const run = spawnSync(binary, ["--no-sandbox", path.join(here, "harness.cjs")], {

@@ -1,5 +1,6 @@
+import { currencySymbol } from "@shared/currencyCatalog";
 import { TableCell } from "@/components/ui/table";
-import { ccySym, containerCost, num } from "../factoryotwtrackingtab/utils";
+import { containerCost, num } from "../factoryotwtrackingtab/utils";
 import type { FactoryOtwTrackingTabModel } from "./FactoryOtwTrackingTabModel";
 import { useOtwViewingAmount } from "./useOtwViewingAmount";
 
@@ -27,9 +28,9 @@ function OtwDetailCostCells({ container: c }: Pick<Props, "container">) {
       <OtwAmountCell
         amount={num(c.commissionAmount)}
         currency={commissionCurrency}
-        symbol={ccySym(commissionCurrency)}
+        symbol={currencySymbol(commissionCurrency)}
       />
-      <OtwAmountCell amount={num(c.dutyAmount)} currency={c.currencyCode} symbol={ccySym(c.currencyCode)} />
+      <OtwAmountCell amount={num(c.dutyAmount)} currency={c.currencyCode} symbol={currencySymbol(c.currencyCode)} />
       <TableCell className="py-3 text-muted-foreground">{c.destination || "—"}</TableCell>
     </>
   );
@@ -46,7 +47,7 @@ export function OtwCostCells({ container: c, detailedView }: Props) {
         symbol={cost.symbol}
         className="py-3 text-end font-semibold tabular-nums"
       />
-      <OtwAmountCell amount={num(c.freight)} currency={freightCurrency} symbol={ccySym(freightCurrency)} />
+      <OtwAmountCell amount={num(c.freight)} currency={freightCurrency} symbol={currencySymbol(freightCurrency)} />
       {detailedView && <OtwDetailCostCells container={c} />}
     </>
   );

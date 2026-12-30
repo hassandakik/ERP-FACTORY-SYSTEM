@@ -140,12 +140,11 @@ export function BulkAdvanceDialog({
           </Button>
           <Button
             onClick={() => bulkMutation.mutate()}
-            disabled={bulkMutation.isPending || enteredCount === 0}
+            disabled={enteredCount === 0}
+            isLoading={bulkMutation.isPending && t("factory-payroll.saving")}
             data-testid="button-submit-bulk-advance"
           >
-            {bulkMutation.isPending
-              ? t("factory-payroll.saving")
-              : t("factory-payroll.recordAdvances", { count: enteredCount })}
+            {t("factory-payroll.recordAdvances", { count: enteredCount })}
           </Button>
         </DialogFooter>
       </DialogContent>

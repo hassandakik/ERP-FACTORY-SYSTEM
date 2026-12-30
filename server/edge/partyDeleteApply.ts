@@ -27,6 +27,7 @@ import {
 } from "./partyDeleteEnvelope.mjs";
 import { phase9PartySnapshotTx, type PartyKind } from "./partySnapshot";
 import { clientTransaction } from "../lib/clientTransaction";
+import { authorizeBackOfficeActor as authorize, backOfficeActorRole as actorRole } from "./writingActor";
 
 type Queryable = Pick<PoolClient, "query">;
 type Context = { readonly overrideConflicts: readonly string[] };
@@ -50,32 +51,7 @@ interface Result {
   businessDate: string;
 }
 
-const NOT_PERMITTED_ROLES = new Set(["View Only", "Create Only", "ERP Tester", "POS"]);
 const txOf = (client: Queryable) => clientTransaction(client as PoolClient);
-
-async function actorRole(client: Queryable, event: PartyDeleteEvent<unknown>): Promise<string> {
-  const access = await client.query(
-    `SELECT u.active, r.role, r.pos_view_only FROM users u
-       JOIN user_company_roles r ON r.user_id = u.id AND r.company_id = $2
-      WHERE u.id = $1`,
-    [event.actorUserId, event.companyId]
-  );
-  const row = access.rows[0];
-  if (!row || row.active !== true) {
-    throw new Phase9EventConflict("PHASE9_ACTOR_ACCESS_REVOKED", { actorUserId: event.actorUserId });
-  }
-  if (row.pos_view_only === true || NOT_PERMITTED_ROLES.has(String(row.role))) {
-    throw new Phase9EventConflict("PHASE9_ACTOR_ROLE_NOT_PERMITTED", {
-      actorUserId: event.actorUserId,
-      role: String(row.role),
-    });
-  }
-  return String(row.role);
-}
-
-const authorize = async (client: Queryable, event: PartyDeleteEvent<unknown>) => {
-  await actorRole(client, event);
-};
 
 async function removeParty(
   client: Queryable,

@@ -1,3 +1,4 @@
+import { pressingToday } from "@shared/pressingTimeZone";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
@@ -14,11 +15,7 @@ import {
   type ProductionTargetBonusWorker,
 } from "@shared/factoryProductionTargetBonusCore";
 import { rangeFrom } from "./productionTargetBonusCoreRoutesHelpers";
-import {
-  parseDate,
-  todayBeirut,
-  readRates,
-} from "../../../services/factory/staff-tracking/productionTargetBonusCoreHelpers";
+import { parseDate, readRates } from "../../../services/factory/staff-tracking/productionTargetBonusCoreHelpers";
 import { isPrivilegedRole } from "../../../lib/privilegedRoles";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import {
@@ -148,7 +145,7 @@ export function registerProductionTargetBonusCoreRoutes(app: Express): void {
       const companyId = companyFor(req);
       if (!companyId) return res.status(400).json({ message: "No factory company selected" });
       if (!hasBonusAccess(req, res)) return;
-      const asOf = req.query.asOf ? parseDate(req.query.asOf) : todayBeirut();
+      const asOf = req.query.asOf ? parseDate(req.query.asOf) : pressingToday();
       if (!asOf) return res.status(400).json({ message: "Invalid asOf date" });
       const rates = await readRates(companyId);
       const uniqueWorkers = [...new Set(rates.flatMap((rate) => (rate.workerId == null ? [] : [rate.workerId])))];

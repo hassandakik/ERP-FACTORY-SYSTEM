@@ -13,22 +13,6 @@ export interface ContainerWithSupplier extends FactoryContainer {
 
 export const OTW_NOTES_KEY = "factory-otw-notes";
 
-export const STATUS_ACTIVE = new Set(["PENDING", "IN_TRANSIT", "ARRIVED"]);
-
-export const CCY_SYMBOLS: Record<string, string> = {
-  USD: "$",
-  EUR: "€",
-  GBP: "£",
-  AUD: "A$",
-  CAD: "C$",
-  CHF: "CHF",
-  JPY: "¥",
-  CNY: "¥",
-  AED: "AED",
-  SAR: "SAR",
-  LBP: "LL",
-};
-
 export const OTW_STATUS_LABEL: Record<string, string> = labelSet(
   {
     PENDING: "factory-containers.pending",
@@ -48,11 +32,6 @@ export function otwNum(v: string | null | undefined): number {
   if (!v) return 0;
   const n = parseFloat(v);
   return isNaN(n) ? 0 : n;
-}
-
-export function otwCcySymbol(code: string | null | undefined): string {
-  if (!code) return "$";
-  return CCY_SYMBOLS[code] || code;
 }
 
 export function otwFmtCcy(symbol: string, amount: number): string {

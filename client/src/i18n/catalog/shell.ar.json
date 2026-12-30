@@ -369,5 +369,10 @@
   "shell.notification": "إشعار",
   "shell.staleUpdateTitle": "يلزم تحديث التطبيق",
   "shell.staleUpdateText": "تعذّر على المتصفح تحميل أحدث ملفات التطبيق. تحقق من اتصالك ثم حدّث الصفحة مرة واحدة.",
-  "shell.productsLoadedScroll": "تم تحميل {loadedCount} من {total} منتجًا · مرّر لتحميل المزيد"
+  "shell.productsLoadedScroll": "تم تحميل {loadedCount} من {total} منتجًا · مرّر لتحميل المزيد",
+  "shell.pageDataNotLoaded": "تعذر تحميل بعض المعلومات في هذه الصفحة. قد تكون هناك سجلات ناقصة في القوائم والمجاميع.",
+  "shell.transferShortageTitle": "ترحيل هذا التحويل بمخزون سالب في المصدر؟",
+  "shell.transferShortageDescription": "ستُرحَّل أي رسوم للتحويل مع حركة المخزون.",
+  "shell.transferShortageLine": "الموقع {location}، الصنف {item}",
+  "shell.transferShortageCancelled": "أُلغي ترحيل التحويل."
 }

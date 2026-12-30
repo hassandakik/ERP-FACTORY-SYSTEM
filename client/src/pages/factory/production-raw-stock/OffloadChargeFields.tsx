@@ -6,6 +6,7 @@
  * presentational over the form state returned by useOffloadFormState.
  */
 
+import { FACTORY_CHARGE_CURRENCIES } from "@shared/currencyCatalog";
 import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,7 +21,6 @@ import type { OffloadFormFields, OffloadLedgerAccount, OffloadSupplierOption } f
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryRawCatalog, factoryRawText } from "@/i18n/catalog/factory-raw";
 
-const CURRENCY_OPTIONS = ["USD", "EUR", "AUD", "GBP", "LBP"] as const;
 const CURRENCY_TRIGGER = {
   className: "w-24",
   get "aria-label"() {
@@ -52,7 +52,7 @@ function CurrencySelect(props: { value: string; onChange: (currency: string) => 
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        {CURRENCY_OPTIONS.map((code) => (
+        {FACTORY_CHARGE_CURRENCIES.map((code) => (
           <SelectItem key={code} value={code}>
             {code}
           </SelectItem>

@@ -103,10 +103,10 @@ export function FactoryInvoiceCreateSectionCard({
             variant="outline"
             size="sm"
             onClick={() => relinkVouchersMutation.mutate()}
-            disabled={relinkVouchersMutation.isPending}
+            isLoading={relinkVouchersMutation.isPending && t("factory-sales.linking2")}
             data-testid="button-relink-charge-vouchers"
           >
-            {relinkVouchersMutation.isPending ? t("factory-sales.linking2") : t("factory-sales.fixLedgerEntries")}
+            {t("factory-sales.fixLedgerEntries")}
           </Button>
         )}
       </div>

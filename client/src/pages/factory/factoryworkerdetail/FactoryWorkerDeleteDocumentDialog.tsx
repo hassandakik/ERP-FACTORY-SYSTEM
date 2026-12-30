@@ -40,7 +40,7 @@ export function FactoryWorkerDeleteDocumentDialog({ model }: { model: FactoryWor
           </Button>
           <Button
             variant="destructive"
-            disabled={model.deleteDocMutation.isPending}
+            isLoading={model.deleteDocMutation.isPending && t("factory-staff.deleting")}
             onClick={() =>
               model.wrapAdminAction(() => {
                 if (model.pendingDeleteDocId !== null) {
@@ -51,7 +51,7 @@ export function FactoryWorkerDeleteDocumentDialog({ model }: { model: FactoryWor
             }
             data-testid="button-confirm-delete-doc"
           >
-            {model.deleteDocMutation.isPending ? t("factory-staff.deleting") : t("factory-staff.deleteDocument2")}
+            {t("factory-staff.deleteDocument2")}
           </Button>
         </DialogFooter>
       </DialogContent>

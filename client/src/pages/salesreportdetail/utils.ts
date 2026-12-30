@@ -3,6 +3,7 @@
  *
  * Extracted from SalesReportDetail.tsx during the Phase 4 god-file split.
  */
+import { tonePillClass, toneSolidClass } from "@/lib/statusColors";
 import { formatNumber } from "@/lib/format";
 
 export const formatNumericValue = (value: string | number): string => {
@@ -16,47 +17,43 @@ export const profitColor = (v: number) =>
 
 export const LOCATION_PALETTE = [
   {
-    dot: "bg-blue-500",
+    dot: toneSolidClass("blue"),
     text: "text-blue-700 dark:text-blue-300",
-    badge:
-      "bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-700",
+    badge: tonePillClass("blue"),
   },
   {
-    dot: "bg-emerald-500",
+    dot: toneSolidClass("emerald"),
     text: "text-success-soft-foreground",
-    badge: "bg-success-soft text-success-soft-foreground border border-success-soft-border",
+    badge: tonePillClass("emerald"),
   },
   {
-    dot: "bg-violet-500",
+    dot: toneSolidClass("violet"),
     text: "text-violet-700 dark:text-violet-300",
-    badge:
-      "bg-violet-100 dark:bg-violet-900/40 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-700",
+    badge: tonePillClass("violet"),
   },
   {
-    dot: "bg-amber-500",
+    dot: toneSolidClass("amber"),
     text: "text-warning-soft-foreground",
-    badge: "bg-warning-soft text-warning-soft-foreground border border-warning-soft-border",
+    badge: tonePillClass("amber"),
   },
   {
-    dot: "bg-destructive",
+    dot: toneSolidClass("red"),
     text: "text-destructive-soft-foreground",
-    badge: "bg-destructive-soft text-destructive-soft-foreground border border-destructive-soft-border",
+    badge: tonePillClass("red"),
   },
   {
-    dot: "bg-cyan-500",
+    dot: toneSolidClass("cyan"),
     text: "text-cyan-700 dark:text-cyan-300",
-    badge:
-      "bg-cyan-100 dark:bg-cyan-900/40 text-cyan-700 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-700",
+    badge: tonePillClass("cyan"),
   },
   {
-    dot: "bg-orange-500",
+    dot: toneSolidClass("orange"),
     text: "text-warning-soft-foreground",
-    badge: "bg-warning-soft text-warning-soft-foreground border border-warning-soft-border",
+    badge: tonePillClass("orange"),
   },
   {
-    dot: "bg-pink-500",
+    dot: toneSolidClass("pink"),
     text: "text-pink-700 dark:text-pink-300",
-    badge:
-      "bg-pink-100 dark:bg-pink-900/40 text-pink-700 dark:text-pink-300 border border-pink-200 dark:border-pink-700",
+    badge: tonePillClass("pink"),
   },
 ];

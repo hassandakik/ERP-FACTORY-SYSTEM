@@ -64,7 +64,7 @@ export function ProductionTabPanelCardSummaryBar({
               )}
 
               {showMoneySummary && data && data.summary.missingSellingPriceBales > 0 && (
-                <p role="status" className="text-sm font-medium text-amber-700 dark:text-amber-300">
+                <p role="status" className="text-sm font-medium text-warning-soft-foreground">
                   {tNode("factory-production.missingSellingPricesFor", {
                     count: Number(data.summary.missingSellingPriceBales),
                     missingSellingPriceBales: data.summary.missingSellingPriceBales,

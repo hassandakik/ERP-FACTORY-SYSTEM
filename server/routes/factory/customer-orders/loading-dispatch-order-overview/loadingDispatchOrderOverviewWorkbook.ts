@@ -1,3 +1,4 @@
+import { XL } from "@shared/reportColors";
 import { allSheets } from "@shared/universal-excel/sheetLayouts";
 import type { UniversalExcelAppearance } from "@shared/universal-excel/design";
 import { solidFill } from "../../../../lib/excelSheet";
@@ -36,8 +37,8 @@ function sheet(wb: ExcelJS.Workbook, title: string, head: string[], lines: Cell[
   }));
   const header = ws.getRow(1);
   header.height = 27;
-  header.font = { bold: true, color: { argb: "FFFFFFFF" } };
-  header.fill = solidFill("FF1E3560");
+  header.font = { bold: true, color: { argb: XL.white } };
+  header.fill = solidFill(XL.brand);
   header.alignment = { vertical: "middle", wrapText: true };
   ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: Math.max(1, ws.rowCount), column: head.length } };
   const moneyFmt = excelNumberFormat("money", { currencyCode: "USD", negativeStyle: "parentheses" }).replace(
@@ -54,7 +55,7 @@ function sheet(wb: ExcelJS.Workbook, title: string, head: string[], lines: Cell[
     });
   }
   for (let i = 2; i <= ws.rowCount; i++) {
-    if (i % 2 === 0) ws.getRow(i).fill = solidFill("FFF2F6FC");
+    if (i % 2 === 0) ws.getRow(i).fill = solidFill(XL.panel);
     ws.getRow(i).alignment = { vertical: "middle" };
   }
   ws.pageSetup = {

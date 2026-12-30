@@ -1,3 +1,4 @@
+import { PDF } from "@shared/reportColors";
 import { summaryDimensions, lineSign, rowBackground, rowHeight, type InvoiceRowLayout } from "./invoiceRowLayout";
 // Extracted from ./generateInvoicePdfBuildPdf.ts
 import {
@@ -228,7 +229,7 @@ export function drawInvoicePdfItemRows(
   cellText(doc, fmtUSD(totalUSD), X_AMT, COL_AMT_W, y, totH, "center");
   if (!hideProfitCols) {
     const plSign = lineSign(totalPL);
-    doc.fillColor(totalPL >= 0 ? CLR_WHITE : "#ffaaaa");
+    doc.fillColor(totalPL >= 0 ? CLR_WHITE : PDF.dangerSoft);
     cellText(doc, plSign + fmtUSD(Math.abs(totalPL)), X_TPL, COL_TPL_W, y, totH, "center");
   }
   y += totH + (d.compactMode ? 5 : 8);
@@ -250,13 +251,13 @@ export function drawInvoicePdfItemRows(
         y = MARGIN_Y;
       }
       doc.save();
-      doc.rect(MARGIN_X, y, USABLE_W, noteH).fill("#fffbeb");
-      doc.rect(MARGIN_X, y, USABLE_W, noteH).strokeColor("#fde68a").lineWidth(0.75).stroke();
+      doc.rect(MARGIN_X, y, USABLE_W, noteH).fill(PDF.warningSoft);
+      doc.rect(MARGIN_X, y, USABLE_W, noteH).strokeColor(PDF.warningSoft).lineWidth(0.75).stroke();
       doc.restore();
       doc
         .font("Helvetica-Bold")
         .fontSize(d.compactMode ? 6.5 : 7.5)
-        .fillColor("#92400e");
+        .fillColor(PDF.warning);
       doc.text("Note: ", MARGIN_X + 6, y + 5, { lineBreak: false });
       const noteX = MARGIN_X + 6 + doc.widthOfString("Note: ");
       doc

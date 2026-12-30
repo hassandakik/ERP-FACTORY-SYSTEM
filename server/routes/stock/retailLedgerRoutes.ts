@@ -184,7 +184,7 @@ async function getLedgerReconciliation(req: Request, res: Response) {
     const scope = await inventoryLedgerScope(req, res);
     if (!scope) return;
     const { companyId } = scope;
-    const include = ["Owner", "Admin", "Developer"].includes(scope.role);
+    const include = hasRolePermission(scope.role, "company.privileged");
     const totals = await db.transaction((tx) => retailInventoryReconciliationTx(tx, companyId, undefined, include), {
       isolationLevel: "repeatable read",
       accessMode: "read only",

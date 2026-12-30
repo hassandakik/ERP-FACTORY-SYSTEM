@@ -1,30 +1,88 @@
-import type { ChargeTransition, getOrderItems } from "./chargeLifecycleOrder";
-import { stockChargeConflict } from "../stockTransferChargeLifecycleState";
+import { AsyncLocalStorage } from "node:async_hooks";
+import type { RequestHandler, Response } from "express";
+import { auditLog } from "@shared/schema";
+import type { DbTransaction } from "../../../db";
+import { sha256Hex } from "../../../lib/sha256";
+import { toInventoryDecimal } from "../../../lib/inventoryMath";
+import type { InventoryBatch } from "../stock-batch/inventoryBatch";
 
-type Lines = Awaited<ReturnType<typeof getOrderItems>>;
-type Charges = ChargeTransition["charges"];
+type Scope = { company: number; user: string; digest: string; approval?: string };
+const current = new AsyncLocalStorage<Scope>();
 
-function chargeKey(rows: Charges) {
-  return JSON.stringify(rows.map(c => [c.description, c.debitAccountId, c.creditAccountId,
-    c.currency, c.amount, c.fxRateToUsd, c.amountUsd]));
+// Only interactive transfer routes participate. Replay and background jobs retain their existing policy.
+export const transferConfirmation: RequestHandler = (req, _res, next) => {
+  const company = Number(req.session.currentCompanyId);
+  const user = String(req.session.userId ?? "");
+  const digest = sha256Hex(JSON.stringify([req.sessionID, company, user, req.method, req.originalUrl, req.body]));
+  current.run({ company, user, digest, approval: req.get("X-Transfer-Confirmation") }, () => next());
+};
+
+type Line = { sourceLocationId: number; stockItemId: number; quantity: string | number };
+type Shortage = { source: number; item: number; available: string; required: string; closing: string };
+
+class ConfirmationRequired extends Error {
+  constructor(
+    readonly token: string,
+    readonly shortages: Shortage[]
+  ) {
+    super("Confirm negative source stock before posting this transfer.");
+  }
 }
 
-// One reviewed draft only. Item 61494 belongs to the persisted Dec 29 line set;
-// replacing the draft recreates the lines. The client must also match every quantity.
-export function reviewedSource(change: ChargeTransition, rows: Lines) {
-  const { input, order: { voucher, transfer }, charges, previous } = change;
-  const approval = input.sourceApproval;
-  if (!approval) return undefined;
-  const lines = rows.map(r => `${r.sourceLocationId}:${r.stockItemId}:${Number(r.quantity)}`).sort().join("|");
-  if (input.companyId !== 1 || voucher.id !== 24461 || voucher.voucherNumber !== "ST-1-2026-000048" ||
-      voucher.voucherDate !== "2026-12-29" || input.action !== "finalize" || input.dateChange ||
-      input.clearDraftCharges || previous.status !== "draft" || !voucher.optional || transfer.inventoryApplied ||
-      approval.source !== 135 || approval.destination !== transfer.destinationLocationId || approval.lines !== lines ||
-      rows.length !== 76 || !rows.some(r => r.id === 61494) ||
-      rows.reduce((sum, r) => sum + Number(r.quantity), 0) !== 377 ||
-      chargeKey(charges) !== chargeKey(previous.charges) ||
-      charges.map(c => c.amountUsd).sort().join(",") !== "49.00,950.00") {
-    throw stockChargeConflict("The reviewed order or charges changed. Refresh and verify before posting.");
+export function replyToShortage(res: Response, error: unknown) {
+  if (!(error instanceof ConfirmationRequired)) return false;
+  res.status(409).json({
+    code: "TRANSFER_CONFIRM_SHORTAGE",
+    message: error.message,
+    confirmation: error.token,
+    shortages: error.shortages,
+  });
+  return true;
+}
+
+export async function checkSourceStock(
+  tx: DbTransaction,
+  companyId: number,
+  transferId: number,
+  destination: number,
+  lines: Line[],
+  batch: InventoryBatch
+) {
+  const scope = current.getStore();
+  if (!scope || scope.company !== companyId || !scope.user) return false;
+  const groups = new Map<string, { source: number; item: number; required: ReturnType<typeof toInventoryDecimal> }>();
+  for (const line of lines) {
+    const source = line.sourceLocationId,
+      item = line.stockItemId;
+    const key = source + ":" + item;
+    const required = toInventoryDecimal(line.quantity).plus(groups.get(key)?.required ?? 0);
+    groups.set(key, { source, item, required });
   }
-  return approval.source;
+  const shortages: Shortage[] = [];
+  for (const { source, item, required } of groups.values()) {
+    const available = toInventoryDecimal(batch.balance(source, item)?.quantity ?? "0");
+    if (available.lt(required))
+      shortages.push({
+        source,
+        item,
+        available: available.toFixed(),
+        required: required.toFixed(),
+        closing: available.minus(required).toFixed(),
+      });
+  }
+  if (!shortages.length) return false;
+  // Newly allocated transfer IDs can change after rollback. Existing IDs are bound by URL or body.
+  const token = sha256Hex(JSON.stringify([scope.digest, destination, [...groups.values()], shortages]));
+  if (scope.approval !== token) throw new ConfirmationRequired(token, shortages);
+  await tx.insert(auditLog).values({
+    companyId,
+    userId: scope.user,
+    username: scope.user,
+    action: "approve-source-shortage",
+    tableName: "stock_transfer_vouchers",
+    recordId: transferId,
+    recordIdentifier: String(transferId),
+    changes: { sourceApproval: { old: null, new: { destination, shortages, requestDigest: scope.digest } } },
+  });
+  return true;
 }

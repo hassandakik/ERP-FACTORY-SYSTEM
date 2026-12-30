@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "created": "2026-12-30T07:33:04.351Z",
+  "changes": [
+    "The desktop app now keeps its offline copy by itself: sign in as usual and it downloads in the background, then updates every minute. There is nothing to switch on, connect or sync. A first copy no longer stops at online shop order decisions or at old voucher lines.",
+    "The desktop app has a new look: a slim bar in the company's colours with one menu replaces the old title bar and menus, and always says whether your data is downloading, synced or waiting to be sent.",
+    "The desktop app moves to the offline copy when the internet goes and back to the cloud when it returns, by itself. A page you are filling in stays open until you leave it."
+  ]
+}

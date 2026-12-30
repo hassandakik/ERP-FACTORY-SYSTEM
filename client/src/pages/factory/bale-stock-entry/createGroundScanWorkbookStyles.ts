@@ -1,4 +1,5 @@
 // Extracted from ./groundScanExport.ts
+import { XL } from "@shared/reportColors";
 import type { Cell, Row, Worksheet } from "exceljs";
 import type { useGroundScanState } from "./useGroundScanState";
 import type { fetchGroundScanComparison } from "./fetchGroundScanComparison";
@@ -97,22 +98,22 @@ export async function createGroundScanWorkbookStyles(
   wb.creator = "Dakzo Systems ERP";
   wb.created = new Date();
 
-  const NAVY = "FF1B2A4A";
-  const BLUE = "FF2D5A8E";
-  const GREEN = "FF1A7A3C";
-  const LGREEN = "FFD4EDDA";
-  const RED = "FFC0392B";
-  const LRED = "FFFCE8E8";
-  const AMBER = "FFB7860B";
-  const LAMBER = "FFFEF3CD";
-  const GRAY = "FF6C757D";
-  const LGRAY = "FFF5F7FA";
-  const WHITE = "FFFFFFFF";
-  const BLACK = "FF1A1A1A";
-  const TOTALBG = "FFE8F0F8";
+  const NAVY = XL.brand;
+  const BLUE = XL.brandMid;
+  const GREEN = XL.success;
+  const LGREEN = XL.successSoft;
+  const RED = XL.danger;
+  const LRED = XL.dangerSoft;
+  const AMBER = XL.warning;
+  const LAMBER = XL.warningSoft;
+  const GRAY = XL.muted;
+  const LGRAY = XL.panel;
+  const WHITE = XL.white;
+  const BLACK = XL.ink;
+  const TOTALBG = XL.brandSoft;
 
   const solidFill = (argb: string) => ({ type: "pattern" as const, pattern: "solid" as const, fgColor: { argb } });
-  const thinBorder = { style: "thin" as const, color: { argb: "FFD0D7E0" } };
+  const thinBorder = { style: "thin" as const, color: { argb: XL.line } };
   const allBorders = { top: thinBorder, left: thinBorder, bottom: thinBorder, right: thinBorder };
 
   const styleHeader = (row: Row, bgArgb: string) => {

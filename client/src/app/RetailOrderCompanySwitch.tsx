@@ -1,3 +1,4 @@
+import { isRoleIn, ADMIN_OR_OWNER_ROLES } from "@shared/roleGroups";
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -18,7 +19,7 @@ export function RetailOrderCompanySwitch({ order }: { order: { id: string; compa
       c.id === order.companyId &&
       c.active &&
       c.companyType === "retail" &&
-      ["Owner", "Admin"].includes(c.role ?? "") &&
+      isRoleIn(ADMIN_OR_OWNER_ROLES, c.role) &&
       !c.assignedLocationId &&
       !c.posViewOnly
   );
@@ -41,8 +42,8 @@ export function RetailOrderCompanySwitch({ order }: { order: { id: string; compa
       {company ? (
         <>
           <p>{tNode("shell.switchReviewOrder", { name: company.name })}</p>
-          <Button disabled={busy} onClick={() => void openOrder()}>
-            {busy ? t("shell.switching") : t("shell.openOrder")}
+          <Button isLoading={busy && t("shell.switching")} onClick={() => void openOrder()}>
+            {t("shell.openOrder")}
           </Button>
           {failed && <p role="alert">{t("shell.couldNotSwitch")}</p>}
         </>

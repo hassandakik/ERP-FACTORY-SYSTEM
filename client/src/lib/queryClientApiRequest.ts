@@ -8,6 +8,7 @@ import { SHOW_ENCRYPTED_OFFLINE_READS } from "@/lib/offlineReadFeature";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { isOfflinePosCashInput, OFFLINE_POS_SALE_ROUTE } from "@shared/offlinePosCashPolicy";
 import { COLD_START_READ_ONLY_CODE, coldStartReadOnlyResponse, offlineWritesBlocked } from "./offline/coldStartState";
+import { confirmTransferShortage } from "./confirmTransferShortage";
 import { isKnownOffline } from "./offline/connectivityState";
 import {
   getAppDate,
@@ -70,7 +71,15 @@ export async function apiRequest(
 
   try {
     assertCompanyMutationSnapshot(actionScope);
-    const res = await fetch(prepared.url, prepared.init);
+    let res = await fetch(prepared.url, prepared.init);
+    const confirmation = changing ? await confirmTransferShortage(res) : null;
+    if (confirmation) {
+      assertCompanyMutationSnapshot(actionScope);
+      assertPreparedCompanyMutationStillCurrent(prepared.init.headers);
+      const headers = new Headers(prepared.init.headers);
+      headers.set("X-Transfer-Confirmation", confirmation);
+      res = await fetch(prepared.url, { ...prepared.init, headers });
+    }
 
     clearTimeout(prepared.timeoutId);
 

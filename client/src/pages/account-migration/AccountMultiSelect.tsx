@@ -1,4 +1,5 @@
 // Extracted from ./AccountMigration.tsx to keep that module under the source-size cap.
+import { statusPillClass } from "@/lib/statusColors";
 import { formatFixed } from "@/lib/format";
 import { X } from "lucide-react";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
@@ -80,10 +81,10 @@ export function CompanyBadge({ company }: { company?: Company }) {
   const { t } = useModuleTranslation(accountMigrationCatalog);
   if (!company) return null;
   const typeColors: Record<string, string> = {
-    erp: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300",
-    factory: "bg-warning-soft text-warning-soft-foreground",
-    factory_v2: "bg-warning-soft text-warning-soft-foreground",
-    properties: "bg-success-soft text-success-soft-foreground",
+    erp: statusPillClass("info"),
+    factory: statusPillClass("warning"),
+    factory_v2: statusPillClass("warning"),
+    properties: statusPillClass("success"),
   };
   const label =
     company.companyType === "erp"

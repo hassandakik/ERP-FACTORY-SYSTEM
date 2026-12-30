@@ -75,8 +75,8 @@ export function OfflineSavedWorkspace() {
             ))}
           </select>
           <Input {...PASSPHRASE_FIELD} value={passphrase} onChange={(e) => setPassphrase(e.target.value)} />
-          <Button disabled={busy || !selected || !passphrase} type="submit">
-            {busy ? t("panels.unlocking") : t("panels.openSavedData")}
+          <Button disabled={!selected || !passphrase} isLoading={busy && t("panels.unlocking")} type="submit">
+            {t("panels.openSavedData")}
           </Button>
           {error && <p role="alert">{error}</p>}
         </form>

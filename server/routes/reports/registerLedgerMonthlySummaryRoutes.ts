@@ -1,4 +1,5 @@
 // Extracted from ./reportsLedgerRoutes.ts
+import { COMPANY } from "@shared/knownCompanies";
 import type { Express } from "express";
 import { and, eq, gte, inArray, isNull, lt, lte, sql } from "drizzle-orm";
 import { requireAuth } from "../../auth";
@@ -127,7 +128,7 @@ export function registerLedgerMonthlySummaryRoutes(app: Express) {
         total: number;
         kind: "non-posting-rental-subledger";
       } = null;
-      if (companyId === 8 && accountId === 877 && start.getFullYear() === 2026) {
+      if (companyId === COMPANY.KINSHASA && accountId === 877 && start.getFullYear() === 2026) {
         const sourceRows = await db.execute<
           {
             month: number;

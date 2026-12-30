@@ -231,12 +231,11 @@ function LinkedPoPostingFields({
         </div>
       </div>
       <Button
-        disabled={editMutation.isPending || detail.isError || detail.data.physicalStatus !== "OTW"}
+        disabled={detail.isError || detail.data.physicalStatus !== "OTW"}
+        isLoading={editMutation.isPending && mt("intercompany.validatingBothCompanies")}
         onClick={() => editMutation.mutate()}
       >
-        {editMutation.isPending
-          ? mt("intercompany.validatingBothCompanies")
-          : mt("intercompany.synchronizeThisLinkedPurchase")}
+        {mt("intercompany.synchronizeThisLinkedPurchase")}
       </Button>
     </>
   );

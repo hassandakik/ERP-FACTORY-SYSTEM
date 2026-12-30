@@ -1,3 +1,4 @@
+import { XL } from "@shared/reportColors";
 import { allSheets } from "@shared/universal-excel/sheetLayouts";
 import { loadCompanyExcelAppearance } from "../services/excelAppearanceSettings";
 import type { UniversalExcelAppearance } from "@shared/universal-excel/design";
@@ -137,10 +138,10 @@ async function writeNetPositionMonthSheets(
       forUsTotRow.getCell(4).font = resolveBoldColorArgbUs();
     }
     forUsTotRow.eachCell((cell) => {
-      cell.fill = solidFill("FFB3F5D3");
+      cell.fill = solidFill(XL.successSoft);
       cell.border = {
-        top: { style: "thin", color: { argb: "FF16A34A" } },
-        bottom: { style: "thin", color: { argb: "FF16A34A" } },
+        top: { style: "thin", color: { argb: XL.success } },
+        bottom: { style: "thin", color: { argb: XL.success } },
       };
     });
     ws.addRow([]);
@@ -149,7 +150,7 @@ async function writeNetPositionMonthSheets(
     const onUsSec = ws.addRow(["  MONEY WE OWE", "", "", ""]);
     onUsSec.height = 22;
     onUsSec.eachCell((cell) => {
-      cell.fill = solidFill("FFDC2626");
+      cell.fill = solidFill(XL.danger);
       cell.font = { bold: true, color: { argb: C.WHITE } };
     });
     let onUsSubtotal = 0;
@@ -219,7 +220,7 @@ function writeOnUsTotal(ws: Worksheet, onUsSubtotal: number, prevSnap: Snapshot 
     onUsTotRow.getCell(4).font = { bold: true, color: { argb: oweDiff <= 0 ? C.GREEN : C.RED } };
   }
   onUsTotRow.eachCell((cell) => {
-    cell.fill = solidFill("FFFDCFCF");
+    cell.fill = solidFill(XL.dangerSoft);
     cell.border = {
       top: { style: "thin", color: { argb: C.RED } },
       bottom: { style: "thin", color: { argb: C.RED } },
@@ -246,7 +247,7 @@ function writeForUsSection(ws: Worksheet, snap: Snapshot, prevMap: Map<string, n
   const forUsSec = ws.addRow(["  MONEY OWED TO US", "", "", ""]);
   forUsSec.height = 22;
   forUsSec.eachCell((cell) => {
-    cell.fill = solidFill("FF16A34A");
+    cell.fill = solidFill(XL.success);
     cell.font = { bold: true, color: { argb: C.WHITE } };
   });
 

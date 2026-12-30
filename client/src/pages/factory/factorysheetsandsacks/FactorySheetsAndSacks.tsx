@@ -120,7 +120,7 @@ export default function FactorySheetsAndSacks(props: EmbeddablePageProps) {
               value: stats.sacks.toLocaleString(),
               detail: factoryStockText("factory-stock.value3", { sackValue: formatUsd(stats.sackValue, 2) }),
               icon: ShoppingBag,
-              colors: "bg-emerald-50 border-emerald-200/80 dark:bg-card dark:border-emerald-500/40",
+              colors: "bg-success-soft border-emerald-200/80 dark:bg-card dark:border-emerald-500/40",
               iconColors: "bg-emerald-600 text-white",
             },
             {
@@ -136,7 +136,7 @@ export default function FactorySheetsAndSacks(props: EmbeddablePageProps) {
               value: formatUsd(stats.totalValue, 2),
               detail: factoryStockText("factory-stock.currentInventoryValue"),
               icon: Wallet,
-              colors: "bg-amber-50 border-amber-200/80 dark:bg-card dark:border-amber-500/40",
+              colors: "bg-warning-soft border-amber-200/80 dark:bg-card dark:border-amber-500/40",
               iconColors: "bg-amber-600 text-white",
             },
           ].map((metric) => (
