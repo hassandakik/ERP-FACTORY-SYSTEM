@@ -204,30 +204,20 @@
       "reason": "master.visible at line 43 is one of seven code-owned SQL expressions in the MASTERS table selected by a validated account kind; the search term, company id, cursor and account ids are bound parameters, so no request or stored text reaches the SQL text."
     },
     {
-      "id": "95d674485cd4f0e3086d",
-      "path": "server/services/account-transaction-pagination/voucherEntryStatement.ts",
-      "kind": "query-text",
-      "context": "loadVoucherPrePeriodNet",
+      "id": "af86734469fc7aabee98",
+      "path": "server/services/accounting/balances/statementNetBefore.ts",
+      "kind": "sql.raw",
+      "context": "ledgerLines",
       "classification": "trusted-sql-fragment",
       "userControlled": "no",
       "dynamicInputs": [
         {
-          "expression": "ledgerMatch",
-          "source": "ledgerMatch = consolidatedHadiRentLedgerPredicate(`ve.${column}`,'$1',...) (voucherEntryStatement.ts:149)",
-          "validation": "column comes from genericFilteredCte's columnByKind literal map, the only caller passes it (:239,:308); Hadi predicate adds numeric constants only (hadiRentExpenseConsolidation.ts:19-43)"
-        },
-        {
-          "expression": "higherPriorityTargetsAbsent(\"ve\", \"supplier_id\")",
-          "source": "higherPriorityTargetsAbsent('ve','supplier_id') (partyLineRules.ts:132-137)",
-          "validation": "Literal args; alias regex-checked; column from NON_CUSTOMER_TARGET_COLUMNS"
-        },
-        {
-          "expression": "companyCondition",
-          "source": "companyCondition = literal 'AND v.company_id = $n' or '' (voucherEntryStatement.ts:151-155)",
-          "validation": "Placeholder only; companyId bound"
+          "expression": "HADI_RETIRED_RENT_ARCHIVED",
+          "source": "module constant HADI_RETIRED_RENT_ARCHIVED, server/services/rental/hadiRentExpenseConsolidation.ts:20",
+          "validation": "template literal whose only interpolations are the numeric literals legacyLedgerId and companyId of the frozen HADI_ERP_RENT_MERGE object in the same file"
         }
       ],
-      "reason": "All interpolated parts are code-owned fragments over literal identifiers and $n placeholders; accountId, companyId and start date are bound. Hardening note: exported loadVoucherPrePeriodNet accepts column: string, but its only callers pass the literal-map column."
+      "reason": "Constant EXISTS condition on one archived ledger account, built at module load from two numeric literals in code; the ledger id, company id and date of the query are bound by drizzle, so no request or stored text reaches the SQL text."
     },
     {
       "id": "0525163603b048c9b58b",
@@ -2672,22 +2662,6 @@
       "reason": "The raw identifier is a compile-time string literal with only [a-z_] characters; nothing from requests or the database supplies it."
     },
     {
-      "id": "4c834080b5148911d421",
-      "path": "server/services/vouchers/unifiedSupplierLedger.ts",
-      "kind": "query-text",
-      "context": "evidenceBroughtForward",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "SUPPLIER_OWNED_LINE",
-          "source": "module constant SUPPLIER_OWNED_LINE, server/services/vouchers/unifiedSupplierLedger.ts:61",
-          "validation": "alias regex /^[a-z_][a-z0-9_]*$|^\"[a-z_]+\"$/ at server/services/accounting/balances/partyLineRules.ts:133; output only uses NON_CUSTOMER_TARGET_COLUMNS constants (:32-39, :134-136)"
-        }
-      ],
-      "reason": "Constant fragment from literal args and code-owned column list; supplierId/companyId/startDate are bound $1-$3 (unifiedSupplierLedger.ts:74)."
-    },
-    {
       "id": "32ff787b1a8c995daa9d",
       "path": "server/storage/accounting/vouchers.ts",
       "kind": "query-text",
@@ -2829,27 +2803,6 @@
         }
       ],
       "reason": "Preceding-net query wraps the same CTE with a $n LIMIT placeholder; offset is bound."
-    },
-    {
-      "id": "3656091044142731102f",
-      "path": "server/services/rental/hadiRentExpenseConsolidation.ts",
-      "kind": "assembled-sql-text",
-      "context": "consolidatedHadiRentLedgerPredicate",
-      "classification": "placeholder-text",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "column",
-          "source": "column argument; callers pass \"ve.ledger_account_id\" or `ve.${column}` with column from the literal columnByKind map (vouchers.ts, accountTransactionRoutes.ts, voucherEntryStatement.ts)",
-          "validation": "assertSqlColumnRef (strict alias.column identifier pattern) at the top of consolidatedHadiRentLedgerPredicate"
-        },
-        {
-          "expression": "parameter",
-          "source": "parameter argument; every caller passes the literal \"$1\"",
-          "validation": "assertBindPlaceholder /^\\$[1-9][0-9]{0,3}$/ at the top of consolidatedHadiRentLedgerPredicate"
-        }
-      ],
-      "reason": "Remediated: the exported helper now requires a strict column reference and a `$n` placeholder, so the predicate is identifier + placeholder text; the ledger account value is bound by the caller and companyId/ledgerAccountId are only compared with frozen constants."
     },
     {
       "id": "36671990c7daced67379",
@@ -12572,27 +12525,6 @@
         }
       ],
       "reason": "Query object is built only with drizzle's parameterising sql tag in this test; all fixture values are bound. Test-only helper. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
-    },
-    {
-      "id": "01401b1a6189a49e1a02",
-      "path": "server/routes/accounts/accountTransactionRoutes.ts",
-      "kind": "query-text",
-      "context": "readAgentLedgerTransactions",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "indirect-validated",
-      "dynamicInputs": [
-        {
-          "expression": "consolidatedHadiRentLedgerPredicate(\"ve.ledger_account_id\", \"$1\", companyId, ledgerAccountId)",
-          "source": "server/services/rental/hadiRentExpenseConsolidation.ts:20 called at server/routes/accounts/accountTransactionRoutes.ts:101 with literals \"ve.ledger_account_id\", \"$1\"; companyId = ledgerAccount.companyId (DB integer, :57); ledgerAccountId = parseInt(req.params.id) (:36, NaN rejected :38)",
-          "validation": "assertSqlColumnRef/assertBindPlaceholder guard the two literals; companyId/ledgerAccountId are only compared (!==) against frozen HADI_ERP_RENT_MERGE constants, so the interpolated text is the literals plus constants 881/1"
-        },
-        {
-          "expression": "bfCompanyFilter",
-          "source": "server/routes/accounts/accountTransactionRoutes.ts:92-95 `\"AND v.company_id = $\" + bfParams.length` or \"\"",
-          "validation": "Literal plus array length (integer); companyId itself is pushed to bfParams as a bound value"
-        }
-      ],
-      "reason": "Same reviewed brought-forward balance query after readAgentLedgerTransactions moved to a top-level export; the request-derived ledger id and DB company id only select between two code-owned predicate strings and are never interpolated."
     },
     {
       "id": "c8a8fa5082746a3e3391",

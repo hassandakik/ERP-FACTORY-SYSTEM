@@ -104,7 +104,7 @@ export function genericFilteredCte(
 async function loadVoucherPrePeriodNet(
   kind: AccountKind,
   id: number,
-  companyId: number | undefined,
+  companyId: number,
   before: string | undefined
 ): Promise<number> {
   if (!before) return 0;
@@ -115,7 +115,7 @@ async function loadVoucherPrePeriodNet(
 export async function runVoucherEntryStatement(options: {
   kind: AccountKind;
   accountId: number;
-  companyId?: number;
+  companyId: number;
   pagination: Pagination;
   dates: DateContext;
   continuous?: ContinuousWindow;
