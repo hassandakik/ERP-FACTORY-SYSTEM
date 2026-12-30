@@ -38,7 +38,7 @@ COPY --chown=postgres:postgres client/src/pages/suppliers/SupplierDetailDialogTa
 COPY --chown=postgres:postgres client/src/pages/accounts/SupplierAccounts.tsx client/src/pages/accounts/AccountsTabs.tsx /app/client/src/pages/accounts/
 COPY --chown=postgres:postgres client/src/pages/ContainerMargins.tsx /app/client/src/pages/ContainerMargins.tsx
 COPY --chown=postgres:postgres client/src/app/PropertiesRoutes.tsx /app/client/src/app/PropertiesRoutes.tsx
-COPY --chown=postgres:postgres server/routes/vouchers/supplierPurchaseOrderPaginationRoutes.ts /app/server/routes/vouchers/supplierPurchaseOrderPaginationRoutes.ts
+COPY --chown=postgres:postgres server/routes/vouchers/registerVoucherListRoutes.ts /app/server/routes/vouchers/registerVoucherListRoutes.ts
 RUN NODE_OPTIONS=--max-old-space-size=4096 node build.mjs
 COPY deploy/permanent/run.sh /srv/trial/
 EXPOSE 10000
