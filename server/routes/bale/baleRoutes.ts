@@ -26,7 +26,7 @@ const labelPrintBale = z.strictObject({
   productionBaleId: numberOrString.nullable().optional(),
   productId: numberOrString.nullable().optional(),
   articleCode: z.string().nullable().optional(),
-  // Pre-allocated offline reference (client/src/lib/refPool.ts pool).
+  // Reference reserved earlier through allocate-pool.
   referenceNumber: z.string().nullable().optional(),
   pieces: numberOrString.nullable().optional(),
   approxWeightKg: numberOrString.nullable().optional(),

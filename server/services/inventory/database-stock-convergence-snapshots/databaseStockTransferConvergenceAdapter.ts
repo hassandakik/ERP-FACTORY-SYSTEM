@@ -1,6 +1,9 @@
 import { and, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import { stockTransferItems, stockTransferVouchers, vouchers } from "@shared/schema";
-import { ConvergenceReconciliationError, type StockConvergenceSnapshot } from "../../accounting/convergence/convergenceReconciliation";
+import {
+  ConvergenceReconciliationError,
+  type StockConvergenceSnapshot,
+} from "../../accounting/convergence/convergenceReconciliation";
 import type { db } from "../../../db";
 import { canonicalJournalStartedAt } from "./canonicalJournalStart";
 
@@ -144,8 +147,9 @@ export async function loadDatabaseStockTransferDocuments(input: {
 
 /**
  * Joins authoritative stock-transfer documents to canonical movement evidence.
- * Missing, duplicate, cross-company, malformed, or unexpected movement evidence
- * fails closed so reconciliation cannot silently certify partial inventory data.
+ * Duplicate, cross-company, malformed, or unexpected movement evidence fails
+ * closed so reconciliation cannot silently certify partial inventory data. A
+ * document without evidence is flagged, and the reconciler reports it.
  */
 export function mergeStockTransferConvergenceEvidence(input: {
   companyId: number;
@@ -198,21 +202,16 @@ export function mergeStockTransferConvergenceEvidence(input: {
 
   return Array.from(documentsByIdentity.entries()).map(([key, document]) => {
     const movement = evidenceByIdentity.get(key);
-    if (!movement) {
-      throw new ConvergenceReconciliationError(
-        "CONVERGENCE_STOCK_EVIDENCE_MISSING",
-        `Posted stock transfer ${key} has no canonical movement evidence`
-      );
-    }
     return {
       sourceType: document.sourceType,
       sourceId: document.sourceId,
       companyId,
       inventoryApplied: document.inventoryApplied,
       documentQuantity: decimalString(document.documentQuantity, "documentQuantity"),
-      movementQuantity: decimalString(movement.movementQuantity, "movementQuantity"),
+      movementQuantity: decimalString(movement?.movementQuantity ?? "0", "movementQuantity"),
       documentValue: decimalString(document.documentValue, "documentValue"),
-      movementValue: decimalString(movement.movementValue, "movementValue"),
+      movementValue: decimalString(movement?.movementValue ?? "0", "movementValue"),
+      ...(movement ? {} : { movementEvidenceMissing: true }),
     };
   });
 }

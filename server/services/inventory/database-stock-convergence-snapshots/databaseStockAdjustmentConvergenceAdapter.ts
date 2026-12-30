@@ -3,7 +3,10 @@ import { and, eq, gte, isNull, sql } from "drizzle-orm";
 
 import { stockAdjustmentItems, stockAdjustmentVouchers, vouchers } from "@shared/schema";
 import type { db } from "../../../db";
-import { ConvergenceReconciliationError, type StockConvergenceSnapshot } from "../../accounting/convergence/convergenceReconciliation";
+import {
+  ConvergenceReconciliationError,
+  type StockConvergenceSnapshot,
+} from "../../accounting/convergence/convergenceReconciliation";
 import { canonicalJournalStartedAt } from "./canonicalJournalStart";
 
 /** The concrete drizzle transaction handle, inferred from the shared client. */
@@ -242,7 +245,8 @@ export async function loadDatabaseCanonicalStockAdjustmentEvidence(input: {
 
 /**
  * Pairs each applied adjustment document with its canonical evidence. A document
- * with no evidence fails closed: it applied stock without recording that it did.
+ * with no evidence is flagged for the reconciler to report: it applied stock
+ * without recording that it did.
  */
 export function mergeStockAdjustmentConvergenceEvidence(input: {
   companyId: number;
@@ -263,20 +267,15 @@ export function mergeStockAdjustmentConvergenceEvidence(input: {
 
   return input.documents.map((document) => {
     const evidence = evidenceBySource.get(document.sourceId);
-    if (!evidence) {
-      throw new ConvergenceReconciliationError(
-        "CONVERGENCE_STOCK_EVIDENCE_MISSING",
-        `Posted stock adjustment stock-adjustment:${document.sourceId} has no canonical movement evidence`
-      );
-    }
     return {
       sourceType: "stock-adjustment",
       sourceId: document.sourceId,
       companyId,
       documentQuantity: document.documentQuantity,
       documentValue: document.documentValue,
-      movementQuantity: evidence.movementQuantity,
-      movementValue: evidence.movementValue,
+      movementQuantity: evidence?.movementQuantity ?? "0",
+      movementValue: evidence?.movementValue ?? "0",
+      ...(evidence ? {} : { movementEvidenceMissing: true }),
     };
   });
 }
