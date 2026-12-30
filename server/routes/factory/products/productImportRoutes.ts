@@ -1,3 +1,4 @@
+import { takeBaleNumbers } from "../../../services/factory/baleNumbers";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import {
   readImportField,
@@ -25,7 +26,7 @@ import { writeAuditEvent } from "../../../services/audit/auditService";
 import { assertStockImportAllowedTx, sendStockImportRefusal } from "../../../services/factory/stockImportPolicy";
 import { toMoney } from "../../../lib/money";
 import { writeDaybookEntry } from "../../../services/factory/helpers/factoryRecordHelpers";
-import { factoryBaleProducts, factoryBaleSequences, factoryBaleImportBatches } from "@shared/schema";
+import { factoryBaleProducts, factoryBaleImportBatches } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
@@ -156,26 +157,7 @@ function registerBaleExcelImportRoute(app: Express) {
               notes: "Bale Excel import (catalogue products, no cost)",
             })
             .returning({ id: factoryBaleImportBatches.id });
-          const [seqRecord] = await tx
-            .select()
-            .from(factoryBaleSequences)
-            .where(eq(factoryBaleSequences.companyId, companyId))
-            .for("update");
-
-          let nextNumber: number;
-          if (seqRecord) {
-            nextNumber = seqRecord.nextNumber;
-            await tx
-              .update(factoryBaleSequences)
-              .set({ nextNumber: nextNumber + totalBalesNeeded })
-              .where(eq(factoryBaleSequences.id, seqRecord.id));
-          } else {
-            nextNumber = 200000;
-            await tx.insert(factoryBaleSequences).values({
-              companyId,
-              nextNumber: 200000 + totalBalesNeeded,
-            });
-          }
+          const nextNumber = await takeBaleNumbers(tx, companyId, totalBalesNeeded);
 
           let baleIndex = 0;
           for (const group of rowGroups) {

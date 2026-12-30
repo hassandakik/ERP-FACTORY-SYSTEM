@@ -131,6 +131,25 @@ Microsoft reviews the submission (usually 1–3 business days).
 
 ---
 
+## Offline copy and the office main PC
+
+The **Offline copy** menu (`offline/`) keeps a copy of the companies you may open
+on this PC, saves work there without internet and sends it when the internet is back.
+
+1. **Use this PC offline**, then **Connect this PC…** and sign in. Wait until
+   **Status…** says the copy is ready.
+2. In an office, do that on one PC only and switch on **This is the office main PC**.
+   Windows asks once: allow *Private networks*.
+3. On every other PC choose **Use the office main PC…** and type the address and
+   code the main PC shows. These PCs do not need a copy of their own.
+4. Each person signs in on the main PC's copy once while the internet is up; after
+   that they can sign in there without it.
+
+How it works, and what stays online-only:
+[runbook](../docs/operations/factory-offline-operations-runbook.md).
+
+---
+
 ## Files changed / created
 
 ```

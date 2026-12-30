@@ -258,7 +258,7 @@ describe("PC offline factory requests", () => {
     const before = await pc.local.query("SELECT count(*)::int AS n FROM factory_pos_sales");
     const refused = await pcAgent.post("/api/factory/pos/sale").send({ ...sale(1), items: [] });
     expect(refused.status).toBe(400);
-    const notOffline = await pcAgent.post("/api/factory/status-builder/metrics").send({ name: "x" });
+    const notOffline = await pcAgent.post("/api/factory/shipping-containers/track-now").send({ name: "x" });
     expect(notOffline.status).toBe(423);
     expect(notOffline.body).toEqual({ code: "OFFLINE_PC_LOCAL_READ_ONLY" });
     expect(await outbox()).toEqual([]);
@@ -276,8 +276,8 @@ describe("PC offline factory requests", () => {
     const notOffline = await deliver({
       ...entry.envelope,
       requestId: randomUUID(),
-      route: "/api/factory/status-builder/metrics",
-      path: "/api/factory/status-builder/metrics",
+      route: "/api/factory/shipping-containers/track-now",
+      path: "/api/factory/shipping-containers/track-now",
     });
     expect(notOffline.status).toBe(409);
     expect(notOffline.body).toMatchObject({ code: "PHASE9_FACTORY_ROUTE_NOT_OFFLINE", overridable: false });

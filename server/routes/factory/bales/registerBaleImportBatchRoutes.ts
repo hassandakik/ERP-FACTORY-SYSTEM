@@ -1,4 +1,5 @@
 // Extracted from ./balesImportRoutes.ts to keep that module under the source-size cap.
+import { advanceBaleCounterTx, reserveImportedBaleNumbersTx } from "../../../services/factory/importedBaleNumbers";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
@@ -9,8 +10,8 @@ import { sendBoundedList } from "../../../lib/sqlListPage";
 import { requireAuth, requireRole } from "../../../auth";
 import { writeAuditEvent } from "../../../services/audit/auditService";
 import { assertStockImportAllowedTx, sendStockImportRefusal } from "../../../services/factory/stockImportPolicy";
-import { factoryBaleImportBatches, factoryBales, factoryBaleSequences } from "@shared/schema";
-import { and, asc, desc, eq, sql, count } from "drizzle-orm";
+import { factoryBaleImportBatches, factoryBales } from "@shared/schema";
+import { and, asc, desc, eq, count } from "drizzle-orm";
 import { lineAmount, MoneyDecimal, toMoney } from "../../../lib/money";
 
 import { validateRequest } from "../../../lib/validateRequest";
@@ -47,11 +48,8 @@ export function registerBaleImportBatchRoutes(app: Express) {
             importedByName: req.session?.username || null,
           });
           const [batch] = await tx.insert(factoryBaleImportBatches).values(buildValuesInput()).returning();
-          const maxRef = await tx
-            .select({ maxRef: sql<number>`MAX(CAST(SUBSTRING(reference_number FROM 4) AS INTEGER))` })
-            .from(factoryBales)
-            .where(eq(factoryBales.companyId, companyId));
-          let nextRef = Math.max(Number(maxRef[0]?.maxRef ?? 0) + 1, 300000);
+          const numbers = await reserveImportedBaleNumbersTx(tx, companyId, bales.length);
+          let nextRef = numbers.first;
 
           let imported = 0;
           let totalWeightKg = 0;
@@ -99,7 +97,6 @@ export function registerBaleImportBatchRoutes(app: Express) {
               imported++;
               totalWeightKg += weight;
               totalCostUsd = totalCostUsd.plus(totalCost);
-              nextRef++;
             } catch (err: unknown) {
               errors.push(`Row ${i + 1}: ${getErrorMessage(err)}`);
             }
@@ -112,24 +109,7 @@ export function registerBaleImportBatchRoutes(app: Express) {
             .where(eq(factoryBaleImportBatches.id, batch.id));
 
           // Sync the sequence table so future stock entries don't collide with imported refs
-          const [existingSeq] = await tx
-            .select()
-            .from(factoryBaleSequences)
-            .where(eq(factoryBaleSequences.companyId, companyId));
-
-          if (existingSeq) {
-            if (nextRef > existingSeq.nextNumber) {
-              await tx
-                .update(factoryBaleSequences)
-                .set({ nextNumber: nextRef })
-                .where(eq(factoryBaleSequences.id, existingSeq.id));
-            }
-          } else {
-            await tx.insert(factoryBaleSequences).values({
-              companyId,
-              nextNumber: nextRef,
-            });
-          }
+          await advanceBaleCounterTx(tx, companyId, numbers, nextRef);
           const buildWriteAuditEventInput = (): Parameters<typeof writeAuditEvent>[0] => ({
             userId: req.session.userId ?? "unknown",
             username: req.session.username || "unknown",

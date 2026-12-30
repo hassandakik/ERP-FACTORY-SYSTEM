@@ -1,0 +1,7 @@
+{
+  "bump": "minor",
+  "created": "2026-12-30T00:19:53.715Z",
+  "changes": [
+    "The Windows app now works offline for almost everything: label printing and banners, categories and setup, file imports and photos, exports, voucher edits, merges, bulk deletes and year-end work are saved on the PC and sent when the internet is back. One office PC can be the main PC, so the other office PCs see each other's work at once without internet."
+  ]
+}

@@ -147,21 +147,29 @@ describe("PC offline journals: in the cloud", () => {
 
   it("posts a standard browser journal once and verifies the scoped receipt", async () => {
     const sent = op(journal("7.00", "7.00", "Offline journal from a browser"));
-    const submit = () => agent.post("/api/offline/browser-sync/operations")
-      .set("X-Offline-Company-Id", String(ctx.companyId))
-      .set("X-Offline-User-Id", String(ctx.userId))
-      .set("X-Idempotency-Key", sent.operationId)
-      .send(sent);
+    const submit = () =>
+      agent
+        .post("/api/offline/browser-sync/operations")
+        .set("X-Offline-Company-Id", String(ctx.companyId))
+        .set("X-Offline-User-Id", String(ctx.userId))
+        .set("X-Idempotency-Key", sent.operationId)
+        .send(sent);
     const first = await submit();
     expect(first.status, JSON.stringify(first.body)).toBe(200);
     expect(first.body).toMatchObject({
-      companyId: ctx.companyId, userId: String(ctx.userId), operationId: sent.operationId,
-      deviceId: sent.deviceId, localRef: sent.localRef, kind: KIND,
+      companyId: ctx.companyId,
+      userId: String(ctx.userId),
+      operationId: sent.operationId,
+      deviceId: sent.deviceId,
+      localRef: sent.localRef,
+      kind: KIND,
     });
     const again = await submit();
     expect(again.status).toBe(200);
     expect(again.body).toMatchObject({ replayed: true, cloudRef: first.body.cloudRef });
-    expect(await journalsNamed("Offline journal from a browser")).toEqual([{ id: Number(first.body.cloudRef), total: 7 }]);
+    expect(await journalsNamed("Offline journal from a browser")).toEqual([
+      { id: Number(first.body.cloudRef), total: 7 },
+    ]);
   });
 
   it("refuses unsupported browser journal amounts and workflows", async () => {
@@ -171,7 +179,8 @@ describe("PC offline journals: in the cloud", () => {
       { ...journal("7.00", "7.00", "Rejected browser journal"), currency: "ZMW", exchangeRate: "24" },
     ]) {
       const sent = op(input);
-      const res = await agent.post("/api/offline/browser-sync/operations")
+      const res = await agent
+        .post("/api/offline/browser-sync/operations")
         .set("X-Offline-Company-Id", String(ctx.companyId))
         .set("X-Offline-User-Id", String(ctx.userId))
         .set("X-Idempotency-Key", sent.operationId)

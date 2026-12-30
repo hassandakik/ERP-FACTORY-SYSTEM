@@ -1,14 +1,9 @@
 // Extracted from ./registerStockEntryRoute.ts
+import { takeBaleNumbers } from "../../../services/factory/baleNumbers";
 import { automaticPriorityModeEnabled } from "../../../services/factory/customer-orders/priority-auto-allocation/priorityAutoAllocation";
 import { resolveStockEntryProductionAttributions } from "../../../services/factory/stockEntryProductionAttribution";
 import { stockEntryCutoverTx } from "../../../services/factory/stockImportPolicy";
-import {
-  factoryBaleProducts,
-  factoryBales,
-  factoryBaleSequences,
-  factoryCategories,
-  factoryMixBatches,
-} from "@shared/schema";
+import { factoryBaleProducts, factoryBales, factoryCategories, factoryMixBatches } from "@shared/schema";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { MoneyDecimal, parseMoneyInput } from "../../../lib/money";
 import type Decimal from "decimal.js";
@@ -64,30 +59,11 @@ export async function insertStockEntryBalesTx(
 
   const totalExpected = items.reduce((sum: number, item) => sum + parseInt(item.quantity || item.qty || "1"), 0);
 
-  const [seqRecord] = await tx
-    .select()
-    .from(factoryBaleSequences)
-    .where(eq(factoryBaleSequences.companyId, companyId))
-    .for("update");
-
   // Always derive safe floor from actual DB max to handle stale sequences
   const [maxRow] = await countExistingBales(tx, companyId);
   const dbMax = Math.max((Number(maxRow?.m) || 199999) + 1, 300000);
 
-  let nextNumber: number;
-  if (seqRecord) {
-    nextNumber = Math.max(seqRecord.nextNumber, dbMax);
-    await tx
-      .update(factoryBaleSequences)
-      .set({ nextNumber: nextNumber + totalExpected })
-      .where(eq(factoryBaleSequences.id, seqRecord.id));
-  } else {
-    nextNumber = dbMax;
-    await tx.insert(factoryBaleSequences).values({
-      companyId,
-      nextNumber: nextNumber + totalExpected,
-    });
-  }
+  const nextNumber = await takeBaleNumbers(tx, companyId, totalExpected, dbMax);
 
   const now = new Date();
   let baleIndex = 0;

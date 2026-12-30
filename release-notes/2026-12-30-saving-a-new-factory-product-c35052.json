@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "created": "2026-12-30T00:09:38.423Z",
+  "changes": [
+    "Saving a new Factory product no longer takes several seconds.",
+    "The Production Value report opens faster.",
+    "The Properties cutover check finishes much sooner."
+  ]
+}

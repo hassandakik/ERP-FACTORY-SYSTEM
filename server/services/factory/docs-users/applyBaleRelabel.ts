@@ -1,12 +1,7 @@
+import { takeBaleNumbers } from "../baleNumbers";
 import { anyBaleReferenceMaxSql } from "../../../lib/factoryBaleReferenceMax";
 import type { DbTransaction } from "../../../db";
-import {
-  factoryBales,
-  factoryBaleSequences,
-  baleLabelPrints,
-  baleRecodeSessions,
-  baleRecodeItems,
-} from "@shared/schema";
+import { factoryBales, baleLabelPrints, baleRecodeSessions, baleRecodeItems } from "@shared/schema";
 import { eq, and, sql, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { emptyQuery, type RequestSchemas } from "../../../lib/validateRequest";
@@ -93,31 +88,14 @@ export async function applyRelabelTx(
 
   // 2. Allocate sequential new REF codes
   const count = refCodes.length;
-  const [seqRow] = await tx
-    .select({ nextNumber: factoryBaleSequences.nextNumber })
-    .from(factoryBaleSequences)
-    .where(eq(factoryBaleSequences.companyId, companyId))
-    .for("update");
-
   const dbMaxResult = await tx.execute(sql`SELECT ${anyBaleReferenceMaxSql(companyId, 199999)} AS maxnum`);
   const dbMaxRow = Array.isArray(dbMaxResult) ? dbMaxResult[0] : (dbMaxResult?.rows?.[0] ?? {});
   const dbMax = Number(dbMaxRow?.maxnum ?? 199999);
-  const storedNext = seqRow?.nextNumber ?? 300000;
-  const nextNumber = Math.max(storedNext, dbMax + 1, 300000);
+  const nextNumber = await takeBaleNumbers(tx, companyId, count, Math.max(dbMax + 1, 300000));
 
   const newRefs: string[] = [];
   for (let i = 0; i < count; i++) {
     newRefs.push(`REF${String(nextNumber + i).padStart(6, "0")}`);
-  }
-
-  // Upsert sequence
-  if (seqRow) {
-    await tx
-      .update(factoryBaleSequences)
-      .set({ nextNumber: nextNumber + count })
-      .where(eq(factoryBaleSequences.companyId, companyId));
-  } else {
-    await tx.insert(factoryBaleSequences).values({ companyId, nextNumber: nextNumber + count });
   }
 
   // 3. Update factory_bales referenceNumber

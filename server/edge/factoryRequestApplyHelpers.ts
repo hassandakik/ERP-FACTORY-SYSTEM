@@ -1,4 +1,5 @@
 // Extracted from ./factoryRequestApply.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { randomBytes } from "node:crypto";
 import type { PoolClient } from "pg";
 import { localIdOf } from "../offline/factoryReplay/factoryRowCanonical";
@@ -20,6 +21,15 @@ export interface Phase9FactoryRequestEvent {
 
 // Same restricted-role refusal as the other Phase 9 cloud apply handlers.
 const READ_ONLY_ROLES = new Set(["View Only", "Create Only", "ERP Tester", "POS"]);
+
+/**
+ * Whether this role's recorded requests may be replayed. A cashier's may on the
+ * till's own routes (which check the cashier's rights themselves), nowhere else.
+ */
+export function mayReplay(role: string, posViewOnly: boolean, path: string): boolean {
+  if (posViewOnly) return false;
+  return !READ_ONLY_ROLES.has(role) || (hasRolePermission(role, "pos.terminal") && path.startsWith("/api/pos/"));
+}
 
 const ROLE_COLUMNS = `r.role, r.assigned_location_id, r.pos_station, r.cash_account_id, r.can_sell_negative_stock,
   r.pos_view_only, r.daybook_edit_days, r.can_access_customers, r.can_delete_records`;
@@ -44,7 +54,7 @@ export async function authorize(client: Queryable, event: Phase9FactoryRequestEv
     // Like every other offline apply handler: a read-only or Create Only actor's
     // offline request is refused before any business data is read. Cross-company
     // replay requires write permission in BOTH company contexts.
-    if (row.pos_view_only === true || READ_ONLY_ROLES.has(String(row.role))) {
+    if (!mayReplay(String(row.role), row.pos_view_only === true, event.payload.path)) {
       throw new Phase9EventConflict("PHASE9_ACTOR_ROLE_NOT_PERMITTED", {
         actorUserId: event.actorUserId,
         companyId,

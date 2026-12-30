@@ -18,7 +18,8 @@ const bale = (over: Record<string, unknown>) => ({
   articleCode: "A1",
   productName: "Shirts",
   categoryName: "Clothing",
-  weightKg: "45",
+  baleCount: 1,
+  totalWeightKg: "45",
   productionPrice: "20",
   sellingPrice: "30",
   workerFullName: null,
@@ -88,7 +89,7 @@ describe("computeProductionValueTotals", () => {
           bale({ mixBatchId: batch, finalizedBy: 7, workerFullName: " Ann " }),
           bale({ mixBatchId: batch, finalizedBy: 7, workerFullName: "Ann" }),
           bale({ baleWorkerName: "Bob", productionPrice: "0", sellingPrice: null }),
-          bale({ articleCode: null, productName: null, categoryName: null, weightKg: "10" }),
+          bale({ articleCode: null, productName: null, categoryName: null, totalWeightKg: "10" }),
           bale({ categoryName: "Wipers", productId: 3, catalogArticleCode: "W1", catalogProductName: "Wipe" }),
           bale({ categoryName: "Wipers", productId: 3 }),
           bale({ categoryName: "Garbage", articleCode: "G1", productName: "Junk" }),
@@ -139,6 +140,33 @@ describe("computeProductionValueTotals", () => {
       expect([out.totalMixWeightKg, out.totalMixCost, out.periodOnTableKg]).toEqual([155, 50, 40]);
       expect(out.blendedCostPerKg).toBeCloseTo(50 / 155, 8);
       expect(typeof out.balanceValue).toBe("number");
+    });
+  });
+
+  it("counts every bale of a group in quantities, values, workers and missing prices", async () => {
+    await withRolledBackPool(async (client) => {
+      const { id } = await company(client);
+      const input = reportInputs(
+        id,
+        "cost",
+        [
+          bale({ baleCount: 3, totalWeightKg: "150", finalizedBy: 7, workerFullName: "Ann" }),
+          bale({ baleCount: 2, totalWeightKg: "80", finalizedBy: 7, workerFullName: "Ann", sellingPrice: null }),
+          bale({ baleCount: 4, totalWeightKg: "20", categoryName: "Wipers", productId: 3 }),
+        ],
+        []
+      );
+      const out = await computeProductionValueTotals({ reportInputs: input });
+      expect(out.productRows).toEqual([
+        expect.objectContaining({ articleCode: "A1", qty: 5, totalWeightKg: 230, totalValue: 100, pricePerBale: 20 }),
+      ]);
+      expect(out.productRows[0].workers).toEqual([{ id: 7, name: "Ann", qty: 5 }]);
+      expect(out.categoryRows).toEqual([{ categoryName: "Clothing", qty: 5, totalWeightKg: 230, totalValue: 100 }]);
+      expect(out.wgProductRows).toEqual([
+        expect.objectContaining({ qty: 4, totalWeightKg: 20, totalValue: 80, pricePerBale: 20 }),
+      ]);
+      expect([input.totalSellingValue, input.totalProductionCostValue]).toEqual([90, 100]);
+      expect([out.missingSelectedPriceBales, out.missingSellingPriceBales]).toEqual([0, 2]);
     });
   });
 

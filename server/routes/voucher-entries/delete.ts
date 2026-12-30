@@ -57,8 +57,8 @@ type OfflineDeleteMode =
 function offlineDeleteMode(req: Request, voucher: DeletedVoucher): OfflineDeleteMode {
   const lanCapture = isPhase9LanPrimary();
   // A PC's offline copy records Payment / Receipt deletes and POS sale
-  // cancellations for the cloud, and refuses every other delete (it could
-  // not be replayed).
+  // cancellations for the cloud. Every other delete arrives here on the
+  // pinned transaction of a recorded request (factoryRequestCapture.ts).
   const pcEntry = pcLocalEntryMode();
   const isPaymentVoucher = voucher.voucherType === "Payment" || voucher.voucherType === "Receipt";
   const isSale = voucher.voucherType === "Sales";
