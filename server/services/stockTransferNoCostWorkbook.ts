@@ -1,3 +1,4 @@
+import { XL } from "@shared/reportColors";
 import { allReportSheets } from "@shared/universal-excel/sheetLayouts";
 import type { UniversalExcelAppearance } from "@shared/universal-excel/design";
 import { solidFill } from "../lib/excelSheet";
@@ -58,10 +59,10 @@ export async function createNoCostExcel(params: {
   };
   sheet.columns = [{ width: 46 }, { width: 20 }, { width: 14 }];
   const thinBorder: Partial<ExcelJS.Borders> = {
-    top: { style: "thin", color: { argb: "FFB0B0B0" } },
-    left: { style: "thin", color: { argb: "FFB0B0B0" } },
-    bottom: { style: "thin", color: { argb: "FFB0B0B0" } },
-    right: { style: "thin", color: { argb: "FFB0B0B0" } },
+    top: { style: "thin", color: { argb: XL.faint } },
+    left: { style: "thin", color: { argb: XL.faint } },
+    bottom: { style: "thin", color: { argb: XL.faint } },
+    right: { style: "thin", color: { argb: XL.faint } },
   };
   const borderRow = (row: ExcelJS.Row) => {
     for (let c = 1; c <= 3; c++) row.getCell(c).border = thinBorder;
@@ -69,8 +70,8 @@ export async function createNoCostExcel(params: {
   const companyRow = sheet.addRow([excelText(params.companyName), "", ""]);
   sheet.mergeCells("A1:C1");
   companyRow.height = 42;
-  companyRow.getCell(1).fill = solidFill("FF6B7A2C");
-  companyRow.getCell(1).font = { bold: true, size: 20, color: { argb: "FFFFFFFF" } };
+  companyRow.getCell(1).fill = solidFill(XL.success);
+  companyRow.getCell(1).font = { bold: true, size: 20, color: { argb: XL.white } };
   companyRow.getCell(1).alignment = { horizontal: "center", vertical: "middle" };
   companyRow.getCell(1).border = thinBorder;
   const [year, month, day] = params.transferDate.split("-");
@@ -94,7 +95,7 @@ export async function createNoCostExcel(params: {
   header.height = 22;
   for (let c = 1; c <= 3; c++) {
     const cell = header.getCell(c);
-    cell.fill = solidFill("FFD4E89E");
+    cell.fill = solidFill(XL.successSoft);
     cell.font = { bold: true, size: 12 };
     const resolveHorizontal = () => (c === 1 ? "left" : "center");
     cell.alignment = { horizontal: resolveHorizontal(), vertical: "middle" };
@@ -116,7 +117,7 @@ export async function createNoCostExcel(params: {
     sub.height = 24;
     sheet.mergeCells("A" + sub.number + ":B" + sub.number);
     for (let c = 1; c <= 3; c++) {
-      sub.getCell(c).fill = solidFill("FFC6EFCE");
+      sub.getCell(c).fill = solidFill(XL.successSoft);
       sub.getCell(c).font = { bold: true, size: 12 };
       sub.getCell(c).alignment = { horizontal: "center", vertical: "middle" };
     }
@@ -126,7 +127,7 @@ export async function createNoCostExcel(params: {
   total.height = 26;
   sheet.mergeCells("A" + total.number + ":B" + total.number);
   for (let c = 1; c <= 3; c++) {
-    total.getCell(c).font = { bold: true, size: 14, color: { argb: "FFCC0000" } };
+    total.getCell(c).font = { bold: true, size: 14, color: { argb: XL.danger } };
     total.getCell(c).alignment = { horizontal: "center", vertical: "middle" };
   }
   borderRow(total);
@@ -134,9 +135,9 @@ export async function createNoCostExcel(params: {
     const approved = book.addWorksheet("Approved Orders");
     approved.columns = [{ width: 30 }, { width: 52 }];
     const heading = approved.addRow(["APPROVED STOCK TRANSFER ORDERS", "Batch Reference"]);
-    heading.font = { bold: true, color: { argb: "FFFFFFFF" } };
+    heading.font = { bold: true, color: { argb: XL.white } };
     heading.eachCell((cell) => {
-      cell.fill = solidFill("FF6B7A2C");
+      cell.fill = solidFill(XL.success);
     });
     approved.addRow(["Batch", excelText(params.batchReference)]);
     approved.addRow(["Destination", excelText(params.destinationName)]);

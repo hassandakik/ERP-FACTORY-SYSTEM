@@ -1,3 +1,5 @@
+import { db } from "../../db";
+import { sql } from "drizzle-orm";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { z } from "zod";
@@ -34,6 +36,142 @@ import { sendAuthorizedRevisionHistory } from "./sendAuthorizedRevisionHistory";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerImmutableStockTransferRevisionRoutes(app: Express) {
+  // The general approval service combines all pending submissions. A direct
+  // draft edit must never approve or supersede someone else's changes.
+  const draftInput = {
+    ...createRevisionInput,
+    body: createRevisionInput.body.omit({ optional: true }).extend({
+      voucherId: z.number().int().positive(),
+      chargeRevision: z.number().int().positive(),
+      destinationLocationId: z.number().int().positive(),
+      voucherDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    }),
+  };
+  app.post(
+    "/api/stock-transfers/:transferId/draft-revisions",
+    requireAuth,
+    requireNonPOS,
+    requireActionAccess("act_transfer_stock"),
+    validateRequest(draftInput),
+    async (req, res) => {
+      try {
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) return sendNoCompanySelected(res);
+        const { params: { transferId }, body: parsed } = validatedInput(req, draftInput);
+        const actorId = userId(req);
+        if (!actorId) return res.status(401).json({ message: "User session is required" });
+        const result = await db.transaction(async (tx) => {
+          const locked = await tx.execute(sql`
+            SELECT s.id FROM stock_transfer_vouchers s JOIN vouchers v ON v.id = s.voucher_id
+            WHERE s.id = ${transferId} AND v.id = ${parsed.voucherId} AND v.company_id = ${companyId}
+              AND v.optional IS TRUE AND v.deleted_at IS NULL AND s.inventory_applied IS FALSE
+              AND s.charge_voucher_id IS NULL AND s.charge_posting IS NULL
+              AND s.charge_lifecycle->>'status' = 'draft'
+              AND s.charge_lifecycle->>'revision' = ${String(parsed.chargeRevision)}
+              AND s.destination_location_id = ${parsed.destinationLocationId}
+              AND v.voucher_date = ${parsed.voucherDate}::date
+            FOR UPDATE OF s, v
+          `);
+          if (!locked.rows.length) {
+            throw Object.assign(new Error("Draft changed. Reload the transfer before revising it."), {
+              code: "STOCK_TRANSFER_REVISION_STALE",
+            });
+          }
+          const pending = await tx.execute(sql`
+            SELECT id FROM stock_transfer_revisions WHERE transfer_id = ${transferId} AND status = 'pending'
+            LIMIT 1 FOR UPDATE
+          `);
+          if (pending.rows.length) {
+            throw Object.assign(new Error("Review pending revisions before editing this draft."), {
+              code: "STOCK_TRANSFER_REVISION_STATUS",
+            });
+          }
+          const created = await createImmutableStockTransferRevision(
+            {
+              companyId,
+              transferId,
+              userId: actorId,
+              note: parsed.note,
+              pending: true,
+              sourceLocationIdLimit: null,
+              items: parsed.items.map((item) => ({
+                stockItemId: item.stockItemId,
+                stockItemName: item.stockItemName,
+                sourceLocationId: item.sourceLocationId,
+                sourceLocationName: item.sourceLocationName,
+                originalQuantity: item.originalQuantity,
+                newQuantity: item.newQuantity,
+              })),
+            },
+            async (tx, written) => {
+              // Factory LAN server: the revision is recorded for the cloud in this transaction.
+              await captureStockTransferRevisionTx(req, tx, written, {
+                note: parsed.note ?? null,
+                pending: true,
+                sourceLocationIdLimit: null,
+                items: parsed.items.map((item) => ({
+                  stockItemId: item.stockItemId,
+                  stockItemName: item.stockItemName,
+                  sourceLocationId: item.sourceLocationId,
+                  sourceLocationName: item.sourceLocationName ?? null,
+                  originalQuantity: item.originalQuantity,
+                  newQuantity: item.newQuantity,
+                })),
+              });
+              await auditRevision(
+                req,
+                companyId,
+                written.revisionId,
+                `transfer-${written.transferId}-revision-${written.revisionNumber}`,
+                "create",
+                {
+                  revisionNumber: { new: written.revisionNumber },
+                  status: { new: written.status },
+                  note: { new: parsed.note?.trim() || null },
+                  itemCount: { new: written.itemCount },
+                  route: {
+                    new: `${written.sourceLocationName} -> ${written.destinationLocationName}`,
+                  },
+                  items: { new: revisionItemsForAudit(written.items) },
+                },
+                tx
+              );
+            },
+            tx
+          );
+          const revisionId = created.revisionId;
+          return approveImmutableStockTransferRevision(
+            companyId, revisionId, actorId,
+            async (tx, written) => {
+              await captureStockTransferRevisionReviewTx(req, tx, written, "approve", null);
+              await auditRevision(
+                req,
+                companyId,
+                revisionId,
+                `transfer-${written.transferId}-revision-${written.revisionNumber}`,
+                "approve",
+                {
+                  revisionNumber: { new: written.revisionNumber },
+                  // A repeated approval is a no-op and never reaches this audit.
+                  status: { old: "pending", new: "approved" },
+                  changedItemCount: { new: written.changedItemCount },
+                  appliedRevisionCount: { new: written.appliedRevisionCount ?? 1 },
+                  totalAmount: { new: written.totalAmount },
+                  items: { new: written.items },
+                },
+                tx
+              );
+            },
+            tx
+          );
+        });
+        return res.status(201).json({ success: true, ...result });
+      } catch (error) {
+        return sendError(res, error, "Save draft revision");
+      }
+    }
+  );
+
   app.post(
     "/api/stock-transfers/:transferId/revisions",
     requireAuth,

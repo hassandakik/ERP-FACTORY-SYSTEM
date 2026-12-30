@@ -1,4 +1,5 @@
 // Extracted from ./GroundScanModel.ts: the ground-verification Excel export (system stock vs scanned bales).
+import { XL } from "@shared/reportColors";
 import { optionalSpecializedExcelAppearance } from "@/lib/excelAppearanceClient";
 import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factoryOperationalStyle";
 import type { useGroundScanState } from "./useGroundScanState";
@@ -108,7 +109,7 @@ export async function exportGroundScanWorkbook({
         b.stockEntryDate || "—",
         b.workerName || "—",
       ]);
-      styleDataRow(dr, idx % 2 === 0, { argb: idx % 2 === 0 ? LRED : "FFFDF0F0" });
+      styleDataRow(dr, idx % 2 === 0, { argb: idx % 2 === 0 ? LRED : XL.dangerSoft });
       dr.getCell(1).font = { name: "Courier New", size: 10, color: { argb: BLACK } };
       dr.getCell(4).alignment = { horizontal: "right", vertical: "middle" };
       dr.getCell(4).numFmt = "#,##0.000";
@@ -177,7 +178,7 @@ export async function exportGroundScanWorkbook({
         b.dateBaleProduced || "—",
         b.workerName || "—",
       ]);
-      styleDataRow(dr, idx % 2 === 0, { argb: idx % 2 === 0 ? LAMBER : "FFFDF8E1" });
+      styleDataRow(dr, idx % 2 === 0, { argb: idx % 2 === 0 ? LAMBER : XL.warningSoft });
       dr.getCell(1).font = { name: "Courier New", size: 10, color: { argb: BLACK } };
       dr.getCell(4).alignment = { horizontal: "right", vertical: "middle" };
       dr.getCell(4).numFmt = "#,##0.000";

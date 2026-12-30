@@ -1,3 +1,4 @@
+import { planLinkedNetRemovalTx } from "./planLinkedNetRemovalTx";
 import { defined } from "@shared/defined";
 import type { DbTransaction } from "../../db";
 import { isPerpetualInventoryActive } from "../accounting/perpetualInventory/cutover";
@@ -31,13 +32,16 @@ export async function replayPeriodicPartialReturnStockTx(tx: DbTransaction, ctx:
     refuseStock("AMENDMENT_PERPETUAL_MODE_UNSUPPORTED");
   const proof = qualifyPartialReturnReplay(ctx.diagnostic, "periodic");
   const articles = await lockAllStock(tx, ctx);
+  const removals = await planLinkedNetRemovalTx(tx, ctx.diagnostic);
   const results = [];
   for (const article of articles) {
     const proposal = defined(
       proof.proposals.find((row) => row.stockItemId === article.item.stockItemId),
       "reviewed article proposal"
     );
-    results.push(await replayArticle(tx, ctx, article, proposal));
+    const removal = defined(removals.find((row) => row.stockItemId === proposal.stockItemId), "removal");
+    const scoped = { ...ctx, closedPairBalance: removal.closedPairBalance };
+    results.push(await replayArticle(tx, scoped, article, proposal));
   }
-  return { proof, results };
+  return { proof, results, removals };
 }

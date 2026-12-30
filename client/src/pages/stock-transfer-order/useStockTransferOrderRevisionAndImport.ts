@@ -1,4 +1,5 @@
 // Extracted from ./useStockTransferOrderWorkflows.ts
+import { XL } from "@shared/reportColors";
 import { useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
@@ -246,8 +247,8 @@ async function saveImportTemplate() {
   worksheet.getColumn(3).width = 14;
   worksheet.addRow(["ABC123", "Example Item", 10]);
   worksheet.addRow(["XYZ456", "Another Item", -5]);
-  worksheet.getRow(2).font = { italic: true, color: { argb: "FF999999" } };
-  worksheet.getRow(3).font = { italic: true, color: { argb: "FF999999" } };
+  worksheet.getRow(2).font = { italic: true, color: { argb: XL.faint } };
+  worksheet.getRow(3).font = { italic: true, color: { argb: XL.faint } };
   await writeFile(workbook, "transfer_import_template.xlsx");
 }
 

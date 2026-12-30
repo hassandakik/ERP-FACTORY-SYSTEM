@@ -1,3 +1,4 @@
+import { applyPrintAccent } from "@/lib/printAccent";
 import { toast } from "@/hooks/use-toast";
 import { POPUP_BLOCKED_TOAST } from "@/lib/popupBlockedToast";
 
@@ -37,15 +38,20 @@ export function printDocument(html: string, options: PrintDocumentOptions = {}):
   }
   win.document.write(html);
   win.document.close();
+  const accent = applyPrintAccent(win, html);
   if (options.print === false) return win;
 
   win.focus();
+  const print = () => {
+    win.print();
+    if (options.closeAfterPrint) win.close();
+  };
   let printed = false;
   const printOnce = () => {
     if (printed) return;
     printed = true;
-    win.print();
-    if (options.closeAfterPrint) win.close();
+    if (accent) void accent.finally(print);
+    else print();
   };
   // document.open() clears the window's listeners, so listen only after writing.
   win.addEventListener("load", printOnce, { once: true });

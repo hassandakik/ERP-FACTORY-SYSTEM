@@ -20,6 +20,10 @@ export interface PaymentAuditSnapshot {
   ledgerCredit: string;
   cashDebit: string;
   cashCredit: string;
+  /** No line touches a cash or bank account, so there is no cash side to compare. */
+  settledWithoutCash?: boolean;
+  /** Every line is on the same account, so the voucher moves nothing. */
+  singleAccount?: boolean;
   cancelled?: boolean;
 }
 
@@ -44,6 +48,7 @@ export interface SaleAuditSnapshot {
   recordedCogsValue: string;
   inventoryMovementQuantity: string;
   inventoryMovementValue: string;
+  inventoryMovementCount?: number;
   cancelled?: boolean;
 }
 

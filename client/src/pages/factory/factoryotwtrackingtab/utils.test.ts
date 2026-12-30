@@ -1,7 +1,8 @@
+import { FACTORY_CONTAINERS_ON_THE_WAY } from "@shared/factoryContainersOnTheWay";
 import { formatTrackingDay } from "@/lib/format";
 import { describe, expect, it, vi } from "vitest";
 import type { ContainerWithSupplier } from "./types";
-import { STATUS_ACTIVE, calcDelayDays, ccySym, containerCost, fmtAmt, isOverdue, num } from "./utils";
+import { calcDelayDays, ccySym, containerCost, fmtAmt, isOverdue, num } from "./utils";
 
 // These helpers read only the handful of fields set per case, so each fixture
 // is a partial container widened once here rather than at every call site.
@@ -46,9 +47,9 @@ describe("factory OTW tracking helpers", () => {
   });
 
   it("keeps only the live OTW statuses in the active set", () => {
-    expect(STATUS_ACTIVE.has("PENDING")).toBe(true);
-    expect(STATUS_ACTIVE.has("IN_TRANSIT")).toBe(true);
-    expect(STATUS_ACTIVE.has("ARRIVED")).toBe(true);
-    expect(STATUS_ACTIVE.has("OFFLOADED")).toBe(false);
+    expect(FACTORY_CONTAINERS_ON_THE_WAY.has("PENDING")).toBe(true);
+    expect(FACTORY_CONTAINERS_ON_THE_WAY.has("IN_TRANSIT")).toBe(true);
+    expect(FACTORY_CONTAINERS_ON_THE_WAY.has("ARRIVED")).toBe(true);
+    expect(FACTORY_CONTAINERS_ON_THE_WAY.has("OFFLOADED")).toBe(false);
   });
 });

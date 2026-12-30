@@ -1,3 +1,4 @@
+import { XL } from "@shared/reportColors";
 import { sendFinancialReport } from "../../../../services/companyReportWorkbook";
 import { loadFileDates } from "../../../../lib/fileDates";
 import { solidFill } from "../../../../lib/excelSheet";
@@ -43,13 +44,13 @@ const typeLabel: Record<string, string> = {
   freight: "Freight",
 };
 const rowTypeFill: Record<string, string> = {
-  container: "FFFAFAFA",
-  payment: "FFE8F5E9",
-  fx_out: "FFFFF8E1",
-  fx_in: "FFE3F2FD",
-  commission: "FFFFF3E0",
-  other_charge: "FFEDE7F6",
-  freight: "FFFFF3E0",
+  container: XL.panel,
+  payment: XL.successSoft,
+  fx_out: XL.warningSoft,
+  fx_in: XL.brandSoft,
+  commission: XL.warningSoft,
+  other_charge: XL.accentSoft,
+  freight: XL.warningSoft,
 };
 
 function commissionFormat(currency: string | null | undefined): string {
@@ -79,8 +80,8 @@ function addCurrencySummaryTable(
     "Paid",
     "Net Balance",
   ]);
-  sumHdr.font = { bold: true, color: { argb: "FFFFFFFF" } };
-  sumHdr.fill = solidFill("FF1F3864");
+  sumHdr.font = { bold: true, color: { argb: XL.white } };
+  sumHdr.fill = solidFill(XL.brand);
   for (const section of data.currencyLedgers) {
     const dr = sumWs.addRow([
       section.currencyCode,
@@ -99,13 +100,13 @@ function addCurrencySummaryTable(
     const fxInVal = cell(section.totalFxIn);
     const freightVal = cell(section.totalFreight);
     if (fxOutVal > 0) {
-      dr.getCell("F").font = { color: { argb: "FFCC0000" } };
+      dr.getCell("F").font = { color: { argb: XL.danger } };
     }
     if (fxInVal > 0) {
-      dr.getCell("G").font = { color: { argb: "FF006600" } };
+      dr.getCell("G").font = { color: { argb: XL.success } };
     }
     if (freightVal > 0) {
-      dr.getCell("E").font = { color: { argb: "FFE65100" } };
+      dr.getCell("E").font = { color: { argb: XL.highlight } };
     }
     // Bold the Net Balance
     dr.getCell("I").font = { bold: true };
@@ -208,8 +209,8 @@ export function registerSupplierBrokerStatementRoutes(app: Express) {
             "Comm. Currency",
             "Running Balance",
           ]);
-          hdrRow.font = { bold: true, color: { argb: "FFFFFFFF" } };
-          hdrRow.fill = solidFill("FF1F3864");
+          hdrRow.font = { bold: true, color: { argb: XL.white } };
+          hdrRow.fill = solidFill(XL.brand);
           hdrRow.alignment = { horizontal: "left" };
           ["D", "E", "G"].forEach((col) => {
             const cell = hdrRow.getCell(col);
@@ -240,7 +241,7 @@ export function registerSupplierBrokerStatementRoutes(app: Express) {
             dr.getCell("D").alignment = { horizontal: "right" };
             dr.getCell("E").alignment = { horizontal: "right" };
             dr.getCell("G").alignment = { horizontal: "right" };
-            const fillArgb = rowTypeFill[row.type] || "FFFFFFFF";
+            const fillArgb = rowTypeFill[row.type] || XL.white;
             dr.fill = solidFill(fillArgb);
           }
 
@@ -264,7 +265,7 @@ export function registerSupplierBrokerStatementRoutes(app: Express) {
           ["D", "E", "G"].forEach((col) => {
             totalsData.getCell(col).alignment = { horizontal: "right" };
           });
-          totalsData.fill = solidFill("FFCFD8DC");
+          totalsData.fill = solidFill(XL.line);
         }
       }
     } catch (err: unknown) {

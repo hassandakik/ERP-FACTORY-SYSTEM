@@ -1,4 +1,4 @@
-import type { VoucherAuditSnapshot } from "./accountingAuditHelpers";
+import type { PaymentAuditSnapshot, VoucherAuditSnapshot } from "./accountingAuditHelpers";
 import Decimal from "decimal.js";
 import {
   decimal,
@@ -67,23 +67,38 @@ export function checkPaymentCount(
   }
 }
 
+function checkPaymentCashSide(payment: PaymentAuditSnapshot, identity: string, issues: Phase3AuditIssue[]) {
+  const total = decimal(payment.totalAmount, `${identity}.totalAmount`);
+  const cashDebit = decimal(payment.cashDebit, `${identity}.cashDebit`);
+  const cashCredit = decimal(payment.cashCredit, `${identity}.cashCredit`);
+  if (payment.singleAccount) {
+    addIssue(
+      issues,
+      "payments",
+      identity,
+      "PAYMENT_HAS_NO_EFFECT",
+      "two different accounts",
+      "one account on both sides"
+    );
+  } else if (payment.settledWithoutCash) {
+    return;
+  } else if (payment.voucherType === "Payment") {
+    compareMoney(issues, "payments", identity, "PAYMENT_CASH_CREDIT_MISMATCH", total, cashCredit);
+  } else {
+    compareMoney(issues, "payments", identity, "RECEIPT_CASH_DEBIT_MISMATCH", total, cashDebit);
+  }
+}
+
 export function checkPayments(input: Phase3AccountingAuditInput, issues: Phase3AuditIssue[]) {
   for (const payment of input.payments) {
     const voucherId = positiveInteger(payment.voucherId, "payment.voucherId");
     if (payment.cancelled) continue;
     const identity = `payment:${voucherId}`;
-    const total = decimal(payment.totalAmount, `${identity}.totalAmount`);
     const debit = decimal(payment.ledgerDebit, `${identity}.ledgerDebit`);
     const credit = decimal(payment.ledgerCredit, `${identity}.ledgerCredit`);
-    const cashDebit = decimal(payment.cashDebit, `${identity}.cashDebit`);
-    const cashCredit = decimal(payment.cashCredit, `${identity}.cashCredit`);
 
     compareExact(issues, "payments", identity, "PAYMENT_LEDGER_NOT_BALANCED", debit, credit);
-    if (payment.voucherType === "Payment") {
-      compareMoney(issues, "payments", identity, "PAYMENT_CASH_CREDIT_MISMATCH", total, cashCredit);
-    } else {
-      compareMoney(issues, "payments", identity, "RECEIPT_CASH_DEBIT_MISMATCH", total, cashDebit);
-    }
+    checkPaymentCashSide(payment, identity, issues);
   }
 
   for (const sale of input.sales) {
@@ -91,10 +106,15 @@ export function checkPayments(input: Phase3AccountingAuditInput, issues: Phase3A
     const identity = `sale:${voucherId}`;
     const movementQty = decimal(sale.inventoryMovementQuantity, `${identity}.inventoryMovementQuantity`);
     const movementValue = decimal(sale.inventoryMovementValue, `${identity}.inventoryMovementValue`);
+    // Sale lines are kept in cents and stock history at six decimals: up to a cent of rounding per movement.
+    const rounding = new Decimal(sale.inventoryMovementCount ?? 0).times("0.01");
+    const agrees = (value: Decimal) => value.minus(movementValue.abs()).abs().lt(rounding);
 
     if (sale.cancelled) {
       compareExact(issues, "sales", identity, "CANCELLED_SALE_INVENTORY_NOT_REVERSED", new Decimal(0), movementQty);
-      compareMoney(issues, "sales", identity, "CANCELLED_SALE_VALUE_NOT_REVERSED", new Decimal(0), movementValue);
+      if (!agrees(new Decimal(0))) {
+        compareMoney(issues, "sales", identity, "CANCELLED_SALE_VALUE_NOT_REVERSED", new Decimal(0), movementValue);
+      }
       continue;
     }
 
@@ -107,7 +127,9 @@ export function checkPayments(input: Phase3AccountingAuditInput, issues: Phase3A
       compareMoney(issues, "sales", identity, "SALE_REVENUE_MISMATCH", total, revenue);
     }
     compareExact(issues, "sales", identity, "SALE_INVENTORY_QUANTITY_MISMATCH", soldQty, movementQty.abs());
-    compareMoney(issues, "sales", identity, "SALE_COGS_INVENTORY_VALUE_MISMATCH", cogs, movementValue.abs());
+    if (!agrees(cogs)) {
+      compareMoney(issues, "sales", identity, "SALE_COGS_INVENTORY_VALUE_MISMATCH", cogs, movementValue.abs());
+    }
   }
 }
 

@@ -1,4 +1,5 @@
 // Extracted from ./netPositionHistoricalOtw.ts
+import { FACTORY_CONTAINERS_ON_THE_WAY } from "@shared/factoryContainersOnTheWay";
 import type Decimal from "decimal.js";
 import { netPositionBusinessDay, type FactoryNetPositionAsOf } from "@shared/factoryNetPositionAsOf";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
@@ -28,9 +29,6 @@ export type DatedPipelineSnapshot = {
 };
 
 export type HistoricalOrderStage = "PENDING_VERIFICATION" | "LOADING" | "VERIFIED" | "FINALIZED" | "UNKNOWN";
-
-/** Container statuses today's Net Position values as Factory Stock OTW. */
-export const OTW_CONTAINER_STATUSES = new Set(["PENDING", "IN_TRANSIT", "ARRIVED"]);
 
 const OFFLOADED_CONTAINER_STATUSES = new Set(["PARTIALLY_RECEIVED", "OFFLOADED", "RECEIVED"]);
 
@@ -77,7 +75,7 @@ export function historicalContainerOtw(c: HistoricalOtwContainer): {
   const warnings: string[] = [];
   const status = (c.status || "").toUpperCase();
   const offloadedLater = OFFLOADED_CONTAINER_STATUSES.has(status);
-  if (!OTW_CONTAINER_STATUSES.has(status)) {
+  if (!FACTORY_CONTAINERS_ON_THE_WAY.has(status)) {
     if (!offloadedLater) {
       // OPENING_BALANCE or any other non-transit status is not OTW today.
       // A later status edit has no dated history; say so rather than guess.
@@ -85,7 +83,7 @@ export function historicalContainerOtw(c: HistoricalOtwContainer): {
       return warnings.length ? { amounts: [], warnings } : null;
     }
     const prior = (c.preOffloadStatus || "").toUpperCase();
-    if (prior && !OTW_CONTAINER_STATUSES.has(prior)) return null;
+    if (prior && !FACTORY_CONTAINERS_ON_THE_WAY.has(prior)) return null;
     if (!prior) warnings.push("HISTORICAL_OTW_STATUS_HISTORY_MISSING");
   }
   if (c.updatedAfterCutoff) warnings.push("HISTORICAL_OTW_MASTER_VALUES_UNVERSIONED");

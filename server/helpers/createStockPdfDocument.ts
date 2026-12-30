@@ -1,4 +1,5 @@
 // Extracted from ./generateStockPdf.ts
+import { createCompanyPdf } from "../services/companyPdf";
 import { pdfBytes } from "../lib/pdfDocument";
 import type { computeStockPdfTotalsAndTitles } from "./computeStockPdfTotalsAndTitles";
 
@@ -6,7 +7,8 @@ export const X_RIGHT = 555;
 
 export async function createStockPdfDocument(
   { COL_UOM_W }: Pick<ReturnType<typeof computeStockPdfTotalsAndTitles>, "COL_UOM_W" | "COL_NUM_W">,
-  includeCost: boolean
+  includeCost: boolean,
+  companyId: number
 ) {
   const COL_RATE_W = includeCost ? 80 : 0;
   const COL_VAL_W = includeCost ? 95 : 0;
@@ -23,8 +25,7 @@ export async function createStockPdfDocument(
   const META_H = 20; // printed / page line below bar
   const COL_HDR_H = 22; // table column header row
 
-  const PDFDocument = (await import("pdfkit")).default;
-  const doc = new PDFDocument({ size: "A4", margin: 40, autoFirstPage: true });
+  const doc = await createCompanyPdf(companyId, { size: "A4", margin: 40, autoFirstPage: true });
 
   const pdfReady = pdfBytes(doc);
   return { X_NUM, COL_RATE_W, COL_VAL_W, X_VAL, X_RATE, HEADER_BAR_H, META_H, COL_HDR_H, doc, pdfReady };

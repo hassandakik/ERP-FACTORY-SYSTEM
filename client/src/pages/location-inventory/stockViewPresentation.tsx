@@ -1,3 +1,4 @@
+import { formatCount } from "@/lib/format";
 import type { ReactNode } from "react";
 import { Package, Warehouse } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -33,12 +34,12 @@ export function StockStats({
     <div className="flex flex-wrap gap-3 mb-4">
       <div className="flex items-center gap-2 bg-muted/60 rounded-lg px-3 py-2">
         <Package className="h-4 w-4 text-muted-foreground" />
-        <span className="text-sm font-semibold">{itemCount.toLocaleString()}</span>
+        <span className="text-sm font-semibold">{formatCount(itemCount)}</span>
         <span className="text-xs text-muted-foreground">{t("location-inventory.items")}</span>
       </div>
       <div className="flex items-center gap-2 bg-muted/60 rounded-lg px-3 py-2">
         <Warehouse className="h-4 w-4 text-muted-foreground" />
-        <span className="text-sm font-semibold">{locationCount.toLocaleString()}</span>
+        <span className="text-sm font-semibold">{formatCount(locationCount)}</span>
         <span className="text-xs text-muted-foreground">{t("location-inventory.locations")}</span>
       </div>
       {children}

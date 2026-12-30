@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { XL } from "@shared/reportColors";
 import { loadFileDates, type FileDates } from "../../../lib/fileDates";
 import { solidFill } from "../../../lib/excelSheet";
 import { contentDisposition } from "../../../lib/contentDisposition";
@@ -105,13 +106,13 @@ export function registerBalesExportRoutes(app: Express) {
 
 // Status → background colour map
 const STOCK_REGISTER_STATUS_COLORS: Record<string, string> = {
-  IN_STOCK: "FFD1FAE5",
-  SOLD: "FFDBEAFE",
-  FINALIZED: "FFDBEAFE",
-  DISPATCHED: "FFE0E7FF",
-  DELETED: "FFFEE2E2",
-  REMOVED: "FFFEE2E2",
-  PENDING_PRESSING: "FFFFF9C4",
+  IN_STOCK: XL.successSoft,
+  SOLD: XL.brandSoft,
+  FINALIZED: XL.brandSoft,
+  DISPATCHED: XL.accentSoft,
+  DELETED: XL.dangerSoft,
+  REMOVED: XL.dangerSoft,
+  PENDING_PRESSING: XL.warningSoft,
 };
 
 /**
@@ -187,7 +188,7 @@ async function streamStockRegisterWorkbook(res: Response, fileDates: FileDates, 
         pressedAt: resolvePressedAt(),
         finalizedAt: resolveFinalizedAt(),
       });
-      const resolveStockRegisterColorsBale = () => STOCK_REGISTER_STATUS_COLORS[bale.status ?? ""] ?? "FFFFFFFF";
+      const resolveStockRegisterColorsBale = () => STOCK_REGISTER_STATUS_COLORS[bale.status ?? ""] ?? XL.white;
       const fill = solidFill(resolveStockRegisterColorsBale());
       row.eachCell((cell) => {
         cell.fill = fill;
@@ -215,7 +216,7 @@ async function streamStockRegisterWorkbook(res: Response, fileDates: FileDates, 
   applyFactoryOperationalPrintBrand(summarySheet, design);
   for (const [status, g] of statusGroups) {
     const sumRow = summarySheet.addRow({ status, count: g.count, weight: g.weight });
-    const fill = solidFill(STOCK_REGISTER_STATUS_COLORS[status] ?? "FFFFFFFF");
+    const fill = solidFill(STOCK_REGISTER_STATUS_COLORS[status] ?? XL.white);
     sumRow.eachCell((cell) => {
       cell.fill = fill;
     });
@@ -223,7 +224,7 @@ async function streamStockRegisterWorkbook(res: Response, fileDates: FileDates, 
   const totalRow = summarySheet.addRow({ status: "TOTAL", count: baleCount, weight: totalWeight });
   totalRow.eachCell((cell) => {
     cell.font = { bold: true };
-    cell.fill = solidFill("FFE2E8F0");
+    cell.fill = solidFill(XL.line);
   });
   summarySheet.commit();
   await workbook.commit();

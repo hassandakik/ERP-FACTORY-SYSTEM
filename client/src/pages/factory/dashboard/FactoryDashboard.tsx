@@ -1,3 +1,4 @@
+import { FACTORY_CONTAINERS_ON_THE_WAY } from "@shared/factoryContainersOnTheWay";
 import { formatFixed } from "@/lib/format";
 import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
 import { useState } from "react";
@@ -26,8 +27,6 @@ import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 import { FACTORY_DASHBOARD_DASHBOARD_COLUMNS, DASHBOARD_COLUMNS } from "./factoryDashboardColumns";
 
 const STATUS_ORDER = ["PENDING", "IN_TRANSIT", "ARRIVED", "OFFLOADED", "PARTIALLY_RECEIVED", "RECEIVED"];
-const STATUS_ACTIVE = new Set(["PENDING", "IN_TRANSIT", "ARRIVED", "RECEIVED"]);
-
 function CollapsiblePane({ open, children }: { open: boolean; children: React.ReactNode }) {
   return (
     <div style={{ display: open ? undefined : "none" }} className="border-t mt-3 pt-3">
@@ -189,6 +188,6 @@ export default function FactoryDashboard() {
 
 function getContainersOtw(containers: Container[] | undefined) {
   return (containers || [])
-    .filter((c) => STATUS_ACTIVE.has(c.status))
+    .filter((c) => FACTORY_CONTAINERS_ON_THE_WAY.has(c.status))
     .sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status));
 }

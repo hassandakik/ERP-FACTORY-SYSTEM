@@ -1,3 +1,4 @@
+import { FACTORY_CONTAINERS_ON_THE_WAY } from "@shared/factoryContainersOnTheWay";
 import { manualUsage } from "../manualRawStock";
 import { sql } from "drizzle-orm";
 
@@ -189,13 +190,12 @@ export async function computeNetPositionInventory(ctx: NetPositionInventoryConte
   };
 }
 function createTransitBuckets(ctx: NetPositionInventoryContext) {
-  const otwStatuses = new Set(["PENDING", "IN_TRANSIT", "ARRIVED"]);
   const otwCurrBuckets: Record<string, Decimal> = {};
   const otwAdd = (cc: string, amt: Decimal) => {
     if (amt.gt(0) && cc) otwCurrBuckets[cc] = (otwCurrBuckets[cc] ?? ZERO).plus(amt);
   };
   for (const c of ctx.allContainersF) {
-    if (!c.status || !otwStatuses.has(c.status)) continue;
+    if (!c.status || !FACTORY_CONTAINERS_ON_THE_WAY.has(c.status)) continue;
     const containerCcy = c.currencyCode || "USD";
     const finalPayable = col(c.finalPayableAmount);
     const goods = finalPayable.gt(0) ? finalPayable : col(c.ratePerKg).times(col(c.totalKg));

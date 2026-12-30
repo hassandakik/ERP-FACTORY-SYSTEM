@@ -1,3 +1,4 @@
+import { XL } from "@shared/reportColors";
 import { styleSpecializedWorkbook } from "@shared/universal-excel/specializedWorkbookStyle";
 import { optionalSpecializedExcelAppearance } from "@/lib/excelAppearanceClient";
 import { formatDate, toIsoLocalDate } from "@/lib/format";
@@ -69,18 +70,18 @@ export async function exportStockTransferOrderWorkbook({
 
   const resolveIncludeCostWidth14 = () => (includeCost ? [{ width: 14 }, { width: 16 }] : []);
   worksheet.columns = [{ width: 46 }, { width: 20 }, { width: 14 }, ...resolveIncludeCostWidth14()];
-  const OLIVE_BG = "FF6B7A2C";
-  const COL_HDR_BG = "FFD4E89E";
-  const SUB_BG = "FFC6EFCE";
-  const WHITE = "FFFFFFFF";
-  const BLACK = "FF000000";
-  const RED = "FFCC0000";
+  const OLIVE_BG = XL.success;
+  const COL_HDR_BG = XL.successSoft;
+  const SUB_BG = XL.successSoft;
+  const WHITE = XL.white;
+  const BLACK = XL.ink;
+  const RED = XL.danger;
 
   const thinBorder: Partial<ExcelJS.Borders> = {
-    top: { style: "thin", color: { argb: "FFB0B0B0" } },
-    left: { style: "thin", color: { argb: "FFB0B0B0" } },
-    bottom: { style: "thin", color: { argb: "FFB0B0B0" } },
-    right: { style: "thin", color: { argb: "FFB0B0B0" } },
+    top: { style: "thin", color: { argb: XL.faint } },
+    left: { style: "thin", color: { argb: XL.faint } },
+    bottom: { style: "thin", color: { argb: XL.faint } },
+    right: { style: "thin", color: { argb: XL.faint } },
   };
 
   const applyBorder = (row: ExcelJS.Row, columns: number) => {
@@ -270,8 +271,8 @@ function styleSubheading(
 function styleColumnHeaders(
   row4: ExcelJS.Row,
   numCols: 3 | 5,
-  COL_HDR_BG: "FFD4E89E",
-  BLACK: "FF000000",
+  COL_HDR_BG: string,
+  BLACK: string,
   thinBorder: Partial<ExcelJS.Borders>
 ) {
   row4.height = 22;

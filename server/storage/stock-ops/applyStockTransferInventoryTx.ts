@@ -1,3 +1,4 @@
+import { checkSourceStock } from "../../services/inventory/stock-transfer-charges/reviewedSourceShortage";
 // Extracted from ./transfers-create.ts to keep that module under the source-size cap.
 import Decimal from "decimal.js";
 import { and, eq, inArray, isNull } from "drizzle-orm";
@@ -220,7 +221,9 @@ export async function applyStockTransferInventoryTx(
     keys: transferLegRowKeys(movementItems, input.destinationLocationId),
     createMissing: true,
   });
-  assertTransferStockPolicy(input, movementItems, inventoryRows);
+  const approved = await checkSourceStock(tx, input.companyId, input.transferId,
+    input.destinationLocationId, movementItems, inventoryRows);
+  assertTransferStockPolicy(approved ? { ...input, allowNegativeInventory: true } : input, movementItems, inventoryRows);
   const missingSources = new Set(
     movementItems.filter((item) => !inventoryRows.balance(item.sourceLocationId, item.stockItemId))
   );

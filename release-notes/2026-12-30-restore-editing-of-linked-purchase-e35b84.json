@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-30T10:21:45.704Z",
+  "changes": [
+    "Restore editing of linked purchase orders after offload reversal."
+  ]
+}

@@ -15,6 +15,16 @@ export function numericColumnsForRows(rows: readonly unknown[]): ReadonlySet<str
   return numericColumnsByRows.get(rows);
 }
 
+const failedLoads = new WeakSet<object>();
+
+/** What the SUMMARY sheet says instead of a record count, so an empty sheet is not taken for "no records". */
+export const NOT_EXPORTED = "NOT EXPORTED - could not be read";
+
+/** True when these rows are empty because the query failed. */
+export function loadFailed(rows: readonly unknown[]): boolean {
+  return failedLoads.has(rows);
+}
+
 export async function qStream(sql: string, params: readonly string[] = []) {
   try {
     const r = await pool.query(sql, params.length ? [...params] : undefined);
@@ -26,7 +36,9 @@ export async function qStream(sql: string, params: readonly string[] = []) {
     return r.rows;
   } catch (err: unknown) {
     logger.warn(`[ExportStream] Query warning: ${getErrorMessage(err)}`);
-    return [];
+    const none: Record<string, unknown>[] = [];
+    failedLoads.add(none);
+    return none;
   }
 }
 
@@ -46,3 +58,7 @@ export function assertExportDate(value: string, field: string): string {
   }
   return value;
 }
+
+/** The newest import log rows of company $1. A log row names its container, and the container its company. */
+export const IMPORT_LOGS_SQL =
+  "SELECT il.* FROM import_logs il JOIN containers c ON c.id = il.container_id WHERE c.company_id = $1 ORDER BY il.id DESC LIMIT 10000";

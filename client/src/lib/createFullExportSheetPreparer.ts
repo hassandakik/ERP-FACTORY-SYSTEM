@@ -1,4 +1,5 @@
 // Extracted from ./containerExportEnhancements.ts
+import { XL } from "@shared/reportColors";
 import type ExcelJS from "exceljs";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import type { createContainerExportHelpers } from "./createContainerExportHelpers";
@@ -61,9 +62,9 @@ function appendContainerDetailRows(
     const even = (index + 1) % 2 === 0;
     row.eachCell({ includeEmpty: true }, (cell, columnNumber) => {
       if (even) {
-        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF2F6FC" } };
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: XL.panel } };
       }
-      cell.font = { size: 10, color: { argb: "FF172033" } };
+      cell.font = { size: 10, color: { argb: XL.ink } };
       cell.alignment = {
         horizontal: columnNumber === 3 ? "left" : "center",
         vertical: "middle",
@@ -143,8 +144,8 @@ export function createFullExportSheetPreparer({
     totalRow.getCell(6).value = rows.reduce((sum, item) => sum + item.value, 0);
     totalRow.height = 24;
     totalRow.eachCell({ includeEmpty: true }, (cell) => {
-      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1B2A4A" } };
-      cell.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 10 };
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: XL.brand } };
+      cell.font = { bold: true, color: { argb: XL.white }, size: 10 };
       cell.alignment = { horizontal: "center", vertical: "middle" };
       applyBorder(cell);
     });
@@ -168,7 +169,7 @@ export function createFullExportSheetPreparer({
         row.getCell(6).value = charge.amount;
         row.height = 21;
         row.eachCell({ includeEmpty: true }, (cell, columnNumber) => {
-          cell.font = { size: 10, color: { argb: "FF172033" } };
+          cell.font = { size: 10, color: { argb: XL.ink } };
           cell.alignment = {
             horizontal: columnNumber === 4 ? "left" : columnNumber === 6 ? "right" : "center",
             vertical: "middle",
@@ -185,8 +186,8 @@ export function createFullExportSheetPreparer({
       chargesTotalRow.getCell(6).value = charges.reduce((sum, charge) => sum + charge.amount, 0);
       chargesTotalRow.height = 23;
       chargesTotalRow.eachCell({ includeEmpty: true }, (cell, columnNumber) => {
-        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFBDD7EE" } };
-        cell.font = { bold: true, color: { argb: "FF172033" }, size: 10 };
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: XL.brandTint } };
+        cell.font = { bold: true, color: { argb: XL.ink }, size: 10 };
         cell.alignment = {
           horizontal: columnNumber === 4 ? "left" : columnNumber === 6 ? "right" : "center",
           vertical: "middle",

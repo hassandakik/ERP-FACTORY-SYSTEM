@@ -1,4 +1,5 @@
 // Extracted from ./exportMixBatchCostAnalysis.ts
+import { XL } from "@shared/reportColors";
 import type ExcelJS from "exceljs";
 import type { MixBatchRow } from "./MixBatchList";
 import {
@@ -101,7 +102,7 @@ function flagReviewRows(detail: CostSheet) {
     detail.getCell(`H${r}`).alignment = { horizontal: "left" };
     if (detail.getCell(`I${r}`).value) {
       detail.getCell(`I${r}`).fill = color(ALERT);
-      detail.getCell(`I${r}`).font = { bold: true, color: { argb: "FF9A3412" } };
+      detail.getCell(`I${r}`).font = { bold: true, color: { argb: XL.danger } };
     }
   }
 }
@@ -153,7 +154,7 @@ export async function createMixBatchCostAnalysisWorkbook(
   const bySupplier = workbook.addWorksheet("Daily Supplier Costs", { properties: { tabColor: { argb: GOLD } } });
   const daily = workbook.addWorksheet("Daily Totals", { properties: { tabColor: { argb: GOLD } } });
   const monthly = workbook.addWorksheet("Monthly Average", { properties: { tabColor: { argb: TEAL } } });
-  const sourceDetails = workbook.addWorksheet("Source Details", { properties: { tabColor: { argb: "FF64748B" } } });
+  const sourceDetails = workbook.addWorksheet("Source Details", { properties: { tabColor: { argb: XL.muted } } });
   const detail = workbook.addWorksheet("Mix Batch Details", { properties: { tabColor: { argb: NAVY } } });
 
   // Details are the auditable source for all downstream Excel calculations.

@@ -1,20 +1,17 @@
 // Extracted from ./workerBalesPdfGenerator.ts
+import { PDF } from "@shared/reportColors";
 
-export const NAVY = "#1e3a8a";
-export const LIGHT_NAVY = "#2563eb";
-export const GREY = "#f1f5f9";
-export const SLATE = "#334155";
-export const BORDER = "#cbd5e1";
+export const NAVY = PDF.brand;
+export const LIGHT_NAVY = PDF.brandMid;
+export const GREY = PDF.panel;
+export const SLATE = PDF.ink;
+export const BORDER = PDF.line;
 
-function hex2rgb(hex: string): [number, number, number] {
-  const h = hex.replace("#", "");
-  return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
-}
 export function fill(doc: PDFKit.PDFDocument, hex: string) {
-  doc.fillColor(hex2rgb(hex) as [number, number, number]);
+  doc.fillColor(hex);
 }
 export function stroke(doc: PDFKit.PDFDocument, hex: string) {
-  doc.strokeColor(hex2rgb(hex) as [number, number, number]);
+  doc.strokeColor(hex);
 }
 
 export function isArabic(text: string): boolean {

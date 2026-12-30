@@ -1,0 +1,8 @@
+{
+  "bump": "minor",
+  "created": "2026-12-30T09:29:30.545Z",
+  "changes": [
+    "Open the receiving purchase order after a supported linked offload reversal and refresh supplier, stock and ledger views after edits.",
+    "Linked Excel receipts with verified later POS sales can be reversed in periodic accounting. Historical return reviews check the net quantity before changing inventory."
+  ]
+}

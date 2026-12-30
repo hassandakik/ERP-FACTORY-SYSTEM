@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { PDF } from "@shared/reportColors";
 import { loadFileDates } from "../../../lib/fileDates";
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
@@ -176,12 +177,12 @@ export function registerWorkerStatementReadRoutes(app: Express) {
         ],
         bottom: 781,
         fontSize: 7.5,
-        header: { fill: "#1F3864", color: "#ffffff" },
-        stripe: "#F8F8F8",
+        header: { fill: PDF.brand, color: PDF.white },
+        stripe: PDF.panel,
       });
       const balance = (amount: number) => `${fmtAmt(amount)} ${amount >= 0 ? "Dr" : "Cr"}`;
 
-      table.row(["", "", "Opening Balance", "-", "-", `${sym}0.00 Dr`], { fill: "#F0F4FF" });
+      table.row(["", "", "Opening Balance", "-", "-", `${sym}0.00 Dr`], { fill: PDF.panel });
       for (const row of rowsWithBalance) {
         table.row([
           fmtDate(row.date),
@@ -197,16 +198,16 @@ export function registerWorkerStatementReadRoutes(app: Express) {
       const totC = rowsWithBalance.reduce((s, r) => s + r.credit, 0);
       const closing = rowsWithBalance.length > 0 ? rowsWithBalance[rowsWithBalance.length - 1].runningBalance : 0;
       table.row(["", "", "Current Period Total", fmtAmt(totD), fmtAmt(totC)], {
-        fill: "#EFF3FB",
+        fill: PDF.brandSoft,
         fontSize: 8,
         height: 17,
         gap: 8,
-        line: "#888888",
+        line: PDF.muted,
         keepWithNext: 16,
       });
       table.row(["", "", "Closing Balance", "", "", balance(closing)], {
-        fill: "#1F3864",
-        color: "#ffffff",
+        fill: PDF.brand,
+        color: PDF.white,
         bold: true,
         fontSize: 8,
         height: 16,

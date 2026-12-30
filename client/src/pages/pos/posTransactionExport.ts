@@ -1,4 +1,5 @@
 // Extracted from ./POS.tsx: the single-transaction Excel export.
+import { XL } from "@shared/reportColors";
 import type { ExcelJS } from "@/lib/excelHelper";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { exportFileName } from "@/lib/exportFile";
@@ -58,8 +59,8 @@ export async function exportPosTransaction({
       ]);
       // Colour negative P/L rows red
       if (plBale !== null && plBale < 0) {
-        dataRow.getCell(7).font = { color: { argb: "FFDC2626" } };
-        dataRow.getCell(8).font = { color: { argb: "FFDC2626" } };
+        dataRow.getCell(7).font = { color: { argb: XL.danger } };
+        dataRow.getCell(8).font = { color: { argb: XL.danger } };
       }
     });
 
@@ -76,7 +77,7 @@ export async function exportPosTransaction({
     const totRow = ws.addRow(["", "TOTAL", "", totalQty, "", totalAmt, "", totalTPL]);
     totRow.font = { bold: true };
     totRow.eachCell((cell) => {
-      cell.border = { top: { style: "thin", color: { argb: "FF94A3B8" } } };
+      cell.border = { top: { style: "thin", color: { argb: XL.faint } } };
     });
 
     // ── Download ─────────────────────────────────────────────────────────────
@@ -110,9 +111,9 @@ function writePosTransactionHeader(ws: ExcelJS.Worksheet, currencyCode: string, 
   ]);
   headerRow.font = { bold: true };
   headerRow.eachCell((cell) => {
-    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE2E8F0" } };
+    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: XL.line } };
     cell.border = {
-      bottom: { style: "thin", color: { argb: "FF94A3B8" } },
+      bottom: { style: "thin", color: { argb: XL.faint } },
     };
     cell.alignment = { horizontal: "center" };
   });

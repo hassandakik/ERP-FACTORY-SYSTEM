@@ -1,3 +1,4 @@
+import { replyToShortage } from "../../services/inventory/stock-transfer-charges/reviewedSourceShortage";
 // Extracted from ./stockTransferLifecycleRoutes.ts
 import type { Response } from "express";
 import { sendBaleMirrorMovementRefusal } from "../../services/accounting/perpetualInventory/cutoverRefusal";
@@ -23,6 +24,7 @@ function sendKnownRefusal(res: Response, error: unknown): boolean {
 }
 
 export function sendError(res: Response, error: unknown, context: string) {
+  if (replyToShortage(res, error)) return res;
   if (sendKnownRefusal(res, error)) return res;
   const status = errorStatus(error);
   if (status === 500) logger.error(`[StockTransferLifecycle ${context}]`, { error: error });

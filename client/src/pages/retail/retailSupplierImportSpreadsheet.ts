@@ -3,6 +3,7 @@
  * RetailSupplierImportDialog.tsx): the downloadable template and the
  * read-and-validate step that turns an uploaded .xlsx/.csv into draft rows.
  */
+import { XL } from "@shared/reportColors";
 import {
   RETAIL_SUPPLIER_IMPORT_LIMIT,
   RETAIL_SUPPLIER_TEMPLATE_COLUMNS,
@@ -35,10 +36,10 @@ export async function downloadSupplierTemplate() {
   // A blank, ready-to-fill template avoids accidentally importing example stock.
   const sheet = utils.json_to_sheet([], { header: [...RETAIL_SUPPLIER_TEMPLATE_COLUMNS] });
   const worksheet = utils.book_append_sheet(workbook, sheet, "Supplier Stock");
-  worksheet.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
+  worksheet.getRow(1).font = { bold: true, color: { argb: XL.white } };
   worksheet.getRow(1).height = 24;
   worksheet.getRow(1).eachCell((cell) => {
-    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1B365D" } };
+    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: XL.brand } };
   });
   worksheet.views = [{ state: "frozen", ySplit: 1 }];
   // Sizes can be alphanumeric or have leading zeroes.

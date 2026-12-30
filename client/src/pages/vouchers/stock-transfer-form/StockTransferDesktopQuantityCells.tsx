@@ -1,14 +1,13 @@
+import { useRef } from "react";
 import { focusScopedTestId } from "@/lib/scopedFocus";
 import { typedTransferQuantity } from "./typedTransferQuantity";
 import type { StockTransferFormModel } from "./useStockTransferFormModel";
-import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 const focusInput = (id: string, delay = 50, anchor?: Element | null) =>
   focusScopedTestId(id, { select: true, delay, anchor });
 
 export function StockTransferDesktopQuantityCells({ model, index }: { model: StockTransferFormModel; index: number }) {
-  const { t } = useModuleTranslation(vouchersCatalog);
+  const initialQuantity = useRef("");
   const m = model;
   const entry = m.lines.transferEntries[index];
   const appendAndFocus = (anchor?: Element | null) => {
@@ -41,7 +40,10 @@ export function StockTransferDesktopQuantityCells({ model, index }: { model: Sto
           value={
             m.lookup.transferQtyDraft[index] !== undefined ? m.lookup.transferQtyDraft[index] : entry?.quantity || ""
           }
-          onFocus={() => m.lookup.setTransferQtyDraft((draft) => ({ ...draft, [index]: entry?.quantity || "" }))}
+          onFocus={() => {
+            initialQuantity.current = entry?.quantity || "";
+            m.lookup.setTransferQtyDraft((draft) => ({ ...draft, [index]: entry?.quantity || "" }));
+          }}
           onChange={(event) => {
             const raw = event.target.value;
             m.lookup.setTransferQtyDraft((draft) => ({ ...draft, [index]: raw }));
@@ -55,12 +57,8 @@ export function StockTransferDesktopQuantityCells({ model, index }: { model: Sto
               delete next[index];
               return next;
             });
-            const quantity = typedTransferQuantity(
-              raw,
-              m.lines.stockTransferForm.getValues(`entries.${index}`),
-              m.voucherIdToEdit ? m.stockTransferToEdit?.items : undefined
-            );
-            if (quantity !== null) m.lines.stockTransferForm.setValue(`entries.${index}.quantity`, quantity);
+            const quantity = typedTransferQuantity(raw, initialQuantity.current);
+            m.lines.stockTransferForm.setValue(`entries.${index}.quantity`, quantity);
           }}
           onKeyDown={(event) => {
             const anchor = event.currentTarget;
@@ -88,7 +86,7 @@ export function StockTransferDesktopQuantityCells({ model, index }: { model: Sto
               }
             }
           }}
-          placeholder={m.voucherIdToEdit ? t("vouchers.t1ToReduce2") : "0"}
+          placeholder="8 / +2 / -2"
           className="w-full h-full px-3 bg-transparent outline-hidden focus:bg-accent/20 font-mono text-end"
           data-testid={`input-transfer-quantity-${index}`}
         />

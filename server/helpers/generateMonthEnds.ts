@@ -1,4 +1,5 @@
 // Extracted from ./generateNetPositionExcel.ts to keep that module under the source-size cap.
+import { XL } from "@shared/reportColors";
 import { solidFill } from "../lib/excelSheet";
 import ExcelJS from "exceljs";
 import { calculateNetPositionAsOf, NetPositionLineItem } from "./calculateNetPositionAsOf";
@@ -264,7 +265,7 @@ export async function buildNetPositionSummarySheets(
   incTotRow.getCell(3).font = { bold: true, color: { argb: C.RED } };
   incTotRow.getCell(4).font = { bold: true, size: 12, color: { argb: isTotProfit ? C.GREEN : C.RED } };
   incTotRow.eachCell((cell) => {
-    cell.fill = solidFill(isTotProfit ? "FFB3F5D3" : "FFFDCFCF");
+    cell.fill = solidFill(isTotProfit ? XL.successSoft : XL.dangerSoft);
     cell.border = {
       top: { style: "medium", color: { argb: C.DARK_BLUE } },
       bottom: { style: "medium", color: { argb: C.DARK_BLUE } },

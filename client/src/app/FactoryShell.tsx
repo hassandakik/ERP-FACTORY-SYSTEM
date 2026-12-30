@@ -14,7 +14,7 @@ import { FactoryRoutes } from "@/components/FactoryRoutes";
 import { FactoryCatalogLanguageSwitch } from "@/components/FactoryCatalogLanguageSwitch";
 import { FactoryMhdViewToggle } from "@/components/FactoryMhdViewToggle";
 import { AppTopBar } from "@/components/AppTopBar";
-import { LazyOfflineBanner as OfflineBanner } from "@/components/LazyOfflineBanner";
+import { ShellBanners } from "@/components/ShellBanners";
 import { RealtimeStatusIndicator } from "@/components/RealtimeStatusIndicator";
 import { MODULE_ACCENT } from "@/components/sidebar/sidebarPrimitives";
 import { SkipLink } from "@/components/ui/responsive-accessibility";
@@ -116,7 +116,7 @@ export function FactoryShell({
             {selectedCompany?.id && <DailyRateModal companyId={selectedCompany.id} />}
             <FactorySidebar user={user} onLogout={handleLogout} />
             <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-              <OfflineBanner />
+              <ShellBanners />
               <RealtimeStatusIndicator />
               <AppTopBar
                 accentColor={MODULE_ACCENT.factory}

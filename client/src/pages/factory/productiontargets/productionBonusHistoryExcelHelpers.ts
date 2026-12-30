@@ -1,4 +1,5 @@
 // Extracted from ./productionBonusHistoryExcel.ts
+import { XL } from "@shared/reportColors";
 import type ExcelJS from "exceljs";
 
 // Use typed text cells for source-controlled names/references; never let an
@@ -13,13 +14,13 @@ export function safeText(value: string | null | undefined): string {
   return /^[=+@-]/.test(text) ? "'" + text : text;
 }
 
-const NAVY = "FF183153";
+const NAVY = XL.brand;
 
-export const PALE = "FFF1F5F9";
+export const PALE = XL.panel;
 
-export const WHITE = "FFFFFFFF";
+export const WHITE = XL.white;
 
-export const DARK = "FF172337";
+export const DARK = XL.ink;
 
 export function makeSheet(
   book: ExcelJS.Workbook,

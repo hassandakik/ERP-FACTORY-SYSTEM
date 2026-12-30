@@ -5,8 +5,8 @@ import { drawInvoicePdfHeader } from "./drawInvoicePdfHeader";
 import { drawInvoicePdfItemRows } from "./drawInvoicePdfItemRows";
 
 // ── PDF renderer ──────────────────────────────────────────────────────────────
-export async function buildPdf(d: InvoiceData): Promise<{ buffer: Buffer; pageCount: number }> {
-  const invoicePdfLayout = await resolveInvoicePdfLayout(d);
+export async function buildPdf(companyId: number, d: InvoiceData): Promise<{ buffer: Buffer; pageCount: number }> {
+  const invoicePdfLayout = await resolveInvoicePdfLayout(companyId, d);
   const {
     MARGIN_X,
     MARGIN_Y,

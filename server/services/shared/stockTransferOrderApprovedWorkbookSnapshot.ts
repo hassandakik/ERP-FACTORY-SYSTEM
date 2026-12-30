@@ -3,6 +3,7 @@
  * all Stock Transfer Order approvals. Any post-approval edits must never
  * change the file destined for the original approving group and destination.
  */
+import { companyBusinessDate } from "../accounting/companyBusinessDate";
 import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../db";
 import {
@@ -127,7 +128,7 @@ export async function freezeApprovedStockTransferOrderWorkbookTx(
       "The approved batch has no positive stock quantities or exceeds the workbook size limit."
     );
   }
-  const now = workbookDate();
+  const now = await companyBusinessDate(companyId, tx);
   const snapshot = validateApprovedOrderNoCostSnapshot({
     companyName: String(header.company_name),
     destinationName: String(header.destination_name),
@@ -185,15 +186,6 @@ function encodeSnapshot(snapshot: ApprovedOrderNoCostSnapshot) {
     );
   }
   return encoded;
-}
-
-function workbookDate() {
-  return new Intl.DateTimeFormat("sv-SE", {
-    timeZone: "Asia/Beirut",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
 }
 
 function hasSnapshotHeader(
