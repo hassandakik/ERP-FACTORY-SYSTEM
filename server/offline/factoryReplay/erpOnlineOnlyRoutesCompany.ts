@@ -51,6 +51,7 @@ export const ERP_ONLINE_ONLY_COMPANY_ROUTES: readonly OnlineOnlyRoute[] = Object
   online("POST", "/api/admin/reset-company-data", WHY.COMPANY),
   online("POST", "/api/admin/reset-password/:userId", WHY.SECURITY),
   online("POST", "/api/admin/schema-fix", WHY.REPAIR),
+  online("POST", "/api/admin/system-availability", WHY.SECURITY),
   online("POST", "/api/admin/undo-company-reset", WHY.COMPANY),
   online("PUT", "/api/admin/users/:userId/security-permissions", WHY.SECURITY),
   online("DELETE", "/api/admin/users/:userId/two-factor", WHY.SECURITY),
