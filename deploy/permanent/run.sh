@@ -28,10 +28,12 @@ db -c "select current_database(), (select count(*) from public.users), (select c
 db <<'FIX' || echo 'RFAIL'
 begin read only;
 set local app.company_scope_maintenance='on';
-select 'RT',table_name,string_agg(column_name,',') from information_schema.columns where table_schema='public' and (table_name in ('factory_bales','factory_dispatch_trip_financial_bales','customer_order_bales','container_offloads','container_offload_charges','factory_bale_products','sacks','sack_sales','sales_items','factory_dispatch_trips') or table_name~'(bale_cost|sack_sale|offload_payment|sack_profit|container_expense)') group by 2;
-select 'RN',string_agg(table_name,',') from information_schema.tables where table_schema='public' and table_name~'sack|offload|bale.*cost|container.*payment|dispatch_trip';
-select 'RO',o.id,c.container_number,o.duties,o.transport_fees,o.total_charges from container_offloads o join containers c on c.id=o.container_id where c.supplier_id in(27,84) order by o.id desc limit 6;
-select 'RV',v.company_id,v.voucher_type,left(v.description,65),v.total_amount from vouchers v where v.description~'FFAU5500906|CMAU9572470' and not optional and deleted_at is null limit 18;
+select 'RA',count(*),count(*) filter(where total_cost>0),avg(total_cost) from factory_bales where company_id=12;
+select 'RB',count(*),sum(total_cost) from factory_bale_cost_snapshots where company_id=12;
+select 'RC',regexp_replace(description,' for container .*',''),count(*) from vouchers where voucher_type='Payment' and description like '% for container %' group by 2 order by 3 desc limit 12;
+select 'RD',table_name,string_agg(column_name,',') from information_schema.columns where table_schema='public' and table_name in ('container_sales','vouchers','container_offload_items','intercompany_trades');
+select 'RE',o.id,o.container_number,o.invoice_number,o.status from customer_orders o where company_id=12 and customer_id=23 and deleted_at is null and (container_number is null or id>=250);
+select 'RF',c.company_id,c.supplier_id,c.status,count(*) from containers c where supplier_id in (27,84,82) group by 2,3,4;
 rollback;
 FIX
 exec npm start
