@@ -1,4 +1,3 @@
-import { reviewedSource } from "./reviewedSourceShortage";
 import { suspendChargeJournals } from "./suspendChargeJournals";
 import { eq, sql } from "drizzle-orm";
 import { auditLog, companies, stockTransferVouchers, vouchers } from "@shared/schema";
@@ -48,8 +47,6 @@ async function finalizeChargedDraft(tx: DbTransaction, change: ChargeTransition)
     previous,
   } = change;
   const rows = await getOrderItems(tx, transfer.id);
-  const source = reviewedSource(change, rows);
-  const shortages: Array<{ stockItemId: number; available: string; required: string; closing: string }> = [];
   await verifyOrderBales(tx, input, rows);
   await tx.execute(
     sql`SELECT public.erp_assert_accounting_date_open(${input.companyId}, ${voucher.voucherDate}::date)`
@@ -66,7 +63,6 @@ async function finalizeChargedDraft(tx: DbTransaction, change: ChargeTransition)
     sourceVoucherId: voucher.id,
     destinationLocationId: transfer.destinationLocationId,
     items: rows,
-    sourceApproval: source ? { source, record: row => shortages.push(row) } : undefined,
     allowNegativeInventory: false,
     requireNonnegativeDestination: true,
     chargeRevision: previous.suspendedJournalIds || previous.reopenedFromJournalId ? change.revision : undefined,
@@ -77,20 +73,7 @@ async function finalizeChargedDraft(tx: DbTransaction, change: ChargeTransition)
     .set({ inventoryApplied: true })
     .where(eq(stockTransferVouchers.id, transfer.id));
   if (input.clearDraftCharges) return clearDraftCharges(tx, change);
-  const result = await postFirstCharges(tx, change);
-  if (source) {
-    await tx.insert(auditLog).values({
-      companyId: input.companyId, userId: input.userId, username: input.userId,
-      action: "approve-source-shortage", tableName: "vouchers",
-      recordId: voucher.id, recordIdentifier: voucher.voucherNumber,
-      changes: { sourceApproval: { old: null, new: {
-        source, shortages, requestId: input.requestId, transferId: transfer.id,
-        journalId: result.journalId, chargeRevision: previous.revision,
-        reason: "Explicit Hadi 2 shortage confirmation on reviewed transfer",
-      } } },
-    });
-  }
-  return result;
+  return postFirstCharges(tx, change);
 }
 
 async function postFirstCharges(tx: DbTransaction, change: ChargeTransition) {

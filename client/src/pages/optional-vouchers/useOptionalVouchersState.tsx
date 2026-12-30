@@ -187,7 +187,7 @@ export function useOptionalVouchersState() {
 async function finalizeVoucher(vouchers: Voucher[], id: number) {
   const voucher = vouchers.find((row) => row.id === id);
   if (!voucher) throw new Error("Refresh Optional Vouchers before finalizing.");
-  if (["Stock Transfer", "StockTransfer", "Transfer"].includes(voucher.voucherType) || id === 24461) {
+  if (["Stock Transfer", "StockTransfer", "Transfer"].includes(voucher.voucherType)) {
     if (await finalizeChargedOptional(id)) return;
   }
   if (voucher?.voucherType === "Sales") {

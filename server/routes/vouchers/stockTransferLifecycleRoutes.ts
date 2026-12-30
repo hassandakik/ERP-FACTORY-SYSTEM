@@ -1,3 +1,4 @@
+import { transferConfirmation } from "../../services/inventory/stock-transfer-charges/reviewedSourceShortage";
 import { authorizeDraftEdit, DraftEditConflict, saveChargedDraft } from "./chargedDraftEdit";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, NextFunction, Request, Response } from "express";
@@ -142,7 +143,7 @@ export function registerStockTransferLifecycleRoutes(app: Express) {
     }
   });
 
-  app.put("/api/stock-transfers/:id", requireAuth, validateRequest(putInput), authorizeDraftEdit, async (req: Request, res: Response) => {
+  app.put("/api/stock-transfers/:id", requireAuth, transferConfirmation, validateRequest(putInput), authorizeDraftEdit, async (req: Request, res: Response) => {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return sendNoCompanySelected(res);
@@ -182,6 +183,7 @@ export function registerStockTransferLifecycleRoutes(app: Express) {
   app.patch(
     "/api/vouchers/:id/transfer",
     requireAuth,
+    transferConfirmation,
     requireNonPOS,
     async (req: Request, res: Response, next: NextFunction) => {
       try {
@@ -243,6 +245,7 @@ export function registerStockTransferLifecycleRoutes(app: Express) {
   app.post(
     "/api/vouchers/:id/finalize",
     requireAuth,
+    transferConfirmation,
     requireNonPOS,
     async (req: Request, res: Response, next: NextFunction) => {
       try {
@@ -283,6 +286,7 @@ export function registerStockTransferLifecycleRoutes(app: Express) {
   app.post(
     "/api/stock-transfers/:id/approve",
     requireAuth,
+    transferConfirmation,
     requireNonPOS,
     requireActionAccess("act_transfer_stock"),
     validateRequest(approveInput),
