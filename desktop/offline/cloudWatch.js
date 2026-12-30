@@ -7,12 +7,13 @@
 // sent, it moves back. A page somebody used since it opened may hold unsaved
 // work: it is left alone until they open another page.
 
+const { createPageUse, pathOf, sameScreen } = require('./pageUse');
+
 const CHECK_EVERY_MS = 15_000;
 /** A page that just opened is given a moment to finish what the last one was saving. */
 const SETTLE_MS = 1_500;
 /** Entries the cloud keeps refusing must not hold the window on the copy for good. */
 const WAIT_FOR_SENDING = 8;
-const USES = ['mouseDown', 'keyDown', 'rawKeyDown', 'touchStart'];
 
 /** Any answer counts: a cloud that is being updated is not an internet outage. */
 async function answersAtAll(ask) {
@@ -24,79 +25,73 @@ async function answersAtAll(ask) {
   }
 }
 
-const pathOf = (url) => (URL.canParse(url) ? new URL(url).pathname : '');
-
-/** The same screen on the other side; one that names a record or a filter starts at the front page. */
-function sameScreen(url) {
-  if (!URL.canParse(url)) return '/';
-  const { pathname, search } = new URL(url);
-  return search || /\d/.test(pathname) || pathname.startsWith('/login') ? '/' : pathname;
+/** Where the window is, and moving it to the other side on the same screen. */
+function createSides({ cloudUrl, copy, page }) {
+  const url = () => page()?.getURL() || '';
+  const onCloud = () => url().startsWith(`${cloudUrl}/`);
+  const onOfflinePage = () => url().endsWith('/offline.html');
+  return {
+    url,
+    onCloud,
+    onOfflinePage,
+    onCopy: () => copy.isCopyUrl(url()),
+    /** From the cloud's page, or the app's own "No connection" page, to a copy that is ready. */
+    async openCopy() {
+      await copy.refresh();
+      if (copy.ready() && (onCloud() || onOfflinePage())) page().loadURL(`${copy.url()}${sameScreen(url())}`);
+    },
+    openCloud: () => page().loadURL(`${cloudUrl}${sameScreen(url())}`),
+  };
 }
 
-/** Whether the page was used since it opened, and which screen it is on. */
-function createPageUse() {
-  let path = '';
-  let used = false;
+/** How often in a row the cloud answered or did not, and whether it counts as reachable. */
+function createAnswers(onChange) {
+  let online = true;
+  let count = 0;
+  const setOnline = (now) => {
+    if (online === now) return;
+    online = now;
+    onChange();
+  };
   return {
-    used: () => used,
-    use(input) {
-      if (USES.includes(input?.type)) used = true;
+    online: () => online,
+    /** Answers since the last miss. */
+    inARow: () => Math.max(count, 0),
+    found() {
+      count = Math.max(count, 0) + 1;
+      setOnline(true);
     },
-    opened(url) {
-      path = pathOf(url);
-      used = false;
-    },
-    /** The ERP changed its address without a new load; true when that opened another screen. */
-    moved(url) {
-      if (pathOf(url) === path) return false;
-      path = pathOf(url);
-      used = false;
-      return true;
+    /** One missed answer may be a hiccup; `sure` when the window could not load its page. */
+    missed({ sure = false } = {}) {
+      count = Math.min(count, 0) - 1;
+      if (sure || count <= -2) setOnline(false);
     },
   };
 }
 
 function createCloudWatch({ cloudUrl, copy, page, unsent, syncNow, askToMove, probe, onChange = () => {} }) {
   const use = createPageUse();
-  let online = true;
-  let failures = 0;
-  let answers = 0;
+  const sides = createSides({ cloudUrl, copy, page });
+  const answers = createAnswers(onChange);
   let asked = false;
   let staying = false;
 
   const reachable = () => answersAtAll(() => probe(`${cloudUrl}/sw.js`));
-  const url = () => page()?.getURL() || '';
-  const onCloud = () => url().startsWith(`${cloudUrl}/`);
-  const onOfflinePage = () => url().endsWith('/offline.html');
-
-  function setOnline(now) {
-    if (online === now) return;
-    online = now;
-    onChange();
-  }
-
-  /** From the cloud's page, or the app's own "No connection" page, to a copy that is ready. */
-  async function openCopy() {
-    await copy.refresh();
-    if (copy.ready() && (onCloud() || onOfflinePage())) page().loadURL(`${copy.url()}${sameScreen(url())}`);
-  }
-
-  const mayReturn = () => copy.isCopyUrl(url()) && !staying && (unsent() === 0 || answers >= WAIT_FOR_SENDING);
+  const sent = () => unsent() === 0 || answers.inARow() >= WAIT_FOR_SENDING;
 
   /** Moves the window to the side it belongs on now, unless its page is in use. */
   async function settle() {
     if (use.used()) return;
-    if (!online) return openCopy();
-    if (answers >= 2 && mayReturn()) page().loadURL(`${cloudUrl}${sameScreen(url())}`);
+    if (!answers.online()) return sides.openCopy();
+    if (answers.inARow() >= 2 && sides.onCopy() && !staying && sent()) sides.openCloud();
   }
 
   /** A page was just opened, so nothing can have been typed in it yet. */
   async function opened() {
-    use.opened(url());
-    if (!copy.enabled() || !onCloud()) return;
-    if (await reachable()) return;
-    setOnline(false);
-    await openCopy();
+    use.opened(sides.url());
+    if (!copy.enabled() || !sides.onCloud() || (await reachable())) return;
+    answers.missed({ sure: true });
+    await sides.openCopy();
   }
 
   function movedInPage(to) {
@@ -107,26 +102,22 @@ function createCloudWatch({ cloudUrl, copy, page, unsent, syncNow, askToMove, pr
   }
 
   async function lost() {
-    answers = 0;
-    failures += 1;
-    if (failures < 2) return;
-    setOnline(false);
-    if (!use.used()) return openCopy();
-    if (asked || !onCloud()) return;
+    answers.missed();
+    if (answers.online()) return;
+    if (!use.used()) return sides.openCopy();
+    if (asked || !sides.onCloud()) return;
     await copy.refresh();
     if (!copy.ready()) return;
     asked = true;
-    if (await askToMove()) await openCopy();
+    if (await askToMove()) await sides.openCopy();
   }
 
   async function found() {
-    failures = 0;
     asked = false;
-    answers += 1;
+    answers.found();
     // What was saved here goes to the cloud at once, not at the next minute.
-    if (answers === 1) syncNow();
-    setOnline(true);
-    if (onOfflinePage()) return page().loadURL(cloudUrl);
+    if (answers.inARow() === 1) syncNow();
+    if (sides.onOfflinePage()) return page().loadURL(cloudUrl);
     await settle();
   }
 
@@ -135,18 +126,14 @@ function createCloudWatch({ cloudUrl, copy, page, unsent, syncNow, askToMove, pr
   }
 
   return {
-    online: () => online,
+    online: answers.online,
     /** The window itself could not load the page it was sent to. */
-    unreachable() {
-      answers = 0;
-      setOnline(false);
-    },
+    unreachable: () => answers.missed({ sure: true }),
     opened,
-    movedInPage,
     check,
     /** A copy became ready, maybe after the page was opened without internet. */
     async copyReady() {
-      if (!online && !use.used()) await openCopy();
+      if (!answers.online()) await settle();
     },
     /** Opens the office main PC on request: the window stays there until somebody signed in. */
     visit(target) {
