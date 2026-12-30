@@ -63,6 +63,7 @@ export async function loadSupplierPurchaseOrdersPage({
     const destination = destinations.byPoId.get(po.id);
     return {
       ...po,
+      destinationCustomerId: destination?.destinationCustomerId,
       destinationCompanyId: destination?.destinationCompanyId ?? po.companyId,
       destinationCompanyName: destination?.destinationCompanyName ?? po.companyName ?? "Unknown",
     };
