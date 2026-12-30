@@ -26,9 +26,12 @@ echo 'Isolated ERP database, users, companies, assignments'
 db -c "select current_database(), (select count(*) from public.users), (select count(*) from public.companies), (select count(*) from public.user_company_roles)"
 [[ "$DATABASE_URL" == *"@dpg-dcqcmnjl550s73bca990-a"* ]] || exit 1
 db <<'FIX' || echo RFAIL
-begin read only;set local app.company_scope_maintenance='on';
-select 'RV',v.company_id,v.id,v.voucher_date,v.voucher_type,left(regexp_replace(v.description,'\s+',' ','g'),60),string_agg(concat(e.ledger_account_id,'/',e.supplier_id,'/',e.bank_account_id,'=',e.debit_amount-e.credit_amount),',') from vouchers v join voucher_entries e on v.id=e.voucher_id where not v.optional and v.deleted_at is null and v.id in(select voucher_id from voucher_entries where (company_id=13 and ledger_account_id in(4896,4799)) or (company_id=17 and supplier_id=84 and v.voucher_type not in('Purchase') and v.description!~*'supplier return')) group by v.id order by v.company_id,v.voucher_date;
-select 'RT',table_name,string_agg(column_name,',') from information_schema.columns where table_schema='sandbox_jnah_history' and table_name in ('linked_history','after_balances','before_balances') group by 2;
-rollback;
+begin read only; set local app.company_scope_maintenance='on';
+select 'RH',count(*),sum(grand_total),trading_summary_voucher_id from sandbox_jnah_history.linked_history group by 4;
+select 'RA',v.id,v.voucher_date,e.ledger_account_id,e.customer_id,e.debit_amount-e.credit_amount,v.description from voucher_entries e join vouchers v on v.id=e.voucher_id where v.company_id=12 and e.ledger_account_id=845 and v.id in(12763,18674,18701,19011,14313,14713);
+select 'RV',v.id,v.voucher_number,v.total_amount,v.description,account_statement_handover_voucher_held(v.id) from vouchers v where id in(23188,23381,24179,24464);
+select 'RB',id,name from ledger_accounts where id in(4779,439,4821,4816,4794,183,4896);
+select 'RC',v.id,v.voucher_number,e.debit_amount-e.credit_amount,v.description from vouchers v join voucher_entries e on e.voucher_id=v.id where e.ledger_account_id=4779 and not v.optional and v.deleted_at is null and v.voucher_date>='2026-12-10' order by v.id desc limit 12;
+select 'RT',e.id,e.narration from voucher_entries e where voucher_id=23188;rollback;
 FIX
 exec npm start
