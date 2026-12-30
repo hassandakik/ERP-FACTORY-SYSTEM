@@ -25,40 +25,20 @@ SQL
 echo 'Isolated ERP database, users, companies, assignments'
 db -c "select current_database(), (select count(*) from public.users), (select count(*) from public.companies), (select count(*) from public.user_company_roles)"
 [[ "$DATABASE_URL" == *"@dpg-dcqcmnjl550s73bca990-a"* ]] || exit 1
-db <<'FIX' || echo 'RFAIL'
-select to_regclass('sandbox_jnah_history.trade206_split') is null as pending \gset
-\if :pending
-begin isolation level repeatable read;
-set local app.company_scope_maintenance='on';
-set local lock_timeout='5s';
-create temp view totals as select ledger_account_id,e.supplier_id,customer_id,sum(debit_amount-credit_amount) net from voucher_entries e join vouchers v on v.id=e.voucher_id where v.company_id=13 and not v.optional and v.deleted_at is null group by 1,2,3;
-create temp table opening as table totals;
-create table sandbox_jnah_history.trade206_split as select to_jsonb(v) header,to_jsonb(e) line from vouchers v join voucher_entries e on e.voucher_id=v.id where v.id in(20696,21472);
-
-do $$
-begin
-if not exists(select from purchase_orders where id=1072 and voucher_id is null and company_id=13 and container_id=779 and supplier_id=82 and items_total=17445)
-or not exists(select from container_sales where company_id=13 and container_id=779 and customer_id=58 and voucher_id=21472 and total_amount=21286 and commission=0)
-or not exists(select from voucher_entries where voucher_id=21472 and customer_id=58 and debit_amount=21286)
-then raise exception 'source changed';end if;
-end $$;
-insert into vouchers(company_id,voucher_number,voucher_type,voucher_date,total_amount,description,optional,source_module,currency,supplier_id) values(13,'PU-13-CAAU5989692','Purchase','2026-11-26',21286,'HMD · CAAU5989692 · PO INV-011995 · supplier amount already posted in JV-13-2026-000020',false,'ERP','USD',82) returning id as pid \gset
-insert into vouchers(company_id,voucher_number,voucher_type,voucher_date,total_amount,description,optional,source_module,currency) values(13,'SA-13-CAAU5989692','Sales','2026-11-26',21286,'CAAU5989692 · ANGOLA NEW 2025 · INV-011995 · previously billed in JV-13-2026-000167',false,'ERP','USD') returning id as sid \gset
-insert into voucher_entries(company_id,voucher_id,ledger_account_id,debit_amount,credit_amount,transaction_currency,transaction_debit_amount,transaction_credit_amount,base_debit_amount,base_credit_amount,historical_exchange_rate,rate_convention,narration)
-select 13,v,l,d,c,'USD',d,c,d,c,1,'IDENTITY',n from (values(:pid,4725,21286,0,'CAAU5989692 purchase cost'),(:pid,4745,0,21286,'HMD already credited in supplier migration'),(:sid,4745,21286,0,'Angola already debited in statement handover'),(:sid,4725,0,21286,'CAAU5989692 cost passed through to Angola')) a(v,l,d,c,n);
-update purchase_orders set voucher_id=:pid where id=1072 and company_id=13;
-update container_sales set voucher_id=:sid where container_id=779 and company_id=13;
-set constraints all immediate;
-do $$
-begin
-if exists(table opening except table totals) or exists(select * from totals where net<>0 except table opening) or (select count(*) from vouchers where company_id=13)<>2122 or (select count(*) from vouchers where company_id=13 and reversal_of_voucher_id is not null)<>0 then raise exception 'totals';end if;
-end $$;
-commit;
-\endif
-begin read only;set local app.company_scope_maintenance='on';
-select 'RV',v.id,v.voucher_type,v.total_amount,sum(e.debit_amount),sum(e.credit_amount) from vouchers v join voucher_entries e on v.id=e.voucher_id where v.company_id=13 and v.voucher_number in ('PU-13-CAAU5989692','SA-13-CAAU5989692') group by v.id;
-select 'RP',p.voucher_id,s.voucher_id,s.total_amount from purchase_orders p join container_sales s on s.container_id=p.container_id where p.id=1072;
-select 'RB',sum(debit_amount-credit_amount) filter(where e.customer_id=58 or e.ledger_account_id=4777),sum(credit_amount-debit_amount) filter(where e.supplier_id=82)-4999.99,count(distinct v.reversal_of_voucher_id) from vouchers v join voucher_entries e on e.voucher_id=v.id where v.company_id=13 and not v.optional and v.deleted_at is null;
-rollback;
-FIX
+cat > angola-check.ts <<'CHECK'
+import {db} from "./server/db";
+import {sql} from "drizzle-orm";
+import {syncAngola} from "./server/routes/containers/syncAngola";
+(async()=>{try{await db.transaction(async tx=>{
+await tx.execute(sql.raw("set local app.company_scope_maintenance='on'"));
+for(const cost of ["21296.00","21276.00","21286.00"]){
+await syncAngola(tx,{session:{}} as any,24584,cost);
+await tx.execute(sql.raw("set constraints all immediate"));
+const r=await tx.execute(sql.raw("select v.id,v.total_amount,sum(e.debit_amount-e.credit_amount) gap,sum(e.debit_amount-e.credit_amount) filter(where customer_id=58 or e.supplier_id=82) delta,s.total_amount bill from vouchers v join voucher_entries e on e.voucher_id=v.id cross join container_sales s where s.container_id=779 and v.id in (24584,24585) group by v.id,s.total_amount order by v.id"));
+console.log("RTEST"+JSON.stringify(r.rows));
+await tx.execute(sql.raw("set constraints all deferred"));
+} throw Error("rollback-test");});}catch(e:any){console.log("RRESULT",e.cause?.message||e.message?.slice(0,220));}process.exit(0)})();
+CHECK
+timeout 25 ./node_modules/.bin/tsx angola-check.ts || echo RFAIL
+rm -f angola-check.ts
 exec npm start
