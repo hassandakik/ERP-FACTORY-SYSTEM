@@ -13,13 +13,19 @@ import { isPaymentRow, type SupplierLedgerRow, type SupplierPurchaseOrder } from
 
 export type SupplierDateFilter = "all" | "today" | "yesterday" | "this_month" | "this_year";
 
+// Negative keys are UI-only buyer filters, separate from positive company IDs.
+export function supplierDestinationKey(row: { destinationCompanyId?: number | null }) {
+  const buyer = (row as { destinationCustomerId?: number }).destinationCustomerId;
+  return buyer ? -buyer : row.destinationCompanyId;
+}
+
 /** Stable destination predicate shared by the detail table and its Excel export. */
 export function matchesSupplierDestination(destinationCompanyId: number | null | undefined, filter: string): boolean {
   return (
     filter === "all" ||
     (filter === "unassigned"
       ? destinationCompanyId == null
-      : /^\d+$/.test(filter) && destinationCompanyId === Number(filter))
+      : /^-?\d+$/.test(filter) && destinationCompanyId === Number(filter))
   );
 }
 
@@ -61,7 +67,7 @@ export function filterSupplierLedgerForExport(
   return filterLedgerRowsByDate(
     rows.filter(
       (row) =>
-        matchesSupplierDestination(row.destinationCompanyId, destinationFilter) &&
+        matchesSupplierDestination(supplierDestinationKey(row), destinationFilter) &&
         (destinationFilter === "all" || row.type !== "opening")
     ),
     dateFilter
