@@ -11,6 +11,7 @@ import {
   filterPurchaseOrdersByDate,
   hiddenPaymentsCount,
   matchesSupplierDestination,
+  supplierDestinationKey,
   purchaseOrderGrandTotal,
   type SupplierDateFilter,
 } from "./ledgerSummaries";
@@ -74,7 +75,7 @@ export function useSupplierDetailDialogState({
   const openingEntry = destinationFilter === "all" ? unifiedLedger.find((t) => t.type === "opening") : undefined;
   const ledgerRows = unifiedLedger.filter((t) => t.type !== "opening");
   const filteredLedgerRows = filterLedgerRowsByDate(ledgerRows, dateFilter).filter((row) =>
-    matchesDestination(row.destinationCompanyId)
+    matchesDestination(supplierDestinationKey(row))
   );
   const { txCount, totalPurchases, totalPayments, totalPurchasesQty } = computeLedgerKpis(filteredLedgerRows);
   // A single destination cannot inherit the combined supplier opening balance.
@@ -92,14 +93,15 @@ export function useSupplierDetailDialogState({
   const displayedRows = displayedLedgerRows(filteredLedgerRows, hidePayments);
   const hiddenCount = hiddenPaymentsCount(filteredLedgerRows, hidePayments);
   const sortedPOs = enrichPurchaseOrderTotals(
-    filterPurchaseOrdersByDate(purchaseOrders, dateFilter).filter((po) => matchesDestination(po.destinationCompanyId))
+    filterPurchaseOrdersByDate(purchaseOrders, dateFilter).filter((po) => matchesDestination(supplierDestinationKey(po)))
   );
   const grandTotal = purchaseOrderGrandTotal(sortedPOs);
   const destinations = new Map<number, string>();
   for (const row of [...purchaseOrders, ...ledgerRows]) {
-    if (row.destinationCompanyId != null) {
+    const key = supplierDestinationKey(row);
+    if (key != null) {
       destinations.set(
-        row.destinationCompanyId,
+        key,
         row.destinationCompanyName ||
           companies.find((company) => company.id === row.destinationCompanyId)?.name ||
           suppliersText("suppliers.unknown")
