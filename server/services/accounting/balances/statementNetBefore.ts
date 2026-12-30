@@ -14,19 +14,18 @@ const LINES_OF = {
 
 /**
  * Debit minus credit of one account's posted lines booked before `before`: the
- * amount a statement starting on that date brings forward. A null company reads
- * every company the session may see.
+ * amount a statement starting on that date brings forward.
  */
 export async function loadStatementNetBefore(
   executor: Pick<DatabaseOrTransaction, "execute">,
-  query: { companyId: number | null; target: keyof typeof LINES_OF; id: number; before: string }
+  query: { companyId: number; target: keyof typeof LINES_OF; id: number; before: string }
 ): Promise<string> {
   const result = await executor.execute<{ net: string }>(sql`
     SELECT COALESCE(SUM(${voucherEntries.debitAmount} - ${voucherEntries.creditAmount}), 0)::text AS net
     FROM ${voucherEntries}
     JOIN vouchers v ON v.id = ${voucherEntries.voucherId}
     WHERE ${LINES_OF[query.target](query.id)}
-      ${query.companyId === null ? sql`` : sql`AND v.company_id = ${query.companyId}`}
+      AND v.company_id = ${query.companyId}
       AND v.optional = false
       AND v.deleted_at IS NULL
       AND ${VOUCHER_BOOKED_ON} < ${query.before}::date

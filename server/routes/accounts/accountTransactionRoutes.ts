@@ -173,7 +173,7 @@ export function registerAccountTransactionRoutes(app: Express) {
       // trusted blindly (it would otherwise let one company's session peek at
       // another company's supplier ledger).
       const filterCompanyId = await authorizeCompanyIdParam(req, requestedCompanyId);
-      if (requestedCompanyId && filterCompanyId === null) {
+      if (filterCompanyId === null) {
         return res.status(403).json({ message: "No access to this company" });
       }
 
@@ -181,7 +181,7 @@ export function registerAccountTransactionRoutes(app: Express) {
       return await sendAgentStatementHistory(req, res, filterCompanyId, "supplier", supplierId, async () => {
         const transactions = await storage.getVoucherEntriesBySupplier(
           supplierId,
-          filterCompanyId ?? undefined,
+          filterCompanyId,
           rawStart,
           effectiveEndDate,
           { ownedOnly: true }
