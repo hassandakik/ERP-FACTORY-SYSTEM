@@ -1,3 +1,4 @@
+import { COMPANY } from "@shared/knownCompanies";
 import { GC_LSHI_MOVEMENT_COMPANY_ID } from "@shared/gcLshiMovement";
 import { readLubumbashiBasis } from "./readLubumbashiBasis";
 import { readJnahPendingSupplierOpening } from "./jnahPendingSupplierOpening";
@@ -255,6 +256,6 @@ async function readKinshasaBasis(companyId: number, asOf: string) {
 async function readCompanyBasis(companyId: number, asOf: string, periodicInventory: boolean) {
   if (companyId === GC_LSHI_MOVEMENT_COMPANY_ID && periodicInventory)
     return { lubumbashiBasis: await readLubumbashiBasis(companyId, asOf) };
-  if (companyId === 8) return { kinshasaBasis: await readKinshasaBasis(companyId, asOf) };
+  if (companyId === COMPANY.KINSHASA) return { kinshasaBasis: await readKinshasaBasis(companyId, asOf) };
   return {};
 }

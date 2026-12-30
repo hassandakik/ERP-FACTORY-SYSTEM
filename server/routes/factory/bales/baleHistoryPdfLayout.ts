@@ -1,3 +1,4 @@
+import { isRoleIn, MANAGEMENT_ROLES } from "@shared/roleGroups";
 import { PDF } from "@shared/reportColors";
 import { drawCompanyLogo, pdfCompanyName } from "../../../lib/pdfDocument";
 import { createPdfTable } from "../../../lib/pdfTable";
@@ -95,6 +96,6 @@ export function resolveDateRange(
 
 export function readRole(req: Request) {
   const userRole = (req.session.currentRole as string) || (req.session.factoryRole as string) || "";
-  const isPrivileged = ["Admin", "Owner", "Manager", "Developer"].includes(userRole);
+  const isPrivileged = isRoleIn(MANAGEMENT_ROLES, userRole);
   return isPrivileged;
 }

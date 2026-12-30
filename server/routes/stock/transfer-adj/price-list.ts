@@ -6,6 +6,7 @@
  * has to carry the price-group (follower -> master) inheritance itself: a
  * second, later registration elsewhere would simply never be reached.
  */
+import { isRoleIn, MANAGEMENT_ROLES } from "@shared/roleGroups";
 import type { Express } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
@@ -31,7 +32,7 @@ export function registerPosPriceListRoutes(app: Express) {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return sendNoCompanySelected(res);
 
-      const isPrivileged = ["Admin", "Owner", "Manager", "Developer"].includes(req.user?.role || "");
+      const isPrivileged = isRoleIn(MANAGEMENT_ROLES, req.user?.role);
 
       // Get all configured master location IDs
       const groupRows = await db

@@ -1,4 +1,5 @@
 // Extracted from ./FactoryLoadingDispatchPostingPanel.tsx
+import { hasRolePermissionIgnoringCase } from "@shared/accessControlV2RolePermissions";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -69,7 +70,7 @@ async function read<T>(url: string): Promise<T> {
   return data as T;
 }
 
-export const roleCanPost = (role: string) => ["admin", "owner", "developer"].includes(role.trim().toLowerCase());
+export const roleCanPost = (role: string) => hasRolePermissionIgnoringCase(role.trim(), "company.privileged");
 
 export const errorText = (error: unknown) =>
   error instanceof Error ? error.message : factoryLoadingText("factory-loading.postingFailed");

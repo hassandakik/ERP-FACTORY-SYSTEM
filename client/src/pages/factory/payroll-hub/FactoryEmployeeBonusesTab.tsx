@@ -1,5 +1,4 @@
 import { formatFixed } from "@/lib/format";
-import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
@@ -138,10 +137,10 @@ export default function FactoryEmployeeBonusesTab() {
             </Button>
             <Button
               onClick={() => wrapAdminAction(() => addMutation.mutate(), t("factory-payroll.creditBonus"))}
-              disabled={addMutation.isPending || !addForm.employeeId || !addForm.amount}
+              disabled={!addForm.employeeId || !addForm.amount}
+              isLoading={addMutation.isPending && t("factory-payroll.creditBonus")}
               data-testid="button-confirm-add-bonus"
             >
-              {addMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin me-2" /> : null}
               {t("factory-payroll.creditBonus")}
             </Button>
           </DialogFooter>
@@ -166,10 +165,9 @@ export default function FactoryEmployeeBonusesTab() {
                   t("factory-payroll.reverseBonus")
                 )
               }
-              disabled={deleteMutation.isPending}
+              isLoading={deleteMutation.isPending && t("factory-payroll.reverseBonus")}
               data-testid="button-confirm-delete-bonus"
             >
-              {deleteMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin me-2" /> : null}
               {t("factory-payroll.reverseBonus")}
             </Button>
           </DialogFooter>

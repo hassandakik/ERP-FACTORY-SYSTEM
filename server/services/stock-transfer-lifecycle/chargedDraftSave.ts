@@ -6,25 +6,21 @@ import { pcLocalEntryMode } from "../../offline/pcLocal/pcCapture";
 import { assertCurrentVoucherVersion } from "../accounting/voucher/assertEditVersion";
 import { readVoucherAuditState, writeVoucherAuditTx } from "../helpers/voucherAuditTrail";
 import { beginDraftRevision } from "../immutable-stock-transfer-revision-lifecycle/approveImmutableStockTransferRevision";
-import {
-  saveStockTransferLifecycleTx,
-  type SaveStockTransferLifecycleInput,
-} from "../stock-transfer-lifecycle/stockTransferLifecycle";
-import { writeChargeLifecycleState } from "./stockTransferChargeLifecycleState";
+import { writeChargeLifecycleState } from "../inventory/stockTransferChargeLifecycleState";
+import { saveStockTransferLifecycleTx, type SaveStockTransferLifecycleInput } from "./stockTransferLifecycle";
 
-/** Whether the transfer still carries unposted draft charges. */
-export async function isChargedTransferDraft(companyId: number, transferId: number): Promise<boolean> {
+/** Whether the company's transfer still has draft charges. A hint only: saving checks again under lock. */
+export async function hasDraftCharges(companyId: number, transferId: number): Promise<boolean> {
   const draft = await db.execute(sql`
-      SELECT 1 FROM stock_transfer_vouchers s JOIN vouchers v ON v.id=s.voucher_id
-      WHERE s.id=${transferId} AND v.company_id=${companyId}
-        AND s.charge_lifecycle->>'status'='draft'
-    `);
+    SELECT 1 FROM stock_transfer_vouchers s JOIN vouchers v ON v.id=s.voucher_id
+    WHERE s.id=${transferId} AND v.company_id=${companyId}
+      AND s.charge_lifecycle->>'status'='draft'
+  `);
   return draft.rows.length > 0;
 }
 
 export class DraftEditConflict extends Error {}
 
-/** Saves the lines of an optional transfer with draft charges; the draft and its charges stay unposted. */
 export async function saveChargedDraft(req: Request, input: SaveStockTransferLifecycleInput) {
   const { companyId, transferId, destinationLocationId, versionCheck } = input;
   const userId = req.user?.id ?? req.session.userId;

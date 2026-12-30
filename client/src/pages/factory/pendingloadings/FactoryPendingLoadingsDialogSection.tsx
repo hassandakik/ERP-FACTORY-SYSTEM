@@ -199,10 +199,10 @@ export function FactoryPendingLoadingsDialogSection({
           </Button>
           <Button
             onClick={handleConfirmLink}
-            disabled={linkProformaMutation.isPending}
+            isLoading={linkProformaMutation.isPending && t("factory-loading.linking")}
             data-testid="button-confirm-link"
           >
-            {linkProformaMutation.isPending ? t("factory-loading.linking") : t("factory-loading.confirm")}
+            {t("factory-loading.confirm")}
           </Button>
         </DialogFooter>
       </DialogContent>

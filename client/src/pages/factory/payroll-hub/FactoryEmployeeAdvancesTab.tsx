@@ -1,5 +1,5 @@
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
-import { Plus, Banknote, Loader2 } from "lucide-react";
+import { Plus, Banknote } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
@@ -184,10 +184,10 @@ export default function FactoryEmployeeAdvancesTab() {
             </Button>
             <Button
               onClick={() => repayMutation.mutate()}
-              disabled={repayMutation.isPending || !repayForm.amount || !repayForm.cashAccountId}
+              disabled={!repayForm.amount || !repayForm.cashAccountId}
+              isLoading={repayMutation.isPending && t("factory-payroll.recordRepayment")}
               data-testid="button-confirm-repay"
             >
-              {repayMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin me-2" /> : null}
               {t("factory-payroll.recordRepayment")}
             </Button>
           </DialogFooter>
@@ -213,10 +213,9 @@ export default function FactoryEmployeeAdvancesTab() {
             <Button
               variant="destructive"
               onClick={() => deleteConfirm && deleteMutation.mutate(deleteConfirm.id)}
-              disabled={deleteMutation.isPending}
+              isLoading={deleteMutation.isPending && t("factory-payroll.delete")}
               data-testid="button-confirm-delete-advance"
             >
-              {deleteMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin me-2" /> : null}
               {t("factory-payroll.delete")}
             </Button>
           </DialogFooter>

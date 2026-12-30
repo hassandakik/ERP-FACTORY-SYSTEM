@@ -1,3 +1,5 @@
+import { COMPANY } from "@shared/knownCompanies";
+
 /**
  * Company 12 management-dashboard presentation exception.
  *
@@ -14,12 +16,8 @@
 /** Verified against live vouchers #17120/#17121 in company 12. */
 export const OCTOBER_2026_PAYROLL_OVERPAYMENT_ACCOUNT_ID = 4175;
 
-export const OCTOBER_2026_PAYROLL_OVERPAYMENT_ACCOUNT =
-  "Payroll Overpayments Receivable - October 2026";
+export const OCTOBER_2026_PAYROLL_OVERPAYMENT_ACCOUNT = "Payroll Overpayments Receivable - October 2026";
 
-export function isExcludedFromCompany12ManagementReports(
-  companyId: number,
-  account: { id: number },
-): boolean {
-  return companyId === 12 && account.id === OCTOBER_2026_PAYROLL_OVERPAYMENT_ACCOUNT_ID;
+export function isExcludedFromCompany12ManagementReports(companyId: number, account: { id: number }): boolean {
+  return companyId === COMPANY.JNAH_FACTORY && account.id === OCTOBER_2026_PAYROLL_OVERPAYMENT_ACCOUNT_ID;
 }

@@ -1,4 +1,5 @@
 // Extracted from ./agentCardWaSend.ts
+import { PRINT } from "@shared/printStyles";
 import type { AgentDutySummary, ApiAllocatedRow, ApiAllocStatus } from "./types";
 import type { loadAgentCardWaContext } from "./loadAgentCardWaContext";
 
@@ -21,20 +22,20 @@ export function buildAgentCardWaRows(
     activePreviewRows,
     cbAllOpenPartial,
   }: Pick<
-    Awaited<ReturnType<typeof loadAgentCardWaContext>>,
+    ReturnType<typeof loadAgentCardWaContext>,
     "openAndPartial" | "ledgerBalance" | "hasBalance" | "activePreviewRows" | "cbAllOpenPartial"
   >,
   adjustments: AdjEntry[],
   dbPrepaidIds: number[],
   agent: AgentDutySummary
 ) {
-  const thOpen = (bg = "#334155") =>
+  const thOpen = (bg = PRINT.brand) =>
     `padding:6px 8px;font-size:10.5px;font-weight:700;text-align:center;letter-spacing:0.04em;` +
     `background:${bg};color:#f1f5f9;border:1px solid rgba(0,0,0,0.2);white-space:nowrap;text-transform:uppercase;`;
   const tdOpen = (align = "left", bold = false, color = "#111827") =>
     `font-size:10.5px;padding:5px 8px;text-align:${align};color:${color};` +
     `font-weight:${bold ? "700" : "400"};border:1px solid #e5e7eb;white-space:nowrap;`;
-  const thTransit = (bg = "#475569") =>
+  const thTransit = (bg = PRINT.brandMid) =>
     `padding:7px 10px;font-size:11px;font-weight:700;text-align:center;letter-spacing:0.04em;` +
     `background:${bg};color:#f8fafc;border:1px solid rgba(0,0,0,0.2);white-space:nowrap;text-transform:uppercase;`;
   const tdTransit = (align = "left", bold = false, color = "#1e293b") =>

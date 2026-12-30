@@ -23,6 +23,7 @@ import { toMoney } from "../lib/money";
 import { createPosSale } from "../services/pos/createSaleService";
 import { Phase9EventConflict } from "./cloudEventStore.mjs";
 import { PHASE9_POS_CASH_ACCOUNT_CONFLICT, PHASE9_POS_NEGATIVE_CONFLICT } from "./posSaleEnvelope.mjs";
+import { authorizeWritingActor as authorize } from "./writingActor";
 
 type Queryable = Pick<PoolClient, "query">;
 
@@ -58,8 +59,6 @@ export interface Phase9PosSaleApplyResult {
   businessDate: string;
 }
 
-const READ_ONLY_ROLES = new Set(["View Only", "Create Only", "ERP Tester"]);
-
 function saleTotal(p: Phase9PosSaleEvent["payload"]) {
   return p.items.reduce(
     (sum, line) => sum.plus(toMoney(line.quantity).times(toMoney(line.rate)).toDecimalPlaces(2)),
@@ -71,26 +70,6 @@ function saleTotal(p: Phase9PosSaleEvent["payload"]) {
 function refusalMessage(body: unknown): string | undefined {
   const value = (body as { message?: unknown } | null)?.message;
   return value === undefined ? undefined : String(value);
-}
-
-async function authorize(client: Queryable, event: Phase9PosSaleEvent): Promise<void> {
-  const access = await client.query(
-    `SELECT u.active, r.role, r.pos_view_only
-       FROM users u
-       JOIN user_company_roles r ON r.user_id = u.id AND r.company_id = $2
-      WHERE u.id = $1`,
-    [event.actorUserId, event.companyId]
-  );
-  const row = access.rows[0];
-  if (!row || row.active !== true) {
-    throw new Phase9EventConflict("PHASE9_ACTOR_ACCESS_REVOKED", { actorUserId: event.actorUserId });
-  }
-  if (row.pos_view_only === true || READ_ONLY_ROLES.has(String(row.role))) {
-    throw new Phase9EventConflict("PHASE9_ACTOR_ROLE_NOT_PERMITTED", {
-      actorUserId: event.actorUserId,
-      role: String(row.role),
-    });
-  }
 }
 
 async function existingSale(client: Queryable, event: Phase9PosSaleEvent) {
@@ -137,7 +116,7 @@ async function apply(
   // The payment account must still exist in the cloud: a Cash ledger (cash),
   // a bank account (bank) or a customer receivable ledger (credit).
   const accountId = p.paymentAccountId;
-  const resolvePaymentAccountCreditAsset = () => p.paymentAccountType === "credit" ? "Asset" : "Cash";
+  const resolvePaymentAccountCreditAsset = () => (p.paymentAccountType === "credit" ? "Asset" : "Cash");
   const account =
     p.paymentAccountType === "bank"
       ? await client.query("SELECT active FROM bank_accounts WHERE id = $1 AND company_id = $2", [
@@ -161,7 +140,8 @@ async function apply(
     event.actorUserId,
     event.companyId,
   ]);
-  const matchesPaymentAccountCashRole = () => p.paymentAccountType === "cash" &&
+  const matchesPaymentAccountCashRole = () =>
+    p.paymentAccountType === "cash" &&
     String(role.rows[0]?.role) === "POS" &&
     !context.overrideConflicts.includes(PHASE9_POS_CASH_ACCOUNT_CONFLICT);
   if (matchesPaymentAccountCashRole()) {
@@ -194,21 +174,21 @@ async function apply(
   }
   const marker = `Offline sale ${p.lanInvoiceNumber} (offline price)`;
   const resolveBody = () => ({
-        locationId: p.locationId,
-        ...(p.paymentAccountType === "cash" ? { cashAccountId: accountId } : { paymentAccountId: accountId }),
-        items: p.items.map((line) => ({
-          stockItemId: line.stockItemId,
-          quantity: line.quantity,
-          rate: line.rate,
-          ...(line.originalCurrencyRate === null ? {} : { originalCurrencyRate: line.originalCurrencyRate }),
-        })),
-        notes: p.notes ? `${p.notes} · ${marker}` : marker,
-        isCreditSale: p.paymentAccountType === "credit",
-        voucherDate: p.voucherDate,
-        clientSaleId: event.operationId,
-        currency: p.currency,
-        exchangeRate: p.exchangeRate,
-      });
+    locationId: p.locationId,
+    ...(p.paymentAccountType === "cash" ? { cashAccountId: accountId } : { paymentAccountId: accountId }),
+    items: p.items.map((line) => ({
+      stockItemId: line.stockItemId,
+      quantity: line.quantity,
+      rate: line.rate,
+      ...(line.originalCurrencyRate === null ? {} : { originalCurrencyRate: line.originalCurrencyRate }),
+    })),
+    notes: p.notes ? `${p.notes} · ${marker}` : marker,
+    isCreditSale: p.paymentAccountType === "credit",
+    voucherDate: p.voucherDate,
+    clientSaleId: event.operationId,
+    currency: p.currency,
+    exchangeRate: p.exchangeRate,
+  });
   const result = await createPosSale(
     {
       currentCompanyId: event.companyId,

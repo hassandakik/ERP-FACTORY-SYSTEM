@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useState } from "react";
 import { useCompany } from "@/contexts/CompanyContext";
 import { Button } from "@/components/ui/button";
@@ -11,7 +12,10 @@ export function LinkedContainerChargePanel({ containerId }: { containerId: numbe
   const { t } = useModuleTranslation(containersCatalog);
   const { selectedCompany } = useCompany();
   const [open, setOpen] = useState(false);
-  if (selectedCompany?.companyType !== "properties" || !["Owner", "Developer"].includes(selectedCompany.role ?? ""))
+  if (
+    selectedCompany?.companyType !== "properties" ||
+    !hasRolePermission(selectedCompany.role, "company.owner_or_developer")
+  )
     return null;
   return (
     <section className="space-y-3">

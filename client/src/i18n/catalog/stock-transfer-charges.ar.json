@@ -41,10 +41,5 @@
   "creditPayableAccount": "حساب الدائن / الذمم الدائنة",
   "amount": "المبلغ",
   "currency": "العملة",
-  "retry": "حاول مرة أخرى",
-  "confirmNegativeSourceTitle": "هل تريد ترحيل هذا التحويل مع مخزون سالب في المصدر؟",
-  "confirmNegativeSourceDescription": "سيتم ترحيل أي رسوم للتحويل مع حركة المخزون.",
-  "confirmNegativeSourcePost": "ترحيل التحويل",
-  "confirmNegativeSourceLine": "الموقع {location}، الصنف {item}",
-  "transferPostingCancelled": "تم إلغاء ترحيل التحويل."
+  "retry": "حاول مرة أخرى"
 }

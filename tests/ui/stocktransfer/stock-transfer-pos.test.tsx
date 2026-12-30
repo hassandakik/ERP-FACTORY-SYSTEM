@@ -67,7 +67,7 @@ describe("POS stock transfer", () => {
 
   it("saves a line picked from the cashier's stock with its average rate", async () => {
     const page = openPos((api) => {
-      api.post("/api/stock-transfers", respond(201, { voucher: { id: 610 } }));
+      api.post("/api/stock-transfers", respond(201, { voucher: { id: 610 }, transfer: { id: 61 } }));
     });
     await chooseDestination(page, BRANCH.name);
     await chooseItem(page, 0, RICE.name);
@@ -78,7 +78,7 @@ describe("POS stock transfer", () => {
     await waitFor(() => expect(page.sent("POST", "/api/stock-transfers")).toHaveLength(1));
     expect(page.sent("POST", "/api/stock-transfers")[0]).toEqual({
       destinationLocationId: BRANCH.id,
-      voucherDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      voucherDate: "2026-06-15",
       notes: "Stock transfer to Branch Shop",
       optional: false,
       clientRequestId: expect.any(String),
@@ -100,7 +100,7 @@ describe("POS stock transfer", () => {
 
   it("loads the sheet's rows into the form, adding up repeated codes, and saves them", async () => {
     const page = openPos((api) => {
-      api.post("/api/stock-transfers", respond(201, { voucher: { id: 611 } }));
+      api.post("/api/stock-transfers", respond(201, { voucher: { id: 611 }, transfer: { id: 62 } }));
     });
     const dialog = await loadSheet(page, csv("Item Code,Quantity\nrice,3\nRICE,2\nOIL,1\n"));
     expect(await screen.findByText(/2 stock item\(s\) loaded from Excel/)).toBeInTheDocument();
@@ -116,7 +116,7 @@ describe("POS stock transfer", () => {
     await waitFor(() => expect(page.sent("POST", "/api/stock-transfers")).toHaveLength(1));
     expect(page.sent("POST", "/api/stock-transfers")[0]).toEqual({
       destinationLocationId: BRANCH.id,
-      voucherDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      voucherDate: "2026-06-15",
       notes: "Stock transfer to Branch Shop",
       optional: false,
       clientRequestId: expect.any(String),

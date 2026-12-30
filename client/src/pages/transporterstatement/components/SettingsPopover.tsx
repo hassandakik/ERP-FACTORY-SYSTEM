@@ -88,10 +88,10 @@ export function SettingsPopover({
           <Button
             className="w-full"
             onClick={handleSave}
-            disabled={mutation.isPending}
+            isLoading={mutation.isPending && t("transporterstatement.saving")}
             data-testid="btn-save-payment-settings"
           >
-            {mutation.isPending ? t("transporterstatement.saving") : t("transporterstatement.save")}
+            {t("transporterstatement.save")}
           </Button>
         </div>
       </PopoverContent>

@@ -1,4 +1,5 @@
 // Extracted from ./FactoryFxAgentWalletCard.tsx to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { throwIfResNotOk } from "@/lib/queryClientGetQueryFn";
 import { defined } from "@shared/defined";
 import { useMemo, useRef, useState } from "react";
@@ -110,7 +111,7 @@ export function useFactoryFxAgentWalletCardState({
   const { data: user } = useQuery(authenticatedUserQueryOptions());
   // The company role must also allow changes: View Only and Create Only never post FX agent transactions.
   const recordChanges = useExistingRecordChangeAccess();
-  const canEdit = ["Admin", "Owner", "Developer"].includes(user?.role || "") && !readOnly && recordChanges.allowed;
+  const canEdit = hasRolePermission(user?.role, "company.privileged") && !readOnly && recordChanges.allowed;
   const [accountId, setAccountId] = useState("");
   const [accountSearch, setAccountSearch] = useState("");
   const [walletId, setWalletId] = useState("");

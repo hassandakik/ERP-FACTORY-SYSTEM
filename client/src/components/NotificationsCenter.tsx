@@ -145,10 +145,11 @@ export function NotificationsCenter() {
                 approveReq &&
                 approveMutation.mutate({ id: approveReq.id, destLedgerAccountId: parseInt(selectedAccountId) })
               }
-              disabled={!selectedAccountId || approveMutation.isPending}
+              disabled={!selectedAccountId}
+              isLoading={approveMutation.isPending && t("panels.approving")}
               data-testid="button-confirm-approve"
             >
-              {approveMutation.isPending ? t("panels.approving") : t("panels.approvePost")}
+              {t("panels.approvePost")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -178,13 +179,12 @@ export function NotificationsCenter() {
             </Button>
             <Button
               variant="destructive"
-              disabled={icRequests.length === 0 || dismissAllICMutation.isPending}
+              disabled={icRequests.length === 0}
+              isLoading={dismissAllICMutation.isPending && t("panels.dismissing")}
               data-testid="button-confirm-ic-dismiss-all"
               onClick={() => dismissAllICMutation.mutate(icRequests.map((request) => request.id))}
             >
-              {dismissAllICMutation.isPending
-                ? t("panels.dismissing")
-                : t("panels.dismissAll", { count: String(icRequests.length) })}
+              {t("panels.dismissAll", { count: String(icRequests.length) })}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -221,10 +221,10 @@ export function NotificationsCenter() {
             <Button
               variant="destructive"
               onClick={() => dismissReq && dismissMutation.mutate({ id: dismissReq.id, note: dismissNote })}
-              disabled={dismissMutation.isPending}
+              isLoading={dismissMutation.isPending && t("panels.dismissing")}
               data-testid="button-confirm-dismiss"
             >
-              {dismissMutation.isPending ? t("panels.dismissing") : t("panels.dismiss")}
+              {t("panels.dismiss")}
             </Button>
           </DialogFooter>
         </DialogContent>

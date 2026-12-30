@@ -1,7 +1,7 @@
 import { useSaveAction } from "@/hooks/use-save-action";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { API } from "@/lib/api/endpoints";
-import { purchaseOrderPaths } from "@/lib/api/purchaseOrderPaths";
+import { erpEndpoints } from "@/lib/api/erpEndpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { purchaseordereditCatalog, purchaseordereditText } from "@/i18n/catalog/purchaseorderedit";
 import type { PurchaseOrder } from "./types";
@@ -22,15 +22,15 @@ export function useParentVoucherSync(poId: number | null, po: PurchaseOrder | un
   const { t } = useModuleTranslation(purchaseordereditCatalog);
   const syncParentJvMutation = useSaveAction({
     mutationFn: async () => {
-      const response = await apiRequest("POST", purchaseOrderPaths.syncParentVoucher(poId), {});
+      const response = await apiRequest("POST", erpEndpoints.syncParentVoucher(poId), {});
       return response.json();
     },
-    invalidate: [[purchaseOrderPaths.one(poId)], [API.vouchers.root.path], [API.daybook.root.path]],
+    invalidate: [[erpEndpoints.purchaseOrder(poId)], [API.vouchers.root.path], [API.daybook.root.path]],
     success: (data) => parentSyncMessage(data),
     onSaved: () => {
       if (po?.containerId) {
-        void queryClient.invalidateQueries({ queryKey: [purchaseOrderPaths.container(po.containerId)] });
-        void queryClient.invalidateQueries({ queryKey: [purchaseOrderPaths.containerSyncVoucher(po.containerId)] });
+        void queryClient.invalidateQueries({ queryKey: [erpEndpoints.container(po.containerId)] });
+        void queryClient.invalidateQueries({ queryKey: [erpEndpoints.containerSyncVoucher(po.containerId)] });
       }
     },
     errorTitle: t("purchaseorderedit.syncFailed"),

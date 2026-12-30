@@ -137,11 +137,10 @@ export function CompanyRow({
         <Button
           size="sm"
           onClick={() => onSave(company.companyId, groupChatId)}
-          disabled={isSaving}
+          isLoading={isSaving && t("settings-system.save")}
           aria-busy={isSaving}
           data-testid={`button-save-transfer-wa-${company.companyId}`}
         >
-          {isSaving && <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin me-1.5" />}
           {t("settings-system.save")}
         </Button>
       )}
@@ -151,11 +150,10 @@ export function CompanyRow({
           size="sm"
           variant="outline"
           onClick={() => onSave(company.companyId, groupChatId)}
-          disabled={isSaving}
+          isLoading={isSaving && t("settings-system.save")}
           aria-busy={isSaving}
           data-testid={`button-save-transfer-wa-${company.companyId}`}
         >
-          {isSaving && <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin me-1.5" />}
           {t("settings-system.save")}
         </Button>
       )}

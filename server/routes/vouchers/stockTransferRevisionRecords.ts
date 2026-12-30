@@ -1,51 +1,43 @@
 import type { Request } from "express";
+import type { z } from "zod";
 import type { AuditTxHook } from "../../lib/auditTxHook";
 import type {
-  ImmutableRevisionItemInput,
+  approveImmutableStockTransferRevision,
   ImmutableRevisionResult,
-  ReviewImmutableRevisionResult,
 } from "../../services/immutable-stock-transfer-revision-lifecycle/immutableStockTransferRevisionLifecycle";
 import {
   captureStockTransferRevisionReviewTx,
   captureStockTransferRevisionTx,
 } from "../../services/inventory/stockTransferWorkflowCapture";
 import { auditRevision, revisionItemsForAudit } from "./immutableStockTransferRevisionRoutesHelpers";
+import type { revisionSchema } from "./immutableStockTransferRevisionRoutesParts";
 
-interface SubmittedRevision {
-  note?: string | null;
-  pending: boolean;
-  sourceLocationIdLimit: number | null;
-  items: ImmutableRevisionItemInput[];
-}
+type RevisionLines = z.infer<typeof revisionSchema>["items"];
+type ApprovedRevision = Awaited<ReturnType<typeof approveImmutableStockTransferRevision>>;
 
-/** The fields of a submitted line the revision service stores; the client's own delta is left out. */
-export function revisionLine(item: ImmutableRevisionItemInput) {
-  return {
+export function revisionInputItems(items: RevisionLines) {
+  return items.map((item) => ({
     stockItemId: item.stockItemId,
     stockItemName: item.stockItemName,
     sourceLocationId: item.sourceLocationId,
-    sourceLocationName: item.sourceLocationName,
+    sourceLocationName: item.sourceLocationName ?? null,
     originalQuantity: item.originalQuantity,
     newQuantity: item.newQuantity,
-  };
+  }));
 }
 
-/** Writes the evidence and the audit entry of a new revision on the revision's own transaction. */
+/** Records a new revision for the factory LAN server and in the audit trail, in the revision's transaction. */
 export function recordRevisionCreated(
   req: Request,
   companyId: number,
-  submitted: SubmittedRevision
+  sent: { note?: string | null; pending: boolean; sourceLocationIdLimit: number | null; items: RevisionLines }
 ): AuditTxHook<ImmutableRevisionResult> {
   return async (tx, written) => {
-    // Factory LAN server: the revision is recorded for the cloud in this transaction.
     await captureStockTransferRevisionTx(req, tx, written, {
-      note: submitted.note ?? null,
-      pending: submitted.pending,
-      sourceLocationIdLimit: submitted.sourceLocationIdLimit,
-      items: submitted.items.map((item) => ({
-        ...revisionLine(item),
-        sourceLocationName: item.sourceLocationName ?? null,
-      })),
+      note: sent.note ?? null,
+      pending: sent.pending,
+      sourceLocationIdLimit: sent.sourceLocationIdLimit,
+      items: revisionInputItems(sent.items),
     });
     await auditRevision(
       req,
@@ -56,7 +48,7 @@ export function recordRevisionCreated(
       {
         revisionNumber: { new: written.revisionNumber },
         status: { new: written.status },
-        note: { new: submitted.note?.trim() || null },
+        note: { new: sent.note?.trim() || null },
         itemCount: { new: written.itemCount },
         route: { new: `${written.sourceLocationName} -> ${written.destinationLocationName}` },
         items: { new: revisionItemsForAudit(written.items) },
@@ -66,12 +58,12 @@ export function recordRevisionCreated(
   };
 }
 
-/** Writes the evidence and the audit entry of an approval on the approval's own transaction. */
+/** Records an approval the same way. A repeated approval is a no-op and never reaches this. */
 export function recordRevisionApproved(
   req: Request,
   companyId: number,
   revisionId: number
-): AuditTxHook<ReviewImmutableRevisionResult> {
+): AuditTxHook<ApprovedRevision> {
   return async (tx, written) => {
     await captureStockTransferRevisionReviewTx(req, tx, written, "approve", null);
     await auditRevision(
@@ -82,7 +74,6 @@ export function recordRevisionApproved(
       "approve",
       {
         revisionNumber: { new: written.revisionNumber },
-        // A repeated approval is a no-op and never reaches this audit.
         status: { old: "pending", new: "approved" },
         changedItemCount: { new: written.changedItemCount },
         appliedRevisionCount: { new: written.appliedRevisionCount ?? 1 },

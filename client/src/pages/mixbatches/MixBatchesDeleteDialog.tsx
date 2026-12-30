@@ -59,10 +59,10 @@ export function MixBatchesDeleteDialog({
           <Button
             variant="destructive"
             onClick={() => deleteMutation.mutate()}
-            disabled={deleteMutation.isPending}
+            isLoading={deleteMutation.isPending && t("mixbatches.deleting")}
             data-testid="button-confirm-delete"
           >
-            {deleteMutation.isPending ? t("mixbatches.deleting") : t("mixbatches.deleteBatch")}
+            {t("mixbatches.deleteBatch")}
           </Button>
         </div>
       </DialogContent>

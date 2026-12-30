@@ -4,7 +4,7 @@ import { apiRequest } from "@/lib/queryClient";
 import type { ExistingStockTransfer } from "./types";
 
 export async function finalizeChargedOptional(id: number) {
-  const response = await apiRequest("GET", STOCK_TRANSFER_PATHS.chargesOfVoucher(id));
+  const response = await apiRequest("GET", STOCK_TRANSFER_PATHS.withChargesOfVoucher(id));
   const data: ExistingStockTransfer | ExistingStockTransfer[] = await response.json();
   const transfer = Array.isArray(data) ? data[0] : data;
   if (!transfer?.id) throw new Error("Refresh the transfer before finalizing.");

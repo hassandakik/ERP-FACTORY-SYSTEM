@@ -10,7 +10,7 @@ export function requesterIsDeveloper(currentRole: unknown, requestRole: unknown)
 }
 
 export function canManageFactoryUsers(currentRole: unknown, requestRole: unknown): boolean {
-  return isPrivilegedRole(String(currentRole ?? "")) || ["Admin", "Developer"].includes(String(requestRole ?? ""));
+  return isPrivilegedRole(String(currentRole ?? "")) || hasRolePermission(String(requestRole ?? ""), "system.admin");
 }
 
 export async function loadCompanyMembership(userId: string, companyId: number) {

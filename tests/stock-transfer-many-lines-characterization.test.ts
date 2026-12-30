@@ -21,10 +21,10 @@ import {
   startPerpetualInventory,
 } from "./helpers/characterizationStock";
 import { deleteStockTransferVoucher } from "../server/services/stock-transfer-deletion/stockTransferDeletion";
+import { postConfirmedTransfer, shortageConfirmation } from "./helpers/confirmedTransfer";
 import { recordWorldQueries } from "./helpers/recordWorldQueries";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { stockSaveSnapshot } from "./helpers/stockSaveSnapshot";
-import { askForShortage, postConfirmedShortage } from "./helpers/confirmTransferShortage";
 
 type Line = [source: "north" | "south", index: number, quantity: number | string, rate?: number | string];
 
@@ -96,7 +96,7 @@ describe("stock transfer of many lines", () => {
   it("creates the same rows from several sources, repeated items and missing or short stock", () =>
     withFactoryWorld(async (w) => {
       const d = await depot(w, 16);
-      const res = await postConfirmedShortage(w.agent, "/api/stock-transfer-orders", d.order(manyLines(16)));
+      const res = await postConfirmedTransfer(w.agent, "/api/stock-transfer-orders", d.order(manyLines(16)));
       expect(res.status, res.text).toBe(201);
       expect(
         res.body.items.map((item: Record<string, unknown>) => [
@@ -127,7 +127,7 @@ describe("stock transfer of many lines", () => {
         404,
         { message: "Source location with ID 2147483000 not found" },
       ]);
-      const res = await postConfirmedShortage(w.agent, "/api/stock-transfers", body);
+      const res = await postConfirmedTransfer(w.agent, "/api/stock-transfers", body);
       expect(res.status, res.text).toBe(201);
       expect(await d.snapshot()).toMatchSnapshot("attached");
     }));
@@ -135,7 +135,7 @@ describe("stock transfer of many lines", () => {
   it("edits, suspends and posts the same transfer with the same rows", () =>
     withFactoryWorld(async (w) => {
       const d = await depot(w, 10);
-      const created = await postConfirmedShortage(w.agent, "/api/stock-transfer-orders", d.order(manyLines(10)));
+      const created = await postConfirmedTransfer(w.agent, "/api/stock-transfer-orders", d.order(manyLines(10)));
       expect(created.status, created.text).toBe(201);
       const transferId = Number(created.body.transfer.id);
       const voucherId = Number(created.body.voucher.id);
@@ -166,7 +166,7 @@ describe("stock transfer of many lines", () => {
   it("journals every line it brings back when a transfer with several sources and repeated lines is deleted", () =>
     withFactoryWorld(async (w) => {
       const d = await depot(w, 10);
-      const created = await postConfirmedShortage(w.agent, "/api/stock-transfer-orders", d.order(manyLines(10)));
+      const created = await postConfirmedTransfer(w.agent, "/api/stock-transfer-orders", d.order(manyLines(10)));
       expect(created.status, created.text).toBe(201);
       const transferId = Number(created.body.transfer.id);
       expect(await openJournal(w, transferId)).not.toEqual([]);
@@ -183,7 +183,7 @@ describe("stock transfer of many lines", () => {
         ["north", 0, "45.25"],
         ["north", 1, "5.5"],
       ];
-      const created = await postConfirmedShortage(w.agent, "/api/stock-transfer-orders", d.order(single));
+      const created = await postConfirmedTransfer(w.agent, "/api/stock-transfer-orders", d.order(single));
       expect(created.status, created.text).toBe(201);
       const voucherId = Number(created.body.voucher.id);
       await reopenStockTransferAsDraft(w.companyId, voucherId);
@@ -208,6 +208,7 @@ describe("stock transfer of many lines", () => {
         )
       );
       expect(res.status).toBe(409);
+      // The user may still confirm; until then nothing moves.
       expect(res.body).toMatchObject({
         code: "TRANSFER_CONFIRM_SHORTAGE",
         shortages: [
@@ -240,12 +241,11 @@ describe("stock transfer of many lines", () => {
   it("does not repeat its statements for each of 40 lines", () =>
     withFactoryWorld(async (w) => {
       const d = await depot(w, 40);
-      const lines = manyLines(40).slice(0, 40);
-      const order = d.order(lines);
-      const confirmation = await askForShortage(w.agent, "/api/stock-transfer-orders", order);
+      const body = d.order(manyLines(40).slice(0, 40));
+      const confirmation = await shortageConfirmation(w.agent, "/api/stock-transfer-orders", body);
       const issued = await recordWorldQueries(w.client, async () => {
-        const confirmed = w.agent.post("/api/stock-transfer-orders").set("X-Transfer-Confirmation", confirmation);
-        expect((await confirmed.send(order)).status).toBe(201);
+        const send = w.agent.post("/api/stock-transfer-orders").set("X-Transfer-Confirmation", confirmation);
+        expect((await send.send(body)).status).toBe(201);
       });
       // 850 when each line read, locked and wrote on its own.
       expect(issued.length).toBeLessThan(120);

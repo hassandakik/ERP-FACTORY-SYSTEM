@@ -22,17 +22,27 @@ function OrderStatusOptions() {
 
 export function PurchaseOrderEditContent({
   currency,
+  isFetchingNextPo,
   isNew,
   po,
   poNumber,
-  nextPoNumber,
+  refetchNextPo,
   setCurrency,
   setPoNumber,
   setStatus,
   status,
 }: Pick<
   ReturnType<typeof usePurchaseOrderEditState>,
-  "currency" | "isNew" | "po" | "poNumber" | "nextPoNumber" | "setCurrency" | "setPoNumber" | "setStatus" | "status"
+  | "currency"
+  | "isFetchingNextPo"
+  | "isNew"
+  | "po"
+  | "poNumber"
+  | "refetchNextPo"
+  | "setCurrency"
+  | "setPoNumber"
+  | "setStatus"
+  | "status"
 >) {
   const { t } = useModuleTranslation(purchaseordereditCatalog);
   return (
@@ -58,17 +68,13 @@ export function PurchaseOrderEditContent({
               data-testid="button-generate-po-number"
               title={t("purchaseorderedit.generateANewPo")}
               onClick={voidAsync(() =>
-                nextPoNumber.refetch().then((result) => {
+                refetchNextPo().then((result) => {
                   if (result.data?.poNumber) setPoNumber(result.data.poNumber);
                 })
               )}
-              disabled={nextPoNumber.isFetching}
+              disabled={isFetchingNextPo}
             >
-              {nextPoNumber.isFetching ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <RefreshCw className="h-4 w-4" />
-              )}
+              {isFetchingNextPo ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
             </Button>
           )}
         </div>

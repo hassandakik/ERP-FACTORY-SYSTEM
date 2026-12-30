@@ -1,7 +1,7 @@
 /**
  * The stock transfer form's writes: approving a pending revision, the
  * multi-source Excel import (parse, validate, import) and saving a transfer.
- * Saving a new transfer creates its voucher and lines in one request; an
+ * Saving a new transfer creates its voucher and then the transfer lines; an
  * edit patches the voucher and replaces the lines, and finalizes a draft that
  * is no longer optional. With browser offline mode built in, an offline save
  * submits one transfer with its lines (never a separate voucher header) and an
@@ -66,7 +66,9 @@ async function setup(options: { offlineBuild?: boolean; offline?: boolean; args?
   const useTransferWrites = await loadTransferWriteHooks();
   const { useToast } = await import("@/hooks/use-toast");
   const invalidate = vi.spyOn(queryClient, "invalidateQueries").mockResolvedValue(undefined);
-  const request = vi.fn<Request>(async () => json({ ok: true, voucher: { id: 55 } }));
+  const request = vi.fn<Request>(async (method, url) =>
+    method === "POST" && url === "/api/stock-transfers" ? json({ voucher: { id: 55 } }) : json({ ok: true })
+  );
   const toast = vi.fn();
   const fns = {
     setApproveRevisionTarget: vi.fn(),
@@ -124,7 +126,7 @@ afterEach(async () => {
 });
 
 describe("saving a transfer online", () => {
-  it("creates the voucher and its lines in one request, refreshes the books and clears the form", async () => {
+  it("creates the voucher with its lines, refreshes the books and clears the form", async () => {
     const { result, request, toast, invalidate } = await setup();
     await act(() => result.current.mutations.stockTransferMutation.mutateAsync(transfer()));
     expect(request.mock.calls).toEqual([

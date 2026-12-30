@@ -360,6 +360,7 @@ const SENSITIVE_WRITE_ROUTES = [
   "POST /api/payroll/withdraw-employee",
   "POST /api/payroll/workers/:id/deductions",
   "POST /api/po-import/backfill",
+  "POST /api/po-import/import",
   "POST /api/pos-import/import",
   "POST /api/pos-import/parse",
   "POST /api/pos-import/validate",
@@ -487,12 +488,8 @@ afterAll(() => {
  * POST /api/factory/fx-agent-wallets/:id/reverse-conversion (#2392) moves FX
  * wallet money by appending a reversal row to factory_fx_agent_wallet_operations,
  * a table the coverage audit does not list as sensitive, so it is swept here.
- *
- * POST /api/po-import/import joined them when its journal moved out of the
- * route file (#4461); the route still creates orders, containers and vouchers.
  */
 const DELEGATED_WRITE_ROUTES = [
-  "POST /api/po-import/import",
   // The voucher edit logic these two call lives in server/services/vouchers; they still write what they wrote before.
   "PATCH /api/vouchers/:id/payment-receipt",
   "POST /api/vouchers/bulk-delete",

@@ -1,3 +1,4 @@
+import { COMPANY } from "@shared/knownCompanies";
 import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../db";
 import { toMoney } from "../../lib/money";
@@ -10,7 +11,7 @@ type AccrualFxOptions = { verifiedCalendarForeign?: boolean };
 /** The reviewed Kitwe House (ZMW) / Shop (USD) calendar-month accruals. */
 function isLegacyKitweAccrual(input: AccrualPassPosting): boolean {
   return (
-    input.companyId === 19 &&
+    input.companyId === COMPANY.ZAMBIA &&
     input.module === "ERP" &&
     isKitweCalendarMonthContract(input.kitweContractId) &&
     input.currency === (input.kitweContractId === 52 ? "ZMW" : "USD")

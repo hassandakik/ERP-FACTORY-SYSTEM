@@ -1,3 +1,4 @@
+import { ADMIN_OR_OWNER_ROLES } from "@shared/roleGroups";
 import type { TargetBonusRow } from "../../../services/factory/target-bonus-review/targetBonusReview";
 import type { Express, Request, Response } from "express";
 import { randomUUID } from "node:crypto";
@@ -34,12 +35,11 @@ const requireProductionTargets = requireFactoryTabAccess(
   "factory/stock-entry",
   "hide_tab_stockentry_production_targets"
 );
-const ADMIN_ROLES = new Set(["Admin", "Owner"]);
 function company(req: Request): number | null {
   return resolveActiveCompanyId(req);
 }
 function canDecide(req: Request): boolean {
-  return ADMIN_ROLES.has(String(req.session.currentRole || req.user?.role || ""));
+  return ADMIN_OR_OWNER_ROLES.has(String(req.session.currentRole || req.user?.role || ""));
 }
 function httpError(status: number, message: string) {
   return Object.assign(new Error(message), { status });

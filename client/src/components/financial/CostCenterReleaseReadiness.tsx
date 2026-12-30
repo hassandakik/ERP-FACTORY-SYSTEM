@@ -1,4 +1,5 @@
 /** Read-only release-preflight status for privileged ERP and Factory administrators. */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -21,7 +22,7 @@ export function CostCenterReleaseReadiness({ baseUrl }: { baseUrl: string }) {
   const { t: mt } = useModuleTranslation(financialCatalog);
   const { selectedCompany } = useCompany();
   const role = selectedCompany?.role || "";
-  const canInspect = ["Admin", "Owner", "Developer"].includes(role);
+  const canInspect = hasRolePermission(role, "company.privileged");
   const { data, error, isLoading, refetch } = useQuery<Readiness>({
     queryKey: [baseUrl, selectedCompany?.id, "release-readiness"],
     queryFn: () => readCostCenterApi<Readiness>(baseUrl + "/release-readiness"),

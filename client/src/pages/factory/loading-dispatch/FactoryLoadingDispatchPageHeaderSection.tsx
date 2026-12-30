@@ -1,5 +1,5 @@
 // Extracted from ./FactoryLoadingDispatch.tsx to keep that module under the source-size cap.
-import { FileSearch, FileSpreadsheet, Loader2, Plus, RefreshCw, Truck } from "lucide-react";
+import { FileSearch, FileSpreadsheet, Plus, RefreshCw, Truck } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -138,11 +138,11 @@ export function FactoryLoadingDispatchDialogSection({
           </Button>
           <Button
             variant="destructive"
-            disabled={deleteMutation.isPending || !selectedTrip}
+            disabled={!selectedTrip}
+            isLoading={deleteMutation.isPending && t("factory-loading.deleteDispatch3")}
             onClick={() => deleteMutation.mutate("Dispatch deletion confirmed by the operator")}
             data-testid="button-confirm-delete-dispatch"
           >
-            {deleteMutation.isPending && <Loader2 className="me-1.5 h-4 w-4 animate-spin" />}
             {t("factory-loading.deleteDispatch3")}
           </Button>
         </DialogFooter>

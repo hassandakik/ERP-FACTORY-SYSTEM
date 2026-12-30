@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { erpPayrollRunItems, erpPayrollRuns, salaryAdvanceDeductions, salaryAdvances } from "@shared/schema";
 import { db, type DatabaseOrTransaction, type DbTransaction } from "../../db";
@@ -91,7 +92,7 @@ type PaidRunItem = Awaited<ReturnType<typeof paidRunItemTx>>;
 
 function reviewReasonOf(actor: ReviewActor, rawReason: string, decisions: DeductionReviewDecision[]) {
   const reason = rawReason?.trim();
-  if (!["Admin", "Owner", "Developer"].includes(actor.role) || !actor.userId) {
+  if (!hasRolePermission(actor.role, "company.privileged") || !actor.userId) {
     throw new PayrollServiceError(403, "Only an authorized administrator can attribute historical deductions.");
   }
   if (!reason || reason.length > 1000) throw new PayrollServiceError(400, "A review reason is required.");

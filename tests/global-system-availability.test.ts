@@ -1,21 +1,17 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import express from "express";
 import request from "supertest";
 import { COMPANY_ROLE_NAMES } from "@shared/accessControlV2RolePermissions";
 import { SYSTEM_OFFLINE_CODE, SYSTEM_OFFLINE_DURATION_MS } from "@shared/systemAvailability";
 
-import { readGlobalOfflineUntil, setGlobalSystemOffline } from "../server/services/globalSystemAvailability";
 import { pool } from "../server/db";
+import { readGlobalOfflineUntil, setGlobalSystemOffline } from "../server/services/globalSystemAvailability";
 import { systemAvailabilityBoundary } from "../server/middleware/systemAvailabilityBoundary";
 
-/** Stands in for the one shared settings row, so the suite never locks a real database. */
-function inMemorySetting() {
-  let value: string | undefined;
-  vi.spyOn(pool, "query").mockImplementation(async (sql: string, parameters: string[]) => {
-    if (sql.startsWith("INSERT")) value = parameters[1];
-    return { rows: value === undefined ? [] : [{ value }] };
-  });
-}
+/** Keeps the one global setting in memory, so the test never locks a shared database. */
+const state = { value: null as string | null };
+const query = vi.spyOn(pool, "query");
+afterAll(() => query.mockRestore());
 
 function application(role: string) {
   const app = express();
@@ -30,10 +26,11 @@ function application(role: string) {
 }
 
 describe("global system availability", () => {
-  afterEach(() => vi.restoreAllMocks());
-
   it("defaults online, gates every non-Developer role, restores early and expires automatically", async () => {
-    inMemorySetting();
+    query.mockImplementation(async (sql: string, parameters: string[]) => {
+      if (sql.startsWith("INSERT")) state.value = parameters[1];
+      return { rows: state.value == null ? [] : [{ value: state.value }] };
+    });
 
     expect(await readGlobalOfflineUntil()).toBe(0);
     expect((await request(application("Owner")).post("/api/test")).status).toBe(200);

@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { sql } from "drizzle-orm";
 import { db, type DatabaseOrTransaction, type DbTransaction } from "../../db";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
@@ -56,7 +57,7 @@ export type SourceCorrectionStart = {
   expectedRevision: number;
 };
 function assertSourceCorrectionActor(actor: SourceActor) {
-  if (!["Admin", "Owner", "Developer"].includes(actor.role) || !actor.userId)
+  if (!hasRolePermission(actor.role, "company.privileged") || !actor.userId)
     throw new VoucherCorrectionError(
       403,
       "MANAGEMENT_SOURCE_FORBIDDEN",

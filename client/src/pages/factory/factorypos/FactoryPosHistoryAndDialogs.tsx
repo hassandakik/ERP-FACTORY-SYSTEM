@@ -216,9 +216,9 @@ export function FactoryPosDialogs({ model }: { model: FactoryPosModel }) {
             <Button
               variant="destructive"
               onClick={() => model.voidId !== null && model.voidMutation.mutate(model.voidId)}
-              disabled={model.voidMutation.isPending}
+              isLoading={model.voidMutation.isPending && t("factory-sales.voiding")}
             >
-              {model.voidMutation.isPending ? t("factory-sales.voiding") : t("factory-sales.voidSale")}
+              {t("factory-sales.voidSale")}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

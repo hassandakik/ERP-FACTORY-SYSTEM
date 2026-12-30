@@ -1,5 +1,7 @@
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import Decimal from "decimal.js";
+import { PaginationBar } from "@/components/PaginationBar";
+import { useClientTablePagination } from "@/hooks/use-client-table-pagination";
 import { useFormatters } from "@/lib/format";
 import { useQueries } from "@tanstack/react-query";
 import { searchAny } from "@shared/searchNormalization";
@@ -8,15 +10,30 @@ import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
 import { Card } from "@/components/ui/card";
 import { SearchField } from "@/components/ui/search-field";
 import { EmptyState } from "@/components/ui/empty-state";
-import { QuantityTable } from "./CompanyStockTable";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
-import { StockFilterBar, StockLocationPicker, StockStats, ZeroStockToggle } from "./stockViewPresentation";
+import {
+  StockFilterBar,
+  StockLocationPicker,
+  StockStats,
+  StockGroupHeading,
+  ZeroStockToggle,
+  stockTableClass,
+  stockFooterClass,
+} from "./stockViewPresentation";
 import { Button } from "@/components/ui/button";
 import type { Company } from "@/contexts/CompanyContext";
 import { fetchCompanyStock, LOCATION_INVENTORY_PATHS, type StockSlice } from "@/lib/api/locationInventoryReads";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ChevronDown, Package } from "lucide-react";
 import { companyStockGroups, companyStockRows, sumCompanyStockValues } from "./companyStockRows";
+import {
+  CompanyStockRowCells,
+  CompanyStockTableHead,
+  rowTotal,
+  type CompanyStockColumn,
+  type CompanyStockRow,
+} from "./companyStockTableParts";
 
 export function CompanyStockComparison({ companies, activeId }: { companies: Company[]; activeId: number }) {
   const { t } = useModuleTranslation(locationInventoryCatalog);
@@ -107,10 +124,10 @@ function StockMatrix({
     entry.rows.push(row);
     grouped.set(key, entry);
   }
-  const sections = [...grouped.entries()].sort(([, a], [, b]) => a.label.localeCompare(b.label));
+  const sections = [...grouped.values()].sort((a, b) => a.label.localeCompare(b.label));
   const displayName = (row: (typeof rows)[number]) => [...row.names].join(" / ");
-  const ordered = sections.flatMap(([key, section]) =>
-    [...section.rows].sort((a, b) => displayName(a).localeCompare(displayName(b))).map((row) => ({ row, key }))
+  const ordered = sections.flatMap((section) =>
+    [...section.rows].sort((a, b) => displayName(a).localeCompare(displayName(b))).map((row) => ({ row, section }))
   );
   return (
     <div className="space-y-4 min-w-0">
@@ -145,7 +162,6 @@ function StockMatrix({
         {filtered.length > 0 ? (
           <QuantityTable
             ordered={ordered}
-            sections={new Map(sections)}
             visible={visible}
             complete={complete}
             canViewCosts={canViewCosts}
@@ -161,6 +177,105 @@ function StockMatrix({
         )}
       </Card>
     </div>
+  );
+}
+
+type StockSection = { label: string; rows: CompanyStockRow[] };
+
+function QuantityTable({
+  ordered,
+  visible,
+  complete,
+  canViewCosts,
+  currency,
+  resetKey,
+}: {
+  ordered: { row: CompanyStockRow; section: StockSection }[];
+  visible: CompanyStockColumn[];
+  complete: boolean;
+  canViewCosts: boolean;
+  currency: string;
+  resetKey: string;
+}) {
+  const { t, tNode } = useModuleTranslation(locationInventoryCatalog);
+  const { formatNumber, formatMoney } = useFormatters();
+  const paging = useClientTablePagination(ordered.length, 50, resetKey);
+  const shown = paging.paginate(ordered);
+  const show = (value: number | undefined) => formatNumber(value, { maximumFractionDigits: 3, placeholder: "—" });
+  const showMoney = (value: Decimal | undefined) =>
+    value === undefined
+      ? "—"
+      : formatMoney(value.toFixed(2, Decimal.ROUND_HALF_UP), {
+          currency,
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        });
+  const locationKeys = visible.map((column) => column.key);
+  const columns = { visible, complete, canViewCosts };
+  const total = (row: CompanyStockRow) => rowTotal(row, visible);
+  const allRows = ordered.map(({ row }) => row);
+  const columnTotals = new Map(
+    visible.map((c) => [c.key, allRows.reduce((sum, row) => sum + (row.quantities.get(c.key) ?? 0), 0)])
+  );
+  const grandTotal = [...columnTotals.values()].reduce((sum, value) => sum + value, 0);
+  const grandValue = canViewCosts ? sumCompanyStockValues(allRows, locationKeys) : undefined;
+  return (
+    <>
+      <div className="w-full max-w-full overflow-x-auto md:px-5">
+        <MobileCardsTable mobileLayout="scroll" className={stockTableClass}>
+          <CompanyStockTableHead columns={columns} />
+          <tbody className="divide-y divide-border">
+            {shown.map(({ row, section }, index) => (
+              <Fragment key={row.key}>
+                {(index === 0 || shown[index - 1].section !== section) && (
+                  <StockGroupHeading
+                    groupName={section.label}
+                    stickyLabels
+                    count={section.rows.length}
+                    colSpan={visible.length + 1 + Number(complete) + (canViewCosts ? 2 : 0)}
+                    quantity={complete ? show(section.rows.reduce((sum, item) => sum + total(item), 0)) : undefined}
+                  >
+                    {canViewCosts && (
+                      <span className="ms-3">{showMoney(sumCompanyStockValues(section.rows, locationKeys))}</span>
+                    )}
+                  </StockGroupHeading>
+                )}
+                <CompanyStockRowCells row={row} columns={columns} show={show} showMoney={showMoney} />
+              </Fragment>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr className={stockFooterClass}>
+              <td className="px-4 py-2.5 whitespace-nowrap sticky start-0 bg-muted z-10">
+                {tNode("location-inventory.totalItems", { count: ordered.length })}
+              </td>
+              {visible.map((c) => (
+                <td key={c.key} className="px-4 py-2.5 text-end font-mono whitespace-nowrap text-muted-foreground">
+                  {show(columnTotals.get(c.key))}
+                </td>
+              ))}
+              {complete && (
+                <td className="px-4 py-2.5 text-end font-mono whitespace-nowrap border-s">{show(grandTotal)}</td>
+              )}
+              {canViewCosts && (
+                <>
+                  <td className="px-4 py-2.5 text-end font-mono whitespace-nowrap text-muted-foreground">—</td>
+                  <td className="px-4 py-2.5 text-end font-mono whitespace-nowrap">{showMoney(grandValue)}</td>
+                </>
+              )}
+            </tr>
+          </tfoot>
+        </MobileCardsTable>
+      </div>
+      <PaginationBar
+        page={paging.page}
+        pageSize={paging.pageSize}
+        totalPages={paging.totalPages}
+        total={ordered.length}
+        onPageChange={paging.setPage}
+        noun={t("location-inventory.items")}
+      />
+    </>
   );
 }
 

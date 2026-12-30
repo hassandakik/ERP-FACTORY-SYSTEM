@@ -1,4 +1,5 @@
 // Extracted from ./finalized-returns.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import { replyToPermissionContextError } from "../../../../lib/permissionContextReply";
 import type { Express, Request, Response } from "express";
@@ -170,7 +171,7 @@ export function registerFinalizedReturnReadRoutes(app: Express) {
         const context = await getActiveCompanyPermissionContext(req);
         if (
           context.companyId !== cid ||
-          !["Admin", "Developer"].includes(context.role) ||
+          !hasRolePermission(context.role, "system.admin") ||
           context.assignedLocationId !== null
         )
           return res.status(403).json({ message: "Company-wide return history is restricted" });

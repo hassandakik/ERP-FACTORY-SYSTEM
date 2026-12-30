@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useRef, useState } from "react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
@@ -117,7 +118,8 @@ export function LinkedHistoricalReceiptAmendment({ offload }: { offload: Offload
       setPending(false);
     }
   };
-  if (!offload.linkedReceiptHistoricalAmendmentAvailable || !["Owner", "Developer"].includes(role ?? "")) return null;
+  if (!offload.linkedReceiptHistoricalAmendmentAvailable || !hasRolePermission(role, "company.owner_or_developer"))
+    return null;
   return (
     <Button
       variant="outline"

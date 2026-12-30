@@ -1,4 +1,5 @@
 // Extracted from ./FactoryLoadingDispatchCompare.tsx to keep that module under the source-size cap.
+import { hasRolePermissionIgnoringCase } from "@shared/accessControlV2RolePermissions";
 import { useMemo, useState } from "react";
 import { useLocation, useParams } from "wouter";
 import { useQuery } from "@tanstack/react-query";
@@ -86,7 +87,7 @@ export function useFactoryLoadingDispatchCompareState() {
   );
   const allTripsEnded =
     Boolean(result?.trips.length) && (result?.trips.every((trip) => trip.status !== "OPEN") ?? false);
-  const isSupervisor = ["admin", "owner", "developer"].includes((auth?.currentRole ?? auth?.role ?? "").toLowerCase());
+  const isSupervisor = hasRolePermissionIgnoringCase(auth?.currentRole ?? auth?.role ?? "", "company.privileged");
   const canReconcile =
     resolveAllTripsEnded(selectedId, allTripsEnded, result, isSupervisor, financialReconciliation) &&
     financialReconciliation.data?.summary.duplicateScans === 0 &&

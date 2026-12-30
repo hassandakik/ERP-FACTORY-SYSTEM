@@ -1,7 +1,7 @@
 /**
  * New stock transfer: the user picks where stock goes, adds lines from a source
- * location's inventory, sees line amounts and the grand total, and Save sends
- * one request that creates the voucher and the transfer with exactly those lines.
+ * location's inventory, sees line amounts and the grand total, and Save posts
+ * the voucher and the transfer together with exactly those lines.
  */
 import { screen, waitFor } from "@testing-library/react";
 import { respond } from "../pageHarness";
@@ -44,12 +44,12 @@ describe("Stock transfer form", () => {
     expect(screen.getByTestId("transfer-actions")).toHaveTextContent("2 items · 7 qty · $ 78.5");
   });
 
-  it("sends the header and the lines together in one exact request", async () => {
+  it("posts the voucher and its lines together with the exact request", async () => {
     const page = openTransferForm(
       {},
       {
         api: (api) => {
-          api.post("/api/stock-transfers", respond(201, { voucher: { id: 501, voucherNumber: "TRANSFER-1" } }));
+          api.post("/api/stock-transfers", respond(201, { voucher: { id: 501 }, transfer: { id: 77 } }));
         },
       }
     );
@@ -69,7 +69,7 @@ describe("Stock transfer form", () => {
         items: [{ stockItemId: RICE.id, sourceLocationId: WAREHOUSE.id, quantity: "4", rate: "12.50" }],
       },
     ]);
-    // A separate voucher request could leave an empty voucher behind when the lines are refused.
+    // The voucher is created with its lines, never on its own.
     expect(page.sent("POST", "/api/vouchers")).toEqual([]);
     expect(await screen.findByText("Stock transfer created successfully")).toBeInTheDocument();
     // The form starts over for the next transfer.
@@ -82,7 +82,7 @@ describe("Stock transfer form", () => {
       {},
       {
         api: (api) => {
-          api.post("/api/stock-transfers", respond(201, { voucher: { id: 502 } }));
+          api.post("/api/stock-transfers", respond(201, { voucher: { id: 502 }, transfer: { id: 78 } }));
         },
       }
     );
@@ -93,10 +93,12 @@ describe("Stock transfer form", () => {
     await saveTransfer(page);
 
     await waitFor(() => expect(page.sent("POST", "/api/stock-transfers")).toHaveLength(1));
-    expect(page.sent("POST", "/api/stock-transfers")[0]).toMatchObject({
+    expect(page.sent("POST", "/api/stock-transfers")[0]).toEqual({
       destinationLocationId: WAREHOUSE.id,
+      voucherDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
       notes: "Stock transfer to Warehouse",
       optional: true,
+      clientRequestId: expect.any(String),
       items: [{ stockItemId: RICE.id, sourceLocationId: MAIN.id, quantity: "2", rate: "10" }],
     });
   });
@@ -138,6 +140,7 @@ describe("Stock transfer form", () => {
       {},
       {
         api: (api) => {
+          api.post("/api/vouchers", respond(201, { id: 503 }));
           api.post("/api/stock-transfers", respond(400, { message: "Source and destination must differ" }));
         },
       }

@@ -12,7 +12,7 @@
     --attendance-panel: #fff;
     --attendance-panel-soft: hsl(var(--factory-hue) 100% 99%);
     --attendance-ink: hsl(var(--factory-hue) 34% 19%);
-    --attendance-muted: #64708d;
+    --attendance-muted: hsl(var(--shell-hue) 17% 47%);
     --attendance-accent: hsl(var(--factory-hue) 65% 56%);
     --attendance-field: #fff;
     --attendance-row-hover: hsl(var(--factory-hue) 100% 97%);

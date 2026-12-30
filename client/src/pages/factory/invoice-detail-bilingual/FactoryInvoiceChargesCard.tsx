@@ -52,12 +52,10 @@ export function FactoryInvoiceChargesCard({ m, v }: { m: FactoryInvoiceDetailPag
                   variant="outline"
                   size="sm"
                   onClick={() => m.relinkVouchersMutation.mutate()}
-                  disabled={m.relinkVouchersMutation.isPending}
+                  isLoading={m.relinkVouchersMutation.isPending && t("factory-sales.linking2")}
                   data-testid="button-relink-charge-vouchers"
                 >
-                  {m.relinkVouchersMutation.isPending
-                    ? t("factory-sales.linking2")
-                    : t("factory-sales.fixLedgerEntries")}
+                  {t("factory-sales.fixLedgerEntries")}
                 </Button>
               )}
             </div>

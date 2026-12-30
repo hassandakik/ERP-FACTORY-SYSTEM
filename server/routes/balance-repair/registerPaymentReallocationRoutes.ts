@@ -1,4 +1,5 @@
 // Extracted from ./undo.ts
+import { COMPANY } from "@shared/knownCompanies";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -112,7 +113,7 @@ export function registerPaymentReallocationRoutes(app: Express) {
           .limit(1);
         if (
           inherited ||
-          (companyId === 13 &&
+          (companyId === COMPANY.HASSAN_PROPERTIES &&
             contract.linkedCompanyId === null &&
             HADI_UNLINK_CONTRACT_IDS.some((id) => id === contractId))
         ) {

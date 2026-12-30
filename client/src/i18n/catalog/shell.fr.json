@@ -370,5 +370,9 @@
   "shell.staleUpdateTitle": "Mise à jour de l’application requise",
   "shell.staleUpdateText": "Le navigateur n’a pas pu charger les derniers fichiers de l’application. Vérifiez votre connexion, puis actualisez une fois.",
   "shell.productsLoadedScroll": "{loadedCount} produits chargés sur {total} · faites défiler pour en charger plus",
-  "shell.pageDataNotLoaded": "Certaines informations de cette page n’ont pas pu être chargées. Des enregistrements peuvent manquer dans les listes et les totaux."
+  "shell.pageDataNotLoaded": "Certaines informations de cette page n’ont pas pu être chargées. Des enregistrements peuvent manquer dans les listes et les totaux.",
+  "shell.transferShortageTitle": "Comptabiliser ce transfert avec un stock source négatif ?",
+  "shell.transferShortageDescription": "Les frais de transfert seront comptabilisés avec le mouvement de stock.",
+  "shell.transferShortageLine": "Emplacement {location}, article {item}",
+  "shell.transferShortageCancelled": "Comptabilisation du transfert annulée."
 }

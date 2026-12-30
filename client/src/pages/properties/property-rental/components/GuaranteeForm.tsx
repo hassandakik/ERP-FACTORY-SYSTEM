@@ -261,10 +261,10 @@ function GuaranteeForm({
                   variant="destructive"
                   size="sm"
                   onClick={() => undoGuaranteeAsRent.mutate()}
-                  disabled={undoGuaranteeAsRent.isPending}
+                  isLoading={undoGuaranteeAsRent.isPending && t("properties.reversing")}
                   data-testid={`button-${testIdPrefix}-undo-guarantee-rent-confirm`}
                 >
-                  {undoGuaranteeAsRent.isPending ? t("properties.reversing") : t("properties.yesReverse")}
+                  {t("properties.yesReverse")}
                 </Button>
               </div>
             </div>

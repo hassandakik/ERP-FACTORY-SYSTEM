@@ -1,3 +1,4 @@
+import { hasRolePermissionIgnoringCase } from "@shared/accessControlV2RolePermissions";
 import { hasSackCompanyPermissionsTx } from "../sackCompanyPermissions";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { retailStockOperations, userCompanyRoles } from "@shared/schema";
@@ -35,7 +36,7 @@ export async function hasCashRoleTx(tx: DbTransaction, trip: TripIdentity, userI
     if (
       !role ||
       role.location !== null ||
-      !["owner", "developer"].includes(role.role.toLowerCase()) ||
+      !hasRolePermissionIgnoringCase(role.role, "company.owner_or_developer") ||
       !(await hasSackCompanyPermissionsTx(tx, companyId, role.role, [
         "fld_cost_price",
         "mod_accounting",

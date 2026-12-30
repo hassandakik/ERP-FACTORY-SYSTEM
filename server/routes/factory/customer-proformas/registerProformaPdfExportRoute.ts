@@ -1,4 +1,5 @@
 // Extracted from ./exports.ts
+import { currencyAmountPrefix } from "@shared/currencyCatalog";
 import { createCompanyPdf } from "../../../services/companyPdf";
 import { PDF } from "@shared/reportColors";
 import { loadFileDates } from "../../../lib/fileDates";
@@ -69,29 +70,7 @@ export function registerProformaPdfExportRoute(app: Express) {
       const { hideProformaPrice: hideSellingPdf } = await getExportPriceVisibility(req);
 
       const baseCurrencyPdf = company?.baseCurrency || "USD";
-      const currencySymbolMapPdf: Record<string, string> = {
-        USD: "$ ",
-        GBP: "£",
-        EUR: "€",
-        CFA: "CFA ",
-        XOF: "CFA ",
-        XAF: "CFA ",
-        CAD: "CA$ ",
-        AUD: "A$ ",
-        CHF: "CHF ",
-        JPY: "¥",
-        INR: "₹",
-        AED: "AED ",
-        MXN: "MX$ ",
-        BRL: "R$ ",
-        ZAR: "R",
-        SGD: "S$ ",
-        HKD: "HK$ ",
-        NOK: "kr ",
-        SEK: "kr ",
-        DKK: "kr ",
-      };
-      const currSymPdf = currencySymbolMapPdf[baseCurrencyPdf.toUpperCase()] ?? baseCurrencyPdf + " ";
+      const currSymPdf = currencyAmountPrefix(baseCurrencyPdf);
       const fmtPricePdf = (n: number) => currSymPdf + (n % 1 === 0 ? n.toLocaleString() : n.toFixed(2));
       const fmtKgPdf = (n: number) => (n % 1 === 0 ? String(n) : n.toFixed(2));
 

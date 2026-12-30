@@ -1,3 +1,4 @@
+import { isRoleIn, ADMIN_OR_OWNER_ROLES } from "@shared/roleGroups";
 import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
@@ -54,7 +55,7 @@ const reverseInput = {
   }),
 } satisfies RequestSchemas;
 function canPost(req: Request): boolean {
-  return ["Admin", "Owner"].includes(String(req.session.currentRole || req.user?.role || ""));
+  return isRoleIn(ADMIN_OR_OWNER_ROLES, String(req.session.currentRole || req.user?.role || ""));
 }
 function actor(req: Request) {
   return {

@@ -196,15 +196,14 @@ export function BulkDialogs({
                 </Button>
                 <Button
                   onClick={() => bulkDepositMutation.mutate()}
-                  disabled={bulkDepositMutation.isPending || validSelectedEmployees.length === 0}
+                  disabled={validSelectedEmployees.length === 0}
+                  isLoading={bulkDepositMutation.isPending && t("payroll.processing")}
                   data-testid="button-confirm-bulk-deposit"
                 >
-                  {bulkDepositMutation.isPending
-                    ? t("payroll.processing")
-                    : t("payroll.depositEmployees", {
-                        count: validSelectedEmployees.length,
-                        count2: String(validSelectedEmployees.length),
-                      })}
+                  {t("payroll.depositEmployees", {
+                    count: validSelectedEmployees.length,
+                    count2: String(validSelectedEmployees.length),
+                  })}
                 </Button>
               </div>
             </div>

@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { and, eq, sql } from "drizzle-orm";
 import { companies, vouchers, voucherEntries } from "@shared/schema";
 import type { DbTransaction } from "../../db";
@@ -71,7 +72,7 @@ async function assertCorrectionEligible(
   input: ClosedLedgerCorrectionInput,
   original: OriginalVoucher
 ) {
-  if (!["Admin", "Owner", "Developer"].includes(input.role) || !input.actor.userId)
+  if (!hasRolePermission(input.role, "company.privileged") || !input.actor.userId)
     throw new VoucherCorrectionError(
       403,
       "MANAGEMENT_CORRECTION_FORBIDDEN",

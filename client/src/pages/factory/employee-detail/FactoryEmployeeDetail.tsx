@@ -1,9 +1,9 @@
+import { avatarColor as avatarColorOf } from "@/lib/avatars";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/page-state";
 import { getErrorDetails } from "@shared/errorUtils";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getAvatarColor } from "@/pages/factory/factoryworkers/utils";
 import { useFactoryEmployeeDetailState } from "./useFactoryEmployeeDetailState";
 import { FactoryEmployeeDetailDialogSection } from "./FactoryEmployeeDetailDialogSection";
 import { FactoryEmployeeProfileCard } from "./FactoryEmployeeProfileCard";
@@ -73,7 +73,7 @@ export default function FactoryEmployeeDetail() {
   }
 
   const fullName = `${employee.firstName} ${employee.lastName}`;
-  const avatarColor = getAvatarColor(fullName);
+  const avatarColor = avatarColorOf(fullName);
   const balance = parseFloat(employee.currentBalance || "0");
 
   return (

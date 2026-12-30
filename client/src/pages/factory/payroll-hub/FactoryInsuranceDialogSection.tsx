@@ -4,7 +4,7 @@ import type { ExtraChargeForm } from "@/pages/factory/factoryinsurance/useInsura
 // Extracted from ./FactoryInsurance.tsx to keep that module under the source-size cap.
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { activationProps } from "@/lib/keyboardActivation";
-import { BookOpen, DollarSign, Loader2, UserCheck, Users } from "lucide-react";
+import { BookOpen, DollarSign, UserCheck, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -133,7 +133,7 @@ export function FactoryInsuranceSection({
           </div>
         </CardContent>
       </Card>
-      <Card className="relative overflow-hidden rounded-2xl border-success-soft-border bg-emerald-50 shadow-sm dark:bg-card  ">
+      <Card className="relative overflow-hidden rounded-2xl border-success-soft-border bg-success-soft shadow-sm dark:bg-card  ">
         <CardContent className="p-5">
           <div className="flex items-center gap-3">
             <UserCheck className="h-10 w-10 shrink-0 rounded-xl bg-success-soft p-2 text-success-soft-foreground" />
@@ -162,7 +162,7 @@ export function FactoryInsuranceSection({
         </CardContent>
       </Card>
       <Card
-        className={`relative overflow-hidden rounded-2xl border-warning-soft-border bg-amber-50 shadow-sm dark:bg-card ${insuranceExpenseAccount ? "cursor-pointer transition-all hover:ring-2 hover:ring-amber-500/30" : ""}`}
+        className={`relative overflow-hidden rounded-2xl border-warning-soft-border bg-warning-soft shadow-sm dark:bg-card ${insuranceExpenseAccount ? "cursor-pointer transition-all hover:ring-2 hover:ring-amber-500/30" : ""}`}
         {...(insuranceExpenseAccount
           ? activationProps(() =>
               window.open(`/factory/accounts?accountId=${insuranceExpenseAccount.id}&accountType=ledger`, "_blank")
@@ -208,15 +208,11 @@ function PostVoucherButton({
     <Button
       onClick={() => extraChargesMutation.mutate()}
       disabled={
-        extraChargesMutation.isPending ||
-        !form.debitAccountId ||
-        !form.creditAccountId ||
-        !form.amount ||
-        form.debitAccountId === form.creditAccountId
+        !form.debitAccountId || !form.creditAccountId || !form.amount || form.debitAccountId === form.creditAccountId
       }
+      isLoading={extraChargesMutation.isPending && t("factory-payroll.postVoucher")}
       data-testid="button-extra-charges-submit"
     >
-      {extraChargesMutation.isPending && <Loader2 className="h-4 w-4 animate-spin me-1" />}
       {t("factory-payroll.postVoucher")}
     </Button>
   );

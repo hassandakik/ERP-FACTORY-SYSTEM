@@ -256,12 +256,11 @@ function GeneratePayrollsButton({ payroll }: Pick<Parameters<typeof PayrollPrevi
   return (
     <Button
       onClick={() => payroll.generateMutation.mutate()}
-      disabled={payroll.generateMutation.isPending || payroll.previewRows.length === 0}
+      disabled={payroll.previewRows.length === 0}
+      isLoading={payroll.generateMutation.isPending && mt("factory-payroll.generating")}
       data-testid="button-confirm-payroll"
     >
-      {payroll.generateMutation.isPending
-        ? mt("factory-payroll.generating")
-        : mt("factory-payroll.generateRecords", { count: String(payroll.previewRows.length) })}
+      {mt("factory-payroll.generateRecords", { count: String(payroll.previewRows.length) })}
     </Button>
   );
 }

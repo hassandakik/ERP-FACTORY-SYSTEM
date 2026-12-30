@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { usePurchaseOrderEditState } from "./usePurchaseOrderEditState";
 import { PurchaseOrderEditContent } from "./PurchaseOrderEditContent";
 import { OrderItemSearchResults } from "./OrderItemSearchResults";
+import { useBackToParent } from "@/hooks/use-back-to-parent";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { purchaseordereditCatalog } from "@/i18n/catalog/purchaseorderedit";
 
@@ -38,6 +39,7 @@ function PurchaseOrderLoadError({
 export default function PurchaseOrderEdit() {
   const { t, tNode } = useModuleTranslation(purchaseordereditCatalog);
   const model = usePurchaseOrderEditState();
+  const handleBack = useBackToParent();
 
   if (model.isLoading) {
     return (
@@ -60,7 +62,7 @@ export default function PurchaseOrderEdit() {
     <div className="space-y-4 p-2 sm:p-4 xl:p-6">
       <PageHeader
         title={t("purchaseorderedit.editPurchaseOrder")}
-        onBack={model.handleBack}
+        onBack={handleBack}
         meta={
           <span className="wrap-break-word">
             {tNode("purchaseorderedit.container", {
@@ -82,10 +84,11 @@ export default function PurchaseOrderEdit() {
           <fieldset id="po-edit-details" className="min-w-0 scroll-mt-20" disabled={!!linked}>
             <PurchaseOrderEditContent
               currency={model.currency}
+              isFetchingNextPo={model.isFetchingNextPo}
               isNew={model.isNew}
               po={model.po}
               poNumber={model.poNumber}
-              nextPoNumber={model.nextPoNumber}
+              refetchNextPo={model.refetchNextPo}
               setCurrency={model.setCurrency}
               setPoNumber={model.setPoNumber}
               setStatus={model.setStatus}
@@ -181,14 +184,10 @@ function OrderEditorFooter({ model }: { model: Model }) {
         <Button
           variant="outline"
           onClick={() => model.syncParentJvMutation.mutate()}
-          disabled={model.syncParentJvMutation.isPending}
+          isLoading={model.syncParentJvMutation.isPending && t("purchaseorderedit.syncPoParentJv")}
           data-testid="button-sync-parent-jv"
         >
-          {model.syncParentJvMutation.isPending ? (
-            <Loader2 className="h-4 w-4 animate-spin me-2" />
-          ) : (
-            <RefreshCw className="h-4 w-4 me-2" />
-          )}
+          <RefreshCw className="h-4 w-4 me-2" />
           {t("purchaseorderedit.syncPoParentJv")}
         </Button>
       )}

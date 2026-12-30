@@ -1,11 +1,11 @@
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { postConfirmedTransfer } from "./helpers/confirmedTransfer";
 import { db, pool } from "../server/db";
 import * as schema from "../shared/schema";
 import { and, eq } from "drizzle-orm";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
-import { postConfirmedShortage } from "./helpers/confirmTransferShortage";
 
 const TEST_PREFIX = "p12xfer";
 const VOUCHER_DATE = "2026-09-14";
@@ -235,7 +235,7 @@ describe("Phase 12 — stock transfer quantity/value lifecycle", () => {
     await setInventory(ctx.locationId, stockItemId, 5, 10, 50);
     await setInventory(ctx.location2Id, stockItemId, 0, 10, 0);
 
-    const created = await postConfirmedShortage(agent, "/api/stock-transfers", {
+    const created = await postConfirmedTransfer(agent, "/api/stock-transfers", {
       ...createBody(stockItemId, 8, `${TEST_PREFIX}-negative`),
       allowNegativeInventory: true,
     });

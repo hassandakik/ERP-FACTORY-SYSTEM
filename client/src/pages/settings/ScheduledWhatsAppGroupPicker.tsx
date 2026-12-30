@@ -248,15 +248,12 @@ export function ScheduledWhatsAppGroupPicker({ recipients, selectedIds, onChange
         <Button
           type="button"
           variant="secondary"
-          disabled={addRecipient.isPending || !manualName.trim() || !manualChatId.trim()}
+          disabled={!manualName.trim() || !manualChatId.trim()}
+          isLoading={addRecipient.isPending && t("settings-whatsapp.saveGroupSelectIt")}
           onClick={saveManualGroup}
           data-testid="button-scheduled-wa-add-manual-group"
         >
-          {addRecipient.isPending ? (
-            <Loader2 className="w-4 h-4 me-2 animate-spin" />
-          ) : (
-            <Plus className="w-4 h-4 me-2" />
-          )}
+          <Plus className="w-4 h-4 me-2" />
           {t("settings-whatsapp.saveGroupSelectIt")}
         </Button>
         <p className="text-xs text-muted-foreground">{t("settings-whatsapp.groupChangesAreSaved")}</p>

@@ -2,7 +2,7 @@ import { ErrorText } from "@/components/error-help/ErrorText";
 import { renderControlToggle, renderCommandForm, resolveControlStatus } from "./remoteMouseControls";
 
 import { createPortal } from "react-dom";
-import { Loader2, MousePointer2, ShieldCheck } from "lucide-react";
+import { MousePointer2, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { translateRemoteSupportPhase4Text } from "@/i18n/remoteSupportPhase4Translations";
@@ -214,8 +214,8 @@ export function RemoteMouseControllerOverlay() {
               className="h-9"
               data-testid="input-remote-mouse-password"
             />
-            <Button type="submit" disabled={!password || busy}>
-              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : t("Confirm")}
+            <Button type="submit" disabled={!password} isLoading={busy && t("Confirm")}>
+              {t("Confirm")}
             </Button>
           </div>
         </form>

@@ -2,7 +2,7 @@ import { labelSet } from "@/i18n/labelSet";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
-import { Play, Users, Building2, WalletCards, Loader2, ChevronDown, ChevronRight } from "lucide-react";
+import { Play, Users, Building2, WalletCards, ChevronDown, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -67,11 +67,11 @@ function PayrollSummaryBar({
       {canRun && (
         <Button
           onClick={onRun}
-          disabled={previewLoading}
+          isLoading={previewLoading && t("factory-payroll.runPayroll")}
           data-testid="button-run-payroll"
           className="transition-shadow"
         >
-          {previewLoading ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Play className="me-2 h-4 w-4" />}
+          <Play className="me-2 h-4 w-4" />
           {t("factory-payroll.runPayroll")}
         </Button>
       )}

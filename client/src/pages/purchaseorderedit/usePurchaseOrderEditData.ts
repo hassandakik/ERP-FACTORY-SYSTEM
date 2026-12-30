@@ -6,7 +6,6 @@ import { INTERCOMPANY_TRADE_PATHS } from "@/lib/api/intercompanyTradePaths";
 import { type ParentFreightAccount, fetchParentFreightAccounts } from "@/lib/api/parentFreightAccounts";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useRoute } from "wouter";
-import { useBackToParent } from "@/hooks/use-back-to-parent";
 import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
 import { invalidateLinkedTradeQueries } from "@/lib/invalidateLinkedTradeQueries";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -28,7 +27,6 @@ export function usePurchaseOrderEditData() {
   const [, propertiesParams] = useRoute("/properties/purchase-orders/:id/edit");
   const params = erpParams ?? propertiesParams;
   const [, navigate] = useLocation();
-  const handleBack = useBackToParent();
   const { toast } = useToast();
   const poId = params?.id ? parseInt(params.id) : null;
   useEscapeToParent("/containers");
@@ -96,8 +94,8 @@ export function usePurchaseOrderEditData() {
   const isNew = poId === null;
   const {
     data: nextPoData,
-    refetch,
-    isFetching,
+    refetch: refetchNextPo,
+    isFetching: isFetchingNextPo,
   } = useQuery<{ poNumber: string }>({
     queryKey: ["/api/purchase-orders/next-po-number"],
     enabled: isNew,
@@ -205,7 +203,6 @@ export function usePurchaseOrderEditData() {
     freightCreditorConfirmed,
     setFreightCreditorConfirmed,
     navigate,
-    handleBack,
     toast,
     isFactory,
     poNumber,
@@ -254,7 +251,8 @@ export function usePurchaseOrderEditData() {
     ledgerAccounts,
     parentFreightAccounts,
     isNew,
-    nextPoNumber: { refetch, isFetching },
+    refetchNextPo,
+    isFetchingNextPo,
     updateMutation,
     syncParentJvMutation,
   };

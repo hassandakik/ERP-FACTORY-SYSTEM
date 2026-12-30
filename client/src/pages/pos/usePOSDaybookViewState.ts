@@ -83,7 +83,7 @@ export function usePOSDaybookViewState() {
 
   const companyId = selectedCompany?.id;
   const readScope = JSON.stringify([currentUser?.id, currentUser?.role, currentUser?.currentRole, companyId]);
-  const isAdminOrOwner = ["Admin", "Owner", "Developer"].includes(currentUser?.role ?? "");
+  const isAdminOrOwner = hasRolePermission(currentUser?.role, "company.privileged");
   const isPOS = hasRolePermission(currentUser?.role, "pos.terminal");
   const daybookEditDays = Number(currentUser?.daybookEditDays || 0);
   const canEditDaybook = isAdminOrOwner || daybookEditDays > 0;

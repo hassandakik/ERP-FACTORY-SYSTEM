@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState, LoadingState } from "@/components/ui/page-state";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Plus, Package, Eye, Ban, Loader2, Truck, Check } from "lucide-react";
+import { Plus, Package, Eye, Ban, Truck, Check } from "lucide-react";
 import { useContainerSpViewState, type ContainerSpViewProps } from "./useContainerSpViewState";
 import { ContainerSpViewFilters } from "./ContainerSpViewFilters";
 import { activationProps } from "@/lib/keyboardActivation";
@@ -46,10 +46,9 @@ export function ContainerSpView(props: ContainerSpViewProps) {
     <Button
       variant="destructive"
       onClick={() => cancelContainer.mutate()}
-      disabled={cancelContainer.isPending}
+      isLoading={cancelContainer.isPending && t("containers.cancelContainer")}
       data-testid="confirm-cancel-sp-container"
     >
-      {cancelContainer.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
       {t("containers.cancelContainer")}
     </Button>
   );

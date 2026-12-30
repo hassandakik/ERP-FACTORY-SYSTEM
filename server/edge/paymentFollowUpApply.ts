@@ -17,6 +17,7 @@
  *   transfer leg (PHASE9_PAYMENT_INTERCOMPANY), a closed period, or any other
  *   refusal of the posting code can only be rejected.
  */
+import { NO_BACK_OFFICE_WRITE_ROLES } from "@shared/roleGroups";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { PoolClient } from "pg";
 import type { DbTransaction } from "../db";
@@ -61,8 +62,6 @@ interface Result {
   businessDate: string;
 }
 
-const NOT_PERMITTED_ROLES = new Set(["View Only", "Create Only", "ERP Tester", "POS"]);
-
 function txOf(client: Queryable): DbTransaction {
   return clientTransaction(client as PoolClient);
 }
@@ -90,7 +89,7 @@ async function authorizeActor(
   const role = String(row.role);
   const permitted = adminOnly
     ? hasRolePermission(role, "company.admin")
-    : !NOT_PERMITTED_ROLES.has(role) && row.pos_view_only !== true;
+    : !NO_BACK_OFFICE_WRITE_ROLES.has(role) && row.pos_view_only !== true;
   if (!permitted) {
     throw new Phase9EventConflict("PHASE9_ACTOR_ROLE_NOT_PERMITTED", { actorUserId: event.actorUserId, role });
   }

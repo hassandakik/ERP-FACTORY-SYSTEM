@@ -8,10 +8,10 @@
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import request from "supertest";
+import { postConfirmedTransfer } from "./helpers/confirmedTransfer";
 import { db, pool } from "../server/db";
 import * as schema from "../shared/schema";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
-import { postConfirmedShortage } from "./helpers/confirmTransferShortage";
 import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "legxfer";
@@ -157,7 +157,7 @@ describe("legacy existing-voucher stock transfer source/destination integrity", 
     ]);
 
     const voucherId = await createVoucher();
-    const res = await postConfirmedShortage(
+    const res = await postConfirmedTransfer(
       agent,
       "/api/stock-transfers",
       legacyBody(voucherId, [{ stockItemId, sourceLocationId: ctx.locationId, quantity: "4.000", rate: "12.34" }], {
@@ -190,7 +190,7 @@ describe("legacy existing-voucher stock transfer source/destination integrity", 
     expect(Number(rows[0].provisional_rate)).toBeCloseTo(12.34, 2);
   }, 60000);
 
-  it("asks before either side changes when a source is missing and negative stock is disabled", async () => {
+  it("refuses a missing source before either side changes until the shortage is confirmed", async () => {
     const stockItemId = ctx.stockItemIds[0];
     await pool.query("DELETE FROM inventory WHERE location_id = $1 AND stock_item_id = $2", [
       ctx.locationId,

@@ -1,8 +1,0 @@
-{
-  "bump": "patch",
-  "created": "2026-12-30T14:00:12.412Z",
-  "changes": [
-    "Saving changed quantities on an optional stock transfer with charges works again instead of answering that the address was not found. The question about negative source stock now opens in the ERP's own dialog, in English, Arabic and French.",
-    "The reviewed correction of a returned linked container receipt works for every container again, not only INV-012014."
-  ]
-}

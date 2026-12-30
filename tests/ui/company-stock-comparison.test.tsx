@@ -5,7 +5,6 @@ import type { Company } from "@/contexts/CompanyContext";
 import { LOCATION_INVENTORY_PATHS, type StockSlice } from "@/lib/api/locationInventoryReads";
 import { CompanyStockComparison } from "@/pages/location-inventory/CompanyStockComparison";
 import { APPLICATION_LANGUAGE_STORAGE_KEY } from "@shared/applicationLanguageContract";
-import { defined } from "@shared/defined";
 import { setInterfaceLanguage } from "@/i18n/interfaceLanguageStore";
 
 const companies: Company[] = [
@@ -104,8 +103,8 @@ describe("company stock comparison", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "AS" }));
     expect(rowCount()).toBe(2);
     expect(screen.queryByText("Article-003")).toBeNull();
-    const footer = defined(screen.getByRole("table").querySelector("tfoot"), "table footer");
-    expect(footer.lastElementChild?.lastElementChild?.textContent).toBe("6");
+    const footer = screen.getByRole("table").querySelector("tfoot");
+    expect(footer?.lastElementChild?.lastElementChild?.textContent).toBe("6");
   });
 
   it("shows weighted costs and totals for authorized company selections", () => {
@@ -122,10 +121,10 @@ describe("company stock comparison", () => {
       expect.stringMatching(/16\.00/),
       expect.stringMatching(/80\.00/),
     ]);
-    const footer = defined(screen.getByRole("table").querySelector("tfoot"), "table footer");
-    expect(footer.lastElementChild?.lastElementChild?.textContent).toMatch(/160\.00/);
+    const footer = screen.getByRole("table").querySelector("tfoot");
+    expect(footer?.lastElementChild?.lastElementChild?.textContent).toMatch(/160\.00/);
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "Article-002" } });
-    expect(footer.lastElementChild?.lastElementChild?.textContent).toMatch(/80\.00/);
+    expect(footer?.lastElementChild?.lastElementChild?.textContent).toMatch(/80\.00/);
   });
 
   it("withholds both financial columns when any company does not authorize them", () => {

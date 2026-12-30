@@ -1,6 +1,6 @@
 /**
- * Editing a saved stock transfer: the form loads the saved lines, a plain
- * quantity replaces the saved one and a signed one changes it, Update sends the voucher and the
+ * Editing a saved stock transfer: the form loads the saved lines, quantities
+ * are typed as changes to what was saved, Update sends the voucher and the
  * transfer, and changes can be recorded and approved as revisions.
  */
 import { screen, waitFor, within } from "@testing-library/react";
@@ -97,14 +97,6 @@ describe("Editing a stock transfer", () => {
     await typeQuantity(page, 1, "-5");
     await waitFor(() => expect(screen.getByTestId("input-transfer-quantity-1")).toHaveValue("0"));
     expect(screen.getByTestId("text-transfer-total")).toHaveTextContent("$ 80");
-  });
-
-  it("reads a quantity without a sign as the new quantity", async () => {
-    const page = openSaved();
-    await loaded();
-    await typeQuantity(page, 0, "3");
-    await waitFor(() => expect(screen.getByTestId("input-transfer-quantity-0")).toHaveValue("3"));
-    expect(screen.getByTestId("text-transfer-total")).toHaveTextContent("$ 46");
   });
 
   it("updates the voucher and the transfer, drops zeroed lines, and returns to the daybook", async () => {

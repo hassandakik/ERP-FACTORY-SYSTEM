@@ -1,4 +1,5 @@
 // Extracted from ./UserManagementDrawer.tsx
+import { hasRolePermissionIgnoringCase } from "@shared/accessControlV2RolePermissions";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -155,7 +156,7 @@ export function useUserManagementDrawerState({
   const { t } = useModuleTranslation(settingsUsersCatalog);
   const { toast } = useToast();
   const { requestPasswordConfirmation, PasswordConfirmationDialog } = usePasswordConfirmedAction();
-  const isPrivileged = ["admin", "owner", "developer"].includes(user?.role?.toLowerCase() ?? "");
+  const isPrivileged = hasRolePermissionIgnoringCase(user?.role, "company.privileged");
   const isViewOnly = user?.role?.toLowerCase() === "view only";
 
   const form = useUserDrawerFormState();

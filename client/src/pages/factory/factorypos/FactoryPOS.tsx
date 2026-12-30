@@ -85,7 +85,7 @@ function FactoryPOSScreen() {
           </span>
         </div>
         <div
-          className="col-span-2 flex items-center justify-between rounded-2xl border border-success-soft-border sm:col-span-1 bg-emerald-600/15 p-4 shadow-sm"
+          className="col-span-2 flex items-center justify-between rounded-2xl border border-success-soft-border sm:col-span-1 bg-success-soft p-4 shadow-sm"
           data-testid="pos-kpi-total"
         >
           <TotalSection model={model} />

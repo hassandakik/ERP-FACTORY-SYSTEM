@@ -79,7 +79,7 @@ export function BulkDeleteDialog({ open, selectedIds, onClose, onDeleted }: Bulk
             </Button>
             <Button
               variant="destructive"
-              disabled={bulkDeleteMutation.isPending}
+              isLoading={bulkDeleteMutation.isPending && t("factory-containers.deleting")}
               onClick={() =>
                 wrapAdminAction(
                   () => bulkDeleteMutation.mutate(Array.from(selectedIds)),
@@ -88,12 +88,10 @@ export function BulkDeleteDialog({ open, selectedIds, onClose, onDeleted }: Bulk
               }
               data-testid="button-confirm-bulk-delete"
             >
-              {bulkDeleteMutation.isPending
-                ? t("factory-containers.deleting")
-                : t("factory-containers.deleteContainers2", {
-                    count: selectedIds.size,
-                    size: String(selectedIds.size),
-                  })}
+              {t("factory-containers.deleteContainers2", {
+                count: selectedIds.size,
+                size: String(selectedIds.size),
+              })}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 import { orderDetailFields } from "./orderDetailFields";
@@ -168,7 +169,7 @@ export function registerOrderDetailRoutes(app: Express) {
         voucherId: c.voucher_id ?? null,
       }));
       const canViewPostedCharges =
-        reportAccess.visibility.totals && ["Admin", "Owner", "Developer"].includes(reportAccess.context.role);
+        reportAccess.visibility.totals && hasRolePermission(reportAccess.context.role, "company.privileged");
       const postedDispatchCharges =
         order.status === "FINALIZED" && canViewPostedCharges
           ? await readFinalizedDispatchInvoiceCharges(db, companyId, id)

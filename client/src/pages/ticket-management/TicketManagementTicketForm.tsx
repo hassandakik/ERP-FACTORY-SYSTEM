@@ -254,8 +254,8 @@ export function TicketForm(props: {
               <Button type="button" variant="outline" onClick={onCancel}>
                 {t("tickets.cancel")}
               </Button>
-              <Button type="submit" disabled={create.isPending || !assignedTo}>
-                {create.isPending ? t("tickets.creating") : t("tickets.createTicket3")}
+              <Button type="submit" disabled={!assignedTo} isLoading={create.isPending && t("tickets.creating")}>
+                {t("tickets.createTicket3")}
               </Button>
             </div>
           </form>

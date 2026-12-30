@@ -4,6 +4,7 @@
  * Active-user presence tracking (list, heartbeat/update, per-user status and
  * activity, clear, and leave).
  */
+import { MANAGEMENT_ROLES } from "@shared/roleGroups";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request, Response } from "express";
 import { getAuthenticatedUserId, getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
@@ -18,8 +19,6 @@ import { companies, userActivityLog, userPresence, updatePresenceSchema } from "
 import { installPresenceMaintenance } from "../../services/presenceMaintenance";
 import { assertScreenFeedTenantAccess } from "../../services/screenFeedTenantGate";
 import { loadDbInsert, loadActiveUsers, loadRows } from "../../services/auth/activeUserQueries";
-
-const PRESENCE_ROLES = new Set(["Admin", "Owner", "Manager", "Developer"]);
 
 function sessionCompanyId(req: Request): number | null {
   const companyId = Number(req.session.currentCompanyId);
@@ -43,7 +42,7 @@ async function authorizePresenceDetail(
   companyId: number;
 } | null> {
   const role = req.session.currentRole || "";
-  if (!PRESENCE_ROLES.has(role)) {
+  if (!MANAGEMENT_ROLES.has(role)) {
     res.status(403).json({ message: "Access denied." });
     return null;
   }
@@ -104,7 +103,7 @@ export function registerUserPresenceRoutes(app: Express) {
       }
     }
 
-    if (!userRole || !PRESENCE_ROLES.has(userRole)) {
+    if (!userRole || !MANAGEMENT_ROLES.has(userRole)) {
       return res.status(403).json({ message: "Access denied. Admin, Owner, or Manager role required." });
     }
 

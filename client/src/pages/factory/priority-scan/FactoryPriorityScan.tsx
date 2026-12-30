@@ -30,7 +30,7 @@ export default function FactoryPriorityScan() {
   } = useFactoryPriorityScanState();
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto bg-slate-50 p-3 text-foreground dark:bg-[hsl(var(--factory-hue)_69%_9%)] sm:p-5">
+    <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto bg-muted p-3 text-foreground dark:bg-[hsl(var(--factory-hue)_69%_9%)] sm:p-5">
       {/* These counters are derived from the same queue and daily history as the scanner. */}
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="flex items-center gap-3 rounded-2xl border border-blue-200/80 bg-white/95 px-4 py-3 shadow-sm dark:border-blue-400/25 dark:bg-[hsl(var(--factory-hue)_59%_19%)] ">

@@ -1,5 +1,5 @@
 import { XL } from "@shared/reportColors";
-import { documentHeading } from "../../../../services/companyDocumentIdentity";
+import { documentHeading } from "@shared/universal-excel/appearanceSettings";
 import { solidFill } from "../../../../lib/excelSheet";
 import type ExcelJS from "exceljs";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";

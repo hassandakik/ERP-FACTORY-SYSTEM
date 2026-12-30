@@ -1,4 +1,3 @@
-import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { SearchField } from "@/components/ui/search-field";
@@ -159,10 +158,10 @@ export default function FactoryInsurance() {
             <Button
               variant="destructive"
               onClick={() => deleteMember && deleteMutation.mutate(deleteMember.id)}
-              disabled={deleteMutation.isPending}
+              isLoading={deleteMutation.isPending && t("factory-payroll.delete")}
               data-testid="button-confirm-delete"
             >
-              {deleteMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : t("factory-payroll.delete")}
+              {t("factory-payroll.delete")}
             </Button>
           </DialogFooter>
         </DialogContent>

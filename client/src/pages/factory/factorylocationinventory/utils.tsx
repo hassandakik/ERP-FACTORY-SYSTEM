@@ -4,6 +4,7 @@
  * Extracted from FactoryLocationInventory.tsx during the Phase 4 god-file split.
  */
 
+import { tonePillClass } from "@/lib/statusColors";
 import type { FactoryBaleProduct, SortDir, SortField } from "./types";
 
 export function applySortProducts(items: FactoryBaleProduct[], field: SortField, dir: SortDir) {
@@ -36,16 +37,16 @@ export function isSpecialFactoryCategory(name: string) {
 }
 
 export const CATEGORY_COLORS: Record<string, string> = {
-  Adult: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/30",
-  Uniform: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
-  "AS MIX": "bg-purple-500/15 text-purple-600 dark:text-purple-400 border-purple-500/30",
-  Kids: "bg-success-soft text-success-soft-foreground border-success-soft-border",
-  Ladies: "bg-pink-500/15 text-pink-600 dark:text-pink-400 border-pink-500/30",
-  Winter: "bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border-cyan-500/30",
-  Wipers: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
-  Garbage: "bg-destructive-soft text-destructive-soft-foreground border-destructive-soft-border",
+  Adult: tonePillClass("blue"),
+  Uniform: tonePillClass("amber"),
+  "AS MIX": tonePillClass("purple"),
+  Kids: tonePillClass("emerald"),
+  Ladies: tonePillClass("pink"),
+  Winter: tonePillClass("cyan"),
+  Wipers: tonePillClass("orange"),
+  Garbage: tonePillClass("red"),
 };
 
 export function catColor(cat: string | null) {
-  return CATEGORY_COLORS[cat ?? ""] ?? "bg-muted text-muted-foreground border-border";
+  return CATEGORY_COLORS[cat ?? ""] ?? tonePillClass("neutral");
 }

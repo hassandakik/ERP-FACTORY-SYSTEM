@@ -1,4 +1,5 @@
 // Extracted from ./settings.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import type { AppDb, AuthMiddleware } from "../shared/routeBoundaryTypes";
@@ -50,7 +51,7 @@ export function registerFactoryPriorityRoutes(app: Express, requireAuth: AuthMid
         enabled: flags.automaticPriorityPrintingEnabled === true,
         // Mirrors who can reach the write: the Factory Settings page owner
         // (accessLevel "admin" = Admin/Developer) in the backend access boundary.
-        canEdit: ["Admin", "Developer"].includes(req.user?.role ?? ""),
+        canEdit: hasRolePermission(req.user?.role, "system.admin"),
       });
     } catch (error) {
       logger.error("Error reading automatic priority mode:", { error });
@@ -93,7 +94,7 @@ async function readNonBalePriorityItems(req: Request, res: Response, db: AppDb) 
       doubleStickerColorSlugs: rules.colorSlugs,
       labelColors,
       products,
-      canEdit: ["Admin", "Developer"].includes(req.user?.role ?? ""),
+      canEdit: hasRolePermission(req.user?.role, "system.admin"),
     });
   } catch (error) {
     return sendHttpError(res, error);
@@ -117,7 +118,7 @@ async function saveNonBalePriorityItems(req: Request, res: Response, db: AppDb) 
       return res.status(400).json({ message: "Provide exactly one product selection" });
     }
     const settingKey = doubleStickerIds === undefined ? "nonBalePriorityProductIds" : "doubleStickerProductIds";
-    if (doubleStickerIds !== undefined && !["Admin", "Developer"].includes(req.user?.role ?? "")) {
+    if (doubleStickerIds !== undefined && !hasRolePermission(req.user?.role, "system.admin")) {
       return res.status(403).json({ message: "Only Admin or Developer can change double sticker items" });
     }
     const ids = doubleStickerIds ?? priorityIds;

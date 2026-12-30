@@ -1,3 +1,5 @@
+import { registerDraftRevisionRoute } from "./draftRevisionRoute";
+import { recordRevisionApproved, recordRevisionCreated, revisionInputItems } from "./stockTransferRevisionRecords";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { z } from "zod";
@@ -26,13 +28,11 @@ import {
   setRevisionOptionalInput,
   deleteRevisionInput,
 } from "./immutableStockTransferRevisionRoutesParts";
-import { recordRevisionApproved, recordRevisionCreated, revisionLine } from "./revisionRecords";
-import { registerChargedDraftRevisionRoute } from "./chargedDraftRevisionRoute";
 import { sendAuthorizedRevisionHistory } from "./sendAuthorizedRevisionHistory";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerImmutableStockTransferRevisionRoutes(app: Express) {
-  registerChargedDraftRevisionRoute(app);
+  registerDraftRevisionRoute(app);
 
   app.post(
     "/api/stock-transfers/:transferId/revisions",
@@ -66,7 +66,7 @@ export function registerImmutableStockTransferRevisionRoutes(app: Express) {
             note: parsed.note,
             pending: parsed.optional,
             sourceLocationIdLimit: assignedLocationId,
-            items: parsed.items.map(revisionLine),
+            items: revisionInputItems(parsed.items),
           },
           recordRevisionCreated(req, companyId, {
             ...parsed,
