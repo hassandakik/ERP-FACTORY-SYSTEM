@@ -74,7 +74,7 @@ export async function reversePristineExcelReceiptTx(
   await lockCompany(tx, "closedPeriod", companyId);
   await tx.execute(sql`SELECT public.erp_assert_accounting_date_open(${companyId},${day}::date)`);
   await tx.execute(sql`SELECT public.erp_assert_accounting_date_open(${companyId},${input.businessDay}::date)`);
-  const proof = await verifyPristineLinkedReceiptStockTx(tx, data, true);
+  const proof = await verifyPristineLinkedReceiptStockTx(tx, data, true, true);
   // Only v2 has the dated evidence we can compensate on the original date.
   if (!proof.hasDatedSettlement || !sumMoney(proof.items.map((item) => item.valueMoved)).eq(receipt.landedCost)) {
     refuse("Original zero-variance landed stock evidence is incomplete");
@@ -98,19 +98,7 @@ export async function reversePristineExcelReceiptTx(
   });
   if (posting.replayed) refuse("Existing reversal journal without matching reversal event");
   const movementIds = await reverseStockTx(tx, proof, day, actor);
-  await tx.insert(inventoryValueMovements).values(
-    proof.items.map((item) => ({
-      companyId,
-      locationId: receipt.locationId,
-      stockItemId: item.stockItemId,
-      sourceNumber: "IC-RECEIPT-REVERSE-" + receipt.id,
-      sourceType: "intercompany-receipt-settlement-reversal",
-      sourceId: String(receipt.id),
-      movementDate: day,
-      quantityDelta: money(item.quantity).negated().toFixed(3),
-      valueDelta: money(item.valueMoved).negated().toFixed(2),
-    }))
-  );
+  await recordDatedReversal(tx, proof, day);
   await tx.insert(intercompanyAuditEvents).values({
     eventKey: "ic-linked-receipt-reversed:" + receipt.id,
     eventType: "intercompany-linked-receipt-reversed",
@@ -130,6 +118,7 @@ export async function reversePristineExcelReceiptTx(
       receiptReversalVoucherId: posting.voucher.id,
       localReversalVoucherId: null,
       movementIds,
+      preservedSales: Array.from(proof.sales, ([stockItemId, sale]) => ({ stockItemId, ...sale })),
       replacementRequestKey: null,
       noSupplierOrIntercompanyPaymentReversed: true,
     },
@@ -167,4 +156,22 @@ async function assertOnlyStatusHoldsTx(tx: DbTransaction, trade: Trade, receiptI
     ) AS ok
   `);
   if (result.rows[0]?.ok !== true) refuse("Prior stock, date or sale correction requires separate review");
+}
+
+async function recordDatedReversal(tx: DbTransaction, proof: Awaited<ReturnType<typeof verifyPristineLinkedReceiptStockTx>>, day: string) {
+  const { receipt } = proof;
+  const companyId = receipt.destinationCompanyId;
+await tx.insert(inventoryValueMovements).values(
+  proof.items.map((item) => ({
+    companyId,
+    locationId: receipt.locationId,
+    stockItemId: item.stockItemId,
+    sourceNumber: "IC-RECEIPT-REVERSE-" + receipt.id,
+    sourceType: "intercompany-receipt-settlement-reversal",
+    sourceId: String(receipt.id),
+    movementDate: day,
+    quantityDelta: money(item.quantity).negated().toFixed(3),
+    valueDelta: money(item.valueMoved).negated().toFixed(2),
+  }))
+);
 }

@@ -16,7 +16,6 @@ import { containers, intercompanyDestinationReceipts, intercompanyTrades, locati
 import { sortOffloadItemsByName } from "@shared/offloadItemSort";
 import { db } from "../../../db";
 import { sumMoney, toMoney } from "../../../lib/money";
-
 const r = intercompanyDestinationReceipts;
 const t = intercompanyTrades;
 
@@ -157,6 +156,7 @@ export async function readLinkedOffloadDetail(receiptId: number, companyId: numb
     locationName: receipt.locationName,
     offloadedAt: receipt.offloadedAt ?? receipt.heldOffloadedAt ?? receipt.originalOffloadedAt,
     linkedReceipt: true,
+    linkedDestinationPoId: receipt.destinationPoId,
     linkedTradeId: receipt.tradeId,
     linkedTradeVersion: receipt.tradeVersion,
     linkedReceiptHistoricalAmendmentAvailable: amendmentAvailability(receipt, receiptId, partial),

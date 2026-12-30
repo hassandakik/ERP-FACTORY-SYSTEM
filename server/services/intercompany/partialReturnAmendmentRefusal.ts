@@ -2,6 +2,15 @@ import { isRecord } from "@shared/typeGuards";
 
 // Only exact owned refusal messages, fixed codes and known SQLSTATEs are logged.
 const knownCodes = new Set([
+  "AMENDMENT_INVENTORY_MISSING",
+  "AMENDMENT_RETURN_ITEM_MISMATCH",
+  "AMENDMENT_NET_QUANTITY_MISMATCH",
+  "AMENDMENT_OPENING_QUANTITY_MISMATCH",
+  "AMENDMENT_CANONICAL_INVERSE_SHORTAGE",
+  "AMENDMENT_CANONICAL_BALANCE_MISMATCH",
+  "AMENDMENT_STOCK_SCOPE_MISMATCH",
+  "AMENDMENT_DUPLICATE_STOCK_ITEM",
+  "AMENDMENT_CANONICAL_BALANCE_MISSING",
   "AMENDMENT_ACCOUNTING_PERIOD_CLOSED",
   "AMENDMENT_COST_MEMORY_CHANGED",
   "AMENDMENT_CREDIT_MISSING",
@@ -98,6 +107,7 @@ export function safeAmendmentPrecheckCode(error: unknown): string {
   for (let depth = 0; depth < 4 && isRecord(cause); depth += 1) {
     const code = typeof cause.message === "string" ? classifiedMessage(cause.message) : undefined;
     if (code) return code;
+    if (cause.code === "STOCK_MOVEMENT_INSUFFICIENT_QUANTITY") return "AMENDMENT_CANONICAL_INVERSE_SHORTAGE";
     if (typeof cause.code === "string" && sqlStates.has(cause.code)) sqlState = cause.code;
     cause = cause.cause;
   }
