@@ -95,36 +95,36 @@ function readEvidence(diagnostic: Diagnostic, header: Header, entries: Entry[]) 
     assertEntry(entry, evidence);
   }
 }
+async function readAmendmentRows(tx: DbTransaction, ids: number[], lock: boolean) {
+  const headersQuery = tx.select().from(vouchers).where(inArray(vouchers.id, ids)).orderBy(asc(vouchers.id));
+  const entriesQuery = tx
+    .select()
+    .from(voucherEntries)
+    .where(inArray(voucherEntries.voucherId, ids))
+    .orderBy(asc(voucherEntries.id));
+  const postingsQuery = tx
+    .select()
+    .from(accountingPostingRequests)
+    .where(inArray(accountingPostingRequests.voucherId, ids))
+    .orderBy(asc(accountingPostingRequests.id));
+  const headers = lock ? await headersQuery.for("update") : await headersQuery;
+  const entries = lock ? await entriesQuery.for("update") : await entriesQuery;
+  const postings = lock ? await postingsQuery.for("update") : await postingsQuery;
+  return { headers, entries, postings };
+}
+
 /** Locked exact before/after images, not a posting mechanism. All monetary
  * fields use original identity USD; unknown currencies or provenance stop. */
-export async function buildPartialReturnLedgerTransitionsTx(
+async function collectLedgerTransitionsTx(
   tx: DbTransaction,
   diagnostic: Diagnostic,
-  actorUserId: string,
-  amendedAt: Date
+  options: { actorUserId: string; amendedAt: Date; lock: boolean }
 ) {
   const plan = planPartialReturnLedgerAmendment(diagnostic);
   const original = new Map(plan.originalVouchers.map((row) => [row.voucherId, row.targetAmount]));
   const ids = [...original.keys(), ...plan.supersedeVoucherIds].sort((a, b) => a - b);
   if (new Set(ids).size !== ids.length) refuse("AMENDMENT_LEDGER_DUPLICATE_VOUCHER");
-  const headers = await tx
-    .select()
-    .from(vouchers)
-    .where(inArray(vouchers.id, ids))
-    .orderBy(asc(vouchers.id))
-    .for("update");
-  const entries = await tx
-    .select()
-    .from(voucherEntries)
-    .where(inArray(voucherEntries.voucherId, ids))
-    .orderBy(asc(voucherEntries.id))
-    .for("update");
-  const postings = await tx
-    .select()
-    .from(accountingPostingRequests)
-    .where(inArray(accountingPostingRequests.voucherId, ids))
-    .orderBy(asc(accountingPostingRequests.id))
-    .for("update");
+  const { headers, entries, postings } = await readAmendmentRows(tx, ids, options.lock);
   if (headers.length !== ids.length) refuse("AMENDMENT_LEDGER_VOUCHER_CHANGED");
   return headers.map((before) => {
     const rows = entries.filter((row) => row.voucherId === before.id);
@@ -132,11 +132,11 @@ export async function buildPartialReturnLedgerTransitionsTx(
     const amount = original.get(before.id);
     const after: Header =
       amount !== undefined
-        ? { ...before, totalAmount: amount, updatedBy: actorUserId }
+        ? { ...before, totalAmount: amount, updatedBy: options.actorUserId }
         : {
             ...before,
-            deletedAt: amendedAt,
-            deletedBy: actorUserId,
+            deletedAt: options.amendedAt,
+            deletedBy: options.actorUserId,
             voucherNumber: retiredVoucherNumber(before.voucherNumber, before.id),
             originalVoucherNumber: before.originalVoucherNumber ?? before.voucherNumber,
           };
@@ -152,4 +152,23 @@ export async function buildPartialReturnLedgerTransitionsTx(
       postingRequests: postings.filter((row) => row.voucherId === before.id),
     };
   });
+}
+
+/** Apply always takes the same row locks before validating the complete ledger. */
+export async function buildPartialReturnLedgerTransitionsTx(
+  tx: DbTransaction,
+  diagnostic: Diagnostic,
+  actorUserId: string,
+  amendedAt: Date
+) {
+  return collectLedgerTransitionsTx(tx, diagnostic, { actorUserId, amendedAt, lock: true });
+}
+
+/** Verify the exact same header, entry, currency and provenance guards without locking or writing. */
+export async function checkPartialReturnLedgerReadinessTx(
+  tx: DbTransaction,
+  diagnostic: Diagnostic,
+  actorUserId: string
+): Promise<void> {
+  await collectLedgerTransitionsTx(tx, diagnostic, { actorUserId, amendedAt: new Date(), lock: false });
 }
