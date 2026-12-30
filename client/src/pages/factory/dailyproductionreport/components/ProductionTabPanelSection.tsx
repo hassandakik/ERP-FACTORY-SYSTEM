@@ -97,6 +97,22 @@ function WipersGarbageCard({
       testId="card-wipers-garbage"
     >
       <WasteInputPercentage data={data} />
+      <WasteQuantityRows data={data} />
+      {!costsHidden && (
+        <StatRow
+          label={valuationMode === "selling" ? t("factory-production.sellingValue") : t("factory-production.costValue")}
+          value={fmtMoney(waste?.totalValue ?? 0)}
+        />
+      )}
+    </ProductionFigure>
+  );
+}
+
+function WasteQuantityRows({ data }: Pick<ProductionPanelProps, "data">) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
+  const waste = data?.wipersGarbage;
+  return (
+    <>
       <StatRow
         label={t("factory-production.wipers")}
         value={waste?.totalWipersQty ?? 0}
@@ -107,13 +123,7 @@ function WipersGarbageCard({
         value={waste?.totalGarbageQty ?? 0}
         sub={formatKg(waste?.totalGarbageKg ?? 0)}
       />
-      {!costsHidden && (
-        <StatRow
-          label={valuationMode === "selling" ? t("factory-production.sellingValue") : t("factory-production.costValue")}
-          value={fmtMoney(waste?.totalValue ?? 0)}
-        />
-      )}
-    </ProductionFigure>
+    </>
   );
 }
 

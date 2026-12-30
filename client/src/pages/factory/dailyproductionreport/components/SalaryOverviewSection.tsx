@@ -149,18 +149,7 @@ export function SalaryOverviewSection({ report }: { report: DailyProductionRepor
                           />
                         </div>
                         <div className="flex items-baseline gap-3 mt-1 flex-wrap">
-                          {workerTotal !== null ? (
-                            <p
-                              className="text-2xl font-semibold tracking-tight tabular-nums text-foreground"
-                              data-testid="text-worker-expected-salary"
-                            >
-                              {fmtSalary(workerTotal)}
-                            </p>
-                          ) : (
-                            <p className="text-2xl font-semibold tracking-tight tabular-nums text-muted-foreground">
-                              —
-                            </p>
-                          )}
+                          <WorkerExpectedAmount amount={workerTotal} />
                           {workerTotal !== null && ms && ms.currentDay > 0 && (
                             <p className="text-sm tabular-nums text-muted-foreground">
                               {fmtSalary(workerTotal / ms.currentDay)}
@@ -204,6 +193,20 @@ export function SalaryOverviewSection({ report }: { report: DailyProductionRepor
         );
       })()}
     </>
+  );
+}
+
+function WorkerExpectedAmount({ amount }: { amount: number | null }) {
+  const fmtSalary = useDisplayUsdNumberFormatter();
+  if (amount === null)
+    return <p className="text-2xl font-semibold tracking-tight tabular-nums text-muted-foreground">—</p>;
+  return (
+    <p
+      className="text-2xl font-semibold tracking-tight tabular-nums text-foreground"
+      data-testid="text-worker-expected-salary"
+    >
+      {fmtSalary(amount)}
+    </p>
   );
 }
 
