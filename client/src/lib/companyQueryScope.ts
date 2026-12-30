@@ -1,8 +1,10 @@
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
+import { SYSTEM_AVAILABILITY_PATH } from "@shared/systemAvailability";
 import { API } from "@/lib/api/endpoints";
 
 const GLOBAL_QUERY_URLS = new Set([
   API.auth.me.path,
+  SYSTEM_AVAILABILITY_PATH,
   "/api/user/companies",
   "/api/build-info",
   "/api/csrf-token",
@@ -36,9 +38,7 @@ export function isCompanySessionQueryKey(queryKey: QueryKey): boolean {
   return !isGlobalQueryKey(queryKey);
 }
 
-export async function cancelCompanySessionQueries(
-  client: QueryClient,
-): Promise<void> {
+export async function cancelCompanySessionQueries(client: QueryClient): Promise<void> {
   await client.cancelQueries({
     predicate: (query) => isCompanySessionQueryKey(query.queryKey),
   });
@@ -50,7 +50,7 @@ interface RemoveCompanySessionQueriesOptions {
 
 export function removeCompanySessionQueries(
   client: QueryClient,
-  options: RemoveCompanySessionQueriesOptions = {},
+  options: RemoveCompanySessionQueriesOptions = {}
 ): void {
   client.removeQueries({
     predicate: (query) => isCompanySessionQueryKey(query.queryKey),
@@ -61,10 +61,7 @@ export function removeCompanySessionQueries(
   // real company switch, but preserve it during initial activation so the
   // authenticated application is not unmounted and restarted in a loop.
   // Offline company selection keeps the last authenticated snapshot available.
-  if (
-    options.resetAuthenticatedUser !== false &&
-    (typeof navigator === "undefined" || navigator.onLine !== false)
-  ) {
+  if (options.resetAuthenticatedUser !== false && (typeof navigator === "undefined" || navigator.onLine !== false)) {
     void client.resetQueries({
       queryKey: [API.auth.me.path],
       exact: true,
