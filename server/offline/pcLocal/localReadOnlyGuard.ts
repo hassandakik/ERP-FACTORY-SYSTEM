@@ -22,7 +22,9 @@ import { logger } from "../../lib/logger";
 import { pcLocalMode } from "./pcLocalMode";
 import { PHASE9_FACTORY_REQUEST_KIND } from "../../edge/factoryRequestEnvelope.mjs";
 import { matchFactoryOfflineRoute } from "../factoryReplay/factoryOfflineRoutes";
+import { RequestBodyTooLarge } from "../requestReplay/requestBodyFile";
 import { captureFactoryRequest } from "./factoryRequestCapture";
+import { asksToBeRecorded, recordWhenRefused } from "./recordAsRequest";
 import { OWN_ID_KINDS, PC_LOCAL_EVIDENCE_ROUTES, withRetries } from "./localReadOnlyGuardHelpers";
 export { PC_LOCAL_EVIDENCE_ROUTES } from "./localReadOnlyGuardHelpers";
 
@@ -84,10 +86,9 @@ const TRANSFER_VOUCHER_TYPES: ReadonlySet<string> = new Set(["Stock Transfer", "
 /** Same as PC_LOCAL_ENTRY_LOCK in scripts/pc-sync/local/localStore.mjs. */
 const PC_LOCAL_ENTRY_LOCK = 7314002;
 
-async function defaultConnect(): Promise<PcLocalConnection> {
+export async function connectPcLocal(): Promise<PcLocalConnection> {
   const { pool } = await import("../../db");
-  const client = await pool.connect();
-  return { query: (text, values) => client.query(text, values as unknown[]), release: () => client.release() };
+  return pool.connect();
 }
 
 function refuse(res: Response, code: string) {
@@ -143,9 +144,9 @@ async function captureEntry(
     }
     const captureSupportedEntry = async () => {
       if (kind === null) {
-        // Only Payment / Receipt edits and deletes, POS sale edits and
-        // cancellations, and transfer finalizes, can be replayed in the cloud. Several handlers serve these paths, so refuse any
-        // other voucher here, before any of them can change it without recording it.
+        // Payment / Receipt edits and deletes, POS sale edits and cancellations, and transfer
+        // finalizes have entries of their own. Several handlers serve these paths, so any other
+        // voucher is recorded as a request or refused here, before one changes it unrecorded.
         const target = /^\/api\/vouchers\/(\d+)(\/payment-receipt|\/finalize|\/sales)?$/.exec(
           req.originalUrl.split("?")[0]
         );
@@ -154,25 +155,23 @@ async function captureEntry(
           const type = String(found.rows[0]?.voucher_type ?? "");
           const allowed = allowedVoucherTypes(target[2]);
           if (found.rows.length && !allowed.has(type)) {
+            const match = matchFactoryOfflineRoute(req.method, target[0]);
+            if (match) return captureFactoryRequest(req, res, next, match, done, connectTransaction);
             await done();
-            return refuse(
-              res,
-              req.method.toUpperCase() === "DELETE"
-                ? "OFFLINE_PC_LOCAL_DELETE_NOT_SUPPORTED"
-                : "OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED"
-            );
+            return refuse(res, "OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED");
           }
         }
         // The live route writes its own finished envelope in its transaction
         // (pcCapture.ts); the lock only has to cover the request.
         let released = false;
-        const release = () => {
+        const release = async () => {
           if (released) return;
           released = true;
-          void done();
+          await done();
         };
         res.on("finish", release);
         res.on("close", release);
+        recordWhenRefused(req, res, matchFactoryOfflineRoute(req.method, req.originalUrl.split("?")[0]), release);
         return next();
       }
       const operationId = randomUUID();
@@ -233,7 +232,7 @@ async function captureEntry(
 
 export function makePcLocalReadOnlyGuard(
   env: NodeJS.ProcessEnv = process.env,
-  connect: Connect = defaultConnect,
+  connect: Connect = connectPcLocal,
   /** Phase E: the connection a factory request runs on (default: the server's pool). */
   connectTransaction?: () => Promise<PoolClient>
 ): RequestHandler {
@@ -248,13 +247,13 @@ export function makePcLocalReadOnlyGuard(
     if (mode !== "entry") return refuse(res, "OFFLINE_PC_LOCAL_READ_ONLY");
     const kinds = PC_LOCAL_ENTRY_ROUTES.get(route);
     let kind: string | null;
-    if (kinds) {
-      // A route may serve several kinds, and requests the cloud cannot replay
-      // (/api/vouchers/with-entries: Sales or Purchase vouchers, nothing else):
-      // the kind that accepts this body, else refused here.
-      const accepted = kinds.find((k) => BROWSER_OPERATION_KINDS[k]?.pcAccepts?.(req.body) !== false);
-      if (!accepted) return refuse(res, "OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED");
+    // A route may serve several kinds: the one that accepts this body (/api/vouchers/with-entries
+    // serves Sales and Purchase vouchers), else a recorded request.
+    const accepted = kinds?.find((k) => BROWSER_OPERATION_KINDS[k]?.pcAccepts?.(req.body) !== false);
+    if (accepted) {
       kind = accepted;
+    } else if (asksToBeRecorded(req)) {
+      kind = PHASE9_FACTORY_REQUEST_KIND;
     } else if (PC_LOCAL_EVIDENCE_ROUTES.some((pattern) => pattern.test(route))) {
       kind = null;
     } else if (matchFactoryOfflineRoute(method, path)) {
@@ -263,6 +262,8 @@ export function makePcLocalReadOnlyGuard(
       return refuse(res, "OFFLINE_PC_LOCAL_READ_ONLY");
     }
     captureEntry(req, res, next, { kind, connect, connectTransaction }).catch((error: unknown) => {
+      if (error instanceof RequestBodyTooLarge && !res.headersSent)
+        return res.status(413).json({ code: error.message });
       logger.error("[pc-local] could not record an offline entry", { error: String(error) });
       if (!res.headersSent) res.status(503).json({ code: "OFFLINE_PC_LOCAL_CAPTURE_FAILED" });
     });

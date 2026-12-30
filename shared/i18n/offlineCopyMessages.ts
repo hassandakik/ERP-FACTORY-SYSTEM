@@ -30,4 +30,19 @@ export const OFFLINE_COPY_MESSAGES = {
     ar: "تعذّر على هذا الجهاز حفظ القيد. حاول مرة أخرى.",
     fr: "Ce PC n’a pas pu enregistrer la saisie. Réessayez.",
   },
+  OFFLINE_PC_LOCAL_FILE_TOO_LARGE: {
+    en: "This file is too large to keep on this PC (10 MB at most). Nothing was saved. Upload it when the internet is back.",
+    ar: "هذا الملف أكبر من أن يُحفظ على هذا الجهاز (الحد الأقصى 10 ميغابايت). لم يُحفظ شيء. ارفعه عند عودة الإنترنت.",
+    fr: "Ce fichier est trop volumineux pour ce PC (10 Mo maximum). Rien n’a été enregistré. Envoyez-le au retour d’Internet.",
+  },
+  OFFLINE_PC_LOCAL_QUEUED: {
+    en: "Saved on this PC. It will be sent when the internet is back.",
+    ar: "حُفظ على هذا الجهاز. سيُرسل عند عودة الإنترنت.",
+    fr: "Enregistré sur ce PC. L’envoi se fera au retour d’Internet.",
+  },
+  OFFLINE_PC_LOCAL_TWO_STEP_ACCOUNT: {
+    en: "This account uses two-step verification and cannot sign in on the offline copy. Use another account.",
+    ar: "يستخدم هذا الحساب التحقق بخطوتين ولا يمكنه تسجيل الدخول إلى النسخة غير المتصلة. استخدم حسابًا آخر.",
+    fr: "Ce compte utilise la validation en deux étapes et ne peut pas se connecter à la copie hors ligne. Utilisez un autre compte.",
+  },
 } as const;

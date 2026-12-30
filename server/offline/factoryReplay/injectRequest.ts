@@ -28,8 +28,9 @@ export interface InjectedRequest {
   /** Path and query string. */
   url: string;
   headers: Record<string, string>;
-  body: string;
-  session: Record<string, unknown>;
+  /** JSON text, or the bytes of a kept body with its own content type in `headers`. */
+  body: string | Buffer;
+  session: object;
 }
 
 export interface InjectedResponse {
@@ -47,17 +48,19 @@ function toBuffer(chunk: Chunk, encoding?: BufferEncoding): Buffer {
 export function injectRequest(app: Express, request: InjectedRequest): Promise<InjectedResponse> {
   const socket = new Socket();
   const req = new IncomingMessage(socket);
-  const payload = Buffer.from(request.body, "utf8");
+  const payload = typeof request.body === "string" ? Buffer.from(request.body, "utf8") : request.body;
   req.method = request.method;
   req.url = request.url;
   req.httpVersion = "1.1";
   req.headers = {
+    "content-type": "application/json",
     ...Object.fromEntries(Object.entries(request.headers).map(([name, value]) => [name.toLowerCase(), value])),
     host: "offline-replay.local",
-    "content-type": "application/json",
     "content-length": String(payload.length),
   };
   Object.assign(req, { session: request.session });
+  // The whole body is here; without this Node reports it as cut off once it has been read (uploads fail).
+  req.complete = true;
   req.push(payload);
   req.push(null);
 

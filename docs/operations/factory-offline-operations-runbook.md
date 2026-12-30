@@ -654,21 +654,10 @@ until that account exists. An approved edit the live rules refuse is held as
 foreign-currency opening is not taken offline. Covered by
 `tests/pc-sync-offline-ledger-account-edits.test.ts`.
 
-Online-only accounting writes (Phase D5). These stay online and answer 423
-`OFFLINE_PC_LOCAL_READ_ONLY` on a PC; the list and the reasons live in
-`server/offline/pcLocal/onlineOnlyRoutes.ts`, kept true by
-`tests/pc-sync-offline-online-only.test.ts`:
-
-- `PATCH /api/vouchers/:id` and `PUT /api/vouchers/:id/with-entries`: free-form
-  edits of any voucher type; each type a PC enters has its own offline edit.
-- `PATCH /api/vouchers/:id/optional`: optional (draft) vouchers post nothing and
-  are finished online.
-- `PATCH /api/vouchers/:id/transfer`: the legacy Stock Transfer voucher edit; the
-  stock transfer workflow is offline.
-- `PATCH /api/vouchers/:id/adjustment`: Consumption, Production and Mixed
-  vouchers are not created on a PC; they move with the factory screens (Phase E).
-- Bulk voucher and ledger account deletes, retiring a ledger account, and the
-  Owner's year-end zero-balances: they depend on the cloud's full picture.
+Changes none of these entries can carry (a Journal with a location, another
+voucher type, an edit with unusual fields) are recorded as whole requests; see
+"Everything else on a PC" below. What stays online-only, each with its reason, is
+in the `*OnlineOnlyRoutes.ts` files of `server/offline/factoryReplay/`.
 
 Phase D is complete.
 
@@ -676,9 +665,8 @@ Phase D is complete.
 
 Owner decision 2026-11-23: the production floor, factory POS and daybook, sales
 orders and dispatch, and workers, payroll and factory purchasing work offline on
-a PC; the setup and messaging screens (status builder, French catalog, label
-banners, logos, alerts, categories, WhatsApp rules and statements) stay
-online-only.
+a PC. Owner decision 2026-12-29: so does everything else that can; see
+"Everything else on a PC" below.
 
 A factory screen is not rebuilt as a separate offline entry. The request the
 person made is recorded and replayed in the cloud through the same route
@@ -729,16 +717,6 @@ Production voucher and its edit) and `tests/pc-sync-offline-factory-business.tes
 (a customer and its order, a dispatch batch, an advance and the payroll that
 deducts it, a supplier and a transporter).
 
-Phase E9: the factory writes that stay online-only, each with its reason, are
-listed in `server/offline/factoryReplay/factoryOnlineOnlyRoutes.ts`: file
-imports and uploads, WhatsApp sending, outside tracking services, company-wide
-recalculations and repairs, product merges, the pressing report settings and the
-setup and display screens (owner decision 2026-11-23). Deleting a Consumption /
-Production / Mixed voucher also stays online (reverse it instead).
-`tests/pc-sync-offline-factory-coverage.test.ts` proves every factory write the
-server declares is on exactly one list, and that the PC resolves each to the
-right one (the most specific pattern wins; an online-only route is refused).
-
 Review fixes: a replay answered 408, 425 or 429 (for example the person's
 request rate being spent while a backlog drains) is retried by the next sync run
 instead of being recorded as a refusal; and the changed-row check reads each row
@@ -746,6 +724,68 @@ with a row lock held by the replay's transaction (migration 0024), so no online
 change lands between the check and the replay's write.
 
 Phase E is complete.
+
+### Everything else on a PC (owner decision 2026-12-29)
+
+Every write the server declares is on exactly one list, proved by
+`tests/pc-sync-offline-factory-coverage.test.ts`: an entry kind of its own, a
+recorded request (`FACTORY_OFFLINE_ROUTES`), or online-only with a reason
+(`ONLINE_ONLY_ROUTES`). A new route fails that test until it is on one. A
+recorded request works in one of four ways:
+
+| `handling` | On the PC | In the cloud |
+|---|---|---|
+| none | Saved at once. | Replayed; held when a row it changed was changed online since. |
+| `review` (merges, bulk deletes, year end) | Saved at once. | Always held (`PHASE9_FACTORY_REVIEW_REQUIRED`) for an Admin or Developer; approving runs it on the cloud's current records. |
+| `queued` (WhatsApp) | Not run; answered 202 with `X-Offline-Queued`, and the screen says it goes out later. | Sent on the next sync. |
+| `local` (previews, exports, PDFs, barcodes) | Runs, keeps nothing. | Nothing is sent. |
+
+- **An entry kind that cannot carry a change** refuses it inside its
+  transaction; the same request is then recorded whole
+  (`server/offline/pcLocal/recordAsRequest.ts`).
+- **Files.** An upload's bytes (at most 10 MB) are kept on the PC with the entry
+  and delivered before it, checked by SHA-256.
+- **Bale labels.** A PC gives labels numbers from ranges of its own: `REF` and
+  nine digits (`scripts/pc-sync/local/baleNumbers.mjs`). The entry carries the
+  numbers and the cloud keeps exactly those
+  (`server/services/factory/baleNumbers.ts`); the company's own six-digit
+  numbering never follows them.
+- **Statements that fail harmlessly.** A route that ignores a failed query keeps
+  working on the recorded transaction: each statement has its own savepoint
+  (`isolateFailures` in `server/lib/pinnedDbClient.ts`).
+- **Online-only:** accounts, passwords and permissions; whole-company resets and
+  repair tools; two companies' books together; live approvals; chat,
+  notifications and tickets; AI; container tracking services; the report
+  builder; REF SAC stock; the FX agent wallet funding.
+
+Tests: `tests/pc-sync-offline-everything.test.ts`.
+
+### The office main PC
+
+One PC of an office can hold the copy for all of them. On it: **Offline copy →
+This is the office main PC**. The app then answers the office network on HTTPS port
+5180 and passes requests to the PC's own ERP server, which itself stays on
+127.0.0.1 (`desktop/offline/officeShare.js`). Only private network addresses are
+answered. On each other PC: **Offline copy → Use the office main PC…**, with the
+address and the 16-character code the main PC shows. The code names the main PC's
+own certificate, so no other machine can take its place. When the cloud cannot
+be reached those PCs open the main PC's copy, and everyone sees each other's work at once.
+
+- **Signing in.** With internet, the cloud checks the password and the main PC
+  remembers a bcrypt hash of it and the person's cloud session (sealed with a key
+  Windows protects). Without internet only people who signed in on the main PC
+  before can sign in. A password the cloud refuses also stops working there.
+- **Delivery.** Each entry is sent under the account of the person who made it. A
+  person whose cloud session ran out (24 hours without use) signs in on the main
+  PC again; until then their entries wait, and the title bar says so.
+- **Records made by one person and used by another** are found through the PC's
+  shared record map (`server/offline/pcSync/pcSharedRecords.ts`).
+- **Windows** asks once whether the app may use the network: allow *Private
+  networks*. The main PC must stay on, with the app open.
+- **Settings:** `PC_SYNC_CLOUD_URL` and `PC_LOCAL_PEOPLE_KEY`, set by the desktop
+  app only.
+
+Tests: `tests/pc-sync-office-main-pc.test.ts`, `tests/desktop-office-main-pc.test.ts`.
 
 **Not installed anywhere and not verified on real Windows or Mac PCs.** The
 packaged app was started, closed and restarted with its database, sync process
@@ -804,7 +844,10 @@ each gated route with its `planBatch`. Workflows approved before the plan are
 not gated, and neither is the operator Pause/Resume button, which writes no
 business data.
 
-### Why the remaining workflows are online-only
+### Why the remaining workflows are online-only on the factory server
+
+This is about the factory LAN server. A PC's own copy does more: see
+"Everything else on a PC" above.
 
 A workflow is approved only when it has: an atomic LAN capture in its own
 transaction, a typed and hashed event contract, a cloud apply handler that

@@ -14,7 +14,7 @@ import {
 } from "./lib/requestPerformanceContext";
 import { auditActorSettingValues } from "./services/audit/auditActorContext";
 import { desiredDatabaseScope, POOL_PRESSURE_GRACE_MS } from "./dbDesiredDatabaseScope";
-import { pinnedDbClient, pinnedDbLease } from "./lib/pinnedDbClient";
+import { pinnedDbClient, pinnedDbLease, pinnedPoolQuery } from "./lib/pinnedDbClient";
 export type { RawQueryRow } from "./dbDesiredDatabaseScope";
 
 let connectionString: string;
@@ -173,8 +173,7 @@ type PoolQueryArgs = Parameters<typeof basePool.query>;
 // The explicit `unknown` result keeps Reflect.apply from resolving to pg's
 // callback overload (which returns void) while the promise overload runs.
 const scopedPoolQuery = (async (...args: PoolQueryArgs) => {
-  const pinned = pinnedDbClient();
-  if (pinned) return Reflect.apply<typeof pinned, PoolQueryArgs, unknown>(pinned.query, pinned, args);
+  if (pinnedDbClient()) return pinnedPoolQuery(args);
   const shouldRecordRequestQuery = isRequestPerformanceContextActive();
   const startedAt = performance.now();
   const client = await basePool.connect();

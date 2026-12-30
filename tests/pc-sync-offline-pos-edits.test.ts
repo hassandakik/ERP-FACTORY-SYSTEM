@@ -19,7 +19,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import request from "supertest";
 import express from "express";
-import { Client } from "pg";
+import { Client, type PoolClient } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "@shared/schema";
 import { pool } from "../server/db";
@@ -120,6 +120,8 @@ async function saleDeleted(id: number): Promise<boolean> {
   const { rows } = await pool.query("SELECT deleted_at FROM vouchers WHERE id = $1", [id]);
   return rows[0]?.deleted_at != null;
 }
+/** The PC's own connection for a change recorded as a whole request. */
+const leaseOf = (local: Client) => async (): Promise<PoolClient> => Object.assign(local, { release: () => undefined });
 
 beforeAll(async () => {
   process.env.OFFLINE_PC_SYNC_ENABLED = "1";
@@ -309,7 +311,7 @@ describe("PC offline POS edits and cancellations: on the PC", () => {
     }
   });
 
-  it("opens the sale edit and cancel routes only for sales, only in entry mode", async () => {
+  it("opens the sale edit and cancel routes only in entry mode", async () => {
     await local.query("UPDATE pc_local.state SET copy_complete = true, last_sync_at = now()");
     await local.query("BEGIN");
     await local.query("SET LOCAL session_replication_role = replica");
@@ -329,7 +331,7 @@ describe("PC offline POS edits and cancellations: on the PC", () => {
         Object.assign(req, { session: { userId: "u1", currentCompanyId: 1 } });
         next();
       });
-      app.use(makePcLocalReadOnlyGuard({ OFFLINE_PC_LOCAL_MODE: mode }, connect));
+      app.use(makePcLocalReadOnlyGuard({ OFFLINE_PC_LOCAL_MODE: mode }, connect, leaseOf(local)));
       const ok = (_req: express.Request, res: express.Response) => res.json({ ok: true });
       app.put("/api/vouchers/:id/sales", ok);
       app.patch("/api/vouchers/:id/sales", ok);
@@ -340,10 +342,9 @@ describe("PC offline POS edits and cancellations: on the PC", () => {
     expect((await request(entry).put("/api/vouchers/292/sales").send({})).status).toBe(200);
     expect((await request(entry).patch("/api/vouchers/292/sales").send({})).status).toBe(200);
     expect((await request(entry).delete("/api/vouchers/292")).status).toBe(200);
-    const journalEdit = await request(entry).put("/api/vouchers/291/sales").send({});
-    expect(journalEdit.status).toBe(423);
-    expect(journalEdit.body).toEqual({ code: "OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED" });
-    expect((await request(entry).delete("/api/vouchers/291")).status).toBe(423);
+    // Not a sale: recorded as a whole request (the route itself decides what it may do).
+    expect((await request(entry).put("/api/vouchers/291/sales").send({})).status).toBe(200);
+    expect((await request(entry).delete("/api/vouchers/291")).status).toBe(200);
     expect((await request(build("read-only")).put("/api/vouchers/292/sales").send({})).status).toBe(423);
   });
 });

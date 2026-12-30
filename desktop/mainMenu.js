@@ -4,19 +4,9 @@
 // every click reads the window that is open at that moment.
 const { offlineCopyMenu } = require('./offline/menu');
 
-function buildApplicationMenu({
-  app,
-  Menu,
-  dialog,
-  shell,
-  getMainWindow,
-  localMode,
-  openConnectWindow,
-  reviewHeldEntries,
-  updates,
-  APP_URL,
-  ICON_PATH,
-}) {
+/** `context` also carries what the Offline copy menu needs (offline/menu.js). */
+function buildApplicationMenu(context) {
+  const { app, Menu, dialog, shell, getMainWindow, updates, APP_URL, ICON_PATH } = context;
   const template = [
     {
       label: 'File',
@@ -76,7 +66,7 @@ function buildApplicationMenu({
         },
       ],
     },
-    ...offlineCopyMenu({ app, dialog, getMainWindow, localMode, openConnectWindow, reviewHeldEntries, APP_URL }),
+    ...offlineCopyMenu(context),
     {
       label: 'Help',
       submenu: [

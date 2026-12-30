@@ -1,26 +1,48 @@
 /**
- * Full offline mode (Phase E): the factory screens a PC may use offline (and
- * the ERP stock adjustment routes those screens' production vouchers use). Each
- * request to one of these routes is recorded on the PC with the rows it changed
- * (server/offline/pcLocal/factoryRequestCapture.ts) and replayed in the cloud
- * through the same route (server/edge/factoryRequestApply.ts). A factory
- * write not listed here stays refused on a PC (423).
+ * Full offline mode: the screens a PC uses offline through a recorded request.
+ * Each request to one of these routes is recorded on the PC with the rows it
+ * changed (server/offline/pcLocal/factoryRequestCapture.ts) and replayed in the
+ * cloud through the same route (server/edge/factoryRequestApply.ts); some are
+ * handled differently (OfflineHandling in factoryOfflineRoute.ts). A write on
+ * neither this list nor the PC's other entry routes stays refused (423).
  *
- * Owner decision 2026-11-23: the production floor, factory POS and daybook,
- * sales orders and dispatch, workers/payroll/purchasing work offline; setup and
- * messaging screens stay online-only.
+ * Owner decision 2026-12-29: everything that can work offline does. What stays
+ * online-only, and why, is in the *OnlineOnlyRoutes.ts files.
  */
 export type { FactoryOfflineMethod, FactoryOfflineRoute } from "./factoryOfflineRoute";
 import type { FactoryOfflineRoute } from "./factoryOfflineRoute";
 import { FACTORY_OFFLINE_FLOOR_ROUTES } from "./factoryOfflineRoutesFloor";
 import { FACTORY_OFFLINE_SALES_ROUTES } from "./factoryOfflineRoutesSales";
 import { FACTORY_OFFLINE_STAFF_ROUTES } from "./factoryOfflineRoutesStaff";
+import { FACTORY_OFFLINE_FILE_ROUTES } from "./factoryOfflineRoutesFiles";
+import { FACTORY_OFFLINE_SETUP_ROUTES } from "./factoryOfflineRoutesSetup";
+import { ERP_OFFLINE_ACCOUNT_ROUTES } from "./erpOfflineRoutesAccounts";
+import { ERP_OFFLINE_SELLING_ROUTES } from "./erpOfflineRoutesSelling";
+import { ERP_OFFLINE_SETUP_ROUTES } from "./erpOfflineRoutesSetup";
+import { ERP_OFFLINE_STOCK_ROUTES } from "./erpOfflineRoutesStock";
+import { OWN_KIND_FALLBACK_ROUTES } from "./ownKindFallbackRoutes";
+import { ERP_ONLINE_ONLY_ROUTES } from "./erpOnlineOnlyRoutes";
+import { ERP_ONLINE_ONLY_COMPANY_ROUTES } from "./erpOnlineOnlyRoutesCompany";
 import { FACTORY_ONLINE_ONLY_ROUTES } from "./factoryOnlineOnlyRoutes";
 
 export const FACTORY_OFFLINE_ROUTES: readonly FactoryOfflineRoute[] = Object.freeze([
   ...FACTORY_OFFLINE_FLOOR_ROUTES,
   ...FACTORY_OFFLINE_SALES_ROUTES,
   ...FACTORY_OFFLINE_STAFF_ROUTES,
+  ...FACTORY_OFFLINE_FILE_ROUTES,
+  ...FACTORY_OFFLINE_SETUP_ROUTES,
+  ...ERP_OFFLINE_ACCOUNT_ROUTES,
+  ...ERP_OFFLINE_STOCK_ROUTES,
+  ...ERP_OFFLINE_SELLING_ROUTES,
+  ...ERP_OFFLINE_SETUP_ROUTES,
+  ...OWN_KIND_FALLBACK_ROUTES,
+]);
+
+/** Every write that stays online-only on a PC, each with its reason. */
+export const ONLINE_ONLY_ROUTES = Object.freeze([
+  ...FACTORY_ONLINE_ONLY_ROUTES,
+  ...ERP_ONLINE_ONLY_ROUTES,
+  ...ERP_ONLINE_ONLY_COMPANY_ROUTES,
 ]);
 
 export interface FactoryOfflineMatch {
@@ -34,7 +56,7 @@ const compile = (entry: { method: string; path: string }) => ({
   statics: entry.path.split("/").filter((segment) => !segment.startsWith(":")).length,
 });
 const COMPILED = FACTORY_OFFLINE_ROUTES.map((entry) => ({ entry, ...compile(entry), online: false }));
-const ONLINE = FACTORY_ONLINE_ONLY_ROUTES.map((entry) => ({ entry: null, ...compile(entry), online: true }));
+const ONLINE = ONLINE_ONLY_ROUTES.map((entry) => ({ entry: null, ...compile(entry), online: true }));
 
 function paramsOf(segments: readonly string[], parts: readonly string[]): Record<string, string> | null {
   if (segments.length !== parts.length) return null;

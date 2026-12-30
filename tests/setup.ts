@@ -568,6 +568,14 @@ export async function cleanupTestData(prefix: string): Promise<void> {
     }
 
     await clearAsyncReferences();
+    // Records PCs made offline are immutable evidence; only a test's own may go.
+    await pool.query(
+      `DO $$ BEGIN
+         ALTER TABLE factory_edge_pc_record_map DISABLE TRIGGER USER;
+         DELETE FROM factory_edge_pc_record_map WHERE company_id = ${Number(company.id)};
+         ALTER TABLE factory_edge_pc_record_map ENABLE TRIGGER USER;
+       END $$`
+    );
 
     try {
       await db.delete(schema.companies).where(eq(schema.companies.id, company.id));

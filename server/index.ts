@@ -16,11 +16,8 @@ import express from "express";
 import { mountPrintAgentDownloads } from "./startup/printAgentDownloads";
 import { createHttpApp } from "./httpApp";
 import { registerFactoryEdgeBoundary } from "./edge/edgeBoundary";
-import {
-  applyPcLocalModeEnvironment,
-  makePcLocalReadOnlyGuard,
-  pcLocalReadOnly,
-} from "./offline/pcLocal/localReadOnlyGuard";
+import { applyPcLocalModeEnvironment, pcLocalReadOnly } from "./offline/pcLocal/localReadOnlyGuard";
+import { mountPcLocalMode } from "./offline/pcLocal/mountPcLocalMode";
 import { readFactoryEdgeConfiguration, shouldStartEdgeBackgroundJobs } from "./edge/edgeRuntimePolicy.mjs";
 import compression from "compression";
 import { importMapScriptSources } from "./security/importMapScriptSource";
@@ -148,8 +145,8 @@ app.use(timedSessionMiddleware(sessionMiddleware));
 // Cloud stays unchanged; edge requests never silently proxy to cloud.
 registerFactoryEdgeBoundary(app);
 
-// A PC's local copy (OFFLINE_PC_LOCAL_MODE=read-only, desktop app only) refuses writes.
-app.use(makePcLocalReadOnlyGuard());
+// A PC's local copy (OFFLINE_PC_LOCAL_MODE, desktop app only) records or refuses writes.
+mountPcLocalMode(app);
 
 // Permission monitoring: classify refused API responses (403s and
 // cross-company refusals) into permission signals after they are sent. Reads

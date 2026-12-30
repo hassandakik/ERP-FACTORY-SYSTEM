@@ -46,6 +46,7 @@ for (const item of [
   "server/edge/customerCreateEnvelope.mjs",
   "server/edge/ensureCloudEventSchema.mjs",
   "server/edge/pcRecordMap.mjs",
+  "server/offline/pcLocal/peopleSessions.mjs",
   "server/offline/pcSync/tablePolicy.mjs",
   "config/pc-sync-table-policy.json",
   "package.json",
