@@ -51,7 +51,7 @@ update po_line_items set quantity=3,line_total=150 where id=100543 and po_id=722
 update purchase_orders set items_total=3560 where company_id=17 and id=722 and voucher_id=17269 and container_id=702 and items_total=3610;
 update containers set items_total=3560,grand_total=4661.75,total_kg=case when total_kg>40 then total_kg-40 else total_kg end where id=702 and company_id=17 and container_number='INVJNAH#444' and grand_total=4711.75;
 update container_offloads set total_bales=89,additional_cost_per_bale=12.38 where id=599 and container_id=702 and total_bales=90;
-update container_offload_items i set quantity=q,rate=newrate,total_value=q*newrate,value_moved=q*newrate,cogs_variance=case when stock=0 then q*newrate-oldval else 0 end from costs where i.id=costs.id;
+update container_offload_items i set quantity=q,rate=newrate,total_value=q*newrate,value_moved=case when stock=0 then oldval else q*newrate end,cogs_variance=case when stock=0 then q*newrate-oldval else 0 end from costs where i.id=costs.id;
 update inventory i set quantity=stock-(k=8241)::int,total_value=val+q*newrate-oldval,average_rate=(val+q*newrate-oldval)/(stock-(k=8241)::int),last_updated=now() from costs where i.company_id=17 and i.location_id=145 and i.stock_item_id=k and stock>0;
 update canonical_stock_movements m set quantity_delta=q,unit_cost=newrate from costs where m.company_id=17 and m.location_id=145 and m.stock_item_id=k and m.source_type='container-offload' and m.source_id='599';
 update vouchers set total_amount=case id when 17269 then 4661.75 else 1182.50 end,description=case when id=18826 then replace(description,'218282.65','218232.65') else description end where company_id=17 and id in(17269,18826);
@@ -59,7 +59,23 @@ update voucher_entries e set debit_amount=case when debit_amount>0 then v.total_
 set constraints all immediate;
 select 'RA',sum(total_value),sum(quantity),sum(cogs_variance) from container_offload_items where offload_id=599;
 select 'RB',sum(quantity_delta),sum(quantity_delta*unit_cost) from canonical_stock_movements where company_id=17 and source_type='container-offload' and source_id='599';
+do $$ begin
+if (select sum(quantity) from po_line_items where po_id=722)<>89 or (select sum(line_total) from po_line_items where po_id=722)<>3560 or not exists(select 1 from containers c join purchase_orders p on p.container_id=c.id join container_offloads o on o.container_id=c.id where c.id=702 and p.id=722 and p.items_total=3560 and c.grand_total=4661.75 and o.total_bales=89)
+or (select sum(quantity_delta*unit_cost) from canonical_stock_movements where company_id=17 and source_type='container-offload' and source_id='599') is distinct from 4661.75
+or (select sum(value_moved+cogs_variance) from container_offload_items where offload_id=599)<>4661.75
+or (select sum(i.total_value-c.val) from inventory i join costs c on c.k=i.stock_item_id where i.company_id=17 and i.location_id=145)<>-51.54
+or not exists(select 1 from inventory where company_id=17 and location_id=145 and stock_item_id=8241 and quantity=29)
+or (select count(*) from (select v.id from vouchers v join voucher_entries e on v.id=e.voucher_id where (v.id=17269 and v.total_amount=4661.75 or v.id=18826 and v.total_amount=1182.50) group by v.id,v.total_amount having sum(e.debit_amount)=v.total_amount and sum(e.credit_amount)=v.total_amount) z)<>2
+or (select sum(e.credit_amount-e.debit_amount) from vouchers v join voucher_entries e on v.id=e.voucher_id where v.company_id=17 and not v.optional and v.deleted_at is null and e.supplier_id=84) is distinct from 131454.30
+or exists(select 1 from oldv b full join (select id,voucher_number,voucher_date,reversal_of_voucher_id,optional,deleted_at from vouchers where company_id=17) v using(id) where b.* is distinct from v.*)
+then raise exception 'validation failed';end if;end $$;
 \endif
-ROLLBACK;
+select 'RPOST',c.total_kg,c.grand_total,p.items_total,i.quantity,i.line_total,o.total_bales,o.additional_cost_per_bale from containers c join purchase_orders p on p.container_id=c.id join po_line_items i on i.po_id=p.id join container_offloads o on o.container_id=c.id where c.id=702 and i.id=100543;
+select 'RINV',quantity,total_value,average_rate from inventory where company_id=17 and location_id=145 and stock_item_id=8241;
+select 'RGL',v.id,v.total_amount,sum(e.debit_amount),sum(e.credit_amount) from vouchers v join voucher_entries e on e.voucher_id=v.id where v.id in(17269,18826,18059) group by 2,3;
+select 'RBAL',v.company_id,sum(e.debit_amount-e.credit_amount) from vouchers v join voucher_entries e on v.id=e.voucher_id where v.deleted_at is null and not v.optional and ((v.company_id=17 and e.supplier_id=84) or (v.company_id=13 and e.ledger_account_id=4896) or (v.company_id=12 and e.ledger_account_id=845)) group by 2;
+select 'RCOUNT',count(*),count(reversal_of_voucher_id) from vouchers where company_id=17;
+
+COMMIT;
 FIX
 exec npm start
