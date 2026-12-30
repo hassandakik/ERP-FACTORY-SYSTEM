@@ -1,4 +1,5 @@
 import { Fragment, useMemo, useState } from "react";
+import Decimal from "decimal.js";
 import { PaginationBar } from "@/components/PaginationBar";
 import { useClientTablePagination } from "@/hooks/use-client-table-pagination";
 import { useFormatters } from "@/lib/format";
@@ -31,7 +32,13 @@ import type { Company } from "@/contexts/CompanyContext";
 import { fetchCompanyStock, LOCATION_INVENTORY_PATHS, type StockSlice } from "@/lib/api/locationInventoryReads";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ChevronDown, Package } from "lucide-react";
-import { companyStockGroups, companyStockRows } from "./companyStockRows";
+import {
+  companyStockGroups,
+  companyStockRows,
+  companyStockValue,
+  sumCompanyStockValues,
+  companyStockAverageCost,
+} from "./companyStockRows";
 
 export function CompanyStockComparison({ companies, activeId }: { companies: Company[]; activeId: number }) {
   const { t } = useModuleTranslation(locationInventoryCatalog);
@@ -73,6 +80,20 @@ function StockMatrix({
   complete: boolean;
 }) {
   const { t } = useModuleTranslation(locationInventoryCatalog);
+  const { formatMoney } = useFormatters();
+  const currency = slices[0]?.costCurrency;
+  // Never add book values denominated in different base currencies.
+  const canViewCosts =
+    complete &&
+    slices.length === companies.length &&
+    !!currency &&
+    slices.every((slice) => slice.canViewCosts === true && slice.costCurrency === currency);
+  const showMoney = (value: Decimal) =>
+    formatMoney(value.toFixed(2, Decimal.ROUND_HALF_UP), {
+      currency: currency ?? "USD",
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
   const [search, setSearch] = useState("");
   const [location, setLocation] = useState("");
   const [zeros, setZeros] = useState(false);
@@ -92,6 +113,8 @@ function StockMatrix({
       (!search || searchAny(search, row.code, ...row.names)) &&
       (zeros || visible.some((c) => row.quantities.get(c.key))),
   );
+  const locationKeys = visible.map((column) => column.key);
+  const filteredValue = canViewCosts ? sumCompanyStockValues(filtered, locationKeys) : undefined;
   const groupLabels = new Map(options);
   const groupName = (row: (typeof rows)[number]) =>
     [...row.groupKeys]
@@ -113,7 +136,16 @@ function StockMatrix({
   );
   return (
     <div className="space-y-4 min-w-0">
-      {filtered.length > 0 && <StockStats itemCount={filtered.length} locationCount={visible.length} />}
+      {filtered.length > 0 && (
+        <StockStats itemCount={filtered.length} locationCount={visible.length}>
+          {filteredValue !== undefined && (
+            <div className="flex items-center gap-2 bg-primary/10 rounded-lg px-3 py-2">
+              <span className="text-sm font-semibold font-mono text-primary">{showMoney(filteredValue)}</span>
+              <span className="text-xs text-muted-foreground">{t("location-inventory.totalValue")}</span>
+            </div>
+          )}
+        </StockStats>
+      )}
       <Card className="w-full min-w-0">
         <StockFilterBar>
           <SearchField
@@ -138,6 +170,8 @@ function StockMatrix({
             sections={new Map(sections)}
             visible={visible}
             complete={complete}
+            canViewCosts={canViewCosts}
+            currency={currency ?? "USD"}
             resetKey={JSON.stringify([search, location, zeros, groups])}
           />
         ) : (
@@ -161,25 +195,39 @@ function QuantityTable({
   sections,
   visible,
   complete,
+  canViewCosts,
+  currency,
   resetKey,
 }: {
   ordered: { row: StockRow; key: string }[];
   sections: Map<string, StockSection>;
   visible: StockColumn[];
   complete: boolean;
+  canViewCosts: boolean;
+  currency: string;
   resetKey: string;
 }) {
   const { t, tNode } = useModuleTranslation(locationInventoryCatalog);
-  const { formatNumber } = useFormatters();
+  const { formatNumber, formatMoney } = useFormatters();
   const paging = useClientTablePagination(ordered.length, 50, resetKey);
   const shown = paging.paginate(ordered);
   const show = (value: number | undefined) => formatNumber(value, { maximumFractionDigits: 3, placeholder: "—" });
+  const showMoney = (value: Decimal | undefined) =>
+    value === undefined
+      ? "—"
+      : formatMoney(value.toFixed(2, Decimal.ROUND_HALF_UP), {
+          currency,
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        });
+  const locationKeys = visible.map((column) => column.key);
   const total = (row: StockRow) => visible.reduce((sum, c) => sum + (row.quantities.get(c.key) ?? 0), 0);
   const allRows = ordered.map(({ row }) => row);
   const columnTotals = new Map(
     visible.map((c) => [c.key, allRows.reduce((sum, row) => sum + (row.quantities.get(c.key) ?? 0), 0)]),
   );
   const grandTotal = [...columnTotals.values()].reduce((sum, value) => sum + value, 0);
+  const grandValue = canViewCosts ? sumCompanyStockValues(allRows, locationKeys) : undefined;
   return (
     <>
       <div className="w-full max-w-full overflow-x-auto md:px-5">
@@ -200,11 +248,23 @@ function QuantityTable({
                   {t("location-inventory.totalQuantity")}
                 </th>
               )}
+              {canViewCosts && (
+                <>
+                  <th scope="col" className={stockNumberHeaderClass}>
+                    {t("location-inventory.avgCost")}
+                  </th>
+                  <th scope="col" className={stockNumberHeaderClass}>
+                    {t("location-inventory.totalValue2")}
+                  </th>
+                </>
+              )}
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
             {shown.map(({ row, key }, index) => {
               const section = sections.get(key)!;
+              const avgCost = canViewCosts ? companyStockAverageCost(row, locationKeys) : undefined;
+              const value = canViewCosts ? companyStockValue(row, locationKeys) : undefined;
               return (
                 <Fragment key={row.key}>
                   {(index === 0 || shown[index - 1].key !== key) && (
@@ -212,9 +272,13 @@ function QuantityTable({
                       groupName={section.label}
                       stickyLabels
                       count={section.rows.length}
-                      colSpan={visible.length + 1 + Number(complete)}
+                      colSpan={visible.length + 1 + Number(complete) + (canViewCosts ? 2 : 0)}
                       quantity={complete ? show(section.rows.reduce((sum, item) => sum + total(item), 0)) : undefined}
-                    />
+                    >
+                      {canViewCosts && (
+                        <span className="ms-3">{showMoney(sumCompanyStockValues(section.rows, locationKeys))}</span>
+                      )}
+                    </StockGroupHeading>
                   )}
                   <tr className="transition-colors hover-elevate" data-testid="company-stock-item-row">
                     <th scope="row" className={stockNameCellClass + " text-start"}>
@@ -245,6 +309,18 @@ function QuantityTable({
                         {show(total(row))}
                       </td>
                     )}
+                    {canViewCosts && (
+                      <>
+                        <td className="px-4 py-2 text-end font-mono text-muted-foreground whitespace-nowrap">
+                          {showMoney(avgCost)}
+                        </td>
+                        <td className="px-4 py-2 text-end font-mono font-medium whitespace-nowrap">
+                          <span className={value?.lt(0) ? "text-destructive-soft-foreground" : undefined}>
+                            {showMoney(value)}
+                          </span>
+                        </td>
+                      </>
+                    )}
                   </tr>
                 </Fragment>
               );
@@ -262,6 +338,12 @@ function QuantityTable({
               ))}
               {complete && (
                 <td className="px-4 py-2.5 text-end font-mono whitespace-nowrap border-s">{show(grandTotal)}</td>
+              )}
+              {canViewCosts && (
+                <>
+                  <td className="px-4 py-2.5 text-end font-mono whitespace-nowrap text-muted-foreground">—</td>
+                  <td className="px-4 py-2.5 text-end font-mono whitespace-nowrap">{showMoney(grandValue)}</td>
+                </>
               )}
             </tr>
           </tfoot>

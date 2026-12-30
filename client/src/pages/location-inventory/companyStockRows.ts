@@ -1,3 +1,4 @@
+import Decimal from "decimal.js";
 import type { StockSlice } from "@/lib/api/locationInventoryReads";
 
 type Line = StockSlice["rows"][number];
@@ -8,6 +9,7 @@ interface StockRow {
   names: Set<string>;
   groupKeys: Set<string>;
   quantities: Map<string, number>;
+  values: Map<string, Decimal>;
 }
 
 function itemKey(company: number, item: Line) {
@@ -45,13 +47,31 @@ export function companyStockRows(slices: StockSlice[], groups: readonly string[]
         names: new Set(),
         groupKeys: new Set(),
         quantities: new Map(),
+        values: new Map(),
       };
       row.names.add(item.name);
       row.groupKeys.add(groupKey(item));
       const column = slice.companyId + "/" + item.locationId;
       row.quantities.set(column, (row.quantities.get(column) ?? 0) + Number(item.quantity));
+      if (slice.canViewCosts === true && item.totalValue != null) {
+        row.values.set(column, (row.values.get(column) ?? new Decimal(0)).plus(item.totalValue));
+      }
       rows.set(key, row);
     }
   }
   return [...rows.values()].sort((a, b) => a.code.localeCompare(b.code));
+}
+
+/** Sum saved financial inventory values for the same visible locations as the quantity matrix. */
+export function companyStockValue(row: StockRow, locationKeys: readonly string[]): Decimal {
+  return locationKeys.reduce((sum, key) => sum.plus(row.values.get(key) ?? 0), new Decimal(0));
+}
+
+export function sumCompanyStockValues(rows: readonly StockRow[], locationKeys: readonly string[]): Decimal {
+  return rows.reduce((sum, row) => sum.plus(companyStockValue(row, locationKeys)), new Decimal(0));
+}
+
+export function companyStockAverageCost(row: StockRow, locationKeys: readonly string[]): Decimal | undefined {
+  const quantity = locationKeys.reduce((sum, key) => sum.plus(row.quantities.get(key) ?? 0), new Decimal(0));
+  return quantity.gt(0) ? companyStockValue(row, locationKeys).div(quantity) : undefined;
 }
