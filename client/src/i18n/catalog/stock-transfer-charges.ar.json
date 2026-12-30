@@ -41,5 +41,10 @@
   "creditPayableAccount": "حساب الدائن / الذمم الدائنة",
   "amount": "المبلغ",
   "currency": "العملة",
-  "retry": "حاول مرة أخرى"
+  "retry": "حاول مرة أخرى",
+  "confirmShortageTitle": "هل تريد ترحيل هذا التحويل مع رصيد سالب في الموقع المصدر؟",
+  "confirmShortageDescription": "لا يوجد مخزون كافٍ في مواقع المصدر هذه. ستُرحَّل أي مصاريف للتحويل مع حركة المخزون.",
+  "confirmShortagePost": "ترحيل التحويل",
+  "shortageCancelled": "أُلغي ترحيل التحويل.",
+  "shortageLine": "الموقع {location} · الصنف {item}"
 }

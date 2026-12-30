@@ -1,5 +1,6 @@
 import { transferConfirmation } from "../../services/inventory/stock-transfer-charges/reviewedSourceShortage";
-import { authorizeDraftEdit, DraftEditConflict, saveChargedDraft } from "./chargedDraftEdit";
+import { DraftEditConflict, saveChargedDraft } from "../../services/inventory/stock-transfer-charges/chargedDraftEdit";
+import { authorizeDraftEdit } from "./chargedDraftEdit";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, NextFunction, Request, Response } from "express";
 import { z } from "zod";
@@ -31,7 +32,7 @@ import {
 } from "../../services/accounting/voucher/voucherEditVersion";
 import { isPhase9LanPrimary } from "../../edge/posOutbox";
 import { offlineEdgeText } from "../../i18n/offlineEdgeMessages";
-import { sendError } from "./stockTransferLifecycleRoutesHelpers";
+import { savedTransferReply, sendError } from "./stockTransferLifecycleRoutesHelpers";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const lifecycleItemSchema = z.object({
@@ -100,6 +101,8 @@ async function reopenPostedTransfer(req: Request, res: Response, companyId: numb
  * Registered before generic and legacy voucher handlers. These handlers own
  * Stock Transfer draft/post transitions only; unrelated voucher types call next().
  */
+const TRANSFER_VOUCHER_TYPES = new Set(["Stock Transfer", "StockTransfer", "Transfer"]);
+
 export function registerStockTransferLifecycleRoutes(app: Express) {
   /**
    * Prevent the editor's two-request PATCH-then-PUT sequence from posting the
@@ -143,41 +146,39 @@ export function registerStockTransferLifecycleRoutes(app: Express) {
     }
   });
 
-  app.put("/api/stock-transfers/:id", requireAuth, transferConfirmation, validateRequest(putInput), authorizeDraftEdit, async (req: Request, res: Response) => {
-    try {
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) return sendNoCompanySelected(res);
-      const transferId = validatedInput(req, putInput).params.id;
+  app.put(
+    "/api/stock-transfers/:id",
+    requireAuth,
+    transferConfirmation,
+    validateRequest(putInput),
+    authorizeDraftEdit,
+    async (req: Request, res: Response) => {
+      try {
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) return sendNoCompanySelected(res);
+        const transferId = validatedInput(req, putInput).params.id;
 
-      const parsed = putSchema.parse(req.body);
-      // On the factory LAN server the edit is recorded for the cloud in the same transaction.
-      const save = res.locals.chargedDraft ? saveChargedDraft : saveStockTransferWithCapture;
-      const result = await save(req, {
-        companyId,
-        transferId,
-        destinationLocationId: parsed.destinationLocationId,
-        notes: parsed.notes,
-        items: parsed.items,
-        versionCheck: { expectedVersion: expectedVoucherVersion(parsed), route: "PUT /api/stock-transfers/:id" },
-      });
-      return res.json({
-        transfer: {
-          id: result.transferId,
-          voucherId: result.voucherId,
-          inventoryApplied: result.inventoryApplied,
-        },
-        items: result.items,
-        lifecycle: result,
-        editVersion: await readVoucherEditVersionForClient(result.voucherId, companyId),
-      });
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        return res.status(400).json({ message: "Invalid stock transfer data", errors: error.issues });
+        const parsed = putSchema.parse(req.body);
+        // On the factory LAN server the edit is recorded for the cloud in the same transaction.
+        const save = res.locals.chargedDraft ? saveChargedDraft : saveStockTransferWithCapture;
+        const result = await save(req, {
+          companyId,
+          transferId,
+          destinationLocationId: parsed.destinationLocationId,
+          notes: parsed.notes,
+          items: parsed.items,
+          versionCheck: { expectedVersion: expectedVoucherVersion(parsed), route: "PUT /api/stock-transfers/:id" },
+        });
+        return res.json(await savedTransferReply(result, companyId));
+      } catch (error) {
+        if (error instanceof z.ZodError) {
+          return res.status(400).json({ message: "Invalid stock transfer data", errors: error.issues });
+        }
+        if (error instanceof DraftEditConflict) return res.status(409).json({ message: error.message });
+        return sendError(res, error, "Update");
       }
-      if (error instanceof DraftEditConflict) return res.status(409).json({ message: error.message });
-      return sendError(res, error, "Update");
     }
-  });
+  );
 
   /** Shadows the old single-source voucher edit path with multi-source-safe lifecycle logic. */
   app.patch(
@@ -256,12 +257,7 @@ export function registerStockTransferLifecycleRoutes(app: Express) {
           return res.status(400).json({ message: "Invalid voucher ID" });
 
         const voucher = await getVoucher(voucherId);
-        if (
-          !voucher ||
-          (voucher.voucherType !== "Stock Transfer" &&
-            voucher.voucherType !== "StockTransfer" &&
-            voucher.voucherType !== "Transfer")
-        ) {
+        if (!voucher || !TRANSFER_VOUCHER_TYPES.has(voucher.voucherType)) {
           // The factory LAN server records only transfer finalizes; other vouchers stay online-only.
           if (isPhase9LanPrimary()) {
             return res.status(423).json({

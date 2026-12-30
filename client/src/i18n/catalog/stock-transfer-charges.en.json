@@ -41,5 +41,10 @@
   "creditPayableAccount": "Credit / payable account",
   "amount": "Amount",
   "currency": "Currency",
-  "retry": "Try again"
+  "retry": "Try again",
+  "confirmShortageTitle": "Post this transfer with negative source stock?",
+  "confirmShortageDescription": "These source locations do not have enough stock. Any transfer charges will post with the stock movement.",
+  "confirmShortagePost": "Post transfer",
+  "shortageCancelled": "Transfer posting cancelled.",
+  "shortageLine": "Location {location} · Item {item}"
 }
