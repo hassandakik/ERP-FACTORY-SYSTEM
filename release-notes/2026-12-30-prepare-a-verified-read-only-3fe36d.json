@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-30T11:21:24.350Z",
+  "changes": [
+    "Safely restate the already-folded JNAH supplier return in its original purchase vouchers on production deployment, preserving stock, supplier balances and audit history without creating vouchers."
+  ]
+}
