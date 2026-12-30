@@ -31,6 +31,11 @@ function ticketNotice(en: string, ar: string, fr: string): ServerMessage {
 
 export const SERVER_MESSAGES = {
   ...AI_WORKER_MESSAGES,
+  SYSTEM_TEMPORARILY_OFFLINE: {
+    en: "Please check your internet connection.",
+    ar: "يرجى التحقق من اتصالك بالإنترنت.",
+    fr: "Veuillez vérifier votre connexion Internet.",
+  },
   BALE_DATE_LOCKED: {
     en: "Managers need both Stock Entry tabs and can only change bales pressed and dated today.",
     ar: "يحتاج المدير إلى صلاحية تبويبَي إدخال المخزون والسجل، ويمكنه فقط تعديل تاريخ البالات المكبوسة والمؤرخة اليوم.",
