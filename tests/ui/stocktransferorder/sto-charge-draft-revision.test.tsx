@@ -1,6 +1,7 @@
 /** Saving changed quantities as a revision: an order with draft charges, and the description a plain order keeps. */
 import { describe, expect, it } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
+import type { FakeHandler } from "../fakeApi";
 import { respond } from "../pageHarness";
 import { EDIT_VOUCHER_ID, EXISTING_TRANSFER, SHOES, SHOP, TRANSFER_ID, YARD } from "./stoFixtures";
 import { findToast, openOrder, waitForOrderRows } from "./stoPage";
@@ -19,7 +20,7 @@ const charge = {
 interface SavedOrder {
   transfer?: Record<string, unknown>;
   voucher?: Record<string, unknown>;
-  reply?: unknown;
+  reply?: FakeHandler;
 }
 
 /** Open a saved order and remove its first line. */
