@@ -58,7 +58,8 @@ const defaultDependencies: ScheduledConvergenceDependencies = {
             action: "phase3ScheduledAudit",
             companyId,
             issueCount: phase3.issues.length,
-            issueCodes: [...new Set(phase3.issues.map(({ code }) => code))].sort(),
+            issueCodes: Object.keys(countsByCode(phase3.issues)),
+            issueCounts: countsByCode(phase3.issues),
             issues: phase3.issues.slice(0, 100),
             checked: phase3.checked,
           });
@@ -108,8 +109,11 @@ function reportDiagnosticOutcome(
   }
 }
 
-function discrepancyCodes(result: ConvergenceReconciliationResult): string[] {
-  return [...new Set(result.discrepancies.map(({ code }) => code))].sort();
+/** How many findings each code has, e.g. { DAYBOOK_MISSING: 118 }, in code order. */
+function countsByCode(findings: ReadonlyArray<{ code: string }>): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const code of findings.map((finding) => finding.code).sort()) counts[code] = (counts[code] ?? 0) + 1;
+  return counts;
 }
 
 /**
@@ -151,7 +155,8 @@ export async function runScheduledConvergenceReconciliation(
         accountingSnapshots: result.accountingSnapshots,
         stockSnapshots: result.stockSnapshots,
         discrepancyCount: result.discrepancies.length,
-        discrepancyCodes: discrepancyCodes(result),
+        discrepancyCodes: Object.keys(countsByCode(result.discrepancies)),
+        discrepancyCounts: countsByCode(result.discrepancies),
       });
       try {
         await dependencies.notifyReconciliation?.(companyId, result.discrepancies.length);

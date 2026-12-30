@@ -222,14 +222,14 @@ describe("ERP Phase 4 canonical transfer import and edit convergence", () => {
     ).toThrowError(expect.objectContaining({ code: "CONVERGENCE_STOCK_EVIDENCE_UNBALANCED" }));
   });
 
-  it("rejects post-journal transfer documents lacking canonical evidence", () => {
-    expect(() =>
+  it("flags post-journal transfer documents lacking canonical evidence", () => {
+    expect(
       mergeStockTransferConvergenceEvidence({
         companyId: 9,
         documents: [document],
         evidence: [],
       })
-    ).toThrowError(expect.objectContaining({ code: "CONVERGENCE_STOCK_EVIDENCE_MISSING" }));
+    ).toEqual([expect.objectContaining({ movementQuantity: "0", movementValue: "0", movementEvidenceMissing: true })]);
   });
 
   it("reports a stale unapplied flag even when transfer quantity and value match", async () => {

@@ -69,6 +69,15 @@ function browserSourceAllowed(
 }
 
 /**
+ * express-session's reload() answers a session that no longer exists (signed
+ * out in another tab, or expired) with this plain error. That is a sign-in
+ * problem, not an unavailable session store.
+ */
+function isMissingSessionError(error: unknown): boolean {
+  return error instanceof Error && error.message === "failed to load session";
+}
+
+/**
  * Final browser-mutation fail-closed boundary.
  *
  * The older global CSRF middleware intentionally permits native clients that do
@@ -105,6 +114,10 @@ export const browserMutationFailClosedBoundary: RequestHandler = (req, res, next
     typeof req.session.reload === "function"
   ) {
     req.session.reload((error) => {
+      if (isMissingSessionError(error)) {
+        rejectBrowserMutation(res, 401, "SESSION_EXPIRED", "The authenticated session is no longer available.");
+        return;
+      }
       if (error) {
         logger.warn("Cannot revalidate the active company session before a mutation", {
           module: "security",
@@ -153,15 +166,11 @@ function applyBrowserMutationBoundary(
         userId: req.session.userId,
         companyId: req.session.currentCompanyId ?? null,
       });
-      const resolveCompanyScopeCodeCompany = () => companyScope.code === "COMPANY_SCOPE_INVALID"
-        ? "The request company scope is invalid."
-        : "The active company changed. Review the draft and retry under the correct company.";
-      return rejectBrowserMutation(
-        res,
-        409,
-        companyScope.code,
-        resolveCompanyScopeCodeCompany()
-      );
+      const resolveCompanyScopeCodeCompany = () =>
+        companyScope.code === "COMPANY_SCOPE_INVALID"
+          ? "The request company scope is invalid."
+          : "The active company changed. Review the draft and retry under the correct company.";
+      return rejectBrowserMutation(res, 409, companyScope.code, resolveCompanyScopeCodeCompany());
     }
   }
   const sourceDecision = browserSourceAllowed(req);
@@ -215,4 +224,4 @@ function applyBrowserMutationBoundary(
   }
 
   return next();
-};
+}

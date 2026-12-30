@@ -11,6 +11,8 @@ export interface AccountingConvergenceSnapshot {
   ledgerBaseCredit: string;
   daybookBaseAmount?: string | null;
   expectsDaybook: boolean;
+  /** A Daybook mirror may exist without being required; its amount is still compared. */
+  allowsDaybook?: boolean;
   ledgerExpectation?: VoucherLedgerExpectation;
   voucherCancelled?: boolean;
 }
@@ -25,6 +27,8 @@ export interface StockConvergenceSnapshot {
   movementValue: string;
   /** Present for transfers: a stale false flag is a reportable discrepancy. */
   inventoryApplied?: boolean | null;
+  /** The document applied stock but the canonical journal has no movement for it. */
+  movementEvidenceMissing?: boolean;
 }
 
 export interface ConvergenceReconciliationAdapter<TTransaction = CompanyScopedReadTransaction> {

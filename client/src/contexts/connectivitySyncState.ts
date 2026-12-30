@@ -1,5 +1,5 @@
-// Extracted from ./ConnectivityContext.tsx: the provider's local sync-log and
-// reference-pool side effects (IndexedDB sync log, last sync time, pool warm-up).
+// Extracted from ./ConnectivityContext.tsx: the provider's local sync-log side
+// effects (IndexedDB sync log, last sync time).
 import type { MutableRefObject } from "react";
 
 function appendLog(status: "online" | "offline", message: string) {
@@ -10,22 +10,17 @@ function appendLog(status: "online" | "offline", message: string) {
     });
 }
 
-/** Log a connectivity change; a restored connection also syncs and refills the reference pool. */
+/** Log a connectivity change; a restored connection also syncs. */
 export function logConnectivityChange(alive: boolean, source: string, triggerSync: () => void) {
   if (alive) {
     appendLog("online", `Connection restored (${source})`);
     triggerSync();
-    import("@/lib/refPool")
-      .then(({ ensurePoolReady }) => ensurePoolReady())
-      .catch(() => {
-        // Pool warm-up is best-effort; references are fetched on demand otherwise.
-      });
   } else {
     appendLog("offline", `Connection lost (${source})`);
   }
 }
 
-/** Restore the last sync time and, when online, warm the reference pool. */
+/** Restore the last sync time. */
 export function loadInitialSyncState(isMountedRef: MutableRefObject<boolean>, setLastSyncedAt: (at: number) => void) {
   void import("@/lib/db").then(({ getGlobalSyncState }) =>
     getGlobalSyncState()
@@ -38,11 +33,4 @@ export function loadInitialSyncState(isMountedRef: MutableRefObject<boolean>, se
         // No stored sync state (or IndexedDB unavailable): keep the "never synced" display.
       })
   );
-  if (navigator.onLine) {
-    import("@/lib/refPool")
-      .then(({ ensurePoolReady }) => ensurePoolReady())
-      .catch(() => {
-        // Pool warm-up is best-effort; references are fetched on demand otherwise.
-      });
-  }
 }

@@ -101,6 +101,54 @@ describe("reconcileConvergenceTx", () => {
     ).rejects.toMatchObject({ code: "CONVERGENCE_DUPLICATE_SNAPSHOT" });
   });
 
+  it("accepts an optional Daybook mirror that agrees and reports one that does not", async () => {
+    const journal = (voucherId: number, daybookBaseAmount: string | null) => ({
+      voucherId,
+      companyId: 7,
+      voucherBaseDebit: "5",
+      voucherBaseCredit: "5",
+      ledgerBaseDebit: "5",
+      ledgerBaseCredit: "5",
+      daybookBaseAmount,
+      expectsDaybook: false,
+      allowsDaybook: true,
+    });
+    const result = await reconcileConvergenceTx(
+      txStub(),
+      7,
+      adapter({ loadAccountingSnapshots: async () => [journal(1, "5"), journal(2, null), journal(3, "4")] })
+    );
+    expect(result.discrepancies).toEqual([
+      { domain: "accounting", identity: "voucher:3", code: "DAYBOOK_AMOUNT_MISMATCH", expected: "5", actual: "4" },
+    ]);
+  });
+
+  it("reports a stock document without movement evidence and still checks the others", async () => {
+    const stock = {
+      sourceType: "stock-adjustment",
+      companyId: 7,
+      documentQuantity: "2",
+      documentValue: "10",
+      movementQuantity: "2",
+      movementValue: "9",
+    };
+    const result = await reconcileConvergenceTx(
+      txStub(),
+      7,
+      adapter({
+        loadStockSnapshots: async () => [
+          { ...stock, sourceId: "245", movementQuantity: "0", movementValue: "0", movementEvidenceMissing: true },
+          { ...stock, sourceId: "246" },
+        ],
+      })
+    );
+    expect(result.clean).toBe(false);
+    expect(result.discrepancies.map(({ identity, code }) => [identity, code])).toEqual([
+      ["stock-adjustment:245", "STOCK_EVIDENCE_MISSING"],
+      ["stock-adjustment:246", "STOCK_VALUE_MISMATCH"],
+    ]);
+  });
+
   it("requires both stock source identity components and flags unexpected Daybook mirrors", async () => {
     const result = await reconcileConvergenceTx(
       txStub(),
