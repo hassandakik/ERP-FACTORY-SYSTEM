@@ -3,14 +3,7 @@ import express from "express";
 import request from "supertest";
 import { COMPANY_ROLE_NAMES } from "@shared/accessControlV2RolePermissions";
 import { SYSTEM_OFFLINE_CODE, SYSTEM_OFFLINE_DURATION_MS } from "@shared/systemAvailability";
-
-const { query, state } = vi.hoisted(() => ({
-  query: vi.fn(),
-  state: { value: null as string | null },
-}));
-vi.mock("../server/db", () => ({ pool: { query } }));
-vi.mock("../server/lib/logger", () => ({ logger: { warn: vi.fn(), info: vi.fn() } }));
-
+import { pool } from "../server/db";
 import { readGlobalOfflineUntil, setGlobalSystemOffline } from "../server/services/globalSystemAvailability";
 import { systemAvailabilityBoundary } from "../server/middleware/systemAvailabilityBoundary";
 
@@ -28,9 +21,10 @@ function application(role: string) {
 
 describe("global system availability", () => {
   it("defaults online, gates every non-Developer role, restores early and expires automatically", async () => {
-    query.mockImplementation(async (sql: string, parameters: string[]) => {
-      if (sql.startsWith("INSERT")) state.value = parameters[1];
-      return { rows: state.value == null ? [] : [{ value: state.value }] };
+    let stored: string | null = null;
+    vi.spyOn(pool, "query").mockImplementation(async (sql: string, parameters: string[]) => {
+      if (sql.startsWith("INSERT")) stored = parameters[1];
+      return { rows: stored == null ? [] : [{ value: stored }] };
     });
 
     expect(await readGlobalOfflineUntil()).toBe(0);

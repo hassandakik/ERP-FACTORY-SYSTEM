@@ -47,6 +47,32 @@ async function refuseColdStartWrite(changing: boolean, url: string) {
   throw offlineError(COLD_START_READ_ONLY_CODE);
 }
 
+/**
+ * Sends a stock transfer again when the server asked to confirm too little
+ * source stock and the user agreed; any other answer comes back unchanged.
+ */
+async function resendConfirmedShortage(
+  res: Response,
+  prepared: Awaited<ReturnType<typeof prepareApiRequest>>,
+  actionScope: ReturnType<typeof captureCompanyMutationSnapshot>
+): Promise<Response> {
+  if (res.status !== 409) return res;
+  const conflict = await res
+    .clone()
+    .json()
+    .catch(() => null);
+  if (conflict?.code !== "TRANSFER_CONFIRM_SHORTAGE" || !conflict.confirmation || !conflict.shortages?.length)
+    return res;
+  assertCompanyMutationSnapshot(actionScope);
+  const { confirmTransferShortage } = await import("./transferShortageConfirmation");
+  await confirmTransferShortage(conflict.shortages);
+  assertCompanyMutationSnapshot(actionScope);
+  assertPreparedCompanyMutationStillCurrent(prepared.init.headers);
+  const headers = new Headers(prepared.init.headers);
+  headers.set("X-Transfer-Confirmation", conflict.confirmation);
+  return fetch(prepared.url, { ...prepared.init, headers });
+}
+
 export async function apiRequest(
   method: string,
   url: string,
@@ -71,23 +97,7 @@ export async function apiRequest(
   try {
     assertCompanyMutationSnapshot(actionScope);
     let res = await fetch(prepared.url, prepared.init);
-    if (changing && res.status === 409) {
-      const conflict = await res.clone().json().catch(() => null);
-      if (conflict?.code === "TRANSFER_CONFIRM_SHORTAGE" && conflict.confirmation && conflict.shortages?.length) {
-        assertCompanyMutationSnapshot(actionScope);
-        const lines = conflict.shortages.map((s: Record<string, string>) =>
-          "Location " + s.source + ", item " + s.item + ": " + s.available + " − " + s.required + " = " + s.closing);
-        if (!window.confirm(["Post this transfer with negative source stock?", ...lines,
-          "Any transfer charges will post with the stock movement."].join("\n"))) {
-          throw new Error("Transfer posting cancelled.");
-        }
-        assertCompanyMutationSnapshot(actionScope);
-        assertPreparedCompanyMutationStillCurrent(prepared.init.headers);
-        const headers = new Headers(prepared.init.headers);
-        headers.set("X-Transfer-Confirmation", conflict.confirmation);
-        res = await fetch(prepared.url, { ...prepared.init, headers });
-      }
-    }
+    if (changing) res = await resendConfirmedShortage(res, prepared, actionScope);
 
     clearTimeout(prepared.timeoutId);
 

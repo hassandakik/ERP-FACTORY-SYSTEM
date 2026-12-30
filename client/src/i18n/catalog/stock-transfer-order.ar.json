@@ -347,5 +347,9 @@
   "stock-transfer-order.youHaveAnUnsaved": "لديك مسودة غير محفوظة. استعدها للمتابعة من حيث توقفت.",
   "stock-transfer-order.unknown": "غير معروف",
   "stock-transfer-order.draftSaveFailed2": "تعذّر حفظ المسودة.",
-  "stock-transfer-order.draftSaved2": "تم حفظ المسودة."
+  "stock-transfer-order.draftSaved2": "تم حفظ المسودة.",
+  "stock-transfer-order.postWithNegativeStock": "هل تريد ترحيل هذا التحويل مع مخزون سالب في المصدر؟",
+  "stock-transfer-order.chargesPostWithMovement": "سيتم ترحيل أي رسوم تحويل مع حركة المخزون.",
+  "stock-transfer-order.shortageLocationItem": "الموقع {location}، الصنف {item}",
+  "stock-transfer-order.postingCancelled": "تم إلغاء ترحيل التحويل."
 }
