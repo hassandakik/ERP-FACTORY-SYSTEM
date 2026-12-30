@@ -28,15 +28,9 @@ db -c "select current_database(), (select count(*) from public.users), (select c
 db <<'FIX' || echo 'RFAIL'
 begin read only;
 set local app.company_scope_maintenance='on';
-select 'RD',table_name,string_agg(column_name,',') from information_schema.columns where table_schema='public' and table_name in ('container_sales','vouchers','container_offload_items','intercompany_trades') group by 2;
-select 'RE',o.id,o.container_number,o.invoice_number,o.status from customer_orders o where company_id=12 and customer_id=23 and deleted_at is null and (container_number is null or id>=250);
-select 'RF',c.company_id,c.supplier_id,c.status,count(*) from containers c where supplier_id in (27,84,82) group by 2,3,4;
-
-select 'RG',c.company_id,c.container_number,o.duties,o.transport_fees,o.office_charges,o.transfer_charges from containers c join container_offloads o on o.container_id=c.id where c.supplier_id in(27,84) and not o.optional order by o.id desc limit 10;
-
-with legacy(num,key) as (values ('INV1',143),('INVOICE-2',153),('INV3',165),('INV-04',169),('INV#5',209),('INV#6',210),('ZAATARINV1',217),('INVJANH#2',224),('INVJNAH#444',247),('INVJNAH#555',15),('INVJNAH#666',16),('INVJNAH#667',17),('INV#777',19),('INV#8776',23),('INV#87767',24),('INV#22868',257),('INV#112344',258),('INV9986',26),('INV17137',27),('INV#77897',28),('INV8876528',29),('JNAH-268-T02',30),('JNAH-987654',31),('JNAH#32',32),('JNAH#33',33),('JNAH#34',34),('JNAH#35',35),('INV-EXTRA',269),('INV-012013',274),('INV-012014',277),('INV8876',262)),
+with report as (with legacy(num,key) as (values ('INV1',143),('INVOICE-2',153),('INV3',165),('INV-04',169),('INV#5',209),('INV#6',210),('ZAATARINV1',217),('INVJANH#2',224),('INVJNAH#444',247),('INVJNAH#555',15),('INVJNAH#666',16),('INVJNAH#667',17),('INV#777',19),('INV#8776',23),('INV#87767',24),('INV#22868',257),('INV#112344',258),('INV9986',26),('INV17137',27),('INV#77897',28),('INV8876528',29),('JNAH-268-T02',30),('JNAH-987654',31),('JNAH#32',32),('JNAH#33',33),('JNAH#34',34),('JNAH#35',35),('INV-EXTRA',269),('INV-012013',274),('INV-012014',277),('INV8876',262)),
 orders as (
- select o.id,o.invoice_number,o.order_date,o.destination,coalesce(l.num,nullif(trim(o.container_number),''),o.invoice_number) num,
+ select o.id,o.invoice_number,o.order_date,o.destination,coalesce(case when o.id=265 then 'INV8875527 / INV8876527 / INV8876527-MALI' end,l.num,nullif(trim(o.container_number),''),o.invoice_number) num,
  coalesce(f.valuation_date,o.order_date) sold_on,f.id fid,f.snapshot_revision,f.dispatch_id,
  coalesce(f.customer_total,gl.amount) billed,coalesce(f.goods_subtotal,o.subtotal_bales) goods
  from customer_orders o
@@ -53,10 +47,49 @@ orders as (
  select bale_id from customer_order_bales where order_id=o.id and o.fid is null
  union all select bale_id from factory_dispatch_trip_financial_bales where financial_id=o.fid and snapshot_revision=o.snapshot_revision and company_id=12
  ) b on true
-) select 'RA',count(*),sum(billed),string_agg(num,',') filter(where billed is null) from orders;
-with legacy(num,key) as (values ('INV1',143),('INVOICE-2',153),('INV3',165),('INV-04',169),('INV#5',209),('INV#6',210),('ZAATARINV1',217),('INVJANH#2',224),('INVJNAH#444',247),('INVJNAH#555',15),('INVJNAH#666',16),('INVJNAH#667',17),('INV#777',19),('INV#8776',23),('INV#87767',24),('INV#22868',257),('INV#112344',258),('INV9986',26),('INV17137',27),('INV#77897',28),('INV8876528',29),('JNAH-268-T02',30),('JNAH-987654',31),('JNAH#32',32),('JNAH#33',33),('JNAH#34',34),('JNAH#35',35),('INV-EXTRA',269),('INV-012013',274),('INV-012014',277),('INV8876',262)),
+), costs as (
+ select num,count(*) n,count(*) filter(where b.total_cost is null or b.total_cost<=0) missing,
+ round(sum(b.total_cost),2) cost from lines l left join factory_bales b on b.id=l.bale_id and b.company_id=12 group by num
+), sold as (
+ select num,string_agg(distinct invoice_number,', ') invoice,max(sold_on)::date::text sold_on,string_agg(distinct destination,', ') destination,
+ case when count(billed)=count(*) then sum(billed) end billed,sum(goods) goods,bool_or(id=265) split
+ from orders group by num
+), payments as (
+ select company_id,regexp_replace(description,'^(Duties|Transport fees) for container ','') num,
+ sum(total_amount) filter(where description like 'Duties%') duty,
+ sum(total_amount) filter(where description like 'Transport%') transport,
+ string_agg(voucher_number,', ') refs from vouchers
+ where company_id in (1,7,9,17,19) and voucher_type='Payment' and not optional and deleted_at is null and description~'^(Duties|Transport fees) for container ' group by 1,2
+), shop as (
+ select s.num,count(distinct c.id) containers,count(o.id) receipts,
+ sum(o.duties) due,sum(o.transport_fees) fare,
+ sum(coalesce(p.duty,0)) filter(where o.id is not null or p.refs is not null) duty,
+ sum(coalesce(p.transport,0)) filter(where o.id is not null or p.refs is not null) transport,
+ string_agg(p.refs,', ') refs,
+ bool_and(o.id is not null and o.duties=coalesce(p.duty,0) and o.transport_fees=coalesce(p.transport,0)) matched
+ from sold s join containers c on (c.container_number=s.num or (s.split and c.container_number in ('INV8875527','INV8876527','INV8876527-MALI')))
+ and c.company_id in (1,7,9,17,19) and c.supplier_id in (27,84) and c.deleted_at is null
+ left join container_offloads o on o.container_id=c.id and not o.optional
+ left join payments p on p.company_id=c.company_id and p.num=c.container_number
+ group by s.num
+), external_sale as (
+ select c.container_number num,sum(cs.total_amount) revenue from containers c join container_sales cs on cs.container_id=c.id and cs.company_id=13
+ join vouchers v on v.id=cs.voucher_id and v.company_id=13 and v.deleted_at is null and not v.optional
+ where c.company_id=13 and c.supplier_id=82 and c.status='SOLD' and c.deleted_at is null and cs.currency='USD' group by 1
+), summary as (
+ select s.*,k.n,k.missing,case when k.missing=0 then cost end actual,
+ case when revenue is not null and h.num is null then 0 else duty end duty,
+ case when revenue is not null and h.num is null then 0 else transport end transport,
+ refs,due,fare,revenue,
+ (revenue is not null and h.num is null) or (matched and receipts=containers and containers=case when split then 3 else 1 end) ok
+ from sold s join costs k using(num) left join shop h using(num) left join external_sale x using(num)
+)
+select *,case when ok then billed-goods-duty-transport end profit,
+case when ok then billed-actual-duty-transport end factory,
+case when ok then revenue-actual-duty-transport end combined
+from summary order by sold_on desc,num) select 'RX',count(*),sum(billed),count(profit),sum(profit),sum(duty),sum(transport),count(factory),sum(factory),sum(combined),sum(missing),sum(goods) from report; with report as (with legacy(num,key) as (values ('INV1',143),('INVOICE-2',153),('INV3',165),('INV-04',169),('INV#5',209),('INV#6',210),('ZAATARINV1',217),('INVJANH#2',224),('INVJNAH#444',247),('INVJNAH#555',15),('INVJNAH#666',16),('INVJNAH#667',17),('INV#777',19),('INV#8776',23),('INV#87767',24),('INV#22868',257),('INV#112344',258),('INV9986',26),('INV17137',27),('INV#77897',28),('INV8876528',29),('JNAH-268-T02',30),('JNAH-987654',31),('JNAH#32',32),('JNAH#33',33),('JNAH#34',34),('JNAH#35',35),('INV-EXTRA',269),('INV-012013',274),('INV-012014',277),('INV8876',262)),
 orders as (
- select o.id,o.invoice_number,o.order_date,o.destination,coalesce(l.num,nullif(trim(o.container_number),''),o.invoice_number) num,
+ select o.id,o.invoice_number,o.order_date,o.destination,coalesce(case when o.id=265 then 'INV8875527 / INV8876527 / INV8876527-MALI' end,l.num,nullif(trim(o.container_number),''),o.invoice_number) num,
  coalesce(f.valuation_date,o.order_date) sold_on,f.id fid,f.snapshot_revision,f.dispatch_id,
  coalesce(f.customer_total,gl.amount) billed,coalesce(f.goods_subtotal,o.subtotal_bales) goods
  from customer_orders o
@@ -73,8 +106,47 @@ orders as (
  select bale_id from customer_order_bales where order_id=o.id and o.fid is null
  union all select bale_id from factory_dispatch_trip_financial_bales where financial_id=o.fid and snapshot_revision=o.snapshot_revision and company_id=12
  ) b on true
-) select 'RB',count(*),count(distinct bale_id),count(*) filter(where total_cost>0),sum(total_cost) from lines left join factory_bales b on b.id=bale_id;
-
+), costs as (
+ select num,count(*) n,count(*) filter(where b.total_cost is null or b.total_cost<=0) missing,
+ round(sum(b.total_cost),2) cost from lines l left join factory_bales b on b.id=l.bale_id and b.company_id=12 group by num
+), sold as (
+ select num,string_agg(distinct invoice_number,', ') invoice,max(sold_on)::date::text sold_on,string_agg(distinct destination,', ') destination,
+ case when count(billed)=count(*) then sum(billed) end billed,sum(goods) goods,bool_or(id=265) split
+ from orders group by num
+), payments as (
+ select company_id,regexp_replace(description,'^(Duties|Transport fees) for container ','') num,
+ sum(total_amount) filter(where description like 'Duties%') duty,
+ sum(total_amount) filter(where description like 'Transport%') transport,
+ string_agg(voucher_number,', ') refs from vouchers
+ where company_id in (1,7,9,17,19) and voucher_type='Payment' and not optional and deleted_at is null and description~'^(Duties|Transport fees) for container ' group by 1,2
+), shop as (
+ select s.num,count(distinct c.id) containers,count(o.id) receipts,
+ sum(o.duties) due,sum(o.transport_fees) fare,
+ sum(coalesce(p.duty,0)) filter(where o.id is not null or p.refs is not null) duty,
+ sum(coalesce(p.transport,0)) filter(where o.id is not null or p.refs is not null) transport,
+ string_agg(p.refs,', ') refs,
+ bool_and(o.id is not null and o.duties=coalesce(p.duty,0) and o.transport_fees=coalesce(p.transport,0)) matched
+ from sold s join containers c on (c.container_number=s.num or (s.split and c.container_number in ('INV8875527','INV8876527','INV8876527-MALI')))
+ and c.company_id in (1,7,9,17,19) and c.supplier_id in (27,84) and c.deleted_at is null
+ left join container_offloads o on o.container_id=c.id and not o.optional
+ left join payments p on p.company_id=c.company_id and p.num=c.container_number
+ group by s.num
+), external_sale as (
+ select c.container_number num,sum(cs.total_amount) revenue from containers c join container_sales cs on cs.container_id=c.id and cs.company_id=13
+ join vouchers v on v.id=cs.voucher_id and v.company_id=13 and v.deleted_at is null and not v.optional
+ where c.company_id=13 and c.supplier_id=82 and c.status='SOLD' and c.deleted_at is null and cs.currency='USD' group by 1
+), summary as (
+ select s.*,k.n,k.missing,case when k.missing=0 then cost end actual,
+ case when revenue is not null and h.num is null then 0 else duty end duty,
+ case when revenue is not null and h.num is null then 0 else transport end transport,
+ refs,due,fare,revenue,
+ (revenue is not null and h.num is null) or (matched and receipts=containers and containers=case when split then 3 else 1 end) ok
+ from sold s join costs k using(num) left join shop h using(num) left join external_sale x using(num)
+)
+select *,case when ok then billed-goods-duty-transport end profit,
+case when ok then billed-actual-duty-transport end factory,
+case when ok then revenue-actual-duty-transport end combined
+from summary order by sold_on desc,num) select 'RY',num,billed,goods,actual,missing,duty,transport,due,fare,revenue,combined from report where revenue is not null or (due is not null and not ok) or missing>0 limit 24;
 rollback;
 FIX
 exec npm start
