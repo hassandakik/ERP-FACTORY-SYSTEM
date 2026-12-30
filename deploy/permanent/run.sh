@@ -34,14 +34,11 @@ BEGIN READ ONLY;
 SET LOCAL app.company_scope_maintenance='on';
 SET LOCAL statement_timeout='20s';
 \o '|node /tmp/jnah-report.cjs'
-select json_build_array('schema',table_name,string_agg(column_name,',')) from information_schema.columns where table_schema='public' and (table_name in(select table_name from information_schema.columns where table_schema='public' and column_name in('po_id','purchase_order_id')) or table_name like 'po_%' or table_name like '%container_item%') group by table_name;
-select json_build_array('p',c.container_number,c.import_date::date,p.po_number,c.items_total,c.grand_total,c.id) from sandbox_jnah_history.original_containers c join sandbox_jnah_history.original_pos p on p.container_id=c.id order by c.import_date,c.id;
-select json_build_array('o',c.container_number,s.code,s.name,i.quantity,i.rate,i.total_value,i.value_moved) from sandbox_jnah_history.original_containers c join container_offloads o on o.container_id=c.id join container_offload_items i on i.offload_id=o.id join stock_items s on s.id=i.stock_item_id;
-select json_build_array('i',s.order_id,l->>'articleCode',l->>'productName',l->'qty',l->'totalPrice',l->'weightPerBale') from sandbox_jnah_history.original_snapshots s cross join lateral jsonb_array_elements(s.snapshot::jsonb->'lines') l;
-select json_build_array('t',d.dispatch_id,d.article_code,d.product_name,count(*),sum(d.line_total),d.weight_kg) from factory_dispatch_trip_financial_bales d join factory_dispatch_trip_financials f on f.id=d.financial_id and f.snapshot_revision=d.snapshot_revision where d.company_id=12 and d.order_id in (250,259,268) and d.dispatch_id<=29 group by d.dispatch_id,d.article_code,d.product_name,d.weight_kg;
-select json_build_array('x',dispatch_id,po_number,erp_container_number) from factory_dispatch_trip_exports where company_id=12 and order_id in(250,259,268);
-select json_build_array('r',order_id,article_code,product_name,count(*)) from customer_order_bale_removals where order_id in(select id from sandbox_jnah_history.original_orders) group by order_id,article_code,product_name;
-select json_build_array('b',order_id,article_code,bale_name,count(*),sum(price_used)) from customer_order_bales where order_id in(select id from sandbox_jnah_history.original_orders) group by order_id,article_code,bale_name;
+select json_build_array('l',c.container_number,s.code,s.name,i.quantity,i.line_total,i.rate,i.item_name) from sandbox_jnah_history.original_containers c join sandbox_jnah_history.original_pos p on p.container_id=c.id join po_line_items i on i.po_id=p.id join stock_items s on s.id=i.stock_item_id;
+select json_build_array('f',o.id,o.invoice_number,o.order_date::date,o.total_qty_bales,o.subtotal_bales,o.grand_total) from sandbox_jnah_history.original_orders o;
+select json_build_array('h',order_id,article_code,bale_name,count(*),sum(price_used)) from customer_order_bales_history where order_id in(select id from sandbox_jnah_history.original_orders) group by order_id,article_code,bale_name;
+select json_build_array('c',order_id,dispatch_id,kind,amount) from factory_dispatch_trip_charges where order_id in(250,259,268) and dispatch_id<=29;
+select json_build_array('n',o.id,l.article_code,l.bale_name,l.qty,l.total_price,l.weight_per_bale) from sandbox_jnah_history.original_orders o join customer_order_lines l on l.order_id=o.id;
 \o
 ROLLBACK;
 INVESTIGATE
