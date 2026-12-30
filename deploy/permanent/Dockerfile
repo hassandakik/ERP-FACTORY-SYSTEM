@@ -21,6 +21,11 @@ WORKDIR /app
 RUN npm ci --include=dev --no-audit
 COPY --chown=postgres:postgres client/src/pages/containers/useContainerQueries.ts client/src/pages/containers/ContainerFilters.tsx /app/client/src/pages/containers/
 COPY --chown=postgres:postgres client/src/pages/daybook/daybookDesktopRows.tsx client/src/pages/daybook/daybookMobileItems.tsx client/src/pages/daybook/DaybookCondensedRows.tsx client/src/pages/daybook/AngolaTrade.tsx /app/client/src/pages/daybook/
+COPY --chown=postgres:postgres server/services/intercompany/supplierDestinationRead.ts /app/server/services/intercompany/supplierDestinationRead.ts
+COPY --chown=postgres:postgres server/services/vouchers/loadSupplierPurchaseOrdersPage.ts /app/server/services/vouchers/loadSupplierPurchaseOrdersPage.ts
+COPY --chown=postgres:postgres server/routes/vouchers/attributeLedgerDestinations.ts /app/server/routes/vouchers/attributeLedgerDestinations.ts
+COPY --chown=postgres:postgres client/src/pages/suppliers/ledgerSummaries.ts /app/client/src/pages/suppliers/ledgerSummaries.ts
+COPY --chown=postgres:postgres client/src/pages/suppliers/useSupplierDetailDialogState.ts /app/client/src/pages/suppliers/useSupplierDetailDialogState.ts
 RUN NODE_OPTIONS=--max-old-space-size=4096 node build.mjs
 COPY deploy/permanent/run.sh /srv/trial/
 EXPOSE 10000
