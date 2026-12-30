@@ -1,6 +1,6 @@
 import type { Request } from "express";
 import type { z } from "zod";
-import type { DbTransaction } from "../../db";
+import type { AuditTxHook } from "../../lib/auditTxHook";
 import type {
   ImmutableRevisionResult,
   ReviewImmutableRevisionResult,
@@ -33,8 +33,12 @@ export function requestedRevisionItems(items: RequestedRevision["items"]) {
 }
 
 /** Records a created revision for the cloud and in the audit log, on the revision's transaction. */
-export function recordCreatedRevision(req: Request, companyId: number, revision: RequestedRevision) {
-  return async (tx: DbTransaction, written: ImmutableRevisionResult) => {
+export function recordCreatedRevision(
+  req: Request,
+  companyId: number,
+  revision: RequestedRevision
+): AuditTxHook<ImmutableRevisionResult> {
+  return async (tx, written) => {
     // Factory LAN server: the revision is recorded for the cloud in this transaction.
     await captureStockTransferRevisionTx(req, tx, written, {
       note: revision.note ?? null,
@@ -71,8 +75,12 @@ export function recordCreatedRevision(req: Request, companyId: number, revision:
 }
 
 /** Records an approval for the cloud and in the audit log, on the approval's transaction. */
-export function recordApprovedRevision(req: Request, companyId: number, revisionId: number) {
-  return async (tx: DbTransaction, written: ReviewImmutableRevisionResult) => {
+export function recordApprovedRevision(
+  req: Request,
+  companyId: number,
+  revisionId: number
+): AuditTxHook<ReviewImmutableRevisionResult> {
+  return async (tx, written) => {
     await captureStockTransferRevisionReviewTx(req, tx, written, "approve", null);
     await auditRevision(
       req,
