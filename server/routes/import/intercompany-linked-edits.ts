@@ -75,7 +75,7 @@ const editBody = z.union([
   historicalEdit,
   additionEdit,
   partialReturnEdit,
-  edit.extend({ postingDate: date.optional() }).strict(),
+  edit.extend({ postingDate: date.optional(), supplierCharges: historicalEdit.shape.charges }).strict(),
 ]);
 const editTradeInput = { params: tradeParams, query: emptyQuery, body: editBody } satisfies RequestSchemas;
 const previewChargeInput = { query: emptyQuery, body: preview } satisfies RequestSchemas;

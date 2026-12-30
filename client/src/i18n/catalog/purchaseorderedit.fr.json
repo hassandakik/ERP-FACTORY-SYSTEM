@@ -86,5 +86,12 @@
   "purchaseorderedit.zmwLocked": "ZMW (verrouillé)",
   "purchaseorderedit.propertiesFreight": "Fret Properties — {account} (n° {id})",
   "purchaseorderedit.propertiesCreditor": "Créancier Properties",
-  "purchaseorderedit.parentFreight": "Fret de la société mère — compte d’origine n° {id}. Terminez la migration du compte avant de modifier le fret."
+  "purchaseorderedit.parentFreight": "Fret de la société mère — compte d’origine n° {id}. Terminez la migration du compte avant de modifier le fret.",
+  "purchaseorderedit.items": "Articles",
+  "purchaseorderedit.containerLabel": "Conteneur",
+  "purchaseorderedit.linkedCompanies": "Sociétés liées",
+  "purchaseorderedit.resetChanges": "Réinitialiser les modifications",
+  "purchaseorderedit.replaceItem": "Remplacer l’article",
+  "purchaseorderedit.itemsTotal": "Total des articles",
+  "purchaseorderedit.chargesTotal": "Total des frais"
 }

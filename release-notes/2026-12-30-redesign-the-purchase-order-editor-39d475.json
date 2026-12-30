@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-30T08:39:23.139Z",
+  "changes": [
+    "Redesign the purchase order editor with compact item rows, searchable line items, quick product replacement, a live cost summary and clean numeric input."
+  ]
+}

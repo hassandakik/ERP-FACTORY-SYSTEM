@@ -98,6 +98,7 @@ export interface StockSlice {
     name: string;
     code: string | null;
     unit: string | null;
+    stockGroupName?: string | null;
     quantity: string;
   }[];
 }

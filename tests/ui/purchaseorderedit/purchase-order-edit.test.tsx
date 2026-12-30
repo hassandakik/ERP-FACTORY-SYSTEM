@@ -10,6 +10,23 @@ const save = () => screen.getByRole("button", { name: "Save" });
 const total = () => screen.getByText("Grand Total:").nextElementSibling?.textContent;
 
 describe("an ordinary purchase order", () => {
+  it("displays only significant decimal digits, keeps fractional quantity precision, and resets changes", async () => {
+    const po = purchaseOrder();
+    po.items[0] = { ...po.items[0], quantity: "10.1250", rate: "20.00" };
+    const page = await openPurchaseOrder(po);
+    expect(screen.getByTestId("input-quantity-0")).toHaveValue("10.125");
+    expect(screen.getByTestId("input-rate-0")).toHaveValue("20");
+    expect(screen.getByTestId("input-freight")).toHaveValue("100");
+    fill(screen.getByRole("textbox", { name: "Search Items" }), "Bags");
+    expect(screen.queryByTestId("row-item-0")).toBeNull();
+    expect(screen.getByTestId("row-item-1")).toBeInTheDocument();
+    fill(screen.getByRole("textbox", { name: "Search Items" }), "");
+    fill("input-quantity-0", "9.125");
+    await page.user.click(screen.getByTestId("button-reset-order"));
+    expect(screen.getByTestId("input-quantity-0")).toHaveValue("10.125");
+    expect(page.sent("PATCH", PO)).toHaveLength(0);
+  });
+
   it("adds up lines and charges and saves the whole order", async () => {
     const page = await openPurchaseOrder();
     expect(total()).toBe("$362");
@@ -50,7 +67,7 @@ describe("an ordinary purchase order", () => {
           freight: "150",
           surcharge: "1",
           fumigation: "2",
-          documentCharges: "3",
+          documentCharges: "3.00",
           discount: "4",
           otherCharges: "5",
           freightPaidBy: "supplier",

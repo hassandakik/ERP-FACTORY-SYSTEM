@@ -1,7 +1,7 @@
 import { readLinkedContainerReportRows } from "../server/services/stats/readLinkedContainerReportRows";
 import { loadSupplierPurchaseOrdersPage } from "../server/services/vouchers/loadSupplierPurchaseOrdersPage";
 import { loadPurchaseViewEntries } from "../server/services/global-transaction/globalTransactionDetailQueries";
-import { purchaseOrders } from "@shared/schema";
+import { inventoryNegativeLayers, purchaseOrders } from "@shared/schema";
 import { expect, it, vi } from "vitest";
 import request from "supertest";
 import bcrypt from "bcryptjs";
@@ -29,6 +29,7 @@ import { applyPartialReturnReceiptAmendment } from "../server/services/intercomp
 import { withTradeScope } from "../server/services/intercompany/tradeSyncLoadTradeTx";
 import { buildPartialReturnLedgerTransitionsTx } from "../server/services/intercompany/partialReturnLedgerTransitions";
 import { planPartialReturnLedgerAmendment } from "../server/services/intercompany/partialReturnLedgerAmendmentPlan";
+import { checkPartialReturnAmendmentReadinessTx } from "../server/services/intercompany/partialReturnAmendmentPreflight";
 
 it(
   "qualifies exact original purchase pairs, real four-journal technical clearing and five-bale return",
@@ -266,6 +267,57 @@ it(
         { tradeId: t.tradeId, expectedVersion: returned.version, receiptId: receipt.receiptId },
         actor
       );
+      // The configured receipt preflight must exercise the actual ledger/stock guards,
+      // not just the replay arithmetic. It must remain available with apply disabled.
+      vi.stubEnv("ERP_LINKED_RETURN_REPLAY_APPLY_ENABLED", "0");
+      vi.stubEnv("ERP_LINKED_RETURN_REPLAY_APPLY_TRADE_ID", String(t.tradeId));
+      vi.stubEnv("ERP_LINKED_RETURN_REPLAY_APPLY_RECEIPT_ID", String(receipt.receiptId));
+      try {
+        const configuredInput = { tradeId: t.tradeId, receiptId: receipt.receiptId, expectedVersion: returned.version };
+        const ready = await previewPartialReturnReceiptAmendment(configuredInput, actor);
+        expect(ready).toMatchObject({ amendmentPreflight: { ok: true } });
+        expect(ready.reviewFingerprint).toBe(report.reviewFingerprint);
+        const perpetual = await scoped(() =>
+          db.transaction((tx) =>
+            checkPartialReturnAmendmentReadinessTx(tx, { ...report, accountingMode: "perpetual" }, w.userId)
+          )
+        );
+        expect(perpetual).toEqual({
+          ok: false,
+          stage: "stock-readiness",
+          code: "AMENDMENT_PERPETUAL_MODE_UNSUPPORTED",
+        });
+        const [{ id: layer }] = await scoped(() =>
+          db
+            .insert(inventoryNegativeLayers)
+            .values({ companyId, locationId, stockItemId, qty: "1", provisionalRate: "1" })
+            .returning({ id: inventoryNegativeLayers.id })
+        );
+        try {
+          const blocked = await previewPartialReturnReceiptAmendment(configuredInput, actor);
+          expect(blocked).toMatchObject({
+            amendmentPreflight: {
+              ok: false,
+              stage: "stock-readiness",
+              code: "AMENDMENT_NEGATIVE_LAYER_REPLAY_REQUIRED",
+            },
+          });
+          expect(blocked.reviewFingerprint).toBe(report.reviewFingerprint);
+          expect(
+            await scoped(() =>
+              db
+                .select({ id: inventoryNegativeLayers.id })
+                .from(inventoryNegativeLayers)
+                .where(eq(inventoryNegativeLayers.id, layer))
+            )
+          ).toEqual([{ id: layer }]);
+        } finally {
+          await scoped(() => db.delete(inventoryNegativeLayers).where(eq(inventoryNegativeLayers.id, layer)));
+        }
+      } finally {
+        vi.unstubAllEnvs();
+      }
+      expect(report).not.toHaveProperty("amendmentPreflight");
       const result = planPartialReturnLedgerAmendment(report);
       expect(result).toMatchObject({
         postingDate: day,
@@ -384,6 +436,38 @@ it(
       try {
         vi.stubEnv("ERP_LINKED_RETURN_REPLAY_APPLY_ENABLED", "0");
         expect((await browser.post(endpoint).send(body)).status).toBe(404);
+        vi.stubEnv("ERP_LINKED_RETURN_REPLAY_PREVIEW_ENABLED", "1");
+        vi.stubEnv("ERP_LINKED_RETURN_REPLAY_APPLY_TRADE_ID", String(t.tradeId));
+        vi.stubEnv("ERP_LINKED_RETURN_REPLAY_APPLY_RECEIPT_ID", String(receipt.receiptId));
+        const previewUrl = endpoint.replace("-apply", "-preview");
+        const query = { receiptId: receipt.receiptId, expectedVersion: returned.version };
+        const readyPreview = await browser.get(previewUrl).query(query);
+        expect(readyPreview.status).toBe(200);
+        expect(readyPreview.body).toMatchObject({
+          amendmentPreflight: { ok: true },
+          amendmentReview: { retireCount: 6 },
+        });
+        const [{ id: layerId }] = await scoped(() =>
+          db
+            .insert(inventoryNegativeLayers)
+            .values({ companyId, locationId, stockItemId, qty: "1", provisionalRate: "1" })
+            .returning({ id: inventoryNegativeLayers.id })
+        );
+        try {
+          const blockedPreview = await browser.get(previewUrl).query(query);
+          expect(blockedPreview.status).toBe(200);
+          expect(blockedPreview.body).toMatchObject({
+            amendmentPreflight: {
+              ok: false,
+              stage: "stock-readiness",
+              code: "AMENDMENT_NEGATIVE_LAYER_REPLAY_REQUIRED",
+            },
+            amendmentReview: null,
+          });
+        } finally {
+          await scoped(() => db.delete(inventoryNegativeLayers).where(eq(inventoryNegativeLayers.id, layerId)));
+        }
+
         vi.stubEnv("ERP_LINKED_RETURN_REPLAY_APPLY_ENABLED", "1");
         vi.stubEnv("ERP_LINKED_RETURN_REPLAY_APPLY_TRADE_ID", String(t.tradeId));
         vi.stubEnv("ERP_LINKED_RETURN_REPLAY_APPLY_RECEIPT_ID", String(receipt.receiptId + 1));
