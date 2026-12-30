@@ -26,6 +26,7 @@ COPY --chown=postgres:postgres server/services/vouchers/loadSupplierPurchaseOrde
 COPY --chown=postgres:postgres server/routes/vouchers/attributeLedgerDestinations.ts /app/server/routes/vouchers/attributeLedgerDestinations.ts
 COPY --chown=postgres:postgres client/src/pages/suppliers/ledgerSummaries.ts /app/client/src/pages/suppliers/ledgerSummaries.ts
 COPY --chown=postgres:postgres client/src/pages/suppliers/useSupplierDetailDialogState.ts /app/client/src/pages/suppliers/useSupplierDetailDialogState.ts
+COPY --chown=postgres:postgres client/src/pages/daybook/VoucherDetailsDialog.tsx client/src/pages/daybook/AngolaOrderDetails.tsx /app/client/src/pages/daybook/
 RUN NODE_OPTIONS=--max-old-space-size=4096 node build.mjs
 COPY deploy/permanent/run.sh /srv/trial/
 EXPOSE 10000
