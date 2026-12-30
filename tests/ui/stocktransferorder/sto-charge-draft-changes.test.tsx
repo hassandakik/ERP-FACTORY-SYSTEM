@@ -18,7 +18,7 @@ const charge = {
   creditAccountId: 102,
 };
 
-async function openDraft({ optional = true, api: extra = (_api: FakeApi) => {} } = {}) {
+async function openDraft({ optional = true, api: extra }: { optional?: boolean; api?: (api: FakeApi) => void } = {}) {
   const page = openOrder({
     edit: true,
     sources: [YARD.id],
@@ -32,7 +32,7 @@ async function openDraft({ optional = true, api: extra = (_api: FakeApi) => {} }
         { ...EXISTING_TRANSFER, chargeRevision: 2, chargeLifecycleStatus: "draft", charges: [charge] },
       ]);
       api.post(path, { status: "cleared", transfer: {} });
-      extra(api);
+      extra?.(api);
     },
   });
   await waitForOrderRows(2);
