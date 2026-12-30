@@ -14,6 +14,7 @@
  *
  * In both modes background jobs are off and the server listens on 127.0.0.1.
  */
+import { voidAsync } from "@shared/voidAsync";
 import { randomUUID } from "node:crypto";
 import type { Request, RequestHandler, Response } from "express";
 import type { PoolClient } from "pg";
@@ -169,8 +170,8 @@ async function captureEntry(
           released = true;
           await done();
         };
-        res.on("finish", release);
-        res.on("close", release);
+        res.on("finish", voidAsync(release));
+        res.on("close", voidAsync(release));
         recordWhenRefused(req, res, matchFactoryOfflineRoute(req.method, req.originalUrl.split("?")[0]), release);
         return next();
       }

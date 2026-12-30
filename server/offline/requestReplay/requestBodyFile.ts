@@ -11,6 +11,8 @@ import type { Phase9FactoryBodyFile } from "../../edge/factoryRequestEnvelope.mj
 import { sha256Hex } from "../../lib/sha256";
 import { collectLocalIds, translateLocalIds } from "../factoryReplay/factoryRowCanonical";
 
+const REQUEST_CUT_OFF = "OFFLINE_PC_LOCAL_REQUEST_CUT_OFF";
+
 /** JSON longer than this travels as bytes. */
 const INLINE_JSON_MAX = 1_000_000;
 
@@ -59,7 +61,7 @@ export async function keepUploadBody(req: Request): Promise<KeptBody | null> {
     });
     req.once("end", resolve);
     req.once("error", reject);
-    req.once("aborted", () => reject(new Error("OFFLINE_PC_LOCAL_REQUEST_CUT_OFF")));
+    req.once("aborted", () => reject(new Error(REQUEST_CUT_OFF)));
   });
   if (size > PHASE9_ATTACHMENT_MAX_BYTES) throw new RequestBodyTooLarge();
   if (!size) return null;

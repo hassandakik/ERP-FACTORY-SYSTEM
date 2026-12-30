@@ -137,6 +137,24 @@ describe("pairing another PC", () => {
     expect(restarted.url()).toBe(`https://127.0.0.1:${share.port}`);
   });
 
+  it("refuses a PC that shows the main PC's certificate without holding its key", async () => {
+    const other = createOfficeCertificate();
+    const tls = https.createServer(other, (_req, res) => res.end('{"officeMainPc":true}'));
+    const impostor = net.createServer((socket) => {
+      socket.on("error", () => undefined);
+      socket.once("data", (first) => {
+        socket.pause();
+        if (first[0] !== 0x16) return socket.end(certificate.cert);
+        socket.unshift(first);
+        return tls.emit("connection", socket);
+      });
+    });
+    await new Promise<void>((done) => impostor.listen(0, "127.0.0.1", done));
+    const { port } = impostor.address() as net.AddressInfo;
+    expect(await createOfficeClient().pair(`127.0.0.1:${port}`, code)).toBe("unreachable");
+    impostor.close();
+  });
+
   it("trusts the main PC's own certificate for its own addresses only", () => {
     const client = createOfficeClient({ saved: { hosts: ["office-pc"], port: 5180, code } });
     expect(client.trusts("office-pc", certificate.cert)).toBe(true);

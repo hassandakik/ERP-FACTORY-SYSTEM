@@ -11,6 +11,10 @@ const os = require('os');
 
 /** Answered here, not by the ERP: tells a PC being paired that it reached the right place. */
 const HELLO_PATH = '/office-main-pc';
+/** Asked in plain text on the same port: the certificate, which the asking PC checks against its pairing code. */
+const CERTIFICATE_REQUEST = 'ERP-OFFICE-CERTIFICATE\n';
+const TLS_HANDSHAKE = 0x16;
+const FIRST_WORD_MS = 5_000;
 
 const PRIVATE = new net.BlockList();
 PRIVATE.addSubnet('10.0.0.0', 8);
@@ -46,6 +50,8 @@ function forwardedHeaders(req) {
 }
 
 function toServer(req, serverPort) {
+  // Never leaves this PC: the other end is the ERP's own server on 127.0.0.1, which has no certificate.
+  // nosemgrep: problem-based-packs.insecure-transport.js-node.using-http-server.using-http-server
   return http.request({
     host: '127.0.0.1',
     port: serverPort,
@@ -100,24 +106,40 @@ function forwardUpgrade(req, socket, head, serverPort) {
   upstream.end();
 }
 
+/** The first byte tells who is asking: a browser starting TLS, or a PC that wants the certificate to check it. */
+function receive(socket, server, cert) {
+  if (!isOfficeAddress(socket.remoteAddress)) return socket.destroy();
+  socket.on('error', () => socket.destroy());
+  socket.setTimeout(FIRST_WORD_MS, () => socket.destroy());
+  socket.once('data', (first) => {
+    socket.pause();
+    socket.setTimeout(0);
+    socket.removeAllListeners('timeout');
+    if (first[0] === TLS_HANDSHAKE) {
+      socket.unshift(first);
+      return server.emit('connection', socket);
+    }
+    if (first.toString('latin1') === CERTIFICATE_REQUEST) return socket.end(cert);
+    socket.destroy();
+  });
+}
+
 /** Opens the door; resolves once it listens, rejects when the port cannot be used. */
 function startOfficeShare({ key, cert, port, serverPort, addresses = officeAddresses, host = '0.0.0.0' }) {
   const server = https.createServer({ key, cert }, (req, res) => forward(req, res, serverPort, addresses));
-  server.on('connection', (socket) => {
-    if (!isOfficeAddress(socket.remoteAddress)) socket.destroy();
-  });
   server.on('upgrade', (req, socket, head) => forwardUpgrade(req, socket, head, serverPort));
   server.on('tlsClientError', (_error, socket) => socket.destroy());
+  const door = net.createServer((socket) => receive(socket, server, cert));
   return new Promise((resolve, reject) => {
-    server.once('error', reject);
-    server.listen(port, host, () => {
-      server.removeListener('error', reject);
-      server.on('error', () => undefined);
+    door.once('error', reject);
+    door.listen(port, host, () => {
+      door.removeListener('error', reject);
+      door.on('error', () => undefined);
       resolve({
-        port: server.address().port,
+        port: door.address().port,
         close: () =>
           new Promise((done) => {
-            server.close(done);
+            door.close(done);
             server.closeAllConnections();
           }),
       });
@@ -125,4 +147,4 @@ function startOfficeShare({ key, cert, port, serverPort, addresses = officeAddre
   });
 }
 
-module.exports = { HELLO_PATH, isOfficeAddress, officeAddresses, startOfficeShare };
+module.exports = { CERTIFICATE_REQUEST, HELLO_PATH, isOfficeAddress, officeAddresses, startOfficeShare };

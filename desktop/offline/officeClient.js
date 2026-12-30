@@ -3,9 +3,10 @@
 // It keeps where the main PC is and its pairing code. The certificate the main
 // PC shows must be the one the code names; anything else is refused.
 const https = require('https');
+const net = require('net');
 const { normalizeCode, pairingCode } = require('./officeCertificate');
+const { CERTIFICATE_REQUEST, HELLO_PATH } = require('./officeShare');
 
-const HELLO_PATH = '/office-main-pc';
 const DEFAULT_PORT = 5180;
 const TIMEOUT_MS = 4_000;
 
@@ -17,11 +18,45 @@ function parseAddress(text) {
   return port > 0 && port < 65536 ? { host: match[1].toLowerCase(), port } : null;
 }
 
-/** Asks one address whether it is the paired main PC; its answer, or null. */
-function hello(host, port, code) {
+/** The certificate the PC at this address says it has, or null. Not trusted yet. */
+function shownCertificate(host, port) {
+  return new Promise((resolve) => {
+    let text = '';
+    const socket = net.connect({ host, port, timeout: TIMEOUT_MS }, () => socket.write(CERTIFICATE_REQUEST));
+    socket.setEncoding('latin1');
+    socket.on('data', (chunk) => {
+      text += chunk;
+      if (text.length > 10_000) socket.destroy();
+    });
+    socket.on('timeout', () => socket.destroy());
+    socket.on('error', () => resolve(null));
+    socket.on('close', () => resolve(text));
+  });
+}
+
+function names(code, certificatePem) {
+  try {
+    return pairingCode(certificatePem) === code;
+  } catch {
+    return false;
+  }
+}
+
+/** Asks for the main PC's answer over TLS that accepts this one certificate only. */
+function ask(host, port, certificate) {
   return new Promise((resolve) => {
     const req = https.request(
-      { host, port, path: HELLO_PATH, method: 'GET', rejectUnauthorized: false, agent: false, timeout: TIMEOUT_MS },
+      {
+        host,
+        port,
+        path: HELLO_PATH,
+        method: 'GET',
+        agent: false,
+        timeout: TIMEOUT_MS,
+        // No outside authority signs an office PC's certificate; it is its own, whatever name the PC is reached by.
+        ca: certificate,
+        checkServerIdentity: () => undefined,
+      },
       (res) => {
         let text = '';
         res.setEncoding('utf8');
@@ -39,19 +74,17 @@ function hello(host, port, code) {
         });
       }
     );
-    // Checked before the request is sent: rejectUnauthorized is off because no
-    // authority signs an office PC's certificate; the pairing code replaces it.
-    req.on('socket', (socket) =>
-      socket.on('secureConnect', () => {
-        const shown = socket.getPeerX509Certificate();
-        if (!shown || pairingCode(shown.toString()) !== code) req.destroy();
-      })
-    );
     req.on('timeout', () => req.destroy());
     req.on('error', () => resolve(null));
     req.on('close', () => resolve(null));
     req.end();
   });
+}
+
+/** Asks one address whether it is the paired main PC; its answer, or null. */
+async function hello(host, port, code) {
+  const certificate = await shownCertificate(host, port);
+  return certificate && names(code, certificate) ? ask(host, port, certificate) : null;
 }
 
 /** `saved`: { hosts, port, code } from offline-pc.json, or null. `save` keeps it. */
@@ -114,11 +147,7 @@ function createOfficeClient({ saved = null, save = () => {} } = {}) {
     /** Whether the window may trust this certificate: only the paired main PC's own. */
     trusts(hostname, certificatePem) {
       if (!paired || !paired.hosts.includes(String(hostname).toLowerCase())) return false;
-      try {
-        return pairingCode(certificatePem) === paired.code;
-      } catch {
-        return false;
-      }
+      return names(paired.code, certificatePem);
     },
   };
 }

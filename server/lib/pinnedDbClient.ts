@@ -39,6 +39,7 @@ export interface PinnedScopeOptions {
   isolateFailures?: boolean;
 }
 
+const OUTSIDE_SCOPE = "PINNED_QUERY_OUTSIDE_SCOPE";
 const storage = new AsyncLocalStorage<PinnedScope>();
 
 /** A scope the caller ends itself, for work that answers long after it was started. */
@@ -119,7 +120,7 @@ function runStatement(scope: PinnedScope, args: unknown[], alone: boolean): unkn
 /** `pool.query` inside a scope: a statement of its own on the held connection. */
 export function pinnedPoolQuery(args: unknown[]): unknown {
   const scope = currentScope();
-  if (!scope) throw new Error("pinnedPoolQuery outside a pinned scope");
+  if (!scope) throw new Error(OUTSIDE_SCOPE);
   return runStatement(scope, args, true);
 }
 

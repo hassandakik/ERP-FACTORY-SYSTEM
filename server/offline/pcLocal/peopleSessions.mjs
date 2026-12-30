@@ -30,23 +30,6 @@ export function openCookie(secret, text) {
   }
 }
 
-export const PEOPLE_SESSIONS_SQL = String.raw`
--- Office main PC: the cloud session of each person who signed in here (cookie sealed by the app's own key).
-CREATE TABLE IF NOT EXISTS pc_local.cloud_sessions (
-  user_id text PRIMARY KEY,
-  sealed_cookie text NOT NULL,
-  -- The cloud no longer accepts it: the person signs in here again.
-  expired boolean NOT NULL DEFAULT false,
-  updated_at timestamptz NOT NULL DEFAULT now()
-);
-
--- The bytes of a recorded request's body (a file upload), until it is delivered.
-CREATE TABLE IF NOT EXISTS pc_local.request_files (
-  operation_id uuid PRIMARY KEY REFERENCES pc_local.outbox (operation_id) ON DELETE CASCADE,
-  content bytea NOT NULL
-);
-`;
-
 export async function savePersonSession(client, secret, userId, cookie) {
   await client.query(
     `INSERT INTO pc_local.cloud_sessions (user_id, sealed_cookie) VALUES ($1, $2)

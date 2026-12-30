@@ -6,6 +6,8 @@
  */
 import type { PoolClient } from "pg";
 
+const NAMES_UNSENT_RECORD = "OFFLINE_PC_LOCAL_NAMES_UNSENT_RECORD";
+
 export async function namedPcRecords(client: PoolClient, candidates: readonly number[]): Promise<number[]> {
   if (!candidates.length) return [];
   const { rows } = await client.query(
@@ -18,7 +20,7 @@ export async function namedPcRecords(client: PoolClient, candidates: readonly nu
       GROUP BY v`,
     [candidates]
   );
-  if (rows.some((row) => row.refused === true)) throw new Error("OFFLINE_PC_LOCAL_NAMES_UNSENT_RECORD");
+  if (rows.some((row) => row.refused === true)) throw new Error(NAMES_UNSENT_RECORD);
   return rows.map((row) => Number(row.v));
 }
 

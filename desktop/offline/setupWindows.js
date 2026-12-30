@@ -25,7 +25,7 @@ function createSetupWindows({ BrowserWindow, ipcMain, getMainWindow, localMode, 
     });
     open[name] = window;
     window.setMenu(null);
-    window.loadFile(path.join(__dirname, page));
+    window.loadFile(page);
     window.on('closed', () => {
       open[name] = null;
     });
@@ -55,8 +55,8 @@ function createSetupWindows({ BrowserWindow, ipcMain, getMainWindow, localMode, 
   });
 
   return {
-    openConnectWindow: () => show('connect', 'Connect this PC', 'connect.html'),
-    openPairWindow: () => show('pair', 'Use the office main PC', 'officePair.html'),
+    openConnectWindow: () => show('connect', 'Connect this PC', path.join(__dirname, 'connect.html')),
+    openPairWindow: () => show('pair', 'Use the office main PC', path.join(__dirname, 'officePair.html')),
     /** The sync process answered a sign-in. */
     connected(event) {
       if (pendingConnect) pendingConnect(event);
