@@ -401,14 +401,7 @@ export function verifyFactoryIntelligenceDelta(review,attendance,read) {
       for(const list of [lock.sources,reconciliation.sources])list.find(entry=>entry.path===ACCESS_MANIFEST).blobSha=review.sources[0].blobSha;
       reconciliation.accessRegistrations+=removed.length;
       reconciliation.reviewedAdditions+=removed.length;
-      for(const change of review.sourceChanges){
-        const records=evidence.flat().filter(entry=>entry.path===change.path);
-        assert.ok(records.length>0,"Missing reviewed source: "+change.path);
-        for(const record of records){
-          assert.equal(record.blobSha,change.previousBlobSha);
-          record.blobSha=change.blobSha;
-        }
-      }
+      applySourceChanges(review.sourceChanges,evidence);
     },
   };
 }
@@ -491,4 +484,65 @@ export function verifyJnahSelfRoleReadDelta(review,earlier,read){
       reconciliation.reviewedAdditions+=1;
     }
   };
+}
+
+// The transfer shortage question, the draft-charge revision route, the developer
+// offline switch and an earlier request limit: one reviewed record, never a tool.
+// No row may change anything but its guard chain, and only in the ways below.
+const TRANSFER_CONFIRMATION_ADDITIONS=["GET /api/auth/system-availability#1","POST /api/admin/system-availability#1","POST /api/stock-transfers/:transferId/draft-revisions#1"];
+const AVAILABILITY_MOUNT="USE / [systemAvailabilityBoundary]";
+const REVIEWED_GUARD_STEPS=[[/^(?:PUT|PATCH|POST) \/api\/(?:stock-transfers|stock-transfer-orders|vouchers\/:id\/(?:transfer|finalize))/,guards=>guards.replace("transferConfirmation > ","").replace("authorizeDraftEdit > ","")],[/^GET \/api\/.*\/stock-items\/:stockItemId\/vouchers\/:year\/:month#1$/,guards=>guards.replace(/^<anonymous> > /,"").replace(/reply(?:Offline)?MonthVouchers$/,"<anonymous>")]];
+
+export function verifyTransferConfirmationDelta(review,earlier,read){
+  assert.equal(review.enabled,false);
+  assert.deepEqual(review.additions,TRANSFER_CONFIRMATION_ADDITIONS);
+  assert.deepEqual(review.baselineAdditions,TRANSFER_CONFIRMATION_ADDITIONS.slice(0,2));
+  assert.deepEqual(review.mountAdditions,[AVAILABILITY_MOUNT]);
+  assert.deepEqual(review.sourceChanges.map(entry=>entry.path),["client/src/App.tsx"]);
+  assert.equal(review.guardChanges.length,8);
+  for(const {id,previous,current} of review.guardChanges){
+    const step=REVIEWED_GUARD_STEPS.find(([pattern])=>pattern.test(id));
+    assert.ok(step,id);
+    assert.notEqual(current,previous,id);
+    assert.equal(step[1](current),previous,id);
+  }
+  const prior=new Map();
+  for(const [file,access] of MANIFESTS){
+    const text=read(file);
+    assert.equal(blob(text),sourceBlob(review,file));
+    const restored=access?undoRouteDelta(text,true,review):undoAvailabilityMount(undoRouteDelta(text,false,{additions:review.baselineAdditions,guardChanges:[]}));
+    const previous=earlier.find(older=>older.sources.some(entry=>entry.path===file));
+    assert.ok(previous,"No earlier review covers "+file);
+    assert.equal(blob(restored),sourceBlob(previous,file));
+    prior.set(file,restored);
+  }
+  return {
+    read:file=>prior.has(file)?prior.get(file):read(file),
+    apply(lock,reconciliation,pageSources){
+      for(const [file] of MANIFESTS)for(const evidence of [lock,reconciliation])evidence.sources.find(entry=>entry.path===file).blobSha=sourceBlob(review,file);
+      reconciliation.baselineRegistrations+=review.baselineAdditions.length;
+      reconciliation.accessRegistrations+=review.additions.length;
+      reconciliation.reviewedAdditions+=review.additions.length-review.baselineAdditions.length;
+      reconciliation.reviewedGuardReplacements+=review.guardChanges.length;
+      applySourceChanges(review.sourceChanges,pageSources);
+    },
+  };
+}
+
+function undoAvailabilityMount(text){
+  const line="    "+JSON.stringify(AVAILABILITY_MOUNT)+",\n";
+  assert.equal(text.split(line).length,2,"Reviewed mount not found once");
+  const count=JSON.parse(text).middlewareMountCount;
+  return text.replace(line,"").replace('"middlewareMountCount": '+count+',','"middlewareMountCount": '+(count-1)+',');
+}
+
+function applySourceChanges(changes,evidence){
+  for(const change of changes){
+    const records=evidence.flat().filter(entry=>entry.path===change.path);
+    assert.ok(records.length>0,"Missing reviewed source: "+change.path);
+    for(const record of records){
+      assert.equal(record.blobSha,change.previousBlobSha);
+      record.blobSha=change.blobSha;
+    }
+  }
 }

@@ -50,6 +50,7 @@
         "GET /api/intercompany-container-trading/linked-trades/:tradeId/partial-return-replay-preview [requireAuth > <anonymous> > <anonymous> > validateRequest > handlePreview]",
         "POST /api/intercompany-container-trading/linked-trades/:tradeId/partial-return-replay-apply [requireAuth > <anonymous> > <anonymous> > <anonymous> > <anonymous> > <anonymous> > <anonymous> > <anonymous> > validateRequest > handleApply]",
         "GET /api/auth/me/jnah-correction-memberships [requireAuth > <anonymous> > validateRequest > readOwnCorrectionMemberships]",
+        "POST /api/stock-transfers/:transferId/draft-revisions [requireAuth > requireNonPOS > <anonymous> > validateRequest > <anonymous>]",
         "GET /api/stock-query/directory [requireAuth > requireNonPOS > <anonymous>]",
         "GET /api/pos/retail/sales/search-page [requireAuth > <anonymous>]",
         "GET /api/pos/retail/stock-counts/page [requireAuth > <anonymous>]",
@@ -82,6 +83,38 @@
       ],
       "routeManifestMountAdditions": [],
       "routeManifestReplacements": [
+        {
+          "expected": "PUT /api/stock-transfers/:id [requireAuth > validateRequest > <anonymous>]",
+          "actual": "PUT /api/stock-transfers/:id [requireAuth > transferConfirmation > validateRequest > authorizeDraftEdit > <anonymous>]"
+        },
+        {
+          "expected": "PATCH /api/vouchers/:id/transfer [requireAuth > requireNonPOS > <anonymous>]",
+          "actual": "PATCH /api/vouchers/:id/transfer [requireAuth > transferConfirmation > requireNonPOS > <anonymous>]"
+        },
+        {
+          "expected": "POST /api/vouchers/:id/finalize [requireAuth > requireNonPOS > <anonymous>]",
+          "actual": "POST /api/vouchers/:id/finalize [requireAuth > transferConfirmation > requireNonPOS > <anonymous>]"
+        },
+        {
+          "expected": "POST /api/stock-transfers/:id/approve [requireAuth > requireNonPOS > <anonymous> > validateRequest > <anonymous>]",
+          "actual": "POST /api/stock-transfers/:id/approve [requireAuth > transferConfirmation > requireNonPOS > <anonymous> > validateRequest > <anonymous>]"
+        },
+        {
+          "expected": "POST /api/stock-transfers [requireAuth > validateRequest > <anonymous>]",
+          "actual": "POST /api/stock-transfers [requireAuth > validateRequest > transferConfirmation > <anonymous>]"
+        },
+        {
+          "expected": "POST /api/stock-transfer-orders [requireAuth > validateRequest > <anonymous>]",
+          "actual": "POST /api/stock-transfer-orders [requireAuth > validateRequest > transferConfirmation > <anonymous>]"
+        },
+        {
+          "expected": "GET /api/offline-reports/location-stock-movements/:locationId/stock-items/:stockItemId/vouchers/:year/:month [requireAuth > requireNonPOS > <anonymous> > <anonymous> > <anonymous>]",
+          "actual": "GET /api/offline-reports/location-stock-movements/:locationId/stock-items/:stockItemId/vouchers/:year/:month [<anonymous> > requireAuth > requireNonPOS > <anonymous> > <anonymous> > replyOfflineMonthVouchers]"
+        },
+        {
+          "expected": "GET /api/locations/:locationId/stock-items/:stockItemId/vouchers/:year/:month [requireAuth > <anonymous>]",
+          "actual": "GET /api/locations/:locationId/stock-items/:stockItemId/vouchers/:year/:month [<anonymous> > requireAuth > replyMonthVouchers]"
+        },
         {
           "expected": "POST /api/payroll/workers/:id/deductions [requireAuth > validateRequest > <anonymous>]",
           "actual": "POST /api/payroll/workers/:id/deductions [requireAuth > requireNonPOS > validateRequest > <anonymous>]"
