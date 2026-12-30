@@ -24,17 +24,4 @@ FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname IN ('factory_
 SQL
 echo 'Isolated ERP database, users, companies, assignments'
 db -c "select current_database(), (select count(*) from public.users), (select count(*) from public.companies), (select count(*) from public.user_company_roles)"
-[[ "$DATABASE_URL" == *"@dpg-dcqcmnjl550s73bca990-a"* ]] || exit 1
-db <<'FIX' || echo 'RFAIL'
-begin read only;
-set local app.company_scope_maintenance='on';
-with z as (select i.*,s.code,l.name loc from inventory i left join stock_items s on s.id=i.stock_item_id left join locations l on l.id=i.location_id where i.company_id in(select id from companies where name='Lubumbashi') and i.quantity=0 and i.total_value<>0)select 'RP',case when abs(total_value)<=.10 then 'cents' when total_value<0 then 'negative' when average_rate>0 and round(total_value/nullif(average_rate,0))>=1 and abs(total_value-round(total_value/nullif(average_rate,0))*average_rate)<=round(total_value/nullif(average_rate,0))*.005+.005 then 'rate' else 'other' end,count(*),sum(total_value) from z where loc is null group by 2;
-with z as (select i.*,s.code,l.name loc from inventory i left join stock_items s on s.id=i.stock_item_id left join locations l on l.id=i.location_id where i.company_id in(select id from companies where name='Lubumbashi') and i.quantity=0 and i.total_value<>0)select 'RN',location_id,code,total_value,average_rate from z where total_value< -1 order by 4 limit 8;
-select 'RL',id,name,active,created_at::date,deleted_at::date from locations where company_id=1 order by id limit 15;
-with z as (select i.*,s.code,l.name loc from inventory i left join stock_items s on s.id=i.stock_item_id left join locations l on l.id=i.location_id where i.company_id in(select id from companies where name='Lubumbashi') and i.quantity=0 and i.total_value<>0)select 'RV',count(distinct z.id),count(distinct z.location_id),min(t.created_at),max(t.created_at) from z join stock_transfer_vouchers t on t.destination_location_id=z.location_id join stock_transfer_items i on i.transfer_id=t.id and i.stock_item_id=z.stock_item_id where z.loc is null;
-select 'RA',table_name,action,count(*),min(created_at),max(created_at) from audit_log where company_id=1 and (table_name ilike '%location%' or action ilike '%reset%' or entity_type ilike '%location%' or action ilike '%wipe%') group by 2,3 limit 20;
-select 'RH',min(created_at) from audit_log where company_id=1;
-with z as (select i.*,s.code,l.name loc from inventory i left join stock_items s on s.id=i.stock_item_id left join locations l on l.id=i.location_id where i.company_id in(select id from companies where name='Lubumbashi') and i.quantity=0 and i.total_value<>0)select 'RU',count(distinct z.id),sum(z.total_value) from z where loc is null and exists(select from inventory i join locations l on l.id=i.location_id where i.company_id=1 and i.stock_item_id=z.stock_item_id and i.total_value=z.total_value and i.quantity<>0);
-rollback;
-FIX
 exec npm start
