@@ -30,6 +30,7 @@ export const ERP_ONLINE_ONLY_COMPANY_ROUTES: readonly OnlineOnlyRoute[] = Object
   online("POST", "/api/admin/fix-sales-inventory", WHY.REPAIR),
   online("POST", "/api/admin/force-refresh-all", WHY.SYSTEM),
   online("POST", "/api/admin/force-refresh-privileged", WHY.SYSTEM),
+  online("POST", "/api/admin/system-availability", WHY.SYSTEM),
   online("POST", "/api/admin/idempotency-claims/reap", WHY.REPAIR),
   online("POST", "/api/admin/initialize-accounting-balances", WHY.REPAIR),
   online("POST", "/api/admin/legacy-employee-accounts/migrate-all", WHY.REPAIR),

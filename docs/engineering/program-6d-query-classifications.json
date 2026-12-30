@@ -7921,6 +7921,34 @@
       "rationale": "The nightly cleanup checks its whole list of deleted rows against one linked table per statement. A single combined condition timed out on a table with millions of rows.",
       "status": "transaction-order-dependency",
       "orderingDependency": "The deleted rows are locked first with FOR UPDATE. Each statement then receives only the ids that passed the previous one, and the delete in the same transaction uses the final list."
+    },
+    {
+      "id": "P6D-4a3b56ddfd4a",
+      "reviewedAt": "2026-12-30",
+      "rationale": "Before replaying one factory request, the PC sync reads the id sequence position of each table that this request inserted into: one short read per distinct table.",
+      "status": "transaction-order-dependency",
+      "orderingDependency": "The positions must be read after the conflict check and before the replay in the same transaction, because rows created after a position are the ones the replay made."
+    },
+    {
+      "id": "P6D-51d68486df7e",
+      "reviewedAt": "2026-12-30",
+      "rationale": "After replaying one factory request, the PC sync lists the rows created in each table that the request inserted into, one read per distinct table.",
+      "status": "transaction-order-dependency",
+      "orderingDependency": "Each read starts at the position taken before the replay, and its rows are paired in order with the PC's own rows, so a table's mapping must be checked before the next one is filed."
+    },
+    {
+      "id": "P6D-5a7cb3ffeb44",
+      "reviewedAt": "2026-12-30",
+      "rationale": "Reopening a returned linked receipt checks that the accounting dates are open: two companies and two dates, so four checks at most.",
+      "status": "transaction-order-dependency",
+      "orderingDependency": "Each company's closed-period lock is taken in company id order immediately before its date checks, so a period cannot be closed between the check and the posting."
+    },
+    {
+      "id": "P6D-7da9fa196cb7",
+      "reviewedAt": "2026-12-30",
+      "rationale": "Changing the date of one optional stock transfer checks that both the old and the new accounting date are open: always two checks.",
+      "status": "transaction-order-dependency",
+      "orderingDependency": "Both guards must pass before the voucher date is updated in the same transaction, and each raises its own error for a closed date."
     }
   ]
 }

@@ -339,6 +339,8 @@ describe("websocket broadcast before setup", () => {
   it("is a no-op until the server exists", async () => {
     vi.resetModules();
     const fresh = await import("../server/wsServer");
+    // Loading the module sets up the database, which logs its own configuration.
+    h.info.mockClear();
     expect(() => fresh.broadcast({ type: "early" })).not.toThrow();
     expect(h.info).not.toHaveBeenCalled();
   });

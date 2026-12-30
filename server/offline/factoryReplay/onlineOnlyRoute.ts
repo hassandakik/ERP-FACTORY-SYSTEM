@@ -24,6 +24,8 @@ export const ONLINE_ONLY_REASONS = Object.freeze({
   EMAIL_EXPORT: "Sends exports by email from the cloud.",
   REFSAC:
     "Master bale and REF SAC stock: weight is reserved atomically online; offline creation is unsupported (REF SAC docs, phases 2 and 5).",
+  CHARGED_DRAFT:
+    "Quantities of a transfer that already carries draft charges: saved online against the exact version the editor saw.",
   WALLET:
     "FX agent wallet funding: the EUR wallet and its USD payment are reconciled online against the approved rate.",
 });
