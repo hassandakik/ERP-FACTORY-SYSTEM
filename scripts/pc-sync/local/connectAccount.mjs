@@ -52,6 +52,8 @@ async function stillConnected(local, cloud, accountId, username, password) {
  * never takes the copy over: the PC remembers them, so they can sign in without
  * internet and their work is sent under their own account.
  *
+ * @param {import("pg").Client | import("pg").PoolClient} local
+ * @param {string} cloudUrl
  * @param {{ username: string, password: string, cloud: ReturnType<typeof createCloudClient>, secret: string, fetch?: typeof fetch }} signIn
  * @returns {Promise<{ cloud: ReturnType<typeof createCloudClient> | null }>} the copy's new cloud client, if it changed
  */
