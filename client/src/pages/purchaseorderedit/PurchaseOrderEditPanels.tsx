@@ -28,14 +28,13 @@ export function OrderLinePanel({ model }: { model: Model }) {
 }
 export function OrderChargePanel({ model }: { model: Model }) {
   const linked = model.po?.linkedEdit;
-  const historical = linked?.originKind === "historical-po";
   const adding = addingArticle(model);
   return (
-    <fieldset disabled={!!linked && (!linked.editable || (!historical && !adding))}>
+    <fieldset disabled={!!linked && !linked.editable}>
       <PurchaseOrderEditCharges
         linkedMode={!!linked}
         documentOnly={adding}
-        linkedFreightContext={linked?.freightContext}
+        linkedFreightContext={linked?.originKind === "excel" ? undefined : (linked?.freightContext ?? null)}
         model={model}
       />
     </fieldset>

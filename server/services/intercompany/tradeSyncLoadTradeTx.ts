@@ -78,6 +78,7 @@ export type LinkedTradeEditInput = {
   requestKey: string;
   postingDate: string;
   reason: string;
+  supplierCharges?: import("./trade-sync/supplierCharges").SupplierCharges;
   lines: LinkedLineEdit[];
 };
 

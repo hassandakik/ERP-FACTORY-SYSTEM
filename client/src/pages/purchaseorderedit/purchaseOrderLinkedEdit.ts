@@ -44,8 +44,8 @@ const originalPayerChanged = (data: PurchaseOrderUpdate, po: PurchaseOrder) =>
   (data.freightOwnAccountId ?? null) !== (po.freightOwnAccountId ?? null) ||
   (data.freightParentAccountId ?? null) !== (po.freightParentAccountId ?? null);
 
-function assertProtectedIdentity(data: PurchaseOrderUpdate, po: PurchaseOrder, historical: boolean) {
-  if (headerChanged(data, po) || (!historical && chargesChanged(data, po)) || originalPayerChanged(data, po))
+function assertProtectedIdentity(data: PurchaseOrderUpdate, po: PurchaseOrder, allowCharges: boolean) {
+  if (headerChanged(data, po) || (!allowCharges && chargesChanged(data, po)) || originalPayerChanged(data, po))
     throw new Error(purchaseordereditText("purchaseorderedit.linkedPoNumberStatus"));
 }
 
@@ -114,11 +114,11 @@ function linkedEditLines(
   return data.items.map((item) => linkedEditLine(item, { original, links, historical }));
 }
 
-function linkedEditCharges(data: PurchaseOrderUpdate, historical: boolean) {
+function linkedEditCharges(data: PurchaseOrderUpdate) {
   return Object.fromEntries(
     chargeFields.map((field) => {
       const raw = String(data[field as keyof typeof data] ?? "").trim() || "0";
-      if (historical && !/^\d+(?:\.\d{1,2})?$/.test(raw))
+      if (!/^\d+(?:\.\d{1,2})?$/.test(raw))
         throw new Error(purchaseordereditText("purchaseorderedit.enterNonnegativeUsdCharges"));
       return [field, raw];
     })
@@ -189,16 +189,17 @@ export function buildLinkedEditPayload(
   const historical = linked.originKind === "historical-po";
   const added = data.items.filter((item) => item.id === undefined);
   if (added.length) return buildAdditionPayload(data, po, linked, form, added);
-  assertProtectedIdentity(data, po, historical);
+  assertProtectedIdentity(data, po, true);
   assertFreightMigrated(data, po, linked, historical);
   const lines = linkedEditLines(data, po, linked, historical);
   if (linked.originKind === "historical-po") assertAdjustmentEvidence(form);
-  const charges = linkedEditCharges(data, historical);
+  const charges = linkedEditCharges(data);
   const freightPayerChange = freightPayerChangeFor(linked, historical, form);
   return {
     expectedVersion: linked.version,
     reason: historical ? adjustmentReason.trim() : "Save open linked purchase order changes",
     lines,
+    ...(!historical && chargesChanged(data, po) ? { supplierCharges: charges } : {}),
     ...(historical
       ? {
           charges,

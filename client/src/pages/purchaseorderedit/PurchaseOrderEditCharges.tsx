@@ -96,7 +96,7 @@ export function PurchaseOrderEditCharges({
           <Label htmlFor="freight">{t("purchaseorderedit.freight")}</Label>
           <NumericInput
             id="freight"
-            disabled={documentOnly || (linkedMode && !linkedFreightContext?.freightEditable)}
+            disabled={documentOnly || (linkedFreightContext !== undefined && !linkedFreightContext?.freightEditable)}
             step="0.01"
             value={freight}
             onChange={(event) => setFreight(event.target.value)}
