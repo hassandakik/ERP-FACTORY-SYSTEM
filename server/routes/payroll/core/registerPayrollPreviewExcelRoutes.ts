@@ -1,17 +1,15 @@
 // Extracted from ./preview.ts
-import { companyLogoImage, solidFill } from "../../../lib/excelSheet";
-import { sendWorkbook } from "../../../excelHelper";
-import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
+import { sendFinancialReport } from "../../../services/companyReportWorkbook";
+import { addCompanyHeading } from "../../../lib/excelSheet";
+import { loadCompanyDocumentIdentity } from "../../../services/companyDocumentIdentity";
+import { solidFill } from "../../../lib/excelSheet";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
-import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
 import { payrollPreviewExcelInput } from "./payrollCoreSchemas";
-import { eq } from "drizzle-orm";
 import ExcelJS from "exceljs";
-import { companies } from "@shared/schema";
 import { getFactoryCompanyId } from "./_helpers";
 
 const SHEET_COLUMNS = [
@@ -65,27 +63,15 @@ export function registerPayrollPreviewExcelRoutes(app: Express) {
           return res.status(400).json({ message: "companyId, periodStart, periodEnd and rows required" });
         }
 
-        const [company] = await db.select().from(companies).where(eq(companies.id, companyId));
-        const companyName = company?.name || "Company";
+        const identity = await loadCompanyDocumentIdentity(companyId);
 
         const wb = new ExcelJS.Workbook();
         const ws = wb.addWorksheet("Payroll");
 
-        // ── Logo ─────────────────────────────────────────────────────────────
-        const logoId = companyLogoImage(wb);
-
         const NUM_COLS = 14;
 
-        // Row 1 — logo placeholder
-        const logoRow = ws.addRow([]);
-        logoRow.height = 72;
-        if (logoId !== null) ws.addImage(logoId, { tl: { col: 0, row: 0 }, ext: { width: 260, height: 72 } });
-
-        // Row 2 — company name
-        const rCo = ws.addRow([companyName]);
-        rCo.getCell(1).font = { bold: true, size: 15, color: { argb: "FF1F3864" } };
-        rCo.getCell(1).alignment = { horizontal: "center" };
-        ws.mergeCells(rCo.number, 1, rCo.number, NUM_COLS);
+        // Rows 1 and 2 — logo and company name
+        addCompanyHeading(wb, ws, identity, { columns: NUM_COLS, logoWidth: 260, logoHeight: 72, fontSize: 15 });
 
         // Row 3 — report title
         const rTitle = ws.addRow(["Payroll Preview"]);
@@ -251,8 +237,9 @@ export function registerPayrollPreviewExcelRoutes(app: Express) {
         ws.views = [{ state: "frozen", ySplit: hdr.number, activeCell: "A" + (hdr.number + 1) }];
 
         // ── Stream out ───────────────────────────────────────────────────────
-        styleUniversalFinancialWorkbook(wb, [{ name: "Payroll", headerRow: hdr.number }]);
-        await sendWorkbook(res, wb, `Payroll_${periodStart}_${periodEnd}.xlsx`);
+        await sendFinancialReport(res, wb, `Payroll_${periodStart}_${periodEnd}.xlsx`, identity.appearance, [
+          { name: "Payroll", headerRow: hdr.number },
+        ]);
       } catch (err) {
         logger.error("preview-excel error", { error: err });
         if (!res.headersSent) sendHttpError(res, err);

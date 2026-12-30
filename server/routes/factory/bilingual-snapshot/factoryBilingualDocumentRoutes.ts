@@ -1,3 +1,4 @@
+import { loadCompanyDocumentIdentity } from "../../../services/companyDocumentIdentity";
 import { writeWorkbookBuffer } from "../../../lib/exportWorker/workbookWorker";
 import { sendWorkbookBytes } from "../../../excelHelper";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
@@ -164,7 +165,12 @@ export function registerFactoryBilingualDocumentRoutes(app: Express): void {
         const rendered =
           format === "pdf"
             ? await buildCanonicalInvoicePdf(document, { hideSelling, noCharges, language })
-            : await buildCanonicalInvoiceExcel(document, { hideSelling, noCharges, language });
+            : await buildCanonicalInvoiceExcel(document, {
+                hideSelling,
+                noCharges,
+                language,
+                identity: await loadCompanyDocumentIdentity(companyId),
+              });
         res.status(200);
         res.setHeader(
           "Content-Type",

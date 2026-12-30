@@ -1,8 +1,7 @@
+import { sendFinancialReport } from "../../services/companyReportWorkbook";
 import { solidFill } from "../../lib/excelSheet";
-import { sendWorkbook } from "../../excelHelper";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 // Extracted from ./accountStatementRoutes.ts
-import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 import type { Response } from "express";
 import { normalizeStatementDate } from "../../lib/accountStatementExportSafety";
 import { presentAccountMigrationStatementRow } from "../../lib/accountMigrationStatementNarration";
@@ -40,6 +39,7 @@ export async function sendAccountStatementExcel(
     txRows,
     accountName,
     hdr,
+    appearance,
   }: Pick<
     Extract<Awaited<ReturnType<typeof loadAccountStatementExportData>>, { done: false }>,
     | "enrichedRows"
@@ -57,6 +57,7 @@ export async function sendAccountStatementExcel(
     | "txRows"
     | "accountName"
     | "hdr"
+    | "appearance"
   >,
   res: Response
 ) {
@@ -188,10 +189,12 @@ export async function sendAccountStatementExcel(
   sheet.pageSetup.printArea = `A1:F${cbRow.number}`;
   sheet.headerFooter.oddFooter = "&LAccount Statement&CPage &P of &N&R&D";
 
-  const safeAccName = accountName.replace(/[^\w\s.()-]/g, "_").replace(/\s+/g, "_");
-  styleUniversalFinancialWorkbook(workbook, [
+  await sendFinancialReport(res, workbook, statementFileName(accountName), appearance, [
     { name: "Statement", headerRow: hdr.number },
     { name: "Currency Detail", headerRow: 7 },
   ]);
-  await sendWorkbook(res, workbook, `${safeAccName}_Statement.xlsx`);
+}
+
+function statementFileName(accountName: string): string {
+  return `${accountName.replace(/[^\w\s.()-]/g, "_").replace(/\s+/g, "_")}_Statement.xlsx`;
 }

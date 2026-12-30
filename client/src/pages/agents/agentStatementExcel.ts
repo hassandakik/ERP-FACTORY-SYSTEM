@@ -1,3 +1,5 @@
+import { allSheets } from "@shared/universal-excel/sheetLayouts";
+import { optionalSpecializedExcelAppearance } from "@/lib/excelAppearanceClient";
 import { formatDate } from "@/lib/format";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 /**
@@ -91,10 +93,7 @@ export async function buildAgentStatementWorkbook(
   const worksheet = wb.worksheets[0];
   const moneyFmt = excelNumberFormat("money", { currencyCode });
   for (const column of [3, 4, 5]) worksheet.getColumn(column).numFmt = moneyFmt;
-  styleUniversalFinancialWorkbook(
-    wb,
-    wb.worksheets.map((ws) => ({ name: ws.name, headerRow: 1 }))
-  );
+  styleUniversalFinancialWorkbook(wb, allSheets(wb, { headerRow: 1 }), await optionalSpecializedExcelAppearance());
   return wb;
 }
 

@@ -1,3 +1,5 @@
+import { allSheets } from "@shared/universal-excel/sheetLayouts";
+import type { UniversalExcelAppearance } from "@shared/universal-excel/design";
 import { solidFill } from "../../../../lib/excelSheet";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factoryOperationalStyle";
@@ -68,7 +70,8 @@ function sheet(wb: ExcelJS.Workbook, title: string, head: string[], lines: Cell[
 export function buildFactoryDispatchOrderDashboardWorkbook(
   data: FactoryDispatchOrderOverview,
   history: DispatchHistoryEntry[],
-  historyHasMore: boolean
+  historyHasMore: boolean,
+  appearance?: UniversalExcelAppearance
 ): ExcelJS.Workbook {
   const wb = createWorkbook();
   wb.creator = "HMD Factory Dispatch";
@@ -257,12 +260,6 @@ export function buildFactoryDispatchOrderDashboardWorkbook(
     ["Source", "Event ID", "Trip ID", "Event", "Actor", "UTC date", "Reason", "Original details JSON"],
     aud
   );
-  styleFactoryOperationalWorkbook(
-    wb,
-    wb.worksheets.map((worksheet) => ({
-      name: worksheet.name,
-      headerRow: 1,
-    }))
-  );
+  styleFactoryOperationalWorkbook(wb, allSheets(wb, { headerRow: 1 }), appearance);
   return wb;
 }

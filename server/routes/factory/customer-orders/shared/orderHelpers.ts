@@ -1,3 +1,4 @@
+import { loadCompanyDocumentIdentity } from "../../../../services/companyDocumentIdentity";
 import { buildSafeFilename as buildExportFilename } from "../../../../lib/contentDisposition";
 import {
   buildCanonicalInvoiceExcel,
@@ -25,5 +26,6 @@ export async function buildOrderExcelBuffer(
     hideSelling,
     noCharges: false,
     language: "en",
+    identity: await loadCompanyDocumentIdentity(companyId),
   });
 }

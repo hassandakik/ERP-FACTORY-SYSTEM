@@ -1,3 +1,4 @@
+import type { UniversalExcelAppearance } from "@shared/universal-excel/design";
 import { writeWorkbookBuffer } from "../../lib/exportWorker/workbookWorker";
 import ExcelJS from "exceljs";
 import type { RefSacStockReport } from "@shared/factoryRefSacReports";
@@ -83,7 +84,7 @@ export function appendRefSacStockWorksheet(
   return { name: stock.name, headerRow: 1 };
 }
 
-export async function buildRefSacReportWorkbook(report: RefSacStockReport): Promise<Buffer> {
+export async function buildRefSacReportWorkbook(report: RefSacStockReport, appearance?: UniversalExcelAppearance) {
   const workbook = new ExcelJS.Workbook();
   const styles = [appendRefSacStockWorksheet(workbook, report)];
 
@@ -193,6 +194,6 @@ export async function buildRefSacReportWorkbook(report: RefSacStockReport): Prom
   notes.getColumn(2).width = 100;
   notes.getColumn(2).alignment = { wrapText: true };
   styles.push({ name: notes.name, headerRow: 1 });
-  styleFactoryOperationalWorkbook(workbook, styles);
+  styleFactoryOperationalWorkbook(workbook, styles, appearance);
   return writeWorkbookBuffer(workbook);
 }

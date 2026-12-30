@@ -1,4 +1,5 @@
 // Extracted from ./supplier-usage.ts
+import { loadCompanyDocumentIdentity } from "../../services/companyDocumentIdentity";
 import type { Request, Response } from "express";
 import type { AppDb } from "../shared/routeBoundaryTypes";
 import { sqlArray } from "../../lib/sqlArray";
@@ -40,11 +41,7 @@ export async function validateSupplierUsageReportRequest(req: Request, res: Resp
   const containerIds = allContainers.map((c) => c.id);
 
   if (containerIds.length === 0) {
-    if (format === "pdf") {
-      return { done: true as const, value: generateEmptyPdf(res, company.name, startDate, endDate) };
-    } else {
-      return { done: true as const, value: generateEmptyExcel(res, company.name, startDate, endDate) };
-    }
+    return { done: true as const, value: sendEmptyReport(res, format, company, startDate, endDate) };
   }
 
   const allRawStock = await db
@@ -89,4 +86,15 @@ export async function validateSupplierUsageReportRequest(req: Request, res: Resp
     relevantRawStock,
     allMixSources,
   };
+}
+
+async function sendEmptyReport(
+  res: Response,
+  format: "pdf" | "excel",
+  company: { id: number; name: string },
+  startDate: string,
+  endDate: string
+) {
+  if (format === "pdf") return generateEmptyPdf(res, company.name, startDate, endDate);
+  return generateEmptyExcel(res, await loadCompanyDocumentIdentity(company.id), startDate, endDate);
 }

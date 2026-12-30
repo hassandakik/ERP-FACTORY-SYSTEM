@@ -1,3 +1,4 @@
+import { optionalSpecializedExcelAppearance } from "@/lib/excelAppearanceClient";
 import { defined } from "@shared/defined";
 import type { ExcelJS } from "@/lib/excelHelper";
 import type { UniversalExcelColumn } from "@shared/universal-excel/engine";
@@ -46,6 +47,7 @@ export async function exportSalesReportExcel(salesData: SalesReportItem[], proje
   const { workbook } = buildUniversalExcelWorkbook({
     schemaVersion: 1,
     mode: "report",
+    appearance: await optionalSpecializedExcelAppearance(),
     title: salesReportText("sales-report.detailedSalesReport"),
     currencyCode,
     sheets: [

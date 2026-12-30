@@ -32,7 +32,8 @@ export interface SpecializedWorkbookStyleOptions {
   /** When supplied, require exact sheet order, including hidden support tabs. */
   expectedSheetNames?: readonly string[];
   sheets?: readonly SpecializedWorkbookSheet[];
-  appearance?: UniversalExcelAppearance;
+  /** Required, so a new report cannot forget the company's saved design. */
+  appearance: UniversalExcelAppearance | undefined;
 }
 
 /** Applies the shared accent to the existing, non-empty cells of a validated report header row. */
@@ -55,10 +56,7 @@ function brandHeaderRow(row: ExcelJS.Row, design: ReturnType<typeof resolveUnive
   }
 }
 
-export function styleSpecializedWorkbook(
-  workbook: ExcelJS.Workbook,
-  options: SpecializedWorkbookStyleOptions = {}
-): void {
+export function styleSpecializedWorkbook(workbook: ExcelJS.Workbook, options: SpecializedWorkbookStyleOptions): void {
   const design = resolveUniversalExcelAppearance(options.appearance);
   const existing = workbook.worksheets.map((sheet) => sheet.name);
   const expectedSheetNames = options.expectedSheetNames;

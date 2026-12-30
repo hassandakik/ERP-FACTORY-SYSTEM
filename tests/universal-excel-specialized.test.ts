@@ -49,6 +49,7 @@ describe("Phase 8 specialized workbook adapter", () => {
     const wb = buildThreeSheetSpForm();
     const originalFormula = defined(wb.getWorksheet("ENTRY"), '"ENTRY" worksheet').getCell("C4").value;
     styleSpecializedWorkbook(wb, {
+      appearance: undefined,
       expectedSheetNames: ["Costing", "Sales", "ENTRY"],
       sheets: [
         { name: "Costing", purpose: "formula-support" },
@@ -88,6 +89,7 @@ describe("Phase 8 specialized workbook adapter", () => {
     ws.getCell("A1").font = { bold: true, color: { argb: "FF334455" } };
     const original = JSON.stringify(ws.model);
     styleSpecializedWorkbook(wb, {
+      appearance: undefined,
       expectedSheetNames: ["Make Your Order"],
       sheets: [{ name: "Make Your Order", purpose: "import-template" }],
     });
@@ -127,6 +129,7 @@ describe("Phase 8 specialized workbook adapter", () => {
     refs.getRow(4).values = ["000001234", "HMD100"];
     const before = matrix.getCell("D7").value;
     styleSpecializedWorkbook(wb, {
+      appearance: undefined,
       expectedSheetNames: ["Monthly Production", "Worker Breakdown", "Daily Summary", "Bale References"],
       sheets: wb.worksheets.map((sheet) => ({ name: sheet.name, purpose: "report" as const })),
     });
@@ -151,9 +154,7 @@ describe("Phase 8 specialized workbook adapter", () => {
     for (let i = 1; i <= 30_001; i += 1) {
       raw.addRow(["V" + String(i).padStart(5, "0"), "USD", i]);
     }
-    styleSpecializedWorkbook(wb, {
-      sheets: [{ name: "SUMMARY", purpose: "report" }],
-    });
+    styleSpecializedWorkbook(wb, { appearance: undefined, sheets: [{ name: "SUMMARY", purpose: "report" }] });
     expect(raw.rowCount).toBe(30_002);
     expect(raw.getCell("A1").value).toBe("voucher_number");
     expect(raw.getCell("A30002").value).toBe("V30001");
@@ -175,9 +176,7 @@ describe("Phase 8 specialized workbook adapter", () => {
     ws.addRow(["Amount", 4321.75]);
     ws.mergeCells("A1:B1");
     const before = [...ws.model.merges];
-    styleSpecializedWorkbook(wb, {
-      sheets: [{ name: "TCNU3846298", purpose: "report" }],
-    });
+    styleSpecializedWorkbook(wb, { appearance: undefined, sheets: [{ name: "TCNU3846298", purpose: "report" }] });
     expect(ws.getCell("B3").value).toBe(5000.25);
     expect(ws.getCell("B7").value).toBe(4321.75);
     expect(ws.model.merges).toEqual(before);
@@ -189,27 +188,23 @@ describe("Phase 8 specialized workbook adapter", () => {
     const wb = buildThreeSheetSpForm();
     const creator = wb.creator;
     expect(() =>
-      styleSpecializedWorkbook(wb, {
-        expectedSheetNames: ["ENTRY", "Costing", "Sales"],
-      })
+      styleSpecializedWorkbook(wb, { appearance: undefined, expectedSheetNames: ["ENTRY", "Costing", "Sales"] })
     ).toThrow(/sheet order changed/);
+    expect(() => styleSpecializedWorkbook(wb, { appearance: undefined, sheets: [{ name: "None" }] })).toThrow(
+      /not found/
+    );
     expect(() =>
-      styleSpecializedWorkbook(wb, {
-        sheets: [{ name: "None" }],
-      })
-    ).toThrow(/not found/);
-    expect(() =>
-      styleSpecializedWorkbook(wb, {
-        sheets: [{ name: "ENTRY" }, { name: "ENTRY" }],
-      })
+      styleSpecializedWorkbook(wb, { appearance: undefined, sheets: [{ name: "ENTRY" }, { name: "ENTRY" }] })
     ).toThrow(/Duplicate/);
     expect(() =>
       styleSpecializedWorkbook(wb, {
+        appearance: undefined,
         sheets: [{ name: "ENTRY", purpose: "import-template", printBrand: true }],
       })
     ).toThrow(/must not be restyled/);
     expect(() =>
       styleSpecializedWorkbook(wb, {
+        appearance: undefined,
         sheets: [{ name: "Costing", purpose: "formula-support", brandHeader: true, headerRow: 1 }],
       })
     ).toThrow(/Invalid specialized report header/);
@@ -223,6 +218,7 @@ describe("Phase 8 specialized workbook adapter", () => {
     ws.addRow(["Item Code", "Total"]);
     ws.addRow(["HMD100", 450.25]);
     styleSpecializedWorkbook(wb, {
+      appearance: undefined,
       sheets: [{ name: "Overview", purpose: "report", headerRow: 1, brandHeader: true }],
     });
     expect(ws.getCell("A1").font.bold).toBe(true);

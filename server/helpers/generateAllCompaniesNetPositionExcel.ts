@@ -1,3 +1,5 @@
+import { allSheets } from "@shared/universal-excel/sheetLayouts";
+import { DEFAULT_EXCEL_APPEARANCE_SETTINGS } from "@shared/universal-excel/appearanceSettings";
 import { solidFill } from "../lib/excelSheet";
 import { writeWorkbookBuffer } from "../lib/exportWorker/workbookWorker";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
@@ -175,10 +177,8 @@ export async function generateAllCompaniesNetPositionExcel(
 
   addCompanySheets();
 
-  styleUniversalFinancialWorkbook(
-    wb,
-    wb.worksheets.map((ws) => ({ name: ws.name }))
-  );
+  // Covers several companies, so it carries the system design and not one company's.
+  styleUniversalFinancialWorkbook(wb, allSheets(wb), DEFAULT_EXCEL_APPEARANCE_SETTINGS);
   return writeWorkbookBuffer(wb);
 
   function addCompanySheets() {

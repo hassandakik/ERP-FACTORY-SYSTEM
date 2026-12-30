@@ -1,3 +1,6 @@
+import { allSheets } from "@shared/universal-excel/sheetLayouts";
+import { optionalSpecializedExcelAppearance } from "@/lib/excelAppearanceClient";
+import type { UniversalExcelAppearance } from "@shared/universal-excel/design";
 import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factoryOperationalStyle";
 import type ExcelJS from "exceljs";
 import type { ProductionTargetBonusReport } from "@shared/productionTargetBonusReporting";
@@ -15,7 +18,8 @@ import { factoryProductionText } from "@/i18n/catalog/factory-production";
 /** Pure workbook construction allows testing without browser downloads. */
 export function buildProductionBonusReportWorkbook(
   report: ProductionTargetBonusReport,
-  WorkbookCtor: new () => ExcelJS.Workbook
+  WorkbookCtor: new () => ExcelJS.Workbook,
+  appearance?: UniversalExcelAppearance
 ): ExcelJS.Workbook {
   // Revalidate financial totals against source rows rather than trusting a
   // caller-supplied summary. Inconsistent/missing payment evidence is an error.
@@ -33,21 +37,14 @@ export function buildProductionBonusReportWorkbook(
   addWorkerTotalsSheet(book, checked, subtitle);
   addBonusHistorySheet(book, checked, subtitle);
   addWorkerStatementsSheet(book, checked, subtitle);
-  styleFactoryOperationalWorkbook(
-    book,
-    book.worksheets.map((worksheet) => ({
-      name: worksheet.name,
-      titleRow: 1,
-      headerRow: 5,
-    }))
-  );
+  styleFactoryOperationalWorkbook(book, allSheets(book, { titleRow: 1, headerRow: 5 }), appearance);
   return book;
 }
 
 export async function exportProductionBonusHistoryExcel(report: ProductionTargetBonusReport): Promise<void> {
   const excelModule = await import("exceljs");
   const runtime = excelModule.default ?? excelModule;
-  const book = buildProductionBonusReportWorkbook(report, runtime.Workbook);
+  const book = buildProductionBonusReportWorkbook(report, runtime.Workbook, await optionalSpecializedExcelAppearance());
   const buffer = await book.xlsx.writeBuffer();
   const blob = new Blob([buffer], {
     type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

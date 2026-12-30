@@ -1,3 +1,5 @@
+import { loadCompanyExcelAppearance } from "../../../services/excelAppearanceSettings";
+import type { UniversalExcelAppearance } from "@shared/universal-excel/design";
 import { solidFill } from "../../../lib/excelSheet";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { contentDisposition } from "../../../lib/contentDisposition";
@@ -173,7 +175,7 @@ async function build(req: Request): Promise<EurStatement> {
 const filename = (s: EurStatement, ext: string) =>
   (s.accountName.replace(/[^a-zA-Z0-9_.-]+/g, "_").slice(0, 70) || "FX_Agent") + "_EUR_Statement." + ext;
 
-async function xlsx(s: EurStatement): Promise<Buffer> {
+async function xlsx(s: EurStatement, appearance: UniversalExcelAppearance): Promise<Buffer> {
   const book = new ExcelJS.Workbook();
   book.creator = "Business OS";
   const sheet = book.addWorksheet("EUR Ledger", { views: [{ state: "frozen", ySplit: 6 }] });
@@ -234,7 +236,7 @@ async function xlsx(s: EurStatement): Promise<Buffer> {
   sheet.addRow([
     "Deleted EUR rows (if displayed) are audit-only, not spendable. Historical USD vouchers are excluded.",
   ]);
-  styleUniversalFinancialWorkbook(book, [{ name: "EUR Ledger", titleRow: 1, headerRow: 5 }]);
+  styleUniversalFinancialWorkbook(book, [{ name: "EUR Ledger", titleRow: 1, headerRow: 5 }], appearance);
   return writeWorkbook(book);
 }
 
@@ -263,7 +265,7 @@ export function registerFactoryFxAgentStatementRoutes(app: Express) {
   app.get(route + ".xlsx", requireAuth, async (req: Request, res: Response) => {
     try {
       const statement = await build(req);
-      const buffer = await xlsx(statement);
+      const buffer = await xlsx(statement, await loadCompanyExcelAppearance(readWalletScope(req).companyId));
       sendWorkbookBytes(res, buffer, filename(statement, "xlsx"));
     } catch (error) {
       if (!res.headersSent) res.status(400).json({ message: getErrorMessage(error) });

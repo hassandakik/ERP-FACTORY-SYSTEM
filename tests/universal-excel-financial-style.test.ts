@@ -34,10 +34,14 @@ function ledger(): ExcelJS.Workbook {
 describe("Phase 7 financial workbook presentation", () => {
   it("preserves exact DR/CR values, signed balances, formulas and native FX after Excel round trip", async () => {
     const wb = ledger();
-    styleUniversalFinancialWorkbook(wb, [
-      { name: "Statement", headerRow: 1 },
-      { name: "Currency Detail", headerRow: 7 },
-    ]);
+    styleUniversalFinancialWorkbook(
+      wb,
+      [
+        { name: "Statement", headerRow: 1 },
+        { name: "Currency Detail", headerRow: 7 },
+      ],
+      undefined
+    );
     expect(wb.creator).toBe("DAKZO SYSTEMS");
     const ws = defined(wb.getWorksheet("Statement"), '"Statement" worksheet');
     expect(ws.getCell("E2").value).toBe(-120.25);
@@ -79,7 +83,7 @@ describe("Phase 7 financial workbook presentation", () => {
       merges: [...ws.model.merges],
       values: [ws.getCell("C4").value, ws.getCell("D3").value, ws.getCell("E3").value],
     };
-    styleUniversalFinancialWorkbook(wb, [{ name: "Statement", headerRow: 1 }, { name: "Currency Detail" }]);
+    styleUniversalFinancialWorkbook(wb, [{ name: "Statement", headerRow: 1 }, { name: "Currency Detail" }], undefined);
     expect(ws.rowCount).toBe(before.rowCount);
     expect(ws.model.merges).toEqual(before.merges);
     expect(ws.getColumn(5).numFmt).toBe(before.balanceFormat);
@@ -99,10 +103,14 @@ describe("Phase 7 financial workbook presentation", () => {
     const eur = wb.addWorksheet("EUR");
     eur.addRow(["Date", "Amount", "Balance"]);
     eur.addRow(["2026-11-13", 20.25, 30.75]);
-    styleUniversalFinancialWorkbook(wb, [
-      { name: "USD", headerRow: 1 },
-      { name: "EUR", headerRow: 1 },
-    ]);
+    styleUniversalFinancialWorkbook(
+      wb,
+      [
+        { name: "USD", headerRow: 1 },
+        { name: "EUR", headerRow: 1 },
+      ],
+      undefined
+    );
     expect(wb.worksheets.map((ws) => ws.name)).toEqual(["USD", "EUR"]);
     expect(usd.getCell("C2").value).toBe(-90);
     expect(eur.getCell("C2").value).toBe(30.75);
@@ -111,13 +119,13 @@ describe("Phase 7 financial workbook presentation", () => {
 
   it("fails on unsafe layout specifications rather than silently changing financial sheets", () => {
     const wb = ledger();
-    expect(() => styleUniversalFinancialWorkbook(wb, [{ name: "Missing" }])).toThrow(/not found/);
-    expect(() => styleUniversalFinancialWorkbook(wb, [{ name: "Statement", headerRow: 99 }])).toThrow(
+    expect(() => styleUniversalFinancialWorkbook(wb, [{ name: "Missing" }], undefined)).toThrow(/not found/);
+    expect(() => styleUniversalFinancialWorkbook(wb, [{ name: "Statement", headerRow: 99 }], undefined)).toThrow(
       /header position/
     );
-    expect(() => styleUniversalFinancialWorkbook(wb, [{ name: "Statement" }, { name: "Statement" }])).toThrow(
-      /Duplicate/
-    );
+    expect(() =>
+      styleUniversalFinancialWorkbook(wb, [{ name: "Statement" }, { name: "Statement" }], undefined)
+    ).toThrow(/Duplicate/);
   });
 
   it("keeps read-only cost-center numeric amounts and textual high-precision FX columns", () => {

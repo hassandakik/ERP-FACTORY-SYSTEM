@@ -1,3 +1,6 @@
+import { allSheets } from "@shared/universal-excel/sheetLayouts";
+import { optionalSpecializedExcelAppearance } from "@/lib/excelAppearanceClient";
+import type { UniversalExcelAppearance } from "@shared/universal-excel/design";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factoryOperationalStyle";
 import type ExcelJS from "exceljs";
@@ -143,7 +146,8 @@ export function buildWeeklyBonusPaymentsWorkbook(
   rows: WeeklyBonusPaymentExportRow[],
   start: string,
   end: string,
-  WorkbookCtor: new () => ExcelJS.Workbook
+  WorkbookCtor: new () => ExcelJS.Workbook,
+  appearance?: UniversalExcelAppearance
 ): ExcelJS.Workbook {
   const book = new WorkbookCtor();
   book.creator = "Factory Production Targets";
@@ -245,14 +249,7 @@ export function buildWeeklyBonusPaymentsWorkbook(
     ]);
   }
   complete(totals, 8, factoryProductionText("factory-production.paidPostedAndNot"));
-  styleFactoryOperationalWorkbook(
-    book,
-    book.worksheets.map((worksheet) => ({
-      name: worksheet.name,
-      titleRow: 1,
-      headerRow: 5,
-    }))
-  );
+  styleFactoryOperationalWorkbook(book, allSheets(book, { titleRow: 1, headerRow: 5 }), appearance);
   return book;
 }
 
@@ -263,7 +260,13 @@ export async function exportWeeklyBonusPaymentsExcel(
 ): Promise<void> {
   const imported = await import("exceljs");
   const runtime = imported.default ?? imported;
-  const workbook = buildWeeklyBonusPaymentsWorkbook(rows, start, end, runtime.Workbook);
+  const workbook = buildWeeklyBonusPaymentsWorkbook(
+    rows,
+    start,
+    end,
+    runtime.Workbook,
+    await optionalSpecializedExcelAppearance()
+  );
   const buffer = await workbook.xlsx.writeBuffer();
   const blob = new Blob([buffer], {
     type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

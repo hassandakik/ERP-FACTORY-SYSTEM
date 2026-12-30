@@ -1,5 +1,4 @@
-import { sendWorkbook } from "../../../excelHelper";
-import { styleSpecializedWorkbook } from "@shared/universal-excel/specializedWorkbookStyle";
+import { sendDocumentWorkbook } from "../../../services/companyReportWorkbook";
 /**
  * factoryInvoiceLoadingRoutes: InvoiceLoadingSessionReport endpoints.
  *
@@ -223,11 +222,7 @@ export function registerInvoiceLoadingSessionReportRoutes(app: Express) {
           "xlsx"
         );
         // Build buffer BEFORE setting headers so a failed writeBuffer() can still return a JSON 500.
-        styleSpecializedWorkbook(wb, {
-          expectedSheetNames: ["Session"],
-          sheets: [{ name: "Session", purpose: "report" }],
-        });
-        await sendWorkbook(res, wb, filename);
+        await sendDocumentWorkbook(res, wb, filename, companyId);
       } catch (error: unknown) {
         if (!res.headersSent) sendHttpError(res, error);
       }

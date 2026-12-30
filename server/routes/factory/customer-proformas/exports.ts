@@ -1,8 +1,9 @@
+import { sendDocumentWorkbook } from "../../../services/companyReportWorkbook";
+import { addCompanyHeading } from "../../../lib/excelSheet";
+import { loadCompanyDocumentIdentity } from "../../../services/companyDocumentIdentity";
 import { loadFileDates } from "../../../lib/fileDates";
-import { companyLogoImage, solidFill } from "../../../lib/excelSheet";
-import { sendWorkbook } from "../../../excelHelper";
+import { solidFill } from "../../../lib/excelSheet";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
-import { styleSpecializedWorkbook } from "@shared/universal-excel/specializedWorkbookStyle";
 /**
  * factoryCustomerProformaRoutes: FactoryCustomerProformaExport endpoints.
  *
@@ -108,15 +109,8 @@ export function registerFactoryCustomerProformaExportRoutes(app: Express) {
       const baseCols = proformaColumns(hideSellingExcel);
       sheet.columns = baseCols;
 
-      const logoId = companyLogoImage(workbook);
-      if (logoId !== null) {
-        sheet.addRow([]).height = 90;
-        sheet.addImage(logoId, { tl: { col: 2.5, row: 0 }, ext: { width: 300, height: 90 } });
-      }
-      const r1 = sheet.addRow(["DAKZO SYSTEMS"]);
-      r1.getCell(1).font = { bold: true, size: 16, color: { argb: "FF1F3864" } };
-      r1.getCell(1).alignment = { horizontal: "center" };
-      sheet.mergeCells(r1.number, 1, r1.number, COL_COUNT);
+      const identity = await loadCompanyDocumentIdentity(companyId);
+      addCompanyHeading(workbook, sheet, identity, { columns: COL_COUNT, logoColumn: 2.5 });
       const resolveCustomerCustomerLegalName = () => [`Customer: ${customer?.legalName || "N/A"}`];
       const r2 = sheet.addRow(resolveCustomerCustomerLegalName());
       r2.getCell(1).font = { size: 11 };
@@ -196,11 +190,12 @@ export function registerFactoryCustomerProformaExportRoutes(app: Express) {
       resolveTotCellHideSelling().alignment = { horizontal: "right" };
       if (!hideSellingExcel) totRow.getCell(8).alignment = { horizontal: "right" };
       // Build buffer BEFORE setting headers so ExcelJS errors can still return a clean JSON 500.
-      styleSpecializedWorkbook(workbook, {
-        expectedSheetNames: ["Proforma Invoice"],
-        sheets: [{ name: "Proforma Invoice", purpose: "report" }],
-      });
-      await sendWorkbook(res, workbook, buildSafeFilename(["proforma", proforma.name], "xlsx"));
+      await sendDocumentWorkbook(
+        res,
+        workbook,
+        buildSafeFilename(["proforma", proforma.name], "xlsx"),
+        identity.appearance
+      );
     } catch (error: unknown) {
       logger.error("Error exporting proforma to Excel:", { error: error });
       if (!res.headersSent) sendHttpError(res, error);

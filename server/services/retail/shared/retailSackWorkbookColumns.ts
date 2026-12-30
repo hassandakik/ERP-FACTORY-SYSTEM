@@ -1,8 +1,10 @@
+import type { UniversalExcelAppearance } from "@shared/universal-excel/design";
 import type { UniversalExcelColumn } from "@shared/universal-excel/engine";
 
 export type SackWorkbookScope = {
   companyName?: string;
   filters?: readonly { label: string; value: string }[];
+  appearance?: UniversalExcelAppearance;
 };
 
 export function column(

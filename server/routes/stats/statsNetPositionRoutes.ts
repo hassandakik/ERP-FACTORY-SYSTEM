@@ -1,3 +1,4 @@
+import { loadCompanyExcelAppearance } from "../../services/excelAppearanceSettings";
 import { writeWorkbookBuffer } from "../../lib/exportWorker/workbookWorker";
 import { sendWorkbookBytes } from "../../excelHelper";
 import { sendGcLshiMovement } from "./gcLshiMovement";
@@ -52,7 +53,11 @@ async function sendNetPositionExcel(
 ) {
   // ── Send file ─────────────────────────────────────────────────────────
   const dateTag = getClientDate(req);
-  styleUniversalFinancialWorkbook(wb, wb.worksheets?.map((ws) => ({ name: ws.name })) ?? []);
+  styleUniversalFinancialWorkbook(
+    wb,
+    wb.worksheets?.map((ws) => ({ name: ws.name })) ?? [],
+    await loadCompanyExcelAppearance(companyId)
+  );
   const xlsBuffer = await writeWorkbookBuffer(wb);
   // Non-fatal: audit write must not block the Excel download
   try {

@@ -1,4 +1,6 @@
-import { companyLogoImage, solidFill } from "../../../lib/excelSheet";
+import { addCompanyHeading } from "../../../lib/excelSheet";
+import type { CompanyDocumentIdentity } from "../../../services/companyDocumentIdentity";
+import { solidFill } from "../../../lib/excelSheet";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 // Extracted from ./statement-excel.ts
 import { MoneyDecimal } from "../../../lib/money";
@@ -6,6 +8,7 @@ import type { loadCustomerStatementExcelRows } from "./loadCustomerStatementExce
 
 export async function buildCustomerStatementWorkbook({
   printedOn,
+  identity,
   rows,
   bfCombined,
   bfLedger,
@@ -28,7 +31,7 @@ export async function buildCustomerStatementWorkbook({
   | "dateToXlsx"
   | "destFilterXlsx"
   | "bfRunningXlsx"
-> & { printedOn: string }) {
+> & { printedOn: string; identity: CompanyDocumentIdentity }) {
   const totalDrExact = rows.reduce((sum, r) => sum.plus(MoneyDecimal.max(r.combinedEffect, 0)), new MoneyDecimal(0));
   const totalCrExact = rows.reduce(
     (sum, r) => sum.plus(MoneyDecimal.max(r.combinedEffect.negated(), 0)),
@@ -77,16 +80,8 @@ export async function buildCustomerStatementWorkbook({
     { key: "cr", width: 16 },
     { key: "note", width: 30 },
   ];
-  // Rows 1–5+: Customer info block with Dakzo Systems branding
-  const logoId = companyLogoImage(workbook);
-  if (logoId !== null) {
-    sheet.addRow([]).height = 90;
-    sheet.addImage(logoId, { tl: { col: 1.9, row: 0 }, ext: { width: 300, height: 90 } });
-    sheet.mergeCells(`A1:G1`);
-  }
-  const r1 = sheet.addRow(["DAKZO SYSTEMS"]);
-  r1.getCell(1).font = { bold: true, size: 14, color: { argb: "FF1F3864" } };
-  sheet.mergeCells(`A${r1.number}:G${r1.number}`);
+  // Rows 1–5+: Customer info block with the company's own branding
+  addCompanyHeading(workbook, sheet, identity, { columns: 7, logoColumn: 1.9, fontSize: 14 });
   const r2 = sheet.addRow(["Account Statement"]);
   r2.getCell(1).font = { bold: true, size: 11 };
   sheet.mergeCells(`A${r2.number}:G${r2.number}`);

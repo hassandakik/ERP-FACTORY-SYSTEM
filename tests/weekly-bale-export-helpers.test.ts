@@ -13,6 +13,7 @@ function selectChain(result: unknown[]) {
     innerJoin: vi.fn(),
     leftJoin: vi.fn(),
     where: vi.fn(),
+    limit: vi.fn(),
     then(resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) {
       return Promise.resolve(result).then(resolve, reject);
     },
@@ -21,6 +22,7 @@ function selectChain(result: unknown[]) {
   chain.innerJoin.mockReturnValue(chain);
   chain.leftJoin.mockReturnValue(chain);
   chain.where.mockReturnValue(chain);
+  chain.limit.mockReturnValue(chain);
   return chain;
 }
 
@@ -81,7 +83,8 @@ describe("phases 31-32 weekly bale export function and line gaps", () => {
 
     const buffer = await buildWeeklyReportExcelBuffer(7, "all");
     expect(Buffer.isBuffer(buffer)).toBe(true);
-    expect(harness.select).toHaveBeenCalledTimes(4);
+    // Four stock queries, then the company's saved Excel design.
+    expect(harness.select).toHaveBeenCalledTimes(5);
 
     const workbook = await readWorkbook(buffer);
     const values = worksheetValues(workbook);

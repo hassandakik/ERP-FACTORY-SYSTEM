@@ -1,3 +1,4 @@
+import { loadCompanyExcelAppearance } from "../excelAppearanceSettings";
 import { styleSpecializedWorkbook } from "@shared/universal-excel/specializedWorkbookStyle";
 import { cellFormula, cellResultText } from "../../lib/excelCellValue";
 import { toArrayBuffer } from "../../lib/bufferCompatibility";
@@ -66,6 +67,9 @@ export async function generateSpSalesFormExcel(params: SpSalesFormParams): Promi
     summaryIWs,
     toDate,
   });
+  // The template owns its formula ranges, print settings and sheet protection:
+  // workbook-level branding only, no worksheet is changed.
+  styleSpecializedWorkbook(wb, { appearance: await loadCompanyExcelAppearance(params.companyId) });
   const { buf } = await generateSpSalesFormExcelStep4({ E_DATA_END, dayCount, entryWs, fromDate, salesWs, wb });
 
   return buf;
@@ -189,10 +193,6 @@ async function generateSpSalesFormExcelStep4({
   }
 
   // ── 7. Output ─────────────────────────────────────────────────────────────
-  // This workbook is filled from a positional Excel template. The imported
-  // template owns all formula ranges, print settings and sheet protection.
-  // Workbook-level branding only: do not change any worksheet contract.
-  styleSpecializedWorkbook(wb);
   const rawBuf = await wb.xlsx.writeBuffer();
   const buf = Buffer.from(new Uint8Array(rawBuf));
 

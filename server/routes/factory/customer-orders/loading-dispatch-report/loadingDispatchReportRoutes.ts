@@ -3,6 +3,7 @@
  * Printable manifests are rendered by the frontend from the same JSON.
  * No writes to loading, inventory, stock, invoices or accounting.
  */
+import { loadCompanyExcelAppearance } from "../../../../services/excelAppearanceSettings";
 import type { Express, Request, Response } from "express";
 import { requireAuth } from "../../../../auth";
 import { getFactoryAccessState, requireFactoryTabAccess } from "../../../../lib/factoryAccessControl";
@@ -61,7 +62,7 @@ async function sendReport(req: Request, res: Response, scope: "overall" | "trip"
       ],
       "xlsx"
     );
-    const workbook = buildFactoryLoadingDispatchWorkbook(report);
+    const workbook = buildFactoryLoadingDispatchWorkbook(report, await loadCompanyExcelAppearance(state.companyId));
     await writeWorkbookToResponse(workbook, res, name);
     return;
   } catch (error) {

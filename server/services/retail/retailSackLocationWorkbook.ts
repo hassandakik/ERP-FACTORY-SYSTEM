@@ -149,6 +149,7 @@ export function buildRetailSackLocationWorkbook(report: LocationExport, scope: L
     title: "Location inventory by sack",
     companyName: scope.companyName,
     filters: scope.filters,
+    appearance: scope.appearance,
     currencyCode: "USD",
     exportedAt: new Date(report.asOf),
     sheets: [summarySheet(report.summary), inventorySheet(report, scope)],

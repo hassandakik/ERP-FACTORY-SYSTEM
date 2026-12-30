@@ -1,3 +1,5 @@
+import { allSheets } from "@shared/universal-excel/sheetLayouts";
+import { DEFAULT_EXCEL_APPEARANCE_SETTINGS } from "@shared/universal-excel/appearanceSettings";
 import { solidFill } from "../lib/excelSheet";
 import { writeWorkbookBuffer } from "../lib/exportWorker/workbookWorker";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
@@ -195,9 +197,7 @@ export async function generateGroupNetPositionExcel(snapshot: GroupNetPositionSn
   const used = new Set(workbook.worksheets.map((sheet) => sheet.name));
   for (const company of snapshot.companies) addCompanyDetailSheet(workbook, company, used);
 
-  styleUniversalFinancialWorkbook(
-    workbook,
-    workbook.worksheets.map((ws) => ({ name: ws.name }))
-  );
+  // Covers several companies, so it carries the system design and not one company's.
+  styleUniversalFinancialWorkbook(workbook, allSheets(workbook), DEFAULT_EXCEL_APPEARANCE_SETTINGS);
   return writeWorkbookBuffer(workbook);
 }

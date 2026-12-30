@@ -78,6 +78,7 @@ function registerAccountStatementExcelRoutes(app: Express) {
         closingBalance2,
         txRows,
         hdr,
+        appearance,
       } = accountStatementExportDataResult;
 
       return await sendAccountStatementExcel(
@@ -97,6 +98,7 @@ function registerAccountStatementExcelRoutes(app: Express) {
           txRows,
           accountName,
           hdr,
+          appearance,
         },
         res
       );

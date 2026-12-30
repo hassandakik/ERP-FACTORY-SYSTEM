@@ -1,3 +1,4 @@
+import { loadCompanyDocumentIdentity } from "../../services/companyDocumentIdentity";
 import { groupMaterials, receivedStock, consumedStock, producedBales, baleDate } from "./supplierUsagePeriod";
 /**
  * factoryReportRoutes: FactorySupplierUsageReport endpoints.
@@ -163,7 +164,7 @@ export function registerFactorySupplierUsageReportRoutes(app: Express, requireAu
         } else {
           await generateExcel(
             res,
-            company.name,
+            await loadCompanyDocumentIdentity(companyId),
             startDate,
             endDate,
             supplierSummaries,

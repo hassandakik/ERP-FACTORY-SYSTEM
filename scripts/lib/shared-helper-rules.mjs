@@ -229,6 +229,14 @@ export const SHARED_HELPER_RULES = [
     use: "solidFill(argb) from server/lib/excelSheet.ts, which also has companyLogoImage and fitColumns",
   },
   {
+    id: "document-heading",
+    roots: ["server"],
+    homes: ["server/services/companyDocumentIdentity.ts"],
+    // A document made for one company, headed with a typed name.
+    pattern: /["'`]DAKZO SYSTEMS["'`]/g,
+    use: "loadCompanyDocumentIdentity(companyId) from server/services/companyDocumentIdentity.ts, which gives the heading, logo and design the company saved",
+  },
+  {
     id: "pdf-document",
     roots: ["server"],
     homes: ["server/lib/pdfDocument.ts", "server/lib/companyLogo.ts"],

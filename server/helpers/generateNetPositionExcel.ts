@@ -1,3 +1,6 @@
+import { allSheets } from "@shared/universal-excel/sheetLayouts";
+import { loadCompanyExcelAppearance } from "../services/excelAppearanceSettings";
+import type { UniversalExcelAppearance } from "@shared/universal-excel/design";
 import { solidFill } from "../lib/excelSheet";
 import type { Worksheet } from "exceljs";
 import { writeWorkbookBuffer } from "../lib/exportWorker/workbookWorker";
@@ -41,13 +44,17 @@ export async function generateNetPositionExcel(
 ): Promise<Buffer> {
   const { snapshots, wb, wsInc } = await buildNetPositionSummarySheets(companyId, companyName, startDate, endDate);
   writeNetPositionMonthlyBreakdown({ snapshots, wsInc });
-  const { buf } = await writeNetPositionMonthSheets({ snapshots, wb }, companyName, dest);
+  const { buf } = await writeNetPositionMonthSheets(
+    { snapshots, wb },
+    { name: companyName, appearance: await loadCompanyExcelAppearance(companyId) },
+    dest
+  );
   return buf;
 }
 
 async function writeNetPositionMonthSheets(
   { snapshots, wb }: Pick<Awaited<ReturnType<typeof buildNetPositionSummarySheets>>, "snapshots" | "wb">,
-  companyName: string,
+  company: { name: string; appearance: UniversalExcelAppearance },
   dest?: NodeJS.WritableStream
 ) {
   // ═══════════════════════════════════════════════════════════════════
@@ -67,7 +74,7 @@ async function writeNetPositionMonthSheets(
     ws.mergeCells("A2:D2");
     const meta = ws.getCell("A2");
     const resolveSnapNetPosition = () => (snap.netPosition >= 0 ? "+" : "");
-    meta.value = `${companyName}   |   Snapshot: ${snap.dateStr}   |   Net Position: ${resolveSnapNetPosition()}${snap.netPosition.toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
+    meta.value = `${company.name}   |   Snapshot: ${snap.dateStr}   |   Net Position: ${resolveSnapNetPosition()}${snap.netPosition.toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
     meta.font = { italic: true, size: 10, color: { argb: C.MUTED } };
     meta.alignment = { horizontal: "center" };
     ws.getRow(2).height = 18;
@@ -185,10 +192,7 @@ async function writeNetPositionMonthSheets(
     ws.getColumn(4).width = 18;
   }
 
-  styleUniversalFinancialWorkbook(
-    wb,
-    wb.worksheets.map((ws) => ({ name: ws.name }))
-  );
+  styleUniversalFinancialWorkbook(wb, allSheets(wb), company.appearance);
   const buf = await writeWorkbookBuffer(wb);
   if (dest) {
     dest.write(buf);

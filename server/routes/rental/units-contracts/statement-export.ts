@@ -1,8 +1,7 @@
+import { sendFinancialReport } from "../../../services/companyReportWorkbook";
 import { loadFileDates, type FileDates } from "../../../lib/fileDates";
 import { solidFill } from "../../../lib/excelSheet";
-import { sendWorkbook } from "../../../excelHelper";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
-import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 /**
  * rentalUnitsContractsRoutes: RentalStatementExport endpoints.
  *
@@ -104,7 +103,7 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
         if (contractId === null) return res.status(400).json({ message: "Invalid former contract id" });
         const former = await loadFormerRentalStatement(companyId, unitId, contractId);
         if (!former) return res.status(404).json({ message: "Former contract not found" });
-        return await sendFormerRentalWorkbook(res, former);
+        return await sendFormerRentalWorkbook(res, former, companyId);
       }
 
       const [unit] = await db
@@ -268,8 +267,7 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
       addPaymentSection("GUARANTEE / DEPOSIT ACTIVITY", guaranteePaymentsExport);
 
       const filename = buildSafeFilename(["Rental", unit.unitNumber, contract.tenantName], "xlsx");
-      styleUniversalFinancialWorkbook(wb, [{ name: "Statement", headerRow: hdr.number }]);
-      await sendWorkbook(res, wb, filename);
+      await sendFinancialReport(res, wb, filename, companyId, [{ name: "Statement", headerRow: hdr.number }]);
     } catch (e: unknown) {
       logger.error(`${tag} statement export:`, { error: e });
       if (!res.headersSent) sendHttpError(res, e);
