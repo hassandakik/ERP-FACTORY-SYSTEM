@@ -24,9 +24,7 @@ services:
           name: erp-permanent-db
           property: connectionString
       - key: COPY_SOURCE
-        fromDatabase:
-          name: database
-          property: connectionString
+        value: disabled
       - key: SESSION_SECRET
         generateValue: true
       - key: DATABASE_RESTRICTED_LOGIN
