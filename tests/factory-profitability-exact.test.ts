@@ -30,6 +30,7 @@ const rowsFor = (table: never) => {
 const chain = (value: unknown) => {
   const q: Record<string, unknown> = {};
   q.where = () => q;
+  q.orderBy = () => q;
   q.then = (resolve: (v: unknown) => unknown, reject: (r: unknown) => unknown) =>
     Promise.resolve(value).then(resolve, reject);
   return q;
