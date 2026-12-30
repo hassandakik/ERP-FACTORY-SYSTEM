@@ -13,6 +13,16 @@ import type { FactoryWorld } from "./rolledBackFactoryApp";
 const ACCESS_CHECKS =
   /sp_migration_cutovers|accounting_posting_requests|\bsessions?\b|\busers\b|user_company_roles|\bcompanies\b|role_feature|feature_overrides|savepoint|^\s*(begin|commit|rollback|release|select 1)|set_config|security_permission|named_perm/i;
 
+/**
+ * The timed "system offline" check in front of every route reads this about
+ * once a second and lets the request through when it cannot. Refusing it would
+ * count against whichever route happens to be next.
+ */
+const isOfflineCheck = (text: string, values: unknown) =>
+  text === "SELECT value FROM system_settings WHERE key = $1" &&
+  Array.isArray(values) &&
+  values[0] === "global_system_offline_until";
+
 const OUTAGE = "The database is not answering";
 
 /**
@@ -27,9 +37,9 @@ export function stopDatabase(w: Pick<FactoryWorld, "client">) {
   let refused = 0;
   let running = 0;
   const spy = vi.spyOn(w.client, "query").mockImplementation((...args: unknown[]) => {
-    const [first] = args;
+    const [first, values] = args;
     const text = typeof first === "string" ? first : Reflect.get(Object(first), "text");
-    if (typeof text === "string" && !ACCESS_CHECKS.test(text)) {
+    if (typeof text === "string" && !isOfflineCheck(text, values) && !ACCESS_CHECKS.test(text)) {
       refused += 1;
       return Promise.reject(new Error(OUTAGE));
     }

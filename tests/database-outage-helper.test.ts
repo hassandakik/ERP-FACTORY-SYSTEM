@@ -28,3 +28,16 @@ it("does not count a statement an earlier request left behind", async () => {
   expect(database.refused()).toBe(1);
   database.restore();
 });
+
+it("answers the timed system-offline check, and refuses every other setting", async () => {
+  const query = async (_text: string, _values: string[]) => ({ rows: [] });
+  const client = Object.assign(new pg.Client(), { query, release: () => undefined });
+  const database = stopDatabase({ client });
+  const readSetting = (key: string) => client.query("SELECT value FROM system_settings WHERE key = $1", [key]);
+
+  await expect(readSetting("global_system_offline_until")).resolves.toEqual({ rows: [] });
+  expect(database.refused()).toBe(0);
+  await expect(readSetting("another_setting")).rejects.toThrow("not answering");
+  expect(database.refused()).toBe(1);
+  database.restore();
+});
