@@ -1,3 +1,4 @@
+import type { CompanyDocumentIdentity } from "../companyDocumentIdentity";
 import type { FactoryDocumentLanguage } from "../factoryDocumentLanguage";
 
 /** The canonical invoice document every Excel/PDF rendering is built from. */
@@ -48,7 +49,10 @@ export interface CanonicalInvoiceDocument {
   charges: CanonicalInvoiceCharge[];
   /** Signed truck breakdown for one consolidated Factory invoice; optional on legacy invoices. */
   dispatchTrips?: Array<{
-    dispatchId: string; dispatchNumber: number; postedBales: number; customerTotal: number;
+    dispatchId: string;
+    dispatchNumber: number;
+    postedBales: number;
+    customerTotal: number;
   }>;
   frozenAt: string | null;
 }
@@ -57,6 +61,8 @@ export interface InvoiceRenderOptions {
   hideSelling?: boolean;
   noCharges?: boolean;
   language?: FactoryDocumentLanguage;
+  /** Whose name, logo and design the invoice carries. The system's own when left out. */
+  identity?: CompanyDocumentIdentity;
 }
 
 export function resultRows<T>(result: unknown): T[] {

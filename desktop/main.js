@@ -1,7 +1,10 @@
-const { app, BrowserWindow, Menu, net, shell, dialog, ipcMain } = require('electron');
+const { app, BrowserWindow, Menu, net, session, shell, dialog, ipcMain } = require('electron');
 const path = require('path');
 const { createCloudWatch } = require('./offline/cloudWatch');
+const { decisionRefused, reviewHeldEntries, titleNote } = require('./offline/heldEntries');
 const { createLocalMode } = require('./offline/localMode');
+const { createOfficeMode } = require('./offline/officeMode');
+const { createSetupWindows } = require('./offline/setupWindows');
 const { buildApplicationMenu } = require('./mainMenu');
 const { createUpdates, loadUpdater } = require('./updates');
 
@@ -10,36 +13,43 @@ const APP_NAME = 'ERP Warehouse';
 const ICON_PATH = path.join(__dirname, 'icons', 'icon.ico');
 
 let mainWindow = null;
-let connectWindow = null;
-let pendingConnect = null;
 
 // Full offline mode: the PC's local copy (off unless enabled in offline-pc.json).
 const localMode = createLocalMode({
   cloudUrl: APP_URL,
   onStatus: (event) => {
-    if (event.event === 'login' && pendingConnect) {
-      pendingConnect(event);
-      pendingConnect = null;
-    }
+    if (event.event === 'login') setupWindows.connected(event);
     if (event.event === 'status') updateTitle();
-    if (event.event === 'ready') leaveOfflinePage();
-    if (event.event === 'decision' && !event.ok && mainWindow) {
-      dialog.showMessageBox(mainWindow, {
-        type: 'warning',
-        title: 'Held entry',
-        message: 'The cloud refused that decision.',
-        detail:
-          event.code === 'OFFLINE_BROWSER_OVERRIDE_NOT_ALLOWED'
-            ? 'Only an Admin or Developer can approve a held entry. Connect this PC as one, then try again.'
-            : String(event.code || 'Try again when the internet is up.'),
-      });
+    if (event.event === 'ready') {
+      leaveOfflinePage();
+      office.openShare();
     }
+    if (event.event === 'decision' && !event.ok && mainWindow) dialog.showMessageBox(mainWindow, decisionRefused(event));
+  },
+});
+
+// The office main PC: this PC letting the others in, or working in the main PC's copy.
+const office = createOfficeMode({
+  localMode,
+  setVerifier: (verify) => session.defaultSession.setCertificateVerifyProc(verify),
+});
+
+const setupWindows = createSetupWindows({
+  BrowserWindow,
+  ipcMain,
+  getMainWindow: () => mainWindow,
+  localMode,
+  office,
+  onPaired: () => {
+    buildMenu();
+    // Signing in there once, with internet, is what makes it work without.
+    if (mainWindow) mainWindow.loadURL(office.client.url());
   },
 });
 
 const cloudWatch = createCloudWatch({
   cloudUrl: APP_URL,
-  localMode,
+  copy: office.copy,
   getMainWindow: () => mainWindow,
   dialog,
   probe: (url) => net.fetch(url, { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(8_000) }),
@@ -47,103 +57,20 @@ const cloudWatch = createCloudWatch({
 
 const updates = createUpdates({ app, updater: loadUpdater({ app }), localMode, dialog, getMainWindow: () => mainWindow });
 
-/** Opened without internet: leave the No Connection page once the copy is up. */
+/** Opened without internet: leave the No Connection page once a copy is up. */
 function leaveOfflinePage() {
-  if (mainWindow && mainWindow.webContents.getURL().endsWith('/offline.html')) mainWindow.loadURL(localMode.localUrl);
+  if (!office.copy.ready()) return;
+  if (mainWindow && mainWindow.webContents.getURL().endsWith('/offline.html')) mainWindow.loadURL(office.copy.url());
   cloudWatch.copyReady();
 }
 
 function updateTitle() {
   if (!mainWindow) return;
-  const status = localMode.status();
-  const onLocal = localMode.isLocalUrl(mainWindow.webContents.getURL());
-  const waiting = (status?.outbox || []).filter((o) => ['capturing', 'pending', 'waiting'].includes(o.status));
-  const held = (status?.conflicts || []).length;
-  if (!onLocal && !status?.freshness?.warn && !waiting.length && !held) return mainWindow.setTitle(APP_NAME);
-  const hours = status?.freshness?.hours;
-  const age = hours == null ? 'never synced' : `last sync ${Math.floor(hours)}h ago`;
-  const queue = [
-    waiting.length ? `${waiting.reduce((n, o) => n + o.count, 0)} entries to send` : '',
-    held ? `${held} held for review` : '',
-  ]
-    .filter(Boolean)
-    .join(', ');
-  const mode = onLocal ? (localMode.entries ? 'offline copy, ' : 'offline copy (read-only), ') : '';
-  mainWindow.setTitle(`${APP_NAME} — ${mode}${age}${queue ? `, ${queue}` : ''}`);
+  const onCopy = office.copy.isCopyUrl(mainWindow.webContents.getURL());
+  if (onCopy && !localMode.isLocalUrl(mainWindow.webContents.getURL())) return mainWindow.setTitle(`${APP_NAME} — office main PC`);
+  const note = titleNote({ status: localMode.status(), onCopy, entries: localMode.entries });
+  mainWindow.setTitle(note ? `${APP_NAME} — ${note}` : APP_NAME);
 }
-
-async function reviewHeldEntries() {
-  const held = (localMode.status() && localMode.status().conflicts) || [];
-  if (!held.length) {
-    return dialog.showMessageBox(mainWindow, { type: 'info', title: 'Held entries', message: 'No entries are held.' });
-  }
-  for (const entry of held) {
-    // A new customer or supplier that looks like existing ones: it can also be
-    // approved as one of them (Admin/Developer), so nothing new is created.
-    const candidates = (!entry.unconfirmed && entry.overridable && entry.candidates) || [];
-    const sameAs = candidates.map((c) => `Same as ${c.code} ${c.legalName}`.trim());
-    const buttons = entry.unconfirmed
-      ? ['Send it', 'Discard', 'Later']
-      : entry.overridable
-        ? [candidates.length ? 'Create as new (Admin/Developer)' : 'Approve (Admin/Developer)', ...sameAs, 'Discard', 'Later']
-        : ['Discard', 'Later'];
-    const { response } = await dialog.showMessageBox(mainWindow, {
-      type: 'question',
-      title: entry.unconfirmed ? 'Unconfirmed entry' : 'Held entry',
-      message: `${entry.kind} from ${new Date(entry.capturedAt).toLocaleString()}`,
-      detail: entry.unconfirmed
-        ? 'This PC stopped while the entry was being saved, so it is not certain it was saved. Send it if you made it; discard it if you did not.'
-        : candidates.length
-          ? `This new ${entry.kind.startsWith('supplier.') ? 'supplier' : entry.kind.startsWith('ledger_account.') ? 'account' : 'customer'} looks like an existing one. Create it as new, or choose the existing one it is: its entries from this PC then go to that one. Discarding drops it and the entries that name it.`
-          : `The cloud did not apply it: ${entry.code}. Approving applies it anyway. Discarding drops it; the cloud is not changed.`,
-      buttons,
-      cancelId: buttons.length - 1,
-    });
-    const choice = buttons[response];
-    const merged = sameAs.indexOf(choice);
-    if (merged >= 0) localMode.decide(entry.operationId, 'approve', candidates[merged].id);
-    else if (choice.startsWith('Approve') || choice.startsWith('Create as new') || choice === 'Send it')
-      localMode.decide(entry.operationId, 'approve');
-    else if (choice === 'Discard') localMode.decide(entry.operationId, 'discard');
-  }
-}
-
-function openConnectWindow() {
-  if (connectWindow) return connectWindow.focus();
-  connectWindow = new BrowserWindow({
-    width: 420,
-    height: 460,
-    parent: mainWindow || undefined,
-    title: 'Connect this PC',
-    backgroundColor: '#0f172a',
-    webPreferences: {
-      preload: path.join(__dirname, 'offline', 'connectPreload.js'),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
-    },
-  });
-  connectWindow.setMenu(null);
-  connectWindow.loadFile(path.join(__dirname, 'offline', 'connect.html'));
-  connectWindow.on('closed', () => {
-    connectWindow = null;
-  });
-}
-
-ipcMain.handle('offline-pc:connect', (event, { username, password } = {}) => {
-  if (!connectWindow || event.sender !== connectWindow.webContents) return { ok: false };
-  if (typeof username !== 'string' || typeof password !== 'string' || !username || !password) return { ok: false };
-  if (!localMode.connect(username, password)) return { ok: false };
-  return new Promise((resolve) => {
-    pendingConnect = resolve;
-    setTimeout(() => {
-      if (pendingConnect === resolve) {
-        pendingConnect = null;
-        resolve({ ok: false });
-      }
-    }, 60_000);
-  });
-});
 
 function createWindow() {
   const isDev = process.argv.includes('--dev');
@@ -178,9 +105,9 @@ function createWindow() {
     // An embedded frame that fails to load must not replace the running
     // application with the offline page; only a failed top-level load does.
     if (isMainFrame === false) return;
-    // The cloud cannot be reached: open this PC's local copy when it is ready.
-    if (localMode.ready() && !localMode.isLocalUrl(_validatedURL)) {
-      mainWindow.loadURL(localMode.localUrl);
+    // The cloud cannot be reached: open the office's or this PC's own copy when one is ready.
+    if (office.copy.ready() && !office.copy.isCopyUrl(_validatedURL)) {
+      mainWindow.loadURL(office.copy.url());
       return;
     }
     mainWindow.loadFile(path.join(__dirname, 'offline.html'));
@@ -196,7 +123,7 @@ function createWindow() {
     }
     // Compare full origins: a prefix check would also allow look-alike hosts
     // such as https://www.hmdinternationalgroup.com.example.net.
-    if (parsed.origin === new URL(APP_URL).origin || localMode.isLocalUrl(url)) {
+    if (parsed.origin === new URL(APP_URL).origin || office.copy.isCopyUrl(url)) {
       return { action: 'allow' };
     }
     if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
@@ -229,8 +156,10 @@ function buildMenu() {
     shell,
     getMainWindow: () => mainWindow,
     localMode,
-    openConnectWindow,
-    reviewHeldEntries,
+    office,
+    ...setupWindows,
+    rebuildMenu: buildMenu,
+    reviewHeldEntries: () => reviewHeldEntries({ dialog, getMainWindow: () => mainWindow, localMode }),
     updates,
     APP_URL,
     ICON_PATH,
@@ -243,6 +172,7 @@ app.whenReady().then(() => {
   cloudWatch.start(app);
   updates.start();
   createWindow();
+  office.start(leaveOfflinePage);
   localMode.start().catch((error) => console.error('Offline copy failed to start:', error && error.message));
 });
 
@@ -256,6 +186,7 @@ app.on('before-quit', (event) => {
   // Wait for the local server and database to close, then quit.
   event.preventDefault();
   localModeStopped = true;
+  office.closeShare();
   localMode.stop().finally(() => app.quit());
 });
 
@@ -275,7 +206,7 @@ app.on('web-contents-created', (_event, contents) => {
       return;
     }
     const allowedHosts = ['www.hmdinternationalgroup.com', 'hmdinternationalgroup.com'];
-    if (!allowedHosts.includes(parsedUrl.hostname) && !localMode.isLocalUrl(navigationUrl)) {
+    if (!allowedHosts.includes(parsedUrl.hostname) && !office.copy.isCopyUrl(navigationUrl)) {
       event.preventDefault();
       if (parsedUrl.protocol === 'https:' || parsedUrl.protocol === 'http:') {
         shell.openExternal(navigationUrl);

@@ -1,4 +1,5 @@
 // Extracted from ./GroundScanModel.ts: the ground-verification Excel export (system stock vs scanned bales).
+import { optionalSpecializedExcelAppearance } from "@/lib/excelAppearanceClient";
 import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factoryOperationalStyle";
 import type { useGroundScanState } from "./useGroundScanState";
 import { fetchGroundScanComparison } from "./fetchGroundScanComparison";
@@ -184,10 +185,12 @@ export async function exportGroundScanWorkbook({
     ws3.views = [{ state: "frozen", xSplit: 0, ySplit: 4 }];
   }
 
-  styleFactoryOperationalWorkbook(wb, [
-    { name: "Summary", titleRow: 1, headerRow: 7 },
-    { name: "Missing Bales", titleRow: 1, headerRow: 4, preserveHeaderFill: true },
-    ...(extraBales.length > 0 ? [{ name: "Extra Bales", titleRow: 1, headerRow: 4, preserveHeaderFill: true }] : []),
-  ]);
+  styleFactoryOperationalWorkbook(wb, reportLayouts(extraBales.length > 0), await optionalSpecializedExcelAppearance());
   await XLSX.writeFile(wb, `ground-verification-${dateStr}.xlsx`);
+}
+
+function reportLayouts(hasExtraBales: boolean) {
+  const baleSheet = (name: string) => ({ name, titleRow: 1, headerRow: 4, preserveHeaderFill: true });
+  const layouts = [{ name: "Summary", titleRow: 1, headerRow: 7 }, baleSheet("Missing Bales")];
+  return hasExtraBales ? [...layouts, baleSheet("Extra Bales")] : layouts;
 }

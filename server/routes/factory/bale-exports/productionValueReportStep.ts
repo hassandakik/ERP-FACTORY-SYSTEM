@@ -1,14 +1,8 @@
 // Extracted from ./production-value-report.ts: a stage of production-value-report.
 import { db } from "../../../db";
-import {
-  factoryCategories,
-  factoryBaleProducts,
-  factoryMixBatches,
-  factoryBales,
-  factoryWorkers,
-  factoryUserProfiles,
-} from "@shared/schema";
+import { factoryMixBatches, factoryBales, factoryUserProfiles } from "@shared/schema";
 import { eq, and, sql, inArray, isNull, notInArray } from "drizzle-orm";
+import { readProductionBaleGroups } from "../../../services/factory/bale-exports/readProductionBaleGroups";
 import { PRODUCTION_EXCLUDED_STATUSES } from "../../../services/factory/productionBaleScope";
 import type { Request, Response } from "express";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
@@ -52,36 +46,7 @@ export async function productionValueReportStep({ req, res }: { req: Request; re
 
   // Bale and mix-batch reads are independent. Start them together so the
   // report does not pay both database latencies serially.
-  const baleRowsPromise = db
-    .select({
-      id: factoryBales.id,
-      mixBatchId: factoryBales.mixBatchId,
-      articleCode: factoryBales.articleCode,
-      productName: factoryBales.productName,
-      catalogArticleCode: factoryBaleProducts.articleCode,
-      catalogProductName: factoryBaleProducts.name,
-      weightKg: factoryBales.weightKg,
-      stockEntryDate: factoryBales.stockEntryDate,
-      productionPrice: factoryBaleProducts.productionPrice,
-      sellingPrice: factoryBaleProducts.sellingPrice,
-      productId: factoryBales.productId,
-      categoryId: factoryBaleProducts.categoryId,
-      categoryName: factoryCategories.name,
-      finalizedBy: factoryBales.finalizedBy,
-      baleWorkerName: factoryBales.workerName,
-      workerFullName: factoryWorkers.fullName,
-    })
-    .from(factoryBales)
-    .leftJoin(
-      factoryBaleProducts,
-      and(eq(factoryBales.productId, factoryBaleProducts.id), eq(factoryBaleProducts.companyId, companyId))
-    )
-    .leftJoin(factoryCategories, eq(factoryBaleProducts.categoryId, factoryCategories.id))
-    .leftJoin(
-      factoryWorkers,
-      and(eq(factoryBales.finalizedBy, factoryWorkers.id), eq(factoryWorkers.companyId, companyId))
-    )
-    .where(and(...baleConditions));
+  const baleRowsPromise = readProductionBaleGroups(companyId, baleConditions);
 
   const mixBatchRowsPromise = db
     .select({

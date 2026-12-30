@@ -13,13 +13,18 @@
 import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../db";
 import { HttpError } from "../../lib/httpError";
+import { pinnedDbClient } from "../../lib/pinnedDbClient";
 import { pcLocalMode } from "./pcLocalMode";
 
 /** Rows the PC creates itself start here (pc_local.use_local_id_range). */
 export const PC_LOCAL_ID_BASE = 1_000_000_000;
 
+/**
+ * A PC recording its changes as entries of their own kind. Not inside a request
+ * that is itself recorded (factoryRequestCapture.ts): that entry covers it all.
+ */
 export function pcLocalEntryMode(env: NodeJS.ProcessEnv = process.env): boolean {
-  return pcLocalMode(env) === "entry";
+  return pcLocalMode(env) === "entry" && pinnedDbClient() === null;
 }
 
 /** A record made on this PC (not yet in the cloud) carries a local id. */

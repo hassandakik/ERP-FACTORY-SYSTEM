@@ -1,4 +1,5 @@
 // Extracted from ./costCenterReportingRoutes.ts
+import { loadScopeAppearance } from "../../services/companyReportWorkbook";
 import { streamPdf } from "../../lib/pdfDocument";
 import { createPdfTable } from "../../lib/pdfTable";
 import { writeWorkbookBuffer } from "../../lib/exportWorker/workbookWorker";
@@ -21,7 +22,13 @@ function exportRowValues(items: object[], cols: string[]): string[][] {
 }
 
 /** Keeps the original precision: a value too large for a faithful Excel number stays text. */
-async function costCenterWorkbook(rowData: string[][], cols: string[], view: string, filters: Filters) {
+async function costCenterWorkbook(
+  rowData: string[][],
+  cols: string[],
+  view: string,
+  filters: Filters,
+  companyIds: number[]
+) {
   // The underlying scoped report controls company access and the 5,000-row
   // ceiling above. Preserve original precision for 20,6 historical FX: values
   // too large for faithful Excel doubles remain text, not rounded amounts.
@@ -76,7 +83,11 @@ async function costCenterWorkbook(rowData: string[][], cols: string[], view: str
   });
   // Row 1 is part of the legacy CSV/XLSX round-trip contract. Apply shared
   // branding to its EXISTING header and print area without inserting rows.
-  styleUniversalFinancialWorkbook(workbook, [{ name: "Cost Centers", headerRow: 1 }]);
+  styleUniversalFinancialWorkbook(
+    workbook,
+    [{ name: "Cost Centers", headerRow: 1 }],
+    await loadScopeAppearance(companyIds)
+  );
   return await writeWorkbookBuffer(workbook);
 }
 
@@ -127,7 +138,7 @@ export async function exportReport(res: Response, scope: Scope, filters: Filters
     return res.send(contents);
   }
   if (format === "xlsx") {
-    const buffer = await costCenterWorkbook(rowData, cols, view, filters);
+    const buffer = await costCenterWorkbook(rowData, cols, view, filters, scope.companyIds);
     return sendWorkbookBytes(res, buffer, `${name}.xlsx`);
   }
   if (format === "pdf") {

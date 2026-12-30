@@ -1,4 +1,6 @@
-import { companyLogoImage, solidFill } from "../../lib/excelSheet";
+import { addCompanyHeading } from "../../lib/excelSheet";
+import { loadCompanyDocumentIdentity } from "../../services/companyDocumentIdentity";
+import { solidFill } from "../../lib/excelSheet";
 import { writeWorkbookBuffer } from "../../lib/exportWorker/workbookWorker";
 import { sendWorkbookBytes } from "../../excelHelper";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
@@ -11,7 +13,7 @@ import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { eq, and, gte, lte } from "drizzle-orm";
 import ExcelJS from "exceljs";
-import { factoryWorkers, factoryPayrolls, companies } from "@shared/schema";
+import { factoryWorkers, factoryPayrolls } from "@shared/schema";
 import { getProductionBonusTotalsForPayrollIds } from "../../services/payroll/productionBonusPayrollService";
 import { registerFactoryPayrollPdfExportRoutes, money, auditExport } from "./registerFactoryPayrollPdfExportRoutes";
 
@@ -47,7 +49,6 @@ export function registerFactoryPayrollExportRoutes(app: Express, requireAuth: Re
           return res.status(400).json({ message: "companyId, startDate, and endDate are required" });
         }
 
-        const [company] = await db.select().from(companies).where(eq(companies.id, companyId));
         const payrollData = await db
           .select({ payroll: factoryPayrolls, worker: factoryWorkers })
           .from(factoryPayrolls)
@@ -67,17 +68,10 @@ export function registerFactoryPayrollExportRoutes(app: Express, requireAuth: Re
         );
 
         const workbook = new ExcelJS.Workbook();
-        const logoId = companyLogoImage(workbook);
+        const identity = await loadCompanyDocumentIdentity(companyId);
 
         function addSheetHeader(sheet: ExcelJS.Worksheet, title: string, numCols: number, logoCenterCol = 0) {
-          const logoRow = sheet.addRow([]);
-          logoRow.height = 90;
-          if (logoId !== null)
-            sheet.addImage(logoId, { tl: { col: logoCenterCol, row: 0 }, ext: { width: 300, height: 90 } });
-          const nameRow = sheet.addRow([company?.name || "DAKZO SYSTEMS"]);
-          nameRow.getCell(1).font = { bold: true, size: 16, color: { argb: "FF1F3864" } };
-          nameRow.getCell(1).alignment = { horizontal: "center" };
-          sheet.mergeCells(nameRow.number, 1, nameRow.number, numCols);
+          addCompanyHeading(workbook, sheet, identity, { columns: numCols, logoColumn: logoCenterCol });
           const titleRow = sheet.addRow([title]);
           titleRow.getCell(1).font = { bold: true, size: 12 };
           titleRow.getCell(1).alignment = { horizontal: "center" };
@@ -224,10 +218,14 @@ export function registerFactoryPayrollExportRoutes(app: Express, requireAuth: Re
           });
         });
 
-        styleUniversalFinancialWorkbook(workbook, [
-          { name: "Payroll Summary", headerRow: headerRow.number },
-          { name: "Worker Details", headerRow: detailsHeaderRow.number },
-        ]);
+        styleUniversalFinancialWorkbook(
+          workbook,
+          [
+            { name: "Payroll Summary", headerRow: headerRow.number },
+            { name: "Worker Details", headerRow: detailsHeaderRow.number },
+          ],
+          identity.appearance
+        );
         const xlsBuffer = await writeWorkbookBuffer(workbook);
         await auditExport(req, companyId, "Excel", startDate, endDate);
         sendWorkbookBytes(res, xlsBuffer, `payroll_${startDate}_${endDate}.xlsx`);

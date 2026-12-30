@@ -164,9 +164,9 @@ describe("PC offline entries: recording on the PC", () => {
     await local.query("DELETE FROM pc_local.outbox WHERE local_ref = 1000000005");
   });
 
-  it("refuses every other write, and every entry in read-only mode", async () => {
+  it("refuses what only the cloud does, and every entry in read-only mode", async () => {
     const entry = request(pcApp("entry", session()));
-    expect((await entry.post("/api/vouchers").send({})).body).toEqual({ code: "OFFLINE_PC_LOCAL_READ_ONLY" });
+    expect((await entry.post("/api/users").send({})).body).toEqual({ code: "OFFLINE_PC_LOCAL_READ_ONLY" });
     const readOnly = request(pcApp("read-only", session()));
     const res = await readOnly.post("/api/inventory/quick-adjust").send({});
     expect(res.status).toBe(423);

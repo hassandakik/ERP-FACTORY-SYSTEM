@@ -1,3 +1,4 @@
+import { offlineBaleNumbers } from "../../services/factory/baleNumbers";
 import type { Express } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -61,46 +62,48 @@ function warnUncoloredPriorityPrints(
   }
 }
 
+// Helper: generate a reference number that is guaranteed not to clash with any
+// existing factory_bales ref for this company, by taking the max across both
+// sequence tables and the actual data.
+async function generateSafeRef(
+  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  companyId: number
+): Promise<string> {
+  const offline = await offlineBaleNumbers(1);
+  if (offline !== null) return `REF${offline}`;
+  // Find the true max numeric ref already in use for this company
+  const [maxRow] = await tx
+    .execute<{ m: number | string }>(sql`SELECT ${factoryBaleReferenceMaxSql(companyId, 0)} AS m`)
+    .then((r) => r.rows);
+  const dbMax = Number(maxRow?.m) || 0;
+
+  // Also check both sequence tables
+  const [refSeq] = await tx
+    .select()
+    .from(referenceSequences)
+    .where(eq(referenceSequences.companyId, companyId))
+    .for("update");
+  const [baleSeq] = await tx.select().from(factoryBaleSequences).where(eq(factoryBaleSequences.companyId, companyId));
+
+  const seqMax = Math.max(refSeq?.nextNumber ?? 0, baleSeq?.nextNumber ?? 0);
+  const safeNext = Math.max(dbMax + 1, seqMax, 300000);
+  const referenceNumber = `REF${String(safeNext).padStart(6, "0")}`;
+
+  // Update (or insert) referenceSequences so next call gets safeNext+1
+  if (refSeq) {
+    await tx
+      .update(referenceSequences)
+      .set({ nextNumber: safeNext + 1 })
+      .where(eq(referenceSequences.id, refSeq.id));
+  } else {
+    await tx.insert(referenceSequences).values({ companyId, nextNumber: safeNext + 1 });
+  }
+
+  return referenceNumber;
+}
+
 export function registerBaleRoutes(app: Express) {
   registerBaleCrudRoutes(app);
-
-  // Helper: generate a reference number that is guaranteed not to clash with any
-  // existing factory_bales ref for this company, by taking the max across both
-  // sequence tables and the actual data.
-  async function generateSafeRef(
-    tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
-    companyId: number
-  ): Promise<string> {
-    // Find the true max numeric ref already in use for this company
-    const [maxRow] = await tx
-      .execute<{ m: number | string }>(sql`SELECT ${factoryBaleReferenceMaxSql(companyId, 0)} AS m`)
-      .then((r) => r.rows);
-    const dbMax = Number(maxRow?.m) || 0;
-
-    // Also check both sequence tables
-    const [refSeq] = await tx
-      .select()
-      .from(referenceSequences)
-      .where(eq(referenceSequences.companyId, companyId))
-      .for("update");
-    const [baleSeq] = await tx.select().from(factoryBaleSequences).where(eq(factoryBaleSequences.companyId, companyId));
-
-    const seqMax = Math.max(refSeq?.nextNumber ?? 0, baleSeq?.nextNumber ?? 0);
-    const safeNext = Math.max(dbMax + 1, seqMax, 300000);
-    const referenceNumber = `REF${String(safeNext).padStart(6, "0")}`;
-
-    // Update (or insert) referenceSequences so next call gets safeNext+1
-    if (refSeq) {
-      await tx
-        .update(referenceSequences)
-        .set({ nextNumber: safeNext + 1 })
-        .where(eq(referenceSequences.id, refSeq.id));
-    } else {
-      await tx.insert(referenceSequences).values({ companyId, nextNumber: safeNext + 1 });
-    }
-
-    return referenceNumber;
-  }
 
   // Bale Label Prints - pre-allocate a batch of reference numbers for offline label printing
   app.post(

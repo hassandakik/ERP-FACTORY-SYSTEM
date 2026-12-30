@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { takeBaleNumbers } from "../../../services/factory/baleNumbers";
 import type { SQL } from "drizzle-orm";
 import type { Express, Request, Response } from "express";
 import { HttpError, getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
@@ -16,7 +17,7 @@ import { validateRequest } from "../../../lib/validateRequest";
 import { createAndPrintInput } from "./balesPressingRoutesSchemas";
 
 import { writeDaybookEntry } from "../../../services/factory/helpers/factoryRecordHelpers";
-import { factoryBaleProducts, factoryPressingBatches, factoryBales, factoryBaleSequences } from "@shared/schema";
+import { factoryBaleProducts, factoryPressingBatches, factoryBales } from "@shared/schema";
 import { eq, and, desc, inArray } from "drizzle-orm";
 import { registerFactoryMixBatchRoutes } from "../mix-batches";
 import { registerFactoryBaleExportRoutes } from "../bale-exports";
@@ -133,26 +134,7 @@ export function registerBalesPressingRoutes(app: Express) {
             })
             .returning();
 
-          const [seqRecord] = await tx
-            .select()
-            .from(factoryBaleSequences)
-            .where(eq(factoryBaleSequences.companyId, companyId))
-            .for("update");
-
-          let nextNumber: number;
-          if (seqRecord) {
-            nextNumber = seqRecord.nextNumber;
-            await tx
-              .update(factoryBaleSequences)
-              .set({ nextNumber: nextNumber + quantity })
-              .where(eq(factoryBaleSequences.id, seqRecord.id));
-          } else {
-            nextNumber = 200000;
-            await tx.insert(factoryBaleSequences).values({
-              companyId,
-              nextNumber: 200000 + quantity,
-            });
-          }
+          const nextNumber = await takeBaleNumbers(tx, companyId, quantity);
 
           const bales = [];
           for (let i = 0; i < quantity; i++) {

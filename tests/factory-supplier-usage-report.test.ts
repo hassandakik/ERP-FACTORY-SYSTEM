@@ -25,6 +25,9 @@ import {
 } from "../server/routes/factory-reports/_helpers";
 import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 import { defined } from "@shared/defined";
+import { DEFAULT_DOCUMENT_IDENTITY } from "../server/services/companyDocumentIdentity";
+
+const testCompany = { ...DEFAULT_DOCUMENT_IDENTITY, heading: "Test Company" };
 
 /** A response that keeps what was written to it instead of sending it anywhere. */
 class CollectingResponse extends Writable implements ReportDownloadResponse {
@@ -105,11 +108,12 @@ describe("supplier usage report — empty period", () => {
 
   it("sends a workbook with a no-data notice", async () => {
     const res = collectingResponse();
-    await generateEmptyExcel(res, "Test Company", "2026-01-01", "2026-01-31");
+    await generateEmptyExcel(res, testCompany, "2026-01-01", "2026-01-31");
 
     const workbook = await excelFrom(res);
     const summary = defined(workbook.getWorksheet("Summary"), "Summary worksheet");
     expect(sheetText(summary)).toContain("No data found");
+    expect(sheetText(summary)).toContain("Test Company");
     expect(Number(res.headers.get("Content-Length"))).toBe(res.body().byteLength);
   });
 });
@@ -149,7 +153,7 @@ describe("supplier usage report — Excel", () => {
     const res = collectingResponse();
     await generateExcel(
       res,
-      "Test Company",
+      testCompany,
       "2026-02-01",
       "2026-02-28",
       supplierSummaries,
@@ -171,7 +175,7 @@ describe("supplier usage report — Excel", () => {
     const res = collectingResponse();
     await generateExcel(
       res,
-      "Test Company",
+      testCompany,
       "2026-02-01",
       "2026-02-28",
       supplierSummaries,
@@ -198,7 +202,7 @@ describe("supplier usage report — Excel", () => {
     const res = collectingResponse();
     await generateExcel(
       res,
-      "Test Company",
+      testCompany,
       "2026-03-01",
       "2026-03-31",
       supplierSummaries,

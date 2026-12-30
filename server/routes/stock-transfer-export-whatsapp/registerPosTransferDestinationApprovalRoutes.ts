@@ -1,3 +1,6 @@
+import { companyBusinessDate } from "../../services/accounting/companyBusinessDate";
+import { toNoCostItem } from "../../services/stockTransferNoCostWorkbook";
+import { loadCompanyExcelAppearance } from "../../services/excelAppearanceSettings";
 import { hasDistinctIds } from "./validSelection";
 // Extracted from ./posTransferDelegatedApprovalRoutes.ts to keep that module under the source-size cap.
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
@@ -203,21 +206,13 @@ export function registerPosTransferDestinationApprovalRoutes(
             });
           }
           const first = order.rows[0];
-          const transferDate = new Intl.DateTimeFormat("sv-SE", {
-            timeZone: "Asia/Beirut",
-            year: "numeric",
-            month: "2-digit",
-            day: "2-digit",
-          }).format(new Date());
+          const transferDate = await companyBusinessDate(actor.companyId);
           const workbook = await dependencies.createNoCostExcel({
+            appearance: await loadCompanyExcelAppearance(actor.companyId),
             companyName: String(first.companyName),
             destinationName: String(first.destinationName),
             transferDate,
-            items: order.rows.map((item) => ({
-              stockItemName: String(item.stockItemName),
-              sourceLocationName: String(item.sourceLocationName),
-              quantity: Number(item.quantity),
-            })),
+            items: order.rows.map(toNoCostItem),
           });
           const safeDestination = String(first.destinationName).replace(/[^a-zA-Z0-9_-]/g, "_");
           const filename = "Truck_Trip_" + safeDestination + "_" + transferDate + "_approved.xlsx";

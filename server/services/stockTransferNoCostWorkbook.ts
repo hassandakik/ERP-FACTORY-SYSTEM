@@ -1,3 +1,5 @@
+import { allReportSheets } from "@shared/universal-excel/sheetLayouts";
+import type { UniversalExcelAppearance } from "@shared/universal-excel/design";
 import { solidFill } from "../lib/excelSheet";
 import { writeWorkbookBuffer } from "../lib/exportWorker/workbookWorker";
 import { styleSpecializedWorkbook } from "@shared/universal-excel/specializedWorkbookStyle";
@@ -18,6 +20,20 @@ export function excelText(input: unknown, max = 180): string {
 }
 
 export type NoCostItem = { stockItemName: string; sourceLocationName: string; quantity: number };
+
+/** One line of a transfer, from a query row. */
+export function toNoCostItem(row: {
+  stockItemName: unknown;
+  sourceLocationName: unknown;
+  quantity: unknown;
+}): NoCostItem {
+  return {
+    stockItemName: String(row.stockItemName),
+    sourceLocationName: String(row.sourceLocationName),
+    quantity: Number(row.quantity),
+  };
+}
+
 export async function createNoCostExcel(params: {
   companyName: string;
   destinationName: string;
@@ -26,6 +42,8 @@ export async function createNoCostExcel(params: {
   /** Only populated for verified, fully approved WhatsApp batches. */
   batchReference?: string;
   approvedOrders?: string[];
+  /** The sending company's saved Excel design. */
+  appearance?: UniversalExcelAppearance;
 }): Promise<Buffer> {
   const book = new ExcelJS.Workbook();
   const sheet = book.addWorksheet("Truck Trip");
@@ -130,8 +148,6 @@ export async function createNoCostExcel(params: {
     }
     approved.pageSetup = { orientation: "portrait", fitToPage: true, fitToWidth: 1 };
   }
-  styleSpecializedWorkbook(book, {
-    sheets: book.worksheets.map((ws) => ({ name: ws.name, purpose: "report" as const })),
-  });
+  styleSpecializedWorkbook(book, { appearance: params.appearance, sheets: allReportSheets(book) });
   return writeWorkbookBuffer(book);
 }

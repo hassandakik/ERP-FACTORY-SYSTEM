@@ -5,6 +5,7 @@
  * savepoint, the caller's ROLLBACK undoes everything, and two transactions of
  * the same scope never interleave.
  */
+import type { PoolClient } from "pg";
 import { afterAll, describe, expect, it } from "vitest";
 import { sql } from "drizzle-orm";
 import { db, pool } from "../server/db";
@@ -73,6 +74,70 @@ describe("pinned database client", () => {
       });
       expect(order).toEqual(["start x", "end x", "start y", "end y"]);
       expect(await rows(client)).toEqual(["x", "y"]);
+      await client.query("ROLLBACK");
+    } finally {
+      client.release();
+    }
+  });
+
+  it("lets a guard keep its lease and lock while the request saves in transactions of its own", async () => {
+    const client = await pool.connect();
+    const other = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      let unlock: () => Promise<unknown> = async () => undefined;
+      await runWithPinnedDbClient(
+        client,
+        async () => {
+          const guard = await pool.connect();
+          const held = await guard.query("SELECT pg_try_advisory_lock($1, $2) AS locked", [77001, 1]);
+          expect(held.rows[0].locked).toBe(true);
+          const saving = await pool.connect();
+          await saving.query("BEGIN");
+          expect((await guard.query("SELECT 1 AS n")).rows[0].n).toBe(1);
+          await saving.query("COMMIT");
+          saving.release();
+          unlock = async () => {
+            await guard.query("SELECT pg_advisory_unlock($1, $2)", [77001, 1]);
+            guard.release();
+          };
+        },
+        { isolateFailures: true }
+      );
+      const free = async () =>
+        (await other.query("SELECT pg_try_advisory_xact_lock($1, $2) AS free", [77001, 1])).rows[0].free;
+      expect(await free()).toBe(false);
+      await client.query("COMMIT");
+      expect(await free()).toBe(true);
+      await unlock();
+    } finally {
+      client.release();
+      other.release();
+    }
+  });
+
+  it("commits what a route writes after its answer, and lets nothing reach the connection later", async () => {
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query("CREATE TEMP TABLE pin_test (id serial PRIMARY KEY, v text) ON COMMIT DROP");
+      const leases: PoolClient[] = [];
+      await runWithPinnedDbClient(
+        client,
+        async () => {
+          leases.push(await pool.connect());
+          void pool.query("SELECT pg_sleep(0.05)");
+          void pool.query("INSERT INTO pin_test (v) VALUES ('after the answer')");
+          void db.transaction(async (tx) => {
+            await tx.execute(sql`SELECT pg_sleep(0.05)`);
+            await tx.execute(sql`INSERT INTO pin_test (v) VALUES ('its own transaction')`);
+          });
+          await new Promise((resolve) => setImmediate(resolve));
+        },
+        { isolateFailures: true }
+      );
+      expect((await rows(client)).sort()).toEqual(["after the answer", "its own transaction"]);
+      await expect(leases[0].query("SELECT 1")).rejects.toThrow("PINNED_SCOPE_CLOSED");
       await client.query("ROLLBACK");
     } finally {
       client.release();

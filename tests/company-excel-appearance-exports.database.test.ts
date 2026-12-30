@@ -1,5 +1,6 @@
 import { createServer } from "node:http";
 import ExcelJS from "exceljs";
+import { eq } from "drizzle-orm";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { toArrayBuffer } from "../server/lib/bufferCompatibility";
@@ -8,7 +9,10 @@ import {
   loadCompanyExcelAppearance,
   saveCompanyExcelAppearance,
 } from "../server/services/excelAppearanceSettings";
+import { db } from "../server/db";
+import { documentHeading, loadCompanyDocumentIdentity } from "../server/services/companyDocumentIdentity";
 import { buildUniversalExcelAttachment, sendUniversalExcelWorkbook } from "../server/services/universalExcelExport";
+import { companies } from "../shared/schema";
 import { DEFAULT_EXCEL_APPEARANCE_SETTINGS } from "../shared/universal-excel/appearanceSettings";
 import type { UniversalExcelWorkbookSpec } from "../shared/universal-excel/engine";
 import { withReportWorld } from "./helpers/reportCaseWorld";
@@ -71,6 +75,11 @@ async function readBack(buffer: Buffer) {
   return { branded: text.some((value) => value.includes("Green Yard")), formats: [...formats] };
 }
 
+async function companyName(companyId: number): Promise<string> {
+  const [row] = await db.select({ name: companies.name }).from(companies).where(eq(companies.id, companyId));
+  return row.name;
+}
+
 describe("a company's own Excel report appearance", () => {
   it("is used in that company's reports unless the report brings its own", async () => {
     await withReportWorld(async (w) => {
@@ -101,6 +110,26 @@ describe("a company's own Excel report appearance", () => {
       await expect(saveCompanyExcelAppearance(w.companyId, { ...mine, accentColor: "red" })).rejects.toThrow();
       expect(await loadCompanyExcelAppearance(w.companyId)).toEqual(mine);
     });
+  });
+
+  it("heads documents with the saved brand, else the company's own name", async () => {
+    await withReportWorld(async (w) => {
+      const own = await loadCompanyDocumentIdentity(w.companyId);
+      expect(own.appearance).toEqual(DEFAULT_EXCEL_APPEARANCE_SETTINGS);
+      expect(own.heading).toBe(await companyName(w.companyId));
+
+      const saved = { ...DEFAULT_EXCEL_APPEARANCE_SETTINGS, brandName: "Green Yard", accentColor: "#0A7D3C" };
+      await saveCompanyExcelAppearance(w.companyId, saved);
+      expect(await loadCompanyDocumentIdentity(w.companyId)).toEqual({ heading: "Green Yard", appearance: saved });
+
+      const other = await w.otherCompany();
+      expect((await loadCompanyDocumentIdentity(other)).heading).toBe(await companyName(other));
+    });
+  });
+
+  it("uses the system name when a company has none", () => {
+    expect(documentHeading("  ")).toBe("DAKZO SYSTEMS");
+    expect(documentHeading(null)).toBe("DAKZO SYSTEMS");
   });
 
   it.each([0, -1, 1.5])("refuses company %s", (companyId) => {

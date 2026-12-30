@@ -3,6 +3,8 @@
  * WhatsApp delivery. The delegate is selected per company by Admin/Owner/Developer;
  * this is intentionally NOT a permission granted to the POS role generally.
  */
+import { toNoCostItem } from "../../services/stockTransferNoCostWorkbook";
+import { loadCompanyExcelAppearance } from "../../services/excelAppearanceSettings";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { requireAuth } from "../../auth";
@@ -134,14 +136,11 @@ function registerPosTransferRevisionApprovalRoutes(app: Express, dependencies: {
           }
           const first = order.rows[0];
           const workbook = await dependencies.createNoCostExcel({
+            appearance: await loadCompanyExcelAppearance(actor.companyId),
             companyName: first.companyName,
             destinationName: first.destinationName,
             transferDate: first.transferDate,
-            items: order.rows.map((item) => ({
-              stockItemName: item.stockItemName,
-              sourceLocationName: item.sourceLocationName,
-              quantity: Number(item.quantity),
-            })),
+            items: order.rows.map(toNoCostItem),
           });
           const filename =
             "Truck_Trip_" +

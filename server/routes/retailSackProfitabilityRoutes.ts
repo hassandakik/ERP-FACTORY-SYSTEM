@@ -1,3 +1,4 @@
+import { loadCompanyExcelAppearance } from "../services/excelAppearanceSettings";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request, Response } from "express";
 import { requireAuth, requireNonPOS } from "../auth";
@@ -102,6 +103,7 @@ export function registerRetailSackProfitabilityRoutes(app: Express) {
         const workbook = buildRetailSackProfitabilityWorkbook(report, {
           companyName: `Retail company #${scope.companyId}`,
           filters,
+          appearance: await loadCompanyExcelAppearance(scope.companyId),
         });
         await writeWorkbookToResponse(
           workbook,

@@ -921,22 +921,6 @@
       "reason": "The only argument is a drizzle sql template literal written in server/services/accounting/integrity/retailLedgerChecks.ts; all interpolated values become bound parameters, so request data never becomes SQL text. The helper is module-private, so no external caller can pass a raw string."
     },
     {
-      "id": "1236e9956c9121efba8c",
-      "path": "server/lib/pinnedDbClient.ts",
-      "kind": "query-text",
-      "context": "pinnedDbLease.query",
-      "classification": "allowlisted-identifier",
-      "dynamicInputs": [
-        {
-          "expression": "name",
-          "source": "name = `pinned_sp_${scope.next}`: a fixed prefix and a per-scope integer counter (server/lib/pinnedDbClient.ts pinnedDbLease).",
-          "validation": "Generated identifier of the form pinned_sp_<integer>; no input reaches it."
-        }
-      ],
-      "reason": "Savepoint names for the leases of a pinned database scope (Phase E offline factory replay); the name is generated from a counter, never from input.",
-      "userControlled": "no"
-    },
-    {
       "id": "1237e069a55997993593",
       "path": "tests/db-guards-offline-sync-evidence.test.ts",
       "kind": "assembled-sql-text",
@@ -2087,22 +2071,6 @@
         }
       ],
       "reason": "Validates the baseline's NOT VALID constraints one at a time so one with violating historical rows can be reported and left NOT VALID."
-    },
-    {
-      "id": "27e661fa5e71ee24db60",
-      "path": "server/lib/pinnedDbClient.ts",
-      "kind": "query-text",
-      "context": "pinnedDbLease.query",
-      "classification": "allowlisted-identifier",
-      "dynamicInputs": [
-        {
-          "expression": "name",
-          "source": "name = `pinned_sp_${scope.next}`: a fixed prefix and a per-scope integer counter (server/lib/pinnedDbClient.ts pinnedDbLease).",
-          "validation": "Generated identifier of the form pinned_sp_<integer>; no input reaches it."
-        }
-      ],
-      "reason": "Savepoint names for the leases of a pinned database scope (Phase E offline factory replay); the name is generated from a counter, never from input.",
-      "userControlled": "no"
     },
     {
       "id": "27ecf97cee877328eb6e",
@@ -4756,22 +4724,6 @@
       "reason": "ADD COLUMN text is compiled from a missing-column entry of the committed manifest (compareSnapshots returns the expected entry for anything missing), so only reviewed migration DDL and quoted identifiers reach it. scripts/db/lib/schemaDdl.mjs is imported only by the operator CLI scripts/db/migrate.mjs (and isLosslessTypeChange by its test); no server route or request can supply manifest entries, and the live database's own catalog text never becomes DDL."
     },
     {
-      "id": "5d7f3794883f525ef84e",
-      "path": "server/lib/pinnedDbClient.ts",
-      "kind": "query-text",
-      "context": "pinnedDbLease.query",
-      "classification": "allowlisted-identifier",
-      "dynamicInputs": [
-        {
-          "expression": "name",
-          "source": "name = `pinned_sp_${scope.next}`: a fixed prefix and a per-scope integer counter (server/lib/pinnedDbClient.ts pinnedDbLease).",
-          "validation": "Generated identifier of the form pinned_sp_<integer>; no input reaches it."
-        }
-      ],
-      "reason": "Savepoint names for the leases of a pinned database scope (Phase E offline factory replay); the name is generated from a counter, never from input.",
-      "userControlled": "no"
-    },
-    {
       "id": "5daaca83b29678b11cdb",
       "path": "server/routes/voucher/retailTransferDaybookSql.ts",
       "kind": "assembled-sql-text",
@@ -5046,22 +4998,6 @@
         }
       ],
       "reason": "The INSERT target is the literal history table name schema_migrations; migration id, checksum, mode, timing, app version and details are all bound as $1-$6. Operator CLI only."
-    },
-    {
-      "id": "6216b1693ebbe67b4ad1",
-      "path": "server/offline/pcLocal/localReadOnlyGuard.ts",
-      "kind": "indirect-query-text",
-      "context": "defaultConnect.query",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "text",
-          "source": "the constant SQL strings in captureEntry (the entry lock, read pc_local.state, insert/update/delete one pc_local.outbox row, RESET lock_timeout) in the same file",
-          "validation": "no caller passes request data as SQL text; the request body, user, company and operation id are bound parameters ($1..$5)"
-        }
-      ],
-      "reason": "A pass-through wrapper so tests can point the guard at a PC database; every SQL string reaching it is a literal in this file and all values are bound."
     },
     {
       "id": "623a5bc8cc6de88267ba",
@@ -5581,22 +5517,6 @@
         }
       ],
       "reason": "False positive: the template is a logger.error message (whatsappRoutes.ts:703-706); none of these values reach a SQL executor, so the external Green API error text cannot become SQL."
-    },
-    {
-      "id": "6ee5ba7961c81eae1700",
-      "path": "server/lib/pinnedDbClient.ts",
-      "kind": "query-text",
-      "context": "pinnedDbLease.query",
-      "classification": "allowlisted-identifier",
-      "dynamicInputs": [
-        {
-          "expression": "name",
-          "source": "name = `pinned_sp_${scope.next}`: a fixed prefix and a per-scope integer counter (server/lib/pinnedDbClient.ts pinnedDbLease).",
-          "validation": "Generated identifier of the form pinned_sp_<integer>; no input reaches it."
-        }
-      ],
-      "reason": "Savepoint names for the leases of a pinned database scope (Phase E offline factory replay); the name is generated from a counter, never from input.",
-      "userControlled": "no"
     },
     {
       "id": "c3bb4da07b6ba5424514",

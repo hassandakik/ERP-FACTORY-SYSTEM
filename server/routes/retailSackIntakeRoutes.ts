@@ -1,3 +1,4 @@
+import { loadCompanyExcelAppearance } from "../services/excelAppearanceSettings";
 import { registerSackReversal } from "./registerSackReversal";
 import { writeWorkbookToResponse } from "../excelHelper";
 import { buildRetailSackLocationWorkbook } from "../services/retail/retailSackLocationWorkbook";
@@ -208,7 +209,11 @@ function registerSackLocationInventory(app: Express) {
       const filters = Object.entries({ ...req.query, status: req.query.status ?? "remaining" })
         .filter(([k]) => labels[k])
         .map(([key, value]) => ({ label: labels[key], value: String(value) }));
-      const workbook = buildRetailSackLocationWorkbook(inventory, { ...inventory.exportScope, filters });
+      const workbook = buildRetailSackLocationWorkbook(inventory, {
+        ...inventory.exportScope,
+        filters,
+        appearance: await loadCompanyExcelAppearance(companyId),
+      });
       await writeWorkbookToResponse(
         workbook,
         res,

@@ -8,6 +8,7 @@ interface QueryBuilder {
   innerJoin: Mock<() => QueryBuilder>;
   leftJoin: Mock<() => QueryBuilder>;
   where: Mock<() => QueryBuilder>;
+  limit: Mock<() => QueryBuilder>;
   then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) => Promise<unknown>;
 }
 
@@ -32,6 +33,9 @@ const harness = vi.hoisted(() => {
     }
   }
   class FakeWorksheet {
+    state = "visible";
+    headerFooter: Record<string, string> = {};
+    constructor(readonly name: string) {}
     rows = new Map<number, FakeRow>();
     columns = new Map<number, Record<string, unknown>>();
     merges: unknown[] = [];
@@ -56,10 +60,15 @@ const harness = vi.hoisted(() => {
   }
   class FakeWorkbook {
     xlsx = { writeBuffer: vi.fn(async () => Buffer.from("xlsx-report")) };
-    addWorksheet() {
-      const sheet = new FakeWorksheet();
+    worksheets: FakeWorksheet[] = [];
+    addWorksheet(name: string) {
+      const sheet = new FakeWorksheet(name);
       worksheets.push(sheet);
+      this.worksheets.push(sheet);
       return sheet;
+    }
+    getWorksheet(name: string) {
+      return this.worksheets.find((sheet) => sheet.name === name);
     }
   }
 
@@ -69,6 +78,7 @@ const harness = vi.hoisted(() => {
       innerJoin: vi.fn(() => builder),
       leftJoin: vi.fn(() => builder),
       where: vi.fn(() => builder),
+      limit: vi.fn(() => builder),
       then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) =>
         Promise.resolve(result).then(resolve, reject),
     };
@@ -93,6 +103,7 @@ vi.mock("drizzle-orm", () => ({
   sql: (strings: TemplateStringsArray, ...values: unknown[]) => ({ strings, values }),
 }));
 vi.mock("@shared/schema", () => ({
+  systemSettings: { key: "settings.key", value: "settings.value" },
   factorySuppliers: { id: "suppliers.id", supplierCategoryId: "suppliers.categoryId", name: "suppliers.name" },
   factoryContainers: { id: "containers.id", supplierId: "containers.supplierId", status: "containers.status" },
   factoryRawStock: {

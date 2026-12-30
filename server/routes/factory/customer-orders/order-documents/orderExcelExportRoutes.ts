@@ -1,3 +1,4 @@
+import { loadCompanyDocumentIdentity } from "../../../../services/companyDocumentIdentity";
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { requireAuth } from "../../../../auth";
@@ -30,6 +31,7 @@ async function exportInvoiceExcel(req: Request, res: Response) {
       hideSelling,
       noCharges: req.query.noCharges === "1",
       language: "en",
+      identity: await loadCompanyDocumentIdentity(companyId),
     });
 
     try {

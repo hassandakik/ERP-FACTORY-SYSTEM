@@ -1,3 +1,4 @@
+import { optionalSpecializedExcelAppearance } from "@/lib/excelAppearanceClient";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -59,7 +60,7 @@ function DispatchManifestDownload({ target, dismiss }: { target: DispatchClosure
         signal: controller.signal,
         fallbackError: mt("factory-setup.couldNotLoadThe"),
       });
-      const spec = buildDispatchCloseManifestSpec(report, target);
+      const spec = buildDispatchCloseManifestSpec(report, target, await optionalSpecializedExcelAppearance());
       const { buildUniversalExcelWorkbook } = await loadExcelExportModule(
         () => import("@shared/universal-excel/engine")
       );

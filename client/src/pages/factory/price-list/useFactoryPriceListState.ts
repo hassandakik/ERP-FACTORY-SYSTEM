@@ -229,7 +229,7 @@ function createDownloadTemplate({
     ws.views = [{ state: "frozen", ySplit: 1 }];
     // Import contract stays unchanged: headers remain at row 1 and editable
     // price cells retain their visual cues.
-    styleFactoryOperationalWorkbook(wb, [{ name: "Price List", headerRow: 1 }]);
+    styleFactoryOperationalWorkbook(wb, [{ name: "Price List", headerRow: 1 }], undefined);
     const buffer = await wb.xlsx.writeBuffer();
     const blob = new Blob([buffer as ArrayBuffer], {
       type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

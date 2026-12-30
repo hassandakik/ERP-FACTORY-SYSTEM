@@ -1,6 +1,8 @@
 // Extracted from ./loading-status.ts
+import { addCompanyHeading } from "../../../../lib/excelSheet";
+import type { CompanyDocumentIdentity } from "../../../../services/companyDocumentIdentity";
 import type { FileDates } from "../../../../lib/fileDates";
-import { companyLogoImage, solidFill } from "../../../../lib/excelSheet";
+import { solidFill } from "../../../../lib/excelSheet";
 import ExcelJS from "exceljs";
 import type { loadOrderLoadingStatus } from "./loadOrderLoadingStatus";
 import type { buildLoadingStatusRows } from "./buildLoadingStatusRows";
@@ -10,8 +12,12 @@ export async function writeLoadingStatusWorkbook({
   order,
   orderId,
   rows,
+  identity,
 }: Pick<Extract<Awaited<ReturnType<typeof loadOrderLoadingStatus>>, { done: false }>, "order" | "orderId"> &
-  Pick<ReturnType<typeof buildLoadingStatusRows>, "rows"> & { fileDates: FileDates }) {
+  Pick<ReturnType<typeof buildLoadingStatusRows>, "rows"> & {
+    fileDates: FileDates;
+    identity: CompanyDocumentIdentity;
+  }) {
   // ── ExcelJS ──
   const ExcelJS = (await import("exceljs")).default;
   const workbook = new ExcelJS.Workbook();
@@ -49,17 +55,7 @@ export async function writeLoadingStatusWorkbook({
   };
   const merge = (r: number, c1: number, c2: number) => sheet.mergeCells(r, c1, r, c2);
 
-  // Logo
-  const logoRow = sheet.addRow([]);
-  logoRow.height = 110;
-  const logoId = companyLogoImage(workbook);
-  if (logoId !== null) sheet.addImage(logoId, { tl: { col: 0, row: 0 }, ext: { width: 180, height: 110 } });
-
-  const r1 = sheet.addRow(["DAKZO SYSTEMS"]);
-  r1.height = 26;
-  r1.getCell(1).font = { bold: true, size: 16, color: { argb: DARK_BLUE } };
-  r1.getCell(1).alignment = { horizontal: "center", vertical: "middle" };
-  merge(r1.number, 1, COL);
+  addCompanyHeading(workbook, sheet, identity, { columns: COL, logoWidth: 180, logoHeight: 110 });
 
   const r2 = sheet.addRow(["Loading Status Report"]);
   r2.height = 22;

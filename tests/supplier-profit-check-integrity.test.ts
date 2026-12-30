@@ -8,6 +8,8 @@ const harness = vi.hoisted(() => ({
 
 vi.mock("../server/db", () => ({
   pool: { query: harness.query },
+  // No saved Excel design: the reports use the default one.
+  db: { select: () => ({ from: () => ({ where: () => ({ limit: async () => [] }) }) }) },
 }));
 
 import ExcelJS from "exceljs";

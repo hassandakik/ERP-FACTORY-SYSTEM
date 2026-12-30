@@ -1,9 +1,13 @@
 import { baleSequences } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import type { DbTransaction } from "../../db";
+import { offlineBaleNumbers } from "./baleNumbers";
 
 /** The company's next HD barcode; the sequence row stays locked until the transaction ends. */
 export async function nextProductionBarcodeTx(tx: DbTransaction, companyId: number) {
+  // Printed on a PC offline: a number of that PC's own range, which the cloud keeps.
+  const offline = await offlineBaleNumbers(1);
+  if (offline !== null) return `HD${offline}`;
   // Generate unique barcode within transaction
   const [sequence] = await tx.select().from(baleSequences).where(eq(baleSequences.companyId, companyId)).for("update"); // Lock the row
 

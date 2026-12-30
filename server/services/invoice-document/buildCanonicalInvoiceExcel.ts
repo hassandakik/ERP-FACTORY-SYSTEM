@@ -1,3 +1,5 @@
+import { allReportSheets } from "@shared/universal-excel/sheetLayouts";
+import { DEFAULT_DOCUMENT_IDENTITY } from "../companyDocumentIdentity";
 import { solidFill } from "../../lib/excelSheet";
 import { writeWorkbookBuffer } from "../../lib/exportWorker/workbookWorker";
 import { normalizeBuffer, writeDetails } from "./invoiceExcelLayout";
@@ -30,6 +32,7 @@ export async function buildCanonicalInvoiceExcel(
   options: InvoiceRenderOptions = {}
 ): Promise<{ buffer: Buffer; fileName: string }> {
   const language = options.language ?? "en";
+  const identity = options.identity ?? DEFAULT_DOCUMENT_IDENTITY;
   const hideSelling = options.hideSelling === true;
   const noCharges = options.noCharges === true;
   const labels = FACTORY_DOCUMENT_LABELS[language];
@@ -47,7 +50,7 @@ export async function buildCanonicalInvoiceExcel(
   const logoRow = sheet.addRow([]);
   logoRow.height = 20;
 
-  const companyRow = sheet.addRow(["DAKZO SYSTEMS"]);
+  const companyRow = sheet.addRow([identity.heading]);
   companyRow.height = 26;
   companyRow.getCell(1).font = { bold: true, size: 16, color: { argb: DARK_BLUE } };
   companyRow.getCell(1).alignment = { horizontal: "center", vertical: "middle" };
@@ -243,10 +246,7 @@ export async function buildCanonicalInvoiceExcel(
   if (language === "ar") configureFactoryArabicWorksheet(sheet, language);
   // Preserve canonical invoice source, localized headers, print totals and
   // existing HMD logo. No accounting or order recalculations in this adapter.
-  styleSpecializedWorkbook(workbook, {
-    expectedSheetNames: [sheet.name],
-    sheets: [{ name: sheet.name, purpose: "report" }],
-  });
+  styleSpecializedWorkbook(workbook, { appearance: identity.appearance, sheets: allReportSheets(workbook) });
   const buffer = normalizeBuffer(await writeWorkbookBuffer(workbook));
   return { buffer, fileName: buildCanonicalInvoiceFilename(document, "xlsx") };
 }

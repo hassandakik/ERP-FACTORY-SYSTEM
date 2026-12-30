@@ -6,6 +6,7 @@
 //   PC_SYNC_CLOUD_URL      https://www.hmdinternationalgroup.com
 //   PC_SYNC_COOKIE         optional saved session cookie
 //   PC_SYNC_INTERVAL_MS    optional, default 60000
+//   PC_LOCAL_PEOPLE_KEY    seals the cloud sessions of the people who sign in on this PC
 //
 // Commands arrive as JSON lines on stdin:
 //   {"cmd":"login","username":"...","password":"..."}   sign in and remember on this PC
@@ -23,10 +24,13 @@ import { createCloudClient } from "./cloudClient.mjs";
 import { connectCloudAccount } from "./connectAccount.mjs";
 import { updateLocalDatabase } from "./localDatabase.mjs";
 import { prepareLocalDatabase, readLocalState } from "./localStore.mjs";
+import { createPeople, peopleToSignIn } from "./people.mjs";
 import { pcSyncFreshness } from "./syncAgent.mjs";
 import { decideUnconfirmed, outboxSummary, resolveConflict, syncCycle } from "./outbox.mjs";
 
 const send = (event) => process.stdout.write(`${JSON.stringify(event)}\n`);
+
+const signedOut = (error) => error?.detail?.status === 401 || error?.code === "PC_SYNC_LOGIN_EXPIRED";
 
 /** The duplicate codes of held new customers and suppliers, and the id field of their candidates. */
 const HELD_DUPLICATES = Object.freeze({
@@ -43,6 +47,13 @@ function heldCustomerCandidates(row) {
     .filter((c) => Number.isSafeInteger(c?.[idField]) && c[idField] > 0)
     .slice(0, 3)
     .map((c) => ({ id: c[idField], code: String(c.code ?? ""), legalName: String(c.legalName ?? c.name ?? "") }));
+}
+
+/** A held request in words: "DELETE /api/vouchers/bulk-delete" → "vouchers bulk delete". */
+function heldRequestName({ method, path }) {
+  if (!path) return null;
+  const words = path.replace(/^\/api\/(factory\/)?/, "").replace(/[/-]+/g, " ").trim();
+  return { DELETE: `Delete: ${words}`, POST: `Entry: ${words}` }[method] ?? `Change: ${words}`;
 }
 
 async function main() {
@@ -64,6 +75,8 @@ async function main() {
   await prepareLocalDatabase(local, loadPcSyncPolicy().redact);
   let cloud = createCloudClient(cloudUrl, { cookie: process.env.PC_SYNC_COOKIE || "" });
 
+  const people = createPeople(local, cloudUrl, process.env.PC_LOCAL_PEOPLE_KEY || "");
+
   /** The cloud's schema when it differs from this app's; the app then waits for its update. */
   let newerCloudSchema = null;
 
@@ -79,14 +92,19 @@ async function main() {
       cloudSchema: newerCloudSchema ?? state.schema_version,
       freshness: pcSyncFreshness(state.last_sync_at),
       outbox: await outboxSummary(local),
+      signInNeeded: await peopleToSignIn(local, [state.cloud_user_id ?? "", ...people.clients().keys()]),
       conflicts: (
         await local.query(
-          `SELECT operation_id, kind, code, overridable, captured_at, status, detail FROM pc_local.outbox
-            WHERE status IN ('conflict', 'unconfirmed') ORDER BY id LIMIT 20`
+          `SELECT o.operation_id, o.kind, o.code, o.overridable, o.captured_at, o.status, o.detail, u.username,
+                  o.envelope->>'method' AS method, o.envelope->>'path' AS path
+             FROM pc_local.outbox o LEFT JOIN public.users u ON u.id::text = o.user_id
+            WHERE o.status IN ('conflict', 'unconfirmed') ORDER BY o.id LIMIT 20`
         )
       ).rows.map((r) => ({
         operationId: r.operation_id,
         kind: r.kind,
+        by: r.username ?? null,
+        what: heldRequestName(r),
         code: r.code,
         overridable: r.overridable,
         capturedAt: r.captured_at,
@@ -98,16 +116,32 @@ async function main() {
     });
   }
 
+  async function runCycle() {
+    const options = { people: people.clients(), onExpired: people.expired };
+    try {
+      return await syncCycle(local, cloud, options);
+    } catch (error) {
+      // The connected account's session ran out, but they signed in on this PC since.
+      const again = signedOut(error) ? await people.primary() : null;
+      if (!again || again.cookie() === cloud.cookie()) throw error;
+      cloud = again;
+      send({ event: "cookie", cookie: cloud.cookie() });
+      return syncCycle(local, cloud, options);
+    }
+  }
+
   async function syncNow() {
     if (!cloud.cookie()) return status({ needsLogin: true });
     try {
-      const report = await syncCycle(local, cloud);
+      await people.refresh();
+      const report = await runCycle();
+      await people.keepAlive();
       newerCloudSchema = null;
       await status({ report });
     } catch (error) {
       const code = error?.code || "PC_AGENT_SYNC_FAILED";
       if (code === "PC_LOCAL_SCHEMA_MISMATCH") newerCloudSchema = error.detail?.cloud ?? null;
-      const needsLogin = error?.detail?.status === 401 || code === "PC_SYNC_LOGIN_EXPIRED";
+      const needsLogin = signedOut(error);
       send({ event: "error", code, needsLogin });
       await status({ needsLogin });
     }

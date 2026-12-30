@@ -5,6 +5,7 @@
  *
  * NO automated ERP PO import; "exported" never means "imported".
  */
+import { loadCompanyExcelAppearance } from "../../../../services/excelAppearanceSettings";
 import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { db } from "../../../../db";
@@ -141,7 +142,12 @@ export function registerFactoryDispatchOrderOverviewRoutes(app: Express): void {
         ],
         "xlsx"
       );
-      const workbook = buildFactoryDispatchOrderDashboardWorkbook(payload.overview, payload.history, payload.hasMore);
+      const workbook = buildFactoryDispatchOrderDashboardWorkbook(
+        payload.overview,
+        payload.history,
+        payload.hasMore,
+        await loadCompanyExcelAppearance(s.companyId)
+      );
       res.setHeader("X-Content-Type-Options", "nosniff");
       await writeWorkbookToResponse(workbook, res, filename);
       return;

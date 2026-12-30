@@ -1,4 +1,5 @@
 // Extracted from ./stockTransferOrderWaDeliveryWorker.ts
+import { loadCompanyExcelAppearance } from "../excelAppearanceSettings";
 import { sha256Hex } from "../../lib/sha256";
 import { randomUUID } from "node:crypto";
 import { pool } from "../../db";
@@ -83,6 +84,7 @@ export async function approvedWorkbook(companyId: number, batchId: number): Prom
     items: snapshot.items,
     batchReference: snapshot.batchKey,
     approvedOrders: snapshot.orderNumbers,
+    appearance: await loadCompanyExcelAppearance(companyId),
   });
   if (!Buffer.isBuffer(rendered) || !rendered.length || rendered.length > 15 * 1024 * 1024) {
     throw new Error("Approved Excel file failed size validation.");

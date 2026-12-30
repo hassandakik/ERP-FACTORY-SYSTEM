@@ -1,3 +1,5 @@
+import { allReportSheets } from "@shared/universal-excel/sheetLayouts";
+import { optionalSpecializedExcelAppearance } from "@/lib/excelAppearanceClient";
 import { styleSpecializedWorkbook } from "@shared/universal-excel/specializedWorkbookStyle";
 import {
   createItemMarketAnalysisWorkbook,
@@ -241,8 +243,7 @@ export async function exportItemMarketAnalysisExcel(options: ItemMarketExportOpt
     "_to_" +
     (options.endDate || "all") +
     ".xlsx";
-  styleSpecializedWorkbook(workbook, {
-    sheets: workbook.worksheets.map((ws) => ({ name: ws.name, purpose: "report" as const })),
-  });
+  const appearance = await optionalSpecializedExcelAppearance();
+  styleSpecializedWorkbook(workbook, { appearance, sheets: allReportSheets(workbook) });
   await writeFile(workbook, filename);
 }

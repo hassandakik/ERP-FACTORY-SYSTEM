@@ -13,6 +13,7 @@ import {
   applyFactoryBilingualSnapshotBackfill,
   applyFactoryBilingualSnapshotBackfillForScope,
   buildFactoryBilingualSnapshotPlan,
+  fillFactoryArabicNamesForNewProduct,
   propagateFactoryArabicCatalogChange,
   type FactoryBilingualSnapshotScope,
 } from "../../../services/bilingual-snapshot/factoryBilingualSnapshotService";
@@ -119,6 +120,13 @@ async function populateAfterSuccessfulWrite(req: Request, payload: unknown, requ
       await propagateFactoryArabicCatalogChange(companyId, productId);
       return;
     }
+  }
+
+  // A new product can only name rows that already carry its own article code.
+  const newProductId = requestPath === "/bale-products" ? parseId((payload as { id?: unknown } | null)?.id) : null;
+  if (newProductId) {
+    await fillFactoryArabicNamesForNewProduct(companyId, newProductId);
+    return;
   }
 
   const scope = scopeFromRequest(req, payload, requestPath);

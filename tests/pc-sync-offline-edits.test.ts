@@ -17,8 +17,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import request from "supertest";
 import express from "express";
+import { pinnedDbClient } from "../server/lib/pinnedDbClient";
 import { makePcLocalReadOnlyGuard } from "../server/offline/pcLocal/localReadOnlyGuard";
-import { Client } from "pg";
+import { Client, type PoolClient } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "@shared/schema";
 import { db, pool } from "../server/db";
@@ -101,6 +102,8 @@ async function total(voucherId: number): Promise<number | null> {
   );
   return rows[0] ? Number(rows[0].t) : null;
 }
+/** The PC's own connection for a change recorded as a whole request. */
+const leaseOf = (local: Client) => async (): Promise<PoolClient> => Object.assign(local, { release: () => undefined });
 
 beforeAll(async () => {
   process.env.OFFLINE_PC_SYNC_ENABLED = "1";
@@ -317,7 +320,7 @@ describe("PC offline payment edits and deletes: on the PC", () => {
     }
   });
 
-  it("lets payment edits and deletes through on the PC and refuses any other voucher before a handler runs", async () => {
+  it("lets payment edits and deletes through on the PC and records any other voucher as a whole request", async () => {
     await local.query("UPDATE pc_local.state SET copy_complete = true, last_sync_at = now()");
     await local.query(`BEGIN; SET LOCAL session_replication_role = replica;
       INSERT INTO vouchers (id, company_id, voucher_number, voucher_type, voucher_date, total_amount)
@@ -334,25 +337,31 @@ describe("PC offline payment edits and deletes: on the PC", () => {
       query: (text: string, values?: unknown[]) => local.query(text, values as unknown[]),
       release: () => undefined,
     });
-    app.use(makePcLocalReadOnlyGuard({ OFFLINE_PC_LOCAL_MODE: "entry" }, connect));
-    app.delete("/api/vouchers/:id", (req, res) => {
+    app.use(makePcLocalReadOnlyGuard({ OFFLINE_PC_LOCAL_MODE: "entry" }, connect, leaseOf(local)));
+    app.delete("/api/vouchers/:id", async (req, res) => {
       handled.push(`DELETE ${req.params.id}`);
+      if (req.params.id === "91") await pinnedDbClient()?.query("DELETE FROM vouchers WHERE id = 91");
       res.json({ ok: true });
     });
     app.patch("/api/vouchers/:id/payment-receipt", (req, res) => {
+      // As a live route answers when its own entry cannot carry the change.
+      if (req.body.unusual && !pinnedDbClient())
+        return res.status(423).json({ code: "OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED" });
       handled.push(`PATCH ${req.params.id}`);
-      res.json({ ok: true });
+      return res.json({ ok: true });
     });
 
     const journal = await request(app).delete("/api/vouchers/91");
-    expect(journal.status).toBe(423);
-    expect(journal.body).toEqual({ code: "OFFLINE_PC_LOCAL_DELETE_NOT_SUPPORTED" });
-    const journalEdit = await request(app).patch("/api/vouchers/91/payment-receipt").send({});
-    expect(journalEdit.status).toBe(423);
-    expect(journalEdit.body).toEqual({ code: "OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED" });
+    expect(journal.status).toBe(200);
+    const recorded = await local.query("SELECT envelope FROM pc_local.outbox WHERE kind = 'factory.request.v1'");
+    expect(recorded.rows).toHaveLength(1);
+    expect(recorded.rows[0].envelope).toMatchObject({ method: "DELETE", path: "/api/vouchers/91" });
     expect((await request(app).delete("/api/vouchers/92")).status).toBe(200);
     expect((await request(app).patch("/api/vouchers/92/payment-receipt").send({})).status).toBe(200);
-    expect(handled).toEqual(["DELETE 92", "PATCH 92"]);
+    // An edit its own entry cannot carry is made once more, as a whole request, and answered as usual.
+    const unusual = await request(app).patch("/api/vouchers/92/payment-receipt").send({ unusual: true });
+    expect({ status: unusual.status, body: unusual.body }).toEqual({ status: 200, body: { ok: true } });
+    expect(handled).toEqual(["DELETE 91", "DELETE 92", "PATCH 92", "PATCH 92"]);
     // Nothing is queued by the guard: the route writes its own envelope in its transaction.
     const queued = await local.query("SELECT count(*)::int AS n FROM pc_local.outbox WHERE envelope IS NULL");
     expect(queued.rows[0].n).toBe(0);

@@ -1,5 +1,5 @@
+import { markImportTemplate } from "@shared/universal-excel/sheetLayouts";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
-import { styleSpecializedWorkbook } from "@shared/universal-excel/specializedWorkbookStyle";
 /**
  * Excel "Make Your Order" sheet builders for the BaleProducts page.
  *
@@ -206,10 +206,7 @@ export async function downloadPricedBaleOrderSheet(
   // ── Download ─────────────────────────────────────────────────────
   // Customers edit these order sheets and return them; retain exact headings,
   // hidden references, validations and absolute row positions.
-  styleSpecializedWorkbook(wb, {
-    expectedSheetNames: ["Make Your Order"],
-    sheets: [{ name: "Make Your Order", purpose: "import-template" }],
-  });
+  markImportTemplate(wb, "Make Your Order");
   const buffer = await wb.xlsx.writeBuffer();
   const blob = new Blob([buffer], {
     type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

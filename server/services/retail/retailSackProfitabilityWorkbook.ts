@@ -187,6 +187,7 @@ export function buildRetailSackProfitabilityWorkbook(report: SackProfitReport, s
     title: "Sack profitability",
     companyName: scope.companyName,
     filters: scope.filters,
+    appearance: scope.appearance,
     currencyCode: report.currency,
     exportedAt: new Date(report.asOf),
     sheets: [summary, sackSheet(report, metricColumns, totals), suppliers, baleTypes, itemSheet(report, metricColumns)],

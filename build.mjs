@@ -5,6 +5,7 @@
  */
 
 import { spawnSync } from "node:child_process";
+import path from "node:path";
 import { build as viteBuild } from "vite";
 import * as esbuild from "esbuild";
 import { retainPreviousAssets } from "./scripts/lib/retainPreviousAssets.mjs";
@@ -42,7 +43,13 @@ await viteBuild();
 console.log("[build] vite: done");
 
 // Tabs that are still open on an earlier release keep finding their files.
-await retainPreviousAssets({ publicDir: "dist/public", origin: process.env.RENDER_EXTERNAL_URL });
+// Render keeps XDG_CACHE_HOME between builds, so their files are not downloaded again.
+await retainPreviousAssets({
+  publicDir: "dist/public",
+  origin: process.env.RENDER_EXTERNAL_URL,
+  cacheDir:
+    process.env.RENDER && process.env.XDG_CACHE_HOME && path.join(process.env.XDG_CACHE_HOME, "erp-previous-assets"),
+});
 
 // ── 2. Backend (esbuild) ─────────────────────────────────────────────────────
 console.log("[build] esbuild: bundling server...");

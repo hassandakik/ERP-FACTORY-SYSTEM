@@ -1,3 +1,4 @@
+import { loadCompanyExcelAppearance } from "../../../services/excelAppearanceSettings";
 import { solidFill } from "../../../lib/excelSheet";
 import { writeWorkbookBuffer } from "../../../lib/exportWorker/workbookWorker";
 import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factoryOperationalStyle";
@@ -34,6 +35,7 @@ export function _wrFmtDate(dateStr: string): string {
 export async function buildWeeklyReportExcelBuffer(companyId: number, period: string = "all"): Promise<Buffer> {
   const { periodStart, catBalMap, consByDate, weekMap, sortedWks, allCKs, weekCons, weekSI, totSI, totC } =
     await loadWeeklyReportStockFlows(companyId, period);
+  const appearance = await loadCompanyExcelAppearance(companyId);
   const firstOpen = new Map<WrCatKey, number>(
     allCKs.map((ck) => [ck, (catBalMap.get(ck)?.currentBalance || 0) - (totSI.get(ck) || 0) + (totC.get(ck) || 0)])
   );
@@ -57,14 +59,7 @@ export async function buildWeeklyReportExcelBuffer(companyId: number, period: st
   sh.getColumn(2).width = 14;
   sh.getColumn(3).width = 12;
   let row = 1;
-  if (displayWks.length === 0) {
-    const r = sh.getRow(row);
-    const c = r.getCell(1);
-    c.value = "No production data found";
-    c.font = { italic: true, size: 11 };
-    sh.mergeCells(row, 1, row, 12);
-    row++;
-  }
+  if (displayWks.length === 0) writeNoProductionRow(sh, row++);
   for (const wk of displayWks) {
     const dates = defined(weekMap.get(wk), "week dates");
     const monDate = _wrMondayOfWeek(dates[0]);
@@ -99,7 +94,7 @@ export async function buildWeeklyReportExcelBuffer(companyId: number, period: st
     sh.getColumn(4 + days.length).width = 11;
     sh.getColumn(5 + days.length).width = 12;
     hRow.height = 28;
-    styleFactoryOperationalWorkbook(wb, [{ name: "Weekly Report", headerRow: row }]);
+    styleFactoryOperationalWorkbook(wb, [{ name: "Weekly Report", headerRow: row }], appearance);
     row++;
     const op = defined(openBals.get(wk), "week opening balances");
     const sm = defined(weekSI.get(wk), "week stock-in");
@@ -178,4 +173,11 @@ export async function buildWeeklyReportExcelBuffer(companyId: number, period: st
     row++;
   }
   return await writeWorkbookBuffer(wb);
+}
+
+function writeNoProductionRow(sheet: import("exceljs").Worksheet, row: number): void {
+  const cell = sheet.getCell(row, 1);
+  cell.value = "No production data found";
+  cell.font = { italic: true, size: 11 };
+  sheet.mergeCells(row, 1, row, 12);
 }

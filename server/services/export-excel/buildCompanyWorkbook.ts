@@ -1,10 +1,11 @@
 // Extracted from ./workbook.ts to keep that module under the source-size cap.
+import { DEFAULT_EXCEL_APPEARANCE_SETTINGS } from "@shared/universal-excel/appearanceSettings";
 import { writeWorkbookBuffer } from "../../lib/exportWorker/workbookWorker";
 import ExcelJS from "exceljs";
 import type { CompanyExportData } from "../export-data";
 import { addSheet } from "./sheet-helpers";
 import { addSummarySheet } from "./summary-sheet";
-import { styleSpecializedWorkbook } from "@shared/universal-excel/specializedWorkbookStyle";
+import { styleSummarySheet } from "./styleSummarySheet";
 
 export async function buildCompanyWorkbook(
   data: CompanyExportData,
@@ -214,9 +215,7 @@ export async function buildCompanyWorkbook(
   addSheet(wb, "Location Stock Detail", data.locationStockDetail);
   // Full-company archive is also a machine-readable import source. Style
   // SUMMARY print metadata only; every raw sheet keeps row-1 headers intact.
-  styleSpecializedWorkbook(wb, {
-    sheets: [{ name: "SUMMARY", purpose: "report" }],
-  });
+  styleSummarySheet(wb, DEFAULT_EXCEL_APPEARANCE_SETTINGS);
   const buf1 = await writeWorkbookBuffer(wb);
   outputStream.write(buf1);
 }

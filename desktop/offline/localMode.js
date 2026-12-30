@@ -14,9 +14,8 @@
 // Secrets (database password, session secret, cloud cookie) are stored with the
 // operating system's protected storage (Electron safeStorage).
 
-const { app, safeStorage } = require('electron');
+const { app } = require('electron');
 const { fork } = require('child_process');
-const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const readline = require('readline');
@@ -25,45 +24,22 @@ const { databaseOptions } = require('./databaseOptions');
 const { stopLeftoverDatabase } = require('./leftoverDatabase');
 const { waitForInstaller } = require('./installerRunning');
 const { parseSettings } = require('./settings');
-
-const USER_FILE = /^[a-z0-9][a-z0-9-]{0,40}\.(json|bin)$|^pc-database$|^offline-pc\.log$/;
-
-/** One of this app's own files (fixed names only) in the user-data folder. */
-function userFile(name) {
-  if (!USER_FILE.test(name)) throw new Error('Invalid offline-copy file name');
-  return `${app.getPath('userData')}${path.sep}${name}`;
-}
+const { keepSecret, saveSecret, secret, userFile } = require('./userFiles');
 
 function readConfig() {
   const file = userFile('offline-pc.json');
   return parseSettings(fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '');
 }
 
-/** Turn the local copy on or off for the next start, keeping the other settings. */
-function writeEnabled(enabled) {
+/** Changes some settings for the next start, keeping the others. */
+function saveSettings(changes) {
   let saved = {};
   try {
     saved = JSON.parse(fs.readFileSync(userFile('offline-pc.json'), 'utf8'));
   } catch {
     // No settings yet.
   }
-  fs.writeFileSync(userFile('offline-pc.json'), JSON.stringify({ ...saved, enabled }, null, 2));
-}
-
-/** A secret kept encrypted on disk; created on first use. */
-function secret(name, create = () => crypto.randomBytes(32).toString('hex')) {
-  const file = userFile(`${name}.bin`);
-  if (fs.existsSync(file) && safeStorage.isEncryptionAvailable()) {
-    return safeStorage.decryptString(fs.readFileSync(file));
-  }
-  const value = create();
-  if (value && safeStorage.isEncryptionAvailable()) fs.writeFileSync(file, safeStorage.encryptString(value));
-  return value;
-}
-
-function saveSecret(name, value) {
-  if (!safeStorage.isEncryptionAvailable()) return;
-  fs.writeFileSync(userFile(`${name}.bin`), safeStorage.encryptString(value));
+  fs.writeFileSync(userFile('offline-pc.json'), JSON.stringify({ ...saved, ...changes }, null, 2));
 }
 
 /** Where the bundled ERP server lives (staged by desktop/scripts/stage-local-server.mjs). */
@@ -74,7 +50,7 @@ function serverRoot() {
 }
 
 /** The sync process; what it writes to stderr goes to offline-pc.log. */
-function forkAgent(databaseUrl, cloudUrl) {
+function forkAgent(databaseUrl, cloud) {
   const root = serverRoot();
   const log = fs.openSync(userFile('offline-pc.log'), 'w');
   const agent = fork(path.join(root, 'scripts', 'pc-sync', 'local', 'run-agent.mjs'), [], {
@@ -84,7 +60,7 @@ function forkAgent(databaseUrl, cloudUrl) {
       ...process.env,
       ELECTRON_RUN_AS_NODE: '1',
       PC_LOCAL_DATABASE_URL: databaseUrl,
-      PC_SYNC_CLOUD_URL: cloudUrl,
+      ...cloud,
       PC_SYNC_COOKIE: secret('cloud-cookie', () => '') || '',
     },
     stdio: ['pipe', 'pipe', log, 'ipc'],
@@ -94,7 +70,7 @@ function forkAgent(databaseUrl, cloudUrl) {
 }
 
 /** The ERP server on the PC's own database; its errors go to offline-pc.log too. */
-function forkServer(databaseUrl, config) {
+function forkServer(databaseUrl, config, cloud) {
   const root = serverRoot();
   const log = fs.openSync(userFile('offline-pc.log'), 'a');
   const server = fork(path.join(root, 'dist', 'index.js'), [], {
@@ -108,6 +84,7 @@ function forkServer(databaseUrl, config) {
       DATABASE_URL: databaseUrl,
       PGSSLMODE: 'disable',
       SESSION_SECRET: secret('session-secret'),
+      ...cloud,
       OFFLINE_PC_LOCAL_MODE: config.entries ? 'entry' : 'read-only',
       ENABLE_SCHEDULERS: 'false',
       OFFLINE_PC_SYNC_ENABLED: '0',
@@ -149,6 +126,23 @@ function once(work) {
   return () => (running = running || work());
 }
 
+/** One line of the sync process' output; null when it is not an event. */
+function readEvent(line) {
+  try {
+    return JSON.parse(line);
+  } catch {
+    return null;
+  }
+}
+
+function sameOrigin(url, origin) {
+  try {
+    return new URL(url).origin === origin;
+  } catch {
+    return false;
+  }
+}
+
 function createLocalMode({ cloudUrl, onStatus = () => {} }) {
   const config = readConfig();
   let database = null;
@@ -160,6 +154,9 @@ function createLocalMode({ cloudUrl, onStatus = () => {} }) {
   let stopping = false;
 
   const localUrl = `http://127.0.0.1:${config.serverPort}`;
+
+  /** For both processes: the cloud, and the one key that seals people's cloud sessions on this PC. */
+  const cloudSettings = once(() => ({ PC_SYNC_CLOUD_URL: cloudUrl, PC_LOCAL_PEOPLE_KEY: secret('people-key') }));
 
   async function startDatabase(password) {
     // Staged next to the server for this operating system (stage-local-server.mjs).
@@ -182,14 +179,10 @@ function createLocalMode({ cloudUrl, onStatus = () => {} }) {
   }
 
   function startAgent(databaseUrl) {
-    agent = forkAgent(databaseUrl, cloudUrl);
+    agent = forkAgent(databaseUrl, cloudSettings());
     readline.createInterface({ input: agent.stdout }).on('line', (line) => {
-      let event;
-      try {
-        event = JSON.parse(line);
-      } catch {
-        return;
-      }
+      const event = readEvent(line);
+      if (!event) return;
       if (event.event === 'cookie' && typeof event.cookie === 'string') saveSecret('cloud-cookie', event.cookie);
       if (event.event === 'error') problem = event.code || 'PC_AGENT_SYNC_FAILED';
       if (event.event === 'status') {
@@ -206,7 +199,7 @@ function createLocalMode({ cloudUrl, onStatus = () => {} }) {
   }
 
   function startServer(databaseUrl) {
-    server = forkServer(databaseUrl, config);
+    server = forkServer(databaseUrl, config, cloudSettings());
     // Ended by a signal, the app exits without stop(): do not leave the server running.
     const child = server;
     const endServer = () => child.kill('SIGKILL');
@@ -230,17 +223,18 @@ function createLocalMode({ cloudUrl, onStatus = () => {} }) {
     available: fs.existsSync(path.join(serverRoot(), 'dist', 'index.js')),
     enabled: config.enabled,
     entries: config.entries,
-    setEnabled: writeEnabled,
+    setEnabled: (enabled) => saveSettings({ enabled }),
+    saveSettings,
+    // The office main PC (officeMode.js).
+    share: config.share,
+    sharePort: config.sharePort,
+    serverPort: config.serverPort,
+    officePc: config.officePc,
+    keepSecret,
     /** Whether this PC was ever connected; before that it cannot hold any work. */
     everConnected: () => fs.existsSync(userFile('cloud-cookie.bin')),
     localUrl,
-    isLocalUrl(url) {
-      try {
-        return new URL(url).origin === localUrl;
-      } catch {
-        return false;
-      }
-    },
+    isLocalUrl: (url) => sameOrigin(url, localUrl),
     /** True once the copy is complete and the local server answers. */
     ready: () => ready,
     status: () => lastStatus,

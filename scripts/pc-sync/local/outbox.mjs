@@ -5,15 +5,16 @@
 // plus the owner's negative-stock rule: applied and flagged), which applies it
 // exactly once as the signed-in user, refuses a changed replay, and reports a
 // conflict instead of overwriting cloud data. Only an Admin or Developer can
-// approve a conflict. Entries are delivered in the order they were made, only
-// for the person whose cloud session the PC holds; anyone else's wait until
-// they connect this PC.
+// approve a conflict. Entries are delivered in the order they were made, each
+// under the cloud account of the person who made it (deliverOutbox.mjs).
 //
 // Once nothing is left to deliver, the PC undoes its own local writes and pulls
 // the feed, which brings back the cloud's version of every delivered entry.
 
-import { createHash } from "node:crypto";
 import { phase9PcRecordReferences } from "../../../server/edge/pcRecordMap.mjs";
+import { dropDeliveredBytes } from "./deliverFiles.mjs";
+import { deliverOutbox } from "./deliverOutbox.mjs";
+import { deliveryDeviceId, entryBody, mark, pcRecordKey } from "./outboxEntry.mjs";
 import { PcSyncAgentError, syncOnce } from "./syncAgent.mjs";
 import {
   PC_LOCAL_ENTRY_LOCK,
@@ -23,64 +24,11 @@ import {
   revertLocalWrites,
 } from "./localStore.mjs";
 
+export { deliverOutbox, deliveryDeviceId, pcRecordKey };
+
 const OUTSTANDING = ["capturing", "unconfirmed", "pending", "waiting"];
 /** A save still "capturing" after this long was interrupted (no request lasts that long). */
 const CAPTURE_STALE_MINUTES = 10;
-
-/**
- * The device id the cloud sees for one person in one company on this PC. The
- * cloud binds a device id to the first user and company it serves, so each
- * pair gets its own, derived from the PC's id (stable across retries and
- * decisions, nothing to store).
- */
-export function deliveryDeviceId(pcDeviceId, userId, companyId) {
-  return uuidFromHash(`${pcDeviceId}|${userId}|${companyId}`);
-}
-
-/**
- * The key the cloud files this PC's own customers and ledgers under, one per
- * company: the same for everyone who uses this PC, so an entry one person
- * makes can name a customer another person created here (the PC's local ids
- * are shared by all its users).
- */
-export function pcRecordKey(pcDeviceId, companyId) {
-  return uuidFromHash(`pc-record-map|${pcDeviceId}|${companyId}`);
-}
-
-function uuidFromHash(text) {
-  const h = createHash("sha256").update(text).digest("hex");
-  const variant = ((parseInt(h[16], 16) & 0x3) | 0x8).toString(16);
-  return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-${variant}${h.slice(17, 20)}-${h.slice(20, 32)}`;
-}
-
-/** What the cloud receives for an entry: the person's input, or the finished envelope of an edit or delete. */
-const ATTACHMENT_KIND = "attachment.file.v1";
-
-/**
- * Sends the bytes of a file uploaded offline, read from the PC's stored copy.
- * Returns "sent", or the code to refuse the entry with when the file is gone
- * or no longer matches its record.
- */
-async function sendFileBytes(local, cloud, deviceId, envelope) {
-  const found = await local.query("SELECT file_data FROM stored_files WHERE id = $1", [envelope.localFileId]);
-  if (!found.rows.length || typeof found.rows[0].file_data !== "string") return "PC_SYNC_FILE_MISSING";
-  const bytes = Buffer.from(found.rows[0].file_data, "base64");
-  if (bytes.length !== envelope.fileSize || createHash("sha256").update(bytes).digest("hex") !== envelope.sha256) {
-    return "PC_SYNC_FILE_CHANGED";
-  }
-  const res = await cloud.postBytes("/api/offline/pc-sync/files", bytes, {
-    "x-pc-sync-device-id": deviceId,
-    "x-file-sha256": envelope.sha256,
-  });
-  if (res.status === 200) return "sent";
-  if (res.status === 401) throw new PcSyncAgentError("PC_SYNC_LOGIN_EXPIRED", { status: 401 });
-  if (res.status === 413 || res.status === 422) return res.body?.code ?? "OFFLINE_PC_SYNC_FILE_INVALID";
-  throw new PcSyncAgentError(res.body?.code || "PC_SYNC_DELIVERY_FAILED", { status: res.status });
-}
-
-function entryBody(op) {
-  return op.envelope ? { envelope: op.envelope } : { input: op.input };
-}
 
 /** Saves interrupted mid-request become "unconfirmed" for a person to decide. */
 export async function markInterruptedCaptures(local) {
@@ -100,96 +48,6 @@ export async function outboxSummary(local) {
   return rows.map((r) => ({ status: r.status, userId: r.user_id, count: r.n }));
 }
 
-async function mark(local, id, status, { code = null, overridable = false, receipt = null, detail = null } = {}) {
-  await local.query(
-    `UPDATE pc_local.outbox
-        SET status = $2, code = $3, overridable = $4, receipt = $5::jsonb, detail = $6::jsonb, updated_at = now()
-      WHERE id = $1`,
-    [
-      id,
-      status,
-      code,
-      overridable,
-      receipt == null ? null : JSON.stringify(receipt),
-      detail == null ? null : JSON.stringify(detail),
-    ]
-  );
-}
-
-/**
- * Delivers the connected person's outstanding entries, oldest first. Stops at
- * an entry that waits for an earlier one, and on any answer that means the
- * cloud cannot take entries now (signed out, switched off, server error).
- */
-export async function deliverOutbox(local, cloud, { maxOperations = 200 } = {}) {
-  const state = await readLocalState(local);
-  const result = { applied: 0, conflicts: 0, refused: 0, waiting: false };
-  if (!state.cloud_user_id) return result;
-  const { rows } = await local.query(
-    `SELECT id, operation_id, kind, input, envelope, local_ref, captured_at, company_id, user_id
-       FROM pc_local.outbox
-      WHERE status IN ('pending', 'waiting') AND user_id = $1
-      ORDER BY id LIMIT $2`,
-    [state.cloud_user_id, maxOperations]
-  );
-  let company = null;
-  for (const op of rows) {
-    if (op.company_id !== company) {
-      const switched = await cloud.post("/api/auth/set-company", { companyId: op.company_id });
-      if (switched.status === 401) throw new PcSyncAgentError("PC_SYNC_LOGIN_EXPIRED", { status: 401 });
-      if (switched.status !== 200) {
-        await mark(local, op.id, "refused", { code: "PC_SYNC_COMPANY_NOT_ALLOWED" });
-        result.refused += 1;
-        continue;
-      }
-      company = op.company_id;
-    }
-    const deviceId = deliveryDeviceId(state.device_id, op.user_id, op.company_id);
-    // A file uploaded offline: its bytes go first, then its record.
-    if (op.envelope?.kind === ATTACHMENT_KIND) {
-      const sent = await sendFileBytes(local, cloud, deviceId, op.envelope);
-      if (sent !== "sent") {
-        await mark(local, op.id, "refused", { code: sent });
-        result.refused += 1;
-        continue;
-      }
-    }
-    const res = await cloud.post("/api/offline/pc-sync/operations", {
-      deviceId,
-      pcKey: pcRecordKey(state.device_id, op.company_id),
-      operationId: op.operation_id,
-      kind: op.kind,
-      localRef: op.local_ref,
-      capturedAt: new Date(op.captured_at).toISOString(),
-      ...entryBody(op),
-    });
-    const code = res.body?.code ?? null;
-    if (res.status === 200) {
-      await mark(local, op.id, "applied", { receipt: res.body });
-      result.applied += 1;
-    } else if (res.status === 409) {
-      await mark(local, op.id, "conflict", {
-        code,
-        overridable: res.body?.overridable === true,
-        detail: res.body?.detail ?? null,
-      });
-      result.conflicts += 1;
-    } else if (res.status === 202) {
-      await mark(local, op.id, "waiting", { code });
-      result.waiting = true;
-      break;
-    } else if (res.status === 400 || res.status === 403 || res.status === 422) {
-      await mark(local, op.id, "refused", { code });
-      result.refused += 1;
-    } else if (res.status === 401) {
-      throw new PcSyncAgentError("PC_SYNC_LOGIN_EXPIRED", { status: 401 });
-    } else {
-      throw new PcSyncAgentError(code || "PC_SYNC_DELIVERY_FAILED", { status: res.status });
-    }
-  }
-  return result;
-}
-
 /**
  * One full cycle: deliver, then (when nothing is outstanding) undo the PC's own
  * writes and pull the cloud. While entries are outstanding the pull waits, so
@@ -198,6 +56,7 @@ export async function deliverOutbox(local, cloud, { maxOperations = 200 } = {}) 
 export async function syncCycle(local, cloud, options = {}) {
   await markInterruptedCaptures(local);
   const delivery = await deliverOutbox(local, cloud, options);
+  await dropDeliveredBytes(local);
   // No entry may start while we check, undo and pull (the local server takes
   // the same lock, shared, for every entry it records).
   await local.query("SELECT pg_advisory_lock($1)", [PC_LOCAL_ENTRY_LOCK]);
@@ -262,6 +121,30 @@ function createdRecords(envelope) {
   return gone;
 }
 
+/** Refuses every later entry naming a record a discarded recorded request made on this PC, and those naming theirs. */
+async function refuseNaming(local, discarded) {
+  let refused = 0;
+  const queue = [discarded];
+  while (queue.length) {
+    const op = queue.pop();
+    const made = new Set(
+      (op.envelope?.writes ?? []).filter((w) => w.op === "I" && Number(w.key?.id) >= 1e9).map((w) => Number(w.key.id))
+    );
+    if (!made.size) continue;
+    const { rows } = await local.query(
+      "SELECT id, envelope FROM pc_local.outbox WHERE status = ANY($1::text[]) AND id > $2 ORDER BY id",
+      [DEPENDENT_STATUSES, op.id]
+    );
+    for (const row of rows) {
+      if (!(row.envelope?.localRefs ?? []).some((id) => made.has(id))) continue;
+      await mark(local, row.id, "refused", { code: "PC_SYNC_NAMES_DISCARDED_RECORD" });
+      refused += 1;
+      queue.push(row);
+    }
+  }
+  return refused;
+}
+
 /** Refuses every outstanding entry naming a record of a discarded customer or supplier create. */
 async function refuseDependents(local, op) {
   const gone = createdRecords(op.envelope);
@@ -313,10 +196,10 @@ export async function resolveConflict(local, cloud, operationId, decision, { mer
     return { discarded: true, dependentsRefused: await refuseDependents(local, op) };
   }
   if (decision === "discard" && op.envelope) {
-    // An edit or delete the cloud refused: nothing later depends on it, so it
-    // is dropped here; the cloud never applied it.
+    // The cloud never applied it, so it is dropped here, and with it any later
+    // entry naming a record it would have made.
     await mark(local, op.id, "refused", { code: "DISCARDED" });
-    return { discarded: true };
+    return { discarded: true, dependentsRefused: await refuseNaming(local, op) };
   }
   const switched = await cloud.post("/api/auth/set-company", { companyId: op.company_id });
   if (switched.status !== 200) throw new PcSyncAgentError("PC_SYNC_COMPANY_NOT_ALLOWED", { status: switched.status });

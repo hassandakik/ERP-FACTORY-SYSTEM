@@ -1,3 +1,4 @@
+import { optionalSpecializedExcelAppearance } from "@/lib/excelAppearanceClient";
 import { formatDate as formatUserDate } from "@/lib/format";
 import { labelSet } from "@/i18n/labelSet";
 // Extracted from ./utils.tsx to keep that module under the source-size cap.
@@ -203,10 +204,14 @@ export async function exportWeeklyExcel(options: WeeklyExcelOptions) {
   XLSX.utils.book_append_sheet(wb, inactiveSheet, P.inactiveSheet);
 
   const weekRange = weekLabel(weekDays).replace(/[^a-z0-9]/gi, "-");
-  styleFactoryOperationalWorkbook(wb, [
-    { name: P.activeSheet, titleRow: 1, headerRow: 3 },
-    { name: P.inactiveSheet, titleRow: 1, headerRow: 3 },
-  ]);
+  styleFactoryOperationalWorkbook(
+    wb,
+    [
+      { name: P.activeSheet, titleRow: 1, headerRow: 3 },
+      { name: P.inactiveSheet, titleRow: 1, headerRow: 3 },
+    ],
+    await optionalSpecializedExcelAppearance()
+  );
   const prefix = kind === "employee" ? "employee-attendance" : "attendance";
   await XLSX.writeFile(wb, `${prefix}-${type}-${weekRange}.xlsx`);
 }

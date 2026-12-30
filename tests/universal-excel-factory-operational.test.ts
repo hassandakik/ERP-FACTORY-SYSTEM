@@ -32,10 +32,14 @@ describe("Factory operational style bridge", () => {
     const formula = before.getCell("D2").value;
     const filter = JSON.stringify(before.autoFilter);
     const frozen = JSON.stringify(before.views);
-    styleFactoryOperationalWorkbook(wb, [
-      { name: "Summary", headerRow: 1 },
-      { name: "Manifest", headerRow: 3, titleRow: 1 },
-    ]);
+    styleFactoryOperationalWorkbook(
+      wb,
+      [
+        { name: "Summary", headerRow: 1 },
+        { name: "Manifest", headerRow: 3, titleRow: 1 },
+      ],
+      undefined
+    );
     expect(wb.creator).toBe("DAKZO SYSTEMS");
     expect(wb.worksheets.map((s) => s.name)).toEqual(["Summary", "Manifest"]);
     const ws = defined(wb.getWorksheet("Summary"), '"Summary" worksheet');
@@ -76,9 +80,11 @@ describe("Factory operational style bridge", () => {
       pattern: "solid",
       fgColor: { argb: "FFB91C1C" },
     };
-    styleFactoryOperationalWorkbook(wb, [
-      { name: "Missing Bales", titleRow: 1, headerRow: 4, preserveHeaderFill: true },
-    ]);
+    styleFactoryOperationalWorkbook(
+      wb,
+      [{ name: "Missing Bales", titleRow: 1, headerRow: 4, preserveHeaderFill: true }],
+      undefined
+    );
     expect(ws.getCell("A4").fill).toEqual({
       type: "pattern",
       pattern: "solid",
@@ -98,10 +104,14 @@ describe("Factory operational style bridge", () => {
       ws.mergeCells("A1:D1");
       ws.mergeCells("A2:D2");
     }
-    styleFactoryOperationalWorkbook(wb, [
-      { name: "Active Workers", titleRow: 1, headerRow: 3 },
-      { name: "Inactive Workers", titleRow: 1, headerRow: 3 },
-    ]);
+    styleFactoryOperationalWorkbook(
+      wb,
+      [
+        { name: "Active Workers", titleRow: 1, headerRow: 3 },
+        { name: "Inactive Workers", titleRow: 1, headerRow: 3 },
+      ],
+      undefined
+    );
     for (const name of ["Active Workers", "Inactive Workers"]) {
       const ws = defined(wb.getWorksheet(name), "ws");
       expect(ws.rowCount).toBe(4);
@@ -113,8 +123,12 @@ describe("Factory operational style bridge", () => {
 
   it("rejects invalid sheet references without adding missing sheets", () => {
     const wb = legacyWorkbook();
-    expect(() => styleFactoryOperationalWorkbook(wb, [{ name: "Unknown", headerRow: 1 }])).toThrow(/sheet not found/);
-    expect(() => styleFactoryOperationalWorkbook(wb, [{ name: "Summary", headerRow: 99 }])).toThrow(/header position/);
+    expect(() => styleFactoryOperationalWorkbook(wb, [{ name: "Unknown", headerRow: 1 }], undefined)).toThrow(
+      /sheet not found/
+    );
+    expect(() => styleFactoryOperationalWorkbook(wb, [{ name: "Summary", headerRow: 99 }], undefined)).toThrow(
+      /header position/
+    );
     expect(wb.worksheets).toHaveLength(2);
   });
 });

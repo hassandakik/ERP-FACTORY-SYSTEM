@@ -1,4 +1,5 @@
 import { errorWorkspace, rememberRefusedResponse } from "@/lib/error-help/recentApiErrors";
+import { noticeQueuedForInternet } from "@/lib/offline/queuedForInternetNotice";
 import { API } from "@/lib/api/endpoints";
 const ENDPOINT = "/api/auth/observability/client-error";
 const RATE_WINDOW_MS = 60_000;
@@ -141,6 +142,7 @@ export function installClientObservability(): void {
     const responseRequestId = response.headers.get("X-Request-Id");
     if (responseRequestId) lastRequestId = responseRequestId.slice(0, 128);
     rememberRefusedResponse(response, pathname, input, init, sentFrom);
+    noticeQueuedForInternet(response);
     return response;
   };
 
