@@ -28,11 +28,10 @@ db -c "select current_database(), (select count(*) from public.users), (select c
 db <<'FIX' || echo 'RFAIL'
 begin read only;
 set local app.company_scope_maintenance='on';
-select 'RC',c.id,c.company_id,c.container_number,c.status,c.grand_total,c.deleted_at,s.legal_name,p.po_number,p.items_total from containers c left join suppliers s on s.id=c.supplier_id left join purchase_orders p on p.container_id=c.id where c.container_number ilike '%5202280%' or c.id in(744,756,757,758) or c.container_number like '%012014%';
-select 'RV',v.company_id,v.voucher_number,left(v.description,95),v.total_amount,v.optional,v.deleted_at is null from vouchers v where v.description~*'5202280|012014|012008|INV8876527|INV8875527|INV8876\y' order by v.id desc limit 32;
-select 'RO',id,container_notes,booking_info,destination,subtotal_bales,other_charges_total from customer_orders where id in(265,262,227,277);
-select 'RB',order_id,article_code,count(*),sum(price_used) from customer_order_bales where order_id in(265,262) group by 2,3 limit 12;
-select 'RI',p.container_id,s.code,sum(i.quantity),sum(i.line_total) from purchase_orders p join po_line_items i on i.po_id=p.id join stock_items s on s.id=i.stock_item_id where p.container_id in(756,757,758) and p.supplier_id=82 group by 2,3 limit 15;
+select 'RA',v.voucher_number,left(v.description,65),e.ledger_account_id,e.supplier_id,e.debit_amount-e.credit_amount,left(e.narration,65) from vouchers v join voucher_entries e on e.voucher_id=v.id where v.id=18483 or (v.voucher_number in('JV-1-2026-000097','JV-13-2026-000169','JV-1-2026-000236') and v.deleted_at is null);
+select 'RD',c.container_number,c.items_total,c.charges_total,c.grand_total,o.subtotal_bales,o.freight_amount,o.other_charges_total,p.freight,p.document_charges,p.surcharge,p.other_charges from containers c join customer_orders o using(container_number) join purchase_orders p on p.container_id=c.id and p.supplier_id=c.supplier_id where c.deleted_at is null and o.customer_id=23 and o.deleted_at is null and c.container_number in ('GCXU5672736','CMAU9572470','CAAU5379196','TGBU9388171','FFAU5500906','TCNU2814341');
+select 'RM',c.container_number,c.status,t.state,t.destination_company_id from containers c join intercompany_trades t on t.physical_container_id=c.id where c.supplier_id=82 and c.deleted_at is null and exists(select from vouchers v where v.description like 'Receive canonical linked container '||c.container_number||' into ERP stock' and v.deleted_at is null and not v.optional);
+select 'RX',o.id,o.invoice_number,o.destination,o.container_number,o.grand_total from customer_orders o where grand_total=21286;
 rollback;
 FIX
 exec npm start
