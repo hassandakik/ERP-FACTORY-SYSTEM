@@ -1,4 +1,5 @@
 // Extracted from ./usePurchaseOrderEditState.ts
+import { useParentVoucherSync } from "./useParentVoucherSync";
 import { useEditSourceQuery } from "@/hooks/use-edit-source-query";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { INTERCOMPANY_TRADE_PATHS } from "@/lib/api/intercompanyTradePaths";
@@ -10,7 +11,7 @@ import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useToast } from "@/hooks/use-toast";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useCompany } from "@/contexts/CompanyContext";
 import type { LineItem, PurchaseOrder, StockItem } from "./types";
 import { API } from "@/lib/api/endpoints";
@@ -30,19 +31,6 @@ function invalidateLinkedTradeQueries() {
   void queryClient.invalidateQueries({ queryKey: ["/api/containers/active"] });
   void queryClient.invalidateQueries({ queryKey: ["/api/intercompany-container-trading/linked-trades"] });
 }
-
-/** Whether a parent voucher was found and what it now holds. */
-const parentSyncMessage = (data: { found?: boolean; intercoTotal?: unknown; message?: string } | undefined) => ({
-  title: data?.found
-    ? purchaseordereditText("purchaseorderedit.parentJvSynced")
-    : purchaseordereditText("purchaseorderedit.noParentJvFound"),
-  description:
-    data?.message ??
-    (data?.found
-      ? purchaseordereditText("purchaseorderedit.updatedTo", { intercoTotal: String(data?.intercoTotal) })
-      : purchaseordereditText("purchaseorderedit.noIntercoParentVoucher")),
-  variant: data?.found ? ("default" as const) : ("destructive" as const),
-});
 
 export function usePurchaseOrderEditData() {
   const { t } = useModuleTranslation(purchaseordereditCatalog);
@@ -130,7 +118,7 @@ export function usePurchaseOrderEditData() {
     if (isNew && nextPoData?.poNumber && !poNumber) setPoNumber(nextPoData.poNumber);
   }, [isNew, nextPoData, poNumber]);
 
-  useEffect(() => {
+  const resetOrder = useCallback(() => {
     if (!po) return;
     setPoNumber(po.poNumber);
     setCurrency(po.currency);
@@ -156,10 +144,16 @@ export function usePurchaseOrderEditData() {
     setFreightPaidBy((po.freightPaidBy as "supplier" | "own" | "parent") || "supplier");
     setFreightOwnAccountId(po.freightOwnAccountId ?? null);
     setFreightParentAccountId(po.freightParentAccountId ?? null);
+    setAdjustmentReason("");
+    setAdjustmentReference("");
     setAdjustmentConfirmed(false);
     setFreightCreditorSelection("");
     setFreightCreditorConfirmed(false);
+    setShowItemSidebar(false);
+    setActiveRow(null);
+    setSearchTerm("");
   }, [po]);
+  useEffect(resetOrder, [resetOrder]);
   const updateMutation = useSaveAction({
     mutationFn: async (data: PurchaseOrderUpdate) => {
       const linked = po?.linkedEdit;
@@ -207,23 +201,9 @@ export function usePurchaseOrderEditData() {
     errorFallback: t("purchaseorderedit.failedToUpdatePurchase"),
   });
 
-  const syncParentJvMutation = useSaveAction({
-    mutationFn: async () => {
-      const response = await apiRequest("POST", `/api/purchase-orders/${poId}/sync-parent-voucher`, {});
-      return response.json();
-    },
-    invalidate: [[`/api/purchase-orders/${poId}`], [API.vouchers.root.path], [API.daybook.root.path]],
-    success: (data) => parentSyncMessage(data),
-    onSaved: () => {
-      if (po?.containerId) {
-        void queryClient.invalidateQueries({ queryKey: [`/api/containers/${po.containerId}`] });
-        void queryClient.invalidateQueries({ queryKey: [`/api/containers/${po.containerId}/sync-voucher`] });
-      }
-    },
-    errorTitle: t("purchaseorderedit.syncFailed"),
-    errorFallback: t("purchaseorderedit.failedToSyncParent"),
-  });
+  const syncParentJvMutation = useParentVoucherSync(poId, po);
   return {
+    resetOrder,
     adjustmentReason,
     setAdjustmentReason,
     adjustmentReference,
