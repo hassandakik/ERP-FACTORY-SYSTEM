@@ -32,6 +32,7 @@ export interface SupplierLedgerRow {
   voucherId: number | null;
   description: string;
   voucherType: string;
+  paymentJournal?: boolean;
   debit: number;
   credit: number;
   balance: number;
