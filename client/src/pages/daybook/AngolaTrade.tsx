@@ -5,8 +5,7 @@ import { getVoucherTypeBadge } from "@/lib/voucherTypeBadge";
 // Only this historical sale shares a journal with the migrated statement.
 // Leave the ledger type, amounts and action handlers on the original voucher.
 export function isAngolaTrade(v: Voucher) {
-  return v.id === 21472 && v.voucherNumber === "JV-13-2026-000167" &&
-    v.voucherType === "Journal" && !v.optional && !!v.description?.includes("CAAU5989692");
+  return false; // Split documents now use their native voucher types.
 }
 
 export const tradeDescription = "CAAU5989692 · HMD → ANGOLA NEW 2025 · INV-011995";
