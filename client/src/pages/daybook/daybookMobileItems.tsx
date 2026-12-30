@@ -1,3 +1,4 @@
+import { isAngolaTrade, TradeBadges, tradeDescription } from "./AngolaTrade";
 import { canModifyVoucher, classifyPendingSync } from "./daybookVoucherCells";
 import {
   mobileVoucherDescription,
@@ -133,7 +134,7 @@ export function buildDaybookMobileItems({
             })}
           >
             <div className="flex items-center gap-1.5 flex-wrap mb-0.5">
-              <Badge {...getVoucherTypeBadge(voucher.voucherType)}>{voucher.voucherType}</Badge>
+              {isAngolaTrade(voucher) ? <TradeBadges /> : (<Badge {...getVoucherTypeBadge(voucher.voucherType)}>{voucher.voucherType}</Badge>)}
               {isDvPendingSync && (
                 <Badge variant="warning" className="text-xs">
                   <DaybookMessage k="daybook.pending" />
@@ -155,7 +156,7 @@ export function buildDaybookMobileItems({
                 </Badge>
               )}
             </div>
-            <p className="text-sm text-muted-foreground truncate">{vDesc || voucher.voucherNumber}</p>
+            <p className="text-sm text-muted-foreground truncate">{isAngolaTrade(voucher) ? tradeDescription : vDesc || voucher.voucherNumber}</p>
           </div>
 
           {/* Right: amount + actions */}
