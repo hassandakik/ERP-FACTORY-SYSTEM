@@ -1,24 +1,14 @@
 /** Factory profitability reads only what belongs to the listed bales and containers, and still counts all of it. */
 import { expect, it } from "vitest";
 
-import { registerFactoryProfitabilityRoutes } from "../server/routes/factory-intelligence/profitability";
 import { db } from "../server/db";
-import { captureRouteHandlers } from "./helpers/fakeRouteApp";
+import {
+  loadBaleProfitability,
+  loadContainerProfitability,
+} from "../server/services/factory/factoryProfitabilityReports";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 
-/** The handler's answer; no Factory page opens this report, so it is called without the page access check. */
-async function report(w: FactoryWorld, name: "bales" | "containers"): Promise<Record<string, unknown>[]> {
-  const handlers = captureRouteHandlers((app) => registerFactoryProfitabilityRoutes(app, () => undefined, db));
-  const handler = handlers.get(`GET /api/factory/profitability/${name}`);
-  expect(handler).toBeDefined();
-  return new Promise((resolve, reject) => {
-    const res = { status: (code: number) => ({ json: () => reject(new Error(`status ${code}`)) }), json: resolve };
-    void handler?.(
-      { query: { from: "2026-03-01", to: "2026-03-31" }, session: { currentCompanyId: w.companyId } },
-      res
-    );
-  });
-}
+const PERIOD = { from: "2026-03-01", to: "2026-03-31" };
 
 async function container(w: FactoryWorld, supplierId: number, name: string, createdAt: string) {
   return w.one(
@@ -94,7 +84,7 @@ it("reports each container's own cost and revenue and each bale's newest price",
       [other, "999"],
     ]);
 
-    const containers = await report(w, "containers");
+    const containers = await loadContainerProfitability(db, { companyId: w.companyId, ...PERIOD });
     // A: 50 raw + 31.3 kg x 0.45 = 64.085. B: 20 raw + 20 kg x 0.45 = 29.
     expect(new Map(containers.map((row) => [row.containerId, row]))).toEqual(
       new Map([
@@ -103,7 +93,7 @@ it("reports each container's own cost and revenue and each bale's newest price",
       ])
     );
 
-    const bales = await report(w, "bales");
+    const bales = await loadBaleProfitability(db, { companyId: w.companyId, ...PERIOD });
     const byId = new Map(bales.map((row) => [row.baleId, row]));
     expect(byId.get(twiceOrdered)).toMatchObject({ totalCost: 19, freightAllocated: 0, salePrice: 90, profit: 71 });
     expect(byId.get(unsold)).toMatchObject({ weightKg: 1.3, laborCost: 0.46, salePrice: null, profit: null });

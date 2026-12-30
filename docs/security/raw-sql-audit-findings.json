@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 11333,
+    "scannedFiles": 11342,
     "perRoot": {
-      "server": 5806,
+      "server": 5810,
       "shared": 382,
       "scripts": 438,
       "migrations": 227,
-      "tests": 4477
+      "tests": 4482
     },
     "totalSites": 1718,
     "byCategory": {
@@ -3146,7 +3146,7 @@
       "findingId": "RSQL-0133",
       "id": "0dc5f8c41faef91bfa2c",
       "path": "scripts/run-browser-e2e.mjs",
-      "line": 219,
+      "line": 220,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "setLanguage",
@@ -3911,7 +3911,7 @@
       "findingId": "RSQL-0165",
       "id": "a40fbb0ef24c8651eb31",
       "path": "server/lib/logger.ts",
-      "line": 215,
+      "line": 217,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "formatPrettyCause",
@@ -3935,7 +3935,7 @@
       "findingId": "RSQL-0166",
       "id": "9701391b299a97db1280",
       "path": "server/lib/logger.ts",
-      "line": 235,
+      "line": 237,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "emit",
