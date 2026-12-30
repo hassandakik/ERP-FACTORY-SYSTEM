@@ -59,7 +59,7 @@ Then follow `docs/PRIVATE_CLIENT_ACCEPTANCE.md` in the connector repository. `no
 
 ## Browser consent
 
-The connector writes its consent page with `Referrer-Policy: no-referrer` and `form-action 'self'`. A real browser then submits the page with `Origin: null`, which the connector refuses, and would block the return to the AI client. `stagingHttp.ts` relaxes those two headers for that page only. The exact origin, session and one-time CSRF checks still apply. The connector package should adopt this before any production rollout.
+Since connector 0.40.2 the consent page itself uses `Referrer-Policy: same-origin` and `form-action 'self' https:`, so a real browser posts it with its own origin and can return to the AI client. Earlier versions needed a workaround in this service. The exact origin, session and one-time CSRF checks still apply.
 
 ## Not covered
 

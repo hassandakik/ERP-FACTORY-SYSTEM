@@ -1,4 +1,3 @@
-import type { OutgoingHttpHeaders } from "node:http";
 import type { NextFunction, Request, Response } from "express";
 
 const PROXY_HEADER = /^(?:x-forwarded-|x-real-ip$|x-request-|cf-|cdn-|true-client-ip$|forwarded$|via$|render-|rndr-)/i;
@@ -17,34 +16,6 @@ export function dropProxyHeaders(req: Pick<Request, "rawHeaders">, _res: unknown
 }
 
 const PAGE_POLICY = "default-src 'none'; base-uri 'none'; frame-ancestors 'none'";
-
-/** `form-action` also covers redirects, and consent ends on the AI client's own https page. */
-export const CONSENT_POLICY = `${PAGE_POLICY}; form-action 'self' https:`;
-
-/**
- * The consent page is written with `no-referrer` and `form-action 'self'`. A
- * real browser then posts it with `Origin: null`, which the connector refuses,
- * and blocks the redirect back to the AI client. Both are relaxed for this page
- * only. The exact Origin, session and one-time CSRF checks are unchanged.
- */
-export function allowBrowserConsent(
-  req: Pick<Request, "method">,
-  res: Pick<Response, "writeHead">,
-  next: NextFunction
-) {
-  if (req.method === "GET") {
-    const write = res.writeHead.bind(res) as (status: number, headers?: OutgoingHttpHeaders) => Response;
-    const patched = (status: number, headers: OutgoingHttpHeaders = {}) =>
-      write(
-        status,
-        status === 200
-          ? { ...headers, "referrer-policy": "same-origin", "content-security-policy": CONSENT_POLICY }
-          : headers
-      );
-    res.writeHead = patched as Response["writeHead"];
-  }
-  next();
-}
 
 export function pageHeaders(_req: Request, res: Response, next: NextFunction) {
   res.set({

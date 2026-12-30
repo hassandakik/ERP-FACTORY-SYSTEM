@@ -1,12 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { build } from "esbuild";
-import type { Response } from "express";
 import { readStagingConfig } from "../server/services/hmdConnector/staging/stagingConfig";
-import {
-  CONSENT_POLICY,
-  allowBrowserConsent,
-  dropProxyHeaders,
-} from "../server/services/hmdConnector/staging/stagingHttp";
+import { dropProxyHeaders } from "../server/services/hmdConnector/staging/stagingHttp";
 
 const valid = {
   HMD_STAGING_ISSUER: "https://connector.example.invalid",
@@ -83,22 +78,6 @@ describe("connector test service requests", () => {
     };
     dropProxyHeaders(req, {}, vi.fn());
     expect(req.rawHeaders).toEqual(["Host", "a", "Accept", "x", "Accept", "y"]);
-  });
-
-  it("lets a browser submit the consent page and leaves other replies alone", () => {
-    const writeHead = vi.fn();
-    const consent = { "referrer-policy": "no-referrer", "x-frame-options": "DENY" };
-    const res: Pick<Response, "writeHead"> = { writeHead };
-    allowBrowserConsent({ method: "GET" }, res, vi.fn());
-    res.writeHead(200, consent);
-    res.writeHead(400, consent);
-    expect(writeHead.mock.calls).toEqual([
-      [200, { "referrer-policy": "same-origin", "x-frame-options": "DENY", "content-security-policy": CONSENT_POLICY }],
-      [400, consent],
-    ]);
-    const post: Pick<Response, "writeHead"> = { writeHead };
-    allowBrowserConsent({ method: "POST" }, post, vi.fn());
-    expect(post.writeHead).toBe(writeHead);
   });
 
   it("is never part of the live ERP server build", async () => {
