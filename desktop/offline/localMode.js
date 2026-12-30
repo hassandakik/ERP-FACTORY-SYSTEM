@@ -158,7 +158,7 @@ function createLocalMode({ cloudUrl, onStatus = () => {} }) {
       if (!config.enabled) return;
       await waitForInstaller();
       if (stopping) return;
-      if (!hasRoomForCopy(userFile('pc-database'))) {
+      if (!hasRoomForCopy()) {
         sync.fail('PC_DISK_SPACE_LOW');
         return;
       }

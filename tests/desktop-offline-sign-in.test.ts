@@ -8,10 +8,12 @@ import { describe, expect, it } from "vitest";
 const require = createRequire(import.meta.url);
 const Module = require("node:module") as { _load: (request: string, ...rest: unknown[]) => unknown };
 
-/** The app's files need Electron only for the PC's folders and protected storage, which these tests do not use. */
+/** The app's files need Electron only for the PC's folders, here one that does not exist. */
+const ELECTRON = { app: { getPath: () => "/nowhere" } };
+
 function loadWithoutElectron(file: string) {
   const load = Module._load;
-  Module._load = (request, ...rest) => (request === "electron" ? {} : load(request, ...rest));
+  Module._load = (request, ...rest) => (request === "electron" ? ELECTRON : load(request, ...rest));
   try {
     return require(file);
   } finally {
@@ -20,7 +22,7 @@ function loadWithoutElectron(file: string) {
 }
 
 const { watchSignIn } = require("../desktop/offline/signInWatch.js");
-const { hasRoomForCopy } = require("../desktop/offline/diskSpace.js");
+const { hasRoomForCopy } = loadWithoutElectron("../desktop/offline/diskSpace.js");
 
 type Listener = (details: Record<string, unknown>, answer?: (value: unknown) => void) => void;
 
@@ -116,7 +118,7 @@ describe("what the sync process reported", () => {
 describe("room for the copy", () => {
   const disk = (gigabytes: number) => () => ({ bavail: gigabytes * 1024, bsize: 1024 ** 2 });
   it("starts a first copy only with 10 GB free", () => {
-    expect(hasRoomForCopy("/nowhere/pc-database", disk(9))).toBe(false);
-    expect(hasRoomForCopy("/nowhere/pc-database", disk(11))).toBe(true);
+    expect(hasRoomForCopy(disk(9))).toBe(false);
+    expect(hasRoomForCopy(disk(11))).toBe(true);
   });
 });
