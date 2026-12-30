@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { isRoleIn, MANAGEMENT_ROLES } from "@shared/roleGroups";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
@@ -62,7 +63,7 @@ export function registerFactoryStockRemovalRoutes(app: Express) {
           .from(userCompanyRoles)
           .where(and(eq(userCompanyRoles.userId, supervisor.id), eq(userCompanyRoles.companyId, companyId)));
 
-        if (!role || !["Admin", "Owner", "Manager", "Developer"].includes(role.role)) {
+        if (!role || !isRoleIn(MANAGEMENT_ROLES, role.role)) {
           return res.status(403).json({ message: "Supervisor must have Admin, Owner, or Manager role" });
         }
 
@@ -116,7 +117,7 @@ export function registerFactoryStockRemovalRoutes(app: Express) {
           .from(userCompanyRoles)
           .where(and(eq(userCompanyRoles.userId, supervisor.id), eq(userCompanyRoles.companyId, companyId)));
 
-        if (!role || !["Admin", "Owner", "Manager", "Developer"].includes(role.role)) {
+        if (!role || !isRoleIn(MANAGEMENT_ROLES, role.role)) {
           return res.status(403).json({ message: "Supervisor must have Admin, Owner, or Manager role" });
         }
 

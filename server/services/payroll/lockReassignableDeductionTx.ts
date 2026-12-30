@@ -1,4 +1,5 @@
 // Extracted from ./closedAdvanceDeductionCorrection.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { and, eq, sql } from "drizzle-orm";
 import { salaryAdvanceDeductionSources, salaryAdvanceDeductions, salaryAdvances } from "@shared/schema";
 import type { DbTransaction } from "../../db";
@@ -18,7 +19,7 @@ export type ReassignInput = {
 export async function beginReassignmentTx(tx: DbTransaction, input: ReassignInput) {
   const { companyId, actor } = input;
   const reason = input.reason?.trim();
-  if (!["Admin", "Owner", "Developer"].includes(actor.role) || !actor.userId)
+  if (!hasRolePermission(actor.role, "company.privileged") || !actor.userId)
     sourceRefuse("An authorized administrator must reassign deductions.");
   if (!reason || reason.length > 1000) sourceRefuse("A reason is required.");
   await assertTransactionCompanyScope(tx, companyId);

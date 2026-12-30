@@ -9,6 +9,7 @@
  *
  * This operation must be user-confirmed. Never run silently at startup.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { and, eq, sql } from "drizzle-orm";
 import { intercompanyAuditEvents, intercompanyTradeRevisions, voucherEntries, vouchers } from "@shared/schema";
 import { db } from "../../db";
@@ -37,7 +38,7 @@ export async function normalizeLegacyIntercompanyProfit(
   actor: EditIdentity
 ) {
   postingDay(input.postingDate);
-  if (!input.confirmNoCashOrStockChange || !["Owner", "Developer"].includes(actor.actorRole)) {
+  if (!input.confirmNoCashOrStockChange || !hasRolePermission(actor.actorRole, "company.owner_or_developer")) {
     rejectEdit("Owner or Developer confirmation is required", "IC_NETTING_FORBIDDEN", 403);
   }
   const pair = await assertTradeAccess(input.tradeId, actor);

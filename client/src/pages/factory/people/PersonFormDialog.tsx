@@ -59,8 +59,13 @@ export function PersonFormDialog({
             {t("factory-staff.cancel")}
           </Button>
           {canSave && (
-            <Button onClick={onSave} disabled={saving || saveDisabled} data-testid={testIds.save}>
-              {saving ? t("factory-staff.saving") : t("factory-staff.save")}
+            <Button
+              onClick={onSave}
+              disabled={saveDisabled}
+              isLoading={saving && t("factory-staff.saving")}
+              data-testid={testIds.save}
+            >
+              {t("factory-staff.save")}
             </Button>
           )}
         </DialogFooter>

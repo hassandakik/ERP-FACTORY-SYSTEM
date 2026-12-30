@@ -1,3 +1,4 @@
+import { COMPANY } from "@shared/knownCompanies";
 import { type StockAliasIdentity, type IncomingStockLine } from "./stockRowIdentity";
 import { stockMatchingMessages as messages } from "./stockMatchingMessages";
 import type { KinshasaHistoricalStockProof } from "./payment-core/kinshasaHistoricalStockProof";
@@ -62,8 +63,8 @@ export function trustedStock(input: StockMappingInput, index: StockIndex, line: 
   const { sourceCompanyId } = input;
   const { byItemCode } = index;
   const scopeMatches =
-    sourceCompanyId === 13 &&
-    line.destinationCompanyId === 8 &&
+    sourceCompanyId === COMPANY.HASSAN_PROPERTIES &&
+    line.destinationCompanyId === COMPANY.KINSHASA &&
     !!input.kinshasaEurogulfStockGroupId &&
     /^eg\d+$/i.test(line.barcode.trim());
   const eligibleDestination = scopeMatches ? byItemCode(line.destinationCompanyId, line.barcode, label) : null;

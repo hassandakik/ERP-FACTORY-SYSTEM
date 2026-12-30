@@ -1,4 +1,5 @@
 // Extracted from ./useAdvancesTabState.tsx
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -74,7 +75,7 @@ export function useAdvancesTabData() {
   const recordChanges = useExistingRecordChangeAccess();
   const canCreateAdvance = recordChanges.canCreate("POST", "/api/salary-advances");
   const canReassignAdvance =
-    recordChanges.allowed && ["Admin", "Owner", "Developer"].includes(user?.currentRole ?? user?.role ?? "");
+    recordChanges.allowed && hasRolePermission(user?.currentRole ?? user?.role, "company.privileged");
   const modeApiRequest = getApiRequest(appMode);
   const { selectedCompany } = useCompany();
   const { toast } = useToast();

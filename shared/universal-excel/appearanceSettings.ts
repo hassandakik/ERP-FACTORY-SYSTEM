@@ -72,6 +72,16 @@ export const DEFAULT_EXCEL_APPEARANCE_SETTINGS: ExcelAppearanceSettings = {
   logoDataUrl: null,
 };
 
+/** The brand name the company saved, else its own name, else the system name. */
+export function documentHeading(
+  companyName: string | null | undefined,
+  appearance: ExcelAppearanceSettings = DEFAULT_EXCEL_APPEARANCE_SETTINGS
+): string {
+  const systemName = DEFAULT_EXCEL_APPEARANCE_SETTINGS.brandName;
+  if (appearance.brandName !== systemName) return appearance.brandName;
+  return companyName?.trim() || systemName;
+}
+
 /** Treat malformed or legacy saved rows as default, never interpret arbitrary JSON. */
 export function parseSavedExcelAppearance(value: string | null | undefined): ExcelAppearanceSettings {
   if (!value) return { ...DEFAULT_EXCEL_APPEARANCE_SETTINGS };

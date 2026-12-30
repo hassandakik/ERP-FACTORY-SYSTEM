@@ -10,7 +10,8 @@ import {
   saveCompanyExcelAppearance,
 } from "../server/services/excelAppearanceSettings";
 import { db } from "../server/db";
-import { documentHeading, loadCompanyDocumentIdentity } from "../server/services/companyDocumentIdentity";
+import { documentHeading } from "@shared/universal-excel/appearanceSettings";
+import { loadCompanyDocumentIdentity } from "../server/services/companyDocumentIdentity";
 import { buildUniversalExcelAttachment, sendUniversalExcelWorkbook } from "../server/services/universalExcelExport";
 import { companies } from "../shared/schema";
 import { DEFAULT_EXCEL_APPEARANCE_SETTINGS } from "../shared/universal-excel/appearanceSettings";

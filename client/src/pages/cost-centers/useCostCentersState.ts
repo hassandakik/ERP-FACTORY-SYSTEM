@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useCenterActivity } from "./useCenterActivity";
 import { searchAny } from "@shared/searchNormalization";
 // Extracted from ./CostCenters.tsx
@@ -21,7 +22,7 @@ export function useCostCentersState() {
   const [, navigate] = useLocation();
   const companyId = selectedCompany?.id;
   const role = selectedCompany?.role || "";
-  const canWrite = ["Admin", "Owner", "Developer"].includes(role);
+  const canWrite = hasRolePermission(role, "company.privileged");
   const key = [baseUrl, companyId];
   const [includeArchived, setIncludeArchived] = useState(false);
   const [filter, setFilter] = useState("");

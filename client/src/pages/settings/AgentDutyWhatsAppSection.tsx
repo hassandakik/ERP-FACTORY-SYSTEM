@@ -277,24 +277,20 @@ export function AgentDutyWhatsAppSection() {
                 <Button
                   size="sm"
                   onClick={() => saveMutation.mutate()}
-                  disabled={saveMutation.isPending}
+                  isLoading={saveMutation.isPending && t("settings-whatsapp.saveSettings")}
                   data-testid="button-save-agent-duty-wa"
                 >
-                  {saveMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin me-1.5" />}
                   {t("settings-whatsapp.saveSettings")}
                 </Button>
                 <Button
                   size="sm"
                   variant="outline"
                   onClick={voidAsync(loadChats)}
-                  disabled={chatsLoading || !settings?.hasCredentials}
+                  disabled={!settings?.hasCredentials}
+                  isLoading={chatsLoading && t("settings-whatsapp.refreshGroups")}
                   data-testid="button-refresh-agent-duty-wa-chats"
                 >
-                  {chatsLoading ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin me-1.5" />
-                  ) : (
-                    <Users className="h-3.5 w-3.5 me-1.5" />
-                  )}
+                  <Users className="h-3.5 w-3.5 me-1.5" />
                   {t("settings-whatsapp.refreshGroups")}
                 </Button>
               </div>

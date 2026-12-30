@@ -9,6 +9,7 @@
  * (approve-override) or rejects it. Missing items/locations, revoked access
  * or a diverged replay can only be rejected.
  */
+import { READ_ONLY_ROLES } from "@shared/roleGroups";
 import type { PoolClient } from "pg";
 import { buildPermissionMap, canAccess } from "../lib/permissionHelpers";
 import {
@@ -58,7 +59,6 @@ export interface Phase9StockApplyResult {
   businessDate: string;
 }
 
-const READ_ONLY_ROLES = new Set(["View Only", "Create Only", "ERP Tester"]);
 const ACTION_KEY = "act_adjust_stock";
 
 /** The live route's rule (act_adjust_stock), against CURRENT cloud access. */

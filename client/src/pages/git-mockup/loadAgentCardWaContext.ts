@@ -3,8 +3,7 @@ import { formatDate } from "@/lib/format";
 import { clientReallocate } from "./helpers";
 import type { AgentDutySummary, ApiAllocatedRow } from "./types";
 
-export async function loadAgentCardWaContext(agent: AgentDutySummary, customOrder: number[] | null) {
-  const html2canvas = (await import("html2canvas")).default;
+export function loadAgentCardWaContext(agent: AgentDutySummary, customOrder: number[] | null) {
   const esc = (s: unknown) =>
     String(s ?? "")
       .replace(/&/g, "&amp;")
@@ -36,7 +35,6 @@ export async function loadAgentCardWaContext(agent: AgentDutySummary, customOrde
     openAndPartial = clientReallocate(cbAllOpenPartial, cbRemainder);
   }
   return {
-    html2canvas,
     esc,
     today,
     agentName,

@@ -1,6 +1,5 @@
 // Extracted from ./AdvancesPanel.tsx
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
-import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
@@ -47,10 +46,10 @@ export function AdvancesBulkSelectionBar({
           />
           <Button
             onClick={() => bulkUpdateCashAccountMutation.mutate()}
-            disabled={!bulkCashAccountId || bulkUpdateCashAccountMutation.isPending}
+            disabled={!bulkCashAccountId}
+            isLoading={bulkUpdateCashAccountMutation.isPending && t("factory-payroll.updateCashAccount")}
             data-testid="button-bulk-update-cash-account"
           >
-            {bulkUpdateCashAccountMutation.isPending && <Loader2 className="h-4 w-4 me-2 animate-spin" />}
             {t("factory-payroll.updateCashAccount")}
           </Button>
         </div>

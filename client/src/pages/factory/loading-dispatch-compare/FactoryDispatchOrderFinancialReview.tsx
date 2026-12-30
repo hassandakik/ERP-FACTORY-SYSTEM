@@ -138,10 +138,10 @@ export default function FactoryDispatchOrderFinancialReview({
         </Button>
         <Button
           type="button"
-          disabled={mutation.isPending || !isSupervisor || !value?.ready || !value?.canApprove}
+          disabled={!isSupervisor || !value?.ready || !value?.canApprove}
+          isLoading={mutation.isPending && mt("factory-loading.confirm")}
           onClick={() => mutation.mutate()}
         >
-          {mutation.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
           {mt("factory-loading.confirm")}
         </Button>
       </DialogFooter>

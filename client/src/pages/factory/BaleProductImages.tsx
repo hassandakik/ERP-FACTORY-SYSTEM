@@ -244,15 +244,11 @@ export default function BaleProductImages() {
               </div>
               <Button
                 onClick={() => fileInputRef.current?.click()}
-                disabled={uploadMutation.isPending}
+                isLoading={uploadMutation.isPending && t("factory-setup.uploadImages")}
                 className="w-full sm:w-auto"
                 data-testid="button-upload-image"
               >
-                {uploadMutation.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin me-2" />
-                ) : (
-                  <Upload className="h-4 w-4 me-2" />
-                )}
+                <Upload className="h-4 w-4 me-2" />
                 {t("factory-setup.uploadImages")}
               </Button>
               <input ref={fileInputRef} onChange={(e) => handleFiles(e.target.files)} {...IMAGE_FILE_INPUT} />

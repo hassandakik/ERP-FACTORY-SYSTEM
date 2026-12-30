@@ -91,11 +91,11 @@ export function FactoryBaleRelabelingCardSection({
             <ParsedRowsPreviewTable parsedRows={parsedRows} />
             <Button
               onClick={() => validateMutation.mutate(parsedRows)}
-              disabled={validateMutation.isPending}
+              isLoading={validateMutation.isPending && t("factory-stock.validating")}
               className="w-full sm:w-auto"
               data-testid="button-validate"
             >
-              {validateMutation.isPending ? t("factory-stock.validating") : t("factory-stock.validateReferences")}
+              {t("factory-stock.validateReferences")}
             </Button>
           </div>
         )}

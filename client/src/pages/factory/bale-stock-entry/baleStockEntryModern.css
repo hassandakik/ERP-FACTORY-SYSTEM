@@ -11,7 +11,7 @@
     --bse-surface-alt: hsl(var(--factory-hue) 100% 98%);
     --bse-line: hsl(var(--factory-hue) 46% 91%);
     --bse-text: hsl(var(--factory-hue) 47% 17%);
-    --bse-subtle: #63748e;
+    --bse-subtle: hsl(var(--shell-hue) 18% 47%);
     --bse-shadow: 0 18px 40px -32px hsl(var(--factory-hue) 53% 25% / 0.28);
     position: relative;
     isolation: isolate;

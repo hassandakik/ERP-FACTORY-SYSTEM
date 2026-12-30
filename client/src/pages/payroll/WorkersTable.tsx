@@ -1,10 +1,10 @@
+import { avatarColor as avatarColorOf, initials as initialsOf } from "@/lib/avatars";
 import { useWorkerSalary, WorkerFigures, WorkersTotalsCard, WorkersTotalsRow } from "./WorkersTotals";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { PayAmountInput } from "./PayrollFields";
-import { getEmpAvatarColor, getEmpInitials } from "./payrollSchemas";
 import { WorkerRowActions, type PayrollWorker, type WorkersTableProps } from "./WorkerRowActions";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { payrollCatalog } from "@/i18n/catalog/payroll";
@@ -43,8 +43,8 @@ export function WorkersTable({
             const advanceInfo = worker.advanceInfo ?? { total: 0, count: 0 };
             const deductionInfo = worker.deductionInfo ?? { total: 0, count: 0 };
             const isSelected = workerPayments[worker.id]?.selected || false;
-            const initials = getEmpInitials(worker.firstName, worker.lastName);
-            const avatarColor = getEmpAvatarColor(`${worker.firstName}${worker.lastName}`);
+            const initials = initialsOf(`${worker.firstName} ${worker.lastName}`);
+            const avatarColor = avatarColorOf(`${worker.firstName}${worker.lastName}`);
 
             const renderBadge = () => (
               <div className="mt-1 flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
@@ -127,8 +127,8 @@ export function WorkersTable({
           const advanceInfo = worker.advanceInfo ?? { total: 0, count: 0 };
           const deductionInfo = worker.deductionInfo ?? { total: 0, count: 0 };
           const isSelected = workerPayments[worker.id]?.selected || false;
-          const initials = getEmpInitials(worker.firstName, worker.lastName);
-          const avatarColor = getEmpAvatarColor(`${worker.firstName}${worker.lastName}`);
+          const initials = initialsOf(`${worker.firstName} ${worker.lastName}`);
+          const avatarColor = avatarColorOf(`${worker.firstName}${worker.lastName}`);
 
           return (
             <div

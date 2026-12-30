@@ -1,3 +1,4 @@
+import { COMPANY } from "@shared/knownCompanies";
 import { sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { roundCents } from "../../../lib/money";
@@ -6,7 +7,7 @@ import { roundCents } from "../../../lib/money";
  * posted vouchers. Prior snapshots must retain the audited opening until the
  * replacement postings enter the date range. */
 export async function readJnahHistoricalSupplierOpening(companyId: number, asOf: string | null): Promise<number> {
-  if (companyId !== 17 || !asOf || asOf >= "2026-12-01") return 0;
+  if (companyId !== COMPANY.JNAH || !asOf || asOf >= "2026-12-01") return 0;
 
   const result = await db.execute<{ amount: string }>(sql`
     SELECT (purchase.total_amount + settlement.total_amount)::text AS amount

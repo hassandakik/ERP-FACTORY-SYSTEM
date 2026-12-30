@@ -77,7 +77,7 @@ export function BaleProductsView1Section({
 >) {
   const { t, tNode } = useModuleTranslation(baleproductsCatalog);
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/70 bg-slate-50 px-4 py-4 dark:border-blue-300/15 dark:bg-card  ">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/70 bg-muted px-4 py-4 dark:border-blue-300/15 dark:bg-card  ">
       <ProductListToolbar
         selectedIds={selectedIds}
         canChangeExistingRecords={canChangeExistingRecords}

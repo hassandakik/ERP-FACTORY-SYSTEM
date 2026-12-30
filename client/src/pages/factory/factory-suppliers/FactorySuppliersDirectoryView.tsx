@@ -28,7 +28,7 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
   return (
     <div
       data-testid="factory-suppliers-directory"
-      className="relative isolate space-y-5 rounded-3xl border border-slate-200/80 bg-slate-50 p-4 shadow-sm sm:p-6 dark:border-[hsl(var(--factory-hue)_50%_22%)] dark:bg-[hsl(var(--factory-hue)_73%_10%)] dark:shadow-[0_18px_48px_rgba(0,0,0,0.22)]"
+      className="relative isolate space-y-5 rounded-3xl border border-slate-200/80 bg-muted p-4 shadow-sm sm:p-6 dark:border-[hsl(var(--factory-hue)_50%_22%)] dark:bg-[hsl(var(--factory-hue)_73%_10%)] dark:shadow-[0_18px_48px_rgba(0,0,0,0.22)]"
     >
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         {/* Parties hub "Suppliers" tab: the hub PageHeader titles the page, so no second page title here. */}
@@ -76,7 +76,7 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
           icon={<Package className="h-5 w-5" />}
           tone="violet"
         />
-        <div className="rounded-2xl border border-warning-soft-border bg-amber-50 p-4 shadow-sm dark:bg-card ">
+        <div className="rounded-2xl border border-warning-soft-border bg-warning-soft p-4 shadow-sm dark:bg-card ">
           <div className="flex items-start gap-3">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-warning-soft text-warning-soft-foreground">
               <Wallet className="h-5 w-5" aria-hidden="true" />

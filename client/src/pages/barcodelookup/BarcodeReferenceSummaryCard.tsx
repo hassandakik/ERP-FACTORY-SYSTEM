@@ -35,11 +35,11 @@ export function BarcodeReferenceSummaryCard({
       <div className="ms-auto">
         <Button
           variant="outline"
-          disabled={model.markScanned.isPending}
+          isLoading={model.markScanned.isPending && t("barcodelookup.scanning")}
           onClick={() => model.markScanned.mutate(reference)}
           data-testid="button-mark-scanned"
         >
-          {model.markScanned.isPending ? t("barcodelookup.scanning") : t("barcodelookup.markScanned")}
+          {t("barcodelookup.markScanned")}
         </Button>
       </div>
     ) : null;

@@ -264,10 +264,10 @@ function DeleteBatchActions({
       <Button
         variant="destructive"
         onClick={() => deleteMutation.mutate()}
-        disabled={deleteMutation.isPending}
+        isLoading={deleteMutation.isPending && t("batch-detail.deleting")}
         data-testid="button-confirm-delete"
       >
-        {deleteMutation.isPending ? t("batch-detail.deleting") : t("batch-detail.deleteBatch")}
+        {t("batch-detail.deleteBatch")}
       </Button>
     </div>
   );

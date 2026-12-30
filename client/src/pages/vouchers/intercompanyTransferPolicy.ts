@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 /**
  * Voucher-only presentation gate. The server independently enforces
  * company membership, company pair, actual cash evidence and idempotency.
@@ -17,8 +18,8 @@ export function canOpenIntercompanyVoucherTransfer(
   isEditingVoucher: boolean
 ): boolean {
   if (!company || isPos || isEditingVoucher) return false;
-  if (company.companyType === "properties") return ["Owner", "Developer"].includes(company.role ?? "");
-  if (company.companyType === "erp") return ["Owner", "Admin", "Developer"].includes(company.role ?? "");
+  if (company.companyType === "properties") return hasRolePermission(company.role, "company.owner_or_developer");
+  if (company.companyType === "erp") return hasRolePermission(company.role, "company.privileged");
   return false;
 }
 

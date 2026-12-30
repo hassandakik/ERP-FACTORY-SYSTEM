@@ -2,13 +2,13 @@
    shared PageHeader + ReportExportMenu in every module (Phase 9f). */
 .properties-payments-premium {
   --payments-bg: #ffffff;
-  --payments-bg-soft: #f4f6fc;
-  --payments-ink: #16203a;
-  --payments-muted: #68758e;
-  --payments-border: rgba(83, 108, 164, 0.19);
-  --payments-table-stripe: #f8f9fe;
-  --payments-table-hover: #eff2ff;
-  --payments-footer: #edf2fb;
+  --payments-bg-soft: hsl(var(--shell-hue) 57% 97%);
+  --payments-ink: hsl(var(--shell-hue) 45% 16%);
+  --payments-muted: hsl(var(--shell-hue) 15% 48%);
+  --payments-border: hsl(var(--shell-hue) 33% 48% / 0.19);
+  --payments-table-stripe: hsl(var(--shell-hue) 75% 98%);
+  --payments-table-hover: hsl(var(--shell-hue) 100% 97%);
+  --payments-footer: hsl(var(--shell-hue) 64% 96%);
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -17,14 +17,14 @@
 }
 
 .dark .properties-payments-premium {
-  --payments-bg: #131c2d;
-  --payments-bg-soft: #1c263a;
-  --payments-ink: #f2f5ff;
-  --payments-muted: #b0bed5;
-  --payments-border: rgba(158, 175, 226, 0.17);
-  --payments-table-stripe: #1a2538;
-  --payments-table-hover: #263353;
-  --payments-footer: #19263d;
+  --payments-bg: hsl(var(--shell-hue) 41% 13%);
+  --payments-bg-soft: hsl(var(--shell-hue) 35% 17%);
+  --payments-ink: hsl(var(--shell-hue) 100% 97%);
+  --payments-muted: hsl(var(--shell-hue) 31% 76%);
+  --payments-border: hsl(var(--shell-hue) 54% 75% / 0.17);
+  --payments-table-stripe: hsl(var(--shell-hue) 37% 16%);
+  --payments-table-hover: hsl(var(--shell-hue) 37% 24%);
+  --payments-footer: hsl(var(--shell-hue) 42% 17%);
 }
 
 .properties-payments-summary {
@@ -33,9 +33,9 @@
   gap: 16px;
 }
 .properties-payments-stat {
-  --payments-stat-color: #e5efff;
-  --payments-stat-icon: #2365ce;
-  --payments-stat-bg: linear-gradient(#214c91, #214c91);
+  --payments-stat-color: hsl(var(--shell-hue) 100% 95%);
+  --payments-stat-icon: hsl(var(--shell-hue) 71% 47%);
+  --payments-stat-bg: linear-gradient(hsl(var(--shell-hue) 63% 35%), hsl(var(--shell-hue) 63% 35%));
   position: relative;
   isolation: isolate;
   display: flex;
@@ -46,10 +46,10 @@
   padding: 17px 20px;
   overflow: hidden;
   border-radius: 14px;
-  border: 1px solid rgba(116, 160, 231, 0.42);
+  border: 1px solid hsl(var(--shell-hue) 71% 68% / 0.42);
   color: var(--payments-stat-color);
   background: var(--payments-stat-bg);
-  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 8px 22px hsl(var(--shell-hue) 47% 11% / 0.08);
 }
 .properties-payments-stat::after {
   content: "";
@@ -69,16 +69,16 @@
     0 -31px 0 -26px currentColor;
 }
 .properties-payments-stat--green {
-  --payments-stat-color: #4b8af0;
-  --payments-stat-icon: #062d6d;
-  --payments-stat-bg: linear-gradient(#06204b, #06204b);
-  border-color: rgba(41, 110, 220, 0.45);
+  --payments-stat-color: hsl(var(--shell-hue) 85% 62%);
+  --payments-stat-icon: hsl(var(--shell-hue) 90% 23%);
+  --payments-stat-bg: linear-gradient(hsl(var(--shell-hue) 85% 16%), hsl(var(--shell-hue) 85% 16%));
+  border-color: hsl(var(--shell-hue) 72% 51% / 0.45);
 }
 .properties-payments-stat--blue {
-  --payments-stat-color: #dcecff;
-  --payments-stat-icon: #254da9;
-  --payments-stat-bg: linear-gradient(#1b3d79, #1b3d79);
-  border-color: rgba(64, 136, 245, 0.48);
+  --payments-stat-color: hsl(var(--shell-hue) 100% 93%);
+  --payments-stat-icon: hsl(var(--shell-hue) 64% 40%);
+  --payments-stat-bg: linear-gradient(hsl(var(--shell-hue) 64% 29%), hsl(var(--shell-hue) 64% 29%));
+  border-color: hsl(var(--shell-hue) 90% 61% / 0.48);
 }
 .properties-payments-stat-icon {
   display: grid;
@@ -96,7 +96,7 @@
 }
 .properties-payments-stat-copy span {
   display: block;
-  color: #f2f5ff;
+  color: hsl(var(--shell-hue) 100% 97%);
   font-size: 12px;
   font-weight: 540;
 }
@@ -137,7 +137,7 @@
   flex: 0 0 17px;
 }
 .properties-payments-select button:focus-visible {
-  outline: 2px solid #7366e7;
+  outline: 2px solid hsl(var(--shell-hue) 73% 65%);
   outline-offset: 1px;
   box-shadow: none;
 }
@@ -168,14 +168,14 @@
   border: 1px solid var(--payments-border);
   border-radius: 17px;
   background: var(--payments-bg);
-  box-shadow: 0 13px 28px rgba(15, 23, 42, 0.06);
+  box-shadow: 0 13px 28px hsl(var(--shell-hue) 47% 11% / 0.06);
 }
 .properties-payments-table-scroll {
   width: 100%;
   max-height: min(62vh, 690px);
   min-height: 200px;
   overflow: auto;
-  scrollbar-color: #7582aa transparent;
+  scrollbar-color: hsl(var(--shell-hue) 24% 56%) transparent;
   scrollbar-width: thin;
 }
 .properties-payments-table {

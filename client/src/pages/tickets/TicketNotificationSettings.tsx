@@ -116,8 +116,8 @@ export default function TicketNotificationSettings({ onClose }: { onClose: () =>
               {error}
             </ErrorText>
           )}
-          <Button type="submit" disabled={save.isPending}>
-            {save.isPending ? t("tickets.saving") : t("tickets.saveNotificationPreferences")}
+          <Button type="submit" isLoading={save.isPending && t("tickets.saving")}>
+            {t("tickets.saveNotificationPreferences")}
           </Button>
         </form>
       )}

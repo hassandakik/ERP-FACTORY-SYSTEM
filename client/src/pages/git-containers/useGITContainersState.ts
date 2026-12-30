@@ -1,4 +1,5 @@
 // Extracted from ./GITContainers.tsx to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { getErrorDetails } from "@shared/errorUtils";
 import type { GitContainerCard } from "@shared/gitContainerCards";
 import { useEffect, useRef, useState } from "react";
@@ -31,7 +32,7 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
   const { toast } = useToast();
 
   const effectiveRole = user?.currentRole ?? user?.role ?? "";
-  const restrictedToCurrentCompany = !["Admin", "Developer", "Owner"].includes(effectiveRole);
+  const restrictedToCurrentCompany = !hasRolePermission(effectiveRole, "company.privileged");
   const [allCompaniesRequested, setAllCompanies] = useState(false);
   const allCompanies = !restrictedToCurrentCompany && allCompaniesRequested;
   const [companyFilter, setCompanyFilter] = useState("ALL");

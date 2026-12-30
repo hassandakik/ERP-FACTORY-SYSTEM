@@ -1,9 +1,9 @@
 // Extracted from ./TransporterStatementModel.tsx
-import { formatDateTime } from "@/lib/format";
+import { PRINT } from "@shared/printStyles";
+import { REPORT_CARD_WIDTH, captureReportCard, reportCardFooter } from "@/lib/reportCard";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useCallback } from "react";
 import type { StatementRow } from "./types";
-import { captureStatementCard } from "./captureStatementCard";
 import { today } from "./utils";
 import type { useTransporterStatementData } from "./useTransporterStatementData";
 import { useDisplayUsdNumberFormatter } from "@/hooks/use-display-usd-formatter";
@@ -65,7 +65,7 @@ export function useTransporterStatementPdfExport({
 
     const th = (align = "left") =>
       `padding:6px 9px;font-size:11px;font-weight:700;text-align:${align};` +
-      `background:#0d7c66;color:#ffffff;border:1px solid rgba(0,0,0,0.15);white-space:nowrap;`;
+      `background:${PRINT.brand};color:#ffffff;border:1px solid rgba(0,0,0,0.15);white-space:nowrap;`;
 
     const td = (align = "left", color = "#111827", bold = false) =>
       `font-size:11px;padding:5px 9px;text-align:${align};color:${color};` +
@@ -86,7 +86,7 @@ export function useTransporterStatementPdfExport({
     statement.rows.forEach((row, i) => {
       const bal = parseFloat(row.runningBalance);
       const balColor = bal > 0 ? "#b45309" : bal < 0 ? "#059669" : "#6b7280";
-      const bg = i % 2 === 0 ? "#ffffff" : "#f0faf8";
+      const bg = i % 2 === 0 ? "#ffffff" : PRINT.panel;
       const isOverdue = row.dateToBePaid && row.dateToBePaid < today() && row.status !== "paid";
       const rowBg = isOverdue ? "#fff1f2" : bg;
       rowsHtml += `<tr style="background:${rowBg}">
@@ -103,7 +103,7 @@ export function useTransporterStatementPdfExport({
 
     // Closing balance row
     const resolveClosingBalB45309059669 = () => (closingBal > 0 ? "#b45309" : closingBal < 0 ? "#059669" : "#374151");
-    rowsHtml += `<tr style="background:#e6f7f3">
+    rowsHtml += `<tr style="background:${PRINT.brandSoft}">
       <td style="${td()};color:#6b7280;font-style:italic"></td>
       <td style="${td("left", "#374151", true)}">${transporterstatementText("transporterstatement.imgClosing")}</td>
       <td style="${td()}"></td>
@@ -112,17 +112,16 @@ export function useTransporterStatementPdfExport({
       <td style="${td("right", resolveClosingBalB45309059669(), true)}">${fmt(statement.closingBalance)}${closingSide}</td>
       <td style="${td()}"></td><td style="${td()}"></td>
     </tr>`;
-    const W = 1060;
     const el = Object.assign(document.createElement("div"), { ariaHidden: "true" });
     el.style.cssText =
-      `position:fixed;top:-9999px;left:-9999px;width:${W}px;` +
+      `position:fixed;top:-9999px;left:-9999px;width:${REPORT_CARD_WIDTH}px;` +
       "background:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;" +
       "border:1px solid #d1d5db;border-radius:6px;overflow:hidden;";
 
     el.innerHTML = `
-      <div style="background:#0d7c66;padding:16px 14px;text-align:center;">
+      <div style="background:${PRINT.brand};padding:16px 14px;text-align:center;">
         <div style="font-size:24px;font-weight:800;color:#ffffff;letter-spacing:0.04em;text-transform:uppercase;">${esc(selectedTransporter.name)}</div>
-        <div style="font-size:11px;color:#ccfbf1;margin-top:3px;">${transporterstatementText("transporterstatement.imgTitle")} &nbsp;·&nbsp; ${esc(periodStr)}</div>
+        <div style="font-size:11px;color:${PRINT.brandTint};margin-top:3px;">${transporterstatementText("transporterstatement.imgTitle")} &nbsp;·&nbsp; ${esc(periodStr)}</div>
       </div>
       <div style="display:flex;gap:0;border-bottom:1px solid #e5e7eb;">
         <div style="flex:1;padding:10px 14px;border-right:1px solid #e5e7eb;">
@@ -146,9 +145,7 @@ export function useTransporterStatementPdfExport({
         </thead>
         <tbody>${rowsHtml}</tbody>
       </table>
-      <div style="background:#f9fafb;border-top:1px solid #e5e7eb;padding:5px 12px;font-size:10px;color:#9ca3af;text-align:right;">
-        Dakzo Systems &nbsp;·&nbsp; ERP System &nbsp;·&nbsp; ${formatDateTime(new Date())}
-      </div>`;
+      ${reportCardFooter()}`;
 
     document.body.appendChild(el);
     return el;
@@ -160,7 +157,7 @@ export function useTransporterStatementPdfExport({
     if (!el) return;
     setPdfExporting(true);
     try {
-      const canvas = await captureStatementCard(el);
+      const canvas = await captureReportCard(el);
       document.body.removeChild(el);
       const link = document.createElement("a");
       link.download = `TransporterStatement_${selectedTransporter?.name ?? "export"}_${today()}.png`;

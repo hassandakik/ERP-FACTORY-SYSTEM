@@ -1,4 +1,5 @@
 // Extracted from ./LinkedTradesEditor.tsx to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -43,7 +44,7 @@ export function useLinkedTradesEditorContentState({
   const lookup = useSharedInvoiceLookup(scopeKey);
   const confirmation = useSharedInvoiceConfirmation({
     companyId,
-    canChooseCreditor: isProperties && ["Owner", "Developer"].includes(selectedCompany?.role ?? ""),
+    canChooseCreditor: isProperties && hasRolePermission(selectedCompany?.role, "company.owner_or_developer"),
     scopedTradeId,
     scopeKey,
     onConfirmed: (invoiceId) => {

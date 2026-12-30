@@ -5,7 +5,7 @@ import { isRecord } from "@shared/typeGuards";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Eye, Loader2, ShieldCheck, ShieldX } from "lucide-react";
+import { Eye, ShieldCheck, ShieldX } from "lucide-react";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { aiCommandCenterCatalog } from "@/i18n/catalog/ai-command-center";
 
@@ -78,26 +78,24 @@ export function ApprovalCard({
           <Button
             size="sm"
             onClick={() => onApprove(approval.id)}
-            disabled={approvePending || rejectPending}
+            disabled={rejectPending}
+            isLoading={approvePending && t("ai-command-center.approve")}
             data-testid={`button-approve-${approval.id}`}
             className="gap-1.5"
           >
-            {approvePending ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <ShieldCheck className="h-3.5 w-3.5" />
-            )}
+            <ShieldCheck className="h-3.5 w-3.5" />
             {t("ai-command-center.approve")}
           </Button>
           <Button
             size="sm"
             variant="outline"
             onClick={() => onReject(approval.id)}
-            disabled={approvePending || rejectPending}
+            disabled={approvePending}
+            isLoading={rejectPending && t("ai-command-center.reject")}
             data-testid={`button-reject-${approval.id}`}
             className="gap-1.5"
           >
-            {rejectPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ShieldX className="h-3.5 w-3.5" />}
+            <ShieldX className="h-3.5 w-3.5" />
             {t("ai-command-center.reject")}
           </Button>
         </div>

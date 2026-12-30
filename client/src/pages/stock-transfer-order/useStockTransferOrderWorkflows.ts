@@ -1,5 +1,5 @@
-import { formatDate } from "@/lib/format";
-import { format } from "date-fns";
+import { formatDate, toIsoLocalDate } from "@/lib/format";
+import { STOCK_TRANSFER_PATHS } from "@/lib/api/stockTransferPaths";
 import { exportFileName } from "@/lib/exportFile";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import {
@@ -172,11 +172,11 @@ export function useStockTransferOrderWorkflows({
           refuse(t("stock-transfer-order.cannotSave"), t("stock-transfer-order.restoreTheSavedCharges"));
           return;
         }
-        await apiRequest("POST", `/api/stock-transfers/${existingTransfer.id}/draft-revisions`, {
+        await apiRequest("POST", STOCK_TRANSFER_PATHS.draftRevisions(existingTransfer.id), {
           voucherId: editVoucherId,
           chargeRevision: existingTransfer.chargeRevision,
           destinationLocationId,
-          voucherDate: format(transferDate, "yyyy-MM-dd"),
+          voucherDate: toIsoLocalDate(transferDate),
           note: revisionNote.trim() || null,
           items: revisionItems,
         });
@@ -185,7 +185,7 @@ export function useStockTransferOrderWorkflows({
           voucherId: editVoucherId,
           transferId: existingTransfer.id,
           header: {
-            voucherDate: format(transferDate, "yyyy-MM-dd"),
+            voucherDate: toIsoLocalDate(transferDate),
             description: persistedDescription,
             optional: isOptional,
           },

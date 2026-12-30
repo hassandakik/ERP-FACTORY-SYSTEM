@@ -159,7 +159,7 @@ describe("new stock transfer refusals", () => {
         allowNegativeInventory: false,
       });
       expect([400, 409]).toContain(tooMuch.status);
-      expect(tooMuch.body.code).toMatch(/^STOCK_TRANSFER_/);
+      expect(tooMuch.body.code).toBe("TRANSFER_CONFIRM_SHORTAGE");
       expect(await state(w)).toEqual({ transfers: 1, qty: 7 });
     });
   });

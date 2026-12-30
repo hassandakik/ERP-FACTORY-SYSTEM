@@ -187,12 +187,11 @@ export function HistoricalOtwRunControls({ otw }: StateProps) {
         </Button>
         <Button
           type="button"
-          disabled={
-            run.isPending || !form.chosen.length || otw.invalid || (parentReview.length > 0 && parentReview.length < 8)
-          }
+          disabled={!form.chosen.length || otw.invalid || (parentReview.length > 0 && parentReview.length < 8)}
+          isLoading={run.isPending && t("poimport.verifyingOriginalPos")}
           onClick={() => run.mutate()}
         >
-          {run.isPending ? t("poimport.verifyingOriginalPos") : t("poimport.previewOtwResale")}
+          {t("poimport.previewOtwResale")}
         </Button>
       </div>
       {otw.error && (

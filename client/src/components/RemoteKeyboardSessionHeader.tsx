@@ -1,5 +1,5 @@
 // Extracted from ./RemoteKeyboardControllerOverlayView.tsx
-import { Keyboard, Loader2, LockKeyhole, MousePointer2, Square } from "lucide-react";
+import { Keyboard, LockKeyhole, MousePointer2, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { RemoteControllerSessionView } from "@/components/RemoteControllerSessionContextHelpers";
 
@@ -40,22 +40,23 @@ export function RemoteKeyboardSessionHeader({
           size="sm"
           variant="outline"
           className="shrink-0 px-2"
-          disabled={busy}
+          isLoading={busy && t("Stop keyboard")}
           onClick={() => void stopKeyboard()}
           data-testid="button-disable-remote-keyboard"
         >
-          {busy ? <Loader2 className="me-1 h-3 w-3 animate-spin" /> : <Square className="me-1 h-3 w-3" />}
+          <Square className="me-1 h-3 w-3" />
           {t("Stop keyboard")}
         </Button>
       ) : (
         <Button
           size="sm"
           className="shrink-0 px-2"
-          disabled={!mouseActive || busy}
+          disabled={!mouseActive}
+          isLoading={busy && t("Enable keyboard")}
           onClick={() => void enableKeyboard()}
           data-testid="button-enable-remote-keyboard"
         >
-          {busy ? <Loader2 className="me-1 h-3 w-3 animate-spin" /> : <LockKeyhole className="me-1 h-3 w-3" />}
+          <LockKeyhole className="me-1 h-3 w-3" />
           {t("Enable keyboard")}
         </Button>
       )}

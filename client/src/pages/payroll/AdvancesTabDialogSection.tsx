@@ -183,10 +183,9 @@ export function AdvancesTabDialogSection({
             <Button
               type="submit"
               className="w-full"
-              disabled={advanceMutation.isPending}
+              isLoading={advanceMutation.isPending && t("payroll.saveAdvance")}
               data-testid="button-save-advance"
             >
-              {advanceMutation.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
               {t("payroll.saveAdvance")}
             </Button>
           </form>

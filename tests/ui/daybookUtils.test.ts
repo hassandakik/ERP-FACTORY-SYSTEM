@@ -14,7 +14,6 @@ import {
   expandBaleEntries,
   formatDaybookDescription,
   withLiveLoadingAmounts,
-  currencySymbol,
   formatTxType,
   getFactoryTxTypeBadge,
 } from "@/pages/factory/daybook/daybookUtils";
@@ -224,9 +223,7 @@ describe("factory bale removal descriptions", () => {
 
   it("keeps old descriptions intact when bale metadata is unavailable", () => {
     expect(
-      formatDaybookDescription(
-        entry({ txType: "BALE_REMOVAL", description: "Legacy bale removal", metaJson: "{bad" })
-      )
+      formatDaybookDescription(entry({ txType: "BALE_REMOVAL", description: "Legacy bale removal", metaJson: "{bad" }))
     ).toBe("Legacy bale removal");
   });
 });
@@ -251,17 +248,6 @@ describe("live Loading Started amount overlays", () => {
     const loading = entry({ txType: "LOADING_CREATED", referenceId: 210, currencyCode: "EUR" });
     expect(withLiveLoadingAmounts([loading], { "210": "285.00" })[0]).toBe(loading);
     expect(withLiveLoadingAmounts([loading], {})[0]).toBe(loading);
-  });
-});
-
-describe("currencySymbol", () => {
-  it("maps known currencies to their symbol", () => {
-    expect(currencySymbol("USD")).toBe("$");
-    expect(currencySymbol("LBP")).toBe("LL");
-  });
-
-  it("falls back to the code with a trailing space so amounts stay readable", () => {
-    expect(currencySymbol("XYZ")).toBe("XYZ ");
   });
 });
 

@@ -8,6 +8,7 @@ import { eq } from "drizzle-orm";
 import { companies } from "@shared/schema";
 import {
   DEFAULT_EXCEL_APPEARANCE_SETTINGS,
+  documentHeading,
   type ExcelAppearanceSettings,
 } from "@shared/universal-excel/appearanceSettings";
 import { db } from "../db";
@@ -18,16 +19,6 @@ export interface CompanyDocumentIdentity {
   /** Printed at the top of the document. */
   heading: string;
   appearance: ExcelAppearanceSettings;
-}
-
-/** The brand name the company saved, else its own name, else the system name. */
-export function documentHeading(
-  companyName: string | null | undefined,
-  appearance: ExcelAppearanceSettings = DEFAULT_EXCEL_APPEARANCE_SETTINGS
-): string {
-  const systemName = DEFAULT_EXCEL_APPEARANCE_SETTINGS.brandName;
-  if (appearance.brandName !== systemName) return appearance.brandName;
-  return companyName?.trim() || systemName;
 }
 
 /** For a document that is not made for one company, or when none was given. */

@@ -133,12 +133,11 @@ export function BulkPaymentDialog({
               <CancelButton onOpenChange={onOpenChange} />
               <Button
                 type="submit"
-                disabled={mutation.isPending || fx.blocked || missingSalaryRate}
+                disabled={fx.blocked || missingSalaryRate}
+                isLoading={mutation.isPending && t("payroll.processing")}
                 data-testid="button-submit-bulk"
               >
-                {mutation.isPending
-                  ? t("payroll.processing")
-                  : t("payroll.payWorkers", { count: String(selectedPayments.length) })}
+                {t("payroll.payWorkers", { count: String(selectedPayments.length) })}
               </Button>
             </div>
           </form>

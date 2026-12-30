@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-30T10:00:24.744Z",
+  "changes": [
+    "Currency signs, status and role badges, page colours and saving buttons now look the same on every page, and who may do what is read from one list. Nobody's access changes."
+  ]
+}

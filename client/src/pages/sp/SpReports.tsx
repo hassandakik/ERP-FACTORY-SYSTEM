@@ -173,15 +173,12 @@ function ProfitCorrectionFooter({
         {uiLabel("cancel")}
       </Button>
       <Button
-        disabled={
-          saveProfitCorrection.isPending ||
-          correctionReason.trim().length < 5 ||
-          !/^-?[0-9]+(?:[.][0-9]{1,2})?$/.test(correctedProfit)
-        }
+        disabled={correctionReason.trim().length < 5 || !/^-?[0-9]+(?:[.][0-9]{1,2})?$/.test(correctedProfit)}
+        isLoading={saveProfitCorrection.isPending && t("sp.saving")}
         onClick={() => saveProfitCorrection.mutate()}
         data-testid="button-sp-save-correct-profit"
       >
-        {saveProfitCorrection.isPending ? t("sp.saving") : t("sp.confirmProfitCorrection")}
+        {t("sp.confirmProfitCorrection")}
       </Button>
     </DialogFooter>
   );

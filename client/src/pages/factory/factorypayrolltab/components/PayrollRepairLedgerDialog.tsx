@@ -75,10 +75,10 @@ export function PayrollRepairLedgerDialog({
           {!repairResult && (
             <Button
               onClick={() => repairMutation.mutate()}
-              disabled={repairMutation.isPending}
+              isLoading={repairMutation.isPending && t("factory-payroll.scanningRepairing")}
               data-testid="button-confirm-repair"
             >
-              {repairMutation.isPending ? t("factory-payroll.scanningRepairing") : t("factory-payroll.runRepair")}
+              {t("factory-payroll.runRepair")}
             </Button>
           )}
         </DialogFooter>

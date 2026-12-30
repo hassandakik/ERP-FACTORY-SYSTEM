@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { requireAuth, requireNonPOS } from "../auth";
 import { getActiveCompanyPermissionContext } from "../services/security/activeCompanyPermissionContext";
@@ -23,7 +24,7 @@ export function registerSackReversal(app: Express) {
           .status(409)
           .json({ message: "Sack reversal is disabled pending accounting integration verification" });
       const context = await getActiveCompanyPermissionContext(req);
-      if (!["Owner", "Developer"].includes(context.role))
+      if (!hasRolePermission(context.role, "company.owner_or_developer"))
         return res.status(403).json({ message: "Owner approval is required for financial sack reversal" });
       const operation = req.body.action === "restore" ? restoreExternalSackReceipt : reverseExternalPendingSack;
       const result = await operation(companyId, Number(req.params.id), req.body, {

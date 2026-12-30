@@ -3,6 +3,7 @@
  * Rules apply only to newly posted eligible expenses. Source amounts are never
  * changed and unallocated portions remain visible.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { useMemo, useState } from "react";
 import Decimal from "decimal.js";
@@ -37,7 +38,7 @@ export function CostCenterAutomationRules({ baseUrl, centers }: { baseUrl: strin
   const { selectedCompany } = useCompany();
   const isFactory = useAppMode() === "factory";
   const companyId = selectedCompany?.id;
-  const canWrite = ["Admin", "Owner", "Developer"].includes(selectedCompany?.role || "");
+  const canWrite = hasRolePermission(selectedCompany?.role, "company.privileged");
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState<FormState>(initialForm);

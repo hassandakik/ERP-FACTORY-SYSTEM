@@ -236,12 +236,12 @@ export function AddPriceLineDialog({
                 !newLine.productName ||
                 !newLine.quantity ||
                 !newLine.pricePerBale ||
-                addLineMutation.isPending ||
                 (addLineMode === "catalog" && !catalogSelectedItem)
               }
+              isLoading={addLineMutation.isPending && t("factory-sales.adding")}
               data-testid="button-confirm-add-line"
             >
-              {addLineMutation.isPending ? t("factory-sales.adding") : t("factory-sales.addLine")}
+              {t("factory-sales.addLine")}
             </Button>
           </div>
         </div>

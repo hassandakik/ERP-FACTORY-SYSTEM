@@ -1,18 +1,17 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import express from "express";
 import request from "supertest";
 import { COMPANY_ROLE_NAMES } from "@shared/accessControlV2RolePermissions";
 import { SYSTEM_OFFLINE_CODE, SYSTEM_OFFLINE_DURATION_MS } from "@shared/systemAvailability";
 
-const { query, state } = vi.hoisted(() => ({
-  query: vi.fn(),
-  state: { value: null as string | null },
-}));
-vi.mock("../server/db", () => ({ pool: { query } }));
-vi.mock("../server/lib/logger", () => ({ logger: { warn: vi.fn(), info: vi.fn() } }));
-
+import { pool } from "../server/db";
 import { readGlobalOfflineUntil, setGlobalSystemOffline } from "../server/services/globalSystemAvailability";
 import { systemAvailabilityBoundary } from "../server/middleware/systemAvailabilityBoundary";
+
+/** Keeps the one global setting in memory, so the test never locks a shared database. */
+const state = { value: null as string | null };
+const query = vi.spyOn(pool, "query");
+afterAll(() => query.mockRestore());
 
 function application(role: string) {
   const app = express();

@@ -1,4 +1,5 @@
 // Extracted from ./useFactoryProformasDataModel.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { useLocation } from "wouter";
@@ -82,7 +83,7 @@ export function useFactoryProformasUiState() {
   const { data: currentUser } = useQuery<{ role: string }>({ queryKey: [API.auth.me.path] });
   // View Only and Create Only company roles never change existing proformas.
   const recordChanges = factoryRecordChangeAccess(selectedCompany?.role);
-  const canEdit = recordChanges.allowed && ["Admin", "Owner", "Developer"].includes(currentUser?.role || "");
+  const canEdit = recordChanges.allowed && hasRolePermission(currentUser?.role, "company.privileged");
 
   const { data: customers = [], isLoading: customersLoading } = useQuery<Customer[]>({
     queryKey: companyQueryKey(API.factory.customers.path, selectedCompany?.id),

@@ -135,7 +135,7 @@ function AgentStatementBody({
       {/* Stats grid */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         <AgentOpeningBalance openingBalance={openingBalance} openingSide={openingSide} formatAmount={formatAmount} />
-        <div className="relative space-y-2 overflow-hidden rounded-2xl border border-destructive-soft-border bg-rose-50 p-4 shadow-sm dark:bg-card ">
+        <div className="relative space-y-2 overflow-hidden rounded-2xl border border-destructive-soft-border bg-destructive-soft p-4 shadow-sm dark:bg-card ">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-bold uppercase tracking-wider text-destructive-soft-foreground">
               {t("agents.debit")}
@@ -149,7 +149,7 @@ function AgentStatementBody({
           </p>
           <p className="text-xs text-muted-foreground">{t("agents.thisPeriod")}</p>
         </div>
-        <div className="relative space-y-2 overflow-hidden rounded-2xl border border-success-soft-border bg-emerald-50 p-4 shadow-sm dark:bg-card ">
+        <div className="relative space-y-2 overflow-hidden rounded-2xl border border-success-soft-border bg-success-soft p-4 shadow-sm dark:bg-card ">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-bold uppercase tracking-wider text-success-soft-foreground">
               {t("agents.credit")}

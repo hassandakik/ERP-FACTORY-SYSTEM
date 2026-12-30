@@ -268,8 +268,9 @@ describe("after the cut-over", () => {
       { stockItemId: item.id, quantity: "1", rate: "2.5" },
     ]);
     expect(await stockValue(ctx.locationId, item.id)).toBe("10.00");
-    for (const location of ["", `&locationId=${ctx.locationId}`]) {
-      const query = `stockItemId=${item.id}&startDate=${today}&endDate=${today}${location}`;
+    const everywhere = new URLSearchParams({ stockItemId: String(item.id), startDate: today, endDate: today });
+    const here = new URLSearchParams([...everywhere, ["locationId", String(ctx.locationId)]]);
+    for (const query of [everywhere, here]) {
       const summary = await agent.get(`/api/inventory/movement?${query}`);
       expect(summary.status).toBe(200);
       expect(summary.body.months[0]).toMatchObject({

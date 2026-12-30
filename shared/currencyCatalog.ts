@@ -66,3 +66,45 @@ export function getCurrencyDisplayMetadata(currency: string): CurrencyDisplayMet
   const code = currency.trim().toUpperCase();
   return DISPLAY_METADATA[code] ?? { prefix: code ? `${code} ` : "", fractionDigits: 2 };
 }
+
+/**
+ * The sign of a currency, for a report column or a form. A sign shared by
+ * several currencies carries its country, and a currency without one is its code.
+ */
+const CURRENCY_SYMBOLS: Readonly<Record<string, string>> = {
+  USD: "$",
+  EUR: "€",
+  GBP: "£",
+  CFA: "CFA",
+  XOF: "CFA",
+  XAF: "CFA",
+  AUD: "A$",
+  CAD: "CA$",
+  SGD: "S$",
+  HKD: "HK$",
+  MXN: "MX$",
+  BRL: "R$",
+  JPY: "¥",
+  CNY: "¥",
+  INR: "₹",
+  LKR: "₨",
+  LBP: "LL",
+  NOK: "kr",
+  SEK: "kr",
+  DKK: "kr",
+};
+
+/** "$", "CFA" or, for a currency without a sign, its code. No currency means USD, the base currency. */
+export function currencySymbol(currency: string | null | undefined): string {
+  const code = currency?.trim().toUpperCase() || "USD";
+  return CURRENCY_SYMBOLS[code] ?? code;
+}
+
+/** What goes straight before an amount: "$" gives $5, "CFA " gives CFA 5. */
+export function currencyAmountPrefix(currency: string | null | undefined): string {
+  const symbol = currencySymbol(currency);
+  return /\p{Letter}$/u.test(symbol) ? `${symbol} ` : symbol;
+}
+
+/** The currencies a factory container, its charges and its payments can be entered in. */
+export const FACTORY_CHARGE_CURRENCIES = ["USD", "EUR", "AUD", "GBP", "LBP"] as const;

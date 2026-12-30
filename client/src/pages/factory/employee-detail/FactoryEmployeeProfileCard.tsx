@@ -1,9 +1,9 @@
 // Extracted from ./FactoryEmployeeDetail.tsx
-import { DollarSign, Calendar, Phone, Loader2, Pencil, RefreshCw } from "lucide-react";
+import { initials as initialsOf } from "@/lib/avatars";
+import { DollarSign, Calendar, Phone, Pencil, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { getInitials } from "@/pages/factory/factoryworkers/utils";
 import { PersonStatusBadge } from "@/pages/factory/people/PeopleRoster";
 import { ViewUsd } from "@/components/ViewUsd";
 import { FactoryEmployeeDetailSection } from "./FactoryEmployeeDetailDialogSection";
@@ -75,7 +75,7 @@ export function FactoryEmployeeProfileCard({
             <div className="flex flex-col items-center text-center gap-3">
               <Avatar className={`h-20 w-20 text-lg font-bold ${avatarColor}`}>
                 <AvatarFallback className={`text-lg font-bold ${avatarColor}`} data-testid="text-employee-avatar">
-                  {getInitials(fullName)}
+                  {initialsOf(fullName)}
                 </AvatarFallback>
               </Avatar>
               <div>
@@ -153,14 +153,10 @@ export function FactoryEmployeeProfileCard({
                     onClick={() =>
                       wrapAdminAction(() => recalcMutation.mutate(), t("factory-staff.recalculateBalance"))
                     }
-                    disabled={recalcMutation.isPending}
+                    isLoading={recalcMutation.isPending && t("factory-staff.recalculate")}
                     data-testid="button-recalculate-balance"
                   >
-                    {recalcMutation.isPending ? (
-                      <Loader2 className="h-3.5 w-3.5 me-2 animate-spin" />
-                    ) : (
-                      <RefreshCw className="h-3.5 w-3.5 me-2" />
-                    )}
+                    <RefreshCw className="h-3.5 w-3.5 me-2" />
                     {t("factory-staff.recalculate")}
                   </Button>
                 )}

@@ -11,6 +11,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import type { PoolClient } from "pg";
 import { logAudit } from "../services/helpers/auditHelpers";
 import { Phase9EventConflict } from "./cloudEventStore.mjs";
+import { authorizeWritingActor as authorize } from "./writingActor";
 
 type Queryable = Pick<PoolClient, "query">;
 
@@ -42,29 +43,6 @@ export interface Phase9PressingApplyResult {
   outcome: "cloud-applied" | "already-present";
   cloudRef: number;
   businessDate: string;
-}
-
-const READ_ONLY_ROLES = new Set(["View Only", "Create Only", "ERP Tester"]);
-
-/** Same rule as the live route, evaluated against CURRENT cloud membership. */
-async function authorize(client: Queryable, event: Phase9PressingEvent): Promise<void> {
-  const access = await client.query(
-    `SELECT u.active, r.role, r.pos_view_only
-       FROM users u
-       JOIN user_company_roles r ON r.user_id = u.id AND r.company_id = $2
-      WHERE u.id = $1`,
-    [event.actorUserId, event.companyId]
-  );
-  const row = access.rows[0];
-  if (!row || row.active !== true) {
-    throw new Phase9EventConflict("PHASE9_ACTOR_ACCESS_REVOKED", { actorUserId: event.actorUserId });
-  }
-  if (row.pos_view_only === true || READ_ONLY_ROLES.has(String(row.role))) {
-    throw new Phase9EventConflict("PHASE9_ACTOR_ROLE_NOT_PERMITTED", {
-      actorUserId: event.actorUserId,
-      role: String(row.role),
-    });
-  }
 }
 
 async function apply(client: Queryable, event: Phase9PressingEvent): Promise<Phase9PressingApplyResult> {

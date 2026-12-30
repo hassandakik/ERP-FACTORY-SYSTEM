@@ -47,7 +47,7 @@ export function AttendanceSummaryCards({
           </div>
         </CardContent>
       </Card>
-      <Card className="relative min-w-0 overflow-hidden rounded-2xl border shadow-sm dark:shadow-[0_12px_25px_rgba(0,0,0,0.22)] print:rounded-none print:border-border print:bg-white print:bg-none print:shadow-none border-success-soft-border bg-emerald-50 dark:bg-card  ">
+      <Card className="relative min-w-0 overflow-hidden rounded-2xl border shadow-sm dark:shadow-[0_12px_25px_rgba(0,0,0,0.22)] print:rounded-none print:border-border print:bg-white print:bg-none print:shadow-none border-success-soft-border bg-success-soft dark:bg-card  ">
         <CardContent className="flex min-h-[106px] items-center gap-3 p-4">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl print:hidden bg-success-soft text-success-soft-foreground">
             <CalendarCheck2 className="h-6 w-6" />
@@ -99,7 +99,7 @@ export function AttendanceSummaryCards({
           </div>
         </CardContent>
       </Card>
-      <Card className="relative min-w-0 overflow-hidden rounded-2xl border shadow-sm dark:shadow-[0_12px_25px_rgba(0,0,0,0.22)] print:rounded-none print:border-border print:bg-white print:bg-none print:shadow-none border-warning-soft-border bg-amber-50 dark:bg-card  ">
+      <Card className="relative min-w-0 overflow-hidden rounded-2xl border shadow-sm dark:shadow-[0_12px_25px_rgba(0,0,0,0.22)] print:rounded-none print:border-border print:bg-white print:bg-none print:shadow-none border-warning-soft-border bg-warning-soft dark:bg-card  ">
         <CardContent className="flex min-h-[106px] items-center gap-3 p-4">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl print:hidden bg-warning-soft text-warning-soft-foreground">
             <Wallet className="h-6 w-6" />

@@ -1,4 +1,5 @@
 // Extracted from ./FactoryPendingInvoiceVerifyDetailCard.tsx
+import { statusPillClass } from "@/lib/statusColors";
 import { CardHeader, CardTitle } from "@/components/ui/card";
 import { ContainerExtraItemsDialog } from "../../container-extra-items-dialog/ContainerExtraItemsDialog";
 import type { useFactoryPendingInvoiceVerifyModel } from "../useFactoryPendingInvoiceVerifyModel";
@@ -43,11 +44,10 @@ export function FactoryPendingInvoiceVerifyComparisonSection({
               LOADED_NOT_IN_PROFORMA: t("factory-sales.notRequested"),
             };
             const colors: Record<string, string> = {
-              OVER_LOADED: "bg-success-soft text-success-soft-foreground border-success-soft-border",
-              UNDER_LOADED: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
-              MISSING_FROM_LOADED:
-                "bg-destructive-soft text-destructive-soft-foreground border-destructive-soft-border",
-              LOADED_NOT_IN_PROFORMA: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
+              OVER_LOADED: statusPillClass("success"),
+              UNDER_LOADED: statusPillClass("warning"),
+              MISSING_FROM_LOADED: statusPillClass("danger"),
+              LOADED_NOT_IN_PROFORMA: statusPillClass("warning"),
             };
             const activeColors: Record<string, string> = {
               OVER_LOADED: "bg-green-600 text-white border-success",

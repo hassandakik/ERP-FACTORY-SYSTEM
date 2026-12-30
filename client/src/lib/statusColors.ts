@@ -93,6 +93,9 @@ const VOUCHER_TYPE_TONE: Record<string, ColorTone> = {
   production: "emerald",
   mixed: "cyan",
   offload: "amber",
+  pooffload: "amber",
+  pos: "blue",
+  st: "teal",
   creditnote: "pink",
   debitnote: "rose",
 };
@@ -135,4 +138,29 @@ export const STATUS_TONE_COLOR = Object.fromEntries(STATUS_TONE_PAIRS) as Record
 
 export function statusPillClass(tone: StatusTone): string {
   return PILL_CLASS[STATUS_TONE_COLOR[tone]];
+}
+
+/** Stock movements in a location's history: what left is red or amber, what came in is green. */
+export function stockMovementPillClass(type: string): string {
+  if (type === "Sale") return PILL_CLASS.red;
+  if (type.startsWith("Transfer In")) return PILL_CLASS.emerald;
+  if (type.startsWith("Transfer Out")) return PILL_CLASS.amber;
+  if (type.startsWith("Adjustment")) return PILL_CLASS.blue;
+  if (type === "Credit Note") return PILL_CLASS.pink;
+  return PILL_CLASS.neutral;
+}
+
+const USER_ROLE_TONE: Record<string, ColorTone> = {
+  developer: "slate",
+  admin: "blue",
+  owner: "violet",
+  manager: "amber",
+  pos: "emerald",
+  erptester: "cyan",
+  viewonly: "sky",
+};
+
+/** The pill of a user's role, in the user list and in the role summary. */
+export function userRolePillClass(role: string | null | undefined): string {
+  return PILL_CLASS[USER_ROLE_TONE[normaliseKey(role ?? "")] ?? "neutral"];
 }

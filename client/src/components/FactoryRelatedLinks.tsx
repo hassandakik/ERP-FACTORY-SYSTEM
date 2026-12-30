@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
 import type { AuthMe, FactoryMyAccess } from "@shared/apiTypes";
@@ -46,7 +47,7 @@ export function FactoryRelatedLinks({
     if (page.hideKey && access.hiddenCostFields?.includes(page.hideKey)) return false;
     // The Factory route guard bypasses per-user page lists for privileged roles.
     // The canonical registry now restricts Cost Centers to Developer only.
-    if (["Admin", "Owner", "Developer"].includes(role)) return true;
+    if (hasRolePermission(role, "company.privileged")) return true;
     return access.fullAccess || hasFactoryPageKey(page, access.pageKeys ?? []);
   });
   if (visibleLinks.length === 0) return null;

@@ -1,3 +1,5 @@
+import { COMPANY } from "./knownCompanies";
+
 /**
  * Presentation-only identity of the 86 company-12 October-14 supplier
  * catchup vouchers and two November-03 worker-advance GL corrections.
@@ -17,7 +19,7 @@ const GOODS_RE = /^FACTORY-IMPORT-[0-9]+(?:-[0-9]+)?$/;
 const COMM_RE = /^FACTORY-COMM-[0-9]+(?:-[0-9]+)?$/;
 
 export function isInternalHistoricalSupplierRoutineRow(row: InternalHistoricalSupplierRow): boolean {
-  if (row.companyId !== 12) return false;
+  if (row.companyId !== COMPANY.JNAH_FACTORY) return false;
   const number = row.voucherNumber ?? "";
   const description = row.voucherDescription ?? "";
   // Two exact completed worker-advance GL backfills are operational

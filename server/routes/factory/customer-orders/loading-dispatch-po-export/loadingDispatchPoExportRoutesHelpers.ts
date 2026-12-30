@@ -1,4 +1,5 @@
 // Extracted from ./loadingDispatchPoExportRoutes.ts
+import { hasRolePermissionIgnoringCase } from "@shared/accessControlV2RolePermissions";
 import type { Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { getFactoryAccessState } from "../../../../lib/factoryAccessControl";
@@ -36,7 +37,7 @@ export function sendFailure(res: Response, error: unknown) {
 
 export async function reqScope(req: Request): Promise<TripPoScope> {
   const state = await getFactoryAccessState(req);
-  if (!state?.hasFactoryAccess || !["admin", "owner", "developer"].includes(state.role.toLowerCase())) {
+  if (!state?.hasFactoryAccess || !hasRolePermissionIgnoringCase(state.role, "company.privileged")) {
     fail("TRIP_PO_EXPORT_ROLE_REQUIRED", "Only Admin, Owner or Developer may export trip supplier documents", 403);
   }
   const orderId = parseId(req.params.id);

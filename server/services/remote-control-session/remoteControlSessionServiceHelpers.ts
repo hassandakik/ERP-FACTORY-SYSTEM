@@ -1,3 +1,4 @@
+import { MANAGEMENT_ROLES } from "@shared/roleGroups";
 // Extracted from ./remoteControlSessionService.ts
 
 export type RemoteControlSessionStatus = "active" | "stopped" | "expired";
@@ -133,10 +134,8 @@ export function stopSessionInternal(
   return session;
 }
 
-const REMOTE_CONTROL_CONTROLLER_ROLES = new Set(["Developer", "Admin", "Owner", "Manager"]);
-
 export function isRemoteControlControllerRole(role: unknown): boolean {
-  return typeof role === "string" && REMOTE_CONTROL_CONTROLLER_ROLES.has(role);
+  return typeof role === "string" && MANAGEMENT_ROLES.has(role);
 }
 
 export function stopRemoteControlSession(

@@ -11,6 +11,7 @@
  * reject. A first offload of a container the cloud already offloaded, an
  * edit of one it has not, or any lifecycle refusal can only be rejected.
  */
+import { NO_BACK_OFFICE_WRITE_ROLES } from "@shared/roleGroups";
 import type { PoolClient } from "pg";
 import {
   ContainerOffloadLifecycleError,
@@ -54,8 +55,6 @@ export interface Phase9ReceivingApplyResult {
   businessDate: string;
 }
 
-const NOT_PERMITTED_ROLES = new Set(["View Only", "Create Only", "ERP Tester", "POS"]);
-
 /** Editing an offload is PATCH /api/containers/:id/offload, requireRole("Admin") (Developer passes too). */
 const EDIT_ROLES = new Set(["Admin", "Developer"]);
 
@@ -79,7 +78,7 @@ async function authorize(client: Queryable, event: Phase9ReceivingEvent): Promis
   const role = String(row.role);
   if (
     row.pos_view_only === true ||
-    NOT_PERMITTED_ROLES.has(role) ||
+    NO_BACK_OFFICE_WRITE_ROLES.has(role) ||
     (event.payload.mode === "edit" && !EDIT_ROLES.has(role))
   ) {
     throw new Phase9EventConflict("PHASE9_ACTOR_ROLE_NOT_PERMITTED", { actorUserId: event.actorUserId, role });
@@ -89,7 +88,9 @@ async function authorize(client: Queryable, event: Phase9ReceivingEvent): Promis
 async function apply(
   client: Queryable,
   event: Phase9ReceivingEvent,
-  context: { readonly overrideConflicts: readonly string[]; readonly browserReceiving?: boolean } = { overrideConflicts: [] }
+  context: { readonly overrideConflicts: readonly string[]; readonly browserReceiving?: boolean } = {
+    overrideConflicts: [],
+  }
 ): Promise<Phase9ReceivingApplyResult> {
   const p = event.payload;
   if (context.browserReceiving) await assertBrowserReceivingSnapshot(client as PoolClient, event);
@@ -114,7 +115,11 @@ async function apply(
   if (!context.browserReceiving) {
     const cloudDigest = await phase9ReceivingLineDigestTx(tx, event.companyId, p.containerId);
     if (cloudDigest !== p.lineDigest && !context.overrideConflicts.includes(PHASE9_RECEIVING_ORDER_CHANGED)) {
-      throw new Phase9EventConflict(PHASE9_RECEIVING_ORDER_CHANGED, { containerId: p.containerId, lanDigest: p.lineDigest, cloudDigest });
+      throw new Phase9EventConflict(PHASE9_RECEIVING_ORDER_CHANGED, {
+        containerId: p.containerId,
+        lanDigest: p.lineDigest,
+        cloudDigest,
+      });
     }
   }
   // Cost corrections need Admin/Owner: the actor's CURRENT cloud role decides.

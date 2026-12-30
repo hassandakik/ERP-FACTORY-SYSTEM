@@ -7,7 +7,7 @@
  */
 .light .production-targets-modern {
   --pt-text: hsl(var(--factory-hue) 46% 19%);
-  --pt-muted: #5a6b85;
+  --pt-muted: hsl(var(--shell-hue) 19% 44%);
   --pt-outline: hsl(var(--factory-hue) 44% 89%);
   color: var(--pt-text);
   background: hsl(var(--factory-hue) 78% 98%);
@@ -30,7 +30,7 @@
   color: hsl(var(--factory-hue) 48% 20%);
 }
 .light .production-targets-modern .pt-hero-description {
-  color: #536580;
+  color: hsl(var(--shell-hue) 21% 41%);
 }
 .light .production-targets-modern .pt-hero-controls {
   background: rgba(255, 255, 255, 0.8);
@@ -38,7 +38,7 @@
   box-shadow: 0 3px 12px hsl(var(--factory-hue) 50% 32% / 0.035);
 }
 .light .production-targets-modern .pt-control-label {
-  color: #526580;
+  color: hsl(var(--shell-hue) 22% 41%);
 }
 .light .production-targets-modern .pt-hero-controls button:not(.pt-btn-primary):not(.pt-btn-gold):not(.pt-btn-wa),
 .light .production-targets-modern .pt-hero-controls [role="combobox"],
@@ -114,7 +114,7 @@
   color: #c52f51;
 }
 .light .production-targets-modern .pt-kpi-foot {
-  color: #5b6c84;
+  color: hsl(var(--shell-hue) 18% 44%);
 }
 .light .production-targets-modern .pt-bonus-banner {
   color: hsl(var(--factory-hue) 32% 21%);
