@@ -13,6 +13,13 @@ import type { FactoryWorld } from "./rolledBackFactoryApp";
 const ACCESS_CHECKS =
   /sp_migration_cutovers|accounting_posting_requests|\bsessions?\b|\busers\b|user_company_roles|\bcompanies\b|role_feature|feature_overrides|savepoint|^\s*(begin|commit|rollback|release|select 1)|set_config|security_permission|named_perm/i;
 
+/**
+ * The pause switch in front of every route reads this one setting about once a
+ * second and carries on when it cannot, so its read is not the route's either.
+ */
+const readsPauseSwitch = (parameters: unknown) =>
+  Array.isArray(parameters) && parameters[0] === "global_system_offline_until";
+
 const OUTAGE = "The database is not answering";
 
 /**
@@ -27,9 +34,9 @@ export function stopDatabase(w: Pick<FactoryWorld, "client">) {
   let refused = 0;
   let running = 0;
   const spy = vi.spyOn(w.client, "query").mockImplementation((...args: unknown[]) => {
-    const [first] = args;
+    const [first, parameters] = args;
     const text = typeof first === "string" ? first : Reflect.get(Object(first), "text");
-    if (typeof text === "string" && !ACCESS_CHECKS.test(text)) {
+    if (typeof text === "string" && !ACCESS_CHECKS.test(text) && !readsPauseSwitch(parameters)) {
       refused += 1;
       return Promise.reject(new Error(OUTAGE));
     }
