@@ -40,9 +40,7 @@ async function mount(overrides: Partial<Inputs> = {}) {
   const useTransferWrites = await loadTransferWriteHooks();
   const { useToast } = await import("@/hooks/use-toast");
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
-  const request = vi.fn(async (_method: string, _url: string, _payload?: unknown) =>
-    Response.json({ id: 42, voucher: { id: 42 } })
-  );
+  const request = vi.fn(async (_method: string, _url: string, _payload?: unknown) => Response.json({ id: 42 }));
   const toast = vi.fn();
   const inputs = {
     hydratedVoucherIdRef: { current: null },
@@ -135,7 +133,7 @@ describe("offline stock transfer mutations", () => {
       expect(result.current.stockTransferForm.getValues("destinationLocationId")).toBe(5);
     }
   );
-  it("creates the voucher and its transfer in one request when online", async () => {
+  it("creates the voucher with its transfer when online", async () => {
     setKnownOffline(false);
     const { result, request, toast } = await mount();
     await act(async () => {

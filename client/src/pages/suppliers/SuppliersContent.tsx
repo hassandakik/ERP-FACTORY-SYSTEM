@@ -1,9 +1,10 @@
 // Extracted from ./Suppliers.tsx
+import { avatarColor as avatarColorOf, initials as initialsOf } from "@/lib/avatars";
 import { ErpRecordAction } from "@/erp-core";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Edit, FileText } from "lucide-react";
-import { getAvatarColor, getInitials, type SupplierWithStats } from "./supplierDisplay";
+import { type SupplierWithStats } from "./supplierDisplay";
 import { isZeroBalance } from "./supplierDirectoryRows";
 import { useSuppliersState } from "./useSuppliersState";
 import { activationProps } from "@/lib/keyboardActivation";
@@ -63,9 +64,9 @@ export function SuppliersContent({
         >
           {/* Avatar */}
           <div
-            className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 text-sm font-bold ${getAvatarColor(supplier.id)}`}
+            className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 text-sm font-bold ${avatarColorOf(supplier.legalName)}`}
           >
-            {getInitials(supplier.legalName)}
+            {initialsOf(supplier.legalName)}
           </div>
 
           {/* Name + meta */}

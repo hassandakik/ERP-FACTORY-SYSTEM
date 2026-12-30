@@ -1,3 +1,5 @@
+import { registerDraftRevisionRoute } from "./draftRevisionRoute";
+import { recordRevisionApproved, recordRevisionCreated, revisionInputItems } from "./stockTransferRevisionRecords";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { z } from "zod";
@@ -26,8 +28,6 @@ import {
   setRevisionOptionalInput,
   deleteRevisionInput,
 } from "./immutableStockTransferRevisionRoutesParts";
-import { registerDraftRevisionRoute } from "./draftRevisionRoute";
-import { recordApprovedRevision, recordCreatedRevision, revisionLines } from "./revisionRecords";
 import { sendAuthorizedRevisionHistory } from "./sendAuthorizedRevisionHistory";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
@@ -66,13 +66,12 @@ export function registerImmutableStockTransferRevisionRoutes(app: Express) {
             note: parsed.note,
             pending: parsed.optional,
             sourceLocationIdLimit: assignedLocationId,
-            items: revisionLines(parsed.items),
+            items: revisionInputItems(parsed.items),
           },
-          recordCreatedRevision(req, companyId, {
-            note: parsed.note,
+          recordRevisionCreated(req, companyId, {
+            ...parsed,
             pending: parsed.optional,
             sourceLocationIdLimit: assignedLocationId,
-            items: parsed.items,
           })
         );
 
@@ -145,7 +144,7 @@ export function registerImmutableStockTransferRevisionRoutes(app: Express) {
           companyId,
           revisionId,
           actorId,
-          recordApprovedRevision(req, companyId, revisionId)
+          recordRevisionApproved(req, companyId, revisionId)
         );
         return res.json({ success: true, ...result });
       } catch (error) {

@@ -1,4 +1,5 @@
 // Extracted from ./RetailCatalogList.tsx: one size/color row of a style card.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { Archive, ArchiveRestore, Printer, Trash2 } from "lucide-react";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { RetailQuickPhotoButton } from "./RetailQuickPhotoButton";
@@ -79,7 +80,7 @@ export function RetailVariantRow({
   const role = useOptionalCompany()?.selectedCompany?.role;
   const deleteDisabledReason =
     changeDisabledReason ??
-    (!["Admin", "Owner", "Developer"].includes(role ?? "")
+    (!hasRolePermission(role, "company.privileged")
       ? t("retail.onlyAnAdministratorOwner")
       : !variant.active
         ? t("retail.restoreThisArchivedVariant")

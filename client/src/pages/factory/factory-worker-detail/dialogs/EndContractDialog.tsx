@@ -72,12 +72,11 @@ export function EndContractDialog({
         <Button
           className="flex-1"
           onClick={voidAsync(() => handleEndContract(true))}
-          disabled={endSubmitting || !endCashAccountId}
+          disabled={!endCashAccountId}
+          isLoading={endSubmitting && t("factory-staff.processing")}
           data-testid="button-pay-now"
         >
-          {endSubmitting
-            ? t("factory-staff.processing")
-            : t("factory-staff.payNow", { fmtNum: String(formatFixed(activeEndResult.balance)) })}
+          {t("factory-staff.payNow", { fmtNum: String(formatFixed(activeEndResult.balance)) })}
         </Button>
         <Button
           variant="outline"
@@ -93,10 +92,10 @@ export function EndContractDialog({
       <Button
         className="flex-1"
         onClick={voidAsync(() => handleEndContract(false))}
-        disabled={endSubmitting}
+        isLoading={endSubmitting && t("factory-staff.processing")}
         data-testid="button-end-confirm"
       >
-        {endSubmitting ? t("factory-staff.processing") : t("factory-staff.endContract2")}
+        {t("factory-staff.endContract2")}
       </Button>
     );
   return (

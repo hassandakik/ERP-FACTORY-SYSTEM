@@ -180,14 +180,11 @@ function SaveGroupButton({
     <Button
       size="sm"
       onClick={() => picked && mutation.mutate(picked)}
-      disabled={!picked || mutation.isPending}
+      disabled={!picked}
+      isLoading={mutation.isPending && t("factory-setup.save")}
       data-testid={`button-save-${name}-wa-group`}
     >
-      {mutation.isPending ? (
-        <Loader2 className="h-3 w-3 me-1 animate-spin" />
-      ) : (
-        <CheckCircle className="h-3 w-3 me-1" />
-      )}
+      <CheckCircle className="h-3 w-3 me-1" />
       {t("factory-setup.save")}
     </Button>
   );

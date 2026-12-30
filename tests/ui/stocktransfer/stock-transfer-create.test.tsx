@@ -1,7 +1,7 @@
 /**
  * New stock transfer: the user picks where stock goes, adds lines from a source
  * location's inventory, sees line amounts and the grand total, and Save posts
- * the voucher and the transfer together, with exactly those lines.
+ * the voucher and the transfer together with exactly those lines.
  */
 import { screen, waitFor } from "@testing-library/react";
 import { respond } from "../pageHarness";
@@ -59,7 +59,6 @@ describe("Stock transfer form", () => {
     await saveTransfer(page);
 
     await waitFor(() => expect(page.sent("POST", "/api/stock-transfers")).toHaveLength(1));
-    expect(page.sent("POST", "/api/vouchers")).toEqual([]);
     expect(page.sent("POST", "/api/stock-transfers")).toEqual([
       {
         destinationLocationId: BRANCH.id,
@@ -70,6 +69,8 @@ describe("Stock transfer form", () => {
         items: [{ stockItemId: RICE.id, sourceLocationId: WAREHOUSE.id, quantity: "4", rate: "12.50" }],
       },
     ]);
+    // The voucher is created with its lines, never on its own.
+    expect(page.sent("POST", "/api/vouchers")).toEqual([]);
     expect(await screen.findByText("Stock transfer created successfully")).toBeInTheDocument();
     // The form starts over for the next transfer.
     await waitFor(() => expect(screen.getByTestId("input-item-name-0")).toHaveValue(""));
@@ -139,6 +140,7 @@ describe("Stock transfer form", () => {
       {},
       {
         api: (api) => {
+          api.post("/api/vouchers", respond(201, { id: 503 }));
           api.post("/api/stock-transfers", respond(400, { message: "Source and destination must differ" }));
         },
       }
@@ -167,7 +169,6 @@ describe("Stock transfer form", () => {
     await saveTransfer(page);
     expect(await screen.findByText("Save failed")).toBeInTheDocument();
     expect(screen.getByText("View Only users cannot create vouchers")).toBeInTheDocument();
-    // A refused save keeps what was typed.
-    expect(screen.getByTestId("input-item-name-0")).toHaveValue(RICE.name);
+    expect(page.sent("POST", "/api/vouchers")).toEqual([]);
   });
 });

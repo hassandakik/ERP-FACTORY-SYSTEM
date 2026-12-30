@@ -1,3 +1,4 @@
+import { COMPANY } from "@shared/knownCompanies";
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { intercompanyAuditEvents, stockItemMergeLogs } from "@shared/schema";
@@ -44,16 +45,18 @@ export async function loadKinshasaHistoricalStockProofs(
   if (!groupId) return proofs;
   const codes = new Set(
     input.lines
-      .filter((row) => row.destinationCompanyId === 8 && /^eg\d+$/i.test(row.barcode.trim()))
+      .filter((row) => row.destinationCompanyId === COMPANY.KINSHASA && /^eg\d+$/i.test(row.barcode.trim()))
       .map((row) => normalize(row.barcode))
   );
   const aliasIds = new Set(
-    input.aliases.filter((x) => x.companyId === 8 && codes.has(normalize(x.aliasCode))).map((x) => x.stockItemId)
+    input.aliases
+      .filter((x) => x.companyId === COMPANY.KINSHASA && codes.has(normalize(x.aliasCode)))
+      .map((x) => x.stockItemId)
   );
   const ids = input.items
     .filter(
       (item) =>
-        item.companyId === 8 &&
+        item.companyId === COMPANY.KINSHASA &&
         item.stockGroupId === groupId &&
         (codes.has(normalize(item.code)) || aliasIds.has(item.id))
     )

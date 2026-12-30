@@ -1,3 +1,4 @@
+import { isRoleIn, MANAGEMENT_ROLES } from "@shared/roleGroups";
 import { updateCartRate } from "./RetailRateInput";
 import { useUnsavedEdits } from "@/hooks/use-unsaved-edits";
 import { RotateCcw } from "lucide-react";
@@ -173,7 +174,7 @@ export default function RetailPOS() {
         open={returnDialogOpen}
         locationId={selectedLocation?.id ?? null}
         shiftId={null}
-        canOverride={["Admin", "Owner", "Manager", "Developer"].includes(selectedCompany?.role ?? "")}
+        canOverride={isRoleIn(MANAGEMENT_ROLES, selectedCompany?.role)}
         onOpenChange={setReturnDialogOpen}
         onExchange={setExchangeSale}
         onPrint={printReceipt}
@@ -188,7 +189,7 @@ export default function RetailPOS() {
         sale={exchangeSale}
         locationId={selectedLocation?.id ?? null}
         shiftId={null}
-        canOverride={["Admin", "Owner", "Manager", "Developer"].includes(selectedCompany?.role ?? "")}
+        canOverride={isRoleIn(MANAGEMENT_ROLES, selectedCompany?.role)}
         onOpenChange={(open) => {
           if (!open) {
             setExchangeSale(null);

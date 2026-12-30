@@ -220,8 +220,8 @@ export function CostCenterAutomationRuleDialog({
           <Button variant="outline" onClick={() => setOpen(false)}>
             {mt("financial.cancel")}
           </Button>
-          <Button disabled={!valid || save.isPending} onClick={() => save.mutate()}>
-            {save.isPending ? mt("financial.saving") : mt("financial.saveAutomaticRule")}
+          <Button disabled={!valid} isLoading={save.isPending && mt("financial.saving")} onClick={() => save.mutate()}>
+            {mt("financial.saveAutomaticRule")}
           </Button>
         </DialogFooter>
       </DialogContent>

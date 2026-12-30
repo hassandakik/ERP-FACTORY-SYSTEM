@@ -1,4 +1,5 @@
 // Extracted from ./statement.ts
+import { currencyAmountPrefix } from "@shared/currencyCatalog";
 import { createCompanyPdf } from "../../../services/companyPdf";
 import { PDF } from "@shared/reportColors";
 import type { FileDates } from "../../../lib/fileDates";
@@ -26,8 +27,7 @@ export async function renderWorkerStatementPdf(
   res: Response
 ) {
   const baseCurrency = co?.baseCurrency ?? "USD";
-  const currMap: Record<string, string> = { USD: "$ ", GBP: "£", EUR: "€", CFA: "CFA ", AED: "AED " };
-  const sym = currMap[baseCurrency.toUpperCase()] ?? baseCurrency + " ";
+  const sym = currencyAmountPrefix(baseCurrency);
   const fmtAmt = (n: number) =>
     sym +
     Math.abs(n)

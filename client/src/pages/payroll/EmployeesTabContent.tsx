@@ -1,4 +1,5 @@
 // Extracted from ./EmployeesTab.tsx
+import { avatarColor as avatarColorOf, initials as initialsOf } from "@/lib/avatars";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -12,7 +13,6 @@ import { ChevronDown, TrendingUp, DollarSign, TrendingDown, Pencil, Trash2 } fro
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { NativeSalaryDisplay } from "./NativeSalaryDisplay";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
-import { getEmpAvatarColor, getEmpInitials } from "./payrollSchemas";
 import type { EmployeeActions, EmployeesTabProps } from "./EmployeesTabTypes";
 import type { PayrollEmployee } from "./payrollContracts";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -65,8 +65,8 @@ export function EmployeesTabContent({
 
         {filteredEmployeeStaff.map((employee) => {
           const balance = parseFloat(employee.calculatedBalance || "0");
-          const initials = getEmpInitials(employee.firstName, employee.lastName);
-          const avatarColor = getEmpAvatarColor(`${employee.firstName}${employee.lastName}`);
+          const initials = initialsOf(`${employee.firstName} ${employee.lastName}`);
+          const avatarColor = avatarColorOf(`${employee.firstName}${employee.lastName}`);
 
           return (
             <div

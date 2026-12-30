@@ -11,6 +11,8 @@
 import type { PoolClient } from "pg";
 import { Phase9ApplyRefusal, Phase9EventConflict, readPhase9StagedFile } from "./cloudEventStore.mjs";
 import { PHASE9_ATTACHMENT_FOLDER_MISSING } from "./attachmentEnvelope.mjs";
+import { authorizeBackOfficeActor as authorizeAttachmentActor } from "./writingActor";
+export { authorizeAttachmentActor };
 
 type Queryable = Pick<PoolClient, "query">;
 
@@ -42,32 +44,6 @@ export interface Phase9AttachmentApplyResult {
   outcome: "cloud-applied" | "already-present";
   cloudRef: number;
   businessDate: string;
-}
-
-const NOT_PERMITTED_ROLES = new Set(["POS", "View Only", "Create Only", "ERP Tester"]);
-
-/** The live routes need a writing member other than POS; re-checked against CURRENT cloud access. */
-export async function authorizeAttachmentActor(
-  client: Queryable,
-  event: { actorUserId: string; companyId: number }
-): Promise<void> {
-  const access = await client.query(
-    `SELECT u.active, r.role, r.pos_view_only
-       FROM users u
-       JOIN user_company_roles r ON r.user_id = u.id AND r.company_id = $2
-      WHERE u.id = $1`,
-    [event.actorUserId, event.companyId]
-  );
-  const row = access.rows[0];
-  if (!row || row.active !== true) {
-    throw new Phase9EventConflict("PHASE9_ACTOR_ACCESS_REVOKED", { actorUserId: event.actorUserId });
-  }
-  if (row.pos_view_only === true || NOT_PERMITTED_ROLES.has(String(row.role))) {
-    throw new Phase9EventConflict("PHASE9_ACTOR_ROLE_NOT_PERMITTED", {
-      actorUserId: event.actorUserId,
-      role: String(row.role),
-    });
-  }
 }
 
 async function apply(

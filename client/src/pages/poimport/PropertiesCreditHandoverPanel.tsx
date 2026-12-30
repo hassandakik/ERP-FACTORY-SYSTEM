@@ -221,16 +221,12 @@ function CreditHandoverConfirmForm({
       <Button
         variant="destructive"
         disabled={
-          p.data.plan.held ||
-          blocked ||
-          commit.isPending ||
-          reviewed !== p.digest ||
-          backup.trim().length < 8 ||
-          confirmation !== phrase
+          p.data.plan.held || blocked || reviewed !== p.digest || backup.trim().length < 8 || confirmation !== phrase
         }
+        isLoading={commit.isPending && t("poimport.postingAndReconciling")}
         onClick={() => commit.mutate(p)}
       >
-        {commit.isPending ? t("poimport.postingAndReconciling") : t("poimport.applyCreditAccountHandover")}
+        {t("poimport.applyCreditAccountHandover")}
       </Button>
     </>
   );

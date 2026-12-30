@@ -1,3 +1,4 @@
+import { isRoleIn, MANAGEMENT_ROLES } from "@shared/roleGroups";
 import type { Express, RequestHandler } from "express";
 import { and, eq, inArray, isNull, or } from "drizzle-orm";
 import { companies, vouchers } from "@shared/schema";
@@ -130,7 +131,7 @@ export function registerCentralGlobalTransactionRoutes(app: Express, requireAuth
       const allowedCompanyIds = await resolveAllowedGlobalCompanyIds(userId, role);
       if (allowedCompanyIds.length === 0) return res.json([]);
 
-      const privileged = ["Admin", "Owner", "Manager", "Developer"].includes(role);
+      const privileged = isRoleIn(MANAGEMENT_ROLES, role);
       const types = await db
         .selectDistinct({ voucherType: vouchers.voucherType })
         .from(vouchers)

@@ -108,20 +108,11 @@ export function InsuranceImportDialog({ open, onClose }: InsuranceImportDialogPr
               type="button"
               variant="outline"
               onClick={() => previewMutation.mutate()}
-              disabled={
-                !file ||
-                previewMutation.isPending ||
-                !Number.isInteger(workbookYear) ||
-                workbookYear < 2000 ||
-                workbookYear > 2100
-              }
+              disabled={!file || !Number.isInteger(workbookYear) || workbookYear < 2000 || workbookYear > 2100}
+              isLoading={previewMutation.isPending && t("factory-staff.preview")}
               data-testid="button-preview-insurance-import"
             >
-              {previewMutation.isPending ? (
-                <Loader2 className="me-1 h-4 w-4 animate-spin" />
-              ) : (
-                <Upload className="me-1 h-4 w-4" />
-              )}
+              <Upload className="me-1 h-4 w-4" />
               {t("factory-staff.preview")}
             </Button>
           </div>

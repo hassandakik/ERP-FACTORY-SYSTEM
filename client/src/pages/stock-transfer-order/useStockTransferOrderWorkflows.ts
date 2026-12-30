@@ -1,4 +1,5 @@
-import { formatDate } from "@/lib/format";
+import { formatDate, toIsoLocalDate } from "@/lib/format";
+import { STOCK_TRANSFER_PATHS } from "@/lib/api/stockTransferPaths";
 import { exportFileName } from "@/lib/exportFile";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import {
@@ -6,8 +7,6 @@ import {
   type UseStockTransferOrderWorkflowsInput,
 } from "./useStockTransferOrderRevisionAndImport";
 import { API } from "@/lib/api/endpoints";
-import { STOCK_TRANSFER_PATHS } from "@/lib/api/stockTransferPaths";
-import { toIsoLocalDate } from "@/lib/format";
 import { saveStockTransferEdit } from "@/lib/stockTransferEdit";
 import { transferOrderLine } from "./stockTransferOrderSubmit";
 import { useSaveErrorText } from "@/hooks/use-save-error-text";
@@ -192,7 +191,7 @@ export function useStockTransferOrderWorkflows({
           },
           lines: { destinationLocationId, notes: persistedDescription, items: nonZeroItems.map(transferOrderLine) },
         });
-        await apiRequest("POST", STOCK_TRANSFER_PATHS.revisions(existingTransfer.id), {
+        await apiRequest("POST", `/api/stock-transfers/${existingTransfer.id}/revisions`, {
           note: revisionNote.trim() || null,
           items: revisionItems,
         });

@@ -1,4 +1,5 @@
 // Extracted from ./factoryStockEntryHistoryPaginationRoutes.ts
+import { isRoleIn, MANAGEMENT_ROLES } from "@shared/roleGroups";
 import type { Request } from "express";
 import { getClientDate } from "../../lib/dateUtils";
 import { parseListPagination, parsePositiveInt, type ListPagination } from "../../lib/listPagination";
@@ -95,7 +96,7 @@ export function readHistoryRequest(req: Request): HistoryRequest {
   );
   const text = (value: unknown) => (typeof value === "string" ? value : "");
   return {
-    isPrivileged: ["Admin", "Owner", "Manager", "Developer"].includes(userRole),
+    isPrivileged: isRoleIn(MANAGEMENT_ROLES, userRole),
     startDate: text(query.startDate) || today,
     endDate: text(query.endDate) || today,
     workerIds: parseCsvPositiveIds(query.workerId),

@@ -138,10 +138,10 @@ export default function MySettings() {
             <Button
               type="submit"
               className="w-full"
-              disabled={changePasswordMutation.isPending}
+              isLoading={changePasswordMutation.isPending && t("settings.saving")}
               data-testid="button-change-password"
             >
-              {changePasswordMutation.isPending ? t("settings.saving") : t("settings.changePassword")}
+              {t("settings.changePassword")}
             </Button>
           </form>
         </CardContent>

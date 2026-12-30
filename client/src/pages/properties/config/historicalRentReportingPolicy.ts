@@ -1,3 +1,4 @@
+import { COMPANY } from "@shared/knownCompanies";
 import type { Company } from "@/contexts/CompanyContext";
 
 /**
@@ -12,11 +13,11 @@ import type { Company } from "@/contexts/CompanyContext";
  * This does NOT authorize any requests or financial writes. Server company
  * scope, ledger access and all voucher posting rules remain authoritative.
  */
-export const HASSAN_PROPERTIES_REPORTING_COMPANY_ID = 13;
+export const HASSAN_PROPERTIES_REPORTING_COMPANY_ID = COMPANY.HASSAN_PROPERTIES;
 export const HASSAN_PROPERTIES_REPORTING_COMPANY_CODE = "HP";
 
 export function hasHassanPropertiesHistoricalReportingPolicy(
-  company: Pick<Company, "id" | "code" | "companyType"> | null | undefined,
+  company: Pick<Company, "id" | "code" | "companyType"> | null | undefined
 ): boolean {
   return (
     company?.companyType === "properties" &&
@@ -24,7 +25,6 @@ export function hasHassanPropertiesHistoricalReportingPolicy(
     company.code === HASSAN_PROPERTIES_REPORTING_COMPANY_CODE
   );
 }
-
 
 /** The historical reporting policy tracks these verified production ledger
  * identities, not their editable account names. All rows are already scoped to
@@ -34,7 +34,7 @@ export function resolveHistoricalRentalLedgerAccounts<T extends { id: number; co
   companyId: number | undefined,
   accounts: readonly T[]
 ) {
-  const unique = (matches: T[]) => matches.length === 1 ? matches[0] : undefined;
+  const unique = (matches: T[]) => (matches.length === 1 ? matches[0] : undefined);
   if (companyId !== HASSAN_PROPERTIES_REPORTING_COMPANY_ID) {
     return { withdrawal: undefined, deposits: undefined, ali: undefined, cashbox: undefined, cashboxAmbiguous: false };
   }

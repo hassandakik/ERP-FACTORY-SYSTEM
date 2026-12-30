@@ -176,8 +176,8 @@ function SheetFormActions({ onClose, isSaving }: { onClose: () => void; isSaving
       <Button type="button" variant="outline" onClick={onClose}>
         {t("live-sheets.cancel")}
       </Button>
-      <Button type="submit" disabled={isSaving} data-testid="button-save-sheet">
-        {isSaving ? t("live-sheets.saving") : t("live-sheets.save")}
+      <Button type="submit" isLoading={isSaving && t("live-sheets.saving")} data-testid="button-save-sheet">
+        {t("live-sheets.save")}
       </Button>
     </DialogFooter>
   );

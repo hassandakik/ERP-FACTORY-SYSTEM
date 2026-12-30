@@ -8,7 +8,7 @@ import { useSaveAction } from "@/hooks/use-save-action";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Loader2, Wrench } from "lucide-react";
+import { Wrench } from "lucide-react";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySetupCatalog } from "@/i18n/catalog/factory-setup";
 
@@ -44,10 +44,10 @@ export function RecalculateBaleCostsCard() {
         )}
         <Button
           onClick={() => mutation.mutate()}
-          disabled={mutation.isPending}
+          isLoading={mutation.isPending && t("factory-setup.recalculateBaleCosts")}
           data-testid="button-recalculate-bale-costs"
         >
-          {mutation.isPending ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <Wrench className="h-4 w-4 me-2" />}
+          <Wrench className="h-4 w-4 me-2" />
           {t("factory-setup.recalculateBaleCosts")}
         </Button>
       </CardContent>

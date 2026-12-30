@@ -262,14 +262,11 @@ export function SupplierTrackingDefaultsTab({ canManage = false }: { canManage?:
           <Button
             variant="outline"
             onClick={() => backfillMutation.mutate()}
-            disabled={!canManage || backfillMutation.isPending}
+            disabled={!canManage}
+            isLoading={backfillMutation.isPending && t("settings-preferences.fillBlankFieldsOn")}
             data-testid="button-backfill-supplier-tracking-defaults"
           >
-            {backfillMutation.isPending ? (
-              <Loader2 className="me-2 h-4 w-4 animate-spin" />
-            ) : (
-              <RefreshCw className="me-2 h-4 w-4" />
-            )}
+            <RefreshCw className="me-2 h-4 w-4" />
             {t("settings-preferences.fillBlankFieldsOn")}
           </Button>
           {!canManage && (

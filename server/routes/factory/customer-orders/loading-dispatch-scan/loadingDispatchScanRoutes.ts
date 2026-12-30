@@ -4,6 +4,7 @@
  * These routes write ONLY factory_loading_dispatch_scans/events. They never
  * change customer_order_bales, factory_bales, invoices, stock or accounting.
  */
+import { hasRolePermissionIgnoringCase } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { sql } from "drizzle-orm";
 import { db } from "../../../../db";
@@ -20,7 +21,7 @@ import {
 } from "./registerLoadingDispatchScanCaptureRoutes";
 
 function canCorrect(role: string): boolean {
-  return ["admin", "owner", "developer"].includes(role.trim().toLowerCase());
+  return hasRolePermissionIgnoringCase(role.trim(), "company.privileged");
 }
 
 export function registerFactoryLoadingDispatchScanRoutes(app: Express): void {

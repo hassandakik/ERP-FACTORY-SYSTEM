@@ -298,7 +298,7 @@ describe("account statement PDF generator behavior", () => {
     }
 
     // 0.2 + 0.7 + 0.1 is 1 exactly; the float sum 0.9999999999999999 printed as 1.00.
-    expect(printed).toContain("$ 1 Dr");
+    expect(printed).toContain("$1 Dr");
     expect(printed).not.toContain("$ 1.00 Dr");
   });
 

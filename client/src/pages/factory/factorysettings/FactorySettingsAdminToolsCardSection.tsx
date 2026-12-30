@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DataTable } from "@/components/ui/data-table";
 
-import { CheckCircle, Download, Loader2, Search, Upload } from "lucide-react";
+import { CheckCircle, Download, Search, Upload } from "lucide-react";
 import { useFactorySettingsAdminToolsState } from "./useFactorySettingsAdminToolsState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySetupCatalog } from "@/i18n/catalog/factory-setup";
@@ -55,17 +55,12 @@ export function FactorySettingsAdminToolsCardSection({
     <div className="flex items-center gap-3 flex-wrap pt-2">
       <Button
         onClick={() => baleImportFile && baleImportMutation.mutate(baleImportFile)}
-        disabled={!baleImportFile || baleImportMutation.isPending || !baleImportLocationId}
+        disabled={!baleImportFile || !baleImportLocationId}
+        isLoading={baleImportMutation.isPending && t("factory-setup.importing")}
         data-testid="button-finalize-import-bales"
       >
-        {baleImportMutation.isPending ? (
-          <Loader2 className="h-4 w-4 animate-spin me-2" />
-        ) : (
-          <Upload className="h-4 w-4 me-2" />
-        )}
-        {baleImportMutation.isPending
-          ? t("factory-setup.importing")
-          : t("factory-setup.finalizeImportBales", { totalBales: String(activeBaleValidationResult.totalBales) })}
+        <Upload className="h-4 w-4 me-2" />
+        {t("factory-setup.finalizeImportBales", { totalBales: String(activeBaleValidationResult.totalBales) })}
       </Button>
       <Button
         variant="outline"
@@ -152,15 +147,12 @@ export function FactorySettingsAdminToolsCardSection({
           />
           <Button
             onClick={() => baleImportFile && baleValidateMutation.mutate(baleImportFile)}
-            disabled={!baleImportFile || baleValidateMutation.isPending}
+            disabled={!baleImportFile}
+            isLoading={baleValidateMutation.isPending && t("factory-setup.validating")}
             data-testid="button-validate-bales"
           >
-            {baleValidateMutation.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin me-2" />
-            ) : (
-              <Search className="h-4 w-4 me-2" />
-            )}
-            {baleValidateMutation.isPending ? t("factory-setup.validating") : t("factory-setup.validate")}
+            <Search className="h-4 w-4 me-2" />
+            {t("factory-setup.validate")}
           </Button>
         </div>
 

@@ -41,10 +41,5 @@
   "creditPayableAccount": "Compte créditeur / fournisseur",
   "amount": "Montant",
   "currency": "Devise",
-  "retry": "Réessayer",
-  "confirmShortageTitle": "Comptabiliser ce transfert avec un stock source négatif ?",
-  "confirmShortageDescription": "Ces emplacements source n’ont pas assez de stock. Les frais de transfert éventuels seront comptabilisés avec le mouvement de stock.",
-  "confirmShortagePost": "Comptabiliser le transfert",
-  "shortageCancelled": "Comptabilisation du transfert annulée.",
-  "shortageLine": "Emplacement {location} · Article {item}"
+  "retry": "Réessayer"
 }

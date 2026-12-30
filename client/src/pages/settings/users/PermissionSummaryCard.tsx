@@ -110,11 +110,11 @@ function getDangerWarnings(
   if (hasRolePermission(role, "restricted.view_only") || hasRolePermission(role, "restricted.create_only"))
     return warns;
 
-  if (["Admin", "Developer"].includes(role)) {
+  if (hasRolePermission(role, "system.admin")) {
     warns.push(settingsUsersText("settings-users.warnUnrestricted"));
   }
 
-  if (flags.canDeleteRecords && !["Admin", "Developer"].includes(role)) {
+  if (flags.canDeleteRecords && !hasRolePermission(role, "system.admin")) {
     warns.push(settingsUsersText("settings-users.warnDelete"));
   }
 

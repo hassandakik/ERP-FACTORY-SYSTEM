@@ -1,6 +1,5 @@
 // Extracted from ./queryClient.ts to keep that module under the source-size cap.
 import { offlineError } from "./offline/offlineError";
-import { confirmSourceShortage, readSourceShortage, withShortageConfirmed } from "./transferShortageConfirmation";
 import { assertPreparedCompanyMutationStillCurrent } from "./companyCacheScope";
 import { getErrorDetails } from "@shared/errorUtils";
 import { assertCompanyMutationSnapshot, captureCompanyMutationSnapshot } from "./companyCacheScope";
@@ -9,6 +8,7 @@ import { SHOW_ENCRYPTED_OFFLINE_READS } from "@/lib/offlineReadFeature";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { isOfflinePosCashInput, OFFLINE_POS_SALE_ROUTE } from "@shared/offlinePosCashPolicy";
 import { COLD_START_READ_ONLY_CODE, coldStartReadOnlyResponse, offlineWritesBlocked } from "./offline/coldStartState";
+import { confirmTransferShortage } from "./confirmTransferShortage";
 import { isKnownOffline } from "./offline/connectivityState";
 import {
   getAppDate,
@@ -72,13 +72,13 @@ export async function apiRequest(
   try {
     assertCompanyMutationSnapshot(actionScope);
     let res = await fetch(prepared.url, prepared.init);
-    const shortage = changing ? await readSourceShortage(res) : null;
-    if (shortage) {
-      assertCompanyMutationSnapshot(actionScope);
-      await confirmSourceShortage(shortage);
+    const confirmation = changing ? await confirmTransferShortage(res) : null;
+    if (confirmation) {
       assertCompanyMutationSnapshot(actionScope);
       assertPreparedCompanyMutationStillCurrent(prepared.init.headers);
-      res = await fetch(prepared.url, withShortageConfirmed(prepared.init, shortage));
+      const headers = new Headers(prepared.init.headers);
+      headers.set("X-Transfer-Confirmation", confirmation);
+      res = await fetch(prepared.url, { ...prepared.init, headers });
     }
 
     clearTimeout(prepared.timeoutId);

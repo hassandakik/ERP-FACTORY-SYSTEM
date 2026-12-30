@@ -1,4 +1,5 @@
 // Extracted from ./ViewEntryModal.tsx: state, queries and handlers for ViewEntryModal.
+import { currencyAmountPrefix } from "@shared/currencyCatalog";
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
@@ -20,7 +21,7 @@ import type {
   VoucherViewEntry,
 } from "./entry-views/types";
 import { apiNumber } from "./entry-views/types";
-import { parseBalesMeta, currencySymbol, getFactoryTxTypeBadge } from "./daybookUtils";
+import { parseBalesMeta, getFactoryTxTypeBadge } from "./daybookUtils";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryBooksCatalog } from "@/i18n/catalog/factory-books";
 
@@ -217,7 +218,7 @@ function classifyEntry(entry: DaybookEntry) {
 
 function calculateEntryTotals(entry: DaybookEntry, viewEntries: VoucherViewEntry[]) {
   const amt = parseFloat(entry.amountCurrency || "0");
-  const sym = currencySymbol(entry.currencyCode);
+  const sym = currencyAmountPrefix(entry.currencyCode);
 
   const totalDebit = viewEntries.reduce((s, e) => s + apiNumber(e.debitAmount), 0);
   return { amt, sym, totalDebit };

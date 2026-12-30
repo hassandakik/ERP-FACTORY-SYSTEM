@@ -13,6 +13,7 @@
  * lines, goods in transit, audit) on the receipt's transaction. A removed
  * voucher, a closed period or any other refusal can only be rejected.
  */
+import { MANAGEMENT_ROLES } from "@shared/roleGroups";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { and, eq } from "drizzle-orm";
 import type { PoolClient } from "pg";
@@ -46,7 +47,6 @@ interface Result {
   businessDate: string;
 }
 
-const EDITING_ROLES = new Set(["Admin", "Owner", "Developer", "Manager"]);
 const txOf = (client: Queryable) => clientTransaction(client as PoolClient);
 
 async function actorRole(client: Queryable, event: Phase9PurchaseEditEvent): Promise<string> {
@@ -62,7 +62,7 @@ async function actorRole(client: Queryable, event: Phase9PurchaseEditEvent): Pro
     throw new Phase9EventConflict("PHASE9_ACTOR_ACCESS_REVOKED", { actorUserId: event.actorUserId });
   }
   const role = String(row.role);
-  if (row.pos_view_only === true || !EDITING_ROLES.has(role)) {
+  if (row.pos_view_only === true || !MANAGEMENT_ROLES.has(role)) {
     throw new Phase9EventConflict("PHASE9_ACTOR_ROLE_NOT_PERMITTED", { actorUserId: event.actorUserId, role });
   }
   return role;

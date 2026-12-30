@@ -98,10 +98,8 @@ export function useAgentCardNotesAndAdjustments(
   // ── sendToWhatsApp (delegated) ────────────────────────────────────────────
   const sendToWhatsApp = useCallback(async () => {
     await sendAgentCardToWhatsApp({
-      agent,
-      customOrder,
-      dbPrepaidIds,
-      adjustments,
+      agentName: agent.agentName,
+      parts: [{ agent, customOrder, adjustments, prepaidIds: dbPrepaidIds }],
       transitTransporterFilter,
       toast,
       setWaSending,

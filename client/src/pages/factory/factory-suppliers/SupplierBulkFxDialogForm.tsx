@@ -74,16 +74,10 @@ export function SupplierBulkFxDialogForm({
         </Button>
         <Button
           onClick={() => bulkFxPreviewMutation.mutate(undefined)}
-          disabled={
-            bulkFxPreviewMutation.isPending ||
-            !bulkFxForm.fromCurrencyCode ||
-            !bulkFxForm.totalAmount ||
-            !bulkFxForm.fxRateToUsd
-          }
+          disabled={!bulkFxForm.fromCurrencyCode || !bulkFxForm.totalAmount || !bulkFxForm.fxRateToUsd}
+          isLoading={bulkFxPreviewMutation.isPending && t("factory-suppliers.loadingPreview")}
         >
-          {bulkFxPreviewMutation.isPending
-            ? t("factory-suppliers.loadingPreview")
-            : t("factory-suppliers.previewSettlement")}
+          {t("factory-suppliers.previewSettlement")}
         </Button>
       </DialogFooter>
     </div>

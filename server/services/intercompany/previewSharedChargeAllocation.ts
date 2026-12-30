@@ -119,7 +119,10 @@ export async function hasSharedChargeGrant(
   relations: readonly number[],
   scopeSourceId: number
 ) {
-  if (identity.initiatingCompanyId === scopeSourceId && ["Owner", "Developer"].includes(identity.actorRole))
+  if (
+    identity.initiatingCompanyId === scopeSourceId &&
+    hasRolePermission(identity.actorRole, "company.owner_or_developer")
+  )
     return true;
   const [member] = await db
     .select()
@@ -169,7 +172,10 @@ export async function previewSharedChargeAllocation(
   },
   identity: EditIdentity
 ) {
-  if (input.sourceCompanyId !== identity.initiatingCompanyId || !["Owner", "Developer"].includes(identity.actorRole)) {
+  if (
+    input.sourceCompanyId !== identity.initiatingCompanyId ||
+    !hasRolePermission(identity.actorRole, "company.owner_or_developer")
+  ) {
     rejectEdit("Only the Properties Owner/Developer can create a shared invoice", "IC_CHARGE_FORBIDDEN", 403);
   }
   if (

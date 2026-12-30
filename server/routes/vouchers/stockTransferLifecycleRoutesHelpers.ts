@@ -3,8 +3,6 @@ import { replyToShortage } from "../../services/inventory/stock-transfer-charges
 import type { Response } from "express";
 import { sendBaleMirrorMovementRefusal } from "../../services/accounting/perpetualInventory/cutoverRefusal";
 import { sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
-import { readVoucherEditVersionForClient } from "../../services/accounting/voucher/voucherEditVersion";
-import type { StockTransferLifecycleResult } from "../../services/stock-transfer-lifecycle/stockTransferLifecycle";
 import { logger } from "../../lib/logger";
 
 function errorStatus(error: unknown): number {
@@ -51,18 +49,4 @@ export function sendError(res: Response, error: unknown, context: string) {
   if (details?.requiredQuantity !== undefined) payload.requiredQuantity = details.requiredQuantity;
   if (details?.availableQuantity !== undefined) payload.availableQuantity = details.availableQuantity;
   return res.status(status).json(payload);
-}
-
-/** What the transfer editor needs after a save, with the version its next save must name. */
-export async function savedTransferReply(result: StockTransferLifecycleResult, companyId: number) {
-  return {
-    transfer: {
-      id: result.transferId,
-      voucherId: result.voucherId,
-      inventoryApplied: result.inventoryApplied,
-    },
-    items: result.items,
-    lifecycle: result,
-    editVersion: await readVoucherEditVersionForClient(result.voucherId, companyId),
-  };
 }

@@ -119,14 +119,10 @@ export function PosWhatsAppSection() {
                     if (checkStateEnabled) void refetchInstanceState();
                     else setCheckStateEnabled(true);
                   }}
-                  disabled={instanceStateLoading}
+                  isLoading={instanceStateLoading && t("settings-whatsapp.checkStatus")}
                   data-testid="button-check-instance-state"
                 >
-                  {instanceStateLoading ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin me-1.5" />
-                  ) : (
-                    <RefreshCw className="h-3.5 w-3.5 me-1.5" />
-                  )}
+                  <RefreshCw className="h-3.5 w-3.5 me-1.5" />
                   {t("settings-whatsapp.checkStatus")}
                 </Button>
               )}

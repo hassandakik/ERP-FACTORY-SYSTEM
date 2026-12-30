@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { linkedEditFreightContext } from "../../services/containers/purchaseOrderLinkedEdit";
 import { linkedRowsCoverEveryLine } from "./purchaseOrderDetailCharges";
 import type { EditIdentity } from "../../services/intercompany/tradeSyncLoadTradeTx";
@@ -30,7 +31,9 @@ export function buildLinkedPoEditContext({
     freightContext,
     additionAllowed: trade.originKind === "excel" && source && rows.length === linkCount,
     additionalCarrierFreightAllowed:
-      source && trade.originKind === "historical-po" && ["Owner", "Developer"].includes(identity.actorRole),
+      source &&
+      trade.originKind === "historical-po" &&
+      hasRolePermission(identity.actorRole, "company.owner_or_developer"),
     editable:
       po.companyId === identity.initiatingCompanyId &&
       container?.status === "OTW" &&

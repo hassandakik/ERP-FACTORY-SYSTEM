@@ -36,7 +36,8 @@ const buttonVariants = cva(
 export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
   asChild?: boolean;
-  isLoading?: boolean;
+  /** Shows a spinner and blocks the button. Give the text to show meanwhile: `isLoading={save.isPending && t("x.saving")}`. */
+  isLoading?: boolean | string;
   loadingLabel?: string;
 }
 
@@ -63,9 +64,9 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       <Comp
         className={cn(buttonVariants({ variant, size, className }))}
         ref={ref}
-        disabled={!asChild ? disabled || isLoading : undefined}
-        aria-disabled={disabled || isLoading || undefined}
-        aria-busy={isLoading || undefined}
+        disabled={!asChild ? disabled || Boolean(isLoading) : undefined}
+        aria-disabled={disabled || Boolean(isLoading) || undefined}
+        aria-busy={Boolean(isLoading) || undefined}
         {...props}
       >
         {asChild ? (
@@ -76,7 +77,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         ) : isLoading ? (
           <>
             <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
-            <span>{loadingLabel}</span>
+            <span>{typeof isLoading === "string" ? isLoading : loadingLabel}</span>
           </>
         ) : (
           children

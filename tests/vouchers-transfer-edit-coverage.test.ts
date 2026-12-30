@@ -132,3 +132,47 @@ describe("last transfer handler invoked directly", () => {
     });
   });
 });
+
+describe("PATCH /api/vouchers/:id on a transfer whose draft holds charges", () => {
+  const stored = async (w: FactoryWorld, id: number) =>
+    (await w.q(`SELECT voucher_date::text AS date, description, optional FROM vouchers WHERE id = $1`, [id]))[0];
+  const draft = async (w: FactoryWorld, charges: object | null) => {
+    const { id } = await transferVoucher(w);
+    await w.q(`UPDATE vouchers SET optional = true, description = 'Before' WHERE id = $1`, [id]);
+    await w.q(
+      `UPDATE stock_transfer_vouchers
+          SET inventory_applied = false, charge_lifecycle = $2::jsonb
+        WHERE voucher_id = $1`,
+      [id, charges && JSON.stringify(charges)]
+    );
+    const send = (payload: Record<string, unknown>) => w.agent.patch(`/api/vouchers/${id}`).send(payload);
+    return { id, send };
+  };
+
+  it("checks the version without saving the notes, and refuses another date", async () => {
+    await withFactoryWorld(async (w) => {
+      const { id, send } = await draft(w, { status: "draft", revision: 1 });
+      const before = await stored(w, id);
+
+      const same = await send({ description: "After", totalAmount: "10" });
+      expect([same.status, same.body.description, typeof same.body.editVersion]).toEqual([200, "Before", "string"]);
+      expect(await stored(w, id)).toEqual(before);
+
+      const stale = await send({ description: "After", totalAmount: "10", expectedVersion: "out-of-date" });
+      expect(stale.status).toBe(409);
+
+      const moved = await send({ voucherDate: "2026-01-02", totalAmount: "10" });
+      expect([moved.status, moved.body.message]).toEqual([409, "Keep the original date when editing a charged draft."]);
+      expect(await stored(w, id)).toEqual(before);
+    });
+  });
+
+  it("saves the notes as usual when the draft holds no charges", async () => {
+    await withFactoryWorld(async (w) => {
+      const { id, send } = await draft(w, null);
+      const saved = await send({ description: "After", totalAmount: "10" });
+      expect([saved.status, saved.body.description]).toEqual([200, "After"]);
+      expect(await stored(w, id)).toMatchObject({ description: "After", optional: true });
+    });
+  });
+});

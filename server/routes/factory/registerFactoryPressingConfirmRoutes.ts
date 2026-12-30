@@ -1,4 +1,5 @@
 // Extracted from ./factoryPressingConfirmationRoutes.ts to keep that module under the source-size cap.
+import { isRoleIn, READ_ONLY_ROLES } from "@shared/roleGroups";
 import type { Express, Request, Response } from "express";
 import { and, eq } from "drizzle-orm";
 import { db } from "../../db";
@@ -31,7 +32,7 @@ export function registerFactoryPressingConfirmRoutes(app: Express): void {
       try {
         parsed = confirmSchema.parse(req.body);
         const ctx = await getActiveCompanyPermissionContext(req);
-        if (ctx.posViewOnly || ["View Only", "Create Only", "ERP Tester"].includes(ctx.role)) {
+        if (ctx.posViewOnly || isRoleIn(READ_ONLY_ROLES, ctx.role)) {
           throw new ConfirmationError(403, "PRESSING_WRITE_DENIED", "Your role cannot confirm pressing");
         }
         const reference = normalizeReference(parsed.barcode);

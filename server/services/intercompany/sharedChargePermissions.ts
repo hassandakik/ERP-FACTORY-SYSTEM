@@ -1,4 +1,5 @@
 /** Dedicated Shared Charge Editor grant management. Never inherited by Admin. */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { and, eq, isNull, inArray } from "drizzle-orm";
 import {
   intercompanyPermissionGrants,
@@ -18,7 +19,7 @@ export type SharedEditorGrantInput = {
   invoiceKey?: string;
 };
 export async function grantSharedChargeEditor(input: SharedEditorGrantInput, identity: EditIdentity) {
-  if (!["Owner", "Developer"].includes(identity.actorRole)) {
+  if (!hasRolePermission(identity.actorRole, "company.owner_or_developer")) {
     rejectEdit("Only Owners or Developers can grant Shared Charge Editor access", "IC_PERMISSION_FORBIDDEN", 403);
   }
   if (
@@ -106,7 +107,7 @@ export async function grantSharedChargeEditor(input: SharedEditorGrantInput, ide
   );
 }
 export async function revokeSharedChargeEditor(grantId: number, identity: EditIdentity) {
-  if (!["Owner", "Developer"].includes(identity.actorRole)) {
+  if (!hasRolePermission(identity.actorRole, "company.owner_or_developer")) {
     rejectEdit("Only Owners or Developers can revoke Shared Charge Editor access", "IC_PERMISSION_FORBIDDEN", 403);
   }
   const [grant] = await db

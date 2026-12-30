@@ -1,9 +1,12 @@
+import { isRoleIn, ADMIN_OR_OWNER_ROLES } from "@shared/roleGroups";
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 const lifetime = 90 * 24 * 60 * 60 * 1000;
 
 function sign(payload: string, secret: string) {
-  return createHmac("sha256", secret).update("retail-catalog-v1:" + payload).digest("base64url");
+  return createHmac("sha256", secret)
+    .update("retail-catalog-v1:" + payload)
+    .digest("base64url");
 }
 
 export function createCatalogLink(companyId: number, secret: string, now = Date.now()) {
@@ -24,8 +27,13 @@ export function mayShareCatalog(
   companyId: number,
   requested: string
 ) {
-  return context.companyId === companyId && requested === String(companyId) &&
-    context.assignedLocationId === null && !context.posViewOnly && ["Owner", "Admin"].includes(context.role);
+  return (
+    context.companyId === companyId &&
+    requested === String(companyId) &&
+    context.assignedLocationId === null &&
+    !context.posViewOnly &&
+    isRoleIn(ADMIN_OR_OWNER_ROLES, context.role)
+  );
 }
 
 export function catalogPhotoId(value: unknown) {

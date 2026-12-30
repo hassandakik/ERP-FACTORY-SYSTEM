@@ -1,4 +1,5 @@
 // Extracted from ./retailRoutes.ts to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Response } from "express";
 import { and, asc, eq } from "drizzle-orm";
 import { retailBrands, retailProducts, retailProductVariants, retailProductWriteSchema } from "@shared/schema";
@@ -182,7 +183,7 @@ export function registerRetailProductEditRoutes(app: Express) {
               variantId,
               cost: variantInput.cost,
               previousCost,
-              mayEditPurchase: ["Admin", "Owner", "Developer"].includes(req.session.currentRole ?? ""),
+              mayEditPurchase: hasRolePermission(req.session.currentRole, "company.privileged"),
               username: req.user?.username ?? null,
               stocks: variantInput.stocks,
               createdBy: defined(req.user, "authenticated user").id,

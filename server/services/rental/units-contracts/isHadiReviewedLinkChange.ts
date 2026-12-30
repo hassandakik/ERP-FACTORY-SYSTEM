@@ -1,3 +1,4 @@
+import { COMPANY } from "@shared/knownCompanies";
 import { HADI_UNLINK_CONTRACT_IDS } from "../hadiRentalUnlinkPolicy";
 import { type RentalModule } from "../../../routes/rental/shared";
 import { db } from "../../../db";
@@ -40,11 +41,11 @@ export function isHadiReviewedLinkChange(
   currentLinkedCompanyId: number | null
 ): boolean {
   return (
-    companyId === 13 &&
+    companyId === COMPANY.HASSAN_PROPERTIES &&
     module === "PROPERTIES" &&
     HADI_UNLINK_CONTRACT_IDS.some((reviewed) => reviewed === id) &&
     linkedCompanyId !== undefined &&
     linkedCompanyId !== currentLinkedCompanyId &&
-    (linkedCompanyId === 1 || currentLinkedCompanyId === 1)
+    (linkedCompanyId === COMPANY.HADI || currentLinkedCompanyId === COMPANY.HADI)
   );
 }

@@ -30,10 +30,10 @@ export function BalesHistoryDialog1({ model }: { model: Model }) {
           <Button
             variant="destructive"
             onClick={() => deleteConfirm && deleteBale.mutate(deleteConfirm)}
-            disabled={deleteBale.isPending}
+            isLoading={deleteBale.isPending && t("factory-stock.deleting")}
             data-testid="button-confirm-delete"
           >
-            {deleteBale.isPending ? t("factory-stock.deleting") : t("factory-stock.delete")}
+            {t("factory-stock.delete")}
           </Button>
         </DialogFooter>
       </DialogContent>

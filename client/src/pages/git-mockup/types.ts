@@ -1,5 +1,6 @@
 import { AlertTriangle, AlertCircle, CheckCircle2 } from "lucide-react";
 import { gitMockupText } from "@/i18n/catalog/git-mockup";
+import type { AdjEntry } from "./AgentCardTypes";
 
 export type Status = "OTW" | "Sea" | "At Port" | "Left Dar" | "At Border" | "In Transit" | "Arrived" | "Offloaded";
 
@@ -123,6 +124,17 @@ export interface AgentDutySummary {
   partialRows: ApiAllocatedRow[];
   openRows: ApiAllocatedRow[];
   activePreviewRows: ApiPreviewRow[];
+  /** What people added to the card. Sent only with every company together; otherwise each card loads its own. */
+  note?: string;
+  adjustments?: AdjEntry[];
+  prepaidContainerIds?: number[];
+  /** The cards of each company that make up a combined card. */
+  companyParts?: AgentCompanyPart[];
+}
+
+export interface AgentCompanyPart {
+  companyName: string;
+  agent: AgentDutySummary;
 }
 
 export interface AgentDutyCompanySection {

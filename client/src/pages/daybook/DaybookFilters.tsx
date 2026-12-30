@@ -1,3 +1,4 @@
+import { isRoleIn, MANAGEMENT_ROLES } from "@shared/roleGroups";
 import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { erpPageAccessQueryOptions } from "@/app/erpAccessQuery";
@@ -42,9 +43,7 @@ export function DaybookFilters({
     staleTime: 30_000,
   });
   const canFilterByCostCenter =
-    ["Admin", "Owner", "Developer", "Manager"].includes(selectedCompany?.role || "") &&
-    !!erpAccess &&
-    canAccessErpFeature(erpAccess, "accounts");
+    isRoleIn(MANAGEMENT_ROLES, selectedCompany?.role) && !!erpAccess && canAccessErpFeature(erpAccess, "accounts");
   const { data: centerCatalog } = useQuery<CostCenterCatalog>({
     queryKey: ["/api/cost-centers", selectedCompany?.id, false],
     queryFn: () => readCostCenterApi<CostCenterCatalog>("/api/cost-centers"),

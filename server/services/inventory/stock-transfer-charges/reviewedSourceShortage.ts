@@ -21,25 +21,39 @@ type Line = { sourceLocationId: number; stockItemId: number; quantity: string | 
 type Shortage = { source: number; item: number; available: string; required: string; closing: string };
 
 class ConfirmationRequired extends Error {
-  constructor(readonly token: string, readonly shortages: Shortage[]) {
+  constructor(
+    readonly token: string,
+    readonly shortages: Shortage[]
+  ) {
     super("Confirm negative source stock before posting this transfer.");
   }
 }
 
 export function replyToShortage(res: Response, error: unknown) {
   if (!(error instanceof ConfirmationRequired)) return false;
-  res.status(409).json({ code: "TRANSFER_CONFIRM_SHORTAGE", message: error.message,
-    confirmation: error.token, shortages: error.shortages });
+  res.status(409).json({
+    code: "TRANSFER_CONFIRM_SHORTAGE",
+    message: error.message,
+    confirmation: error.token,
+    shortages: error.shortages,
+  });
   return true;
 }
 
-export async function checkSourceStock(tx: DbTransaction, companyId: number, transferId: number,
-  destination: number, lines: Line[], batch: InventoryBatch) {
+export async function checkSourceStock(
+  tx: DbTransaction,
+  companyId: number,
+  transferId: number,
+  destination: number,
+  lines: Line[],
+  batch: InventoryBatch
+) {
   const scope = current.getStore();
   if (!scope || scope.company !== companyId || !scope.user) return false;
   const groups = new Map<string, { source: number; item: number; required: ReturnType<typeof toInventoryDecimal> }>();
   for (const line of lines) {
-    const source = line.sourceLocationId, item = line.stockItemId;
+    const source = line.sourceLocationId,
+      item = line.stockItemId;
     const key = source + ":" + item;
     const required = toInventoryDecimal(line.quantity).plus(groups.get(key)?.required ?? 0);
     groups.set(key, { source, item, required });
@@ -47,16 +61,27 @@ export async function checkSourceStock(tx: DbTransaction, companyId: number, tra
   const shortages: Shortage[] = [];
   for (const { source, item, required } of groups.values()) {
     const available = toInventoryDecimal(batch.balance(source, item)?.quantity ?? "0");
-    if (available.lt(required)) shortages.push({ source, item, available: available.toFixed(),
-      required: required.toFixed(), closing: available.minus(required).toFixed() });
+    if (available.lt(required))
+      shortages.push({
+        source,
+        item,
+        available: available.toFixed(),
+        required: required.toFixed(),
+        closing: available.minus(required).toFixed(),
+      });
   }
   if (!shortages.length) return false;
   // Newly allocated transfer IDs can change after rollback. Existing IDs are bound by URL or body.
   const token = sha256Hex(JSON.stringify([scope.digest, destination, [...groups.values()], shortages]));
   if (scope.approval !== token) throw new ConfirmationRequired(token, shortages);
   await tx.insert(auditLog).values({
-    companyId, userId: scope.user, username: scope.user, action: "approve-source-shortage",
-    tableName: "stock_transfer_vouchers", recordId: transferId, recordIdentifier: String(transferId),
+    companyId,
+    userId: scope.user,
+    username: scope.user,
+    action: "approve-source-shortage",
+    tableName: "stock_transfer_vouchers",
+    recordId: transferId,
+    recordIdentifier: String(transferId),
     changes: { sourceApproval: { old: null, new: { destination, shortages, requestDigest: scope.digest } } },
   });
   return true;

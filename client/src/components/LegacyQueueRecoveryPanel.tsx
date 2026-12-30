@@ -5,6 +5,7 @@
  * normal form (so it goes through the server's checks) or discarded. Each
  * choice is recorded in the server audit log with the user's name.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { formatDateTime } from "@/lib/format";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { useCallback, useEffect, useState } from "react";
@@ -24,7 +25,7 @@ export function LegacyQueueRecoveryPanel() {
   const t = language?.t ?? ((key: TranslationKey) => applicationEnglishTranslations[key]);
   const { selectedCompany } = useCompany();
   const companyId = selectedCompany?.id ?? null;
-  const allowed = OFFLINE_MODE_ENABLED && ["Admin", "Owner", "Developer"].includes(String(selectedCompany?.role ?? ""));
+  const allowed = OFFLINE_MODE_ENABLED && hasRolePermission(String(selectedCompany?.role ?? ""), "company.privileged");
   const [entries, setEntries] = useState<LegacyRecoveryEntry[]>([]);
   const [open, setOpen] = useState(false);
   const [details, setDetails] = useState<{ id: string; text: string } | null>(null);

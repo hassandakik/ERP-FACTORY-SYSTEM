@@ -255,14 +255,11 @@ function EditProformaV5Footer({ m }: { m: ReturnType<typeof useEditProformaV5Dra
         </Button>
         <Button
           onClick={() => m.saveMutation.mutate()}
-          disabled={m.saveMutation.isPending || !m.proformaName.trim()}
+          disabled={!m.proformaName.trim()}
+          isLoading={m.saveMutation.isPending && t("factory-sales.save")}
           data-testid="button-edit-v5-save"
         >
-          {m.saveMutation.isPending ? (
-            <Loader2 className="h-4 w-4 animate-spin me-2" />
-          ) : (
-            <Save className="h-4 w-4 me-2" />
-          )}
+          <Save className="h-4 w-4 me-2" />
           {t("factory-sales.save")}
         </Button>
       </div>

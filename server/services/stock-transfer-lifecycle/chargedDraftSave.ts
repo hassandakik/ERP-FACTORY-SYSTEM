@@ -1,20 +1,16 @@
-/** Editing a charged transfer that is still an optional draft: nothing has been posted yet. */
-import { sql } from "drizzle-orm";
 import type { Request } from "express";
-import { db } from "../../../db";
-import { isPhase9LanPrimary } from "../../../edge/posOutbox";
-import { pcLocalEntryMode } from "../../../offline/pcLocal/pcCapture";
-import { assertCurrentVoucherVersion } from "../../accounting/voucher/assertEditVersion";
-import { readVoucherAuditState, writeVoucherAuditTx } from "../../helpers/voucherAuditTrail";
-import { beginDraftRevision } from "../../immutable-stock-transfer-revision-lifecycle/approveImmutableStockTransferRevision";
-import {
-  saveStockTransferLifecycleTx,
-  type SaveStockTransferLifecycleInput,
-} from "../../stock-transfer-lifecycle/stockTransferLifecycle";
-import { writeChargeLifecycleState } from "../stockTransferChargeLifecycleState";
+import { sql } from "drizzle-orm";
+import { db } from "../../db";
+import { isPhase9LanPrimary } from "../../edge/posOutbox";
+import { pcLocalEntryMode } from "../../offline/pcLocal/pcCapture";
+import { assertCurrentVoucherVersion } from "../accounting/voucher/assertEditVersion";
+import { readVoucherAuditState, writeVoucherAuditTx } from "../helpers/voucherAuditTrail";
+import { beginDraftRevision } from "../immutable-stock-transfer-revision-lifecycle/approveImmutableStockTransferRevision";
+import { writeChargeLifecycleState } from "../inventory/stockTransferChargeLifecycleState";
+import { saveStockTransferLifecycleTx, type SaveStockTransferLifecycleInput } from "./stockTransferLifecycle";
 
-/** Whether the transfer still has draft charges. `saveChargedDraft` checks again under lock. */
-export async function isChargedDraft(companyId: number, transferId: number): Promise<boolean> {
+/** Whether the company's transfer still has draft charges. A hint only: saving checks again under lock. */
+export async function hasDraftCharges(companyId: number, transferId: number): Promise<boolean> {
   const draft = await db.execute(sql`
     SELECT 1 FROM stock_transfer_vouchers s JOIN vouchers v ON v.id=s.voucher_id
     WHERE s.id=${transferId} AND v.company_id=${companyId}

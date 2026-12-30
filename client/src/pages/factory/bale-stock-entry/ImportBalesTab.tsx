@@ -270,12 +270,11 @@ export function ImportBalesTab() {
               </CardTitle>
               <Button
                 onClick={() => importMutation.mutate()}
-                disabled={!selectedLocationId || importMutation.isPending}
+                disabled={!selectedLocationId}
+                isLoading={importMutation.isPending && t("factory-production.importing")}
                 data-testid="button-import-submit"
               >
-                {importMutation.isPending
-                  ? t("factory-production.importing")
-                  : t("factory-production.importBales", { count: String(importRows.length) })}
+                {t("factory-production.importBales", { count: String(importRows.length) })}
               </Button>
             </div>
           </CardHeader>

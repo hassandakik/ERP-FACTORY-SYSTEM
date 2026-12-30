@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { Suspense, useEffect, useState } from "react";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
@@ -33,7 +34,7 @@ export default function PropertiesIntercompanyContainerWorkflow({ containerId }:
   const companyId = selectedCompany?.id ?? 0;
   const role = selectedCompany?.role ?? "";
   const isProperties = selectedCompany?.companyType === "properties";
-  const canRead = isProperties && ["Owner", "Developer", "Admin"].includes(role);
+  const canRead = isProperties && hasRolePermission(role, "company.privileged");
   const [tab, setTab] = useState("linked");
   const query = useQuery<{ trades: Trade[] }>({
     queryKey: companyQueryKey(API, companyId),

@@ -1,15 +1,17 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { authenticatedUserQueryOptions } from "@/contracts/sessionQueryContracts";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertTriangle, FileX, Building2 } from "lucide-react";
-import { queryClient } from "@/lib/queryClient";
 import { AgentCard } from "./AgentCard";
+import { useAgentCardPrefetch } from "./useAgentCardPrefetch";
 import { AgentCardReadOnly } from "./AgentCardReadOnly";
+import { AgentCardCombined } from "./AgentCardCombined";
+import { agentWhatsAppGroup } from "@shared/agentWhatsAppGroup";
 import type {
   CompanyViewMode,
   AgentDutyResponse,
@@ -64,50 +66,7 @@ export function TabAgentDuty() {
     [data]
   );
 
-  useEffect(() => {
-    const uniqueCompanyIds = [...new Set(sections.map((s) => s.companyId))];
-    for (const cid of uniqueCompanyIds) {
-      if (!Number.isSafeInteger(cid) || cid <= 0) continue;
-      fetch(`/api/git/agent-notes-bulk/${cid}`, { credentials: "include" })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((body: { notes: { agentName: string; note: string }[] } | null) => {
-          if (!body) return;
-          for (const { agentName, note } of body.notes) {
-            const key = `/api/git/agent-note/${cid}/${encodeURIComponent(agentName)}`;
-            if (!queryClient.getQueryData([key])) queryClient.setQueryData([key], { note });
-          }
-        })
-        .catch(() => {
-          // Note prefetch is a cache warm-up; each note query fetches on its own otherwise.
-        });
-
-      fetch(`/api/git/agent-adjustments-bulk/${cid}`, { credentials: "include" })
-        .then((r) => (r.ok ? r.json() : null))
-        .then(
-          (
-            body: {
-              byAgent: Record<string, { id: number; description: string; amount: number; type: string }[]>;
-            } | null
-          ) => {
-            if (!body) return;
-            for (const [agentName, adjustments] of Object.entries(body.byAgent)) {
-              const key = `/api/git/agent-adjustments/${cid}/${encodeURIComponent(agentName)}`;
-              if (!queryClient.getQueryData([key])) queryClient.setQueryData([key], adjustments);
-            }
-            const section = sections.find((s) => s.companyId === cid);
-            if (section) {
-              for (const agent of section.agents) {
-                const key = `/api/git/agent-adjustments/${cid}/${encodeURIComponent(agent.agentName)}`;
-                if (!queryClient.getQueryData([key])) queryClient.setQueryData([key], []);
-              }
-            }
-          }
-        )
-        .catch(() => {
-          // Adjustment prefetch is a cache warm-up; each query fetches on its own otherwise.
-        });
-    }
-  }, [data, sections]);
+  useAgentCardPrefetch(sections, data?.mode === "all");
 
   // In "all companies" mode always merge agents with the same name across companies.
   const displaySections: AgentDutyCompanySection[] = useMemo(() => {
@@ -205,6 +164,10 @@ export function TabAgentDuty() {
           ) : (
             section.agents.filter(showAgent).map((agent) => {
               // The combined section uses ID 0. Never mount per-company queries or repairs for it.
+              if (agent.companyParts) {
+                const canSend = !restrictedViewer && !!agentWhatsAppGroup(waSettings?.groups, agent.agentName);
+                return <AgentCardCombined key={agent.agentName} agent={agent} canSend={canSend} />;
+              }
               if (isViewer || !Number.isSafeInteger(section.companyId) || section.companyId <= 0) {
                 return <AgentCardReadOnly key={`${section.companyId}-${agent.agentName}`} agent={agent} />;
               }
@@ -214,11 +177,9 @@ export function TabAgentDuty() {
                   agent={agent}
                   companyId={section.companyId}
                   waGroupChatId={
-                    !restrictedViewer
-                      ? waSettings?.groups?.[agent.agentName] ||
-                        waSettings?.groups?.[agent.agentName.toUpperCase()] ||
-                        undefined
-                      : undefined
+                    restrictedViewer
+                      ? undefined
+                      : (agentWhatsAppGroup(waSettings?.groups, agent.agentName) ?? undefined)
                   }
                 />
               );

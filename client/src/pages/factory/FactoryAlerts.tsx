@@ -12,7 +12,7 @@ import { DataTable } from "@/components/ui/data-table";
 import { StatusBadge } from "@/components/StatusBadge";
 import { LoadingState, EmptyState, ErrorState } from "@/components/ui/page-state";
 import { Button } from "@/components/ui/button";
-import { Loader2, Bell, RefreshCw } from "lucide-react";
+import { Bell, RefreshCw } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -126,14 +126,10 @@ export default function FactoryAlerts() {
         {canGenerate && (
           <Button
             onClick={() => generateMutation.mutate()}
-            disabled={generateMutation.isPending}
+            isLoading={generateMutation.isPending && t("factory-setup.generateAlerts")}
             data-testid="button-generate-alerts"
           >
-            {generateMutation.isPending ? (
-              <Loader2 className="me-2 h-4 w-4 animate-spin" />
-            ) : (
-              <RefreshCw className="me-2 h-4 w-4" />
-            )}
+            <RefreshCw className="me-2 h-4 w-4" />
             {t("factory-setup.generateAlerts")}
           </Button>
         )}

@@ -46,13 +46,13 @@ export function GuaranteeSummary({
             size="sm"
             variant="outline"
             className="ms-auto"
-            disabled={resetGuarantee.isPending}
+            isLoading={resetGuarantee.isPending && t("property-rental.resetting")}
             onClick={voidAsync(async () => {
               if (await confirmDestructive(t("property-rental.reset"))) resetGuarantee.mutate();
             })}
             data-testid={`button-${testIdPrefix}-guarantee-reset`}
           >
-            {resetGuarantee.isPending ? t("property-rental.resetting") : t("property-rental.resetStatus")}
+            {t("property-rental.resetStatus")}
           </Button>
         )}
       </div>

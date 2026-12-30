@@ -5,11 +5,11 @@
  * branch declared no hooks, so this is a straight move behind a props
  * boundary rather than a behavioural change.
  */
+import { currencyAmountPrefix } from "@shared/currencyCatalog";
 import { DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { formatNumber } from "@/lib/format";
-import { currencySymbol } from "../daybookUtils";
 import type { ContainerImportDetail, DaybookEntry, DisplayDate, Navigate, SupplierBalance } from "./types";
 import { apiNumber } from "./types";
 import { ContainerImportTotal } from "./ContainerImportTotal";
@@ -38,7 +38,7 @@ export function ContainerImportView({
   const { t, tNode } = useModuleTranslation(factoryBooksCatalog);
   const projection = useUsdReportProjection();
   const c = containerDetail;
-  const csym = c ? currencySymbol(c.currencyCode || "USD") : "$";
+  const csym = c ? currencyAmountPrefix(c.currencyCode || "USD") : "$";
   const totalKg = c ? apiNumber(c.totalKg || "0") : 0;
   const ratePerKg = c ? apiNumber(c.ratePerKg || "0") : 0;
   const goodsTotal = totalKg * ratePerKg;
@@ -103,7 +103,7 @@ export function ContainerImportView({
     );
   const renderTd = (activeC: NonNullable<typeof c>) => (
     <td className="px-3 py-2 text-end font-mono font-medium">
-      {currencySymbol(activeC.freightCurrencyCode || activeC.currencyCode || "USD")}
+      {currencyAmountPrefix(activeC.freightCurrencyCode || activeC.currencyCode || "USD")}
       {formatNumber(freight)}
     </td>
   );
@@ -153,7 +153,7 @@ export function ContainerImportView({
                     <td className="px-3 py-2 text-end text-muted-foreground">—</td>
                     <td className="px-3 py-2 text-end text-muted-foreground">—</td>
                     <td className="px-3 py-2 text-end font-mono font-medium">
-                      {currencySymbol(c.commissionCurrencyCode || c.currencyCode || "USD")}
+                      {currencyAmountPrefix(c.commissionCurrencyCode || c.currencyCode || "USD")}
                       {formatNumber(commission)}
                     </td>
                   </tr>

@@ -1,4 +1,5 @@
 // Extracted from ./FactoryLoadingDispatchScanner.tsx to keep that module under the source-size cap.
+import { hasRolePermissionIgnoringCase } from "@shared/accessControlV2RolePermissions";
 import { type KeyboardEvent, useCallback, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { CameraScanFeedback } from "@/components/MobileBarcodeScanner";
@@ -36,7 +37,7 @@ export function useFactoryLoadingDispatchScannerState({
   const scanKey = companyQueryKey(scansUrl, companyId);
   const loadingListKey = companyQueryKey("/api/factory/customer-orders/" + orderId + "/loading-dispatches", companyId);
   const writable = status === "OPEN" && !["view only", "create only"].includes(role.toLowerCase());
-  const canCorrect = status === "OPEN" && ["admin", "owner", "developer"].includes(role.toLowerCase());
+  const canCorrect = status === "OPEN" && hasRolePermissionIgnoringCase(role, "company.privileged");
 
   const inputRef = useRef<HTMLInputElement | null>(null);
   const pendingRef = useRef<string[]>([]);

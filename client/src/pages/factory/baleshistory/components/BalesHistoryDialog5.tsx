@@ -30,12 +30,8 @@ export function BalesHistoryDialog5({ model }: { model: Model }) {
   } = model;
   const renderButton = () => (
     <Button
-      disabled={
-        !!recordChangeReason ||
-        returnToStockMutation.isPending ||
-        orderInfoLoading ||
-        returnToStockOrderInfo?.totalBalesInOrder <= 1
-      }
+      disabled={!!recordChangeReason || orderInfoLoading || returnToStockOrderInfo?.totalBalesInOrder <= 1}
+      isLoading={returnToStockMutation.isPending && t("factory-stock.processing")}
       title={recordChangeReason ?? undefined}
       onClick={() => {
         if (!returnToStockBale) return;
@@ -49,7 +45,7 @@ export function BalesHistoryDialog5({ model }: { model: Model }) {
       }}
       data-testid="button-confirm-return-to-stock"
     >
-      {returnToStockMutation.isPending ? t("factory-stock.processing") : t("factory-stock.returnToStock")}
+      {t("factory-stock.returnToStock")}
     </Button>
   );
   return (

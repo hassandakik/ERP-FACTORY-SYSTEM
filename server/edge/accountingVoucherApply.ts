@@ -24,6 +24,7 @@ import type {
 } from "./accountingVoucherEnvelope.mjs";
 import { throwIfClosedPeriod } from "./closedPeriod";
 import { clientTransaction } from "../lib/clientTransaction";
+import { authorizeBackOfficeActor as authorize } from "./writingActor";
 
 type Queryable = Pick<PoolClient, "query">;
 
@@ -50,29 +51,6 @@ export interface Phase9AccountingVoucherApplyResult {
   outcome: "cloud-applied" | "already-present";
   cloudRef: number;
   businessDate: string;
-}
-
-const NOT_PERMITTED_ROLES = new Set(["View Only", "Create Only", "ERP Tester", "POS"]);
-
-/** The live route is requireNonPOS; re-checked against CURRENT cloud access. */
-async function authorize(client: Queryable, event: Phase9AccountingVoucherEvent): Promise<void> {
-  const access = await client.query(
-    `SELECT u.active, r.role, r.pos_view_only
-       FROM users u
-       JOIN user_company_roles r ON r.user_id = u.id AND r.company_id = $2
-      WHERE u.id = $1`,
-    [event.actorUserId, event.companyId]
-  );
-  const row = access.rows[0];
-  if (!row || row.active !== true) {
-    throw new Phase9EventConflict("PHASE9_ACTOR_ACCESS_REVOKED", { actorUserId: event.actorUserId });
-  }
-  if (row.pos_view_only === true || NOT_PERMITTED_ROLES.has(String(row.role))) {
-    throw new Phase9EventConflict("PHASE9_ACTOR_ROLE_NOT_PERMITTED", {
-      actorUserId: event.actorUserId,
-      role: String(row.role),
-    });
-  }
 }
 
 async function apply(

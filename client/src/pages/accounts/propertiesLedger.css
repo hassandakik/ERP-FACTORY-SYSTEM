@@ -4,17 +4,22 @@
  * All amounts, running balances, permissions and actions stay in React.
  */
 .account-ledger-modern {
-  --ledger-ink: #eff2ff;
-  --ledger-muted: #a1aaca;
-  --ledger-border: rgba(148, 160, 209, 0.18);
+  --ledger-ink: hsl(var(--shell-hue) 100% 97%);
+  --ledger-muted: hsl(var(--shell-hue) 28% 71%);
+  --ledger-border: hsl(var(--shell-hue) 40% 70% / 0.18);
   position: relative;
   isolation: isolate;
   padding: clamp(12px, 1.6vw, 24px);
-  border: 1px solid rgba(115, 154, 218, 0.2);
+  border: 1px solid hsl(var(--shell-hue) 58% 65% / 0.2);
   border-radius: 22px;
   background:
-    radial-gradient(ellipse 58% 260px at 74% -30px, rgba(57, 116, 212, 0.26), transparent 70%),
-    linear-gradient(135deg, #12172a 0%, #0f1423 65%, #11152a 100%);
+    radial-gradient(ellipse 58% 260px at 74% -30px, hsl(var(--shell-hue) 64% 53% / 0.26), transparent 70%),
+    linear-gradient(
+      135deg,
+      hsl(var(--shell-hue) 40% 12%) 0%,
+      hsl(var(--shell-hue) 40% 10%) 65%,
+      hsl(var(--shell-hue) 42% 12%) 100%
+    );
   color: var(--ledger-ink);
 }
 .account-ledger-modern .account-ledger-desktop-header {
@@ -35,15 +40,15 @@
   display: flex;
   align-items: center;
   gap: 0.55rem;
-  color: #aeb6d6;
+  color: hsl(var(--shell-hue) 33% 76%);
   font-size: 12px;
   font-weight: 500;
 }
 .account-ledger-modern .account-ledger-breadcrumb svg {
-  color: #7e87a9;
+  color: hsl(var(--shell-hue) 20% 58%);
 }
 .account-ledger-modern .account-ledger-breadcrumb strong {
-  color: #f0f2ff;
+  color: hsl(var(--shell-hue) 100% 97%);
   font-weight: 600;
 }
 .account-ledger-modern .account-ledger-heading-row {
@@ -67,15 +72,20 @@
   display: grid;
   place-items: center;
   border-radius: 15px;
-  background: linear-gradient(140deg, #354fa1, #507cc2 78%, #6493de);
-  border: 1px solid rgba(195, 218, 255, 0.23);
+  background: linear-gradient(
+    140deg,
+    hsl(var(--shell-hue) 50% 42%),
+    hsl(var(--shell-hue) 48% 54%) 78%,
+    hsl(var(--shell-hue) 65% 63%)
+  );
+  border: 1px solid hsl(var(--shell-hue) 100% 88% / 0.23);
   box-shadow:
     inset 0 1px rgba(255, 255, 255, 0.2),
-    0 10px 26px rgba(34, 69, 126, 0.27);
+    0 10px 26px hsl(var(--shell-hue) 58% 31% / 0.27);
   color: white;
 }
 .account-ledger-modern .account-ledger-heading-title h3 {
-  color: #f7faff;
+  color: hsl(var(--shell-hue) 100% 98%);
   font-size: clamp(17px, 1.45vw, 22px);
   font-weight: 700;
   letter-spacing: -0.025em;
@@ -83,7 +93,7 @@
   overflow-wrap: anywhere;
 }
 .account-ledger-modern .account-ledger-subtitle {
-  color: #a7b9d5;
+  color: hsl(var(--shell-hue) 35% 75%);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -99,8 +109,8 @@
   padding: 8px 12px;
   border: 1px solid var(--ledger-border);
   border-radius: 12px;
-  background: rgba(15, 20, 39, 0.58);
-  color: #d6dcf2;
+  background: hsl(var(--shell-hue) 44% 11% / 0.58);
+  color: hsl(var(--shell-hue) 52% 89%);
 }
 .account-ledger-modern .account-ledger-account-bar .text-muted-foreground {
   color: var(--ledger-muted);
@@ -109,19 +119,19 @@
   border-radius: 9px;
 }
 .account-ledger-modern .account-ledger-account-bar button:hover {
-  background: rgba(92, 136, 206, 0.22);
-  color: #f7faff;
+  background: hsl(var(--shell-hue) 54% 58% / 0.22);
+  color: hsl(var(--shell-hue) 100% 98%);
 }
 .account-ledger-modern .account-ledger-heading-row button,
 .account-ledger-modern .account-ledger-heading-row [role="combobox"] {
-  border-color: rgba(151, 155, 202, 0.26);
-  background: rgba(27, 33, 55, 0.86);
-  color: #f2f7ff;
+  border-color: hsl(var(--shell-hue) 32% 69% / 0.26);
+  background: hsl(var(--shell-hue) 34% 16% / 0.86);
+  color: hsl(var(--shell-hue) 100% 97%);
   border-radius: 11px;
 }
 .account-ledger-modern .account-ledger-heading-row button:hover,
 .account-ledger-modern .account-ledger-heading-row [role="combobox"]:hover {
-  background: rgba(65, 95, 143, 0.45);
+  background: hsl(var(--shell-hue) 38% 41% / 0.45);
 }
 .account-ledger-modern .account-ledger-metrics {
   display: grid;
@@ -137,30 +147,30 @@
   gap: 12px;
   padding: 16px 17px;
   border-radius: 15px;
-  border: 1px solid rgba(129, 148, 218, 0.3);
-  background: linear-gradient(115deg, rgba(29, 51, 96, 0.72), rgba(26, 36, 66, 0.9));
+  border: 1px solid hsl(var(--shell-hue) 55% 68% / 0.3);
+  background: linear-gradient(115deg, hsl(var(--shell-hue) 54% 25% / 0.72), hsl(var(--shell-hue) 43% 18% / 0.9));
   box-shadow:
     inset 0 1px rgba(255, 255, 255, 0.06),
     0 9px 21px rgba(0, 0, 0, 0.12);
 }
 .account-ledger-modern .account-ledger-stat:nth-child(2) {
   border-color: rgba(196, 151, 90, 0.37);
-  background: linear-gradient(120deg, rgba(89, 65, 54, 0.7), rgba(34, 44, 60, 0.9));
+  background: linear-gradient(120deg, rgba(89, 65, 54, 0.7), hsl(var(--shell-hue) 28% 18% / 0.9));
 }
 .account-ledger-modern .account-ledger-stat:nth-child(3) {
-  border-color: rgba(105, 143, 204, 0.35);
-  background: linear-gradient(120deg, rgba(42, 67, 107, 0.67), rgba(30, 43, 65, 0.92));
+  border-color: hsl(var(--shell-hue) 49% 61% / 0.35);
+  background: linear-gradient(120deg, hsl(var(--shell-hue) 44% 29% / 0.67), hsl(var(--shell-hue) 37% 19% / 0.92));
 }
 .account-ledger-modern .account-ledger-stat:nth-child(4) {
   border-color: rgba(77, 156, 161, 0.34);
-  background: linear-gradient(120deg, rgba(22, 65, 72, 0.64), rgba(28, 40, 59, 0.9));
+  background: linear-gradient(120deg, rgba(22, 65, 72, 0.64), hsl(var(--shell-hue) 36% 17% / 0.9));
 }
 .account-ledger-modern .account-ledger-stat:nth-child(5) {
-  border-color: rgba(94, 147, 232, 0.65);
-  background: linear-gradient(120deg, rgba(38, 68, 116, 0.74), rgba(30, 47, 75, 0.93));
+  border-color: hsl(var(--shell-hue) 75% 64% / 0.65);
+  background: linear-gradient(120deg, hsl(var(--shell-hue) 51% 30% / 0.74), hsl(var(--shell-hue) 43% 21% / 0.93));
   box-shadow:
     inset 0 1px rgba(255, 255, 255, 0.08),
-    0 0 24px rgba(68, 119, 202, 0.13);
+    0 0 24px hsl(var(--shell-hue) 56% 53% / 0.13);
 }
 .account-ledger-modern .account-ledger-stat > svg {
   width: 43px;
@@ -168,33 +178,33 @@
   flex: 0 0 43px;
   padding: 11px;
   border-radius: 12px;
-  color: #aacbff;
-  background: rgba(88, 111, 223, 0.25);
+  color: hsl(var(--shell-hue) 100% 83%);
+  background: hsl(var(--shell-hue) 68% 61% / 0.25);
 }
 .account-ledger-modern .account-ledger-stat:nth-child(2) > svg {
   color: #f2cb88;
   background: rgba(183, 121, 60, 0.23);
 }
 .account-ledger-modern .account-ledger-stat:nth-child(3) > svg {
-  color: #abcbff;
-  background: rgba(86, 139, 224, 0.25);
+  color: hsl(var(--shell-hue) 100% 84%);
+  background: hsl(var(--shell-hue) 69% 61% / 0.25);
 }
 .account-ledger-modern .account-ledger-stat:nth-child(4) > svg {
   color: #72dfda;
   background: rgba(37, 166, 165, 0.19);
 }
 .account-ledger-modern .account-ledger-stat:nth-child(5) > svg {
-  color: #b5d1ff;
-  background: rgba(90, 147, 240, 0.24);
+  color: hsl(var(--shell-hue) 100% 85%);
+  background: hsl(var(--shell-hue) 83% 65% / 0.24);
 }
 .account-ledger-modern .account-ledger-stat p:first-child {
-  color: #b8c0dc;
+  color: hsl(var(--shell-hue) 34% 79%);
   font-size: 12px;
   font-weight: 500;
   line-height: 1.45;
 }
 .account-ledger-modern .account-ledger-stat p:nth-child(2) {
-  color: #fbfdff;
+  color: hsl(var(--shell-hue) 100% 99%);
   font-size: clamp(17px, 1.5vw, 23px);
   font-weight: 730;
   line-height: 1.3;
@@ -204,28 +214,33 @@
 .account-ledger-modern [data-testid="account-statement-scroll-region"] {
   max-height: 70vh;
   border-radius: 15px;
-  border-color: rgba(111, 148, 208, 0.35);
-  background: #111728;
+  border-color: hsl(var(--shell-hue) 51% 63% / 0.35);
+  background: hsl(var(--shell-hue) 40% 11%);
   box-shadow: 0 12px 26px rgba(0, 0, 0, 0.18);
-  scrollbar-color: #57667e #171a2a;
+  scrollbar-color: hsl(var(--shell-hue) 18% 42%) hsl(var(--shell-hue) 29% 13%);
 }
 .account-ledger-modern [data-testid="account-statement-scroll-region"] thead tr {
-  background: linear-gradient(100deg, #233046, #233249 65%, #233045) !important;
+  background: linear-gradient(
+    100deg,
+    hsl(var(--shell-hue) 33% 21%),
+    hsl(var(--shell-hue) 35% 21%) 65%,
+    hsl(var(--shell-hue) 33% 20%)
+  ) !important;
 }
 .account-ledger-modern [data-testid="account-statement-scroll-region"] thead th {
-  color: #d9e4f7;
+  color: hsl(var(--shell-hue) 65% 91%);
   font-size: 11px;
   letter-spacing: 0.085em;
   font-weight: 700;
-  border-bottom: 1px solid rgba(115, 152, 211, 0.25);
+  border-bottom: 1px solid hsl(var(--shell-hue) 52% 64% / 0.25);
 }
 .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody tr[data-testid^="row-voucher-"],
 .account-ledger-modern
   [data-testid="account-statement-scroll-region"]
   tbody
   tr[data-testid^="row-historical-reference-"] {
-  background: #111728;
-  border-color: rgba(110, 122, 162, 0.17);
+  background: hsl(var(--shell-hue) 40% 11%);
+  border-color: hsl(var(--shell-hue) 22% 53% / 0.17);
   transition: background 150ms ease;
 }
 .account-ledger-modern
@@ -236,51 +251,46 @@
   [data-testid="account-statement-scroll-region"]
   tbody
   tr[data-testid^="row-historical-reference-"]:nth-child(odd) {
-  background: #171d31;
+  background: hsl(var(--shell-hue) 36% 14%);
 }
 .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody tr[data-testid^="row-voucher-"]:hover {
-  background: #222f44;
+  background: hsl(var(--shell-hue) 33% 20%);
 }
 .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody td {
-  border-color: rgba(128, 139, 176, 0.14);
+  border-color: hsl(var(--shell-hue) 23% 60% / 0.14);
 }
 .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody td .text-foreground,
 .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody td.font-semibold {
-  color: #f5f9ff;
+  color: hsl(var(--shell-hue) 100% 98%);
 }
 .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody td .text-muted-foreground,
 .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody td.text-muted-foreground {
-  color: #9da9c8;
+  color: hsl(var(--shell-hue) 28% 70%);
 }
 .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody td.font-mono {
   font-variant-numeric: tabular-nums;
 }
 .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody tr[data-testid="row-opening-balance"] {
-  background: linear-gradient(95deg, #253144, #232d49);
-  border-bottom: 1px solid rgba(132, 167, 224, 0.46);
+  background: linear-gradient(95deg, hsl(var(--shell-hue) 30% 21%), hsl(var(--shell-hue) 35% 21%));
+  border-bottom: 1px solid hsl(var(--shell-hue) 60% 70% / 0.46);
 }
 .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody tr:not([data-testid]) {
-  background: #1b2036;
-  color: #e5e7fc;
-  border-color: rgba(117, 147, 194, 0.2);
+  background: hsl(var(--shell-hue) 33% 16%);
+  color: hsl(var(--shell-hue) 79% 94%);
+  border-color: hsl(var(--shell-hue) 39% 61% / 0.2);
 }
 .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody tr:last-child {
-  background: linear-gradient(90deg, #23334e, #30425e) !important;
+  background: linear-gradient(90deg, hsl(var(--shell-hue) 38% 22%), hsl(var(--shell-hue) 32% 28%)) !important;
   color: #fff;
   font-weight: 700;
 }
 .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody tr:last-child td {
-  border-top: 1px solid rgba(119, 165, 238, 0.35);
+  border-top: 1px solid hsl(var(--shell-hue) 78% 70% / 0.35);
 }
 .account-ledger-modern [data-testid="account-statement-scroll-region"] [role="checkbox"] {
-  border-color: #80a9ea;
+  border-color: hsl(var(--shell-hue) 72% 71%);
 }
 .account-ledger-modern [data-testid="account-statement-scroll-region"] [role="checkbox"]:focus-visible {
-  outline: 2px solid #94bdff;
+  outline: 2px solid hsl(var(--shell-hue) 100% 79%);
   outline-offset: 3px;
-}
-@media (max-width: 1500px) {
-  .account-ledger-modern .account-ledger-metrics {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
 }

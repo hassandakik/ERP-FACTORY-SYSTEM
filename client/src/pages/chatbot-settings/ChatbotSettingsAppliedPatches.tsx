@@ -139,14 +139,10 @@ function AppliedPatchesTable({
                 size="sm"
                 variant="outline"
                 onClick={() => revertMutation.mutate(entry.id)}
-                disabled={revertMutation.isPending}
+                isLoading={revertMutation.isPending && t("chatbot-settings.revert")}
                 data-testid={`button-revert-${entry.id}`}
               >
-                {revertMutation.isPending ? (
-                  <Loader2 className="h-3 w-3 animate-spin me-1" />
-                ) : (
-                  <RotateCcw className="h-3 w-3 me-1" />
-                )}
+                <RotateCcw className="h-3 w-3 me-1" />
                 {t("chatbot-settings.revert")}
               </Button>
             ),

@@ -11,7 +11,7 @@
   padding: 5px 9px;
   border-radius: 8px;
   color: #fff;
-  background: #4935b4;
+  background: hsl(var(--shell-hue) 55% 46%);
   font-size: 11px;
   font-weight: 750;
   white-space: nowrap;
@@ -54,7 +54,7 @@
 .properties-payments-voucher {
   display: inline-flex;
   padding: 5px 9px;
-  background: rgba(113, 128, 163, 0.15);
+  background: hsl(var(--shell-hue) 21% 54% / 0.15);
   color: var(--payments-ink);
   border-radius: 8px;
   font-size: 11px;

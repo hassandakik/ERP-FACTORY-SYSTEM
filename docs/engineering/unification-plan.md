@@ -67,5 +67,18 @@ These have no agreed shared version yet. Each gets one, then a rule.
 - Do moves in their own PRs, with no other changes, using
   `scripts/codemods/move-to-feature-folders.mjs`: it updates every import and path list.
 
+## Phase 5: one look and one set of lists
+
+| Item | Shared version | Left on purpose |
+|---|---|---|
+| Company name, logo and colours on PDF, Excel and printed files | The design saved in Settings, else the company's own name | Labels, receipts and scanner screens keep their own layout |
+| Failed loads, the business day and containers on the way | `FailedLoadBanner`, `companyBusinessDate`, `FACTORY_CONTAINERS_ON_THE_WAY` | A company with no time zone still uses the UTC day |
+| Currency signs, charge currencies and avatar colours | `shared/currencyCatalog.ts`, `client/src/lib/avatars.ts` | Nothing |
+| Status, type and role badges | `client/src/lib/statusColors.ts` | Solid fills and chart categories |
+| Colours in the stylesheet of one page | `hsl(var(--shell-hue) ...)`, which follows the module | The stylesheets themselves: 32 hold layout as well as colour. Move one page at a time |
+| Buttons that show a save in progress | `isLoading` on `Button` | 61 files that would grow past the size limit |
+| Role lists | `shared/roleGroups.ts` | `requireRole(...)` on a route, which reads as its own list, and 6 files |
+| Companies named by number | `COMPANY` in `shared/knownCompanies.ts` | 7 files: 5 would grow and 2 hold individually reviewed SQL. The rules themselves stay in code: each is tied to live contracts, accounts or vouchers, so moving one into Settings is an owner decision |
+
 Joining ERP and Factory suppliers, workers, products and containers is separate
 work: see [single-masters.md](single-masters.md).

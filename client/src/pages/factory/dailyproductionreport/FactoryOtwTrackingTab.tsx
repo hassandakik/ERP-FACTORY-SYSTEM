@@ -232,7 +232,7 @@ export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = 
 function OtwTrackingSection() {
   const { t } = useModuleTranslation(factoryProductionCatalog);
   return (
-    <header className="relative isolate overflow-hidden rounded-2xl border border-blue-200/50 bg-slate-50 p-5 shadow-sm dark:border-blue-400/15 dark:bg-[hsl(var(--factory-hue)_58%_11%)] sm:p-6">
+    <header className="relative isolate overflow-hidden rounded-2xl border border-blue-200/50 bg-muted p-5 shadow-sm dark:border-blue-400/15 dark:bg-[hsl(var(--factory-hue)_58%_11%)] sm:p-6">
       <div className="pointer-events-none absolute -end-12 -top-12 h-52 w-72 rounded-full bg-blue-500/15 blur-3xl" />
       <Ship
         className="pointer-events-none absolute -bottom-4 end-10 hidden h-36 w-36 text-blue-500/10 lg:block"

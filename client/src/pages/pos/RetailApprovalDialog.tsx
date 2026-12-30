@@ -80,11 +80,12 @@ export function RetailApprovalDialog({
             {t("pos.retailApprovalDialog.cancel")}
           </Button>
           <Button
-            disabled={!username.trim() || !password || pending}
+            disabled={!username.trim() || !password}
+            isLoading={pending && t("pos.approving")}
             onClick={() => onApprove(username.trim(), password)}
             data-testid="retail-approval-submit"
           >
-            {pending ? t("pos.approving") : t("pos.approve")}
+            {t("pos.approve")}
           </Button>
         </DialogFooter>
       </DialogContent>

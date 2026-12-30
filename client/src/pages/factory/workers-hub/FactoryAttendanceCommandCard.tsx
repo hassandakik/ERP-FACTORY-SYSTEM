@@ -3,7 +3,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { Label } from "@/components/ui/label";
-import { CalendarDays, Save, FileDown, Loader2, MessageCircle } from "lucide-react";
+import { CalendarDays, Save, FileDown, MessageCircle } from "lucide-react";
 import { AttendanceActionsMenu } from "../factoryattendance/components/AttendanceActionsMenu";
 import { attendanceToday } from "../factoryattendance/attendanceEditPolicy";
 import { ExportButton } from "@/components/export/ReportExportMenu";
@@ -159,15 +159,12 @@ function AttendanceSaveButton({ state }: { state: AttendanceControlsState }) {
       size="default"
       data-testid="button-save-attendance"
       onClick={handleSave}
-      disabled={!workers.length || saveMutation.isPending || selectedDate > attendanceToday() || !recordChanges.allowed}
+      disabled={!workers.length || selectedDate > attendanceToday() || !recordChanges.allowed}
+      isLoading={saveMutation.isPending && t("factory-staff.saving")}
       title={recordChanges.reason ?? undefined}
     >
-      {saveMutation.isPending ? (
-        <Loader2 className="me-1.5 h-4 w-4 animate-spin" />
-      ) : (
-        <Save className="me-1.5 h-4 w-4" />
-      )}
-      {saveMutation.isPending ? t("factory-staff.saving") : t("factory-staff.saveAttendance")}
+      <Save className="me-1.5 h-4 w-4" />
+      {t("factory-staff.saveAttendance")}
     </Button>
   );
 }
@@ -180,15 +177,12 @@ function AttendanceWhatsappButton({ state }: { state: AttendanceControlsState })
       variant="outline"
       size="default"
       onClick={() => sendWhatsappImageMutation.mutate()}
-      disabled={!attendanceWaGroupId || !workers.length || isLoading || sendWhatsappImageMutation.isPending}
+      disabled={!attendanceWaGroupId || !workers.length || isLoading}
+      isLoading={sendWhatsappImageMutation.isPending && t("factory-staff.sending")}
       data-testid="button-send-attendance-whatsapp-image"
     >
-      {sendWhatsappImageMutation.isPending ? (
-        <Loader2 className="me-1.5 h-4 w-4 animate-spin" />
-      ) : (
-        <MessageCircle className="me-1.5 h-4 w-4" />
-      )}
-      {sendWhatsappImageMutation.isPending ? t("factory-staff.sending") : t("factory-staff.sendWhatsappImage")}
+      <MessageCircle className="me-1.5 h-4 w-4" />
+      {t("factory-staff.sendWhatsappImage")}
     </Button>
   );
 }

@@ -1,3 +1,4 @@
+import { statusPillClass } from "@/lib/statusColors";
 import { factoryPayrollText } from "@/i18n/catalog/factory-payroll";
 /**
  * Pure helpers and lookup tables for the FactoryPayrollTab page.
@@ -10,19 +11,19 @@ export const STATUS_CONFIG: Record<string, { label: string; className: string }>
     get label() {
       return factoryPayrollText("factory-payroll.draft");
     },
-    className: "bg-warning-soft text-warning-soft-foreground",
+    className: statusPillClass("warning"),
   },
   APPROVED: {
     get label() {
       return factoryPayrollText("factory-payroll.approved");
     },
-    className: "bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300",
+    className: statusPillClass("info"),
   },
   PAID: {
     get label() {
       return factoryPayrollText("factory-payroll.paid2");
     },
-    className: "bg-success-soft text-success-soft-foreground",
+    className: statusPillClass("success"),
   },
 };
 

@@ -7,7 +7,7 @@ import { searchAny } from "@shared/searchNormalization";
 import { useState, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
-import { Loader2, Save } from "lucide-react";
+import { Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -230,14 +230,11 @@ export function CreateTransferDialog({
             </Button>
             <Button
               onClick={() => createMutation.mutate()}
-              disabled={!canSubmit || createMutation.isPending}
+              disabled={!canSubmit}
+              isLoading={createMutation.isPending && t("pos.createTransferDialog.submitForReview")}
               data-testid="button-submit-create"
             >
-              {createMutation.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin me-1.5" />
-              ) : (
-                <Save className="h-4 w-4 me-1.5" />
-              )}
+              <Save className="h-4 w-4 me-1.5" />
               {t("pos.createTransferDialog.submitForReview")}
             </Button>
           </div>

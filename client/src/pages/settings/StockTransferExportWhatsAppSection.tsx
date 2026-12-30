@@ -177,14 +177,11 @@ export function StockTransferExportWhatsAppSection() {
             />
             <Button
               onClick={() => saveGroup.mutate()}
-              disabled={!chatId || !groupName.trim() || saveGroup.isPending}
+              disabled={!chatId || !groupName.trim()}
+              isLoading={saveGroup.isPending && t("settings-whatsapp.addAnyGroup")}
               data-testid="transfer-export-save-wa-group"
             >
-              {saveGroup.isPending ? (
-                <Loader2 className="h-4 w-4 me-2 animate-spin" />
-              ) : (
-                <Plus className="h-4 w-4 me-2" />
-              )}
+              <Plus className="h-4 w-4 me-2" />
               {t("settings-whatsapp.addAnyGroup")}
             </Button>
             <p className="text-xs text-muted-foreground">{t("settings-whatsapp.youCanSaveSeveral")}</p>

@@ -1,4 +1,5 @@
 // Extracted from ./stockTransferWorkflowApply.ts
+import { READ_ONLY_ROLES } from "@shared/roleGroups";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { PoolClient } from "pg";
 import type { DbTransaction } from "../db";
@@ -47,8 +48,6 @@ export interface Phase9StockTransferWorkflowResult {
   cloudRef: number;
   businessDate: string;
 }
-
-const READ_ONLY_ROLES = new Set(["View Only", "Create Only", "ERP Tester"]);
 
 const TRANSFER_KINDS = ["Stock Transfer", "StockTransfer", "Transfer"];
 

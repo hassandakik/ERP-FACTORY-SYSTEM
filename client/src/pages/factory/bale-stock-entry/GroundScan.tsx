@@ -84,11 +84,11 @@ export default function GroundScan() {
             <Button
               size="sm"
               onClick={voidAsync(gs.handleMigrateUpload)}
-              disabled={gs.uploading}
+              isLoading={gs.uploading && t("factory-production.uploading")}
               data-testid="button-ground-scan-upload-local"
             >
-              {gs.uploading ? <Loader2 className="h-4 w-4 animate-spin me-1" /> : <Upload className="h-4 w-4 me-1" />}
-              {gs.uploading ? t("factory-production.uploading") : t("factory-production.uploadNow")}
+              <Upload className="h-4 w-4 me-1" />
+              {t("factory-production.uploadNow")}
             </Button>
             <Button
               size="sm"

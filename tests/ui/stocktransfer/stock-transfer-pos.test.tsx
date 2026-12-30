@@ -78,12 +78,13 @@ describe("POS stock transfer", () => {
     await waitFor(() => expect(page.sent("POST", "/api/stock-transfers")).toHaveLength(1));
     expect(page.sent("POST", "/api/stock-transfers")[0]).toEqual({
       destinationLocationId: BRANCH.id,
-      voucherDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
-      notes: `Stock transfer to ${BRANCH.name}`,
+      voucherDate: "2026-06-15",
+      notes: "Stock transfer to Branch Shop",
       optional: false,
       clientRequestId: expect.any(String),
       items: [{ stockItemId: RICE.id, sourceLocationId: MAIN.id, quantity: "2", rate: "13" }],
     });
+    expect(page.sent("POST", "/api/vouchers")).toEqual([]);
   });
 
   it("lets a cashier with several locations switch the From location", async () => {
@@ -115,8 +116,8 @@ describe("POS stock transfer", () => {
     await waitFor(() => expect(page.sent("POST", "/api/stock-transfers")).toHaveLength(1));
     expect(page.sent("POST", "/api/stock-transfers")[0]).toEqual({
       destinationLocationId: BRANCH.id,
-      voucherDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
-      notes: `Stock transfer to ${BRANCH.name}`,
+      voucherDate: "2026-06-15",
+      notes: "Stock transfer to Branch Shop",
       optional: false,
       clientRequestId: expect.any(String),
       items: [
@@ -125,6 +126,7 @@ describe("POS stock transfer", () => {
         { stockItemId: OIL.id, sourceLocationId: MAIN.id, quantity: "1", rate: "0" },
       ],
     });
+    expect(page.sent("POST", "/api/vouchers")).toEqual([]);
   });
 
   it("lists every bad row and changes nothing", async () => {

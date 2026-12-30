@@ -1,7 +1,9 @@
 {
-  "bump": "patch",
+  "bump": "minor",
   "created": "2026-12-30T07:27:18.888Z",
   "changes": [
-    "The assistant now gives the same balances as the books: bank, cash, supplier and customer figures include every posted entry, its trial balance includes every account and party, and draft vouchers start from the full account balance."
+    "The assistant now gives the same balances as the books: bank, cash, supplier and customer figures include every posted entry, its trial balance includes every account and party, and draft vouchers start from the full account balance.",
+    "Agent Duty for all accessible companies now shows each company's notes, manual entries and the balance after them, to read only, and can send the combined card to the agent's WhatsApp group.",
+    "Training videos are no longer recorded every night. They can still be recorded by hand."
   ]
 }

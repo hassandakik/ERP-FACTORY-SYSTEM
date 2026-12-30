@@ -265,10 +265,10 @@ export function FactoryDispatchAddRideDialog({
           </Button>
           <Button
             onClick={() => addRideMutation.mutate()}
-            disabled={addRideMutation.isPending}
+            isLoading={addRideMutation.isPending && t("factory-loading.adding")}
             data-testid="button-add-ride-submit"
           >
-            {addRideMutation.isPending ? t("factory-loading.adding") : t("factory-loading.addOpenScanner")}
+            {t("factory-loading.addOpenScanner")}
           </Button>
         </DialogFooter>
       </DialogContent>

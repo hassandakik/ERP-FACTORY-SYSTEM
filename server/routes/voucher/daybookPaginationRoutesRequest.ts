@@ -1,4 +1,5 @@
 // Extracted from ./daybookPaginationRoutes.ts
+import { isRoleIn, MANAGEMENT_ROLES } from "@shared/roleGroups";
 import type { Request, Response } from "express";
 import { and, eq } from "drizzle-orm";
 import { db } from "../../db";
@@ -53,7 +54,7 @@ export async function costCenterFilterId(
 ): Promise<number | null> {
   const context = current ?? (await getActiveCompanyPermissionContext(req));
   if (
-    !["Admin", "Owner", "Developer", "Manager"].includes(context.role) ||
+    !isRoleIn(MANAGEMENT_ROLES, context.role) ||
     !(await hasCostCenterErpPageAccess(context.companyId, context.userId, context.role))
   ) {
     res.status(403).json({ message: "Cost center access required" });

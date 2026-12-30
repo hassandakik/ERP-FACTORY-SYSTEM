@@ -360,6 +360,7 @@ const SENSITIVE_WRITE_ROUTES = [
   "POST /api/payroll/withdraw-employee",
   "POST /api/payroll/workers/:id/deductions",
   "POST /api/po-import/backfill",
+  "POST /api/po-import/import",
   "POST /api/pos-import/import",
   "POST /api/pos-import/parse",
   "POST /api/pos-import/validate",
@@ -484,9 +485,6 @@ afterAll(() => {
  * services/factory/rawStockOffload/, so the route files no longer name the
  * voucher, entry or raw-stock tables; the routes still post them.
  *
- * POST /api/po-import/import joined them on 2026-12-30: its ledger lines are written by
- * a service, so the route file no longer names the voucher-entries table.
- *
  * POST /api/factory/fx-agent-wallets/:id/reverse-conversion (#2392) moves FX
  * wallet money by appending a reversal row to factory_fx_agent_wallet_operations,
  * a table the coverage audit does not list as sensitive, so it is swept here.
@@ -509,7 +507,6 @@ const DELEGATED_WRITE_ROUTES = [
   "POST /api/vouchers/with-entries",
   "POST /api/factory/raw-stock/offload",
   "POST /api/vouchers/payment-receipt",
-  "POST /api/po-import/import",
   "POST /api/factory/fx-agent-wallets/:id/reverse-conversion",
   "DELETE /api/factory/v3/loads/:id/bales/:baleId",
   "PATCH /api/factory/v3/loads/:id/cancel",

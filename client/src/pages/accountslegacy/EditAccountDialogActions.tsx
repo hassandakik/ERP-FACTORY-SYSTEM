@@ -38,8 +38,13 @@ export function EditAccountDialogActions({
         >
           {t("accounts.cancel")}
         </Button>
-        <Button type="submit" size="sm" disabled={updateLedgerMutation.isPending} data-testid="button-alter-save">
-          {updateLedgerMutation.isPending ? t("accounts.saving") : t("accounts.save")}
+        <Button
+          type="submit"
+          size="sm"
+          isLoading={updateLedgerMutation.isPending && t("accounts.saving")}
+          data-testid="button-alter-save"
+        >
+          {t("accounts.save")}
         </Button>
       </div>
     </div>
