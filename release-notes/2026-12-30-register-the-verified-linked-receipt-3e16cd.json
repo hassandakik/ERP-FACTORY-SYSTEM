@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-30T11:55:09.662Z",
+  "changes": [
+    "Register the verified linked receipt repair migration for deployment."
+  ]
+}
