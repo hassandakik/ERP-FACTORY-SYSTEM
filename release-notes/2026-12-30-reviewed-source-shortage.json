@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-30T10:39:32.408Z",
+  "changes": [
+    "Added a restricted Hadi 2 shortage confirmation and audit trail for a reviewed charged stock transfer."
+  ]
+}

@@ -35,6 +35,11 @@ export const createStockTransferInput = {
       .strictObject({
         transferId: z.number().int().positive(),
         action: z.enum(["attach", "save-draft", "finalize", "revise", "reverse", "make-optional", "reopen", "repost"]),
+        sourceApproval: z.strictObject({
+          source: z.literal(135),
+          destination: z.number().int().positive(),
+          lines: z.string().min(1).max(10000),
+        }).optional(),
         expectedRevision: z.number().int().nonnegative(),
         dateChange: z.strictObject({ from: z.string().date(), to: z.string().date() }).optional(),
         expectedOrder: z

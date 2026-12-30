@@ -5,6 +5,7 @@ import { API } from "@/lib/api/endpoints";
 import { saveStockTransferEdit } from "@/lib/stockTransferEdit";
 import type { ExistingStockTransfer, ExistingVoucherHeader, OrderItem } from "./types";
 import {
+  orderShape,
   newTransferChargeRequest,
   transferChargeLifecycleRequest,
   type ChargeOrderForm,
@@ -90,6 +91,15 @@ export async function submitStockTransferOrder(ctx: StockTransferOrderSubmitCont
   const firstCharge = editVoucherId && charges.length > 0;
   if (existingTransfer && (existingTransfer.chargeLifecycleStatus || existingTransfer.chargeVoucherId || firstCharge)) {
     const body = transferChargeLifecycleRequest(existingTransfer, ctx.existingVoucher, data, charges, ctx.draftKey);
+    if (editVoucherId === 24461 && existingTransfer.chargeLifecycleStatus === "draft" &&
+        body.chargeLifecycle.action === "finalize" && !data.clearDraftCharges) {
+      if (!window.confirm("Post ST-1-2026-000048 to Kolwezi with $999 in charges? Any shortages at Hadi 2 will remain visible as negative stock. Other sources must have enough stock.")) {
+        throw new Error("Posting cancelled. The transfer remains Optional.");
+      }
+      Object.assign(body.chargeLifecycle, {
+        sourceApproval: { source: 135, destination: data.destinationLocationId, lines: orderShape(data.orderItems) },
+      });
+    }
     const response = await apiRequest("POST", API.stockTransferOrder.root.path, body);
     return response.json();
   }

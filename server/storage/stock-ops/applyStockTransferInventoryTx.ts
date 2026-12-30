@@ -158,8 +158,13 @@ export async function assertTransferCompanyScopeTx(
 }
 
 /** Enforce the negative-stock policies against rows that are already locked, before any mutation. */
+type SourceApproval = {
+  source: number;
+  record: (item: { stockItemId: number; available: string; required: string; closing: string }) => void;
+};
+
 function assertTransferStockPolicy(
-  input: { destinationLocationId: number; allowNegativeInventory: boolean; requireNonnegativeDestination?: boolean },
+  input: { sourceApproval?: SourceApproval; destinationLocationId: number; allowNegativeInventory: boolean; requireNonnegativeDestination?: boolean },
   movementItems: ReturnType<typeof groupTransferMovementItems>,
   rows: InventoryBatch
 ) {
@@ -176,6 +181,13 @@ function assertTransferStockPolicy(
     const available = lockedQuantity(item.sourceLocationId, item.stockItemId);
     const required = toInventoryDecimal(item.quantity);
     if (available.lessThan(required)) {
+      if (input.sourceApproval?.source === item.sourceLocationId) {
+        input.sourceApproval.record({
+          stockItemId: item.stockItemId, available: inventoryQuantity(available),
+          required: inventoryQuantity(required), closing: inventoryQuantity(available.minus(required)),
+        });
+        continue;
+      }
       throw new StockTransferPolicyError(
         "STOCK_TRANSFER_NEGATIVE_STOCK_DISABLED",
         `Location ${item.sourceLocationId} has ${inventoryQuantity(available)} available for stock item ${item.stockItemId}, but ${inventoryQuantity(required)} is required`
@@ -201,6 +213,7 @@ export async function applyStockTransferInventoryTx(
     destinationLocationId: number;
     items: TransferMovementItem[];
     allowNegativeInventory: boolean;
+    sourceApproval?: SourceApproval;
     chargeRevision?: number;
     requireNonnegativeDestination?: boolean;
   }
