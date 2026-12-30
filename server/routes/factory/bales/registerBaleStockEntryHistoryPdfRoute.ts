@@ -1,3 +1,5 @@
+import { createCompanyPdf } from "../../../services/companyPdf";
+import { PDF } from "@shared/reportColors";
 import type { PdfTable } from "../../../lib/pdfTable";
 import { loadFileDates } from "../../../lib/fileDates";
 import { streamPdf } from "../../../lib/pdfDocument";
@@ -103,12 +105,11 @@ export function registerBaleStockEntryHistoryPdfRoute(app: Express) {
       const totalWeight = groups.reduce((s: number, g) => s + Number(g.totalWeight || 0), 0);
 
       const printedOn = (await loadFileDates(req.session.userId)).day(new Date());
-      const PDFDocument = (await import("pdfkit")).default;
-      const doc = new PDFDocument({ margin: 40, size: "A4" });
+      const doc = await createCompanyPdf(companyId, { margin: 40, size: "A4" });
       streamPdf(res, doc, `stock-entry-history-${effectiveStart}-to-${effectiveEnd}.pdf`);
       const fmtN = (v: string | number | null | undefined, dec = 3) =>
         Number(v || 0).toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
-      const NAVY = "#1F3864";
+      const NAVY = PDF.brand;
       const { subY } = pageLayout(doc, NAVY, search, `${effectiveStart}  →  ${effectiveEnd}`, printedOn);
       doc
         .font("Helvetica-Bold")
@@ -123,12 +124,12 @@ export function registerBaleStockEntryHistoryPdfRoute(app: Express) {
       }
       table.row([{ text: "TOTAL", span: 4 }, String(totalBales), fmtN(totalWeight, 3)], {
         fill: NAVY,
-        color: "#FFFFFF",
+        color: PDF.white,
         bold: true,
         fontSize: 8,
         height: 16,
         gap: 9,
-        line: "#888888",
+        line: PDF.muted,
       });
       doc.end();
     } catch (error: unknown) {
@@ -185,15 +186,15 @@ function drawHistoryGroup(
       fmtN(g.totalWeight, 3),
       fmtN(g.avgWeight, 3),
     ],
-    { fill: "#E8ECF4", bold: true, fontSize: 7.5, height: 14, keepWithNext: 12 }
+    { fill: PDF.brandSoft, bold: true, fontSize: 7.5, height: 14, keepWithNext: 12 }
   );
   for (const b of g.bales ?? []) {
     // The location and worker are in the group row above, so the reference takes their place.
     const { y, height } = table.row(
       [{ text: ` ${b.referenceNumber || "—"}`, span: 3 }, b.status || "—", "1", fmtN(b.weightKg, 3)],
-      { color: "#333333" }
+      { color: PDF.ink }
     );
-    doc.rect(40, y, 3, height).fill("#9CB2D8");
+    doc.rect(40, y, 3, height).fill(PDF.brandTint);
   }
 }
 

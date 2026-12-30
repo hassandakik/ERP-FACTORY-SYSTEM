@@ -1,3 +1,4 @@
+import { FACTORY_CONTAINERS_ON_THE_WAY } from "@shared/factoryContainersOnTheWay";
 import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./FactoryOtwTrackingTab.tsx: state, queries and handlers for FactoryOtwTrackingTab.
 import { getErrorDetails } from "@shared/errorUtils";
@@ -7,7 +8,6 @@ import { factoryApiRequest } from "@/lib/factoryApi";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import type { ContainerWithSupplier } from "../factoryotwtrackingtab/types";
-import { STATUS_ACTIVE } from "../factoryotwtrackingtab/utils";
 import {
   countActiveOtwFilters,
   filterAndSortOtwContainers,
@@ -150,7 +150,7 @@ export function useFactoryOtwTrackingTabModel() {
       return res.json();
     },
   });
-  const otwContainers = (containers || []).filter((c) => STATUS_ACTIVE.has(c.status));
+  const otwContainers = (containers || []).filter((c) => FACTORY_CONTAINERS_ON_THE_WAY.has(c.status));
   // Supplier list for filter
   const suppliers = Array.from(
     new Map(

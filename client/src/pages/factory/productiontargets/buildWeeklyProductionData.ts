@@ -1,3 +1,5 @@
+import { XL } from "@shared/reportColors";
+import { pressingToday } from "@shared/pressingTimeZone";
 import type { ProductionResponse } from "../factoryProductionTargetsModel";
 // Extracted from ./productionWeeklyExcel.ts to keep that module under the source-size cap.
 import type ExcelJS from "exceljs";
@@ -21,11 +23,7 @@ export class ProductionDateRangeError extends Error {
   }
 }
 
-export function getProductionRangeDates(
-  start: string,
-  end: string,
-  today: string = factoryProductionToday()
-): string[] {
+export function getProductionRangeDates(start: string, end: string, today: string = pressingToday()): string[] {
   const isDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && localDateStr(parseLocalDate(value)) === value;
   if (!isDate(start) || !isDate(end) || start > end) throw new ProductionDateRangeError("invalid");
   if (end > today) throw new ProductionDateRangeError("future");
@@ -193,21 +191,11 @@ export function buildWeeklyProductionData(days: ProductionReportDay[]) {
     workers: [...workerTotals.values()].sort((a, b) => a.name.localeCompare(b.name)),
   };
 }
-export function factoryProductionToday(): string {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "Asia/Beirut",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date());
-  const part = (type: string) => parts.find((entry) => entry.type === type)?.value || "";
-  return part("year") + "-" + part("month") + "-" + part("day");
-}
-export const INK = "FF172337";
+export const INK = XL.ink;
 
-export const NAVY = "FF183153";
+export const NAVY = XL.brand;
 
-export const WHITE = "FFFFFFFF";
+export const WHITE = XL.white;
 
 export function prepareSheet(
   sheet: ExcelJS.Worksheet,

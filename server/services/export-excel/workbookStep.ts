@@ -3,7 +3,7 @@ import ExcelJS from "exceljs";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { addSheet } from "./sheet-helpers";
-import { qStream, assertExportDate, numericColumnsForRows } from "./workbookHelpers";
+import { qStream, assertExportDate, loadFailed, NOT_EXPORTED, numericColumnsForRows } from "./workbookHelpers";
 
 export async function workbookStep({
   companyId,
@@ -34,7 +34,7 @@ export async function workbookStep({
   wb.creator = "ERP System";
   wb.created = new Date();
 
-  const summaryRows: [string, number][] = [];
+  const summaryRows: [string, number | string][] = [];
 
   // Create SUMMARY worksheet first so it is always the first tab in the workbook.
   // ExcelJS has no ws.moveTo() API — sheet order is determined by creation order.
@@ -43,15 +43,15 @@ export async function workbookStep({
   summaryWs.getColumn(2).width = 18;
   // Content is written after all data sheets are fetched (summaryRows must be complete).
 
-  async function fetch1(sheetName: string, sql: string): Promise<void> {
-    // Only queries that contain a date filter reference the bound date values.
-    const rows = await qStream(sql, /\$\d/.test(sql) ? dateParams : []);
+  async function fetch1(sheetName: string, sql: string, params = dateParams): Promise<void> {
+    // Only queries that contain a date filter reference the bound date values, unless the caller binds its own.
+    const rows = await qStream(sql, /\$\d/.test(sql) ? params : []);
     try {
       addSheet(wb, sheetName, rows, numericColumnsForRows(rows));
     } catch (sheetErr: unknown) {
       logger.warn(`[FullExport] Sheet failed: ${sheetName} - ${getErrorMessage(sheetErr)}`);
     }
-    summaryRows.push([sheetName, rows.length]);
+    summaryRows.push([sheetName, loadFailed(rows) ? NOT_EXPORTED : rows.length]);
     // rows goes out of scope here — GC can reclaim it before next fetch
   }
 

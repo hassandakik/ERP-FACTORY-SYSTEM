@@ -1,4 +1,5 @@
 // Extracted from ./mixBatchCostExport.ts to keep that module under the source-size cap.
+import { XL } from "@shared/reportColors";
 import type ExcelJS from "exceljs";
 import type { MixBatchRow } from "./MixBatchList";
 import { factoryRawText } from "@/i18n/catalog/factory-raw";
@@ -28,23 +29,23 @@ type CostGroup = {
   zeroCost: number;
 };
 
-export const NAVY = "FF17283F";
+export const NAVY = XL.brand;
 
-export const NAVY_2 = "FF243C58";
+export const NAVY_2 = XL.brand;
 
-export const TEAL = "FF0C807C";
+export const TEAL = XL.teal;
 
-export const GOLD = "FFF59E0B";
+export const GOLD = XL.highlight;
 
-export const PALE = "FFF3F7FA";
+export const PALE = XL.panel;
 
-export const TEXT = "FF25364B";
+export const TEXT = XL.ink;
 
-export const WHITE = "FFFFFFFF";
+export const WHITE = XL.white;
 
-export const MUTED = "FF62758D";
+export const MUTED = XL.muted;
 
-export const ALERT = "FFFFE8DA";
+export const ALERT = XL.warningSoft;
 
 export const KG_FMT = '#,##0.000;[Red](#,##0.000);"–"';
 
@@ -249,7 +250,7 @@ export function styleData(sheet: ExcelJS.Worksheet, lastRow: number, colCount: n
       cell.fill = color(r % 2 === 0 ? PALE : WHITE);
       cell.font = { name: "Aptos", size: 10, color: { argb: TEXT } };
       cell.alignment = { vertical: "middle", horizontal: c >= 3 ? "right" : "left" };
-      cell.border = { bottom: { style: "hair", color: { argb: "FFE6EDF3" } } };
+      cell.border = { bottom: { style: "hair", color: { argb: XL.brandSoft } } };
     }
   }
   if (lastRow >= 5) sheet.autoFilter = { from: "A4", to: `${sheet.getColumn(colCount).letter}${lastRow}` };

@@ -1,4 +1,5 @@
 /** The per-bale sheets of the all-locations inventory workbook. */
+import { XL } from "@shared/reportColors";
 import { solidFill } from "../../../lib/excelSheet";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { MoneyDecimal, sumMoney, toMoney } from "../../../lib/money";
@@ -90,8 +91,8 @@ export function addGarbageDetailSheet({ bales, includeCost, showStatus, layout }
   const { locationMap, productCategoryNameMap, isWiperOrGarbage, workbook, NUM_FMT, styleHeaderRow, applyDataRow } =
     layout;
   // Sheet 4: Garbage & Wiper Bale Details (individual ref numbers)
-  const HEADER_ORANGE_ALL = "FF7B3F00";
-  const ROW_WG_DETAIL_ALT_ALL = "FFFFF8F0";
+  const HEADER_ORANGE_ALL = XL.warning;
+  const ROW_WG_DETAIL_ALT_ALL = XL.warningSoft;
 
   const garbageBalesAll = bales.filter((b) => {
     const pid = b.productId ?? 0;
@@ -166,7 +167,7 @@ function addGarbageTotalRow(
   includeCost: boolean,
   NUM_FMT: string
 ) {
-  const TOTAL_BG_ALL = "FFE8F0FE";
+  const TOTAL_BG_ALL = XL.brandSoft;
   garbageDetailSheetAll.addRow({});
   const gtd: Record<string, string | number> = {
     locationName: "GRAND TOTAL",

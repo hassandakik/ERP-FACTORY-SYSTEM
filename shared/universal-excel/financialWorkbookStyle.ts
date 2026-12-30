@@ -8,6 +8,7 @@
  */
 import type ExcelJS from "exceljs";
 import { resolveUniversalExcelAppearance, type UniversalExcelAppearance } from "./design";
+import { applyCompanyAccent } from "./companyAccent";
 
 export interface FinancialSheetAppearance {
   name: string;
@@ -27,6 +28,7 @@ export function styleUniversalFinancialWorkbook(
 ): void {
   const design = resolveUniversalExcelAppearance(appearance);
   workbook.creator = design.brandName;
+  applyCompanyAccent(workbook, design);
   const seen = new Set<string>();
   for (const layout of layouts) {
     if (seen.has(layout.name)) throw new Error("Duplicate financial worksheet style: " + layout.name);

@@ -1,4 +1,5 @@
 // Extracted from ./containerExportEnhancements.ts
+import { XL } from "@shared/reportColors";
 import type ExcelJS from "exceljs";
 
 interface ContainerExportLineItem {
@@ -110,18 +111,18 @@ export function createContainerExportHelpers(FULL_EXPORT_HEADERS: readonly ["COD
 
   function applyBorder(cell: ExcelJS.Cell): void {
     cell.border = {
-      top: { style: "thin", color: { argb: "FFB8C2CF" } },
-      bottom: { style: "thin", color: { argb: "FFB8C2CF" } },
-      left: { style: "thin", color: { argb: "FFB8C2CF" } },
-      right: { style: "thin", color: { argb: "FFB8C2CF" } },
+      top: { style: "thin", color: { argb: XL.line } },
+      bottom: { style: "thin", color: { argb: XL.line } },
+      left: { style: "thin", color: { argb: XL.line } },
+      right: { style: "thin", color: { argb: XL.line } },
     };
   }
 
   function styleTitleRow(row: ExcelJS.Row): void {
     row.height = 28;
     row.eachCell({ includeEmpty: true }, (cell) => {
-      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1B2A4A" } };
-      cell.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 13 };
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: XL.brand } };
+      cell.font = { bold: true, color: { argb: XL.white }, size: 13 };
       cell.alignment = { horizontal: "center", vertical: "middle" };
       applyBorder(cell);
     });
@@ -130,8 +131,8 @@ export function createContainerExportHelpers(FULL_EXPORT_HEADERS: readonly ["COD
   function styleInfoRow(row: ExcelJS.Row): void {
     row.height = 22;
     row.eachCell({ includeEmpty: true }, (cell) => {
-      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFBDD7EE" } };
-      cell.font = { bold: true, size: 11, color: { argb: "FF172033" } };
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: XL.brandTint } };
+      cell.font = { bold: true, size: 11, color: { argb: XL.ink } };
       cell.alignment = { horizontal: "center", vertical: "middle" };
       applyBorder(cell);
     });
@@ -140,8 +141,8 @@ export function createContainerExportHelpers(FULL_EXPORT_HEADERS: readonly ["COD
   function styleHeaderRow(row: ExcelJS.Row): void {
     row.height = 22;
     row.eachCell({ includeEmpty: true }, (cell, columnNumber) => {
-      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF2E3B4E" } };
-      cell.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 10 };
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: XL.ink } };
+      cell.font = { bold: true, color: { argb: XL.white }, size: 10 };
       cell.alignment = {
         horizontal: columnNumber === 3 ? "left" : "center",
         vertical: "middle",

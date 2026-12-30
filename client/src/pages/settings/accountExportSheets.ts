@@ -1,4 +1,5 @@
 // Extracted from ./useExportAccountsSectionState.ts
+import { XL } from "@shared/reportColors";
 import { settingsExportsText } from "@/i18n/catalog/settings-exports";
 import { formatDate } from "@/lib/format";
 import type { ExcelJS } from "@/lib/excelHelper";
@@ -57,7 +58,7 @@ export function addSheetForChunk(
 
   const headerRow = ws.getRow(1);
   headerRow.font = { bold: true, size: 11 };
-  headerRow.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE8EAF6" } };
+  headerRow.fill = { type: "pattern", pattern: "solid", fgColor: { argb: XL.brandSoft } };
   headerRow.alignment = { horizontal: "center" };
   let runningBalance = startBalance;
   for (const txn of txnsChunk) {
@@ -74,7 +75,7 @@ export function addSheetForChunk(
       balance: runningBalance,
     });
     const row = ws.addRow(buildAddRowInput());
-    row.getCell("balance").font = { color: { argb: runningBalance >= 0 ? "FF1B5E20" : "FFB71C1C" } };
+    row.getCell("balance").font = { color: { argb: runningBalance >= 0 ? XL.success : XL.danger } };
   }
 
   if (txnsChunk.length > 0) {
@@ -88,7 +89,7 @@ export function addSheetForChunk(
       balance: "",
     });
     totalRow.font = { bold: true };
-    totalRow.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF5F5F5" } };
+    totalRow.fill = { type: "pattern", pattern: "solid", fgColor: { argb: XL.panel } };
   }
 
   ["debit", "credit", "balance"].forEach((key) => {

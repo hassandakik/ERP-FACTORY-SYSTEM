@@ -1,4 +1,5 @@
 // Extracted from ./excelHelper.ts
+import { XL } from "@shared/reportColors";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import type ExcelJS from "exceljs";
 
@@ -64,9 +65,9 @@ export function prepareNoCostContainerItemsSheet(worksheet: ExcelJS.Worksheet): 
     cell.fill = {
       type: "pattern",
       pattern: "solid",
-      fgColor: { argb: "FF1B2A4A" },
+      fgColor: { argb: XL.brand },
     };
-    cell.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 11 };
+    cell.font = { bold: true, color: { argb: XL.white }, size: 11 };
     cell.alignment = {
       horizontal: colNum === 4 ? "center" : "right",
       vertical: "middle",

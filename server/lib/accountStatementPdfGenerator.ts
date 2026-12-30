@@ -6,6 +6,7 @@
  * Layout: 5 columns — DATE | PARTICULARS | DEBIT | CREDIT | BALANCE
  */
 
+import { PDF } from "@shared/reportColors";
 import { loadFileDates } from "./fileDates";
 import { sumMoney } from "./money";
 import { buildAccountStatementRows, type StatementPdfOptions } from "./buildAccountStatementRows";
@@ -46,7 +47,7 @@ export async function generateAccountStatementPdf(opts: StatementPdfOptions): Pr
   const fmtBalance = (amount: number) =>
     `${fmtAmt(amount)} ${amount >= 0 ? (isSupplier ? t.cr : t.dr) : isSupplier ? t.dr : t.cr}`;
 
-  drawRow(["", t.openingBalance, "-", "-", fmtBalance(openingBalance)], { fill: "#EFF3FB" });
+  drawRow(["", t.openingBalance, "-", "-", fmtBalance(openingBalance)], { fill: PDF.brandSoft });
   for (const row of rowsWithBalance) {
     drawRow([
       fmtDate(row.voucherDate),
@@ -64,14 +65,14 @@ export async function generateAccountStatementPdf(opts: StatementPdfOptions): Pr
   const summary = { fontSize: 8.5, height: 18 };
   drawRow(["", t.periodTotal, fmtAmt(totD), fmtAmt(totC), ""], {
     ...summary,
-    fill: "#EFF3FB",
+    fill: PDF.brandSoft,
     gap: 4,
     keepWithNext: 18,
   });
   drawRow(["", t.closingBalance, "", "", fmtBalance(closingBal)], {
     ...summary,
-    fill: "#1F3864",
-    color: "#ffffff",
+    fill: PDF.brand,
+    color: PDF.white,
     bold: true,
   });
 

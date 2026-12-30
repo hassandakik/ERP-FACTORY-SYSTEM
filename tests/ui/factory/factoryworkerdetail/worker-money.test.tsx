@@ -60,7 +60,7 @@ describe("statement", () => {
     await exportAs(page, "Print");
     expect(prints).toHaveLength(1);
     const printed = new DOMParser().parseFromString(prints[0], "text/html");
-    expect(printed.querySelector(".sub")?.textContent).toBe("W-7 · Amina Diallo");
+    expect(printed.querySelector(".subtitle")?.textContent).toBe("W-7 · Amina Diallo");
     expect(printed.querySelector("tfoot")?.textContent).toBe("TOTAL$900.00$15.00$60.00$150.00$610.00");
   });
 

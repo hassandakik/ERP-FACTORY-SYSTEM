@@ -78,7 +78,7 @@ export type FortuneCellValue = {
 
 export function argbToHex(argb?: string): string | undefined {
   if (!argb || argb.length < 6) return undefined;
-  // ExcelJS ARGB: 'FF0000FF' (AA RR GG BB) → '#0000FF'
+  // ExcelJS ARGB: XL.info (AA RR GG BB) → '#0000FF'
   const hex = argb.length >= 8 ? argb.slice(2) : argb;
   return `#${hex.toUpperCase()}`;
 }

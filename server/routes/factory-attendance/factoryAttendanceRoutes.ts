@@ -1,4 +1,6 @@
-import { drawCompanyLogo, streamPdf } from "../../lib/pdfDocument";
+import { createCompanyPdf } from "../../services/companyPdf";
+import { PDF } from "@shared/reportColors";
+import { drawCompanyHeading, streamPdf } from "../../lib/pdfDocument";
 import { createPdfTable } from "../../lib/pdfTable";
 import { registerMachineAttendanceRoutes } from "./machineAttendanceRoutes";
 import { registerAttendanceDeviceManagement } from "./attendanceDeviceManagementRoutes";
@@ -7,7 +9,6 @@ import { parseId } from "../../lib/parseId";
 import { sendHttpError } from "../../lib/httpHandlers";
 import type { Express, Request, Response, RequestHandler } from "express";
 import { eq, and, inArray, gte, lte } from "drizzle-orm";
-import PDFDocument from "pdfkit";
 import { factoryAttendance, factoryWorkers } from "@shared/schema";
 import { registerFactoryAttendanceDailyRoutes, getFactoryCompanyId } from "./registerFactoryAttendanceDailyRoutes";
 
@@ -150,11 +151,11 @@ export function registerFactoryAttendanceRoutes(app: Express, requireAuth: Reque
       ).length;
       const unmarked = rows.filter((r: { status: string }) => r.status === "—").length;
 
-      const doc = new PDFDocument({ margin: 40, size: "A4" });
+      const doc = await createCompanyPdf(companyId, { margin: 40, size: "A4" });
       streamPdf(res, doc, `attendance-${date}.pdf`);
 
       // Title
-      if (drawCompanyLogo(doc)) doc.moveDown(0.4);
+      drawCompanyHeading(doc);
       doc.fontSize(18).font("Helvetica-Bold").text("Attendance Report", { align: "center" });
       doc.moveDown(0.3);
       const resolveShiftShift = () => `Date: ${date}${shift ? `   Shift: ${shift}` : ""}`;
@@ -195,21 +196,21 @@ function drawAttendanceTable(doc: PDFKit.PDFDocument, rows: AttendanceReportRow[
     ],
     fontSize: 9,
     rowHeight: 16,
-    color: "#111827",
-    header: { fill: "#e5e7eb", height: 18 },
-    stripe: "#f9fafb",
+    color: PDF.ink,
+    header: { fill: PDF.panel, height: 18 },
+    stripe: PDF.panel,
   });
   const statusColors = new Map([
-    ["Present", "#15803d"],
-    ["Absent", "#b91c1c"],
-    ["Late", "#b45309"],
+    ["Present", PDF.success],
+    ["Absent", PDF.danger],
+    ["Late", PDF.warning],
   ]);
   for (const row of rows) {
     table.row([
       row.fullName || "",
       row.employeeCode || "—",
       row.department || "—",
-      { text: row.status, color: statusColors.get(row.status) ?? "#374151" },
+      { text: row.status, color: statusColors.get(row.status) ?? PDF.ink },
     ]);
   }
 }

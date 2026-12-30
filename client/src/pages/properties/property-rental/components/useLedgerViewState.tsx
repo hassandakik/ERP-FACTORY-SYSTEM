@@ -1,4 +1,5 @@
 // Extracted from ./LedgerView.tsx to keep that module under the source-size cap.
+import { PRINT, reportPrintCss } from "@shared/printStyles";
 import { formatDate } from "@/lib/format";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
@@ -127,30 +128,20 @@ export function useLedgerViewState({
     const schedRows = buildPayRows(scheduledPayments);
     const guarRows = buildPayRows(guaranteePayments);
 
-    const balColor = balance > 0 ? "#cc0000" : balance < 0 ? "#006600" : "#000";
+    const balColor = balance > 0 ? PRINT.danger : balance < 0 ? PRINT.success : PRINT.ink;
     const startStr = contract.startDate ? escapeHtml(formatDate(contract.startDate)) : "—";
 
     const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${propertyRentalText("property-rental.stmtTitle")} — ${escapeHtml(contract.tenantName)}</title>
     <style>
-      body { font-family: Arial, sans-serif; font-size: 11px; color: #111; margin: 0; padding: 20px; }
-      h1 { font-size: 18px; margin: 0 0 2px 0; color: #1a3a6b; }
-      .subtitle { font-size: 12px; color: #555; margin-bottom: 16px; }
-      .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 24px; margin-bottom: 16px; background: #f4f6fb; border: 1px solid #dde3f0; border-radius: 6px; padding: 12px 16px; }
-      .info-grid .lbl { font-weight: 700; color: #555; font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; }
+      ${reportPrintCss({ fontSize: "11px" })}
+      .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 24px; margin-bottom: 16px; background: ${PRINT.panel}; border: 1px solid ${PRINT.line}; border-radius: 6px; padding: 12px 16px; }
+      .info-grid .lbl { font-weight: 700; color: ${PRINT.muted}; font-size: 10px; text-transform: uppercase; }
       .info-grid .val { font-size: 12px; font-weight: 600; }
-      table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
-      th { background: #1a3a6b; color: #fff; font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; text-align: left; padding: 6px 10px; }
-      th.num { text-align: right; }
-      td { padding: 5px 10px; border-bottom: 1px solid #eee; }
-      td.num { text-align: right; font-variant-numeric: tabular-nums; }
-      td.note { color: #666; }
-      tr.total td { background: #e9ecf5; font-weight: 700; border-top: 2px solid #aaa; }
-      h2 { font-size: 13px; margin: 20px 0 6px 0; color: #1a3a6b; }
+      table { margin-bottom: 16px; }
       @media screen {
         [data-mobile-matrix] { max-width: 100%; overflow-x: auto; }
         .info-grid .val, td.note { overflow-wrap: anywhere; }
       }
-      @media print { body { padding: 0; } }
     </style></head><body>
     <h1>${formerStatement ? propertyRentalText("property-rental.stmtFormerTitle") : propertyRentalText("property-rental.stmtTitle")}</h1>
     <div class="subtitle">${propertyRentalText("property-rental.stmtGenerated", { date: formatDate(new Date()) })}</div>
@@ -175,9 +166,9 @@ export function useLedgerViewState({
     </table></div>
     ${
       draftNote.trim()
-        ? `<div style="margin:16px 0;padding:10px 14px;background:#f4f6fb;border:1px solid #dde3f0;border-radius:6px;font-size:11px;">
-      <div style="font-weight:700;color:#555;font-size:10px;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px;">${propertyRentalText("property-rental.stmtNote")}</div>
-      <div style="white-space:pre-wrap;color:#111">${draftNote.trim().replace(/</g, "&lt;").replace(/>/g, "&gt;")}</div>
+        ? `<div style="margin:16px 0;padding:10px 14px;background:${PRINT.panel};border:1px solid ${PRINT.line};border-radius:6px;font-size:11px;">
+      <div style="font-weight:700;color:${PRINT.muted};font-size:10px;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px;">${propertyRentalText("property-rental.stmtNote")}</div>
+      <div style="white-space:pre-wrap;color:${PRINT.ink}">${draftNote.trim().replace(/</g, "&lt;").replace(/>/g, "&gt;")}</div>
     </div>`
         : ""
     }
@@ -190,15 +181,15 @@ export function useLedgerViewState({
     }
     ${
       scheduledPayments.length > 0
-        ? `<h2 style="color:#b45309">${propertyRentalText("property-rental.stmtScheduled")}</h2>
+        ? `<h2 style="color:${PRINT.warning}">${propertyRentalText("property-rental.stmtScheduled")}</h2>
     <div data-mobile-matrix><table><thead><tr><th>${propertyRentalText("property-rental.stmtDate")}</th><th>${propertyRentalText("property-rental.stmtFor")}</th><th class="num">${propertyRentalText("property-rental.stmtAmount")}</th><th>${propertyRentalText("property-rental.stmtNotes")}</th></tr></thead>
     <tbody>${schedRows}</tbody></table></div>`
         : ""
     }
     ${
       guaranteePayments.length > 0
-        ? `<h2 style="color:#2155a8">${propertyRentalText("property-rental.stmtGuaranteeActivity")}</h2>
-    <p style="font-size:10px;color:#888;margin:-2px 0 8px 0">${propertyRentalText("property-rental.stmtGuaranteeNote")}</p>
+        ? `<h2 style="color:${PRINT.info}">${propertyRentalText("property-rental.stmtGuaranteeActivity")}</h2>
+    <p style="font-size:10px;color:${PRINT.muted};margin:-2px 0 8px 0">${propertyRentalText("property-rental.stmtGuaranteeNote")}</p>
     <div data-mobile-matrix><table><thead><tr><th>${propertyRentalText("property-rental.stmtDate")}</th><th>${propertyRentalText("property-rental.stmtFor")}</th><th class="num">${propertyRentalText("property-rental.stmtAmount")}</th><th>${propertyRentalText("property-rental.stmtNotes")}</th></tr></thead>
     <tbody>${guarRows}</tbody></table></div>`
         : ""

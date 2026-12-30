@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { XL } from "@shared/reportColors";
 import { sendDocumentWorkbook } from "../../../../services/companyReportWorkbook";
 import { loadCompanyDocumentIdentity } from "../../../../services/companyDocumentIdentity";
 import { loadFileDates } from "../../../../lib/fileDates";
@@ -84,10 +85,10 @@ export function registerOrderLoadingStatusExportRoutes(app: Express) {
           dr.getCell(1).alignment = { horizontal: "center" };
           dr.eachCell((cell) => {
             cell.border = {
-              top: { style: "thin", color: { argb: "FFDDDDDD" } },
-              bottom: { style: "thin", color: { argb: "FFDDDDDD" } },
-              left: { style: "thin", color: { argb: "FFDDDDDD" } },
-              right: { style: "thin", color: { argb: "FFDDDDDD" } },
+              top: { style: "thin", color: { argb: XL.line } },
+              bottom: { style: "thin", color: { argb: XL.line } },
+              left: { style: "thin", color: { argb: XL.line } },
+              right: { style: "thin", color: { argb: XL.line } },
             };
           });
         });

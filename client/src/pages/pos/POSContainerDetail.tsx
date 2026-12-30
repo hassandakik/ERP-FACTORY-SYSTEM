@@ -1,10 +1,9 @@
-import { downloadBlob } from "@/lib/downloadBlob";
+import { downloadContainerPackingList } from "@/lib/containerPackingListExcel";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useParams } from "wouter";
 import { ArrowLeft, Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { exportFileName } from "@/lib/exportFile";
 import { searchAny } from "@shared/searchNormalization";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDateFormat } from "@/contexts/DateFormatContext";
@@ -48,109 +47,16 @@ export default function POSContainerDetail() {
   async function exportNoCostNoFreight() {
     if (!data) return;
     try {
-      const { ExcelJS } = await import("@/lib/excelHelper");
-      const supplierLabel = data.container.supplierCode || data.container.supplierName || "";
-      const containerNumber = data.container.containerNumber || "";
-      const truckNumber = data.container.numberPlate || "";
-
-      // Match the ERP container No Cost / Freight export format exactly.
-      const wb = new ExcelJS.Workbook();
-      const ws = wb.addWorksheet("Container Items");
-
-      // Column definitions: NO | BARCODE (hidden) | DESCRIPTION | Q'TY
-      ws.columns = [
-        { key: "no", width: 6 },
-        { key: "bc", width: 20, hidden: true },
-        { key: "desc", width: 70 },
-        { key: "qty", width: 18 },
-      ];
-
-      // Row 1: supplier label (merged A1:D1)
-      ws.addRow([supplierLabel, "", "", ""]);
-      ws.mergeCells("A1:D1");
-      const r1 = ws.getRow(1);
-      r1.height = 28;
-      r1.eachCell((cell) => {
-        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1B2A4A" } };
-        cell.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 13 };
-        cell.alignment = { horizontal: "center", vertical: "middle" };
-        cell.border = {
-          top: { style: "thin" },
-          bottom: { style: "thin" },
-          left: { style: "thin" },
-          right: { style: "thin" },
-        };
+      await downloadContainerPackingList({
+        supplier: data.container.supplierCode || data.container.supplierName || "",
+        containerNumber: data.container.containerNumber || "",
+        truckNumber: data.container.numberPlate || "",
+        items: data.items.map((item) => ({
+          code: item.itemCode || "",
+          name: item.itemName || "",
+          quantity: Number.parseFloat(item.quantity) || 0,
+        })),
       });
-
-      // Row 2: container (A2:C2) + truck (D2)
-      ws.addRow([`CONTAINER: ${containerNumber}`, "", "", `TRUCK: ${truckNumber}`]);
-      ws.mergeCells("A2:C2");
-      const r2 = ws.getRow(2);
-      r2.height = 22;
-      r2.eachCell({ includeEmpty: true }, (cell) => {
-        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFBDD7EE" } };
-        cell.font = { bold: true, size: 11 };
-        cell.alignment = { horizontal: "center", vertical: "middle" };
-        cell.border = {
-          top: { style: "thin" },
-          bottom: { style: "thin" },
-          left: { style: "thin" },
-          right: { style: "thin" },
-        };
-      });
-
-      // Row 3: column headers
-      ws.addRow(["NO", "BARCODE", "DESCRIPTION", "Q'TY"]);
-      const r3 = ws.getRow(3);
-      r3.eachCell((cell, colNum) => {
-        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF2E3B4E" } };
-        cell.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 10 };
-        cell.alignment = {
-          horizontal: colNum === 3 ? "left" : "center",
-          vertical: "middle",
-        };
-        cell.border = {
-          top: { style: "thin" },
-          bottom: { style: "thin" },
-          left: { style: "thin" },
-          right: { style: "thin" },
-        };
-      });
-
-      // Rows 4+: line items
-      data.items.forEach((item, index) => {
-        const rowNumber = index + 1;
-        const isEven = rowNumber % 2 === 0;
-        const row = ws.addRow([
-          rowNumber,
-          item.itemCode || "",
-          item.itemName || "",
-          Number.parseFloat(item.quantity) || 0,
-        ]);
-        row.eachCell({ includeEmpty: true }, (cell, colNum) => {
-          if (isEven) {
-            cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF2F6FC" } };
-          }
-          cell.alignment = {
-            horizontal: colNum === 3 ? "left" : "center",
-            vertical: "middle",
-            wrapText: colNum === 3,
-          };
-          cell.border = {
-            top: { style: "thin" },
-            bottom: { style: "thin" },
-            left: { style: "thin" },
-            right: { style: "thin" },
-          };
-          cell.font = { size: 10 };
-        });
-      });
-
-      ws.views = [{ state: "frozen", xSplit: 0, ySplit: 3 }];
-
-      const buffer = await wb.xlsx.writeBuffer();
-      const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
-      downloadBlob(blob, exportFileName(`container ${containerNumber} no cost`, "xlsx"));
 
       toast({
         title: t("pos.pOSContainerDetail.noCostExportDownloaded"),

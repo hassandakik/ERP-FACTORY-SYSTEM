@@ -369,5 +369,6 @@
   "shell.notification": "Notification",
   "shell.staleUpdateTitle": "Mise à jour de l’application requise",
   "shell.staleUpdateText": "Le navigateur n’a pas pu charger les derniers fichiers de l’application. Vérifiez votre connexion, puis actualisez une fois.",
-  "shell.productsLoadedScroll": "{loadedCount} produits chargés sur {total} · faites défiler pour en charger plus"
+  "shell.productsLoadedScroll": "{loadedCount} produits chargés sur {total} · faites défiler pour en charger plus",
+  "shell.pageDataNotLoaded": "Certaines informations de cette page n’ont pas pu être chargées. Des enregistrements peuvent manquer dans les listes et les totaux."
 }

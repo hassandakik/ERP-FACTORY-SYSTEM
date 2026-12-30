@@ -1,3 +1,4 @@
+import { XL } from "@shared/reportColors";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 // Extracted from ./registerLocationInventoryExcelExportRoute.ts
 import ExcelJS from "exceljs";
@@ -21,6 +22,11 @@ const NUM_FMT = excelNumberFormat("weight");
 const moneyFmt = excelNumberFormat("money", { currencyCode: "USD" });
 const rateFmt = excelNumberFormat("unit-price", { currencyCode: "USD" });
 const INT_FMT = "#,##0";
+
+const BOOK_COLUMNS = [
+  { header: "Lost Bales", key: "lostCount", width: 14 },
+  { header: "Available Bales", key: "availableCount", width: 16 },
+];
 
 export async function buildLocationInventoryExcelWorkbook(
   {
@@ -73,21 +79,21 @@ export async function buildLocationInventoryExcelWorkbook(
   workbook.creator = "Factory System";
   workbook.created = new Date();
 
-  const HEADER_BLUE = "FF1F4E79"; // dark navy
-  const HEADER_PURPLE = "FF4B2D7F"; // dark purple for wiper/garbage sheet
-  const HEADER_TEAL = "FF1D5F6A"; // dark teal for bale detail
-  const ROW_ALT = "FFF5F8FF"; // very light blue alternating
-  const ROW_WG_ALT = "FFFAF5FF"; // very light purple alternating
-  const TOTAL_BG = "FFE8F0FE";
+  const HEADER_BLUE = XL.brand;
+  const HEADER_PURPLE = XL.accent;
+  const HEADER_TEAL = XL.teal;
+  const ROW_ALT = XL.panel;
+  const ROW_WG_ALT = XL.accentSoft;
+  const TOTAL_BG = XL.brandSoft;
 
   const styleHeaderRow = (row: ExcelJS.Row, argbColor: string) => {
     row.height = 20;
     row.eachCell((cell: ExcelJS.Cell) => {
-      cell.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 11 };
+      cell.font = { bold: true, color: { argb: XL.white }, size: 11 };
       cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: argbColor } };
       cell.alignment = { vertical: "middle", horizontal: "center", wrapText: false };
       cell.border = {
-        bottom: { style: "medium", color: { argb: "FFD0D0D0" } },
+        bottom: { style: "medium", color: { argb: XL.line } },
       };
     });
   };
@@ -115,7 +121,7 @@ export async function buildLocationInventoryExcelWorkbook(
       { header: "Product Name", key: "productName", width: 38 },
       { header: "Category", key: "category", width: 22 },
       { header: "Bales", key: "baleCount", width: 10 },
-      ...(bookView ? [{ header: "Lost Bales", key: "lostCount", width: 14 }, { header: "Available Bales", key: "availableCount", width: 16 }] : []),
+      ...(bookView ? BOOK_COLUMNS : []),
       { header: "Wt/Bale (kg)", key: "weightPerBale", width: 14 },
       { header: "Total KG", key: "totalWeight", width: 14 },
     ];

@@ -1,4 +1,5 @@
 // Extracted from ./generateNetPositionExcel.ts
+import { XL } from "@shared/reportColors";
 import { solidFill } from "../lib/excelSheet";
 import { round2 } from "../netPositionHelper";
 import { C, currencyFmt, buildNetPositionSummarySheets, setThin } from "./generateMonthEnds";
@@ -25,7 +26,7 @@ export function writeNetPositionMonthlyBreakdown({
     if (inc.revenueLines.length > 0) {
       const rHdr = wsInc.addRow(["  Revenue", "", "", ""]);
       rHdr.eachCell((cell) => {
-        cell.fill = solidFill("FF16A34A");
+        cell.fill = solidFill(XL.success);
         cell.font = { bold: true, color: { argb: C.WHITE }, size: 10 };
       });
       for (const l of inc.revenueLines) {
@@ -42,7 +43,7 @@ export function writeNetPositionMonthlyBreakdown({
       rTot.getCell(3).numFmt = currencyFmt;
       rTot.getCell(3).font = { bold: true, color: { argb: C.GREEN } };
       rTot.eachCell((cell) => {
-        cell.fill = solidFill("FFB3F5D3");
+        cell.fill = solidFill(XL.successSoft);
       });
     }
 
@@ -68,7 +69,7 @@ export function writeNetPositionMonthlyBreakdown({
       eTot.getCell(3).numFmt = currencyFmt;
       eTot.getCell(3).font = { bold: true, color: { argb: C.RED } };
       eTot.eachCell((cell) => {
-        cell.fill = solidFill("FFFDCFCF");
+        cell.fill = solidFill(XL.dangerSoft);
       });
     }
 
@@ -82,8 +83,8 @@ export function writeNetPositionMonthlyBreakdown({
     niRow.eachCell((cell) => {
       cell.fill = solidFill(C.YELLOW_BG);
       cell.border = {
-        top: { style: "thin", color: { argb: "FFAAAAAA" } },
-        bottom: { style: "thin", color: { argb: "FFAAAAAA" } },
+        top: { style: "thin", color: { argb: XL.faint } },
+        bottom: { style: "thin", color: { argb: XL.faint } },
       };
     });
 

@@ -1,4 +1,5 @@
 // Extracted from ./monthlyProductionExcelExport.ts
+import { XL } from "@shared/reportColors";
 import type { UniversalExcelAppearance } from "@shared/universal-excel/design";
 import { type MonthlyProductionExportBale } from "./monthlyProductionWorkbookDrilldown";
 
@@ -21,17 +22,17 @@ export type MonthlyProductionExcelOptions = {
 };
 
 export const PALETTE = {
-  navy: "FF182437",
-  blue: "FF1E40AF",
-  title: "FF0F172A",
-  subdued: "FF475569",
-  border: "FFE2E8F0",
-  white: "FFFFFFFF",
-  stripe: "FFF1F5F9",
-  emeraldFill: "FFD1FAE5",
-  emeraldText: "FF065F46",
-  redFill: "FFFEE2E2",
-  redText: "FF991B1B",
-  totalFill: "FFDBEAFE",
-  totalText: "FF1E3A8A",
+  navy: XL.brand,
+  blue: XL.brandMid,
+  title: XL.ink,
+  subdued: XL.muted,
+  border: XL.line,
+  white: XL.white,
+  stripe: XL.panel,
+  emeraldFill: XL.successSoft,
+  emeraldText: XL.success,
+  redFill: XL.dangerSoft,
+  redText: XL.danger,
+  totalFill: XL.brandSoft,
+  totalText: XL.brand,
 };

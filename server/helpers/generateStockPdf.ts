@@ -8,6 +8,7 @@
  * ensureSpace() always calls it as a function.
  */
 
+import { PDF } from "@shared/reportColors";
 import { pool } from "../db";
 import { loadStockPdfRows, type StockPdfOptions } from "./loadStockPdfRows";
 export type { StockPdfOptions } from "./loadStockPdfRows";
@@ -16,13 +17,13 @@ import { createStockPdfDocument, X_RIGHT } from "./createStockPdfDocument";
 import { drawStockPdfGrandTotal, X_LEFT, CONTENT_W, CLR_WHITE, fmtQty, fmtAmt } from "./drawStockPdfGrandTotal";
 
 // ── Brand colours ─────────────────────────────────────────────────────────────
-const CLR_BRAND = "#0f172a"; // dark navy  — header bar + group rows
-const CLR_MUTED = "#94a3b8"; // slate-400  — subtitle / meta text
-const CLR_BODY = "#1e293b"; // slate-800  — item text
-const CLR_ROW_ALT = "#f8fafc"; // slate-50   — alternating row stripe
-const CLR_ROW_NEG = "#fff0f0"; // red tint   — negative qty
-const CLR_SEP = "#b0bec8"; // slate-300+ — row divider (visible)
-const CLR_NEG_TEXT = "#c2272d"; // red        — negative qty text
+const CLR_BRAND = PDF.brand;
+const CLR_MUTED = PDF.faint;
+const CLR_BODY = PDF.ink;
+const CLR_ROW_ALT = PDF.panel;
+const CLR_ROW_NEG = PDF.dangerSoft;
+const CLR_SEP = PDF.line;
+const CLR_NEG_TEXT = PDF.danger;
 
 export interface StockPdfResult {
   buffer: Buffer;
@@ -98,9 +99,8 @@ export async function generateStockPdf(
   const stockPdfTotalsAndTitles = computeStockPdfTotalsAndTitles({ rows }, locationName, companyName, stockGroupId);
   const { grandTotalQty, grandTotalValue, uomFirst, dateStr, printedStr, mainTitle, subTitle, COL_UOM_W, COL_NUM_W } =
     stockPdfTotalsAndTitles;
-  const stockPdfDocument = await createStockPdfDocument({ COL_UOM_W, COL_NUM_W }, includeCost);
   const { X_NUM, COL_RATE_W, COL_VAL_W, X_VAL, X_RATE, HEADER_BAR_H, META_H, COL_HDR_H, doc, pdfReady } =
-    stockPdfDocument;
+    await createStockPdfDocument({ COL_UOM_W, COL_NUM_W }, includeCost, companyId);
 
   let pageNum = 1;
   let rowIndex = 0; // used for alternating rows
@@ -130,34 +130,34 @@ export async function generateStockPdf(
     doc.text(mainTitle, X_LEFT, 10, { width: CONTENT_W, align: "center", lineBreak: false });
 
     // Subtitle — muted, smaller
-    doc.font("Helvetica").fontSize(9).fillColor(CLR_MUTED);
+    doc.font("Helvetica").fontSize(9).fillColor(PDF.brandSoft);
     doc.text(subTitle, X_LEFT, 30, { width: CONTENT_W - 80, align: "center", lineBreak: false });
 
     // Date — right side of the bar, same row as subtitle
-    doc.font("Helvetica").fontSize(9).fillColor(CLR_MUTED);
+    doc.font("Helvetica").fontSize(9).fillColor(PDF.brandSoft);
     doc.text(dateStr, X_LEFT, 30, { width: CONTENT_W, align: "right", lineBreak: false });
 
     // ── Meta row (printed / page) ─────────────────────────────────────────────
     const metaY = HEADER_BAR_H + 4;
-    doc.font("Helvetica").fontSize(7.5).fillColor("#888888");
+    doc.font("Helvetica").fontSize(7.5).fillColor(PDF.muted);
     doc.text(`Printed: ${printedStr}`, X_LEFT, metaY, { lineBreak: false });
     doc.text(`Page ${pageNum}`, X_LEFT, metaY, { width: CONTENT_W, align: "right", lineBreak: false });
 
     // ── Column header row ─────────────────────────────────────────────────────
     const thY = metaY + META_H;
     doc.save();
-    doc.rect(X_LEFT, thY, CONTENT_W, COL_HDR_H).fill("#f1f5f9");
+    doc.rect(X_LEFT, thY, CONTENT_W, COL_HDR_H).fill(PDF.panel);
     // top + bottom border
-    doc.moveTo(X_LEFT, thY).lineTo(X_RIGHT, thY).strokeColor("#cbd5e1").lineWidth(1).stroke();
+    doc.moveTo(X_LEFT, thY).lineTo(X_RIGHT, thY).strokeColor(PDF.line).lineWidth(1).stroke();
     doc
       .moveTo(X_LEFT, thY + COL_HDR_H)
       .lineTo(X_RIGHT, thY + COL_HDR_H)
-      .strokeColor("#cbd5e1")
+      .strokeColor(PDF.line)
       .lineWidth(1)
       .stroke();
     doc.restore();
 
-    doc.font("Helvetica-Bold").fontSize(8).fillColor("#64748b");
+    doc.font("Helvetica-Bold").fontSize(8).fillColor(PDF.muted);
 
     // Particulars
     doc.text("PARTICULARS", X_LEFT + 4, thY + 7, { lineBreak: false });
@@ -241,7 +241,8 @@ export async function generateStockPdf(
 
       doc.y = iY + ITEM_H;
       rowIndex++;
-    }};
+    }
+  };
   for (const { groupName, items } of grouped) {
     const groupQty = items.reduce((s, r) => s + r.qty, 0);
     const groupValue = items.reduce((s, r) => s + r.totalValue, 0);
@@ -262,7 +263,7 @@ export async function generateStockPdf(
     // group qty number
     doc.text(fmtQty(groupQty), X_NUM - COL_NUM_W, gY + 5, { width: COL_NUM_W, align: "right", lineBreak: false });
     // group uom — muted
-    doc.font("Helvetica").fontSize(8).fillColor(CLR_MUTED);
+    doc.font("Helvetica").fontSize(8).fillColor(PDF.brandSoft);
     doc.text(firstUom, X_NUM + 4, gY + 6, { width: COL_UOM_W, lineBreak: false });
 
     if (includeCost) {

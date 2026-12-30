@@ -1,3 +1,4 @@
+import { XL } from "@shared/reportColors";
 import { describe, expect, it } from "vitest";
 import { ExcelJS } from "@/lib/excelHelper";
 import { buildMonthlyProductionExcelWorkbook, productionMonthTone } from "./monthlyProductionExcelExport";
@@ -61,7 +62,7 @@ describe("monthly production Excel drill-down", () => {
     expect(sheet.pageSetup.fitToWidth).toBe(1);
     expect(sheet.pageSetup.printTitlesRow).toBe("1:6");
     expect(sheet.getCell("E7").fill).toMatchObject({ fgColor: { argb: "FFFEE2E2" } });
-    expect(sheet.getCell("F7").fill).toMatchObject({ fgColor: { argb: "FFD1FAE5" } });
+    expect(sheet.getCell("F7").fill).toMatchObject({ fgColor: { argb: XL.successSoft } });
     expect(sheet.getCell("G7").value).toMatchObject({ result: 15 });
     expect(sheet.getCell("G9").value).toBe(24);
   });

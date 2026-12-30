@@ -1,3 +1,4 @@
+import { XL } from "@shared/reportColors";
 import { formatDate } from "@/lib/format";
 import {
   ALERT,
@@ -36,7 +37,7 @@ export function highlightSupplierTotals({ bySupplier }: CostWorkbook) {
       }
     } else if (bySupplier.getCell(`I${r}`).value) {
       bySupplier.getCell(`I${r}`).fill = color(ALERT);
-      bySupplier.getCell(`I${r}`).font = { name: "Aptos", bold: true, color: { argb: "FF9A3412" } };
+      bySupplier.getCell(`I${r}`).font = { name: "Aptos", bold: true, color: { argb: XL.danger } };
     }
   }
 }

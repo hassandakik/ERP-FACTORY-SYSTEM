@@ -11,6 +11,7 @@ import {
   type ExcelAppearanceSettings,
 } from "@shared/universal-excel/appearanceSettings";
 import { db } from "../db";
+import { logger } from "../lib/logger";
 import { loadCompanyExcelAppearance } from "./excelAppearanceSettings";
 
 export interface CompanyDocumentIdentity {
@@ -35,10 +36,27 @@ export const DEFAULT_DOCUMENT_IDENTITY: CompanyDocumentIdentity = {
   appearance: DEFAULT_EXCEL_APPEARANCE_SETTINGS,
 };
 
+async function loadCompanyName(companyId: number): Promise<string | undefined> {
+  const [company] = await db
+    .select({ name: companies.name })
+    .from(companies)
+    .where(eq(companies.id, companyId))
+    .limit(1);
+  return company?.name;
+}
+
 export async function loadCompanyDocumentIdentity(companyId: number): Promise<CompanyDocumentIdentity> {
-  const [appearance, [company]] = await Promise.all([
-    loadCompanyExcelAppearance(companyId),
-    db.select({ name: companies.name }).from(companies).where(eq(companies.id, companyId)).limit(1),
-  ]);
-  return { heading: documentHeading(company?.name, appearance), appearance };
+  const [appearance, name] = await Promise.all([loadCompanyExcelAppearance(companyId), loadCompanyName(companyId)]);
+  return { heading: documentHeading(name, appearance), appearance };
+}
+
+/** A document is still sent, in the standard design, when the saved one cannot be read. */
+export async function documentIdentityOrDefault(companyId: unknown): Promise<CompanyDocumentIdentity> {
+  if (typeof companyId !== "number") return DEFAULT_DOCUMENT_IDENTITY;
+  try {
+    return await loadCompanyDocumentIdentity(companyId);
+  } catch (error) {
+    logger.warn("Company design could not be read; the document uses the standard one", { companyId, error });
+    return DEFAULT_DOCUMENT_IDENTITY;
+  }
 }

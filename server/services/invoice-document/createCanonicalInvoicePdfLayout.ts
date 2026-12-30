@@ -1,4 +1,6 @@
 // Extracted from ./buildCanonicalInvoicePdf.ts
+import { createCompanyPdf } from "../../services/companyPdf";
+import { PDF } from "@shared/reportColors";
 import { drawCompanyLogo, pdfBytes } from "../../lib/pdfDocument";
 import { applyFactoryPdfLanguage, FACTORY_DOCUMENT_LABELS } from "../factoryDocumentLanguage";
 import type { CanonicalInvoiceDocument, InvoiceRenderOptions } from "./factoryInvoiceDocumentModel";
@@ -18,8 +20,7 @@ export async function createCanonicalInvoicePdfLayout(
   const hideSelling = options.hideSelling === true;
   const noCharges = options.noCharges === true;
   const labels = FACTORY_DOCUMENT_LABELS[language];
-  const PDFDocument = (await import("pdfkit")).default;
-  const doc = new PDFDocument({ margin: 32, size: "A4", layout: "landscape", bufferPages: false });
+  const doc = await createCompanyPdf(document.companyId, { margin: 32, size: "A4", layout: "landscape" });
   applyFactoryPdfLanguage(doc, language);
 
   const completed = pdfBytes(doc);
@@ -51,7 +52,7 @@ export async function createCanonicalInvoicePdfLayout(
     let y = drawInvoiceLogo(firstPage, doc);
     boldFont()
       .fontSize(firstPage ? 14 : 10)
-      .fillColor("#000000");
+      .fillColor(PDF.ink);
     doc.text(firstPage ? labels.invoice : `${labels.invoice} — ${document.invoiceNumber}`, pageLeft, y, {
       width: usableWidth,
       align: "center",
@@ -63,7 +64,7 @@ export async function createCanonicalInvoicePdfLayout(
 
     function drawFirstPageHeader() {
       if (firstPage) {
-        doc.moveTo(pageLeft, y).lineTo(pageRight, y).lineWidth(0.5).strokeColor("#cccccc").stroke();
+        doc.moveTo(pageLeft, y).lineTo(pageRight, y).lineWidth(0.5).strokeColor(PDF.line).stroke();
         y += 9;
         const leftMeta: Array<[string, string]> = [
           [labels.invoiceNo, document.invoiceNumber],
@@ -83,7 +84,7 @@ export async function createCanonicalInvoicePdfLayout(
               ]
             : []),
         ];
-        normalFont().fontSize(8).fillColor("#000000");
+        normalFont().fontSize(8).fillColor(PDF.ink);
         let metaY = y;
         for (let i = 0; i < Math.max(leftMeta.length, rightMeta.length); i++) {
           const left = leftMeta[i];
@@ -137,8 +138,8 @@ export async function createCanonicalInvoicePdfLayout(
   const columns = columnDefs.map((column) => ({ ...column, width: column.width * scale }));
   const drawTableHeader = (y: number) => {
     const height = 18;
-    doc.rect(pageLeft, y, usableWidth, height).fill("#1F3864");
-    boldFont().fillColor("#ffffff").fontSize(7.5);
+    doc.rect(pageLeft, y, usableWidth, height).fill(PDF.brand);
+    boldFont().fillColor(PDF.white).fontSize(7.5);
     let x = pageLeft;
     for (const column of columns) {
       doc.text(column.title, x + 2, y + 5, {
@@ -148,7 +149,7 @@ export async function createCanonicalInvoicePdfLayout(
       });
       x += column.width;
     }
-    normalFont().fillColor("#000000").fontSize(7.5);
+    normalFont().fillColor(PDF.ink).fontSize(7.5);
     return y + height;
   };
   return {

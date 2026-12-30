@@ -1,4 +1,5 @@
 // Extracted from ./statsNetProfitRoutes.ts: a stage of statsNetProfitRoutes.
+import { companyBusinessDate } from "../../services/accounting/companyBusinessDate";
 import { erpNetPositionPartyOptions, isSupplierPartnerCompany } from "../../services/accounting/netPositionRules";
 import { classifyErpNetPosition } from "../../services/accounting/erpNetPositionClassifier";
 import { db } from "../../db";
@@ -99,7 +100,7 @@ export async function statsNetProfitRoutesStep({
   // Check the 30-second TTL cache before touching the DB
   // Monthly SP display uses the business day rather than the Render server's
   // UTC midnight. GC operates in Lebanon unless a company timezone is set.
-  const businessToday = currentBusinessDate();
+  const businessToday = await companyBusinessDate(companyId);
   const { _cacheKey, freshStockRead, _cached } = resolveNetProfitCache(companyId, toDate, businessToday, req);
   if (_cached) {
     const cachedResult = _cached as Record<string, unknown>;
@@ -241,21 +242,6 @@ export async function statsNetProfitRoutesStep({
     expensesAccounts,
     incomeAccounts,
   };
-}
-
-function buildLocalDateParts() {
-  return new Intl.DateTimeFormat("en-US", {
-    timeZone: "Asia/Beirut",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date());
-}
-
-function currentBusinessDate() {
-  const localDateParts = buildLocalDateParts();
-  const localPart = (key: string) => localDateParts.find((part) => part.type === key)?.value || "";
-  return `${localPart("year")}-${localPart("month")}-${localPart("day")}`;
 }
 
 function expenseExcludedAccountIds(companyAccounts: Awaited<ReturnType<typeof loadNetProfitData>>["companyAccounts"]) {

@@ -1,6 +1,7 @@
 // Extracted from ./exports.ts
-import { documentHeading } from "../../services/companyDocumentIdentity";
-import { drawCompanyLogo, streamPdf } from "../../lib/pdfDocument";
+import { createCompanyPdf } from "../../services/companyPdf";
+import { PDF } from "@shared/reportColors";
+import { drawCompanyHeading, streamPdf } from "../../lib/pdfDocument";
 import { createPdfTable } from "../../lib/pdfTable";
 import type { Database } from "../../db";
 import type { Express, Request, Response, RequestHandler } from "express";
@@ -10,8 +11,7 @@ import { logAudit } from "../../services/helpers/auditHelpers";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { eq, and, gte, lte } from "drizzle-orm";
-import PDFDocument from "pdfkit";
-import { factoryWorkers, factoryPayrolls, companies } from "@shared/schema";
+import { factoryWorkers, factoryPayrolls } from "@shared/schema";
 import { getProductionBonusTotalsForPayrollIds } from "../../services/payroll/productionBonusPayrollService";
 import { getSessionUserId } from "../../lib/requestContext";
 
@@ -57,7 +57,6 @@ export function registerFactoryPayrollPdfExportRoutes(app: Express, requireAuth:
         if (hasCompanyIdStartEnd()) {
           return res.status(400).json({ message: "companyId, startDate, and endDate are required" });
         }
-        const [company] = await db.select().from(companies).where(eq(companies.id, companyId));
         const payrollData = await db
           .select({
             payroll: factoryPayrolls,
@@ -81,12 +80,11 @@ export function registerFactoryPayrollPdfExportRoutes(app: Express, requireAuth:
           payrollData.map((row) => row.payroll.id)
         );
 
-        const doc = new PDFDocument({ margin: 30, size: "A4", layout: "landscape" });
+        const doc = await createCompanyPdf(companyId, { margin: 30, size: "A4", layout: "landscape" });
         await auditExport(req, companyId, "PDF", startDate, endDate);
         streamPdf(res, doc, `payroll_${startDate}_${endDate}.pdf`);
 
-        if (drawCompanyLogo(doc)) doc.moveDown(0.5);
-        doc.fontSize(12).font("Helvetica").text(documentHeading(company?.name), { align: "center" });
+        drawCompanyHeading(doc, { gap: 0.5 });
         doc.fontSize(11).text("Factory Payroll Report", { align: "center" });
         doc.fontSize(9).text(`Period: ${startDate} to ${endDate}`, { align: "center" });
         doc.moveDown(1);
@@ -110,7 +108,7 @@ export function registerFactoryPayrollPdfExportRoutes(app: Express, requireAuth:
           fontSize: 7,
           rowHeight: 12,
           paddingY: 3,
-          header: { height: 15, line: "#000000" },
+          header: { height: 15, line: PDF.ink },
         });
 
         const totals = { base: 0, bale: 0, kg: 0, ot: 0, prodBonus: 0, otherBonus: 0, deduct: 0, net: 0 };
@@ -166,7 +164,7 @@ export function registerFactoryPayrollPdfExportRoutes(app: Express, requireAuth:
             totals.deduct.toFixed(2),
             totals.net.toFixed(2),
           ],
-          { bold: true, gap: 10, line: "#000000" }
+          { bold: true, gap: 10, line: PDF.ink }
         );
         doc.end();
       } catch (error: unknown) {

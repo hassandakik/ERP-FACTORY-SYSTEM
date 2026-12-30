@@ -1,3 +1,4 @@
+import { XL } from "@shared/reportColors";
 import { optionalSpecializedExcelAppearance } from "@/lib/excelAppearanceClient";
 import { defined } from "@shared/defined";
 import type { ExcelJS } from "@/lib/excelHelper";
@@ -123,8 +124,8 @@ function applyProfitColors(worksheet: ExcelJS.Worksheet, rowCount: number) {
     for (const col of profitColumns) {
       const cell = row.getCell(col);
       const value = typeof cell.value === "number" ? cell.value : 0;
-      if (value < 0) cell.font = { name: "Aptos", color: { argb: "FFE57373" } };
-      else if (value > 0) cell.font = { name: "Aptos", color: { argb: "FF4CAF50" } };
+      if (value < 0) cell.font = { name: "Aptos", color: { argb: XL.danger } };
+      else if (value > 0) cell.font = { name: "Aptos", color: { argb: XL.success } };
     }
   }
 }

@@ -128,7 +128,7 @@ export async function generateInvoicePdfMeta(
   const compactMode = !!(opts?.compactMode || opts?.whatsappMode);
   const hideProfitCols = opts?.hideProfitCols ?? false;
 
-  const { buffer, pageCount } = await buildPdf({
+  const { buffer, pageCount } = await buildPdf(companyId, {
     voucherDate: formatDbDate(v.voucher_date),
     description: v.description,
     exchangeRate: v.exchange_rate ? toMoney(v.exchange_rate).toNumber() : null,

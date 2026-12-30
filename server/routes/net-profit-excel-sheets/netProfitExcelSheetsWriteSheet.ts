@@ -1,3 +1,4 @@
+import { XL } from "@shared/reportColors";
 import { solidFill } from "../../lib/excelSheet";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 // Extracted from ./netProfitExcelSheets.ts to keep that module under the source-size cap.
@@ -41,23 +42,23 @@ export function writeSheet(
   ws.mergeCells("A1:E1");
   const titleCell = ws.getCell("A1");
   titleCell.value = `Profit & Loss — ${ctx.companyName}`;
-  titleCell.font = { bold: true, size: 16, color: { argb: "FFFFFFFF" } };
-  titleCell.fill = solidFill("FF1E3A5F");
+  titleCell.font = { bold: true, size: 16, color: { argb: XL.white } };
+  titleCell.fill = solidFill(XL.brand);
   titleCell.alignment = { horizontal: "center", vertical: "middle" };
   ws.getRow(1).height = 36;
 
   ws.mergeCells("A2:E2");
   const subCell = ws.getCell("A2");
   subCell.value = `Period: ${sheetLabel}${monthlyMode ? "  |  COGS = Purchases + Direct + Indirect Expenses (no stock adjustment for individual months)" : ""}`;
-  subCell.font = { italic: true, size: 11, color: { argb: "FF555555" } };
+  subCell.font = { italic: true, size: 11, color: { argb: XL.muted } };
   subCell.alignment = { horizontal: "center" };
   ws.getRow(2).height = 22;
   ws.addRow([]);
 
   // KPI Summary block
   const kpiHdr = ws.addRow(["", "SUMMARY", "", "", ""]);
-  kpiHdr.getCell(2).font = { bold: true, size: 12, color: { argb: "FFFFFFFF" } };
-  kpiHdr.getCell(2).fill = solidFill("FF1E3A5F");
+  kpiHdr.getCell(2).font = { bold: true, size: 12, color: { argb: XL.white } };
+  kpiHdr.getCell(2).fill = solidFill(XL.brand);
   ws.mergeCells(`B${kpiHdr.number}:E${kpiHdr.number}`);
 
   const kpiRows: [string, string | number, boolean][] = [
@@ -76,7 +77,7 @@ export function writeSheet(
   const secHeader = (title: string, color: string) => {
     const hRow = ws.addRow([title, "Account", "Debit", "Credit", "Net"]);
     hRow.eachCell((cell: ExcelJS.Cell, col: number) => {
-      cell.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 11 };
+      cell.font = { bold: true, color: { argb: XL.white }, size: 11 };
       cell.fill = solidFill(color);
       cell.alignment = { horizontal: col <= 2 ? "left" : "right" };
     });
@@ -86,7 +87,7 @@ export function writeSheet(
   const addAccRows = (rows: { name: string; debit: number; credit: number; balance: number }[]) => {
     if (rows.length === 0) {
       const empty = ws.addRow(["", "(none)", "", "", ""]);
-      empty.getCell(2).font = { italic: true, color: { argb: "FF888888" } };
+      empty.getCell(2).font = { italic: true, color: { argb: XL.muted } };
       return;
     }
     for (const r of rows) {
@@ -94,7 +95,7 @@ export function writeSheet(
       dr.getCell(3).numFmt = usdFmt;
       dr.getCell(4).numFmt = usdFmt;
       dr.getCell(5).numFmt = usdFmt;
-      dr.getCell(5).font = { color: { argb: r.balance >= 0 ? "FF16A34A" : "FFDC2626" } };
+      dr.getCell(5).font = { color: { argb: r.balance >= 0 ? XL.success : XL.danger } };
     }
   };
 
@@ -103,73 +104,73 @@ export function writeSheet(
     const r = ws.addRow(["", label, "", "", fmt(value)]);
     r.eachCell((cell: ExcelJS.Cell) => {
       cell.font = { bold: true };
-      cell.fill = solidFill("FFEFF6FF");
+      cell.fill = solidFill(XL.panel);
     });
     r.getCell(5).numFmt = usdFmt;
-    r.getCell(5).font = { bold: true, color: { argb: value >= 0 ? "FF16A34A" : "FFDC2626" } };
+    r.getCell(5).font = { bold: true, color: { argb: value >= 0 ? XL.success : XL.danger } };
     ws.addRow([]);
   };
 
   // === INCOME SECTION ===
-  secHeader("INCOME", "FF1E3A5F");
+  secHeader("INCOME", XL.brand);
   // Sales row
   const salesRow = ws.addRow(["", "Total Sales (POS & Revenue)", "", "", fmt(salesTotal)]);
   salesRow.getCell(5).numFmt = usdFmt;
-  salesRow.getCell(5).font = { color: { argb: "FF16A34A" } };
+  salesRow.getCell(5).font = { color: { argb: XL.success } };
   // Direct Incomes
   if (directIncDetails.length > 0) {
     const diHdr = ws.addRow(["", "— Direct Incomes", "", "", ""]);
-    diHdr.getCell(2).font = { italic: true, color: { argb: "FF555555" } };
+    diHdr.getCell(2).font = { italic: true, color: { argb: XL.muted } };
     addAccRows(directIncDetails);
   }
   subTot("Total Income", totalIncome);
 
   // === COST OF GOODS SOLD ===
-  secHeader("COST OF GOODS SOLD (COGS)", "FFDC2626");
+  secHeader("COST OF GOODS SOLD (COGS)", XL.danger);
   if (!monthlyMode && openingSt > 0) {
     const osRow = ws.addRow(["", "Opening Stock", "", "", fmt(openingSt)]);
     osRow.getCell(5).numFmt = usdFmt;
-    osRow.getCell(5).font = { color: { argb: "FFDC2626" } };
+    osRow.getCell(5).font = { color: { argb: XL.danger } };
   }
 
   // Purchases sub-section
   const pHdr = ws.addRow(["", "— Purchases", "", "", ""]);
-  pHdr.getCell(2).font = { italic: true, bold: true, color: { argb: "FFDC2626" } };
+  pHdr.getCell(2).font = { italic: true, bold: true, color: { argb: XL.danger } };
   addAccRows(purchaseDetails);
   const pTotRow = ws.addRow(["", "Total Purchases", "", "", fmt(purchaseTotal)]);
   pTotRow.getCell(2).font = { bold: true };
   pTotRow.getCell(5).numFmt = usdFmt;
-  pTotRow.getCell(5).font = { bold: true, color: { argb: "FFDC2626" } };
+  pTotRow.getCell(5).font = { bold: true, color: { argb: XL.danger } };
 
   // Direct Expenses sub-section
   const deHdr = ws.addRow(["", "— Direct Expenses", "", "", ""]);
-  deHdr.getCell(2).font = { italic: true, bold: true, color: { argb: "FFB45309" } };
+  deHdr.getCell(2).font = { italic: true, bold: true, color: { argb: XL.warning } };
   addAccRows(directExpDetails);
   const deTotRow = ws.addRow(["", "Total Direct Expenses", "", "", fmt(directExpTotal)]);
   deTotRow.getCell(2).font = { bold: true };
   deTotRow.getCell(5).numFmt = usdFmt;
-  deTotRow.getCell(5).font = { bold: true, color: { argb: "FFDC2626" } };
+  deTotRow.getCell(5).font = { bold: true, color: { argb: XL.danger } };
 
   // Indirect Expenses sub-section
   const ieHdr = ws.addRow(["", "— Indirect Expenses", "", "", ""]);
-  ieHdr.getCell(2).font = { italic: true, bold: true, color: { argb: "FF7C3AED" } };
+  ieHdr.getCell(2).font = { italic: true, bold: true, color: { argb: XL.accent } };
   addAccRows(indirectExpDetails);
   const ieTotRow = ws.addRow(["", "Total Indirect Expenses", "", "", fmt(indirectExpTotal)]);
   ieTotRow.getCell(2).font = { bold: true };
   ieTotRow.getCell(5).numFmt = usdFmt;
-  ieTotRow.getCell(5).font = { bold: true, color: { argb: "FFDC2626" } };
+  ieTotRow.getCell(5).font = { bold: true, color: { argb: XL.danger } };
 
   if (!monthlyMode && closingSt > 0) {
     const csRow = ws.addRow(["", "Less: Closing Stock", "", "", fmt(-closingSt)]);
     csRow.getCell(5).numFmt = usdFmt;
-    csRow.getCell(5).font = { color: { argb: "FF16A34A" } };
+    csRow.getCell(5).font = { color: { argb: XL.success } };
   }
 
   // COGS total
   const cogsRow = ws.addRow(["TOTAL COGS", "", "", "", fmt(totalCOGS)]);
   cogsRow.eachCell((cell: ExcelJS.Cell) => {
-    cell.font = { bold: true, size: 12, color: { argb: "FFFFFFFF" } };
-    cell.fill = solidFill("FFDC2626");
+    cell.font = { bold: true, size: 12, color: { argb: XL.white } };
+    cell.fill = solidFill(XL.danger);
     cell.alignment = { horizontal: "center" };
   });
   cogsRow.getCell(5).numFmt = usdFmt;
@@ -180,8 +181,8 @@ export function writeSheet(
   // GROSS PROFIT
   const gpRow = ws.addRow(["GROSS PROFIT", "", "", "", fmt(grossProfit)]);
   gpRow.eachCell((cell: ExcelJS.Cell) => {
-    cell.font = { bold: true, size: 13, color: { argb: "FFFFFFFF" } };
-    cell.fill = solidFill(grossProfit >= 0 ? "FF059669" : "FFDC2626");
+    cell.font = { bold: true, size: 13, color: { argb: XL.white } };
+    cell.fill = solidFill(grossProfit >= 0 ? XL.success : XL.danger);
     cell.alignment = { horizontal: "center" };
   });
   gpRow.getCell(5).numFmt = usdFmt;
@@ -191,7 +192,7 @@ export function writeSheet(
   // INDIRECT INCOME (wave 13): earned below gross profit. Shown only when the
   // period has some, so a workbook without indirect income keeps its layout.
   if (indirectIncDetails.length > 0) {
-    secHeader("INDIRECT INCOME", "FF0F766E");
+    secHeader("INDIRECT INCOME", XL.teal);
     addAccRows(indirectIncDetails);
     subTot("Total Indirect Income", indirectIncTotal);
   }
@@ -199,8 +200,8 @@ export function writeSheet(
   // NET PROFIT (= Gross Profit + Indirect Income; every expense is in COGS)
   const npRow = ws.addRow(["NET PROFIT", "", "", "", fmt(netProfit)]);
   npRow.eachCell((cell: ExcelJS.Cell) => {
-    cell.font = { bold: true, size: 13, color: { argb: "FFFFFFFF" } };
-    cell.fill = solidFill(netProfit >= 0 ? "FF2563EB" : "FFDC2626");
+    cell.font = { bold: true, size: 13, color: { argb: XL.white } };
+    cell.fill = solidFill(netProfit >= 0 ? XL.info : XL.danger);
     cell.alignment = { horizontal: "center" };
   });
   npRow.getCell(5).numFmt = usdFmt;
@@ -210,8 +211,8 @@ export function writeSheet(
 
   // RATIOS
   const ratioHdr = ws.addRow(["RATIOS", "", "", "", ""]);
-  ratioHdr.getCell(1).font = { bold: true, size: 11, color: { argb: "FFFFFFFF" } };
-  ratioHdr.getCell(1).fill = solidFill("FF4B5563");
+  ratioHdr.getCell(1).font = { bold: true, size: 11, color: { argb: XL.white } };
+  ratioHdr.getCell(1).fill = solidFill(XL.muted);
 
   const gmRow = ws.addRow(["", "Gross Margin %", "", "", grossMarginPct.toFixed(2) + "%"]);
   gmRow.getCell(2).font = { bold: false };
@@ -236,14 +237,14 @@ function writeKpis(ws: ExcelJS.Worksheet, kpiRows: [string, string | number, boo
   for (const [label, value, isBold] of kpiRows) {
     const row = ws.addRow(["", label, "", "", value]);
     const numVal = typeof value === "number" ? value : toMoney(String(value).replace(/[^0-9.-]/g, "")).toNumber();
-    const profColor = numVal >= 0 ? "FF16A34A" : "FFDC2626";
+    const profColor = numVal >= 0 ? XL.success : XL.danger;
     row.getCell(2).font = { bold: isBold };
-    row.getCell(5).font = { bold: isBold, color: { argb: isBold ? profColor : "FF374151" } };
+    row.getCell(5).font = { bold: isBold, color: { argb: isBold ? profColor : XL.ink } };
     if (typeof value === "number" || !String(value).includes("%")) row.getCell(5).numFmt = usdFmt;
     ws.mergeCells(`B${row.number}:D${row.number}`);
     if (isBold) {
       row.eachCell((cell: ExcelJS.Cell) => {
-        cell.fill = solidFill(numVal >= 0 ? "FFD1FAE5" : "FFFEE2E2");
+        cell.fill = solidFill(numVal >= 0 ? XL.successSoft : XL.dangerSoft);
       });
       row.getCell(2).font = { bold: true };
       row.getCell(5).font = { bold: true, color: { argb: profColor } };

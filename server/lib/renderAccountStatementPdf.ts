@@ -1,7 +1,17 @@
 // Extracted from ./accountStatementPdfGenerator.ts
+import { createCompanyPdf } from "../services/companyPdf";
+import { PDF } from "@shared/reportColors";
 import type { FileDates } from "./fileDates";
 import { COMPANY_LOGO_PATH } from "./companyLogo";
-import { containsArabic, createArabicLayout, pdfBytes, registerArabicFont } from "./pdfDocument";
+import {
+  containsArabic,
+  createArabicLayout,
+  pdfBytes,
+  registerArabicFont,
+  pdfCompanyName,
+  savedPdfLogo,
+} from "./pdfDocument";
+import fs from "fs";
 import { createPdfTable, type PdfRowStyle } from "./pdfTable";
 import type { buildAccountStatementRows } from "./buildAccountStatementRows";
 import type { loadAccountStatementCompanyInfo } from "./loadAccountStatementCompanyInfo";
@@ -20,12 +30,13 @@ export async function renderAccountStatementPdf({
   isRTL,
   accountName,
   logoUrl,
-  companyName,
+  companyId,
 }: Pick<
   Awaited<ReturnType<typeof buildAccountStatementRows>>,
   "startDate" | "endDate" | "t" | "isRTL" | "accountName"
 > &
-  Pick<Awaited<ReturnType<typeof loadAccountStatementCompanyInfo>>, "logoUrl" | "companyName"> & {
+  Pick<Awaited<ReturnType<typeof loadAccountStatementCompanyInfo>>, "logoUrl"> & {
+    companyId: number;
     fileDates: FileDates;
   }) {
   /** Ledger rows bring the day as text or, from some sources, as a Date. */
@@ -42,10 +53,8 @@ export async function renderAccountStatementPdf({
   const generatedStr = fileDates.day(new Date());
 
   // ── 6. Build PDF ──
-  const PDFDocument = (await import("pdfkit")).default;
-  const fs = await import("fs");
 
-  const doc = new PDFDocument({ margin: 36, size: "A4" });
+  const doc = await createCompanyPdf(companyId, { margin: 36, size: "A4" });
   const hasArabicFont = registerArabicFont(doc);
 
   const boldFont = getBoldFont(isRTL, hasArabicFont);
@@ -68,22 +77,15 @@ export async function renderAccountStatementPdf({
 
   // ── Header block ──
   const headerY = 36;
-  let logoWidth = 0;
-
-  // Try company logo
-
-  drawCompanyLogo();
-  // Fallback: try hmd-logo.png
-
-  drawFallbackLogo();
+  const logoWidth = drawStatementLogo(doc, logoUrl, LM, headerY);
 
   const textX = LM + logoWidth;
   const textW = USABLE - logoWidth;
 
   const align = isRTL ? "right" : "left";
-  doc.fontSize(16).fillColor("#1F3864");
-  drawText(companyName, textX, headerY, textW, align, boldFont);
-  doc.fontSize(10).fillColor("#333333");
+  doc.fontSize(16).fillColor(PDF.brand);
+  drawText(pdfCompanyName(doc), textX, headerY, textW, align, boldFont);
+  doc.fontSize(10).fillColor(PDF.ink);
   drawText(`${t.accountStatement}: ${accountName}`, textX, doc.y + 2, textW, align, normalFont);
 
   const afterHeader = Math.max(doc.y, headerY + 50);
@@ -91,12 +93,12 @@ export async function renderAccountStatementPdf({
     .moveTo(LM, afterHeader + 6)
     .lineTo(RM, afterHeader + 6)
     .lineWidth(0.75)
-    .strokeColor("#1F3864")
+    .strokeColor(PDF.brand)
     .stroke();
-  doc.lineWidth(1).strokeColor("#000000");
+  doc.lineWidth(1).strokeColor(PDF.ink);
 
   const metaY = afterHeader + 12;
-  doc.fillColor("#555555").fontSize(8).font(normalFont);
+  doc.fillColor(PDF.muted).fontSize(8).font(normalFont);
   drawText(`${t.period}: ${periodStr}`, LM, metaY, USABLE, align, normalFont);
   drawText(`${t.generated}: ${generatedStr}`, LM, doc.y + 2, USABLE, align, normalFont);
   doc.moveDown(0.6);
@@ -113,8 +115,8 @@ export async function renderAccountStatementPdf({
     columns: isRTL ? columns.toReversed() : [...columns],
     bottom: 785,
     rowHeight: 15,
-    header: { fill: "#1F3864", color: "#ffffff", height: 16 },
-    stripe: "#F8F8F8",
+    header: { fill: PDF.brand, color: PDF.white, height: 16 },
+    stripe: PDF.panel,
     fonts: { normal: normalFont, bold: boldFont },
     direction: isRTL ? "rtl" : "ltr",
   });
@@ -124,33 +126,21 @@ export async function renderAccountStatementPdf({
     style?: PdfRowStyle
   ) => table.row(isRTL ? cells.toReversed() : cells, style);
   return { fmtDate, doc, drawRow, bytes };
+}
 
-  function drawFallbackLogo() {
-    if (logoWidth === 0) {
-      if (fs.existsSync(COMPANY_LOGO_PATH)) {
-        try {
-          doc.image(COMPANY_LOGO_PATH, LM, headerY, { height: 44, fit: [70, 44] });
-          logoWidth = 80;
-        } catch {
-          // Failure here is non-fatal and the surrounding flow continues deliberately.
-        }
-      }
+/** Draws the first logo that can be read and returns the room it takes: the saved one, the uploaded file, the system one. */
+function drawStatementLogo(doc: PDFKit.PDFDocument, logoUrl: string | null, x: number, y: number): number {
+  const uploaded = logoUrl?.startsWith("/") ? `.${logoUrl}` : null;
+  for (const logo of [savedPdfLogo(doc), uploaded, COMPANY_LOGO_PATH]) {
+    if (!logo || (typeof logo === "string" && !fs.existsSync(logo))) continue;
+    try {
+      doc.image(logo, x, y, { height: 44, fit: [70, 44] });
+      return 80;
+    } catch {
+      // An unreadable picture is skipped; the next one is tried.
     }
   }
-
-  function drawCompanyLogo() {
-    if (logoUrl && logoUrl.startsWith("/")) {
-      const logoPath = `.${logoUrl}`;
-      if (fs.existsSync(logoPath)) {
-        try {
-          doc.image(logoPath, LM, headerY, { height: 44, fit: [70, 44] });
-          logoWidth = 80;
-        } catch {
-          // Failure here is non-fatal and the surrounding flow continues deliberately.
-        }
-      }
-    }
-  }
+  return 0;
 }
 
 function getBoldFont(isRTL: boolean, hasArabicFont: boolean) {

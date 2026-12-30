@@ -7,8 +7,6 @@
 import type { ContainerWithSupplier } from "./types";
 import { formatNumber } from "@/lib/format/numbers";
 
-export const STATUS_ACTIVE = new Set(["PENDING", "IN_TRANSIT", "ARRIVED"]);
-
 // ── Currency helpers ────────────────────────────────────────────────────────
 
 export // ── Currency helpers ────────────────────────────────────────────────────────

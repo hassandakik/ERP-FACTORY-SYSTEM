@@ -8,7 +8,6 @@ export async function loadAccountStatementCompanyInfo({
   // ── 5. Company info ──
   const company = await storage.getCompanyById(companyId);
   const settings = await storage.getCompanySettings(companyId);
-  const companyName = company?.name ?? "Company";
   const logoUrl: string | null = settings?.logoUrl ?? null;
   const baseCurrency = company?.baseCurrency ?? "USD";
   const currencySymbolMap: Record<string, string> = {
@@ -31,5 +30,5 @@ export async function loadAccountStatementCompanyInfo({
     const formatted = abs % 1 === 0 ? abs.toLocaleString("en") : abs.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
     return currSym + formatted;
   };
-  return { companyName, logoUrl, fmtAmt };
+  return { logoUrl, fmtAmt };
 }
