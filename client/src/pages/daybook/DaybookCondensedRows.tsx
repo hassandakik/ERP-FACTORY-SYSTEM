@@ -1,3 +1,4 @@
+import { isAngolaTrade, TradeBadges, tradeDescription } from "./AngolaTrade";
 // Extracted from ./DaybookCondensedView.tsx: grouping and rows of the condensed Daybook view.
 import { ChevronDown, ChevronRight, Eye } from "lucide-react";
 import { parseISO } from "date-fns";
@@ -42,7 +43,7 @@ export function groupCondensedRows(visibleRows: DaybookRow[], offloadAlphabetica
 
   for (const row of visibleRows) {
     const date = condensedRowDate(row, offloadAlphabetical);
-    const type = row._type === "voucher" ? row.data.voucherType : "Offload";
+    const type = row._type === "voucher" ? (isAngolaTrade(row.data) ? "Purchase & Sale" : row.data.voucherType) : "Offload";
     const amt = condensedRowAmount(row);
 
     if (!dateGroups[date]) {
@@ -128,7 +129,7 @@ function CondensedOffloadRow({
 function CondensedVoucherRow({ voucher, ctx }: { voucher: Voucher; ctx: CondensedRowContext }) {
   const { t: mt } = useModuleTranslation(daybookCatalog);
   const vDesc =
-    voucher.description ||
+    (isAngolaTrade(voucher) ? tradeDescription : voucher.description) ||
     (["Payment", "Receipt", "Journal"].includes(voucher.voucherType) && ctx.accountNameCache[voucher.id]
       ? ctx.accountNameCache[voucher.id]
       : null);
@@ -136,7 +137,7 @@ function CondensedVoucherRow({ voucher, ctx }: { voucher: Voucher; ctx: Condense
     <TableRow className="bg-muted/20">
       <TableCell className="sticky start-0 bg-inherit z-10 ps-16 max-w-0 w-full overflow-hidden">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="truncate text-sm" title={vDesc || voucher.voucherNumber}>
+          <div className="truncate text-sm" title={isAngolaTrade(voucher) ? tradeDescription : vDesc || voucher.voucherNumber}>
             {vDesc || voucher.voucherNumber}
           </div>
           {voucher.optional && (
@@ -193,7 +194,7 @@ function CondensedTypeRows({
             ) : (
               <ChevronRight className="w-3 h-3 text-muted-foreground shrink-0 rtl:-scale-x-100" />
             )}
-            <Badge {...badge}>{type}</Badge>
+            {type === "Purchase & Sale" ? <TradeBadges /> : <Badge {...badge}>{type}</Badge>}
           </div>
         </TableCell>
         <TableCell className="text-end text-sm font-mono text-muted-foreground">{tg.rows.length}</TableCell>
