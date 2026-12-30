@@ -1,4 +1,5 @@
 // Extracted from ./factoryRequestApply.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { randomBytes } from "node:crypto";
 import type { PoolClient } from "pg";
 import { localIdOf } from "../offline/factoryReplay/factoryRowCanonical";
@@ -27,7 +28,7 @@ const READ_ONLY_ROLES = new Set(["View Only", "Create Only", "ERP Tester", "POS"
  */
 export function mayReplay(role: string, posViewOnly: boolean, path: string): boolean {
   if (posViewOnly) return false;
-  return !READ_ONLY_ROLES.has(role) || (role === "POS" && path.startsWith("/api/pos/"));
+  return !READ_ONLY_ROLES.has(role) || (hasRolePermission(role, "pos.terminal") && path.startsWith("/api/pos/"));
 }
 
 const ROLE_COLUMNS = `r.role, r.assigned_location_id, r.pos_station, r.cash_account_id, r.can_sell_negative_stock,
