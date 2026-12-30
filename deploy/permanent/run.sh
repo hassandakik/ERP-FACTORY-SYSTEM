@@ -29,15 +29,16 @@ db -c "select current_database(), (select count(*) from public.users), (select c
 db <<'AUDIT' || echo "audit halted"
 BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;
 SET LOCAL app.company_scope_maintenance='on';
-select 'JB1',table_name,string_agg(column_name,',') from information_schema.columns where table_schema='public' and table_name in ('intercompany_trades','intercompany_trade_source_pos','factory_dispatch_trip_financials','factory_dispatch_trip_postings','factory_loading_dispatches','purchase_order_items','factory_invoice_document_snapshots','supplier_containers') group by 2;
-select 'JB2',v.voucher_type,v.source_module,count(distinct v.id),sum(e.debit_amount),sum(e.credit_amount),count(*) filter(where v.description ~* 'jnah|INV-01193[16]|INV-01194[23]|INV-01196[57]|INV-011978|INV-012007') from vouchers v join voucher_entries e on e.voucher_id=v.id where v.company_id=13 and e.supplier_id=82 and v.deleted_at is null and not v.optional group by 2,3;
-select 'JB3',v.voucher_type,v.source_module,count(*),sum(e.debit_amount),sum(e.credit_amount) from vouchers v join voucher_entries e on e.voucher_id=v.id where v.company_id=13 and e.ledger_account_id=4896 and v.deleted_at is null and not v.optional group by 2,3;
-select 'JB4',id,opening_balance,opening_balance_side from ledger_accounts where id in(845,2680,4896,1067,4434);
-select 'JB5',count(*),count(distinct container_number),sum(items_total),sum(grand_total) from containers where company_id=13 and supplier_id=82 and deleted_at is null and container_number ~* 'jnah|INV-01193[16]|INV-01194[23]|INV-01196[57]|INV-011978|INV-012007';
-select 'JB6',table_name,string_agg(column_name,',') from information_schema.columns where table_schema='public' and column_name in('customer_id','supplier_id') and (table_name ~ 'factory|order|voucher|offload|container|invoice|customer|purchase') group by 2;
-select 'JB7',count(*),count(distinct voucher_id),count(*) filter(where supplier_id=28) from vouchers v join (select distinct voucher_id from voucher_entries where supplier_id=28 and company_id=17) e on e.voucher_id=v.id where v.company_id=17 and v.deleted_at is null and not v.optional;
-select 'JB8',v.voucher_type,count(*) from vouchers v where v.company_id=13 and v.deleted_at is null and not v.optional and v.description ~* 'jnah' group by 2;
-select 'JB9',count(*),sum(items_total) from purchase_orders where company_id=17 and supplier_id=28;
+select 'JC1',t.state,count(*),count(distinct t.physical_container_id),sum(p.items_total),count(*) filter(where c.company_id=17) from intercompany_trades t join containers c on c.id=t.physical_container_id left join purchase_orders p on p.id=t.original_supplier_po_id where t.source_company_id=13 and t.destination_company_id=17 group by 2;
+select 'JC2',v.voucher_type,v.source_module,v.voucher_date::date,e.debit_amount,e.credit_amount,left(v.description,115) from vouchers v join voucher_entries e on e.voucher_id=v.id where v.company_id=13 and e.supplier_id=82 and not v.optional and v.deleted_at is null order by v.voucher_date;
+select 'JC3',count(distinct v.id),count(*) filter(where v.supplier_id=28),count(*) filter(where e.company_id is null),count(*) filter(where v.reversal_of_voucher_id is not null) from vouchers v join voucher_entries e on v.id=e.voucher_id where v.company_id=17 and e.supplier_id=28 and v.deleted_at is null and not v.optional;
+select 'JC4',c.status,count(distinct c.id),count(p.id),sum(p.items_total),sum(p.items_total+p.freight+p.other_charges) from containers c join purchase_orders p on p.container_id=c.id where p.company_id=13 and p.supplier_id=82 and c.deleted_at is null group by 2;
+select 'JC5',count(*) from purchase_orders p join containers c on p.container_id=c.id where p.company_id=13 and p.supplier_id=82 and c.container_number in(select container_number from containers where company_id=17 and supplier_id=28);
+select 'JC6',table_name,string_agg(column_name,',') from information_schema.columns where table_schema='public' and table_name in ('customer_balances','factory_ledger_customer_movements','customer_dispatch_batches','ic_effective_containers') group by 2;
+select 'JC7',v.id,left(v.description,110),e.debit_amount,e.credit_amount from vouchers v join voucher_entries e on v.id=e.voucher_id where v.company_id=17 and e.supplier_id=84 and not v.optional and v.deleted_at is null and v.voucher_type='Journal';
+select 'JC8',v.id,left(v.description,110),e.debit_amount,e.credit_amount from vouchers v join voucher_entries e on v.id=e.voucher_id where v.company_id=13 and e.ledger_account_id=4896 and not v.optional and v.deleted_at is null and v.voucher_type='Journal';
+select 'JC9',count(*) from factory_invoice_document_snapshots s join customer_orders o on o.id=s.order_id where o.company_id=12 and o.customer_id=41;
+select 'JC10',t.relname, x.tgname from pg_trigger x join pg_class t on t.oid=x.tgrelid where not x.tgisinternal and t.relname in ('voucher_entries','vouchers','containers','purchase_orders','customer_orders');
 ROLLBACK;
 AUDIT
 exec npm start
