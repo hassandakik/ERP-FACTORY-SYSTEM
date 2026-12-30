@@ -53,6 +53,8 @@ interface Reply {
   status: number;
   location: string;
   body: string;
+  referrerPolicy: string;
+  contentPolicy: string;
 }
 /** A browser behind an https proxy: it keeps its cookie, and the proxy repeats its own headers. */
 function browser(origin: string | null = config.issuer) {
@@ -79,7 +81,15 @@ function browser(origin: string | null = config.issuer) {
         }
         let text = "";
         res.setEncoding("utf8").on("data", (chunk) => (text += chunk));
-        res.on("end", () => resolve({ status: res.statusCode ?? 0, location: res.headers.location ?? "", body: text }));
+        res.on("end", () =>
+          resolve({
+            status: res.statusCode ?? 0,
+            location: res.headers.location ?? "",
+            body: text,
+            referrerPolicy: String(res.headers["referrer-policy"]),
+            contentPolicy: String(res.headers["content-security-policy"]),
+          })
+        );
       });
       req.end(body);
     });
@@ -95,6 +105,9 @@ async function signIn(send: Send, username: string, password: string) {
 async function connect(staff: Send) {
   const page = await staff(consentPath);
   expect(page.status).toBe(200);
+  // A real browser needs both to post consent with its own origin and return to the AI client.
+  expect(page.referrerPolicy).toBe("same-origin");
+  expect(page.contentPolicy).toContain("form-action 'self' https:;");
   const consent = { consent_id: field(page, "consent_id"), csrf: field(page, "csrf"), decision: "approve" };
   const approved = await staff("/oauth/authorize", consent);
   if (approved.status !== 303) return null;

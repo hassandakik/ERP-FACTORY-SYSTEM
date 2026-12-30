@@ -12,7 +12,7 @@ import type { IsolatedGrant } from "../isolatedIdentity";
 import { createPilot } from "../isolatedRollout";
 import manifest from "../hmd-isolated-erp-reads.json";
 import type { StagingConfig } from "./stagingConfig";
-import { allowBrowserConsent, dropProxyHeaders, pageHeaders } from "./stagingHttp";
+import { dropProxyHeaders, pageHeaders } from "./stagingHttp";
 import { homePage, signInPage } from "./stagingPages";
 import { STAGING_ADMIN, STAGING_STAFF } from "./stagingAccounts";
 
@@ -166,7 +166,7 @@ export function createStagingApp(config: StagingConfig, companyId: number) {
   app.use(sessions());
   app.get("/", (_req, res) => res.redirect(303, HOME));
   app.use(HOME, managementRoutes(config, companyId, pilot));
-  app.use("/oauth/authorize", requireStaffForConsent, allowBrowserConsent);
+  app.use("/oauth/authorize", requireStaffForConsent);
   app.use(dropProxyHeaders, (req, res, next) => pilot.handler(req, res, next));
   app.use((_req, res) => res.sendStatus(404));
   app.use((error: unknown, _req: Request, res: Response, next: NextFunction) => {
