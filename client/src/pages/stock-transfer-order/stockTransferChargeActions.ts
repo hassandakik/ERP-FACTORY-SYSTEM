@@ -67,7 +67,11 @@ export function orderShape(items: NonNullable<ExistingStockTransfer["items"]>) {
     .join("|");
 }
 
-function canChangeDate(header: ExistingVoucherHeader | undefined, data: ChargeOrderForm, transfer: ExistingStockTransfer) {
+function canChangeDate(
+  header: ExistingVoucherHeader | undefined,
+  data: ChargeOrderForm,
+  transfer: ExistingStockTransfer
+) {
   return header?.optional || (data.optional && transfer.chargeLifecycleStatus === "posted");
 }
 
@@ -84,9 +88,22 @@ function orderDateEdit(
   const from = originalVoucher?.voucherDate?.slice(0, 10);
   if (changedOrder || !from) throw new Error(stockTransferChargeText("chargesOnly"));
   if (data.voucherDate === from) return {};
-  if (!canChangeDate(originalVoucher, data, transfer))
-    throw new Error(stockTransferChargeText("chargesOnly"));
+  if (!canChangeDate(originalVoucher, data, transfer)) throw new Error(stockTransferChargeText("chargesOnly"));
   return { dateChange: { from, to: data.voucherDate } };
+}
+
+/** The saved order the server must still find when charges are first attached. */
+function expectedOrder(originalVoucher: ExistingVoucherHeader | undefined, data: ChargeOrderForm) {
+  const optional = originalVoucher?.optional === true;
+  if (!originalVoucher?.voucherDate || (data.optional && !optional)) {
+    throw new Error(stockTransferChargeText("chargesOnly"));
+  }
+  return {
+    voucherDate: originalVoucher.voucherDate.slice(0, 10),
+    destinationLocationId: data.destinationLocationId,
+    optional,
+    lines: orderShape(data.orderItems),
+  };
 }
 
 function chargeLifecycleAction(status: ExistingStockTransfer["chargeLifecycleStatus"], data: ChargeOrderForm) {
@@ -113,19 +130,13 @@ export function transferChargeLifecycleRequest(
       throw new Error(stockTransferChargeText("readOnly"));
     }
     const dateEdit = orderDateEdit(transfer, originalVoucher, data);
-    if (data.optional && !originalVoucher?.optional) throw new Error(stockTransferChargeText("chargesOnly"));
     return {
       chargeLifecycle: {
         transferId: transfer.id,
         action: "attach",
         ...dateEdit,
         expectedRevision: 0,
-        expectedOrder: {
-          voucherDate: originalVoucher!.voucherDate!.slice(0, 10),
-          destinationLocationId: data.destinationLocationId,
-          optional: originalVoucher?.optional === true,
-          lines: orderShape(data.orderItems),
-        },
+        expectedOrder: expectedOrder(originalVoucher, data),
         keepDraft: data.optional,
         requestId: storedChargeRequestId(`${draftKey}:charge-request:0:attach`),
         charges: transferChargeRows(charges),
