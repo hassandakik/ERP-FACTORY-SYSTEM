@@ -7,7 +7,7 @@
  * preload bridge, or a blank window instead of the offline page.
  */
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { buildSync } from "esbuild";
 import { createRequire, isBuiltin } from "node:module";
@@ -40,6 +40,16 @@ describe("desktop installer contents", () => {
       expect(existsSync(path.join(desktopDir, file))).toBe(true);
     }
   );
+
+  it("packages the window's top bar and the offline windows with everything they load", () => {
+    expect(included).toEqual(expect.arrayContaining(["frame/**/*", "offline/**/*"]));
+    for (const page of ["frame/bar.html", "offline/connect.html", "offline/officePair.html"]) {
+      const file = path.join(desktopDir, page);
+      const loads = [...readFileSync(file, "utf8").matchAll(/(?:src|href)="([^"]+)"/g)].map(([, name]) => name);
+      expect(loads.length).toBeGreaterThan(0);
+      for (const name of loads) expect(existsSync(path.join(path.dirname(file), name)), `${page}: ${name}`).toBe(true);
+    }
+  });
 
   it("starts from the packaged main process file", () => {
     expect(manifest.main).toBe("main.js");
@@ -113,20 +123,6 @@ describe("desktop offline copy", () => {
   });
 });
 
-describe("the offline copy menu", () => {
-  const { offlineCopyMenu } = require(path.join(desktopDir, "offline/menu.js")) as {
-    offlineCopyMenu: (context: unknown) => { submenu: { label?: string; checked?: boolean }[] }[];
-  };
-  const labels = (localMode: unknown) =>
-    offlineCopyMenu({ localMode }).flatMap((menu) => menu.submenu.map((item) => item.label));
-
-  it("is absent from an online-only build and starts as one switch", () => {
-    expect(labels({ available: false, enabled: false })).toEqual([]);
-    expect(labels({ available: true, enabled: false })).toEqual(["Use this PC offline"]);
-    expect(labels({ available: true, enabled: true })).toContain("Status…");
-  });
-});
-
 describe("working in the offline copy", () => {
   it("saves work as soon as the copy is on, unless the PC is set to view only", () => {
     const { parseSettings } = require(path.join(desktopDir, "offline/settings.js")) as {
@@ -138,14 +134,20 @@ describe("working in the offline copy", () => {
       expect(parseSettings(text)).toMatchObject({ enabled: false, entries: false });
   });
 
-  it("is on by itself where the build can, except when turned off or in the office main PC's copy", () => {
+  it("is on by itself where the build can, except when set up without it or in the office main PC's copy", () => {
     const { parseSettings } = require(path.join(desktopDir, "offline/settings.js")) as {
       parseSettings: (text: string, build: { bundled: boolean }) => { enabled: boolean };
     };
     const office = '"officePc":{"hosts":["192.168.1.5"],"port":5180,"code":"abc"}';
     const on = (text: string) => parseSettings(text, { bundled: true }).enabled;
     expect([on(""), on("{}"), on(`{"enabled":true,${office}}`)]).toEqual([true, true, true]);
-    expect([on('{"enabled":false}'), on(`{${office}}`)]).toEqual([false, false]);
+    // The switch older versions had in the menu no longer keeps a PC without its copy.
+    expect(on('{"enabled":false}')).toBe(true);
+    expect([on('{"offlineCopy":false}'), on('{"offlineCopy":false,"enabled":true}'), on(`{${office}}`)]).toEqual([
+      false,
+      false,
+      false,
+    ]);
   });
 
   function openPage(hostname: string) {
@@ -185,133 +187,6 @@ describe("working in the offline copy", () => {
   it("keeps the PC's own pages working when Windows reports no network", () => {
     expect(openPage("127.0.0.1")).toEqual({ onLine: true, stopped: ["offline"] });
     expect(openPage("www.hmdinternationalgroup.com")).toEqual({ onLine: false, stopped: [] });
-  });
-});
-
-describe("turning the offline copy on and off", () => {
-  const { toggleOfflineUse, statusText } = require(path.join(desktopDir, "offline/toggle.js")) as {
-    toggleOfflineUse: (deps: unknown) => Promise<boolean>;
-    statusText: (localMode: unknown) => string;
-  };
-
-  function run(mode: Record<string, unknown>, response: number) {
-    const calls: string[] = [];
-    const localMode = {
-      enabled: false,
-      entries: false,
-      everConnected: () => true,
-      status: () => null,
-      setEnabled: (on: boolean) => calls.push(`save ${on}`),
-      stop: async () => calls.push("stop"),
-      ...mode,
-    };
-    const app = { relaunch: () => calls.push("relaunch"), exit: () => calls.push("exit") };
-    const dialog = { showMessageBox: async () => ({ response }) };
-    return toggleOfflineUse({ app, dialog, localMode, getMainWindow: () => null }).then(() => calls);
-  }
-
-  it("saves the choice and stops the local database before restarting", async () => {
-    expect(await run({}, 0)).toEqual(["save true", "stop", "relaunch", "exit"]);
-    expect(await run({ enabled: true }, 0)).toEqual(["save false", "stop", "relaunch", "exit"]);
-  });
-
-  it("changes nothing when cancelled", async () => {
-    expect(await run({}, 1)).toEqual([]);
-  });
-
-  it("stays on while entries may not have reached the cloud", async () => {
-    const waiting = { outbox: [{ status: "pending", count: 2 }], conflicts: [] };
-    expect(await run({ enabled: true, entries: true, status: () => waiting }, 0)).toEqual([]);
-    expect(await run({ enabled: true, entries: true }, 0)).toEqual([]);
-  });
-
-  it("can be turned off again before the PC was ever connected", async () => {
-    const calls = await run({ enabled: true, entries: true, everConnected: () => false }, 0);
-    expect(calls).toEqual(["save false", "stop", "relaunch", "exit"]);
-  });
-
-  it("reports a problem before anything else", () => {
-    expect(statusText({ problem: () => "PC_AGENT_STOPPED", status: () => ({ copyComplete: true }) })).toContain(
-      "problem"
-    );
-    expect(statusText({ problem: () => null, status: () => ({ copyComplete: true }) })).toContain("ready");
-    const during = { problem: () => null, status: () => null, progress: () => ({ done: 45, total: 590 }) };
-    expect(statusText(during)).toContain("45 of 590");
-    expect(statusText({ problem: () => "PC_SYNC_CLOUD_REFUSED", status: () => ({ needsLogin: true }) })).toContain(
-      "Sign in to the ERP"
-    );
-    expect(
-      statusText({ problem: () => "PC_SYNC_TWO_FACTOR_REQUIRED", status: () => ({ needsLogin: true }) })
-    ).toContain("two-step");
-    expect(statusText({ problem: () => "OFFLINE_PC_SYNC_DISABLED", status: () => null })).toContain("does not offer");
-  });
-});
-
-describe("when the cloud cannot be reached", () => {
-  const { createCloudWatch } = require("../desktop/offline/cloudWatch.js");
-  const cloudUrl = "https://cloud.example";
-  const localUrl = "http://127.0.0.1:5179";
-
-  function watchFixture({ online = false, ready = true, response = 1 } = {}) {
-    const state = { online, ready, url: `${cloudUrl}/sales` };
-    const showMessageBox = vi.fn(async () => ({ response }));
-    const watch = createCloudWatch({
-      cloudUrl,
-      copy: { enabled: () => true, ready: () => state.ready, url: () => localUrl, refresh: async () => state.ready },
-      getMainWindow: () => ({
-        webContents: { getURL: () => state.url },
-        loadURL: (url: string) => {
-          state.url = url;
-        },
-      }),
-      dialog: { showMessageBox },
-      probe: async () => {
-        if (!state.online) throw new Error("ERR_INTERNET_DISCONNECTED");
-      },
-    });
-    return { state, showMessageBox, watch };
-  }
-
-  it("moves a page opened without internet to the PC's copy, also when the copy is ready later", async () => {
-    const now = watchFixture();
-    await now.watch.opened();
-    expect(now.state.url).toBe(localUrl);
-
-    const later = watchFixture({ ready: false });
-    await later.watch.opened();
-    expect(later.state.url).toBe(`${cloudUrl}/sales`);
-    later.state.ready = true;
-    await later.watch.copyReady();
-    expect(later.state.url).toBe(localUrl);
-  });
-
-  it("stays on the cloud while it answers", async () => {
-    const { state, showMessageBox, watch } = watchFixture({ online: true });
-    await watch.opened();
-    await watch.copyReady();
-    await watch.check();
-    await watch.check();
-    expect(state.url).toBe(`${cloudUrl}/sales`);
-    expect(showMessageBox).not.toHaveBeenCalled();
-  });
-
-  it("asks once per outage before replacing a page in use, and respects the answer", async () => {
-    const stay = watchFixture();
-    for (let i = 0; i < 4; i += 1) await stay.watch.check();
-    expect(stay.showMessageBox).toHaveBeenCalledTimes(1);
-    expect(stay.state.url).toBe(`${cloudUrl}/sales`);
-    stay.state.online = true;
-    await stay.watch.check();
-    stay.state.online = false;
-    await stay.watch.check();
-    await stay.watch.check();
-    expect(stay.showMessageBox).toHaveBeenCalledTimes(2);
-
-    const move = watchFixture({ response: 0 });
-    await move.watch.check();
-    expect(move.state.url).toBe(`${cloudUrl}/sales`);
-    await move.watch.check();
-    expect(move.state.url).toBe(localUrl);
   });
 });
 

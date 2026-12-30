@@ -1,50 +1,6 @@
-// The "Use this PC offline" menu option: turns this PC's local copy on or off.
-// The setting is read when the app starts, so a change restarts the app.
-
-/** Entries on this PC the cloud does not have yet; null when that is not known. */
-function unsentEntries(localMode) {
-  const status = localMode.status();
-  if (!status) return localMode.entries && localMode.everConnected() ? null : 0;
-  const queued = (status.outbox || [])
-    .filter((o) => ['capturing', 'pending', 'waiting'].includes(o.status))
-    .reduce((total, o) => total + o.count, 0);
-  return queued + (status.conflicts || []).length;
-}
-
-async function toggleOfflineUse({ app, dialog, localMode, getMainWindow }) {
-  const turnOn = !localMode.enabled;
-  if (!turnOn) {
-    const unsent = unsentEntries(localMode);
-    if (unsent !== 0) {
-      await dialog.showMessageBox(getMainWindow(), {
-        type: 'warning',
-        title: 'Use this PC offline',
-        message: 'This PC may still have entries the cloud does not have.',
-        detail:
-          'Connect to the internet, choose Offline copy → Sync now, and decide any held entries. Then turn this off.',
-      });
-      return false;
-    }
-  }
-  const { response } = await dialog.showMessageBox(getMainWindow(), {
-    type: 'question',
-    title: 'Use this PC offline',
-    message: turnOn ? 'Keep a copy of your companies on this PC?' : 'Stop using this PC offline?',
-    detail: turnOn
-      ? 'The app restarts and, once you are signed in, downloads the copy in the background. After that you can keep working without internet. The cloud stays the main copy.'
-      : 'The app restarts and works online only. The copy already on this PC is kept.',
-    buttons: [turnOn ? 'Turn on and restart' : 'Turn off and restart', 'Cancel'],
-    defaultId: 0,
-    cancelId: 1,
-  });
-  if (response !== 0) return false;
-  localMode.setEnabled(turnOn);
-  // The local database must be down before the restarted app opens it again.
-  await localMode.stop();
-  app.relaunch();
-  app.exit(0);
-  return true;
-}
+// What the offline copy says about itself: in the window's top bar, and in the
+// box that opens from it.
+const { heldCount, waitingCount } = require('./heldEntries');
 
 const NOT_OFFERED = 'Your cloud system does not offer offline copies yet.';
 const RETRIED = 'The last sync did not finish. The app tries again by itself every minute.';
@@ -109,4 +65,55 @@ async function showOfflineStatus({ dialog, localMode, getMainWindow }) {
   });
 }
 
-module.exports = { showOfflineStatus, statusText, toggleOfflineUse, unsentEntries };
+/** "just now", "5 min ago", "3 h ago" or "2 days ago". */
+function ago(time, now) {
+  const minutes = Math.floor((now - new Date(time).getTime()) / 60_000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 48 * 60) return `${Math.floor(minutes / 60)} h ago`;
+  return `${Math.floor(minutes / (24 * 60))} days ago`;
+}
+
+const many = (count, one, more) => `${count} ${count === 1 ? one : more}`;
+
+/** What keeps the copy from syncing, if anything. */
+function attention(localMode) {
+  const held = heldCount(localMode.status());
+  if (held) return { tone: 'attention', text: `${many(held, 'entry needs', 'entries need')} your decision` };
+  if (signInEnded(localMode)) return { tone: 'attention', text: 'Sign in again to keep syncing' };
+  const [person] = localMode.status()?.signInNeeded || [];
+  if (person) return { tone: 'attention', text: `${person.username} must sign in to send their entries` };
+  const problem = localMode.problem();
+  if (problem === 'PC_LOCAL_SCHEMA_MISMATCH') return { tone: 'busy', text: 'Waiting for the app update' };
+  if (problem && PROBLEM_TEXT[problem] !== RETRIED) return { tone: 'attention', text: 'Offline copy needs attention' };
+  return null;
+}
+
+/** The offline copy while the cloud answers. */
+function syncText(localMode, now) {
+  const progress = localMode.progress();
+  if (progress) {
+    const percent = Math.floor((100 * progress.done) / Math.max(progress.total, 1));
+    return { tone: 'busy', text: `Downloading your data · ${percent}%` };
+  }
+  const status = localMode.status();
+  if (!status?.copyComplete) return { tone: 'busy', text: 'Preparing the offline copy' };
+  const waiting = waitingCount(status);
+  if (waiting) return { tone: 'busy', text: `Sending ${many(waiting, 'entry', 'entries')}` };
+  return { tone: 'good', text: status.lastSyncAt ? `Synced ${ago(status.lastSyncAt, now)}` : 'Synced' };
+}
+
+/** The status in the top bar: { tone: 'good' | 'busy' | 'offline' | 'attention', text, hint }. */
+function barStatus({ localMode, online, onCopy, onOffice = false, now = Date.now() }) {
+  const hint = localMode.enabled ? statusText(localMode) : '';
+  const where = onOffice ? 'Working in the office main PC' : 'Working offline';
+  if (onCopy || !online) {
+    const waiting = localMode.enabled ? waitingCount(localMode.status()) : 0;
+    const text = onCopy ? where : 'No internet';
+    return { tone: 'offline', text: waiting ? `${text} · ${many(waiting, 'entry', 'entries')} to send` : text, hint };
+  }
+  if (!localMode.enabled) return { tone: 'good', text: 'Online', hint };
+  return { ...(attention(localMode) || syncText(localMode, now)), hint };
+}
+
+module.exports = { barStatus, showOfflineStatus, statusText };

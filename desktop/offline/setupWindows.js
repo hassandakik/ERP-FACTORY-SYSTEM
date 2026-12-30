@@ -12,10 +12,10 @@ function createSetupWindows({ BrowserWindow, ipcMain, getMainWindow, localMode, 
     if (open[name]) return open[name].focus();
     const window = new BrowserWindow({
       width: 420,
-      height: 500,
+      height: 520,
       parent: getMainWindow() || undefined,
       title,
-      backgroundColor: '#0f172a',
+      backgroundColor: '#0c0b09',
       webPreferences: {
         preload: path.join(__dirname, 'connectPreload.js'),
         contextIsolation: true,

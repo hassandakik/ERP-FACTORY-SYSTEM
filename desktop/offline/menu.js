@@ -1,50 +1,39 @@
-// The "Offline copy" menu. It is shown only when this build contains the local
-// server; the items that need the copy appear once this PC is used offline.
+// The menu items about the offline copy. The copy downloads, syncs and opens by
+// itself (cloudWatch.js), so nothing here is needed for daily work. An
+// online-only build has none of them.
+const { heldCount } = require('./heldEntries');
 const { mainPcItems, otherPcItems } = require('./officeMenu');
-const { showOfflineStatus, toggleOfflineUse } = require('./toggle');
+const { showOfflineStatus } = require('./statusText');
 
-function copyItems(context) {
-  const { dialog, getMainWindow, localMode, openConnectWindow, reviewHeldEntries } = context;
-  const open = (url) => getMainWindow() && getMainWindow().loadURL(url);
+function copyItems({ dialog, getMainWindow, localMode, reviewHeldEntries }) {
+  const held = heldCount(localMode.status());
   return [
-    { type: 'separator' },
-    { label: 'Status…', click: () => showOfflineStatus({ dialog, localMode, getMainWindow }) },
-    { label: 'Sync now', click: () => localMode.syncNow() },
-    { label: 'Held entries…', click: reviewHeldEntries },
-    // Only to give the copy to another account; it signs in by itself otherwise.
-    { label: 'Change the account of this copy…', click: openConnectWindow },
-    {
-      label: localMode.entries ? 'Open offline copy' : 'Open offline copy (read-only)',
-      click: () => localMode.ready() && open(localMode.localUrl),
-    },
-    { type: 'separator' },
-    ...(context.office ? mainPcItems(context) : []),
+    { label: 'Offline copy…', click: () => showOfflineStatus({ dialog, localMode, getMainWindow }) },
+    ...(held ? [{ label: `Held entries (${held})…`, click: reviewHeldEntries }] : []),
   ];
 }
 
-/** The menu as a list, empty in an online-only build. */
-function offlineCopyMenu(context) {
-  const { app, dialog, getMainWindow, localMode } = context;
-  if (!localMode.available && !localMode.enabled) return [];
-  const useOffline = {
-    label: 'Use this PC offline',
-    type: 'checkbox',
-    checked: localMode.enabled,
-    click: async (item) => {
-      // The box follows the saved setting, not the click.
-      item.checked = localMode.enabled;
-      await toggleOfflineUse({ app, dialog, localMode, getMainWindow });
-    },
-  };
-  const submenu = [useOffline, ...(localMode.enabled ? copyItems(context) : [])];
-  if (context.office) {
+function officeItems(context) {
+  const { localMode, office, openConnectWindow } = context;
+  return [
+    ...(localMode.enabled ? mainPcItems(context) : []),
     // The main PC itself does not work in another one's copy.
-    if (!context.office.sharing()) submenu.push({ type: 'separator' }, ...otherPcItems(context));
-    if (context.office.copy.enabled()) {
-      submenu.push({ label: 'Back to the cloud', click: () => getMainWindow()?.loadURL(context.APP_URL) });
-    }
-  }
-  return [{ label: 'Offline copy', submenu }];
+    ...(office.sharing() ? [] : otherPcItems(context)),
+    // Only to give the copy to another account; it signs in by itself otherwise.
+    ...(localMode.enabled
+      ? [{ type: 'separator' }, { label: 'Change the account of this copy…', click: openConnectWindow }]
+      : []),
+  ];
 }
 
-module.exports = { offlineCopyMenu };
+function offlineItems(context) {
+  const { localMode } = context;
+  if (!localMode.available && !localMode.enabled) return [];
+  return [
+    ...(localMode.enabled ? copyItems(context) : []),
+    { label: 'Office and offline', submenu: officeItems(context) },
+    { type: 'separator' },
+  ];
+}
+
+module.exports = { offlineItems };

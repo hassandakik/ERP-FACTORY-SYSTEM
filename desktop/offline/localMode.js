@@ -1,8 +1,8 @@
 // Full offline mode (Phase A3b): the PC's local copy inside the desktop app.
 //
-// On by itself in every build that contains the ERP server, unless it was turned
-// off in the menu ("enabled": false in <userData>/offline-pc.json) or this PC
-// works in the office main PC's copy. The app starts, all bound to 127.0.0.1 only:
+// On by itself in every build that contains the ERP server, unless this PC works
+// in the office main PC's copy or whoever looks after it wrote
+// "offlineCopy": false in <userData>/offline-pc.json. The app starts, all bound to 127.0.0.1 only:
 //   1. an embedded PostgreSQL in <userData>/pc-database,
 //   2. the sync agent (scripts/pc-sync/local/run-agent.mjs), which builds the
 //      schema from migrations/ and keeps the copy equal to the cloud,
@@ -136,7 +136,6 @@ function createLocalMode({ cloudUrl, onStatus = () => {} }) {
     available: bundled(),
     enabled: config.enabled,
     entries: config.entries,
-    setEnabled: (enabled) => saveSettings({ enabled }),
     saveSettings,
     // The office main PC (officeMode.js).
     share: config.share,

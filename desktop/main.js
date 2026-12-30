@@ -1,31 +1,36 @@
-const { app, BrowserWindow, Menu, net, session, shell, dialog, ipcMain } = require('electron');
+const { app, BrowserWindow, Menu, WebContentsView, net, session, shell, dialog, ipcMain } = require('electron');
 const path = require('path');
 const { createCloudWatch } = require('./offline/cloudWatch');
-const { decisionRefused, reviewHeldEntries, titleNote } = require('./offline/heldEntries');
+const { createFrame } = require('./frame/frame');
+const { decisionRefused, heldCount, reviewHeldEntries, waitingCount } = require('./offline/heldEntries');
 const { createLocalMode } = require('./offline/localMode');
 const { createOfficeMode } = require('./offline/officeMode');
 const { createSetupWindows } = require('./offline/setupWindows');
+const { barStatus, showOfflineStatus } = require('./offline/statusText');
 const { watchSignIn } = require('./offline/signInWatch');
-const { buildApplicationMenu } = require('./mainMenu');
+const { buildApplicationMenu, openMenu } = require('./mainMenu');
 const { createUpdates, loadUpdater } = require('./updates');
 
 const APP_URL = 'https://www.hmdinternationalgroup.com';
 const APP_NAME = 'ERP Warehouse';
 const ICON_PATH = path.join(__dirname, 'icons', 'icon.ico');
 
-let mainWindow = null;
+// The window with its top bar, the ERP page in it, and `show` for the bar (frame/frame.js).
+let frame = null;
+const getMainWindow = () => frame && frame.window;
+const getPage = () => frame && frame.page;
 
 // Full offline mode: the PC's local copy (on unless turned off in the menu).
 const localMode = createLocalMode({
   cloudUrl: APP_URL,
   onStatus: (event) => {
     if (event.event === 'login') setupWindows.connected(event);
-    if (event.event === 'status' || event.event === 'progress') updateTitle();
+    if (event.event === 'status' || event.event === 'progress' || event.event === 'error') showStatus();
     if (event.event === 'ready') {
-      leaveOfflinePage();
+      copyReady();
       office.openShare();
     }
-    if (event.event === 'decision' && !event.ok && mainWindow) dialog.showMessageBox(mainWindow, decisionRefused(event));
+    if (event.event === 'decision' && !event.ok && frame) dialog.showMessageBox(frame.window, decisionRefused(event));
   },
 });
 
@@ -38,40 +43,65 @@ const office = createOfficeMode({
 const setupWindows = createSetupWindows({
   BrowserWindow,
   ipcMain,
-  getMainWindow: () => mainWindow,
+  getMainWindow,
   localMode,
   office,
   onPaired: () => {
     buildMenu();
     // Signing in there once, with internet, is what makes it work without.
-    if (mainWindow) mainWindow.loadURL(office.client.url());
+    cloudWatch.visit(office.client.url());
   },
 });
+
+async function askToMove() {
+  const { response } = await dialog.showMessageBox(getMainWindow(), {
+    type: 'question',
+    title: 'No internet',
+    message: 'The internet is down. Continue in the offline copy?',
+    detail:
+      'Anything not yet saved on this page will be lost. What you save in the offline copy goes to the cloud by itself when the internet is back.',
+    buttons: ['Continue offline', 'Stay on this page'],
+    defaultId: 1,
+    cancelId: 1,
+  });
+  return response === 0;
+}
 
 const cloudWatch = createCloudWatch({
   cloudUrl: APP_URL,
   copy: office.copy,
-  getMainWindow: () => mainWindow,
-  dialog,
+  page: getPage,
+  unsent: () => waitingCount(localMode.status()),
+  syncNow: () => localMode.syncNow(),
+  askToMove,
   probe: (url) => net.fetch(url, { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(8_000) }),
+  onChange: showStatus,
 });
 
-const updates = createUpdates({ app, updater: loadUpdater({ app }), localMode, dialog, getMainWindow: () => mainWindow });
+const updates = createUpdates({ app, updater: loadUpdater({ app }), localMode, dialog, getMainWindow });
 
-/** Opened without internet: leave the No Connection page once a copy is up. */
-function leaveOfflinePage() {
-  if (!office.copy.ready()) return;
-  if (mainWindow && mainWindow.webContents.getURL().endsWith('/offline.html')) mainWindow.loadURL(office.copy.url());
-  cloudWatch.copyReady();
+function copyReady() {
+  if (office.copy.ready()) cloudWatch.copyReady();
 }
 
-function updateTitle() {
-  if (!mainWindow) return;
-  const onCopy = office.copy.isCopyUrl(mainWindow.webContents.getURL());
-  if (onCopy && !localMode.isLocalUrl(mainWindow.webContents.getURL())) return mainWindow.setTitle(`${APP_NAME} — office main PC`);
-  const note = titleNote({ status: localMode.status(), onCopy, entries: localMode.entries, progress: localMode.progress() });
-  mainWindow.setTitle(note ? `${APP_NAME} — ${note}` : APP_NAME);
+/** The top bar: how far the offline copy is, or that the window works in one. */
+function showStatus() {
+  if (!frame) return;
+  const url = frame.page.getURL();
+  const onCopy = office.copy.isCopyUrl(url);
+  const onOffice = onCopy && !localMode.isLocalUrl(url);
+  frame.show({ status: barStatus({ localMode, online: cloudWatch.online(), onCopy, onOffice }) });
 }
+
+/** What a click in the top bar does. */
+function onBarAction(action) {
+  if (action === 'menu') return openMenu(menuContext());
+  if (action === 'reload') return getPage()?.reload();
+  if (heldCount(localMode.status())) return reviewHeld();
+  if (localMode.enabled) return showOfflineStatus({ dialog, localMode, getMainWindow });
+}
+
+const reviewHeld = () => reviewHeldEntries({ dialog, getMainWindow, localMode });
 
 /**
  * Opens the ERP. When the offline copy has no sign-in yet, it opens on the
@@ -81,52 +111,49 @@ async function openCloud() {
   if (localMode.enabled && net.isOnline() && localMode.takeSignInRequest()) {
     await session.defaultSession.clearStorageData({ origin: APP_URL, storages: ['cookies'] }).catch(() => undefined);
   }
-  if (mainWindow) mainWindow.loadURL(APP_URL);
+  getPage()?.loadURL(APP_URL);
 }
 
 function createWindow() {
   const isDev = process.argv.includes('--dev');
 
-  mainWindow = new BrowserWindow({
-    width: 1440,
-    height: 900,
-    minWidth: 960,
-    minHeight: 600,
+  const opened = createFrame({
+    BrowserWindow,
+    WebContentsView,
+    ipcMain,
     title: APP_NAME,
     icon: ICON_PATH,
-    show: false,
-    backgroundColor: '#0f172a',
-    webPreferences: {
-      preload: path.join(__dirname, 'preload.js'),
-      contextIsolation: true,
-      nodeIntegration: false,
-      webSecurity: true,
-      allowRunningInsecureContent: false,
-    },
+    pagePreload: path.join(__dirname, 'preload.js'),
+    onAction: onBarAction,
   });
+  frame = opened;
+  const { window, page } = opened;
+  cloudWatch.watch(page);
+  page.on('did-navigate', showStatus);
 
   openCloud();
 
-  mainWindow.once('ready-to-show', () => {
-    mainWindow.show();
-    mainWindow.focus();
+  window.once('ready-to-show', () => {
+    window.show();
+    window.focus();
   });
 
-  mainWindow.webContents.on('did-fail-load', (_event, errorCode, errorDescription, _validatedURL, isMainFrame) => {
+  page.on('did-fail-load', (_event, errorCode, errorDescription, _validatedURL, isMainFrame) => {
     if (errorCode === -3) return;
     // An embedded frame that fails to load must not replace the running
     // application with the offline page; only a failed top-level load does.
     if (isMainFrame === false) return;
     // The cloud cannot be reached: open the office's or this PC's own copy when one is ready.
+    cloudWatch.unreachable();
     if (office.copy.ready() && !office.copy.isCopyUrl(_validatedURL)) {
-      mainWindow.loadURL(office.copy.url());
+      page.loadURL(office.copy.url());
       return;
     }
-    mainWindow.loadFile(path.join(__dirname, 'offline.html'));
+    page.loadFile(path.join(__dirname, 'offline.html'));
     console.error('Page failed to load:', errorCode, errorDescription);
   });
 
-  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+  page.setWindowOpenHandler(({ url }) => {
     let parsed;
     try {
       parsed = new URL(url);
@@ -144,44 +171,45 @@ function createWindow() {
     return { action: 'deny' };
   });
 
-  mainWindow.on('page-title-updated', (event) => {
-    event.preventDefault();
-    updateTitle();
-  });
-
-  mainWindow.on('closed', () => {
-    mainWindow = null;
+  window.on('closed', () => {
+    if (frame === opened) frame = null;
   });
 
   if (isDev) {
-    mainWindow.webContents.openDevTools();
+    page.openDevTools();
   }
 
   buildMenu();
 }
 
+const menuContext = () => ({
+  app,
+  Menu,
+  dialog,
+  shell,
+  getMainWindow,
+  getPage,
+  localMode,
+  office,
+  ...setupWindows,
+  visitOffice: () => cloudWatch.visit(office.client.url()),
+  rebuildMenu: buildMenu,
+  reviewHeldEntries: reviewHeld,
+  updates,
+  APP_URL,
+  ICON_PATH,
+});
+
 function buildMenu() {
-  buildApplicationMenu({
-    app,
-    Menu,
-    dialog,
-    shell,
-    getMainWindow: () => mainWindow,
-    localMode,
-    office,
-    ...setupWindows,
-    rebuildMenu: buildMenu,
-    reviewHeldEntries: () => reviewHeldEntries({ dialog, getMainWindow: () => mainWindow, localMode }),
-    updates,
-    APP_URL,
-    ICON_PATH,
-  });
+  buildApplicationMenu(menuContext());
 }
 
 app.setName(APP_NAME);
 
 app.whenReady().then(() => {
-  cloudWatch.start(app);
+  cloudWatch.start();
+  // "Synced 2 min ago" moves on without an event.
+  setInterval(showStatus, 20_000);
   if (localMode.enabled) {
     watchSignIn({
       webRequest: session.defaultSession.webRequest,
@@ -191,7 +219,7 @@ app.whenReady().then(() => {
   }
   updates.start();
   createWindow();
-  office.start(leaveOfflinePage);
+  office.start(copyReady);
   localMode.start().catch((error) => console.error('Offline copy failed to start:', error && error.message));
 });
 

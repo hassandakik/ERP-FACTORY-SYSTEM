@@ -28,13 +28,15 @@ function read(text) {
 }
 
 /**
- * The settings in `text`. Without a choice of its own a PC keeps an offline copy
- * when this build can (`bundled`), except one that works in the office main PC's.
+ * The settings in `text`. A PC keeps an offline copy when this build can
+ * (`bundled`), except one that works in the office main PC's and never had its
+ * own ("enabled": true), and one set up without it ("offlineCopy": false). The
+ * switch older versions had in the menu ("enabled": false) no longer counts.
  */
 function parseSettings(text, { bundled = false } = {}) {
   const saved = read(text);
   const office = officePc(saved.officePc);
-  const enabled = typeof saved.enabled === 'boolean' ? saved.enabled : bundled && !office;
+  const enabled = saved.offlineCopy !== false && (saved.enabled === true || (bundled && !office));
   return {
     enabled,
     // Work is saved on the PC and sent to the cloud (needs OFFLINE_BROWSER_SYNC_ENABLED=1

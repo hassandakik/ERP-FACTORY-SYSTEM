@@ -296,27 +296,33 @@ migrations as the PC).
 
 **Desktop app (Phase A3b, on by itself).** Every build of the desktop app
 (`desktop/`, Windows and Mac) that contains the ERP server keeps an offline copy
-in the background. `"enabled": false` in `<userData>/offline-pc.json` (**Offline
-copy → Use this PC offline**, unticked) turns it off, a PC that works in the
+in the background, with nothing to switch on. `"offlineCopy": false` in
+`<userData>/offline-pc.json` sets a PC up without one (the switch older versions
+had in the menu, `"enabled": false`, no longer counts), a PC that works in the
 office main PC's copy keeps none, and a first copy needs 10 GB free. It starts, all on 127.0.0.1 only: an embedded PostgreSQL in
 `<userData>/pc-database`, the sync process (`scripts/pc-sync/local/run-agent.mjs`,
 which builds the schema from `migrations/` and syncs every minute), and, once
 the first copy is complete, the ERP server in read-only local mode (it binds to
-127.0.0.1 in that mode). The window keeps using the cloud; when the cloud cannot
-be reached it opens the local copy instead of the offline page. The website's
-saved page can hide a lost connection, so the app also asks the cloud itself: a
-page opened without internet moves to the copy, and a page in use is replaced
-only if the person agrees. The **Offline
-copy** menu has *Status…* (last sync and any failure code; the sync process's own
-messages are in `<userData>/offline-pc.log`), *Sync now*, *Change the account of this copy…* (only to give the copy to another account), *Open offline copy* and
-*Back to the cloud*. Nobody connects a PC separately: the ordinary sign-in in the
+127.0.0.1 in that mode). The window moves between the
+cloud and the copy by itself (`desktop/offline/cloudWatch.js`). The app asks the
+cloud every 15 seconds, because the website's saved page can hide a lost
+connection. After two missed answers it opens the copy; after two answers, once
+the entries saved here are sent (at most two minutes), it goes back to the
+cloud, each time to the same screen. A page somebody clicked or typed in since it
+opened is never taken away: the app asks once per outage, or moves when the next
+screen is opened. The window's top bar (`desktop/frame/`) always says where things
+stand (*Downloading your data · 14%*, *Synced 2 min ago*, *Working offline · 3
+entries to send*, *2 entries need your decision*); clicking it shows the last sync
+and any failure code, or the held entries. The sync process's own messages are in
+`<userData>/offline-pc.log`. The menu beside it has *Offline copy…*, *Held
+entries…* while there are any, and *Office and offline* for the office main PC and
+for giving the copy to another account. Nobody connects a PC separately: the ordinary sign-in in the
 window (`POST /api/auth/login`, only once the cloud accepted it) also signs the
 sync process in, with its own cloud session; the password is kept only as the
 local bcrypt hash. The first person's account owns the copy; other people who sign
 in are remembered for working offline and never replace it. When the PC has no
 sign-in, or the cloud ended it, the next start opens on the sign-in page once.
-The title shows the first copy's progress, and how old the copy is when it is over 24
-hours or when the local copy is open. The database password, session secret and
+The database password, session secret and
 cloud cookie are kept with the operating system's protected storage.
 
 Building it: `npm run build` in the repository root, then in `desktop/`
@@ -355,8 +361,8 @@ or Developer of the company lists them with
 `GET /api/offline/pc-sync/negative-stock-flags` (`?status=all` includes closed
 ones) and closes one with a note through
 `POST /api/offline/pc-sync/negative-stock-flags/:id/resolve`. Flags may stay open
-at month end. Any other conflict writes nothing and is held; **Offline copy →
-Held entries…** lets an Admin or Developer approve it (the cloud re-checks the
+at month end. Any other conflict writes nothing and is held; **Held
+entries…** (top bar or menu) lets an Admin or Developer approve it (the cloud re-checks the
 role) or anyone discard it. Entries made by other people on the PC wait until they connect it; switching
 the connected account is refused while the current one still has entries to
 send, held or unconfirmed, and the refused account's new session is signed out
@@ -768,11 +774,11 @@ Tests: `tests/pc-sync-offline-everything.test.ts`.
 
 ### The office main PC
 
-One PC of an office can hold the copy for all of them. On it: **Offline copy →
-This is the office main PC**. The app then answers the office network on HTTPS port
+One PC of an office can hold the copy for all of them. On it: menu →
+**Office and offline → This is the office main PC**. The app then answers the office network on HTTPS port
 5180 and passes requests to the PC's own ERP server, which itself stays on
 127.0.0.1 (`desktop/offline/officeShare.js`). Only private network addresses are
-answered. On each other PC: **Offline copy → Use the office main PC…**, with the
+answered. On each other PC: **Office and offline → Use the office main PC…**, with the
 address and the 16-character code the main PC shows. The code names the main PC's
 own certificate, so no other machine can take its place. When the cloud cannot
 be reached those PCs open the main PC's copy, and everyone sees each other's work at once.
@@ -783,7 +789,7 @@ be reached those PCs open the main PC's copy, and everyone sees each other's wor
   before can sign in. A password the cloud refuses also stops working there.
 - **Delivery.** Each entry is sent under the account of the person who made it. A
   person whose cloud session ran out (24 hours without use) signs in on the main
-  PC again; until then their entries wait, and the title bar says so.
+  PC again; until then their entries wait, and the top bar says so.
 - **Records made by one person and used by another** are found through the PC's
   shared record map (`server/offline/pcSync/pcSharedRecords.ts`).
 - **Windows** asks once whether the app may use the network: allow *Private

@@ -24,13 +24,14 @@ const PRELOAD_PATH = path.join(DESKTOP_DIR, "preload.js");
 const APP_ORIGIN = "https://www.hmdinternationalgroup.com";
 
 const userData = mkdtempSync(path.join(tmpdir(), "desktop-shell-behavior-"));
-writeFileSync(path.join(userData, "offline-pc.json"), '{"enabled":false}');
+writeFileSync(path.join(userData, "offline-pc.json"), '{"offlineCopy":false}');
 afterAll(() => rmSync(userData, { recursive: true, force: true }));
 
 type Handler = (...args: unknown[]) => unknown;
 
 /** The slice of BrowserWindow options the shell tests read back. */
 interface BrowserWindowOptions {
+  title?: string;
   show?: boolean;
   webPreferences?: Record<string, unknown>;
 }
@@ -60,28 +61,23 @@ function emitter() {
 
 function createElectronStub() {
   const windows: BrowserWindow[] = [];
+  const views: WebContentsView[] = [];
+  const ipcEvents = emitter();
   let zoom = 1;
   let fullScreen = false;
 
-  class BrowserWindow {
-    static getAllWindows = vi.fn(() => windows);
-    options: BrowserWindowOptions;
+  /** The ERP page: a view below the window's own top bar. */
+  class WebContentsView {
     events = emitter();
-    webContentsEvents = emitter();
     windowOpenHandler: Handler | null = null;
-    loadURL = vi.fn();
-    loadFile = vi.fn();
-    show = vi.fn();
-    focus = vi.fn();
-    setTitle = vi.fn();
-    setFullScreen = vi.fn((value: boolean) => {
-      fullScreen = value;
-    });
-    isFullScreen = vi.fn(() => fullScreen);
-    on = this.events.on;
-    once = this.events.once;
+    setBounds = vi.fn();
+    setBackgroundColor = vi.fn();
     webContents = {
-      on: this.webContentsEvents.on,
+      on: this.events.on,
+      loadURL: vi.fn(),
+      loadFile: vi.fn(),
+      focus: vi.fn(),
+      close: vi.fn(),
       setWindowOpenHandler: vi.fn((handler: Handler) => {
         this.windowOpenHandler = handler;
       }),
@@ -94,6 +90,29 @@ function createElectronStub() {
         zoom = value;
       }),
     };
+    options: BrowserWindowOptions;
+    constructor(options: BrowserWindowOptions) {
+      this.options = options;
+      views.push(this);
+    }
+  }
+
+  class BrowserWindow {
+    static getAllWindows = vi.fn(() => windows);
+    options: BrowserWindowOptions;
+    events = emitter();
+    show = vi.fn();
+    focus = vi.fn();
+    isDestroyed = vi.fn(() => false);
+    getContentBounds = vi.fn(() => ({ x: 0, y: 0, width: 1200, height: 800 }));
+    setFullScreen = vi.fn((value: boolean) => {
+      fullScreen = value;
+    });
+    isFullScreen = vi.fn(() => fullScreen);
+    on = this.events.on;
+    once = this.events.once;
+    contentView = { addChildView: vi.fn() };
+    webContents = { loadFile: vi.fn(), send: vi.fn() };
     constructor(options: BrowserWindowOptions) {
       this.options = options;
       windows.push(this);
@@ -105,7 +124,7 @@ function createElectronStub() {
   const whenReady = new Promise<void>((resolve) => {
     ready = resolve;
   });
-  const menu = { template: null as MenuEntry[] | null };
+  const menu = { template: null as MenuEntry[] | null, popup: vi.fn() };
 
   const electron = {
     app: {
@@ -120,10 +139,11 @@ function createElectronStub() {
       isPackaged: false,
     },
     BrowserWindow,
+    WebContentsView,
     Menu: {
       buildFromTemplate: vi.fn((template: unknown) => {
         menu.template = template as MenuEntry[];
-        return { built: template };
+        return { built: template, popup: menu.popup };
       }),
       setApplicationMenu: vi.fn(),
     },
@@ -132,13 +152,15 @@ function createElectronStub() {
     nativeTheme: {},
     contextBridge: { exposeInMainWorld: vi.fn() },
     ipcRenderer: { send: vi.fn(), invoke: vi.fn(), on: vi.fn() },
-    ipcMain: { handle: vi.fn() },
+    ipcMain: { handle: vi.fn(), on: ipcEvents.on, removeListener: vi.fn() },
     safeStorage: { isEncryptionAvailable: vi.fn(() => false), encryptString: vi.fn(), decryptString: vi.fn() },
   };
 
   return {
     electron,
     windows,
+    views,
+    ipcEvents,
     appEvents,
     menu,
     zoom: () => zoom,
@@ -165,13 +187,15 @@ async function startShell(argv: string[] = []) {
   process.argv = ["electron", ".", ...argv];
   loadShellFile(MAIN_PATH);
   await stub.becomeReady();
-  return defined(stub.windows[0], "stub.windows[0]");
+  const view = defined(stub.views[0], "stub.views[0]");
+  return { win: defined(stub.windows[0], "stub.windows[0]"), view, page: view.webContents };
 }
 
-function menuItem(menuLabel: string, itemLabel: string) {
-  const group = defined(stub.menu.template, "stub.menu.template").find((entry) => entry.label === menuLabel);
-  const item = defined(group?.submenu, "group?.submenu").find((entry) => entry.label === itemLabel);
-  expect(item, `${menuLabel} > ${itemLabel} must exist`).toBeTruthy();
+/** The application menu holds one submenu; the top bar opens the same items. */
+function menuItem(label: string) {
+  const [group] = defined(stub.menu.template, "stub.menu.template");
+  const item = defined(group.submenu, "group.submenu").find((entry) => entry.label === label);
+  expect(item, `${label} must exist`).toBeTruthy();
   return item as MenuEntry & { click: () => void };
 }
 
@@ -194,12 +218,12 @@ afterEach(() => {
 
 describe("desktop shell window", () => {
   it("opens one isolated window on the production origin and nowhere else", async () => {
-    const win = await startShell();
+    const { view, page } = await startShell();
 
     expect(stub.windows).toHaveLength(1);
-    expect(win.loadURL).toHaveBeenCalledTimes(1);
-    expect(win.loadURL).toHaveBeenCalledWith(APP_ORIGIN);
-    expect(win.options.webPreferences).toEqual({
+    expect(page.loadURL).toHaveBeenCalledTimes(1);
+    expect(page.loadURL).toHaveBeenCalledWith(APP_ORIGIN);
+    expect(view.options.webPreferences).toEqual({
       preload: PRELOAD_PATH,
       contextIsolation: true,
       nodeIntegration: false,
@@ -209,7 +233,7 @@ describe("desktop shell window", () => {
   });
 
   it("stays hidden until the page is ready, then shows and focuses", async () => {
-    const win = await startShell();
+    const { win } = await startShell();
 
     expect(win.options.show).toBe(false);
     expect(win.show).not.toHaveBeenCalled();
@@ -218,59 +242,65 @@ describe("desktop shell window", () => {
     expect(win.focus).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps the product title whatever the hosted page sets", async () => {
-    const win = await startShell();
-    const event = { preventDefault: vi.fn() };
+  it("shows the page under its own top bar, and alone in full screen", async () => {
+    const { win, view } = await startShell();
 
-    win.events.emit("page-title-updated", event, "Some Remote Title");
+    expect(win.options.title).toBe("ERP Warehouse");
+    expect(win.webContents.loadFile).toHaveBeenCalledWith(path.join(DESKTOP_DIR, "frame", "bar.html"));
+    expect(win.options.webPreferences).toMatchObject({ contextIsolation: true, nodeIntegration: false, sandbox: true });
+    expect(view.setBounds).toHaveBeenLastCalledWith({ x: 0, y: 44, width: 1200, height: 756 });
+    win.setFullScreen(true);
+    win.events.emit("enter-full-screen");
+    expect(view.setBounds).toHaveBeenLastCalledWith({ x: 0, y: 0, width: 1200, height: 800 });
+  });
 
-    expect(event.preventDefault).toHaveBeenCalledTimes(1);
-    expect(win.setTitle).toHaveBeenCalledWith("ERP Warehouse");
-    expect(stub.electron.app.setName).toHaveBeenCalledWith("ERP Warehouse");
+  it("takes clicks from its own top bar only", async () => {
+    const { win, page } = await startShell();
+
+    stub.ipcEvents.emit("frame:action", { sender: page }, "reload");
+    stub.ipcEvents.emit("frame:action", { sender: win.webContents }, "anything else");
+    expect(page.reload).not.toHaveBeenCalled();
+    stub.ipcEvents.emit("frame:action", { sender: win.webContents }, "reload");
+    expect(page.reload).toHaveBeenCalledTimes(1);
+    stub.ipcEvents.emit("frame:action", { sender: win.webContents }, "menu");
+    expect(stub.menu.popup).toHaveBeenCalledWith({ window: win });
   });
 
   it("does not open developer tools on a normal start", async () => {
-    const win = await startShell();
-    expect(win.webContents.openDevTools).not.toHaveBeenCalled();
+    const { page } = await startShell();
+    expect(page.openDevTools).not.toHaveBeenCalled();
   });
 
   it("opens developer tools when started with --dev", async () => {
-    const win = await startShell(["--dev"]);
-    expect(win.webContents.openDevTools).toHaveBeenCalledTimes(1);
+    const { page } = await startShell(["--dev"]);
+    expect(page.openDevTools).toHaveBeenCalledTimes(1);
   });
 });
 
 describe("desktop shell load failures", () => {
   it("shows the bundled offline page when the main page cannot load", async () => {
-    const win = await startShell();
+    const { view, page } = await startShell();
 
-    win.webContentsEvents.emit("did-fail-load", {}, -106, "ERR_INTERNET_DISCONNECTED", APP_ORIGIN, true);
+    view.events.emit("did-fail-load", {}, -106, "ERR_INTERNET_DISCONNECTED", APP_ORIGIN, true);
 
-    expect(win.loadFile).toHaveBeenCalledTimes(1);
-    expect(win.loadFile).toHaveBeenCalledWith(path.join(DESKTOP_DIR, "offline.html"));
+    expect(page.loadFile).toHaveBeenCalledTimes(1);
+    expect(page.loadFile).toHaveBeenCalledWith(path.join(DESKTOP_DIR, "offline.html"));
   });
 
   it("ignores an aborted load, which is what a superseding navigation reports", async () => {
-    const win = await startShell();
+    const { view, page } = await startShell();
 
-    win.webContentsEvents.emit("did-fail-load", {}, -3, "ERR_ABORTED", APP_ORIGIN, true);
+    view.events.emit("did-fail-load", {}, -3, "ERR_ABORTED", APP_ORIGIN, true);
 
-    expect(win.loadFile).not.toHaveBeenCalled();
+    expect(page.loadFile).not.toHaveBeenCalled();
   });
 
   it("does not replace the running application when only an embedded frame fails", async () => {
-    const win = await startShell();
+    const { view, page } = await startShell();
 
-    win.webContentsEvents.emit(
-      "did-fail-load",
-      {},
-      -105,
-      "ERR_NAME_NOT_RESOLVED",
-      "https://maps.example.com/embed",
-      false
-    );
+    view.events.emit("did-fail-load", {}, -105, "ERR_NAME_NOT_RESOLVED", "https://maps.example.com/embed", false);
 
-    expect(win.loadFile).not.toHaveBeenCalled();
+    expect(page.loadFile).not.toHaveBeenCalled();
   });
 });
 
@@ -279,9 +309,9 @@ describe("desktop shell popups", () => {
     [`${APP_ORIGIN}/vouchers/print/12`, "allow"],
     [`${APP_ORIGIN}/`, "allow"],
   ])("allows a same-origin popup: %s", async (url, action) => {
-    const win = await startShell();
+    const { view } = await startShell();
 
-    expect(defined(win.windowOpenHandler, "win.windowOpenHandler")({ url })).toEqual({ action });
+    expect(defined(view.windowOpenHandler, "view.windowOpenHandler")({ url })).toEqual({ action });
     expect(stub.electron.shell.openExternal).not.toHaveBeenCalled();
   });
 
@@ -293,9 +323,9 @@ describe("desktop shell popups", () => {
     "https://www.hmdinternationalgroup.com:8443/",
     "https://example.com/",
   ])("hands a different web origin to the system browser and denies the popup: %s", async (url) => {
-    const win = await startShell();
+    const { view } = await startShell();
 
-    expect(defined(win.windowOpenHandler, "win.windowOpenHandler")({ url })).toEqual({ action: "deny" });
+    expect(defined(view.windowOpenHandler, "view.windowOpenHandler")({ url })).toEqual({ action: "deny" });
     expect(stub.electron.shell.openExternal).toHaveBeenCalledTimes(1);
     expect(stub.electron.shell.openExternal).toHaveBeenCalledWith(url);
   });
@@ -307,16 +337,16 @@ describe("desktop shell popups", () => {
     "smb://attacker.test/share",
     "data:text/html,<script>alert(1)</script>",
   ])("denies a non-web scheme without passing it to the operating system: %s", async (url) => {
-    const win = await startShell();
+    const { view } = await startShell();
 
-    expect(defined(win.windowOpenHandler, "win.windowOpenHandler")({ url })).toEqual({ action: "deny" });
+    expect(defined(view.windowOpenHandler, "view.windowOpenHandler")({ url })).toEqual({ action: "deny" });
     expect(stub.electron.shell.openExternal).not.toHaveBeenCalled();
   });
 
   it.each(["", "not a url", "//missing-scheme"])("denies an unparseable popup target: %j", async (url) => {
-    const win = await startShell();
+    const { view } = await startShell();
 
-    expect(defined(win.windowOpenHandler, "win.windowOpenHandler")({ url })).toEqual({ action: "deny" });
+    expect(defined(view.windowOpenHandler, "view.windowOpenHandler")({ url })).toEqual({ action: "deny" });
     expect(stub.electron.shell.openExternal).not.toHaveBeenCalled();
   });
 });
@@ -398,55 +428,49 @@ describe("desktop shell lifecycle", () => {
     stub.windows.length = 0;
     stub.appEvents.emit("activate");
     expect(stub.windows).toHaveLength(1);
-    expect(stub.windows[0].loadURL).toHaveBeenCalledWith(APP_ORIGIN);
+    expect(stub.views[0].webContents.loadURL).toHaveBeenCalledWith(APP_ORIGIN);
   });
 
   it("survives menu actions after the window has been closed", async () => {
-    const win = await startShell();
+    const { win, page } = await startShell();
     win.events.emit("closed");
 
-    for (const [menuLabel, itemLabel] of [
-      ["File", "Reload"],
-      ["File", "Force Reload"],
-      ["View", "Zoom In"],
-      ["View", "Zoom Out"],
-      ["View", "Reset Zoom"],
-      ["View", "Toggle Fullscreen"],
-    ]) {
-      expect(() => menuItem(menuLabel, itemLabel).click(), `${menuLabel} > ${itemLabel}`).not.toThrow();
+    for (const label of ["Reload", "Force reload", "Zoom in", "Zoom out", "Reset zoom", "Full screen"]) {
+      expect(() => menuItem(label).click(), label).not.toThrow();
     }
-    expect(win.webContents.reload).not.toHaveBeenCalled();
-    expect(win.webContents.setZoomFactor).not.toHaveBeenCalled();
+    expect(page.reload).not.toHaveBeenCalled();
+    expect(page.setZoomFactor).not.toHaveBeenCalled();
   });
 });
 
 describe("desktop shell menu", () => {
-  it("installs the File, View and Help menus", async () => {
+  it("is one menu, without the offline items in an online-only build", async () => {
     await startShell();
 
-    expect(defined(stub.menu.template, "stub.menu.template").map((entry) => entry.label)).toEqual([
-      "File",
-      "View",
-      "Help",
+    const [group, ...others] = defined(stub.menu.template, "stub.menu.template");
+    expect(others).toEqual([]);
+    const labels = defined(group.submenu, "group.submenu").flatMap((entry) => entry.label ?? []);
+    expect(labels).toEqual([
+      ...["Reload", "Force reload", "Zoom in", "Zoom out", "Reset zoom", "Full screen"],
+      ...["Check for updates…", "Open in browser", "About ERP Warehouse", "Exit"],
     ]);
-    expect(stub.electron.Menu.setApplicationMenu).toHaveBeenCalledWith({ built: stub.menu.template });
   });
 
-  it("reloads, force-reloads and exits from the File menu", async () => {
-    const win = await startShell();
+  it("reloads, force-reloads and exits from the menu", async () => {
+    const { page } = await startShell();
 
-    menuItem("File", "Reload").click();
-    menuItem("File", "Force Reload").click();
-    menuItem("File", "Exit").click();
+    menuItem("Reload").click();
+    menuItem("Force reload").click();
+    menuItem("Exit").click();
 
-    expect(win.webContents.reload).toHaveBeenCalledTimes(1);
-    expect(win.webContents.reloadIgnoringCache).toHaveBeenCalledTimes(1);
+    expect(page.reload).toHaveBeenCalledTimes(1);
+    expect(page.reloadIgnoringCache).toHaveBeenCalledTimes(1);
     expect(stub.electron.app.quit).toHaveBeenCalledTimes(1);
   });
 
   it("zooms in steps of 10% and never past 300%", async () => {
     await startShell();
-    const zoomIn = menuItem("View", "Zoom In");
+    const zoomIn = menuItem("Zoom in");
 
     zoomIn.click();
     expect(stub.zoom()).toBeCloseTo(1.1, 5);
@@ -457,7 +481,7 @@ describe("desktop shell menu", () => {
 
   it("zooms out in steps of 10% and never below 50%", async () => {
     await startShell();
-    const zoomOut = menuItem("View", "Zoom Out");
+    const zoomOut = menuItem("Zoom out");
 
     zoomOut.click();
     expect(stub.zoom()).toBeCloseTo(0.9, 5);
@@ -469,15 +493,15 @@ describe("desktop shell menu", () => {
   it("resets zoom to 100%", async () => {
     await startShell();
 
-    menuItem("View", "Zoom In").click();
-    menuItem("View", "Reset Zoom").click();
+    menuItem("Zoom in").click();
+    menuItem("Reset zoom").click();
 
     expect(stub.zoom()).toBe(1);
   });
 
   it("toggles fullscreen on and off", async () => {
-    const win = await startShell();
-    const toggle = menuItem("View", "Toggle Fullscreen");
+    const { win } = await startShell();
+    const toggle = menuItem("Full screen");
 
     toggle.click();
     expect(win.setFullScreen).toHaveBeenLastCalledWith(true);
@@ -485,11 +509,11 @@ describe("desktop shell menu", () => {
     expect(win.setFullScreen).toHaveBeenLastCalledWith(false);
   });
 
-  it("shows the running version in About and opens the site from Help", async () => {
-    const win = await startShell();
+  it("shows the running version in About and opens the site", async () => {
+    const { win } = await startShell();
 
-    menuItem("Help", "About ERP Warehouse").click();
-    menuItem("Help", "Open in Browser").click();
+    menuItem("About ERP Warehouse").click();
+    menuItem("Open in browser").click();
 
     const [parent, options] = stub.electron.dialog.showMessageBox.mock.calls[0];
     expect(parent).toBe(win);
