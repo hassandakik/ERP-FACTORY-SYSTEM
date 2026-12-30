@@ -67,12 +67,33 @@ update container_offload_items i set offload_id=oidx,rate=nr,total_value=q*nr,va
 update canonical_stock_movements m set unit_cost=nr,source_id=oidx::text,idempotency_key=replace(m.idempotency_key,'container-offload:636:', 'container-offload:'||oidx||':'),occurred_at=case when oldoff<>oidx then (select min(occurred_at) from canonical_stock_movements where company_id=17 and source_type='container-offload' and source_id='598') else m.occurred_at end from calc where m.id=mid;
 update inventory z set total_value=total_value+d,average_rate=(total_value+d)/quantity,last_updated=now() from (select k,sum(q*nr-oldv) d from calc group by k) t where z.company_id=17 and location_id=145 and stock_item_id=k and quantity>0 and d<>0;
 select 'RCOST',oidx,sum(q),sum(nr*q),sum(nr*q-oldv) from calc group by 2;
+
+insert into erp_supplier_return_batches(company_id,request_key,return_date,created_by_user_id,created_by_name,file_name,created_at,reason,total_quantity,supplier_credit_usd,inventory_reduction_usd)
+select 17,gen_random_uuid()::text,return_date,created_by_user_id,created_by_name,file_name,created_at,'Container reconciliation: line 34 from batch 5',1,77.63,78.40 from erp_supplier_return_batches where id=5 and company_id=17 returning id as newbatch \gset
+update erp_supplier_return_lines l set batch_id=case when rid=34 then :newbatch else batch_id end,quantity=nq,inventory_reduction_usd=relief,source_purchase_rate=i.rate,supplier_credit_usd=nq*i.rate,offload_item_id=oiid,offload_id=o.id,container_id=o.container_id from changes join container_offload_items i on i.id=oiid join container_offloads o on o.id=i.offload_id where l.company_id=17 and l.id=rid and l.stock_item_id=i.stock_item_id;
+update erp_supplier_return_allocation_rows set batch_id=case when return_line_id=34 then :newbatch else batch_id end,requested_quantity=1 where company_id=17 and return_line_id in(34,43);
+update erp_supplier_return_allocation_rows set allocated_quantity=nq from changes where company_id=17 and return_line_id=rid and rid in(24,41);
+update canonical_stock_movements set quantity_delta=-nq,unit_cost=relief/nq from changes where company_id=17 and source_type='erp-supplier-return' and source_id=rid::text and rid in(24,41);
+update erp_supplier_return_batches b set total_quantity=q,supplier_credit_usd=s,inventory_reduction_usd=r from (select batch_id,sum(quantity) q,sum(supplier_credit_usd) s,sum(inventory_reduction_usd) r from erp_supplier_return_lines where company_id=17 group by 1) t where b.id=batch_id and b.company_id=17 and b.id in(5,6,:newbatch);
+create table sandbox_jnah_history.container_settlement as select n,18826 voucher_id,-ledger_gap amount from recon;
+create temp table plan as select l.voucher_id vid,greatest(l.supplier_credit_usd,l.inventory_reduction_usd) amt,format('Supplier return %s x %s from %s (offload #%s)',nq,l.article_code,c.container_number,l.offload_id) descr,l.supplier_credit_usd sc,relief from changes join erp_supplier_return_lines l on l.id=rid join containers c on c.id=l.container_id;
+insert into plan(vid,amt) select vid,g+ch from ct where vid<>23103;
+insert into plan(vid,amt,descr) select 18826,sum(amount),'Jnah supplier settlement variance: Beirut invoice/dispatch 219415.15 vs Jnah net purchases 218193.62' from sandbox_jnah_history.container_settlement;
+update vouchers set total_amount=amt,description=coalesce(descr,description) from plan where id=vid and company_id=17;
+insert into voucher_entries(company_id,voucher_id,ledger_account_id,narration,debit_amount,credit_amount,transaction_currency,transaction_debit_amount,transaction_credit_amount,base_debit_amount,base_credit_amount,historical_exchange_rate,rate_convention) values(17,17747,4328,'Supplier purchase credit above inventory relief',0,20.56,'USD',0,20.56,0,20.56,1,'IDENTITY');
+with x as (select e.id,case when sc is null then case when debit_amount>0 then amt else -amt end when supplier_id=84 then sc when ledger_account_id=3288 then -relief when ledger_account_id=4328 then relief-sc end a,case when sc is null then e.narration when supplier_id=84 then 'Supplier credit: '||descr when ledger_account_id=3288 then 'Inventory shipped back: '||descr else 'Supplier credit variance: '||descr end memo from voucher_entries e join plan on vid=e.voucher_id where e.company_id=17)
+update voucher_entries e set narration=memo,debit_amount=greatest(a,0),base_debit_amount=greatest(a,0),transaction_debit_amount=greatest(a,0),credit_amount=greatest(-a,0),base_credit_amount=greatest(-a,0),transaction_credit_amount=greatest(-a,0) from x where e.id=x.id and a is not null;
+set constraints all immediate;
+
+select 'RPLAN',vid,amt,sum(debit_amount),sum(credit_amount) from plan join voucher_entries on voucher_id=vid group by 2,3;
+select 'RST',sum(quantity),sum(supplier_credit_usd) from erp_supplier_return_lines where company_id=17;
+select 'RNET',sum(q),sum(g),(select sum(t) from tot),(select sum(amount) from sandbox_jnah_history.container_settlement) from factory;
+select 'RINV',count(*) from inventory where location_id=145 and total_value<0;
+select 'RB',v.company_id,sum(e.debit_amount-e.credit_amount) from vouchers v join voucher_entries e on v.id=e.voucher_id where v.deleted_at is null and not v.optional and ((v.company_id=17 and e.supplier_id=84) or (v.company_id=13 and e.ledger_account_id=4896) or (v.company_id=12 and e.ledger_account_id=845)) group by 2;
+select 'RC',count(*),count(reversal_of_voucher_id) from vouchers where company_id=17;
 select 'RREC',* from recon order by n;
 select 'RDEL',* from dif where dq<>0 or dg<>0 limit 25;
 select 'RVAL',sum(ledger_gap),sum(abs(gap)),sum(dq),sum(dg),count(*) from recon;
-select 'RCON',conrelid::regclass,pg_get_constraintdef(oid) from pg_constraint where conrelid in('erp_supplier_return_batches'::regclass,'erp_supplier_return_allocation_rows'::regclass);
-select 'RROW',batch_id,input_row,return_line_id,requested_quantity,allocated_quantity from erp_supplier_return_allocation_rows where company_id=17 and return_line_id in(34,43);
-select 'RSEQ',pg_get_serial_sequence('erp_supplier_return_batches','id'),pg_get_serial_sequence('voucher_entries','id');
 rollback;
 FIX
 exec npm start
