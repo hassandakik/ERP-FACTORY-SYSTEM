@@ -28,13 +28,11 @@ db -c "select current_database(), (select count(*) from public.users), (select c
 db <<'FIX' || echo 'RFAIL'
 begin read only;
 set local app.company_scope_maintenance='on';
-with x as (select * from containers where deleted_at is null and supplier_id in(27,82,84)) select 'RS',count(*),count(distinct container_number),sum(grand_total),sum(items_total),sum(charges_total),sum(grand_total) filter(where status='OFFLOADED') from x;
-with x as (select * from containers where deleted_at is null and supplier_id in(27,82,84)) select 'RP',x.company_id,p.supplier_id,p.status,count(*),sum(x.grand_total),sum(p.items_total),sum(p.freight),sum(p.other_charges),sum(p.discount),sum(p.fumigation),sum(p.surcharge),sum(p.document_charges) from x left join purchase_orders p on p.container_id=x.id group by 2,3,4;
-with x as (select * from containers where deleted_at is null and supplier_id in(27,82,84)) select 'RO',x.company_id,count(*),sum(o.total_charges),sum(o.total_bales) from x join container_offloads o on o.container_id=x.id where not o.optional group by 2;
-select 'RT',table_name,string_agg(column_name,',') from information_schema.columns where table_schema='public' and table_name like '%intercompany%trade%' group by 2;
-select 'RA',v.voucher_number,v.description,e.debit_amount,e.credit_amount from vouchers v join voucher_entries e on v.id=e.voucher_id where e.ledger_account_id=845 and e.customer_id is null and v.deleted_at is null and not v.optional;
-select 'RJ',sum(amount) from sandbox_jnah_history.container_settlement;
-select 'RD',p.supplier_id,c.company_id,c.supplier_id,c.status,count(*),sum(c.grand_total) from purchase_orders p join containers c on c.id=p.container_id where p.supplier_id in(27,82,84) and c.deleted_at is null group by 2,3,4,5;
+with x as (select * from containers where deleted_at is null and supplier_id in(27,82,84)) select 'RR',x.company_id,count(*),sum(l.quantity),sum(l.supplier_credit_usd),sum(l.quantity*i.rate) from x join erp_supplier_return_lines l on l.container_id=x.id join purchase_orders p on p.container_id=x.id and p.company_id=x.company_id join po_line_items i on i.po_id=p.id and i.stock_item_id=l.stock_item_id group by 2;
+with x as (select * from containers where deleted_at is null and supplier_id in(27,82,84)) select 'RU',x.company_id,count(*),sum(l.supplier_credit_usd) from x join erp_supplier_return_lines l on l.container_id=x.id group by 2;
+with x as (select * from containers where deleted_at is null and supplier_id in(27,82,84)) select 'RI',t.state,count(*),sum(x.grand_total) from x join intercompany_trades t on t.physical_container_id=x.id group by 2;
+select 'RJ',v.voucher_number,left(v.description,120),e.debit_amount,e.credit_amount from vouchers v join voucher_entries e on v.id=e.voucher_id where e.supplier_id=82 and v.voucher_type='Journal' and not v.optional and v.deleted_at is null;
+select 'RC',supplier_id,status,count(*),sum(grand_total) from containers where deleted_at is not null and supplier_id in(27,82,84) group by 2,3;
 rollback;
 FIX
 exec npm start
