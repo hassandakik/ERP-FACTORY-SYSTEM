@@ -155,7 +155,7 @@ function registerPurchaseOrderDetailRoutes(app: Express) {
         if (unique.length > 1) return res.status(409).json({ message: "Ambiguous linked PO identity" });
         if (unique.length === 1) {
           const trade = unique[0];
-          const { rows, links, localIds, lines } = await editorRows(trade.id, po.companyId === trade.sourceCompanyId, lineItems);
+          const { rows, links, localIds, lines, source } = await editorRows(trade.id, po.companyId === trade.sourceCompanyId, lineItems);
           lineItems = lines;
           const identity = {
             initiatingCompanyId: Number(req.session.currentCompanyId),
@@ -234,5 +234,5 @@ async function editorRows(tradeId: number, source: boolean, lineItems: (typeof p
   const rows = links
     .map((l) => ({ lineLinkId: l.id, localLineId: source ? l.sourceLineId : l.destinationLineId }))
     .filter((l) => localIds.has(l.localLineId));
-  return { rows, links, localIds, lines };
+  return { rows, links, localIds, lines, source };
 }
