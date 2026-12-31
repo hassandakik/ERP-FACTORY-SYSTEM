@@ -6,7 +6,6 @@ import { formatDate } from "@/lib/format/dates";
 import { voidAsync } from "@/lib/voidAsync";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { confirmAction } from "@/components/ConfirmHost";
-import { voidAsync } from "@/lib/voidAsync";
 
 export function SplitVoucherHistory({
   plans,
