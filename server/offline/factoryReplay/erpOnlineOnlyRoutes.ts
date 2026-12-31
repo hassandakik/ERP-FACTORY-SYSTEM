@@ -169,6 +169,8 @@ export const ERP_ONLINE_ONLY_ROUTES: readonly OnlineOnlyRoute[] = Object.freeze(
   online("DELETE", "/api/sessions/:sid", WHY.SECURITY),
   online("PUT", "/api/settings/pos-transfer-approval", WHY.LIVE_APPROVAL2),
   online("PUT", "/api/settings/role-permissions", WHY.SECURITY),
+  online("POST", "/api/split-voucher-plans", WHY.SPLIT_PLAN),
+  online("POST", "/api/split-voucher-plans/cancel", WHY.SPLIT_PLAN),
   online("POST", "/api/stock-items/merge-logs/historical-restore", WHY.REPAIR),
   online("POST", "/api/stock-items/reconcile-otw-names", WHY.REPAIR),
   online("PUT", "/api/stock-transfer-order/wa-approval/destinations/:destinationId", WHY.LIVE_APPROVAL2),

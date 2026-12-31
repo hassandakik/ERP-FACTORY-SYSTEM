@@ -23,6 +23,7 @@ export const ONLINE_ONLY_REASONS = Object.freeze({
   REPORT_BUILDER: "The report builder keeps its templates and files in the cloud only.",
   EMAIL_EXPORT: "Sends exports by email from the cloud.",
   DRAFT_TRANSFER: "Saves and approves a draft transfer together, against the charges the cloud holds at that moment.",
+  SPLIT_PLAN: "Posts a voucher now and more on later dates by the cloud's own schedule.",
   REFSAC:
     "Master bale and REF SAC stock: weight is reserved atomically online; offline creation is unsupported (REF SAC docs, phases 2 and 5).",
   WALLET:
