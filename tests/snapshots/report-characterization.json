@@ -15,7 +15,7 @@
     "GET /api/factory/net-position": {
       "status": 200,
       "shape": "{asOf,balanceOnTableValue,businessToday,companyId,currencyRevaluation,forUs,forUsTotal,fxAgentWalletWarnings,fxAgentWallets,historyBasis,historyCompleteness,historyCoverage,historyWarnings,inventoryValue,ledgerAssets,ledgerLiabilities,loadingOrders,loadingTotal,netPosition,netPositionLabel,onUs,onUsTotal,payrollPayable,pendingOrders,pendingTotal,rawMaterialValue,stockOtwValue,supplierFxGain,supplierFxLoss,supplierLiabilities,supplierLiabilitiesCurrentRate,supplierOverpayments,timeZone,valuationMode,verifiedOrders,verifiedTotal,walletFxGain,walletFxLoss}",
-      "hash": "986c8b1cb9b0814a97686718e6d29a2984be2d43c4d4222cee2412a876d612c0"
+      "hash": "727d2e939fcbddc6d38a0aa25c8efb6c37089be173b415c50c2d4823ec28d512"
     },
     "GET /api/factory/suppliers/:supplierId/statement": {
       "status": 200,

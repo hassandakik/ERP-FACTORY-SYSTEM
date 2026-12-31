@@ -131,4 +131,6 @@ export const ERP_ONLINE_ONLY_COMPANY_ROUTES: readonly OnlineOnlyRoute[] = Object
   online("POST", "/api/sp/production/evidence", WHY.REPAIR),
   online("POST", "/api/sp/setup", WHY.REPAIR),
   online("POST", "/api/sp/setup/golden-coast", WHY.REPAIR),
+  online("POST", "/api/split-voucher-plans", WHY.SPLIT_VOUCHER),
+  online("POST", "/api/split-voucher-plans/cancel", WHY.SPLIT_VOUCHER),
 ]);

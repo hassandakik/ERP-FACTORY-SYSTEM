@@ -182,9 +182,9 @@ describeDatabase("tenant row security for the erp_app runtime role", () => {
     );
     // 312 from 0068, plus supplier_masters (0072), the six Retail online-order tables
     // (0086-0090, bbdd21c4) and factory_label_design_colors (0093) created with the same policy,
-    // the five tables of 0112, worker_masters (0113), product_masters (0114), uploaded_images (0120)
-    // and import_undo_snapshots (0121).
-    expect(covered.rows.length).toBe(329);
+    // the five tables of 0112, worker_masters (0113), product_masters (0114), uploaded_images (0120),
+    // import_undo_snapshots (0121) and split_voucher_plans (0134).
+    expect(covered.rows.length).toBe(330);
     await asRuntime();
     await scope({ companyId: companyA });
     const notRefused: string[] = [];
