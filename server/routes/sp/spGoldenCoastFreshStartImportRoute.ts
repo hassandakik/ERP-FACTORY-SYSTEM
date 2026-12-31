@@ -22,7 +22,7 @@ import {
   buildGoldenCoastFreshStartExcelFundingPosting,
   parseGoldenCoastPhase8ContainerInput,
 } from "../../services/accounting/golden-coast-container-offload/goldenCoastContainerOffload";
-import { requireSpCompany } from "./spHelpers";
+import { requireGoldenCoastModule } from "./requireGoldenCoastCompany";
 import { FRESH_START_OTW_SOURCE_NAME } from "@shared/goldenCoastOtwSource";
 import { actorFromRequest } from "./spGoldenCoastRouteSupport";
 import {
@@ -51,7 +51,7 @@ export async function handleFreshStartExcelImport(
   const { assertPhase8Ready, resolveRoleAccounts, validateStockItems } = guards;
   let companyId: number | null = null;
   try {
-    companyId = await requireSpCompany(req, res);
+    companyId = await requireGoldenCoastModule(req, res);
     if (!companyId) return;
     const selectedCompany = companyId;
     const raw = (req.body ?? {}) as Record<string, unknown>;

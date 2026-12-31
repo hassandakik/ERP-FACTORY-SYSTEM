@@ -536,6 +536,10 @@
     {
       "id": "0134_split_voucher_plans",
       "checksum": "e15aab1482f35a57d5c144739653a7874f1354bf8704976948927af29094ab30"
+    },
+    {
+      "id": "0135_company_special_rules",
+      "checksum": "0e3c8377550dd443c5f3b7c26cac9dadad6a367173ec3c7d2ad02fcb026c6432"
     }
   ]
 }

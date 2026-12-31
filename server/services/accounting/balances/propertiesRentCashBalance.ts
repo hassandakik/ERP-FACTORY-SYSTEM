@@ -1,4 +1,4 @@
-import { COMPANY } from "@shared/knownCompanies";
+import { companyHasRule } from "../../company-rules/companyRuleRegistry";
 import { cashMovementCtes, historicalGuaranteeCtes, warehouseReceiptCtes } from "./propertiesRentCashCtes";
 import { sql } from "drizzle-orm";
 import { db } from "../../../db";
@@ -121,7 +121,7 @@ export async function readPropertiesRentCashBalance(
   // Only the reviewed company can use the production historical policy; fixture
   // policies can supply their own company-scoped evidence.
   const historicalPairs =
-    policy === HASSAN_PROPERTIES_RENT_CASH_POLICY && companyId !== COMPANY.HASSAN_PROPERTIES
+    policy === HASSAN_PROPERTIES_RENT_CASH_POLICY && !companyHasRule(companyId, "properties_rent_history")
       ? []
       : (policy.historicalGuaranteeTransfers ?? []);
   const { parties } = await getPartyBalances(db, { companyId, kind: "ledger", ids: [incomeId, depositId] });

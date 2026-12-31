@@ -1,4 +1,5 @@
 // Extracted from ./SalesReportLegacy.tsx
+import { usePartnerName } from "@/hooks/usePartnerName";
 import { CodeLabel } from "@/components/CodeLabel";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { TrendingUp, ChevronRight } from "lucide-react";
@@ -72,7 +73,7 @@ export function SalesReportGroupedTable({ sr }: { sr: ReturnType<typeof useSales
       <div className={TABLE_CLASS}>
         <div className="overflow-x-auto">
           <Table mobileLayout="cards">
-            {renderTableHeader()}
+            <GroupedTableHeader />
             <TableBody>
               {sr.isLoading ? (
                 [...Array(6)].map((_, i) => (
@@ -208,7 +209,8 @@ function CreditSaleBadge() {
   );
 }
 
-function renderTableHeader() {
+function GroupedTableHeader() {
+  const partner = usePartnerName();
   return (
     <TableHeader>
       <TableRow className="bg-muted/40 hover:bg-muted/40">
@@ -231,10 +233,10 @@ function renderTableHeader() {
           <SalesReportMessage k="sales-report.costProfit" />
         </TableHead>
         <TableHead className="text-xs h-9 font-semibold text-end hidden sm:table-cell">
-          <SalesReportMessage k="sales-report.hassanSPrice" />
+          <SalesReportMessage k="sales-report.hassanSPrice" params={partner} />
         </TableHead>
         <TableHead className="text-xs h-9 font-semibold text-end hidden sm:table-cell">
-          <SalesReportMessage k="sales-report.hassanSProfit" />
+          <SalesReportMessage k="sales-report.hassanSProfit" params={partner} />
         </TableHead>
         <TableHead className="text-xs h-9 w-8"></TableHead>
       </TableRow>

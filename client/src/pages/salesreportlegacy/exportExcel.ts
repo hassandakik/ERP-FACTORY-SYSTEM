@@ -15,7 +15,11 @@ import { salesReportText } from "@/i18n/catalog/sales-report";
  * financial calculations, percentage representation and profit/loss colors
  * remain exactly controlled by this report.
  */
-export async function exportSalesReportExcel(salesData: SalesReportItem[], projection?: UsdReportProjection) {
+export async function exportSalesReportExcel(
+  salesData: SalesReportItem[],
+  partner: { partner: string },
+  projection?: UsdReportProjection
+) {
   const [{ writeFile }, { buildUniversalExcelWorkbook }] = await Promise.all([
     import("@/lib/excelHelper"),
     import("@shared/universal-excel/engine"),
@@ -25,7 +29,7 @@ export async function exportSalesReportExcel(salesData: SalesReportItem[], proje
   const rate = projection?.amount(1);
   const nativeZmw = currencyCode === "ZMW" && rate != null && rate > 0;
   const project = (amount: number) => (nativeZmw || !projection ? amount : projection.amount(amount));
-  const columns = salesReportColumns(money);
+  const columns = salesReportColumns(money, partner);
   const rows = salesData.map((source) => {
     const item = nativeZmw && rate != null ? projectSalesReportItemToZmw(source, rate) : source;
     return {
@@ -77,7 +81,7 @@ function reportNumber(value: string | number | null | undefined): number {
   return Number(value || 0);
 }
 
-function salesReportColumns(money: string): UniversalExcelColumn[] {
+function salesReportColumns(money: string, partner: { partner: string }): UniversalExcelColumn[] {
   return [
     { key: "location", header: salesReportText("sales-report.location"), width: 15 },
     { key: "itemCode", header: salesReportText("sales-report.itemCode"), width: 15 },
@@ -87,7 +91,7 @@ function salesReportColumns(money: string): UniversalExcelColumn[] {
     { key: "costPrice", header: salesReportText("sales-report.costPrice"), type: "money", numFmt: money, width: 12 },
     {
       key: "hassansPrice",
-      header: salesReportText("sales-report.hassanSPrice"),
+      header: salesReportText("sales-report.hassanSPrice", partner),
       type: "money",
       numFmt: money,
       width: 14,
@@ -100,14 +104,14 @@ function salesReportColumns(money: string): UniversalExcelColumn[] {
     { key: "costPercent", header: salesReportText("sales-report.cost3"), type: "decimal", numFmt: '0.0"%"', width: 10 },
     {
       key: "hassansProfit",
-      header: salesReportText("sales-report.hassanSProfit"),
+      header: salesReportText("sales-report.hassanSProfit", partner),
       type: "money",
       numFmt: money,
       width: 14,
     },
     {
       key: "hassansPercent",
-      header: salesReportText("sales-report.hassanS2"),
+      header: salesReportText("sales-report.hassanS2", partner),
       type: "decimal",
       numFmt: '0.0"%"',
       width: 12,

@@ -2,6 +2,7 @@
 export const settingsSectionImports = {
   "users-permissions": () => import("./sections/UsersPermissionsSection"),
   "sessions-hub": () => import("./sections/SessionsSection"),
+  "ai-assistant": () => import("./aiassistant/AiAssistantSection"),
   companies: () => import("./CompaniesTab").then((m) => ({ default: m.CompaniesTab })),
   "appearance-seasonal": () =>
     import("./ChristmasModeSettingsCard").then((m) => ({ default: m.ChristmasModeSettingsCard })),

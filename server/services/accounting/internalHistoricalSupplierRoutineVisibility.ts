@@ -1,3 +1,5 @@
+import { companyHasRule } from "../company-rules/companyRuleRegistry";
+
 /**
  * Presentation-only classification of company-12 internal reconciliation
  * journals. Operational Voucher / Daybook browsers use this policy; financial
@@ -48,16 +50,18 @@ function createdOn(value: string | Date | null): string {
 }
 
 export function isInternalFactoryAdvanceReconciliation(v: RoutineFactoryAdvanceReconciliationVoucher): boolean {
-  if (v.companyId !== HISTORICAL_SUPPLIER_ROUTINE_COMPANY_ID) return false;
+  if (!companyHasRule(v.companyId, "factory_payroll_history")) return false;
   if (v.id !== 17122 && v.id !== 17123) return false;
   const original = ADVANCE_CORRECTIONS[v.id];
-  return v.voucherNumber === original.number &&
+  return (
+    v.voucherNumber === original.number &&
     createdOn(v.voucherDate) === original.date &&
-    v.description === original.description;
+    v.description === original.description
+  );
 }
 
 export function isInternalHistoricalSupplierCatchup(v: RoutineHistoricalSupplierVoucher): boolean {
-  if (v.companyId !== HISTORICAL_SUPPLIER_ROUTINE_COMPANY_ID) return false;
+  if (!companyHasRule(v.companyId, "factory_payroll_history")) return false;
   const number = v.voucherNumber ?? "";
   const goods =
     GOODS.test(number) &&
@@ -72,11 +76,8 @@ export function isInternalHistoricalSupplierCatchup(v: RoutineHistoricalSupplier
  * and synthetic Daybook joins. Exact voucher ID+number+date+description prevent
  * hiding unrelated records. Only trusted aliases are accepted.
  */
-export function operationalHistoricalSupplierExclusionSql(
-  companyId: number,
-  alias: "v" | "vouchers",
-): string {
-  if (companyId !== HISTORICAL_SUPPLIER_ROUTINE_COMPANY_ID) return "TRUE";
+export function operationalHistoricalSupplierExclusionSql(companyId: number, alias: "v" | "vouchers"): string {
+  if (!companyHasRule(companyId, "factory_payroll_history")) return "TRUE";
   return `NOT (
     (${alias}.id = 17122
       AND ${alias}.voucher_number = 'JV-12-2026-000023'
@@ -97,9 +98,8 @@ export function operationalHistoricalSupplierExclusionSql(
   )`;
 }
 
-export function operationalHistoricalSupplierGlobalExclusionSql(
-  alias: "v" | "vouchers",
-): string {
+export function operationalHistoricalSupplierGlobalExclusionSql(alias: "v" | "vouchers"): string {
+  if (!companyHasRule(HISTORICAL_SUPPLIER_ROUTINE_COMPANY_ID, "factory_payroll_history")) return "TRUE";
   return `(${alias}.company_id <> ${HISTORICAL_SUPPLIER_ROUTINE_COMPANY_ID} OR
     ${operationalHistoricalSupplierExclusionSql(HISTORICAL_SUPPLIER_ROUTINE_COMPANY_ID, alias)})`;
 }

@@ -20,7 +20,7 @@ import type { PoolClient } from "pg";
 import { connectorTransaction } from "./connectorTransaction";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import type { isolatedIdentity } from "./isolatedIdentity";
-import type { isolatedRegistry, Rule } from "./isolatedRegistry";
+import type { PolicyRegistry, Rule } from "./isolatedRegistry";
 
 type Access = NonNullable<Awaited<ReturnType<ReturnType<typeof isolatedIdentity>["resolve"]>>>;
 function field(value: Json, key: string): Json {
@@ -263,7 +263,7 @@ async function permitsDestination(identity: ReturnType<typeof isolatedIdentity>,
 }
 export function isolatedPolicy(
   identity: ReturnType<typeof isolatedIdentity>,
-  registry: ReturnType<typeof isolatedRegistry>,
+  registry: PolicyRegistry,
   crypto: SecurityCrypto,
   current: () => SecurityTransaction<PoolClient> | undefined
 ): PolicyPort<PoolClient> {

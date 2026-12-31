@@ -45,6 +45,7 @@ import { registerErrorHandler } from "./middleware/errorHandler";
 import { capacitorCors } from "./middleware/capacitorCors";
 import { buildVersionHeader, apiNoCache, slowRequestLogger } from "./middleware/httpConventions";
 import { buildSessionMiddleware } from "./startup/sessionMiddleware";
+import { mountAiConnector } from "./startup/mountAiConnector";
 import { timedSessionMiddleware } from "./middleware/serverTiming";
 import { runPostStartupJobs } from "./startup/postStartupJobs";
 import { serveProductionClient, serveProductionStaticAssets } from "./startup/staticServing";
@@ -52,7 +53,7 @@ import { listenWithRetry } from "./startup/listenWithRetry";
 import { logRetailSackActivation } from "./startup/logRetailSackActivation";
 import { registerProcessErrorHandlers } from "./startup/registerProcessErrorHandlers";
 import { startStockTransferOrderWaWorkers } from "./startup/stockTransferOrderWaWorkers";
-import { warmupDb } from "./startup/warmupDb";
+import { prepareDatabase } from "./startup/prepareDatabase";
 import { startSchedulersIfEnabled } from "./startSchedulersIfEnabled";
 import { prepareServerListen } from "./prepareServerListen";
 import { runBootDataOperations } from "./runBootDataOperations";
@@ -103,6 +104,8 @@ app.use(
 // User-uploaded files may only render inline as raster images or PDF; anything
 // else is forced to a sandboxed download (server/security/uploadedFileResponse.ts).
 app.use(UPLOADED_FILE_DOWNLOAD_PATHS, uploadedFileResponseGuard);
+// The AI connector reads its own request bodies, so it comes before the parsers.
+const sessionMiddleware = mountAiConnector(app, buildSessionMiddleware());
 
 // General API body limit is 2 MB. Upload routes specify their own higher limit via multer.
 app.use(
@@ -136,9 +139,6 @@ app.use(buildVersionHeader(BUILD_VERSION));
 // carry the session cookie but must not read or touch the session row.
 mountPrintAgentDownloads(app);
 if (app.get("env") !== "development") serveProductionStaticAssets(app);
-
-// Session middleware (see server/startup/sessionMiddleware.ts)
-const sessionMiddleware = buildSessionMiddleware();
 app.use(timedSessionMiddleware(sessionMiddleware));
 
 // Read-only LAN edge safety boundary + same-origin server identity endpoint.
@@ -272,7 +272,7 @@ void (async () => {
   // migration level. The steps below only read and write business data, and
   // run to completion BEFORE the port opens so a failure keeps the previous
   // deployment serving.
-  warmupDb()
+  prepareDatabase()
     .then(async () => {
       // A PC's local copy must stay byte-for-byte the cloud's: no boot repair,
       // baseline or provisioning writer runs there (the cloud already ran them

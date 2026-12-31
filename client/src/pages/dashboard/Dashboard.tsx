@@ -1,3 +1,4 @@
+import { hasCompanyRule } from "@shared/companyRules";
 import { formatWeekdayDate } from "@/lib/format";
 import { CountryActivityKPI } from "@/components/CountryActivityKPI";
 import { PageHeader } from "@/components/PageHeader";
@@ -45,7 +46,7 @@ export default function Dashboard() {
 
       <DashboardOverview dashboard={dashboard} />
 
-      {isProperties && selectedCompany?.id === 13 && selectedCompany.companyType === "properties" && (
+      {isProperties && selectedCompany && hasCompanyRule(selectedCompany, "properties_rent_history") && (
         <PropertiesRentalCashReconciliation
           companyId={selectedCompany.id}
           go={(path) => setLocation("/properties" + path)}

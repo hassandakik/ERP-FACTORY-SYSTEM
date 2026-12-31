@@ -256,7 +256,7 @@ export const SHARED_HELPER_RULES = [
     roots: ["server", "shared", "client/src"],
     homes: ["shared/knownCompanies.ts"],
     pattern: /[cC]ompanyId\s*[!=]==\s*[1-9]\d*\b/g,
-    use: "a setting for a rule that any company could have, or COMPANY.ZAMBIA from shared/knownCompanies.ts for an agreement of one company",
+    use: "companyHasRule(companyId, rule) on the server or hasCompanyRule(company, rule) from shared/companyRules.ts for a rule of some companies, or COMPANY.ZAMBIA from shared/knownCompanies.ts for an agreement of one company",
   },
   {
     id: "role-list",

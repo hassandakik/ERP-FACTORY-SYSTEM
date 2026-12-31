@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { historicalLedgerRoles, historicalLedgerRole, assertHistoricalLedgerBinding } from "../server/services/accounting/verifiedHistoricalLedgerRoles.ts";
-import { historicalWorkers, historicalWorkerExpense, historicalWorkerLedgerOwner, workerExpenseCode } from "../server/services/payroll/verifiedFactoryWorkerLedgerBindings.ts";
+import { setCompanyRuleLookup } from "../server/services/company-rules/companyRuleRegistry.ts";
+import { historicalWorkerExpense, historicalWorkerLedgerOwner, workerExpenseCode } from "../server/services/payroll/historicalWorkerLedgers.ts";
+import { historicalWorkers } from "../server/services/payroll/verifiedFactoryWorkerLedgerBindings.ts";
+
+setCompanyRuleLookup((companyId) => (companyId === 12 ? { factory_payroll_history: true } : {}));
 
 test("all verified roles survive arbitrary name edits", () => {
   assert.equal(historicalLedgerRoles.length, 20);

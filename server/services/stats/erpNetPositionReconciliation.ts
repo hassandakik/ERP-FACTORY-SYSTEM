@@ -1,5 +1,4 @@
-import { COMPANY } from "@shared/knownCompanies";
-import { GC_LSHI_MOVEMENT_COMPANY_ID } from "@shared/gcLshiMovement";
+import { companyHasRule } from "../company-rules/companyRuleRegistry";
 import { readLubumbashiBasis } from "./readLubumbashiBasis";
 import { readJnahPendingSupplierOpening } from "./jnahPendingSupplierOpening";
 import { stockMixingCtes } from "./stockMixingPeriod";
@@ -254,8 +253,9 @@ async function readKinshasaBasis(companyId: number, asOf: string) {
 }
 
 async function readCompanyBasis(companyId: number, asOf: string, periodicInventory: boolean) {
-  if (companyId === GC_LSHI_MOVEMENT_COMPANY_ID && periodicInventory)
+  if (companyHasRule(companyId, "gc_lshi_position") && periodicInventory)
     return { lubumbashiBasis: await readLubumbashiBasis(companyId, asOf) };
-  if (companyId === COMPANY.KINSHASA) return { kinshasaBasis: await readKinshasaBasis(companyId, asOf) };
+  if (companyHasRule(companyId, "kinshasa_profit_basis"))
+    return { kinshasaBasis: await readKinshasaBasis(companyId, asOf) };
   return {};
 }

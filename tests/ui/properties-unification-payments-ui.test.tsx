@@ -134,7 +134,10 @@ describe("Properties payment copy labelling", () => {
   }
 
   it("labels the copy as full history only for Hassan Properties with no filters", async () => {
-    await renderLog({ id: 13, code: "HP", name: "HASSAN PROPERTIES" }, [payment(1), payment(2)]);
+    await renderLog(
+      { id: 13, code: "HP", name: "HASSAN PROPERTIES", specialRules: { properties_rent_history: true } },
+      [payment(1), payment(2)]
+    );
     expect(await copyOption()).toHaveTextContent("Copy Full History");
     expect(screen.getByTestId("button-properties-copy-reconciled-history")).toBeInTheDocument();
     expect(screen.getByText("Reconciled account balances (USD)")).toBeInTheDocument();
@@ -142,7 +145,10 @@ describe("Properties payment copy labelling", () => {
   });
 
   it("uses ordinary result copy once Hassan Properties applies a filter", async () => {
-    await renderLog({ id: 13, code: "HP", name: "HASSAN PROPERTIES" }, [payment(1), payment(2)]);
+    await renderLog(
+      { id: 13, code: "HP", name: "HASSAN PROPERTIES", specialRules: { properties_rent_history: true } },
+      [payment(1), payment(2)]
+    );
     fireEvent.change(screen.getByTestId("input-prop-rental-payments-search"), { target: { value: "Tenant 1" } });
     await waitFor(() => expect(screen.queryByTestId("row-payment-2")).not.toBeInTheDocument());
     expect(await copyOption()).toHaveTextContent("Copy Results");

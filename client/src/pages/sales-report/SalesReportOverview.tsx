@@ -1,3 +1,4 @@
+import { usePartnerTexts } from "@/hooks/usePartnerName";
 import { SURFACE_CLASS } from "@/components/pageLook";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -9,7 +10,7 @@ import { SalesReportTrend } from "./SalesReportTrend";
 
 /** The period at a glance: sales first, its trend, and where the money went. */
 export function SalesReportOverview({ sr }: { sr: SalesReportLegacyModel }) {
-  const { t } = useModuleTranslation(salesReportCatalog);
+  const { t, partner } = usePartnerTexts(salesReportCatalog);
   const { totals, displayedCostProfit, formatAmount } = sr;
   const share = (part: number) => (totals.totalSales > 0 ? part / totals.totalSales : 0);
   const signed = (value: number) => (value < 0 ? "-" : "") + formatAmount(Math.abs(value));
@@ -47,14 +48,14 @@ export function SalesReportOverview({ sr }: { sr: SalesReportLegacyModel }) {
           ratio={share(totals.totalCost)}
         />
         <Figure
-          label={t("sales-report.hassanSProfit")}
+          label={t("sales-report.hassanSProfit", partner)}
           value={signed(totals.configuredProfit)}
           testId="text-configured-profit"
           ratio={share(totals.configuredProfit)}
           profit={totals.configuredProfit}
         />
         <Figure
-          label={t("sales-report.hassanSPrice")}
+          label={t("sales-report.hassanSPrice", partner)}
           value={formatAmount(totals.totalConfiguredCost)}
           testId="text-configured-cost"
           ratio={share(totals.totalConfiguredCost)}

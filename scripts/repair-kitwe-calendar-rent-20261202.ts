@@ -6,6 +6,7 @@
  * Do not enable the service's calendar gate until apply and postchecks pass.
  */
 import { and, eq, inArray, sql } from "drizzle-orm";
+import { loadCompanyRules } from "../server/services/company-rules/loadCompanyRules";
 import { db, pool } from "../server/db";
 import { propertyContracts, propertyMonthlyLedger, propertyPayments, propertyUnits, vouchers, voucherEntries } from "../shared/schema";
 import { toMoney } from "../server/lib/money";
@@ -77,6 +78,7 @@ async function verifyApplied(tx: Tx, t: (typeof targets)[number], paid: Payment[
 }
 
 async function main() {
+  await loadCompanyRules();
   check(process.argv.slice(2).every(flag=>validFlags.has(flag)) && new Set(process.argv.slice(2)).size===process.argv.slice(2).length &&
     apply===confirmed && Number(apply)+Number(verify)+Number(proveAccrual)<=1, "invalid or conflicting mode; apply requires exact confirmation");
   if (apply || verify || proveAccrual) process.env.KITWE_CALENDAR_RENT_20261202_RECONCILED = "true";
