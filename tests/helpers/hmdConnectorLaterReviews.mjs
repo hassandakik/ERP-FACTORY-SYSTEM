@@ -41,7 +41,7 @@ export const administrationReview = {
     "POST /api/admin/ai-connector/switch#1",
     "POST /api/admin/ai-connector/access#1",
   ],
-  sources: [{ path: accessPath, blobSha: "ac3dc8ef3a950e55c0702cad1593b8e873bc2ef5" }],
+  sources: [{ path: accessPath, blobSha: "36891f8dcdc1ff9ca6ff45c08122008d9704495b" }],
 };
 
 export const readErp = (file) => readFileSync(new URL("../../" + file, import.meta.url), "utf8");
