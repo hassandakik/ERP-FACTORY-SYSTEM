@@ -1,7 +1,7 @@
 {
   "formatVersion": 1,
   "description": "Ordered snapshot of every registered Express route (method, path, guard chain) and middleware mount. Regenerate with UPDATE_ROUTE_MANIFEST=1 only when a route change is intended; during a file split the manifest must not change at all.",
-  "routeCount": 2660,
+  "routeCount": 2663,
   "middlewareMountCount": 90,
   "routes": [
     "POST /api/stock-transfer-order/wa-approval/webhook [validateRequest > stockTransferOrderWaWebhookHandler]",
@@ -1840,6 +1840,9 @@
     "POST /api/recurring-journals/from-voucher/:voucherId [requireAuth > <anonymous> > requireNonPOS > validateRequest > <anonymous>]",
     "PATCH /api/recurring-journals/:id [requireAuth > <anonymous> > requireNonPOS > validateRequest > <anonymous>]",
     "GET /api/recurring-journals/:id/history [requireAuth > <anonymous> > requireNonPOS > <anonymous>]",
+    "GET /api/split-voucher-plans [requireAuth > <anonymous> > requireNonPOS > validateRequest > <anonymous>]",
+    "POST /api/split-voucher-plans [requireAuth > <anonymous> > requireNonPOS > validateRequest > <anonymous>]",
+    "POST /api/split-voucher-plans/cancel [requireAuth > <anonymous> > requireNonPOS > validateRequest > <anonymous>]",
     "POST /api/vouchers/journal [requireAuth > requireNonPOS > validateRequest > <anonymous>]",
     "PATCH /api/vouchers/:id/journal [requireAuth > requireNonPOS > validateRequest > <anonymous>]",
     "DELETE /api/vouchers/:id [requireAuth > <anonymous> > <anonymous>]",
