@@ -1,4 +1,8 @@
-import type { StockReportCompany, StockSummaryProfitabilityReport } from "@shared/stockSummaryProfitability";
+import type {
+  StockReportCompany,
+  StockReportUnavailableReason,
+  StockSummaryProfitabilityReport,
+} from "@shared/stockSummaryProfitability";
 import { overallStatus } from "./reportChecks";
 import type { CompanyReportData, ReportLine, ReportPlace, ReportRow } from "./reportRow";
 import {
@@ -22,7 +26,13 @@ export interface ReportCompany {
 /** Either the figures of a company, or why they cannot be given. Never a zero in their place. */
 export type CompanyOutcome =
   | { company: ReportCompany; data: CompanyReportData }
-  | { company: ReportCompany; data: null; source: CompanyReportData["source"]; unavailableReason: string };
+  | {
+      company: ReportCompany;
+      data: null;
+      source: CompanyReportData["source"];
+      unavailableReason: StockReportUnavailableReason;
+      availableFrom: string | null;
+    };
 
 export interface ReportItemFilter {
   /** Group names as `groupKey` writes them; empty means all. */
@@ -66,6 +76,7 @@ function companyReport(outcome: CompanyOutcome, rows: ReportRow[], lines: Report
     source: data ? data.source : outcome.source,
     available: data !== null,
     unavailableReason: data ? null : outcome.unavailableReason,
+    availableFrom: data ? null : outcome.availableFrom,
     profitBasis: isSupplierPartner(company) ? "supplier-partner" : "own-sales",
     status: data ? overallStatus(data.checks.map((check) => check.status)) : "incomplete",
     totals: totalRows(rows),
@@ -99,6 +110,7 @@ export function buildReport(request: ReportRequest, outcomes: readonly CompanyOu
     status: overallStatus(companies.map((company) => company.status)),
     totals: totalRows(rows),
     profitExcludedCompanyIds: [...excluded],
+    includesTradeBetweenCompanies: outcomes.filter((outcome) => outcome.data).length > 1,
     companies,
     locations: parts.flatMap((part) => locationTotals(part.rows)),
     groups: groupReportRows(rows),

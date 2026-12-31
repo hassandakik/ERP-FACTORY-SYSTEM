@@ -101,6 +101,7 @@ describe("stock summary report", () => {
     expect(combined.totals.sales.grossProfit).toBe("13");
     expect(combined.groups[0].totals.sales.grossProfit).toBe("5");
     expect(combined.profitExcludedCompanyIds).toEqual([10]);
+    expect(combined.includesTradeBetweenCompanies).toBe(true);
     expect(combined.companies[1]).toMatchObject({
       profitBasis: "supplier-partner",
       totals: { sales: { grossProfit: "60" } },
@@ -125,6 +126,7 @@ describe("stock summary report", () => {
       data: null,
       source: "factory",
       unavailableReason: "history-not-recorded",
+      availableFrom: "2026-11-04",
     };
     const report = buildReport(request(), [own, missing]);
     expect(report.status).toBe("incomplete");

@@ -102,6 +102,8 @@ export interface StockReportCheck {
   count: number;
 }
 
+export type StockReportUnavailableReason = "history-not-recorded" | "no-location";
+
 export interface StockReportCompany {
   companyId: number;
   name: string;
@@ -110,7 +112,9 @@ export interface StockReportCompany {
   currency: string;
   /** False when the whole report of this company could not be worked out. */
   available: boolean;
-  unavailableReason: string | null;
+  unavailableReason: StockReportUnavailableReason | null;
+  /** The first day a period of this company can start, when an earlier one was asked for. */
+  availableFrom: string | null;
   /**
    * Supplier-partner sales belong to the supplier, not to the company. Their
    * margin is information for management and stays out of a total that also
@@ -134,7 +138,13 @@ export interface StockSummaryProfitabilityReport {
   totals: StockReportTotals;
   /** Companies whose margin was left out of `totals.sales`. */
   profitExcludedCompanyIds: number[];
+  /** Several companies are added up, and what one sold to another was not taken out. */
+  includesTradeBetweenCompanies: boolean;
   companies: StockReportCompany[];
   locations: StockReportLocation[];
   groups: StockReportGroup[];
 }
+
+/** Groups the factory has no name for; the screen and the exports translate them. */
+export const STOCK_REPORT_RAW_GROUP = "factory:raw-material";
+export const STOCK_REPORT_WIP_GROUP = "factory:work-in-progress";

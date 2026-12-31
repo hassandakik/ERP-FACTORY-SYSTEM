@@ -3,6 +3,9 @@ import { companies } from "@shared/schema";
 import { db, type DbTransaction } from "../../../db";
 import { assertTransactionCompanyScope } from "../../security/transactionCompanyScope";
 import type { CompanyOutcome, ReportCompany } from "./buildReport";
+import { readFactoryCompany } from "./readFactoryCompany";
+import { readRetailCompany } from "./readRetailCompany";
+import { readTradingCompany } from "./readTradingCompany";
 import { readErpCompany, type CompanyPeriod } from "./readErpCompany";
 
 async function readCompany(tx: DbTransaction, companyId: number): Promise<ReportCompany> {
@@ -23,12 +26,25 @@ async function readCompany(tx: DbTransaction, companyId: number): Promise<Report
 
 async function readCompanyOutcome(tx: DbTransaction, period: CompanyPeriod): Promise<CompanyOutcome> {
   const company = await readCompany(tx, period.companyId);
+  const located = !["factory", "factory_v2", "properties"].includes(company.companyType);
+  if (located && !period.locationIds.length) {
+    const source = company.companyType === "retail" ? "retail" : "erp";
+    return { company, data: null, source, unavailableReason: "no-location", availableFrom: null };
+  }
   switch (company.companyType) {
     case "erp":
     case "supplier_partner":
       return { company, data: await readErpCompany(tx, period) };
+    case "factory":
+    case "factory_v2": {
+      const data = await readFactoryCompany(tx, period, company.name);
+      if ("opening" in data) return { company, data };
+      return { company, data: null, source: "factory", unavailableReason: "history-not-recorded", ...data };
+    }
+    case "retail":
+      return { company, data: await readRetailCompany(tx, period) };
     default:
-      return { company, data: null, source: "factory", unavailableReason: "not-supported" };
+      return { company, data: await readTradingCompany(tx, period) };
   }
 }
 
