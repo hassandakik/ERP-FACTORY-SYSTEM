@@ -503,5 +503,10 @@
   "location-inventory.notLinked": "غير مرتبط",
   "location-inventory.stockReport": "تقرير المخزون",
   "location-inventory.reportOn": "مفعّل",
-  "location-inventory.reportOff": "متوقف"
+  "location-inventory.reportOff": "متوقف",
+  "location-inventory.beirutFactory": "مصنع بيروت",
+  "location-inventory.beirutFactoryBales": "مصنع بيروت · بالات",
+  "location-inventory.beirutStockHint": "البالات المتاحة حاليًا في مصنع بيروت",
+  "location-inventory.beirutStockUnavailable": "مخزون مصنع بيروت غير متاح.",
+  "location-inventory.stockInHandBales": "المخزون المتوفر (بالة)"
 }

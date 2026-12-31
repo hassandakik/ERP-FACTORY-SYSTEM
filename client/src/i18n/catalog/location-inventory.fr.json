@@ -503,5 +503,10 @@
   "location-inventory.notLinked": "Non lié",
   "location-inventory.stockReport": "Rapport de stock",
   "location-inventory.reportOn": "Activé",
-  "location-inventory.reportOff": "Désactivé"
+  "location-inventory.reportOff": "Désactivé",
+  "location-inventory.beirutFactory": "Usine de Beyrouth",
+  "location-inventory.beirutFactoryBales": "Usine de Beyrouth · balles",
+  "location-inventory.beirutStockHint": "Balles actuellement disponibles à l’usine de Beyrouth",
+  "location-inventory.beirutStockUnavailable": "Stock de l’usine de Beyrouth indisponible.",
+  "location-inventory.stockInHandBales": "Stock disponible (balles)"
 }

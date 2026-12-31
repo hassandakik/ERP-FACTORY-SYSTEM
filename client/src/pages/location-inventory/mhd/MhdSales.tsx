@@ -177,34 +177,51 @@ export function SoldHeader() {
   const view = useContext(MhdSales);
   return view ? (
     <>
-    <th className="px-3 text-end whitespace-nowrap" title={view.label}>
-      {t("location-inventory.sold")}
-    </th>
-    {view.data?.beirutStock && <BeirutStockHeader />}
+      <th className="px-3 text-end whitespace-nowrap" title={view.label}>
+        {t("location-inventory.sold")}
+      </th>
+      {view.data?.beirutStock && <BeirutStockHeader />}
     </>
   ) : null;
 }
 export function BeirutStockHeader() {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
   return (
-    <th className="px-3 text-end whitespace-nowrap" title="Current available bales across Beirut Factory" scope="col">
-      Beirut Factory
-      <span className="block text-xs font-normal">Stock in hand (BL)</span>
+    <th className="px-3 text-end whitespace-nowrap" title={t("location-inventory.beirutStockHint")} scope="col">
+      {t("location-inventory.beirutFactory")}
+      <span className="block text-xs font-normal">{t("location-inventory.stockInHandBales")}</span>
     </th>
   );
 }
 
-export function BeirutStockCell({ value, total, partial, title }: {
+export function BeirutStockCell({
+  value,
+  total,
+  partial,
+  title,
+}: {
   value?: number | "conflict";
   total?: number;
   partial?: boolean;
   title?: string;
 }) {
   return (
-    <td title={title ?? (value === "conflict" ? locationInventoryText("location-inventory.conflictingCodes")
-          : value === undefined ? locationInventoryText("location-inventory.noMatch") : "Beirut Factory · BL")}
-      className="px-3 text-end font-semibold tabular-nums text-primary">
-      {total !== undefined ? formatQuantity(total) + (partial ? "*" : "")
-        : typeof value === "number" ? formatQuantity(value) : "—"}
+    <td
+      title={
+        title ??
+        (value === "conflict"
+          ? locationInventoryText("location-inventory.conflictingCodes")
+          : value === undefined
+            ? locationInventoryText("location-inventory.noMatch")
+            : locationInventoryText("location-inventory.beirutFactoryBales"))
+      }
+      className="px-3 text-end font-semibold tabular-nums text-primary"
+    >
+      {total !== undefined
+        ? formatQuantity(total) + (partial ? "*" : "")
+        : typeof value === "number"
+          ? formatQuantity(value)
+          : "—"}
     </td>
   );
 }
@@ -218,9 +235,13 @@ function FactoryCell({ id, rows }: { id?: number; rows?: { stockItemId: number }
     return typeof qty === "number" ? [qty] : [];
   });
   const total = counts?.length ? counts.reduce((a, b) => a + b, 0) : undefined;
-  const title = rows ? `Matched items: ${counts?.length} / ${rows.length}`
-    : value === "conflict" ? locationInventoryText("location-inventory.conflictingCodes")
-    : value === undefined ? locationInventoryText("location-inventory.noMatch") : "Beirut Factory · BL";
+  const title = rows
+    ? `Matched items: ${counts?.length} / ${rows.length}`
+    : value === "conflict"
+      ? locationInventoryText("location-inventory.conflictingCodes")
+      : value === undefined
+        ? locationInventoryText("location-inventory.noMatch")
+        : "Beirut Factory · BL";
   return <BeirutStockCell value={value} total={total} partial={counts?.length !== rows?.length} title={title} />;
 }
 
@@ -228,7 +249,13 @@ export function SoldCell({ id, rows }: { id?: number; rows?: { stockItemId: numb
   const { t } = useModuleTranslation(locationInventoryCatalog);
   const view = useContext(MhdSales);
   if (!view) return null;
-  if (!id) return <><td /><FactoryCell rows={rows} /></>;
+  if (!id)
+    return (
+      <>
+        <td />
+        <FactoryCell rows={rows} />
+      </>
+    );
   let sold = 0,
     matched = 0;
   for (const company of view.companies) {
@@ -242,13 +269,13 @@ export function SoldCell({ id, rows }: { id?: number; rows?: { stockItemId: numb
   const d = { sold: matched ? sold : null, partial: matched < view.companies.length };
   return (
     <>
-    <td
-      className="text-end px-3 font-semibold tabular-nums"
-      title={d.partial ? t("location-inventory.matchedCompaniesOnly") : view.label}
-    >
-      {d.sold === null ? "—" : formatQuantity(d.sold) + (d.partial ? "*" : "")}
-    </td>
-    <FactoryCell id={id} />
+      <td
+        className="text-end px-3 font-semibold tabular-nums"
+        title={d.partial ? t("location-inventory.matchedCompaniesOnly") : view.label}
+      >
+        {d.sold === null ? "—" : formatQuantity(d.sold) + (d.partial ? "*" : "")}
+      </td>
+      <FactoryCell id={id} />
     </>
   );
 }

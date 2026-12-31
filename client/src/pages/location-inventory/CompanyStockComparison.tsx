@@ -1,17 +1,12 @@
-import { MhdSales, BeirutStockCell } from "./mhd/MhdSales";
-import { mhdQuery } from "./mhd/mhdFilters";
+import { FactoryStockTotalCell, FactoryStockUnavailable, useCompanyFactoryStock } from "./mhd/CompanyFactoryStock";
 import { matrixFactoryStock, matrixFactoryTotal } from "./mhd/matrixFactoryStock";
 import type { MhdFactoryLink, MhdMatches } from "@shared/mhdInventory";
-import { getAppDate } from "@/lib/queryClient";
-import { erpCompanyDataKey } from "@/erp-core/erpData";
-import { useAuthenticatedUser } from "@/app/useAuthenticatedUser";
-import { useCompany } from "@/contexts/CompanyContext";
-import { Fragment, useContext, useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import Decimal from "decimal.js";
 import { PaginationBar } from "@/components/PaginationBar";
 import { useClientTablePagination } from "@/hooks/use-client-table-pagination";
 import { useFormatters } from "@/lib/format";
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { useQueries } from "@tanstack/react-query";
 import { searchAny } from "@shared/searchNormalization";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
@@ -45,21 +40,7 @@ import {
 
 export function CompanyStockComparison({ companies, activeId }: { companies: Company[]; activeId: number }) {
   const { t } = useModuleTranslation(locationInventoryCatalog);
-  const mhd = useContext(MhdSales);
-  const { user } = useAuthenticatedUser();
-  const { selectedCompany } = useCompany();
-  const today = getAppDate();
-  const ids = companies.map((company) => company.id);
-  const url = mhdQuery(ids, "30", today, today, today);
-  const factory = useQuery<MhdMatches>({
-    queryKey: erpCompanyDataKey(url ?? "mhd-disabled", activeId, ids, user?.id, selectedCompany?.role),
-    enabled: !!mhd && !!url && selectedCompany?.id === activeId,
-    staleTime: 60000,
-    refetchInterval: 60000,
-    retry: false,
-  });
-  const factoryLinks = mhd && !factory.isError && factory.data?.sourceCompanyId === activeId
-    ? factory.data.beirutStockLinks : undefined;
+  const factory = useCompanyFactoryStock(companies, activeId);
   const results = useQueries({
     queries: companies.map((company) => ({
       queryKey: [LOCATION_INVENTORY_PATHS.inventory, activeId, "company-stock", company.id, company.role],
@@ -83,14 +64,10 @@ export function CompanyStockComparison({ companies, activeId }: { companies: Com
           </Button>
         </div>
       )}
-      {mhd && factory.isError && (
-        <p className="mb-3 text-muted-foreground" role="status">
-          Beirut Factory stock unavailable. <Button size="sm" variant="outline" onClick={() => void factory.refetch()}>
-            {t("location-inventory.retry")}
-          </Button>
-        </p>
+      {factory.unavailable && <FactoryStockUnavailable onRetry={factory.retry} />}
+      {slices.length > 0 && (
+        <StockMatrix companies={companies} slices={slices} complete={!failed.length} factoryLinks={factory.links} />
       )}
-      {slices.length > 0 && <StockMatrix companies={companies} slices={slices} complete={!failed.length} factoryLinks={factoryLinks} />}
     </>
   );
 }
@@ -128,8 +105,8 @@ function StockMatrix({
   const options = useMemo(() => companyStockGroups(slices), [slices]);
   const rows = useMemo(() => companyStockRows(slices, groups), [slices, groups]);
   const factoryValues = useMemo(
-    () => factoryLinks ? matrixFactoryStock(companyStockRows(slices), factoryLinks) : undefined,
-    [slices, factoryLinks],
+    () => (factoryLinks ? matrixFactoryStock(companyStockRows(slices), factoryLinks) : undefined),
+    [slices, factoryLinks]
   );
   const columns = slices.flatMap((slice) =>
     slice.columns.map((col) => ({
@@ -146,25 +123,7 @@ function StockMatrix({
   );
   const locationKeys = visible.map((column) => column.key);
   const filteredValue = canViewCosts ? sumCompanyStockValues(filtered, locationKeys) : undefined;
-  const groupLabels = new Map(options);
-  const groupName = (row: (typeof rows)[number]) =>
-    [...row.groupKeys]
-      .sort()
-      .map((key) => groupLabels.get(key) || t("location-inventory.unassigned"))
-      .join(" / ");
-  // A code/unit row can belong to multiple groups. Keep it together exactly once.
-  const grouped = new Map<string, { label: string; rows: typeof rows }>();
-  for (const row of filtered) {
-    const key = JSON.stringify([...row.groupKeys].sort());
-    const entry = grouped.get(key) ?? { label: groupName(row), rows: [] };
-    entry.rows.push(row);
-    grouped.set(key, entry);
-  }
-  const sections = [...grouped.values()].sort((a, b) => a.label.localeCompare(b.label));
-  const displayName = (row: (typeof rows)[number]) => [...row.names].join(" / ");
-  const ordered = sections.flatMap((section) =>
-    [...section.rows].sort((a, b) => displayName(a).localeCompare(displayName(b))).map((row) => ({ row, section }))
-  );
+  const ordered = orderByStockGroup(filtered, new Map(options), t("location-inventory.unassigned"));
   return (
     <div className="space-y-4 min-w-0">
       {filtered.length > 0 && (
@@ -218,6 +177,24 @@ function StockMatrix({
 }
 
 type StockSection = { label: string; rows: CompanyStockRow[] };
+
+/** Rows under their stock-group headings, both in name order. */
+function orderByStockGroup(rows: CompanyStockRow[], groupLabels: ReadonlyMap<string, string>, unassigned: string) {
+  // A code/unit row can belong to multiple groups. Keep it together exactly once.
+  const grouped = new Map<string, StockSection>();
+  for (const row of rows) {
+    const keys = [...row.groupKeys].sort();
+    const label = keys.map((key) => groupLabels.get(key) || unassigned).join(" / ");
+    const entry = grouped.get(JSON.stringify(keys)) ?? { label, rows: [] };
+    entry.rows.push(row);
+    grouped.set(JSON.stringify(keys), entry);
+  }
+  const sections = [...grouped.values()].sort((a, b) => a.label.localeCompare(b.label));
+  const displayName = (row: CompanyStockRow) => [...row.names].join(" / ");
+  return sections.flatMap((section) =>
+    [...section.rows].sort((a, b) => displayName(a).localeCompare(displayName(b))).map((row) => ({ row, section }))
+  );
+}
 
 function QuantityTable({
   ordered,
@@ -280,7 +257,13 @@ function QuantityTable({
                     )}
                   </StockGroupHeading>
                 )}
-                <CompanyStockRowCells row={row} columns={columns} show={show} showMoney={showMoney} factoryLink={factoryValues?.get(row.key)} />
+                <CompanyStockRowCells
+                  row={row}
+                  columns={columns}
+                  show={show}
+                  showMoney={showMoney}
+                  factoryLink={factoryValues?.get(row.key)}
+                />
               </Fragment>
             ))}
           </tbody>
@@ -303,10 +286,7 @@ function QuantityTable({
                   <td className="px-4 py-2.5 text-end font-mono whitespace-nowrap">{showMoney(grandValue)}</td>
                 </>
               )}
-              {factoryTotal && (
-                <BeirutStockCell total={factoryTotal.matched ? factoryTotal.quantity : undefined}
-                  partial={factoryTotal.partial} title={`Matched items: ${factoryTotal.matched} / ${allRows.length}`} />
-              )}
+              {factoryTotal && <FactoryStockTotalCell total={factoryTotal} rowCount={allRows.length} />}
             </tr>
           </tfoot>
         </MobileCardsTable>
