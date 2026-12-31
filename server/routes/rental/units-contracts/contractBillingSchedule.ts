@@ -54,7 +54,8 @@ export function rentalPeriodDates(
   const empty = { periodStart: null, periodEnd: null };
   if (!Number.isInteger(year) || year < 1000 || year > 9998 || !Number.isInteger(month) || month < 1 || month > 12)
     return empty;
-  const iso = (value: string | Date) => typeof value === "string" ? value.slice(0,10) : value.toISOString().slice(0,10);
+  const iso = (value: string | Date) =>
+    typeof value === "string" ? value.slice(0, 10) : value.toISOString().slice(0, 10);
   const start = iso(contract.startDate);
   const end = contract.endDate ? iso(contract.endDate) : null;
   const schedule = contractBillingSchedule(contract);
@@ -63,7 +64,7 @@ export function rentalPeriodDates(
   const last = new Date(next + "T00:00:00Z");
   if (!Number.isFinite(last.getTime()) || !/^\d{4}-\d{2}-\d{2}$/.test(due)) return empty;
   last.setUTCDate(last.getUTCDate() - 1);
-  const lastDay = last.toISOString().slice(0,10);
+  const lastDay = last.toISOString().slice(0, 10);
   const periodStart = due < start ? start : due;
   const periodEnd = end && end < lastDay ? end : lastDay;
   return periodStart <= periodEnd ? { periodStart, periodEnd } : empty;

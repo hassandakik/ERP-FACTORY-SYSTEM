@@ -146,7 +146,8 @@ function useMhdMatches(props: Props, enabled: boolean) {
     enabled: !!allowed && enabled && !!url && (rows.length > 0 || !!props.userId),
     staleTime: 60000,
     retry: false,
-    refetchOnWindowFocus: false,
+    refetchOnWindowFocus: true,
+    refetchInterval: 60000,
   });
 
   return {

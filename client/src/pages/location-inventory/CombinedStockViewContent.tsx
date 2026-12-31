@@ -66,11 +66,12 @@ export function CombinedStockViewContent({
                     visibleLocations.length +
                     4 +
                     Number(!!mhd) +
+                    Number(!!mhd?.data?.beirutStock) +
                     Number(draftColumn) +
                     (uniqueCategories.length > 0 ? 1 : 0)
                   }
                   formatAmount={formatAmount}
-                />,
+                />
               );
             }
             rows.push(
@@ -83,7 +84,7 @@ export function CombinedStockViewContent({
                 visibleLocations={visibleLocations}
                 openMovement={openMovement}
                 formatAmount={formatAmount}
-              />,
+              />
             );
           }
           return rows;
@@ -115,7 +116,7 @@ export function CombinedStockViewContent({
           <td className="px-4 py-2.5 text-end font-mono whitespace-nowrap">
             {formatAmount(sumFinancialInventoryRows(filteredCombinedRows))}
           </td>
-          <SoldCell />
+          <SoldCell rows={filteredCombinedRows} />
           <DraftCell />
         </tr>
       </tfoot>

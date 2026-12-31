@@ -1,7 +1,7 @@
 // Extracted from ./SpSetupPanel.tsx
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { hasCompanyRule } from "@shared/companyRules";
-import { useCompany } from "@/contexts/CompanyContext";
+import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -33,7 +33,7 @@ function setupChanges(data: SetupResult) {
 
 /** Readiness of the Golden Coast module; asked only where the module is on. */
 function useGoldenCoastStatus() {
-  const { selectedCompany } = useCompany();
+  const selectedCompany = useOptionalCompany()?.selectedCompany;
   const hasGoldenCoast = hasCompanyRule(selectedCompany, "golden_coast");
   const goldenCoastStatus = useQuery<GoldenCoastSetupStatus>({
     queryKey: ["/api/sp/setup/golden-coast/status"],

@@ -105,14 +105,21 @@ function LedgerView(props: {
     <div className="space-y-3 pt-3">
       {renderCalendarDays()}
       {!props.formerStatement && contract.nextPaymentDueDate !== undefined && (
-        <div className="flex flex-wrap gap-x-8 gap-y-2 rounded-md border bg-muted/30 px-3 py-2 text-sm" data-testid="rental-payment-coverage">
+        <div
+          className="flex flex-wrap gap-x-8 gap-y-2 rounded-md border bg-muted/30 px-3 py-2 text-sm"
+          data-testid="rental-payment-coverage"
+        >
           <div>
             <div className="text-xs text-muted-foreground">{propertyRentalText("property-rental.paidThrough")}</div>
-            <div className="font-semibold text-success-soft-foreground">{contract.paidThrough ? formatDate(contract.paidThrough) : "—"}</div>
+            <div className="font-semibold text-success-soft-foreground">
+              {contract.paidThrough ? formatDate(contract.paidThrough) : "—"}
+            </div>
           </div>
           <div>
             <div className="text-xs text-muted-foreground">{propertyRentalText("property-rental.nextPaymentDue")}</div>
-            <div className="font-semibold">{contract.nextPaymentDueDate ? formatDate(contract.nextPaymentDueDate) : "—"}</div>
+            <div className="font-semibold">
+              {contract.nextPaymentDueDate ? formatDate(contract.nextPaymentDueDate) : "—"}
+            </div>
           </div>
         </div>
       )}
@@ -147,7 +154,9 @@ function LedgerView(props: {
                   <td className="px-2 py-1">{formatDate(p.paymentDate)}</td>
                   <td className="px-2 py-1">
                     {monthShortName(p.forMonth)} {p.forYear}
-                    {rentalPeriodRange(p) && <div className="text-xs text-muted-foreground">{rentalPeriodRange(p)}</div>}
+                    {rentalPeriodRange(p) && (
+                      <div className="text-xs text-muted-foreground">{rentalPeriodRange(p)}</div>
+                    )}
                   </td>
                   <RentalPaymentAmountCell payment={p} />
                   <td className="px-2 py-1 text-muted-foreground" data-mobile-cell={p.notes ? undefined : "hidden"}>
@@ -191,7 +200,9 @@ function LedgerView(props: {
                   <td className="px-2 py-1">{formatDate(p.paymentDate)}</td>
                   <td className="px-2 py-1">
                     {monthShortName(p.forMonth)} {p.forYear}
-                    {rentalPeriodRange(p) && <div className="text-xs text-muted-foreground">{rentalPeriodRange(p)}</div>}
+                    {rentalPeriodRange(p) && (
+                      <div className="text-xs text-muted-foreground">{rentalPeriodRange(p)}</div>
+                    )}
                   </td>
                   <RentalPaymentAmountCell payment={p} emphasized />
                   <td className="px-2 py-1 text-muted-foreground" data-mobile-cell={p.notes ? undefined : "hidden"}>
@@ -231,7 +242,9 @@ function LedgerView(props: {
                   <td className="px-2 py-1">{formatDate(p.paymentDate)}</td>
                   <td className="px-2 py-1">
                     {monthShortName(p.forMonth)} {p.forYear}
-                    {rentalPeriodRange(p) && <div className="text-xs text-muted-foreground">{rentalPeriodRange(p)}</div>}
+                    {rentalPeriodRange(p) && (
+                      <div className="text-xs text-muted-foreground">{rentalPeriodRange(p)}</div>
+                    )}
                   </td>
                   <RentalPaymentAmountCell payment={p} emphasized />
                   <td className="px-2 py-1 text-muted-foreground" data-mobile-cell={p.notes ? undefined : "hidden"}>

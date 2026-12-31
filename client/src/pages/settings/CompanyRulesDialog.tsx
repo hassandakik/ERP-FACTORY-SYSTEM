@@ -11,7 +11,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { useCompany } from "@/contexts/CompanyContext";
+import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { settingsSystemCatalog } from "@/i18n/catalog/settings-system";
 import { CompanyRuleSwitches } from "./CompanyRuleSwitches";
@@ -19,8 +19,7 @@ import { CompanyRuleSwitches } from "./CompanyRuleSwitches";
 /** Opens the special rules of a company; only an Owner or Developer may switch them. */
 export function CompanyRulesDialog({ company }: { company: Company }) {
   const { t } = useModuleTranslation(settingsSystemCatalog);
-  const { selectedCompany } = useCompany();
-  const allowed = hasRolePermission(selectedCompany?.role, "company.owner_or_developer");
+  const allowed = hasRolePermission(useOptionalCompany()?.selectedCompany?.role, "company.owner_or_developer");
   if (!allowed || switchableCompanyRules(company).length === 0) return null;
   return (
     <Dialog>

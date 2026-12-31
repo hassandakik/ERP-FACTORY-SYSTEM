@@ -24,7 +24,9 @@ export type SplitEditorOptions = {
   onSaved: () => void;
 };
 
-function schedulePreview(input: Pick<SplitVoucherInput, "startDate" | "endDate" | "total">): SplitVoucherPeriod[] {
+function schedulePreview(
+  input: Pick<SplitVoucherInput, "startDate" | "endDate" | "total" | "coverageMonths">
+): SplitVoucherPeriod[] {
   try {
     return buildSplitVoucherSchedule(input);
   } catch {
@@ -48,6 +50,7 @@ type State = {
   mode: SplitVoucherInput["mode"];
   startDate: string;
   endDate: string;
+  coverageMonths?: number;
 };
 
 export function buildSplitEditorInput(
@@ -58,7 +61,12 @@ export function buildSplitEditorInput(
 ) {
   const prepaid = state.prepaid || String(data?.defaultPrepaidAccountId ?? "auto");
   const input = parsePlan(options, state, source, prepaid);
-  const periods = schedulePreview({ startDate: state.startDate, endDate: state.endDate, total: source.total });
+  const periods = schedulePreview({
+    startDate: state.startDate,
+    endDate: state.endDate,
+    coverageMonths: state.coverageMonths,
+    total: source.total,
+  });
   const eligible = isEligiblePreview(data, source, state, periods);
   return { periods, prepaid, readyInput: eligible && input.success ? input.data : null };
 }
@@ -70,6 +78,7 @@ function parsePlan(options: SplitEditorOptions, state: State, source: SplitEdito
     voucherType,
     requestId: state.requestId,
     mode: state.mode,
+    coverageMonths: state.coverageMonths,
     paymentDate: state.mode === "prepaid" ? source.date : null,
     startDate: state.startDate,
     endDate: state.endDate,

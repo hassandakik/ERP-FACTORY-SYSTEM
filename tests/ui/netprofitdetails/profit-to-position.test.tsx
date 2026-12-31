@@ -4,6 +4,7 @@
  */
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { LIVE_COMPANY_RULES } from "../../helpers/companyRulesFixture";
 import { respond, type RenderPageOptions } from "../pageHarness";
 import { openNetPosition, reconciliation, report, REPORT } from "./netPositionPage";
 
@@ -26,7 +27,10 @@ const lubumbashiBasis = {
 const amount = (text: string) => Number(text.replace(/[^\d.-]/g, ""));
 
 async function openComparison(id: number, options: RenderPageOptions = {}) {
-  const page = openNetPosition({ company: { id, name: "Branch" }, ...options });
+  const page = openNetPosition({
+    company: { id, name: "Branch", specialRules: LIVE_COMPANY_RULES[id] ?? {} },
+    ...options,
+  });
   await screen.findByText("Main stock");
   const details = screen.getAllByRole("group").find((group) => group.matches("details"));
   if (!details) throw new Error("No comparison is offered");

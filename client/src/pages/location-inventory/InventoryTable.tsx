@@ -53,7 +53,11 @@ export function InventoryTable({
   const { t, tNode } = useModuleTranslation(locationInventoryCatalog);
   const mobileCards = useMobileCardTable();
   const mhd = useContext(MhdSales);
-  const colSpan = inventoryColSpan(canViewCost, showMovement) + Number(!!mhd) + Number(useDraftColumn());
+  const colSpan =
+    inventoryColSpan(canViewCost, showMovement) +
+    Number(!!mhd) +
+    Number(!!mhd?.data?.beirutStock) +
+    Number(useDraftColumn());
   const totals = useInventoryTotals(filteredStockItems, openingInventoryMap);
   const groupItemCount = useMemo(
     () => (selectedGroup ? inventory.filter((i) => i.stockGroupId === selectedGroup.groupId).length : 0),
@@ -132,7 +136,7 @@ export function InventoryTable({
                     <td className="px-3 text-end font-mono font-bold">{formatAmount(totals.value)}</td>
                   </>
                 )}
-                <SoldCell />
+                <SoldCell rows={filteredStockItems} />
                 <DraftCell />
               </tr>
             </tfoot>
