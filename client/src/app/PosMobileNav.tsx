@@ -12,8 +12,13 @@ const ShellMobileNavSheet = lazyRetry(() =>
   import("@/components/shell/ShellMobileNavSheet").then((module) => ({ default: module.ShellMobileNavSheet }))
 );
 
-/** Tabs shown in the POS phone bar, in this order; every other page sits behind More. */
-const POS_TAB_IDS = ["button-pos-tab", "button-daybook-tab", "button-transfer-orders-tab", "button-pos-containers-tab"];
+/** Tabs shown in the POS phone bar: the pages cashiers open most. Every other page sits behind More. */
+const POS_TAB_IDS = [
+  "button-pos-tab",
+  "button-inventory-tab",
+  "button-transfer-orders-tab",
+  "button-pos-containers-tab",
+];
 
 const TAB_LABELS: Record<string, string> = {
   "button-pos-tab": "Sale",
@@ -21,7 +26,7 @@ const TAB_LABELS: Record<string, string> = {
 };
 
 /**
- * POS phone navigation: Sale, Daybook, Orders and Containers in a bottom tab bar, and a More
+ * POS phone navigation: Sale, Inventory, Orders and Containers in a bottom tab bar, and a More
  * sheet with the rest of the POS sidebar. Built from `usePosNavigationItems`, so what a POS user
  * can open is unchanged.
  */

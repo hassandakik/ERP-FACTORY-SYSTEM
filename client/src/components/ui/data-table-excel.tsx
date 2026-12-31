@@ -1,3 +1,4 @@
+import { PhoneFilterMenus } from "@/components/ui/phone-filter-row";
 import { useId, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
@@ -102,9 +103,11 @@ function FilteredPresentation<Row>({
           </Button>
           {phone && (
             <div className="flex w-full flex-wrap gap-1" aria-label={t("panels.columnFilters")}>
-              {schema.fields.map((field) => (
-                <div key={field}>{controls.render(field, "mobile")}</div>
-              ))}
+              <PhoneFilterMenus>
+                {schema.fields.map((field) => (
+                  <div key={field}>{controls.render(field, "mobile")}</div>
+                ))}
+              </PhoneFilterMenus>
             </div>
           )}
         </div>

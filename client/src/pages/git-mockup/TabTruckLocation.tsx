@@ -1,3 +1,4 @@
+import { PhoneFilterMenus } from "@/components/ui/phone-filter-row";
 import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { Truck, Loader2, MessageCircle, SlidersHorizontal, RotateCcw, Warehouse } from "lucide-react";
@@ -21,7 +22,13 @@ function TruckReportFilters({ m }: { m: TruckViewProps["m"] }) {
       className="flex flex-wrap items-center gap-1 print:hidden"
       aria-label={t("git-mockup.truckReportColumnControls")}
     >
-      {m.isPhone && truckHeaderFields.map((field) => <span key={field}>{m.columnMenus.render(field, "mobile")}</span>)}
+      {m.isPhone && (
+        <PhoneFilterMenus>
+          {truckHeaderFields.map((field) => (
+            <span key={field}>{m.columnMenus.render(field, "mobile")}</span>
+          ))}
+        </PhoneFilterMenus>
+      )}
       {m.columnMenus.active && (
         <>
           <Button type="button" size="sm" variant="ghost" onClick={m.columnMenus.clear}>

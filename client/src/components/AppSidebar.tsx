@@ -35,6 +35,7 @@ import {
   type NavItem,
   type NavSection,
 } from "@/components/sidebar/sidebarPrimitives";
+import { DAILY_SECTION, dailyMenuSections } from "@/components/sidebar/dailyMenu";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { useNewMessageToast } from "@/components/sidebar/useNewMessageToast";
 import { AdministrationLinks } from "@/components/sidebar/AdministrationLinks";
@@ -123,8 +124,8 @@ export function AppSidebar({ user, onLogout }: { user?: SidebarUser; onLogout: (
 
   const { sections: visibleSections, isItemVisible } = useErpVisibleSections(user);
   const supplierPartnerSections = selectedCompany?.companyType === "supplier_partner" ? SUPPLIER_PARTNER_SECTIONS : [];
-  const sidebarSections = [...visibleSections, ...supplierPartnerSections];
-  const { openSections, toggleSection } = useOpenSections(sidebarSections);
+  const sidebarSections = [...dailyMenuSections(visibleSections, currentRole), ...supplierPartnerSections];
+  const { openSections, toggleSection } = useOpenSections(sidebarSections, { alwaysOpen: DAILY_SECTION });
 
   const allNavItems = useMemo(
     () => [

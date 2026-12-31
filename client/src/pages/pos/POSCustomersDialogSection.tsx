@@ -8,6 +8,7 @@ import { drCrClass } from "@/lib/balanceSide";
 import { format } from "date-fns";
 import { usePOSCustomersState } from "./usePOSCustomersState";
 import { EmptyState } from "@/components/ui/page-state";
+import { PhoneFilterRow } from "@/components/ui/phone-filter-row";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import type { POSCustomerLedgerRow } from "./usePOSCustomersState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -132,12 +133,12 @@ export function POSCustomersDialogSection({
                   </button>
                 </div>
               )}
-              <div
-                className="mb-2 flex flex-wrap gap-1 sm:hidden"
+              <PhoneFilterRow
+                className="mb-2 sm:hidden"
                 aria-label={mt("pos.pOSCustomersDialogSection.posCustomerStatementFilters")}
               >
                 {statementColumns.fields.map((field) => statementHeaders.render(field, "mobile"))}
-              </div>
+              </PhoneFilterRow>
               <Table mobileLayout="cards">
                 <TableHeader>
                   <TableRow>

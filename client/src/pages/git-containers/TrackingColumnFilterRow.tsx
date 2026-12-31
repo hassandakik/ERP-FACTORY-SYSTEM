@@ -1,3 +1,4 @@
+import { PhoneFilterMenus } from "@/components/ui/phone-filter-row";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -20,8 +21,8 @@ export function TrackingColumnFilterRow({
       className={cn("flex shrink-0 flex-wrap items-center gap-1", !filtered && "sm:hidden phone-land:flex")}
       aria-label={t("git-containers.trackingColumn")}
     >
-      <div className="flex w-full min-w-0 gap-1 overflow-x-auto sm:hidden phone-land:flex [&>button]:shrink-0">
-        {menus}
+      <div className="flex w-full min-w-0 flex-wrap gap-1 sm:hidden phone-land:flex">
+        <PhoneFilterMenus>{menus}</PhoneFilterMenus>
       </div>
       {filtered && (
         <Button type="button" variant="outline" size="sm" onClick={onClear}>

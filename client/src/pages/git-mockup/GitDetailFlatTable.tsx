@@ -1,3 +1,4 @@
+import { PhoneFilterMenus } from "@/components/ui/phone-filter-row";
 import type { JSX } from "react";
 import { CheckCircle2, XCircle } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -61,7 +62,13 @@ export function GitDetailFlatTable({ rows, scope }: { rows: EnrichedContainerApi
           className="mb-2 flex flex-wrap items-center gap-1 print:hidden"
           aria-label={t("git-mockup.flatTableColumnControls")}
         >
-          {isPhone && gitFlatFields.map((field) => <span key={field}>{menu.render(field, "mobile")}</span>)}
+          {isPhone && (
+            <PhoneFilterMenus>
+              {gitFlatFields.map((field) => (
+                <span key={field}>{menu.render(field, "mobile")}</span>
+              ))}
+            </PhoneFilterMenus>
+          )}
           {menu.active && (
             <Button size="sm" variant="ghost" onClick={menu.clear}>
               {t("git-mockup.clearColumnFilters")}

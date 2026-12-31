@@ -110,6 +110,7 @@ export function useLoadedTableColumnMenus<Row, Field extends string>(
   }
 
   return {
+    fields,
     active: contract.encode(query) !== null,
     sorted: Boolean(query.sort),
     sort: query.sort,

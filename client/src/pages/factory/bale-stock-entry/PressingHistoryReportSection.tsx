@@ -22,6 +22,7 @@ import {
   workerName,
 } from "./usePressingHistoryReportState";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { PhoneFilterRow } from "@/components/ui/phone-filter-row";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
 
@@ -207,9 +208,9 @@ export function PressingHistoryReportSection({
         <span className="text-xs text-muted-foreground">{t("factory-production.serverConfirmedHistoryFilters")}</span>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex flex-wrap gap-1 md:hidden">
+        <PhoneFilterRow className="md:hidden">
           {pressingHistoryColumns(filters.mode).map((field) => menu(field, "mobile"))}
-        </div>
+        </PhoneFilterRow>
         {headerFilters && (
           <Button size="sm" variant="outline" onClick={() => setHeaderFilters("")}>
             {t("factory-production.clearColumnFilters")}

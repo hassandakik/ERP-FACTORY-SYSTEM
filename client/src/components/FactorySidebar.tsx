@@ -30,6 +30,7 @@ import {
   NAV_COLOR,
   type NavItem,
 } from "@/components/sidebar/sidebarPrimitives";
+import { DAILY_SECTION, dailyMenuSections } from "@/components/sidebar/dailyMenu";
 import { FACTORY_PINNED_PAGES } from "@/app/factoryAccessRegistry";
 import {
   FACTORY_NAV_ICONS,
@@ -78,7 +79,8 @@ export function FactorySidebar({
 
   const { sections: visibleSections, isPinnedVisible, isAdmin, isDeveloper } = useFactoryVisibleSections(user);
 
-  const { openSections, toggleSection } = useOpenSections(visibleSections);
+  const menuSections = dailyMenuSections(visibleSections, user?.role);
+  const { openSections, toggleSection } = useOpenSections(menuSections, { alwaysOpen: DAILY_SECTION });
 
   const allNavItems = useMemo(() => [...FACTORY_PINNED_DEFAULTS, ...FACTORY_NAV_SECTIONS.flatMap((s) => s.items)], []);
   const recentItems = useRecentNav(allNavItems, selectedCompany?.id, isPinnedVisible);
@@ -106,13 +108,13 @@ export function FactorySidebar({
         />
 
         <div className="space-y-1">
-          {visibleSections.map((section) => (
+          {menuSections.map((section) => (
             <SidebarSectionGroup
               key={section.label}
               section={section}
               isOpen={openSections.has(section.label)}
               onToggle={() => toggleSection(section.label)}
-              sectionTestId={`button-section-${section.label.toLowerCase()}`}
+              sectionTestId={`button-section-${section.label.toLowerCase().replace(/\s+/g, "-")}`}
               testIdFor={testIdFor}
             />
           ))}

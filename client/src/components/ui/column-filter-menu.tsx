@@ -57,6 +57,7 @@ function ColumnMenuTrigger({
         variant={active || sort ? "secondary" : "ghost"}
         size="sm"
         data-testid={testId}
+        data-column-filtered={active || sort ? "" : undefined}
         className={iconOnly ? "h-8 w-8 shrink-0 p-0" : "h-8 gap-1 px-2"}
         aria-label={
           iconOnly

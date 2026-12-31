@@ -15,6 +15,7 @@ import { RetailNav } from "./RetailNav";
 import { SaleBreakdown } from "./SaleBreakdown";
 import { useRetailSalesHistoryState } from "./useRetailSalesHistoryState";
 import { PaginationBar } from "@/components/PaginationBar";
+import { PhoneFilterRow } from "@/components/ui/phone-filter-row";
 import { RetailSalesHistoryColumnFilter } from "./RetailSalesHistoryColumnFilter";
 import { retailSalesHistoryHeaderFields } from "@shared/retailSalesHistoryHeaderFilters";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -171,15 +172,15 @@ export default function RetailSalesHistory() {
       </Card>
 
       {(submittedFilters || customer) && (
-        <div
-          className="flex flex-wrap gap-1 rounded-md border bg-card p-2"
+        <PhoneFilterRow
+          className="rounded-md border bg-card p-2"
           role="toolbar"
           aria-label={t("retail.retailSalesHistory.salesHistoryColumnControls")}
         >
           {retailSalesHistoryHeaderFields.map((field) => (
             <RetailSalesHistoryColumnFilter key={field} state={state} field={field} />
           ))}
-        </div>
+        </PhoneFilterRow>
       )}
       <div className="grid min-w-0 gap-4 2xl:grid-cols-2">
         {(submittedFilters || customer) && historyQuery.isLoading && (

@@ -1,3 +1,4 @@
+import { PhoneFilterRow } from "@/components/ui/phone-filter-row";
 import { DraftHeader } from "./mhd/MhdDraftEditor";
 import { SoldHeader } from "./mhd/MhdSales";
 import type { ReactNode } from "react";
@@ -10,11 +11,11 @@ export type RenderItemColumnHeader = (field: LocationItemField, surface: "deskto
 export function LocationInventoryItemMobileHeaders({ render }: { render: RenderItemColumnHeader }) {
   const { t } = useModuleTranslation(locationInventoryCatalog);
   return (
-    <div className="flex flex-wrap gap-1 border-b p-2" aria-label={t("location-inventory.locationItemColumnFilters")}>
+    <PhoneFilterRow className="border-b p-2" aria-label={t("location-inventory.locationItemColumnFilters")}>
       {locationItemFields.map((field) => (
         <span key={field}>{render(field, "mobile")}</span>
       ))}
-    </div>
+    </PhoneFilterRow>
   );
 }
 

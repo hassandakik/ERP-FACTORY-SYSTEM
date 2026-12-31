@@ -8,6 +8,7 @@ import { stockItemHeaderFields } from "@shared/stockItemHeaderFilters";
 import { StockItemsHeaderFilter } from "./StockItemsHeaderFilter";
 import type { StockItemLookups, StockItemsFilterState } from "./stockItemsFeatureTypes";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { PhoneFilterRow } from "@/components/ui/phone-filter-row";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { stockItemsCatalog } from "@/i18n/catalog/stock-items";
 
@@ -202,7 +203,7 @@ function ColumnFiltersSection({
 }) {
   const { t } = useModuleTranslation(stockItemsCatalog);
   return (
-    <div
+    <PhoneFilterRow
       className={viewMode === "list" ? "flex flex-wrap gap-1 md:hidden phone-land:flex" : "flex flex-wrap gap-1"}
       role="group"
       aria-label={t("stock-items.columnFilters")}
@@ -216,6 +217,6 @@ function ColumnFiltersSection({
           surface="toolbar"
         />
       ))}
-    </div>
+    </PhoneFilterRow>
   );
 }

@@ -20,6 +20,7 @@ import {
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailText, retailCatalog } from "@/i18n/catalog/retail";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { PhoneFilterRow } from "@/components/ui/phone-filter-row";
 
 type State = ReturnType<typeof useRetailInventoryState>;
 type CatalogView = "grid" | "table";
@@ -184,13 +185,13 @@ function InventoryDrawer({
           <summary className="cursor-pointer text-sm font-medium">
             {t("retail.retailInventoryCatalog.productInventoryColumnFilters")}
           </summary>
-          <div className="mt-2 flex flex-wrap gap-2">
+          <PhoneFilterRow className="mt-2 gap-2">
             {(["product", "variants", "units", "location", "minSellingPrice", "maxSellingPrice"] as const).map(
               (field) => (
                 <RetailCatalogColumnFilter key={field} state={state} field={field} surface="mobile" />
               )
             )}
-          </div>
+          </PhoneFilterRow>
         </details>
         <div className="sticky bottom-0 mt-auto flex gap-2 bg-background py-2">
           <Button variant="outline" onClick={reset}>

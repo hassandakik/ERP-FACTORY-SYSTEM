@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { confirmDestructive } from "@/components/ConfirmHost";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PhoneFilterRow } from "@/components/ui/phone-filter-row";
 import { cn } from "@/lib/utils";
 import { LINE_STATUS_LABELS, STATUS_LABELS, statusClass } from "./useRetailStockCountState";
 import { RetailStockCountSection } from "./RetailStockCountCardSection";
@@ -140,12 +141,11 @@ export function RetailStockCountSessionCard({
               </button>
             </div>
           )}
-          <div
-            className="flex flex-wrap gap-1 md:hidden"
+          <PhoneFilterRow
+            menus={lineHeaders}
+            className="md:hidden"
             aria-label={t("retail.retailStockCountSessionCard.finalizedStockCountLineFilters")}
-          >
-            {readOnlyLineColumns.fields.map((field) => lineHeaders.render(field, "mobile"))}
-          </div>
+          />
         </>
       )}
       <DataTable

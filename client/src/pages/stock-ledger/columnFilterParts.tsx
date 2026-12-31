@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ChevronDown, Filter } from "lucide-react";
+import { PhoneFilterMenus, PhoneFilterRow } from "@/components/ui/phone-filter-row";
 import { Button } from "@/components/ui/button";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
@@ -49,7 +50,7 @@ export function MobileFilters({
       aria-label={t("stock-ledger.columnFilterParts.columnFilters")}
       data-testid={testId}
     >
-      {children}
+      <PhoneFilterMenus>{children}</PhoneFilterMenus>
     </div>
   );
 }
@@ -87,12 +88,18 @@ export function ColumnFilterToolbar({
   compact?: boolean;
 }) {
   const { t } = useModuleTranslation(stockLedgerCatalog);
+  if (!compact) {
+    return (
+      <PhoneFilterRow className="mb-2" role="toolbar" aria-label={label} data-testid={testId}>
+        {children}
+      </PhoneFilterRow>
+    );
+  }
   const toolbar = (
     <div className="mb-2 flex flex-wrap gap-1" role="toolbar" aria-label={label} data-testid={testId}>
       {children}
     </div>
   );
-  if (!compact) return toolbar;
   return (
     <details className="group mb-2">
       <summary

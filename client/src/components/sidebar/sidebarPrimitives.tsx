@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, ReactNode } from "react";
+import { useState, useRef, ReactNode } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { GripVertical, LogOut } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -16,10 +16,8 @@ import {
   baseLinkClasses,
   inactiveClasses,
   sidebarLinkIsActive,
-  sidebarPathMatches,
   type NavIcon,
   type NavItem,
-  type NavSection,
 } from "./SidebarSectionGroup";
 import { useNavigationLabel } from "@/components/sidebar/navigationLabel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -27,34 +25,7 @@ import { shellCatalog } from "@/i18n/catalog/shell";
 export { SidebarFlatLink, SidebarNavLink, SidebarSectionGroup } from "./SidebarSectionGroup";
 export type { NavIcon, NavItem, NavSection } from "./SidebarSectionGroup";
 
-export function useOpenSections(visibleSections: NavSection[], options: { defaultFirstWhenNoneActive?: boolean } = {}) {
-  const [location] = useLocation();
-  const activeSection = visibleSections.find((s) => s.items.some((i) => sidebarPathMatches(location, i.url)));
-  const initialLabel =
-    activeSection?.label ?? (options.defaultFirstWhenNoneActive ? visibleSections[0]?.label : undefined);
-  const [openSections, setOpenSections] = useState<Set<string>>(() => new Set(initialLabel ? [initialLabel] : []));
-
-  const activeLabel = activeSection?.label;
-  useEffect(() => {
-    if (!activeLabel) return;
-    setOpenSections((prev) => {
-      if (prev.has(activeLabel)) return prev;
-      const next = new Set(prev);
-      next.add(activeLabel);
-      return next;
-    });
-  }, [activeLabel]);
-
-  const toggleSection = (label: string) =>
-    setOpenSections((prev) => {
-      const next = new Set(prev);
-      if (next.has(label)) next.delete(label);
-      else next.add(label);
-      return next;
-    });
-
-  return { openSections, toggleSection };
-}
+export { useOpenSections } from "./useOpenSections";
 
 export function usePinnedOrder(storageKey: string, defaults: NavItem[]) {
   const [pinnedOrder, setPinnedOrder] = useState<string[]>(() => {

@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import type { PeriodFilterValue } from "@/components/ui/period-filter";
+import { PhoneFilterRow } from "@/components/ui/phone-filter-row";
 import {
   FxAgentEurStatementAlertDialogSection,
   FxAgentEurStatementDialogSection,
@@ -132,9 +133,9 @@ export function FxAgentEurStatement(props: {
         </div>
       )}
 
-      <div className="flex flex-wrap gap-1 md:hidden print:hidden" aria-label={t("accounts.eurStatementColumn")}>
+      <PhoneFilterRow className="md:hidden print:hidden" aria-label={t("accounts.eurStatementColumn")}>
         {eurStatementColumns.fields.map((field) => headers.render(field, "mobile"))}
-      </div>
+      </PhoneFilterRow>
 
       {!hideBalances && (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="fx-agent-eur-summary">

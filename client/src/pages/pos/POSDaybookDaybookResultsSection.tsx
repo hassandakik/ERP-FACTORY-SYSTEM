@@ -1,4 +1,5 @@
 // Extracted from ./POSDaybook.tsx to keep that module under the source-size cap.
+import { PhoneFilterMenus } from "@/components/ui/phone-filter-row";
 import { Eye, EyeOff, MessageCircle, Printer, ShoppingCart } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { DaybookResults, DaybookShowHiddenButton, DaybookTableState } from "@/components/daybook/DaybookFrame";
@@ -106,9 +107,13 @@ export function POSDaybookDaybookResultsSection({
         onToggle={() => setFilter("showHidden", (value) => !value)}
         hiddenCount={hiddenRowIds.size}
       />
-      {!showState &&
-        isPhone &&
-        posDaybookFields.map((field) => <span key={field}>{headerMenus.render(field, "mobile")}</span>)}
+      {!showState && isPhone && (
+        <PhoneFilterMenus>
+          {posDaybookFields.map((field) => (
+            <span key={field}>{headerMenus.render(field, "mobile")}</span>
+          ))}
+        </PhoneFilterMenus>
+      )}
       {!showState && headerMenus.active && (
         <Button type="button" size="sm" variant="ghost" onClick={headerMenus.clear}>
           {t("pos.pOSDaybookDaybookResultsSection.clearColumnFilters")}

@@ -3,6 +3,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PhoneFilterRow } from "@/components/ui/phone-filter-row";
 import { EmptyState } from "../components/EmptyState";
 import { useBaleProductsView1State, type Model } from "./useBaleProductsView1State";
 import { BaleProductsView1Section } from "./BaleProductsView1Section";
@@ -114,7 +115,7 @@ export function BaleProductsView1(props: { model: Model; showColors: boolean }) 
         showZeroPrice={showZeroPrice}
       />
       <div>
-        <div className="flex flex-wrap gap-1 border-b p-2 md:hidden" data-testid="bale-products-active-mobile-filters">
+        <PhoneFilterRow className="border-b p-2 md:hidden" data-testid="bale-products-active-mobile-filters">
           {activeHeaders.render("articleCode", "mobile")}
           {activeHeaders.render("name", "mobile")}
           {activeHeaders.render("nameAr", "mobile")}
@@ -123,7 +124,7 @@ export function BaleProductsView1(props: { model: Model; showColors: boolean }) 
           {activeHeaders.render("weight", "mobile")}
           {!hideAvgRate && activeHeaders.render("productionPrice", "mobile")}
           {!hideSellingPriceBP && activeHeaders.render("sellingPrice", "mobile")}
-        </div>
+        </PhoneFilterRow>
         {activeHeaders.active && (
           <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2" role="status">
             {activeProducts.length === 0 && (
@@ -144,15 +145,12 @@ export function BaleProductsView1(props: { model: Model; showColors: boolean }) 
         {showHidden && hiddenTotalCount > 0 && (
           <div className="border-t">
             <HiddenProductsSection hiddenProducts={hiddenProducts} />
-            <div
-              className="flex flex-wrap gap-1 border-b p-2 md:hidden"
-              data-testid="bale-products-hidden-mobile-filters"
-            >
+            <PhoneFilterRow className="border-b p-2 md:hidden" data-testid="bale-products-hidden-mobile-filters">
               {hiddenHeaders.render("articleCode", "mobile")}
               {hiddenHeaders.render("name", "mobile")}
               {hiddenHeaders.render("category", "mobile")}
               {hiddenHeaders.render("source", "mobile")}
-            </div>
+            </PhoneFilterRow>
             <Table
               mobileLayout="cards"
               wrapperClassName="max-h-(--workspace-table-max-height) overflow-auto rounded-none border-x-0 border-b-0 dark:border-blue-400/10"

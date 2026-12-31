@@ -6,6 +6,7 @@ import { parseISO } from "date-fns";
 import { ChevronRight } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { PhoneFilterRow } from "@/components/ui/phone-filter-row";
 import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import { ledgerMonthlyColumns } from "../accounts/ledgerMonthlyColumnHeaders";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -205,15 +206,12 @@ function MobileColumnFilters({
   columnHeaders: { render: (field: keyof typeof ledgerMonthlyColumns.labels, surface: "mobile") => ReactNode };
 }) {
   return (
-    <div
-      className="mb-2 flex flex-wrap gap-1 sm:hidden phone-land:flex"
-      data-testid="ledger-monthly-mobile-column-filters"
-    >
+    <PhoneFilterRow className="mb-2 sm:hidden phone-land:flex" data-testid="ledger-monthly-mobile-column-filters">
       {columnHeaders.render("month", "mobile")}
       {columnHeaders.render("debit", "mobile")}
       {columnHeaders.render("credit", "mobile")}
       {columnHeaders.render("net", "mobile")}
-    </div>
+    </PhoneFilterRow>
   );
 }
 

@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { FACTORY_PINNED_PAGES } from "@/app/factoryAccessRegistry";
+import { dailyMenuSections } from "@/components/sidebar/dailyMenu";
 import { NAV_COLOR } from "@/components/sidebar/sidebarPrimitives";
 import { ShellMobileBottomNav, pathUnder, type ShellMobileTab } from "@/components/shell/ShellMobileBottomNav";
 import type { ShellNavSheetGroup, ShellNavSheetItem } from "@/components/shell/ShellMobileNavSheet";
@@ -152,7 +153,7 @@ export function FactoryMobileNav({ user }: { user?: FactorySidebarUser }) {
 
     return [
       { label: "Workspace", color: NAV_COLOR.pinned, items: pinned.filter(keep) },
-      ...sections.map((section) => ({
+      ...dailyMenuSections(sections, user?.role).map((section) => ({
         label: section.label,
         color: section.color,
         items: section.items.map((item) => ({ title: item.title, url: item.url, icon: item.icon })).filter(keep),

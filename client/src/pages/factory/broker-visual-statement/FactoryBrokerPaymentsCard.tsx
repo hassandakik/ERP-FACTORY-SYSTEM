@@ -5,6 +5,7 @@ import { CreditCard } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
+import { PhoneFilterRow } from "@/components/ui/phone-filter-row";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import { fmtSigned, signedTotal } from "./useFactoryBrokerVisualStatementState";
 import type { BrokerPayment } from "./useFactoryBrokerVisualStatementData";
@@ -240,12 +241,12 @@ export function FactoryBrokerPaymentsCard({
         {headers.active && (
           <FilteredPaymentsNote shown={headers.filteredRows.length} total={payments.length} clear={headers.clear} />
         )}
-        <div
-          className="mb-3 flex flex-wrap gap-1 md:hidden print:hidden"
+        <PhoneFilterRow
+          className="mb-3 md:hidden print:hidden"
           aria-label={t("factory-suppliers.brokerPaymentColumnFilters")}
         >
           {brokerPaymentColumns.fields.map((field) => headers.render(field, "mobile"))}
-        </div>
+        </PhoneFilterRow>
         {payments.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("factory-suppliers.noPaymentsRecorded")}</p>
         ) : (

@@ -1,4 +1,5 @@
 /** The ledger lines of one period between its opening and current balance. */
+import { PhoneFilterMenus } from "@/components/ui/phone-filter-row";
 import { ErpListTable } from "@/erp-core";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -34,7 +35,13 @@ export function LedgerVouchersTable({
     <div className="border rounded-lg overflow-x-auto max-sm:border-0">
       {(isPhone || menus.active) && (
         <div className="flex flex-wrap items-center gap-2 px-2 py-1">
-          {isPhone && ledgerVoucherFields.map((field) => <span key={field}>{menus.render(field, "mobile")}</span>)}
+          {isPhone && (
+            <PhoneFilterMenus>
+              {ledgerVoucherFields.map((field) => (
+                <span key={field}>{menus.render(field, "mobile")}</span>
+              ))}
+            </PhoneFilterMenus>
+          )}
           {menus.active && (
             <Button type="button" size="sm" variant="ghost" onClick={menus.clear}>
               {t("voucher-lists.clearColumnFilters")}
