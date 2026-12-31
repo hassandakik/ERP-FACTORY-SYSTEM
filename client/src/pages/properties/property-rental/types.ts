@@ -66,6 +66,8 @@ export type LedgerRow = {
   accrualVoucherId?: number | null;
   // FIX #7: backend-calculated fields from detail endpoint
   dueDate?: string;
+  periodStart?: string | null;
+  periodEnd?: string | null;
   isDue?: boolean;
   expectedAsOf?: number;
   effectivePaidAmount?: number;
@@ -84,6 +86,8 @@ export type Payment = {
   paymentDate: string;
   forYear: number;
   forMonth: number;
+  periodStart?: string | null;
+  periodEnd?: string | null;
   cashAccountId: number | null;
   notes: string | null;
   postingStatus?: string;

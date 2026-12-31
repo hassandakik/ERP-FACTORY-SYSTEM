@@ -19,11 +19,14 @@ export type FormerRentalStatement = {
   totalPaid: string;
   balance: string;
   allocationMismatch: boolean;
-  ledger: { id: number; period: string; dueDate: string; expected: string; paid: string; balance: string; notes: string | null }[];
-  payments: { id: number; date: string; period: string; amount: string; currency: string; status: string; kind: string; voucherId: number | null; notes: string | null }[];
+  ledger: { id: number; period: string; periodStart?: string | null; periodEnd?: string | null; dueDate: string; expected: string; paid: string; balance: string; notes: string | null }[];
+  payments: { id: number; date: string; period: string; periodStart?: string | null; periodEnd?: string | null; amount: string; currency: string; status: string; kind: string; voucherId: number | null; notes: string | null }[];
   guaranteeVouchers: { id: number; number: string; date: string; type: string; amount: string; currency: string; description: string | null }[];
 };
 export type StatementTable = { title: string; headers: string[]; rows: (string | number)[][] };
+function periodLabel(row: { period: string; periodStart?: string | null; periodEnd?: string | null }) {
+  return row.periodStart && row.periodEnd ? `${row.period} (${row.periodStart} – ${row.periodEnd})` : row.period;
+}
 export function formerStatementTables(s: FormerRentalStatement): StatementTable[] {
   const t = s.tenant;
   return [
@@ -43,8 +46,8 @@ export function formerStatementTables(s: FormerRentalStatement): StatementTable[
       ["Allocation evidence", s.allocationMismatch ? "Recorded paid differs from posted rent allocations; review history" : "Matches recorded paid"],
       ["Statement note", s.statementNote ?? ""], ["Contract notes", s.notes ?? ""],
     ] },
-    { title: "Monthly rent ledger (" + t.currency + ")", headers: ["Period", "Due date", "Charged", "Paid", "Balance", "Notes"], rows: s.ledger.map(r => [r.period,r.dueDate,Number(r.expected),Number(r.paid),Number(r.balance),r.notes ?? ""]) },
-    { title: "Payment and guarantee activity", headers: ["Date", "Period", "Kind", "Status", "Amount", "Currency", "Voucher ID", "Notes"], rows: s.payments.map(p => [p.date,p.period,p.kind,p.status,Number(p.amount),p.currency,p.voucherId ?? "",p.notes ?? ""]) },
+    { title: "Monthly rent ledger (" + t.currency + ")", headers: ["Period", "Due date", "Charged", "Paid", "Balance", "Notes"], rows: s.ledger.map(r => [periodLabel(r),r.dueDate,Number(r.expected),Number(r.paid),Number(r.balance),r.notes ?? ""]) },
+    { title: "Payment and guarantee activity", headers: ["Date", "Period", "Kind", "Status", "Amount", "Currency", "Voucher ID", "Notes"], rows: s.payments.map(p => [p.date,periodLabel(p),p.kind,p.status,Number(p.amount),p.currency,p.voucherId ?? "",p.notes ?? ""]) },
     { title: "Live guarantee vouchers (separate accounting evidence; do not add to payments)", headers: ["Date", "Voucher ID", "Number", "Type", "Amount", "Currency", "Description"], rows: s.guaranteeVouchers.map(v => [v.date,v.id,v.number,v.type,Number(v.amount),v.currency,v.description ?? ""]) },
   ];
 }

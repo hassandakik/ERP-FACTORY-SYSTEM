@@ -11,7 +11,7 @@ export function formerLedgerView(statement: FormerRentalStatement, historicalCon
     statementNote: statement.statementNote, notes: statement.notes, status: "ENDED",
   };
   const ledger: LedgerRow[] = statement.ledger.map(r => ({
-    id: r.id, year: Number(r.period.slice(0, 4)), month: Number(r.period.slice(5, 7)), dueDate: r.dueDate,
+    id: r.id, year: Number(r.period.slice(0, 4)), month: Number(r.period.slice(5, 7)), dueDate: r.dueDate, periodStart: r.periodStart, periodEnd: r.periodEnd,
     expectedAmount: r.expected, paidAmount: r.paid, expectedAsOf: Number(r.expected), allPostedPaid: Number(r.paid),
     isDue: !tenant.endDate || r.dueDate <= tenant.endDate, notes: r.notes,
   }));
@@ -19,7 +19,7 @@ export function formerLedgerView(statement: FormerRentalStatement, historicalCon
   for (const p of statement.payments) {
     const payment: Payment = {
       id: p.id, amount: p.amount, currency: p.currency, paymentDate: p.date,
-      forYear: Number(p.period.slice(0, 4)), forMonth: Number(p.period.slice(5, 7)), cashAccountId: null,
+      forYear: Number(p.period.slice(0, 4)), forMonth: Number(p.period.slice(5, 7)), periodStart: p.periodStart, periodEnd: p.periodEnd, cashAccountId: null,
       postingStatus: p.status, notes: [p.kind, p.status, p.voucherId ? "Voucher #" + p.voucherId : "", p.notes].filter(Boolean).join(" · "),
     };
     const rent = p.kind === "Rent" || p.kind === "Guarantee applied to rent";
