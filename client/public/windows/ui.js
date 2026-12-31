@@ -197,7 +197,7 @@ async function setup() {
       click(action).catch(() =>
         page(
           "Setup could not finish",
-          "<p>Close ERP + Factory and retry. Check the folder permissions and use the latest signed download.</p>",
+          "<p>Close ERP + Factory and retry. Check the folder permissions and use the latest download.</p>",
           button("close", "Close")
         )
       );

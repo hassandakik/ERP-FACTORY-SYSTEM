@@ -24,6 +24,9 @@ async function verify(file, fingerprint) {
   });
 }
 
+/** The check of the setup's own files: none in a build made without a certificate, whose payload hash is still checked. */
+const verifierFor = ({ unsigned }) => (unsigned === true ? async () => {} : verify);
+
 function pinUpdates(updater, fingerprint, check = verify) {
   const checkPublisher = updater.verifyUpdateCodeSignature;
   updater.verifyUpdateCodeSignature = async (publishers, file) => {
@@ -37,4 +40,4 @@ function pinUpdates(updater, fingerprint, check = verify) {
     }
   };
 }
-module.exports = { verify, pinUpdates };
+module.exports = { verify, verifierFor, pinUpdates };
