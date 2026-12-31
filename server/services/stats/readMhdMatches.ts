@@ -1,3 +1,4 @@
+import { readMhdFactoryStock } from "./readMhdFactoryStock";
 import type { MhdPerformance } from "@shared/mhdInventory";
 import { pool } from "../../db";
 import { createTenantDatabaseScope, runWithDatabaseScopeRuntimeContext } from "../security/databaseScopeRuntimeContext";
@@ -37,7 +38,8 @@ export function readMhdMatches(context: ItemMarketAnalysisContext, companies: It
       const sourceCodes: Record<number, string[]> = {};
       for (const row of result.rows)
         if (row.companyId === activeCompanyId) sourceCodes[row.id] = [row.code, ...row.aliases];
-      return { ...matches, performance, sourceCodes };
+      const beirutStock = await readMhdFactoryStock(context, result.rows);
+      return { ...matches, performance, sourceCodes, beirutStock };
     }
   );
 }
