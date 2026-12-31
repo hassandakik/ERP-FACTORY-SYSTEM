@@ -64,6 +64,7 @@
   "stock-summary-profitability.difference": "Difference",
   "stock-summary-profitability.document": "Document",
   "stock-summary-profitability.excelWhole": "Excel with every item and column",
+  "stock-summary-profitability.changedWhileRead": "The movements changed while the file was being made. Try again.",
   "stock-summary-profitability.exportFailed": "The file could not be made",
   "stock-summary-profitability.filters": "Report filters",
   "stock-summary-profitability.generated": "Figures read on",

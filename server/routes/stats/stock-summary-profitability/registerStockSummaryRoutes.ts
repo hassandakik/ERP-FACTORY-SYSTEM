@@ -1,6 +1,6 @@
 import type { Express, Request, Response } from "express";
 import { requireAuth, requireNonPOS } from "../../../auth";
-import { HttpError, sendHttpError } from "../../../lib/httpHandlers";
+import { HttpError, sendHttpError, UNEXPECTED_FAILURE } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { requirePageAccess } from "../../../lib/permissionMiddleware";
@@ -54,7 +54,7 @@ function answer(action: string, load: (req: Request) => Promise<unknown>) {
     } catch (error: unknown) {
       if (replyToPermissionContextError(res, error)) return;
       logger.error("Stock summary report error", { module: "reports", action, companyId, error });
-      return sendHttpError(res, error, { message: "Failed to load the stock summary report" });
+      return sendHttpError(res, error, UNEXPECTED_FAILURE);
     }
   };
 }

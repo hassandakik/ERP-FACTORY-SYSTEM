@@ -7,6 +7,7 @@ import {
 } from "@shared/stockSummaryProfitability";
 import { erpCompanyDataKey } from "@/erp-core/erpData";
 import { useLoadedPages } from "@/hooks/use-loaded-pages";
+import { stockSummaryProfitabilityText as text } from "@/i18n/catalog/stock-summary-profitability";
 import { API } from "@/lib/api/endpoints";
 import { queryClient } from "@/lib/queryClient";
 import { detailSection, type DetailView, type OpenedAmount } from "./stockSummaryDetail";
@@ -47,7 +48,8 @@ export async function allLines(
   while (lines.length < first.lineCount) {
     const next = await read(lines.length);
     // A file that misses movements is worse than no file.
-    if (!next.lines.length || next.lineCount !== first.lineCount) throw new Error("STOCK_REPORT_CHANGED_WHILE_READ");
+    if (!next.lines.length || next.lineCount !== first.lineCount)
+      throw new Error(text("stock-summary-profitability.changedWhileRead"));
     lines.push(...next.lines);
   }
   return { ...first, lines };

@@ -64,6 +64,7 @@
   "stock-summary-profitability.difference": "الفرق",
   "stock-summary-profitability.document": "المستند",
   "stock-summary-profitability.excelWhole": "Excel بكل الأصناف والأعمدة",
+  "stock-summary-profitability.changedWhileRead": "تغيّرت الحركات أثناء إنشاء الملف. حاول مرة أخرى.",
   "stock-summary-profitability.exportFailed": "تعذّر إنشاء الملف",
   "stock-summary-profitability.filters": "مرشحات التقرير",
   "stock-summary-profitability.generated": "تاريخ قراءة الأرقام",

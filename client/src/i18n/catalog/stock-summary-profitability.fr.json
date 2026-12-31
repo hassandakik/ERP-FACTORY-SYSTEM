@@ -64,6 +64,7 @@
   "stock-summary-profitability.difference": "Écart",
   "stock-summary-profitability.document": "Document",
   "stock-summary-profitability.excelWhole": "Excel avec tous les articles et colonnes",
+  "stock-summary-profitability.changedWhileRead": "Les mouvements ont changé pendant la création du fichier. Réessayez.",
   "stock-summary-profitability.exportFailed": "Le fichier n'a pas pu être créé",
   "stock-summary-profitability.filters": "Filtres du rapport",
   "stock-summary-profitability.generated": "Chiffres lus le",
