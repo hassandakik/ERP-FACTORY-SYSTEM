@@ -2,7 +2,7 @@ import { Suspense, type ComponentType } from "react";
 import { LoadingState } from "@/components/ui/page-state";
 import { lazyRetry } from "@/lib/lazyRetry";
 import { settingsSectionImports, type SettingsSectionKey } from "./settingsSectionImports";
-import type { SettingsAccess } from "./useSettingsAccess";
+import { canOpenFactoryAttendanceSettings, type SettingsAccess } from "./useSettingsAccess";
 
 const SECTIONS: Record<SettingsSectionKey, ComponentType> = {
   "users-permissions": lazyRetry(settingsSectionImports["users-permissions"]),
@@ -20,6 +20,7 @@ const SECTIONS: Record<SettingsSectionKey, ComponentType> = {
   "excel-appearance": lazyRetry(settingsSectionImports["excel-appearance"]),
   "pos-setup": lazyRetry(settingsSectionImports["pos-setup"]),
   "automatic-priority-printing": lazyRetry(settingsSectionImports["automatic-priority-printing"]),
+  "attendance-devices": lazyRetry(settingsSectionImports["attendance-devices"]),
   "fx-rates": lazyRetry(settingsSectionImports["fx-rates"]),
   "company-timezone": lazyRetry(settingsSectionImports["company-timezone"]),
   system: lazyRetry(settingsSectionImports.system),
@@ -42,6 +43,7 @@ const REQUIRES: Partial<Record<SettingsSectionKey, (access: SettingsAccess) => b
   "pos-setup": (access) => access.canAccessSystemTools && access.appMode !== "factory",
   "fx-rates": (access) => access.appMode === "factory",
   "automatic-priority-printing": (access) => access.canAccessAdminSections && access.appMode === "factory",
+  "attendance-devices": canOpenFactoryAttendanceSettings,
   "company-timezone": (access) =>
     access.canAccessAdminSections && access.appMode === "factory" && access.canManageCompanyTimezone,
 };
