@@ -28,10 +28,12 @@ db -c "select current_database(), (select count(*) from public.users), (select c
 db <<'FIX' || echo 'RFAIL'
 begin read only;
 set local app.company_scope_maintenance='on';
-select 'RT',table_name,string_agg(column_name,',') from information_schema.columns where table_schema='public' and (table_name in ('ledger_accounts','employees','voucher_entries','factory_workers','customers','workers','bales') or table_name~'worker.*(ledger|balance|transaction)') group by 2;
-select 'RV',company_id,id,voucher_number,voucher_date,total_amount,left(description,145) from vouchers where deleted_at is null and not optional and description~*'abd[aouel]+[lh]*[ ._-]*(doc|dok)|doc[ ._-]*abd' order by total_amount desc limit 24;
-select 'RN',table_name,string_agg(column_name,',') from information_schema.columns where table_schema='public' and table_name~'employee|worker|customer|ledger_account' and column_name~'^(full_name|name|employee_name|worker_name|customer_name|account_name)$' group by 2;
-select 'RA',company_id,id,name from ledger_accounts where name~*'abd.*(doc|dok)|doc.*abd';
+select 'RE',company_id,id,first_name,last_name,opening_balance,opening_balance_side,current_balance,active,deleted_at from employees where concat(first_name,' ',last_name)~*'abd|\mdoc|\mdok';
+select 'RF',company_id,id,full_name from factory_workers where full_name~*'abd|\mdoc|\mdok';
+select 'RC',company_id,id,legal_name,ledger_account_id from customers where legal_name~*'abd|\mdoc|\mdok';
+select 'RL',company_id,id,name,opening_balance,opening_balance_side from ledger_accounts where name~*'abd|\mdoc\M|\mdok\M' limit 30;
+select 'RV',company_id,id,voucher_number,voucher_date,total_amount,left(description,150) from vouchers where deleted_at is null and not optional and description~*'abd|\mdoc\M' and total_amount>=3000 order by total_amount desc limit 18;
+select 'RO',id,customer_id,invoice_number,container_number,grand_total,destination from customer_orders where company_id=12 and (concat(container_number,destination,invoice_number)~*'abd|doc' or customer_id<>23 and status='FINALIZED') order by id desc limit 18;
 rollback;
 FIX
 exec npm start
