@@ -661,5 +661,16 @@
   "vouchers.splitPending": "Scheduled",
   "vouchers.splitCancelConfirm": "Cancel all remaining journals? Posted vouchers will stay in the books.",
   "vouchers.splitCancelRemaining": "Cancel remaining journals",
-  "vouchers.splitAutoPrepaidAccount": "Automatic — Prepaid Expenses"
+  "vouchers.splitAutoPrepaidAccount": "Automatic — Prepaid Expenses",
+  "vouchers.splitMonthly": "Split monthly",
+  "vouchers.splitLinkedSchedules": "Linked schedules",
+  "vouchers.splitPayNow": "Pay now, split expense",
+  "vouchers.splitMonthlyJournals": "Monthly journals",
+  "vouchers.splitDuration": "Duration",
+  "vouchers.splitMonths": "{count} months",
+  "vouchers.splitPostingPreview": "Posting preview",
+  "vouchers.splitMonth": "month",
+  "vouchers.splitMonthlyHelp": "On each listed date, the ERP records the installment against the selected cash or bank account. It does not send money to a bank.",
+  "vouchers.splitUpfront": "Upfront payment",
+  "vouchers.splitEditorInvalid": "Use one USD expense line and a cash or bank account, with no Optional or effective date. For a journal, enter matching debit and credit amounts. Check your dates and amount."
 }

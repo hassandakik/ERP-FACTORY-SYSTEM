@@ -57,6 +57,7 @@ export function PaymentReceiptTab(props: PaymentReceiptTabProps) {
               <PaymentReceiptHero m={m} tab={tab} />
               {/* ── Form fields ── */}
               <PaymentReceiptTabFields m={m} tab={tab} />
+              {tab.splitSection}
               {/* ── Action bar — the total stays with Save, pinned to the bottom of the card ── */}
               <PaymentReceiptActionBar m={m} tab={tab} />
             </form>
