@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Building2, Globe, SlidersHorizontal } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { OTW_COLS } from "./gitContainerTypes";
 import { useGITContainersState } from "./useGITContainersState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -60,44 +60,30 @@ export function GITContainersSection2({
   "allCompanies" | "data" | "restrictedToCurrentCompany" | "setAllCompanies" | "setCompanyFilter"
 >) {
   const { t, tNode } = useModuleTranslation(gitContainersCatalog);
+  const showCompanies = (all: boolean) => {
+    setAllCompanies(all);
+    setCompanyFilter("ALL");
+  };
   return (
-    <div className="flex shrink-0 items-center gap-2 flex-wrap max-sm:grid max-sm:grid-cols-2 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2">
-      <button
-        onClick={() => {
-          setAllCompanies(false);
-          setCompanyFilter("ALL");
-        }}
-        className={cn(
-          "flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold shadow-sm transition-colors",
-          !allCompanies
-            ? "border-violet-600 bg-violet-600 text-white shadow-violet-500/15"
-            : "border-border/80 bg-card/70 text-muted-foreground hover:bg-muted hover:text-foreground"
+    <div className="flex shrink-0 flex-wrap items-center gap-2 max-sm:flex-col max-sm:items-stretch">
+      <ToggleGroup aria-label={t("git-containers.company")}>
+        <ToggleGroupItem pressed={!allCompanies} onClick={() => showCompanies(false)} data-testid="button-my-company">
+          <Building2 className="h-3.5 w-3.5" />
+          {t("git-containers.myCompany")}
+        </ToggleGroupItem>
+        {!restrictedToCurrentCompany && (
+          <ToggleGroupItem
+            pressed={allCompanies}
+            onClick={() => showCompanies(true)}
+            data-testid="button-all-companies"
+          >
+            <Globe className="h-3.5 w-3.5" />
+            {t("git-containers.allAccessibleCompanies")}
+          </ToggleGroupItem>
         )}
-        data-testid="button-my-company"
-      >
-        <Building2 className="h-3.5 w-3.5" />
-        {t("git-containers.myCompany")}
-      </button>
-      {!restrictedToCurrentCompany && (
-        <button
-          onClick={() => {
-            setAllCompanies(true);
-            setCompanyFilter("ALL");
-          }}
-          className={cn(
-            "flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold shadow-sm transition-colors",
-            allCompanies
-              ? "border-violet-600 bg-violet-600 text-white shadow-violet-500/15"
-              : "border-border/80 bg-card/70 text-muted-foreground hover:bg-muted hover:text-foreground"
-          )}
-          data-testid="button-all-companies"
-        >
-          <Globe className="h-3.5 w-3.5" />
-          {t("git-containers.allAccessibleCompanies")}
-        </button>
-      )}
+      </ToggleGroup>
       {data && (
-        <span className="text-xs text-muted-foreground ms-1 max-sm:col-span-2 max-sm:ms-0">
+        <span className="text-xs text-muted-foreground">
           {tNode("git-containers.activeContainers", {
             count: Number(data.total),
             total: data.total,

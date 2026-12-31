@@ -119,5 +119,7 @@
   "suppliers.weOwe": "ما علينا",
   "suppliers.zeroBalancesHidden_one": "مورد واحد برصيد صفري مخفي",
   "suppliers.zeroBalancesHidden_other": "الموردون المخفيون برصيد صفري: {count}",
-  "suppliers.unknown": "غير معروف"
+  "suppliers.unknown": "غير معروف",
+  "suppliers.shareOfWhatWeOwe": "الحصة من إجمالي ما علينا",
+  "suppliers.actions": "الإجراءات"
 }

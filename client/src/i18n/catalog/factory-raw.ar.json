@@ -785,5 +785,8 @@
   "factory-raw.youAreAboutTo": "أنت على وشك إزالة البالات المحددة من المخزون كهدر.",
   "factory-raw.zebraFailed": "فشلت طابعة Zebra",
   "factory-raw.zebraRawIsMonochrome": "وضع Zebra RAW أحادي اللون؛ استخدم طابعة ملوّنة للاحتفاظ بلوحة الشعار وعلامات الأولوية.",
-  "factory-raw.zeroCostSources": "مصادر بتكلفة صفر"
+  "factory-raw.zeroCostSources": "مصادر بتكلفة صفر",
+  "factory-raw.checksAndAuditFiles": "الفحوصات وملفات التدقيق",
+  "factory-raw.checksAndAuditFilesHint": "فحوصات التكلفة والوزن والمخزون مع ملفات CSV الخاصة بها",
+  "factory-raw.automaticCheckOverdue": "الفحص التلقائي متأخر"
 }

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 // Extracted from ./GITContainers.tsx
 import { Button } from "@/components/ui/button";
 import { ChevronDown, Filter } from "lucide-react";
@@ -17,6 +18,7 @@ export function GITContainersToolbar({
   state,
   gitFilterCount,
   sendToWhatsApp,
+  children,
 }: {
   state: Pick<
     GITContainersState,
@@ -35,6 +37,8 @@ export function GITContainersToolbar({
   >;
   gitFilterCount: number;
   sendToWhatsApp: () => Promise<void>;
+  /** The export menu, shown before the bulk actions. */
+  children?: ReactNode;
 }) {
   const { t } = useModuleTranslation(gitContainersCatalog);
   const {
@@ -62,22 +66,11 @@ export function GITContainersToolbar({
         className="bg-card"
         data-testid="input-otw-search"
       />
-      <Button
-        variant={showFilters ? "default" : "outline"}
-        aria-expanded={showFilters}
-        aria-controls="otw-filter-panel"
-        onClick={() => setShowFilters((v) => !v)}
-        data-testid="button-otw-filters"
-      >
-        <Filter className="h-4 w-4 me-1" />
-        {t("git-containers.filters")}
-        {gitFilterCount > 0 && <FiltersActiveCountSection gitFilterCount={gitFilterCount} />}
-        {!isPhoneLayout && (
-          <ChevronDown className={cn("h-3.5 w-3.5 ms-1 transition-transform", showFilters && "rotate-180")} />
-        )}
-      </Button>
+      <FiltersButton {...{ showFilters, setShowFilters, isPhoneLayout, gitFilterCount }} />
 
       <GITContainersPopoverSection colVis={colVis} otwHiddenCount={otwHiddenCount} toggleOtwCol={toggleOtwCol} />
+
+      <div className="empty:hidden max-sm:col-span-2 max-sm:*:w-full">{children}</div>
 
       <ContainerBulkActions
         allowPrivilegedActions={!restrictedToCurrentCompany && !isProperties}
@@ -99,5 +92,32 @@ function FiltersActiveCountSection({ gitFilterCount }: { gitFilterCount: number 
     >
       {gitFilterCount}
     </span>
+  );
+}
+
+function FiltersButton({
+  showFilters,
+  setShowFilters,
+  isPhoneLayout,
+  gitFilterCount,
+}: Pick<ReturnType<typeof useGITContainersState>, "showFilters" | "setShowFilters" | "isPhoneLayout"> & {
+  gitFilterCount: number;
+}) {
+  const { t } = useModuleTranslation(gitContainersCatalog);
+  return (
+    <Button
+      variant={showFilters ? "default" : "outline"}
+      aria-expanded={showFilters}
+      aria-controls="otw-filter-panel"
+      onClick={() => setShowFilters((v) => !v)}
+      data-testid="button-otw-filters"
+    >
+      <Filter className="h-4 w-4 me-1" />
+      {t("git-containers.filters")}
+      {gitFilterCount > 0 && <FiltersActiveCountSection gitFilterCount={gitFilterCount} />}
+      {!isPhoneLayout && (
+        <ChevronDown className={cn("h-3.5 w-3.5 ms-1 transition-transform", showFilters && "rotate-180")} />
+      )}
+    </Button>
   );
 }

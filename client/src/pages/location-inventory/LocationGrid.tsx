@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { searchAny } from "@shared/searchNormalization";
-import { Warehouse, Pencil, MessageCircle, ChevronRight, ArrowUpRight, LayoutGrid, List } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { WarehouseScene } from "./WarehouseScene";
+import { Warehouse, Pencil, ArrowUpRight, LayoutGrid, List } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/page-state";
+import { Skeleton } from "@/components/ui/skeleton";
+import { LocationListTable, type LocationAction, type NegativeItemsByLocation } from "./LocationListTable";
+import { WhatsappGroupButton } from "./WhatsappGroupButton";
 import type { InventoryLocation as Location } from "./locationInventoryTypes";
 import type { AuthMe } from "@shared/apiTypes";
 import { SearchField } from "@/components/ui/search-field";
@@ -20,8 +23,9 @@ interface LocationGridProps {
   setLocationSearchTerm: (s: string) => void;
   posUser?: AuthMe;
   canManageWhatsapp?: boolean;
-  openRenameDialog?: (loc: Location, e?: { stopPropagation: () => void }) => void;
-  openWaGroupDialog?: (loc: Location, e?: { stopPropagation: () => void }) => void;
+  openRenameDialog?: LocationAction;
+  openWaGroupDialog?: LocationAction;
+  negativeItems?: NegativeItemsByLocation;
 }
 
 export function LocationGrid({
@@ -35,10 +39,11 @@ export function LocationGrid({
   canManageWhatsapp = false,
   openRenameDialog,
   openWaGroupDialog,
+  negativeItems,
 }: LocationGridProps) {
   const { t } = useModuleTranslation(locationInventoryCatalog);
 
-  const [layout, setLayout] = useState<"grid" | "list">("grid");
+  const [layout, setLayout] = useState<"grid" | "list">("list");
   const filteredLocations = locations.filter((loc) => {
     if (!locationSearchTerm) return true;
     return searchAny(locationSearchTerm, loc.name, loc.code);
@@ -46,161 +51,117 @@ export function LocationGrid({
 
   if (selectedLocationLocal) return null;
 
+  const open = (loc: Location) => setSelectedLocationLocal(loc);
+  const rename = posUser ? undefined : openRenameDialog;
+  const whatsapp = !posUser && canManageWhatsapp ? openWaGroupDialog : undefined;
+
   return (
-    <section className="overflow-hidden rounded-[24px] border border-violet-200/65 bg-white/95 shadow-[0_12px_38px_-24px_rgba(34,70,127,.24)] dark:border-violet-400/20 dark:bg-card/95 dark:shadow-[0_25px_70px_-40px_rgba(73,143,255,.45)]">
-      <div className="relative flex flex-col gap-4 overflow-hidden border-b border-violet-200/60 bg-blue-50 px-4 py-4 dark:border-violet-400/15 dark:bg-card sm:flex-row sm:items-center sm:justify-between sm:px-5">
-        <div
-          className="pointer-events-none absolute -start-8 -top-12 h-32 w-44 rounded-full bg-fuchsia-300/15 blur-3xl dark:bg-fuchsia-500/25"
-          aria-hidden="true"
-        />
-        <div className="relative flex min-w-0 items-center gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-violet-200/80 bg-blue-100 text-violet-700 shadow-sm dark:border-violet-300/20 dark:bg-blue-600 dark:text-white dark:shadow-[0_3px_16px_rgba(51,121,234,.3)]">
-            <Warehouse className="h-5 w-5" />
-          </div>
-          <div>
-            <h3 className="text-sm font-bold tracking-tight sm:text-base">{t("location-inventory.yourLocations")}</h3>
-            <p className="text-xs text-muted-foreground">
-              {locationsLoading
-                ? t("location-inventory.loadingLocations")
-                : t("location-inventory.ofLocations", {
-                    count: locations.length,
-                    count2: filteredLocations.length,
-                    count3: locations.length,
-                  })}
-            </p>
-          </div>
+    <section className="overflow-hidden rounded-2xl border bg-card">
+      <div className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+        <div>
+          <h3 className="text-sm font-semibold sm:text-base">{t("location-inventory.yourLocations")}</h3>
+          <p className="text-xs text-muted-foreground">
+            {locationsLoading
+              ? t("location-inventory.loadingLocations")
+              : t("location-inventory.ofLocations", {
+                  count: locations.length,
+                  count2: filteredLocations.length,
+                  count3: locations.length,
+                })}
+          </p>
         </div>
         <LocationSearchControls {...{ locationSearchTerm, setLocationSearchTerm, layout, setLayout }} />
       </div>
-
-      <div
-        className={cn(
-          "grid gap-3 p-3 sm:gap-4 sm:p-4",
-          layout === "grid" ? "grid-cols-1 md:grid-cols-2 xl:grid-cols-3" : "grid-cols-1"
-        )}
-      >
-        {locationsLoading ? (
-          Array.from({ length: 8 }).map((_, i) => (
-            <div
-              key={i}
-              className="h-[124px] animate-pulse rounded-2xl border border-violet-200/60 bg-violet-50/70 dark:border-violet-400/15 dark:bg-violet-300/5"
-            />
-          ))
-        ) : filteredLocations.length === 0 ? (
-          <div className="col-span-full rounded-2xl border-2 border-dashed border-violet-200/90 bg-violet-50/35 py-14 text-center text-sm text-muted-foreground dark:border-violet-400/15 dark:bg-violet-400/5">
-            {locationSearchTerm
-              ? t("location-inventory.noLocationsMatchYour")
-              : t("location-inventory.noLocationsFound")}
-          </div>
-        ) : (
-          filteredLocations.map((loc) => (
-            <div
-              key={loc.id}
-              {...activationProps(() => setSelectedLocationLocal(loc), { role: null })}
-              className={cn(
-                "group relative isolate flex min-h-[122px] cursor-pointer flex-col justify-between overflow-hidden rounded-[18px] border border-violet-200/90 bg-white p-4 shadow-[0_7px_18px_-15px_rgba(45,86,153,.7)] transition-all duration-200 hover:-translate-y-0.5 hover:border-violet-400/65 hover:shadow-[0_14px_30px_-16px_rgba(66,120,206,.4)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 dark:border-violet-300/20 dark:bg-card dark:shadow-[0_10px_25px_-19px_rgba(103,161,255,.4)] dark:hover:border-violet-400/65 dark:hover:shadow-[0_14px_30px_-15px_rgba(51,121,234,.5)]",
-                layout === "list" && "sm:min-h-[98px]"
-              )}
-              data-testid={`card-location-${loc.id}`}
-            >
-              <div
-                className="pointer-events-none absolute inset-y-0 end-0 w-[66%] opacity-[.12] transition-opacity group-hover:opacity-[.2] dark:opacity-[.42] dark:group-hover:opacity-[.6]"
-                aria-hidden="true"
-              >
-                <WarehouseScene compact />
-              </div>
-              <div className="pointer-events-none absolute inset-0 bg-white/90 dark:bg-card/90  " aria-hidden="true" />
-              <div className="relative flex items-start justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] border border-violet-200/75 bg-blue-100 text-violet-700 shadow-sm dark:border-violet-300/25 dark:bg-blue-500/80 dark:text-violet-50 dark:shadow-[0_3px_17px_rgba(65,132,241,.24)]">
-                    <Warehouse className="h-5 w-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-bold tracking-tight sm:text-base">{loc.name}</p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">{t("location-inventory.inventoryLocation")}</p>
-                  </div>
-                </div>
-                <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-violet-600 transition-transform group-hover:translate-x-1 dark:text-violet-200 rtl:-scale-x-100" />
-              </div>
-              <div className="relative mt-3 flex items-center justify-between gap-2 border-t border-violet-200/80 pt-2.5 dark:border-violet-300/15">
-                {/* The card's one keyboard target; the rename/WhatsApp buttons sit beside it, not inside it. */}
-                <button
-                  type="button"
-                  aria-label={t("location-inventory.openInventoryFor", { name: loc.name })}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setSelectedLocationLocal(loc);
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-violet-200/70 bg-violet-100/95 px-3 py-1 text-xs font-semibold text-violet-800 transition-colors group-hover:bg-violet-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 dark:border-violet-400/20 dark:bg-violet-600/35 dark:text-violet-100 dark:group-hover:bg-violet-600/55"
-                >
-                  {t("location-inventory.openInventory")} <ArrowUpRight className="h-3.5 w-3.5" />
-                </button>
-                <div className="flex items-center gap-1">
-                  {!posUser && openRenameDialog && (
-                    <button
-                      type="button"
-                      className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-violet-200/70 hover:text-violet-700 focus-visible:outline-2 focus-visible:outline-violet-500 dark:hover:bg-violet-500/20 dark:hover:text-white"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        openRenameDialog(loc, e);
-                      }}
-                      title={t("location-inventory.edit", { name: loc.name })}
-                      aria-label={t("location-inventory.edit", { name: loc.name })}
-                      data-testid={`button-rename-${loc.id}`}
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </button>
-                  )}
-                  {!posUser && canManageWhatsapp && openWaGroupDialog && (
-                    <WhatsappGroupButton loc={loc} openWaGroupDialog={openWaGroupDialog} />
-                  )}
-                </div>
-              </div>
-            </div>
-          ))
-        )}
-      </div>
+      {locationsLoading ? (
+        <div className="space-y-2 p-4 pt-0">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Skeleton key={i} className="h-11 w-full" />
+          ))}
+        </div>
+      ) : filteredLocations.length === 0 ? (
+        <EmptyState
+          className="rounded-none border-0 border-t"
+          title={
+            locationSearchTerm ? t("location-inventory.noLocationsMatchYour") : t("location-inventory.noLocationsFound")
+          }
+        />
+      ) : layout === "list" ? (
+        <LocationListTable
+          locations={filteredLocations}
+          negativeItems={negativeItems}
+          showStatus={!posUser}
+          onOpen={open}
+          onRename={rename}
+          onWhatsapp={whatsapp}
+        />
+      ) : (
+        <div className="grid gap-3 border-t p-3 sm:grid-cols-2 sm:p-4 xl:grid-cols-3">
+          {filteredLocations.map((loc) => (
+            <LocationCard key={loc.id} loc={loc} onOpen={open} onRename={rename} onWhatsapp={whatsapp} />
+          ))}
+        </div>
+      )}
     </section>
   );
 }
 
-function WhatsappGroupButton({
+function LocationCard({
   loc,
-  openWaGroupDialog,
+  onOpen,
+  onRename,
+  onWhatsapp,
 }: {
   loc: Location;
-  openWaGroupDialog: (loc: Location, e?: { stopPropagation: () => void }) => void;
+  onOpen: (loc: Location) => void;
+  onRename?: LocationAction;
+  onWhatsapp?: LocationAction;
 }) {
   const { t } = useModuleTranslation(locationInventoryCatalog);
   return (
-    <button
-      type="button"
-      className={cn(
-        "rounded-lg p-2 transition-colors focus-visible:outline-2 focus-visible:outline-violet-500 hover:bg-violet-200/70 dark:hover:bg-violet-500/20",
-        stockReportStatusClass(loc)
-      )}
-      onClick={(e) => {
-        e.stopPropagation();
-        openWaGroupDialog(loc, e);
-      }}
-      title={
-        loc.whatsappGroupChatId && loc.whatsappStockReportsEnabled
-          ? t("location-inventory.whatsappStockReportsEnabled", {
-              value: loc.whatsappGroupName ? `: ${loc.whatsappGroupName}` : "",
-            })
-          : loc.whatsappGroupChatId
-            ? t("location-inventory.whatsappGroupLinkedBut", {
-                value: loc.whatsappGroupName ? `: ${loc.whatsappGroupName}` : "",
-              })
-            : t("location-inventory.linkWhatsappGroupFor")
-      }
-      aria-label={t("location-inventory.configureWhatsappStockReportsFor", {
-        name: loc.name,
-      })}
-      data-testid={`button-wa-${loc.id}`}
+    <div
+      {...activationProps(() => onOpen(loc), { role: null })}
+      className="cursor-pointer rounded-xl border border-primary/20 bg-primary/5 p-4 transition-colors hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      data-testid={`card-location-${loc.id}`}
     >
-      <MessageCircle className="h-4 w-4" />
-    </button>
+      <div className="flex items-center gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+          <Warehouse className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <p className="min-w-0 truncate text-sm font-semibold sm:text-base">{loc.name}</p>
+      </div>
+      <div className="mt-3 flex items-center justify-between gap-2">
+        {/* The card's one keyboard target; the rename/WhatsApp buttons sit beside it, not inside it. */}
+        <Button
+          variant="outline"
+          size="sm"
+          aria-label={t("location-inventory.openInventoryFor", { name: loc.name })}
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpen(loc);
+          }}
+        >
+          {t("location-inventory.openInventory")} <ArrowUpRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
+        </Button>
+        <div className="flex items-center gap-1">
+          {onRename && (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={(e) => {
+                e.stopPropagation();
+                onRename(loc, e);
+              }}
+              title={t("location-inventory.edit", { name: loc.name })}
+              aria-label={t("location-inventory.edit", { name: loc.name })}
+              data-testid={`button-rename-${loc.id}`}
+            >
+              <Pencil className="h-4 w-4" />
+            </Button>
+          )}
+          {onWhatsapp && <WhatsappGroupButton loc={loc} openWaGroupDialog={onWhatsapp} />}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -215,10 +176,10 @@ function LocationSearchControls({
 }) {
   const { t } = useModuleTranslation(locationInventoryCatalog);
   return (
-    <div className="relative flex w-full min-w-0 items-center gap-2 sm:w-auto">
+    <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
       <SearchField
         wrapperClassName="min-w-0 flex-1 sm:w-72 lg:w-80"
-        className="h-10 rounded-xl border-violet-200/90 bg-white/90 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:ring-violet-500 dark:border-violet-300/25 dark:bg-card/80"
+        className="h-10"
         placeholder={t("location-inventory.searchLocations")}
         aria-label={t("location-inventory.searchInventoryLocations")}
         value={locationSearchTerm}
@@ -247,12 +208,4 @@ function LocationSearchControls({
       </ToggleGroup>
     </div>
   );
-}
-
-function stockReportStatusClass(loc: Location) {
-  return loc.whatsappGroupChatId && loc.whatsappStockReportsEnabled
-    ? "text-success-soft-foreground"
-    : loc.whatsappGroupChatId
-      ? "text-warning-soft-foreground"
-      : "text-muted-foreground";
 }

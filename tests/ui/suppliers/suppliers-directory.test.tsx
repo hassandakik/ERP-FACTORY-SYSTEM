@@ -10,8 +10,10 @@ const rows = () => screen.getAllByTestId(/^row-supplier-/).map((row) => row.getA
 describe("the supplier list", () => {
   it("shows who is owed what, hiding settled suppliers until asked", async () => {
     const page = openSuppliers();
-    expect(await screen.findByTestId("row-supplier-1")).toHaveTextContent(/Zed Traders.*1 container.*375Cr/);
-    expect(screen.getByTestId("row-supplier-2")).toHaveTextContent(/Acme Mills.*Inactive.*3 containers.*20Dr/);
+    expect(await screen.findByTestId("row-supplier-1")).toHaveTextContent(
+      /Zed Traders.*1 container.*Active.*100%.*375Cr.*We Owe/
+    );
+    expect(screen.getByTestId("row-supplier-2")).toHaveTextContent(/Acme Mills.*3 containers.*Inactive.*20Dr/);
     expect(rows()).toEqual(["row-supplier-2", "row-supplier-1"]);
     expect(screen.getByTestId("text-active-suppliers")).toHaveTextContent("2");
     expect(screen.getByTestId("text-total-containers")).toHaveTextContent("4");

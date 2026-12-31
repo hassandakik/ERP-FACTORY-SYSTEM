@@ -495,5 +495,13 @@
   "location-inventory.withoutCost2": "sans le coût",
   "location-inventory.yourInventoryLocations": "Vos emplacements de stock",
   "location-inventory.yourLocations": "Vos emplacements",
-  "location-inventory.yourRoleDoesNot": "Votre rôle n’autorise pas l’envoi du prix de revient et de la valeur totale du stock."
+  "location-inventory.yourRoleDoesNot": "Votre rôle n’autorise pas l’envoi du prix de revient et de la valeur totale du stock.",
+  "location-inventory.negativeItems_one": "{count} article négatif",
+  "location-inventory.negativeItems_other": "{count} articles négatifs",
+  "location-inventory.noNegativeStock": "Aucun stock négatif",
+  "location-inventory.linked": "Lié",
+  "location-inventory.notLinked": "Non lié",
+  "location-inventory.stockReport": "Rapport de stock",
+  "location-inventory.reportOn": "Activé",
+  "location-inventory.reportOff": "Désactivé"
 }

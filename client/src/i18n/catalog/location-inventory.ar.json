@@ -495,5 +495,13 @@
   "location-inventory.withoutCost2": "بدون التكلفة",
   "location-inventory.yourInventoryLocations": "مواقع مخزونك",
   "location-inventory.yourLocations": "مواقعك",
-  "location-inventory.yourRoleDoesNot": "دورك لا يملك صلاحية إرسال سعر التكلفة وإجمالي قيمة المخزون."
+  "location-inventory.yourRoleDoesNot": "دورك لا يملك صلاحية إرسال سعر التكلفة وإجمالي قيمة المخزون.",
+  "location-inventory.negativeItems_one": "{count} صنف سالب",
+  "location-inventory.negativeItems_other": "{count} أصناف سالبة",
+  "location-inventory.noNegativeStock": "لا يوجد مخزون سالب",
+  "location-inventory.linked": "مرتبط",
+  "location-inventory.notLinked": "غير مرتبط",
+  "location-inventory.stockReport": "تقرير المخزون",
+  "location-inventory.reportOn": "مفعّل",
+  "location-inventory.reportOff": "متوقف"
 }

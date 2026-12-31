@@ -1,5 +1,5 @@
 import { CheckCircle2, Clock3, ReceiptText, Wallet } from "lucide-react";
-import { DaybookKpiStrip, type DaybookKpi } from "@/components/daybook/DaybookFrame";
+import { DaybookKpiStrip, type DaybookKpi } from "@/components/daybook/DaybookKpiStrip";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { daybookCatalog } from "@/i18n/catalog/daybook";
 
@@ -20,15 +20,6 @@ interface DaybookOverviewProps {
 export function DaybookOverview({ stats, hideAmounts, formatAmount }: DaybookOverviewProps) {
   const { tNode, t } = useModuleTranslation(daybookCatalog);
   const items: DaybookKpi[] = [
-    {
-      id: "count",
-      label: t("daybook.matchingVouchers"),
-      value: stats.vouchers.toLocaleString(),
-      caption: t("daybook.selectedPeriod"),
-      icon: ReceiptText,
-      tone: "count",
-      testId: "daybook-kpi-count",
-    },
     ...(hideAmounts
       ? []
       : [
@@ -42,6 +33,15 @@ export function DaybookOverview({ stats, hideAmounts, formatAmount }: DaybookOve
             testId: "daybook-kpi-value",
           },
         ]),
+    {
+      id: "count",
+      label: t("daybook.matchingVouchers"),
+      value: stats.vouchers.toLocaleString(),
+      caption: t("daybook.selectedPeriod"),
+      icon: ReceiptText,
+      tone: "count",
+      testId: "daybook-kpi-count",
+    },
     {
       id: "active",
       label: t("daybook.activeVouchers"),
