@@ -27,7 +27,7 @@ export async function readMhdFactoryStock(context: ItemMarketAnalysisContext, ro
     const [catalog, snapshot] = await Promise.all([
       pool.query<{ id: number; code: string; article_code: string }>(
         `SELECT id, code, article_code FROM factory_bale_products
-         WHERE company_id = $1 AND active AND deleted_at IS NULL AND btrim(article_code) <> ''`,
+         WHERE company_id = $1 AND deleted_at IS NULL AND btrim(article_code) <> ''`,
         [factory.id]
       ),
       getAuthoritativeAvailableStockSnapshot(factory.id, null),
