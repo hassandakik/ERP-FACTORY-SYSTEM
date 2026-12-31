@@ -25,12 +25,11 @@ import {
   SidebarFlatLink,
   SidebarSectionGroup,
   usePinnedOrder,
-  useOpenSections,
   MODULE_ACCENT,
   NAV_COLOR,
   type NavItem,
 } from "@/components/sidebar/sidebarPrimitives";
-import { DAILY_SECTION, dailyMenuSections } from "@/components/sidebar/dailyMenu";
+import { useDailyMenu } from "@/components/sidebar/useOpenSections";
 import { FACTORY_PINNED_PAGES } from "@/app/factoryAccessRegistry";
 import {
   FACTORY_NAV_ICONS,
@@ -79,8 +78,7 @@ export function FactorySidebar({
 
   const { sections: visibleSections, isPinnedVisible, isAdmin, isDeveloper } = useFactoryVisibleSections(user);
 
-  const menuSections = dailyMenuSections(visibleSections, user?.role);
-  const { openSections, toggleSection } = useOpenSections(menuSections, { alwaysOpen: DAILY_SECTION });
+  const { menuSections, openSections, toggleSection } = useDailyMenu(visibleSections, user?.role);
 
   const allNavItems = useMemo(() => [...FACTORY_PINNED_DEFAULTS, ...FACTORY_NAV_SECTIONS.flatMap((s) => s.items)], []);
   const recentItems = useRecentNav(allNavItems, selectedCompany?.id, isPinnedVisible);

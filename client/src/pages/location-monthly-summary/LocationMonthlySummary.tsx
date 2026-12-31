@@ -168,14 +168,7 @@ export default function LocationMonthlySummary(props: { posUser?: AuthMe }) {
         <Eye className="h-4 w-4 me-1.5" />
         {showAllMonths ? t("monthly-summary.hideEmptyMonths") : t("monthly-summary.showAllMonths")}
       </Button>
-      <div data-phone-primary>
-        <ReportPeriodFilter
-          jumpMode="day"
-          value={periodFilter}
-          onChange={setPeriodFilter}
-          data-testid="period-filter"
-        />
-      </div>
+      <ReportPeriodFilter jumpMode="day" value={periodFilter} onChange={setPeriodFilter} data-testid="period-filter" />
       <RowsExportMenu
         title={t("monthly-summary.monthlySummary", {
           name: data?.stockItem?.name ?? t("monthly-summary.stockItem"),

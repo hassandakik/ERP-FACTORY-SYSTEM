@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from "react";
 import { ColumnFilterMenu } from "@/components/ui/column-filter-menu";
 import type { HeaderKind } from "@shared/columnHeaderConditions";
-import { createColumnHeaderContract } from "@shared/columnHeaderFilters";
+import { createColumnHeaderContract, type HeaderSelection } from "@shared/columnHeaderFilters";
 import {
   applyLoadedColumnHeaders,
   loadedColumnFacet,
@@ -32,6 +32,20 @@ export type ControlledLoadedColumnRules = {
   encoded: string | null;
   onChange: (encoded: string | null) => void;
 };
+
+/** The rules with this field's value selection replaced; its condition goes, as only one of them applies. */
+function withSelection<Query extends { filters: object; conditions?: object }>(
+  query: Query,
+  field: string,
+  selection: HeaderSelection | undefined
+): Query {
+  const filters: Record<string, unknown> = { ...query.filters };
+  const conditions: Record<string, unknown> = { ...query.conditions };
+  delete conditions[field];
+  if (selection) filters[field] = selection;
+  else delete filters[field];
+  return { ...query, filters, conditions };
+}
 
 /** Only accept a complete, already authorized list. The scope changes with the active dataset/company. */
 export function useLoadedTableColumnMenus<Row, Field extends string>(
@@ -95,13 +109,7 @@ export function useLoadedTableColumnMenus<Row, Field extends string>(
           },
         }}
         sort={query.sort?.field === field ? query.sort.direction : undefined}
-        onApply={(selection) => {
-          const next: typeof query = { ...query, filters: { ...query.filters }, conditions: { ...query.conditions } };
-          if (next.conditions) delete next.conditions[field];
-          if (selection) next.filters[field] = selection;
-          else delete next.filters[field];
-          return save(next);
-        }}
+        onApply={(selection) => save(withSelection(query, field, selection))}
         onSort={(direction) => save({ ...query, sort: direction ? { field, direction } : undefined })}
         queryKey={[testIdPrefix, instance, ruleScope, field, facets[field]]}
         loadOptions={async (search, offset) => searchLoadedColumnFacet(facets[field], search, offset)}

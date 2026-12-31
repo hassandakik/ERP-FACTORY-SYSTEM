@@ -1,6 +1,7 @@
 import { Children, cloneElement, Fragment, isValidElement, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 
 type Action = ReturnType<typeof Children.toArray>[number];
 type ActionProps = { children?: ReactNode; variant?: string; "data-phone-primary"?: boolean };
@@ -30,13 +31,15 @@ export function headerActionList(children: ReactNode): Action[] {
 }
 
 const isStatus = (action: Action) => isValidElement(action) && action.type === Badge;
+const isPeriod = (action: Action) => isValidElement(action) && action.type === ReportPeriodFilter;
 const isButton = (action: Action) => isValidElement(action) && action.type === Button;
 
-/** The action a phone keeps in view: the marked one, else the filled button, else the last that does not delete. */
+/** The action a phone keeps in view: the marked one, else the filled button, else the page's period, else the last that does not delete. */
 function mainAction(actions: Action[]): Action | undefined {
   return (
     actions.find((action) => propsOf(action)["data-phone-primary"]) ??
     actions.findLast((action) => isButton(action) && propsOf(action).variant === undefined) ??
+    actions.find(isPeriod) ??
     actions.findLast((action) => propsOf(action).variant !== "destructive") ??
     actions.at(-1)
   );

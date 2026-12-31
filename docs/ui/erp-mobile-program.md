@@ -43,8 +43,8 @@ ERP layout:
 - **Phones:** a lone Back control sits inline before the title; actions wrap
   into evenly filled rows under the title and keep their full labels. With more than two
   actions, one main action and a **More** button show; More opens the rest below. The main
-  action is the one marked `data-phone-primary`, else the filled button, else the last one
-  that does not delete. Status badges always stay in view.
+  action is the one marked `data-phone-primary`, else the filled button, else the page's
+  period, else the last one that does not delete. Status badges always stay in view.
 - **`sm` and up:** navigation sits on its own row, and the title and actions
   share a row with actions aligned to the end (unchanged desktop layout).
 - **Factory, Properties and POS:** these modes keep the established header

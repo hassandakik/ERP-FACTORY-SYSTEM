@@ -73,9 +73,25 @@ export function PhoneMoreActions({ children }: { children: ReactNode }) {
   );
 }
 
+interface LoadedMenus<Field extends string> {
+  fields: readonly Field[];
+  render: (field: Field, surface: "mobile") => ReactNode;
+}
+
+/** All column filters of a loaded table behind one phone button, for rows that hold more than filters. */
+export function PhoneTableFilters<Field extends string>({ menus }: { menus: LoadedMenus<Field> }) {
+  return (
+    <PhoneFilterMenus>
+      {menus.fields.map((field) => (
+        <span key={field}>{menus.render(field, "mobile")}</span>
+      ))}
+    </PhoneFilterMenus>
+  );
+}
+
 interface PhoneFilterRowProps<Field extends string> extends ComponentPropsWithoutRef<"div"> {
   /** Loaded-table menus to list, when the row shows all of their phone filters. */
-  menus?: { fields: readonly Field[]; render: (field: Field, surface: "mobile") => ReactNode };
+  menus?: LoadedMenus<Field>;
 }
 
 /** A wrapping row that holds only column filters. */

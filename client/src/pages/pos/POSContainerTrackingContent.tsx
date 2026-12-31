@@ -26,17 +26,65 @@ const DOCS_FILTER_OPTIONS = [
   ["ready-not-sent", "Received, not sent"],
 ] as const;
 
-export function POSContainerTrackingContent({
+type TrackingState = ReturnType<typeof usePOSContainerTrackingState2>;
+type ColumnsMenuProps = Pick<TrackingState, "isColumnVisible" | "toggleColumn">;
+type FilterFieldsProps = ColumnsMenuProps &
+  Pick<
+    TrackingState,
+    | "agentFilter"
+    | "agentOptions"
+    | "docsFilter"
+    | "setAgentFilter"
+    | "setDocsFilter"
+    | "setStatusFilter"
+    | "setSupplierFilter"
+    | "setTransporterFilter"
+    | "statusFilter"
+    | "statusOptions"
+    | "supplierFilter"
+    | "supplierOptions"
+    | "transporterFilter"
+    | "transporterOptions"
+  >;
+
+/** Which columns the container list shows. */
+function ContainerColumnsMenu({ isColumnVisible, toggleColumn }: ColumnsMenuProps) {
+  const { t } = useModuleTranslation(posCatalog);
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" className="w-full gap-2" data-testid="button-pos-container-columns">
+          <Columns3 className="h-4 w-4" aria-hidden="true" />
+          {t("pos.pOSContainerTrackingContent.columns")}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-52">
+        <DropdownMenuLabel>{t("pos.pOSContainerTrackingContent.visibleColumns")}</DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        {COLUMN_DEFS.map((column) => (
+          <DropdownMenuCheckboxItem
+            key={column.key}
+            checked={isColumnVisible(column.key)}
+            disabled={column.key === "container"}
+            onCheckedChange={() => toggleColumn(column.key)}
+            onSelect={(event) => event.preventDefault()}
+          >
+            {column.label}
+            {column.key === "container" ? ` ${t("pos.fixed")}` : ""}
+          </DropdownMenuCheckboxItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+/** The five filters and the column chooser: in the page on wide screens, in the Filters sheet on phones. */
+function ContainerFilterFields({
   agentFilter,
   agentOptions,
-  clearFilters,
   docsFilter,
-  hasActiveFilters,
-  isColumnVisible,
-  search,
   setAgentFilter,
   setDocsFilter,
-  setSearch,
   setStatusFilter,
   setSupplierFilter,
   setTransporterFilter,
@@ -44,38 +92,70 @@ export function POSContainerTrackingContent({
   statusOptions,
   supplierFilter,
   supplierOptions,
-  toggleColumn,
   transporterFilter,
   transporterOptions,
-}: Pick<
-  ReturnType<typeof usePOSContainerTrackingState2>,
-  | "agentFilter"
-  | "agentOptions"
-  | "clearFilters"
-  | "docsFilter"
-  | "hasActiveFilters"
-  | "isColumnVisible"
-  | "search"
-  | "setAgentFilter"
-  | "setDocsFilter"
-  | "setSearch"
-  | "setStatusFilter"
-  | "setSupplierFilter"
-  | "setTransporterFilter"
-  | "statusFilter"
-  | "statusOptions"
-  | "supplierFilter"
-  | "supplierOptions"
-  | "toggleColumn"
-  | "transporterFilter"
-  | "transporterOptions"
->) {
+  ...columns
+}: FilterFieldsProps) {
+  const { t } = useModuleTranslation(posCatalog);
+  return (
+    <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+      <POSContainerTrackingFilterSelect
+        label={t("pos.pOSContainerTrackingContent.supplier")}
+        testId="select-pos-container-supplier"
+        value={supplierFilter}
+        onChange={setSupplierFilter}
+        options={withAllOption(t("pos.allSuppliers"), supplierOptions)}
+      />
+      <POSContainerTrackingFilterSelect
+        label={t("pos.pOSContainerTrackingContent.status")}
+        testId="select-pos-container-status"
+        value={statusFilter}
+        onChange={setStatusFilter}
+        options={withAllOption(t("pos.allStatuses"), statusOptions)}
+      />
+      <POSContainerTrackingFilterSelect
+        label={t("pos.pOSContainerTrackingContent.docs")}
+        testId="select-pos-container-docs"
+        value={docsFilter}
+        onChange={setDocsFilter}
+        options={DOCS_FILTER_OPTIONS}
+      />
+      <POSContainerTrackingFilterSelect
+        label={t("pos.pOSContainerTrackingContent.transporter")}
+        testId="select-pos-container-transporter"
+        value={transporterFilter}
+        onChange={setTransporterFilter}
+        options={withAllOption(t("pos.allTransporters"), transporterOptions)}
+      />
+      <POSContainerTrackingFilterSelect
+        label={t("pos.pOSContainerTrackingContent.agent")}
+        testId="select-pos-container-agent"
+        value={agentFilter}
+        onChange={setAgentFilter}
+        options={withAllOption(t("pos.allAgents"), agentOptions)}
+      />
+      <ContainerColumnsMenu {...columns} />
+    </div>
+  );
+}
+
+export function POSContainerTrackingContent({
+  clearFilters,
+  hasActiveFilters,
+  search,
+  setSearch,
+  ...fields
+}: FilterFieldsProps & Pick<TrackingState, "clearFilters" | "hasActiveFilters" | "search" | "setSearch">) {
   const { t } = useModuleTranslation(posCatalog);
   const { t: filterText } = useApplicationLanguage();
 
-  const activeCount = [supplierFilter, statusFilter, docsFilter, transporterFilter, agentFilter].filter(
-    (value) => value !== "all"
-  ).length;
+  const activeCount = [
+    fields.supplierFilter,
+    fields.statusFilter,
+    fields.docsFilter,
+    fields.transporterFilter,
+    fields.agentFilter,
+  ].filter((value) => value !== "all").length;
   const searchField = (
     <SearchField
       value={search}
@@ -111,68 +191,7 @@ export function POSContainerTrackingContent({
                 ) : null}
               </div>
             )}
-            <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-              <POSContainerTrackingFilterSelect
-                label={t("pos.pOSContainerTrackingContent.supplier")}
-                testId="select-pos-container-supplier"
-                value={supplierFilter}
-                onChange={setSupplierFilter}
-                options={withAllOption(t("pos.allSuppliers"), supplierOptions)}
-              />
-              <POSContainerTrackingFilterSelect
-                label={t("pos.pOSContainerTrackingContent.status")}
-                testId="select-pos-container-status"
-                value={statusFilter}
-                onChange={setStatusFilter}
-                options={withAllOption(t("pos.allStatuses"), statusOptions)}
-              />
-              <POSContainerTrackingFilterSelect
-                label={t("pos.pOSContainerTrackingContent.docs")}
-                testId="select-pos-container-docs"
-                value={docsFilter}
-                onChange={setDocsFilter}
-                options={DOCS_FILTER_OPTIONS}
-              />
-              <POSContainerTrackingFilterSelect
-                label={t("pos.pOSContainerTrackingContent.transporter")}
-                testId="select-pos-container-transporter"
-                value={transporterFilter}
-                onChange={setTransporterFilter}
-                options={withAllOption(t("pos.allTransporters"), transporterOptions)}
-              />
-              <POSContainerTrackingFilterSelect
-                label={t("pos.pOSContainerTrackingContent.agent")}
-                testId="select-pos-container-agent"
-                value={agentFilter}
-                onChange={setAgentFilter}
-                options={withAllOption(t("pos.allAgents"), agentOptions)}
-              />
-
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="w-full gap-2" data-testid="button-pos-container-columns">
-                    <Columns3 className="h-4 w-4" aria-hidden="true" />
-                    {t("pos.pOSContainerTrackingContent.columns")}
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-52">
-                  <DropdownMenuLabel>{t("pos.pOSContainerTrackingContent.visibleColumns")}</DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  {COLUMN_DEFS.map((column) => (
-                    <DropdownMenuCheckboxItem
-                      key={column.key}
-                      checked={isColumnVisible(column.key)}
-                      disabled={column.key === "container"}
-                      onCheckedChange={() => toggleColumn(column.key)}
-                      onSelect={(event) => event.preventDefault()}
-                    >
-                      {column.label}
-                      {column.key === "container" ? ` ${t("pos.fixed")}` : ""}
-                    </DropdownMenuCheckboxItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
+            <ContainerFilterFields {...fields} />
           </>
         )}
       </MobileFilters>

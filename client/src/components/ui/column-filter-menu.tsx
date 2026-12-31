@@ -41,6 +41,13 @@ function triggerState(active: boolean, sort?: "asc" | "desc"): string {
   return parts.join(" ");
 }
 
+/** A trigger that is filtering or sorting looks pressed, and phones show a dot for it while folded. */
+function triggerProps(applied: boolean) {
+  return applied
+    ? { variant: "secondary" as const, "data-column-filtered": "" }
+    : { variant: "ghost" as const, "data-column-filtered": undefined };
+}
+
 function ColumnMenuTrigger({
   label,
   trigger,
@@ -54,10 +61,9 @@ function ColumnMenuTrigger({
     <PopoverTrigger asChild>
       <Button
         type="button"
-        variant={active || sort ? "secondary" : "ghost"}
+        {...triggerProps(active || Boolean(sort))}
         size="sm"
         data-testid={testId}
-        data-column-filtered={active || sort ? "" : undefined}
         className={iconOnly ? "h-8 w-8 shrink-0 p-0" : "h-8 gap-1 px-2"}
         aria-label={
           iconOnly
