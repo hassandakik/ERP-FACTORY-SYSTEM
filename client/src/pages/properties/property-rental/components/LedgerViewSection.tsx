@@ -1,3 +1,4 @@
+import { rentalPeriodRange } from "../rentalPeriodRange";
 import { monthShortName } from "@/lib/format/dates";
 // Extracted from ./LedgerView.tsx to keep that module under the source-size cap.
 import { Button } from "@/components/ui/button";
@@ -100,7 +101,10 @@ export function LedgerViewSection({
             );
             return (
               <tr key={r.id} className="border-t" data-testid={`row-ledger-${r.year}-${r.month}`}>
-                <td className="px-3 py-1.5">{renderRotateCcw()}</td>
+                <td className="px-3 py-1.5">
+                  {renderRotateCcw()}
+                  {rentalPeriodRange(r) && <div className="text-xs text-muted-foreground" data-testid={`rental-period-${r.year}-${r.month}`}>{rentalPeriodRange(r)}</div>}
+                </td>
                 <td className="px-3 py-1.5 text-end tabular-nums text-muted-foreground">
                   {isDue ? fmtMoneyCurrency(expected, contract.currency) : "—"}
                 </td>

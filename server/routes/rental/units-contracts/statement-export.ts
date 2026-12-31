@@ -1,3 +1,4 @@
+import { rentalPeriodDates } from "./contractBillingSchedule";
 import { XL } from "@shared/reportColors";
 import { sendFinancialReport } from "../../../services/companyReportWorkbook";
 import { loadFileDates, type FileDates } from "../../../lib/fileDates";
@@ -36,6 +37,12 @@ const BODY_FONT = { size: 10 };
 const GRAY_FILL: ExcelJS.Fill = solidFill(XL.panel);
 const BLUE_FILL: ExcelJS.Fill = solidFill(XL.info);
 const TOTAL_FILL: ExcelJS.Fill = solidFill(XL.panel);
+
+function statementPeriodLabel(contract: typeof propertyContracts.$inferSelect, year: number, month: number, fileDates: FileDates, suffix = "") {
+  const dates = rentalPeriodDates(contract,year,month);
+  const label = `${MONTH_LABELS[month]} ${year}${suffix}`;
+  return dates.periodStart && dates.periodEnd ? `${label}\n${fileDates.day(dates.periodStart)} – ${fileDates.day(dates.periodEnd)}` : label;
+}
 
 const fmtNum = (v: unknown) => Number(v || 0);
 
@@ -163,7 +170,7 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
       };
 
       ws.columns = [
-        { key: "month", width: 16 },
+        { key: "month", width: 32 },
         { key: "expected", width: 16 },
         { key: "paid", width: 16 },
         { key: "outstanding", width: 16 },
@@ -187,12 +194,11 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
         const out = exp - paid;
         totalExpected += exp;
         totalPaid += paid;
-        const monthLabel = isFutureRow
-          ? `${MONTH_LABELS[row.month]} ${row.year} (prepaid)`
-          : `${MONTH_LABELS[row.month]} ${row.year}`;
+        const monthLabel = statementPeriodLabel(contract, row.year, row.month, fileDates, isFutureRow ? " (prepaid)" : "");
         const resolveMonthLabelFutureExp = () => [monthLabel, isFutureRow ? "" : exp, paid, out, row.notes || ""];
         const r = ws.addRow(resolveMonthLabelFutureExp());
         r.getCell(1).font = BODY_FONT;
+        r.getCell(1).alignment = { wrapText: true, vertical: "middle" };
         r.getCell(2).font = BODY_FONT;
         r.getCell(2).numFmt = moneyFmt;
         r.getCell(2).alignment = { horizontal: "right" };
@@ -204,7 +210,7 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
         const resolveArgb = () => (out > 0 ? XL.danger : out < 0 ? XL.success : XL.muted);
         r.getCell(4).font = { ...BODY_FONT, color: { argb: resolveArgb() } };
         r.getCell(5).font = { ...BODY_FONT, color: { argb: XL.muted } };
-        r.height = 15;
+        r.height = 30;
       }
       // Totals row
       const balance = totalExpected - totalPaid;
@@ -234,7 +240,7 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
         nr.height = Math.max(18, Math.ceil(contract.statementNote.length / 60) * 15);
       }
 
-      const addPaymentSection = (title: string, rows: typeof payments) => {
+      const addPaymentSection = (title: string, rows: typeof payments, showPeriod = true) => {
         if (rows.length === 0) return;
         ws.addRow([]);
         const ph = ws.addRow([title, "", "", "", ""]);
@@ -253,19 +259,20 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
         for (const p of rows) {
           const r = ws.addRow([
             fileDates.day(p.paymentDate),
-            `${MONTH_LABELS[p.forMonth]} ${p.forYear}`,
+            showPeriod ? statementPeriodLabel(contract,p.forYear,p.forMonth,fileDates) : `${MONTH_LABELS[p.forMonth]} ${p.forYear}`,
             Number(p.amount || 0),
             p.notes || "",
             "",
           ]);
+          r.getCell(2).alignment = { wrapText: true, vertical: "middle" };
           r.getCell(3).numFmt = moneyFmt;
           r.getCell(3).alignment = { horizontal: "right" };
-          r.height = 15;
+          r.height = showPeriod ? 45 : 15;
         }
       };
 
       addPaymentSection("RENT PAYMENT HISTORY", payments);
-      addPaymentSection("GUARANTEE / DEPOSIT ACTIVITY", guaranteePaymentsExport);
+      addPaymentSection("GUARANTEE / DEPOSIT ACTIVITY", guaranteePaymentsExport, false);
 
       const filename = buildSafeFilename(["Rental", unit.unitNumber, contract.tenantName], "xlsx");
       await sendFinancialReport(res, wb, filename, companyId, [{ name: "Statement", headerRow: hdr.number }]);
