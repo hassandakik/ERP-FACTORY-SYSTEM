@@ -21,6 +21,7 @@ export async function readClosingBalanceTx(tx: DbTransaction, input: InwardsScop
   return {
     status: period.status,
     companyId: period.companyId,
+    companyType: period.companyType,
     currency: period.currency,
     startDate: period.startDate,
     endDate: period.endDate,
@@ -28,6 +29,7 @@ export async function readClosingBalanceTx(tx: DbTransaction, input: InwardsScop
     openingTotals: opening.totals,
     ...closing,
     unitemized,
+    rawMovements: period.rawMovements,
     exclusions: { opening: opening.exclusions, period: period.exclusions, historical: historical.exclusions },
     evidenceWarnings: [
       ...new Set([

@@ -1,0 +1,106 @@
+import type { StockReportCompany, StockSummaryProfitabilityReport } from "@shared/stockSummaryProfitability";
+import { overallStatus } from "./reportChecks";
+import type { CompanyReportData, ReportLine, ReportPlace, ReportRow } from "./reportRow";
+import {
+  groupKey,
+  groupReportRows,
+  hasActivity,
+  lineCategories,
+  locationTotals,
+  reportRows,
+  totalRows,
+} from "./reportTotals";
+import { addSales } from "./profitabilityMath";
+
+export interface ReportCompany {
+  companyId: number;
+  name: string;
+  companyType: string;
+  currency: string;
+}
+
+/** Either the figures of a company, or why they cannot be given. Never a zero in their place. */
+export type CompanyOutcome =
+  | { company: ReportCompany; data: CompanyReportData }
+  | { company: ReportCompany; data: null; source: CompanyReportData["source"]; unavailableReason: string };
+
+export interface ReportItemFilter {
+  /** Group names as `groupKey` writes them; empty means all. */
+  groups: readonly string[];
+  search: string;
+}
+
+export interface ReportRequest {
+  startDate: string;
+  endDate: string;
+  generatedAt: string;
+  filter: ReportItemFilter;
+}
+
+export function matchesFilter(filter: ReportItemFilter): (place: ReportPlace) => boolean {
+  const groups = new Set(filter.groups);
+  const search = filter.search.trim().toUpperCase();
+  return (place) =>
+    (!groups.size || groups.has(groupKey(place))) &&
+    (!search || [place.code, place.name].some((text) => text.toUpperCase().includes(search)));
+}
+
+/**
+ * The filter only chooses what is shown. The checks always cover the whole
+ * company scope, so a filter cannot hide a difference or make one up.
+ */
+export function companyRows(outcome: CompanyOutcome, filter: ReportItemFilter) {
+  if (!outcome.data) return { rows: [] as ReportRow[], lines: [] as ReportLine[] };
+  const matches = matchesFilter(filter);
+  const lines = outcome.data.lines.filter((line) => matches(line.place));
+  const opening = outcome.data.opening.filter((entry) => matches(entry.place));
+  return { rows: reportRows(outcome.company.companyId, { opening, lines }).filter(hasActivity), lines };
+}
+
+const isSupplierPartner = (company: ReportCompany) => company.companyType === "supplier_partner";
+
+function companyReport(outcome: CompanyOutcome, rows: ReportRow[], lines: ReportLine[]): StockReportCompany {
+  const { company, data } = outcome;
+  return {
+    ...company,
+    source: data ? data.source : outcome.source,
+    available: data !== null,
+    unavailableReason: data ? null : outcome.unavailableReason,
+    profitBasis: isSupplierPartner(company) ? "supplier-partner" : "own-sales",
+    status: data ? overallStatus(data.checks.map((check) => check.status)) : "incomplete",
+    totals: totalRows(rows),
+    inwardsByCategory: lineCategories(lines, ["inwards", "internalIn"]),
+    outwardsByCategory: lineCategories(lines, ["outwards", "internalOut"]),
+    checks: data?.checks ?? [],
+    warnings: data?.warnings ?? [],
+  };
+}
+
+export function buildReport(request: ReportRequest, outcomes: readonly CompanyOutcome[]) {
+  const currency = outcomes[0]?.company.currency ?? "USD";
+  if (outcomes.some((outcome) => outcome.company.currency !== currency)) {
+    throw new Error("STOCK_REPORT_MIXED_CURRENCIES");
+  }
+  const parts = outcomes.map((outcome) => ({ outcome, ...companyRows(outcome, request.filter) }));
+  const companies = parts.map((part) => companyReport(part.outcome, part.rows, part.lines));
+  const excluded = new Set(
+    outcomes.length > 1
+      ? outcomes.filter((outcome) => isSupplierPartner(outcome.company)).map((outcome) => outcome.company.companyId)
+      : []
+  );
+  const rows = parts
+    .flatMap((part) => part.rows)
+    .map((row) => (excluded.has(row.companyId) ? { ...row, sales: addSales([]) } : row));
+  return {
+    startDate: request.startDate,
+    endDate: request.endDate,
+    generatedAt: request.generatedAt,
+    currency,
+    status: overallStatus(companies.map((company) => company.status)),
+    totals: totalRows(rows),
+    profitExcludedCompanyIds: [...excluded],
+    companies,
+    locations: parts.flatMap((part) => locationTotals(part.rows)),
+    groups: groupReportRows(rows),
+  } satisfies StockSummaryProfitabilityReport;
+}

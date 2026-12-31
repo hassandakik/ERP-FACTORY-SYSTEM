@@ -165,7 +165,8 @@ async function replayInventory(
     .where(
       and(
         eq(containers.companyId, companyId),
-        isNull(containers.deletedAt),
+        // The column is maintained in the database but not declared on the Drizzle table.
+        sql`${containers}.deleted_at IS NULL`,
         inArray(containerOffloads.locationId, locationIds),
         // A suspended (optional) offload's stock is already out of inventory.
         eq(containerOffloads.optional, false),

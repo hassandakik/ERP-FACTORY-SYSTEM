@@ -2,11 +2,7 @@ import { MoneyDecimal, sumMoney } from "../../../lib/money";
 import type { HistoricalLocationInventoryRow } from "../../helpers/inventoryHistoryHelpers";
 
 export type OpeningQuality =
-  | "missing_cost"
-  | "missing_weight"
-  | "missing_item_metadata"
-  | "valuation_anomaly"
-  | "shortage";
+  "missing_cost" | "missing_weight" | "missing_item_metadata" | "valuation_anomaly" | "shortage";
 export type OpeningRow = {
   locationId: number;
   stockItemId: number;
