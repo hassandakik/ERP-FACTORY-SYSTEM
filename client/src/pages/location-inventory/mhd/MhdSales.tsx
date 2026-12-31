@@ -7,6 +7,7 @@ import type { MhdMatches, MhdPerformance } from "@shared/mhdInventory";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { locationInventoryText, locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
+import { BeirutStockCell, BeirutStockHeader, BeirutStockTotalCell } from "./BeirutStock";
 
 export type Comparison = {
   companies: { id: number; name: string }[];
@@ -180,51 +181,20 @@ export function SoldHeader() {
       <th className="px-3 text-end whitespace-nowrap" title={view.label}>
         {t("location-inventory.sold")}
       </th>
-      {view.data?.beirutStock && (
-        <th className="px-3 text-end whitespace-nowrap" title={t("location-inventory.beirutFactoryHelp")}>
-          {t("location-inventory.beirutFactory")}
-          <span className="block text-xs font-normal">{t("location-inventory.stockInHandBl")}</span>
-        </th>
-      )}
+      {view.data?.beirutStock && <BeirutStockHeader />}
     </>
   ) : null;
 }
-function FactoryCell({ id, rows }: { id?: number; rows?: { stockItemId: number }[] }) {
-  const stock = useContext(MhdSales)?.data?.beirutStock;
-  if (!stock) return null;
-  const value = id === undefined ? undefined : stock[id];
-  const counts = rows?.flatMap((row) => {
-    const qty = stock[row.stockItemId];
-    return typeof qty === "number" ? [qty] : [];
-  });
-  const total = counts?.length ? counts.reduce((a, b) => a + b, 0) : undefined;
-  const title = rows
-    ? locationInventoryText("location-inventory.matchedItemsOf", { matched: counts?.length ?? 0, count: rows.length })
-    : value === "conflict"
-      ? locationInventoryText("location-inventory.conflictingCodes")
-      : value === undefined
-        ? locationInventoryText("location-inventory.noMatch")
-        : locationInventoryText("location-inventory.beirutFactoryBl");
-  return (
-    <td title={title} className="px-3 text-end font-semibold tabular-nums text-primary">
-      {total !== undefined
-        ? formatQuantity(total) + (counts?.length === rows?.length ? "" : "*")
-        : typeof value === "number"
-          ? formatQuantity(value)
-          : "—"}
-    </td>
-  );
-}
-
 export function SoldCell({ id, rows }: { id?: number; rows?: { stockItemId: number }[] }) {
   const { t } = useModuleTranslation(locationInventoryCatalog);
   const view = useContext(MhdSales);
   if (!view) return null;
+  const beirut = view.data?.beirutStock;
   if (!id)
     return (
       <>
         <td />
-        <FactoryCell rows={rows} />
+        {beirut && <BeirutStockTotalCell stock={beirut} rows={rows ?? []} />}
       </>
     );
   let sold = 0,
@@ -246,7 +216,7 @@ export function SoldCell({ id, rows }: { id?: number; rows?: { stockItemId: numb
       >
         {d.sold === null ? "—" : formatQuantity(d.sold) + (d.partial ? "*" : "")}
       </td>
-      <FactoryCell id={id} />
+      {beirut && <BeirutStockCell value={beirut[id]} />}
     </>
   );
 }

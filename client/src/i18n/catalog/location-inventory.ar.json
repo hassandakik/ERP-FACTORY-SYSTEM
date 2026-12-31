@@ -2,6 +2,7 @@
   "location-inventory.beirutFactory": "مصنع بيروت",
   "location-inventory.beirutFactoryBl": "مصنع بيروت · BL",
   "location-inventory.beirutFactoryHelp": "البالات المتاحة حاليًا في مصنع بيروت",
+  "location-inventory.beirutStockUnavailable": "مخزون مصنع بيروت غير متاح.",
   "location-inventory.companyOnly": "هذه الشركة فقط",
   "location-inventory.companyChoose": "اختيار الشركات",
   "location-inventory.companyAll": "كل شركات ERP",

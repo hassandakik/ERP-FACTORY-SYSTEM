@@ -1,3 +1,5 @@
+import { BeirutStockCell, BeirutStockHeader } from "./mhd/BeirutStock";
+import type { MhdFactoryLink } from "@shared/mhdInventory";
 import type Decimal from "decimal.js";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
@@ -19,12 +21,17 @@ interface ShownColumns {
   visible: CompanyStockColumn[];
   complete: boolean;
   canViewCosts: boolean;
+  showFactory?: boolean;
 }
 
 export const rowTotal = (row: CompanyStockRow, visible: CompanyStockColumn[]) =>
   visible.reduce((sum, c) => sum + (row.quantities.get(c.key) ?? 0), 0);
 
-export function CompanyStockTableHead({ columns: { visible, complete, canViewCosts } }: { columns: ShownColumns }) {
+export function CompanyStockTableHead({
+  columns: { visible, complete, canViewCosts, showFactory },
+}: {
+  columns: ShownColumns;
+}) {
   const { t } = useModuleTranslation(locationInventoryCatalog);
   return (
     <thead className={stockHeaderClass}>
@@ -53,6 +60,7 @@ export function CompanyStockTableHead({ columns: { visible, complete, canViewCos
             </th>
           </>
         )}
+        {showFactory && <BeirutStockHeader />}
       </tr>
     </thead>
   );
@@ -71,14 +79,16 @@ function QuantityCell({ quantity, text }: { quantity: number | undefined; text: 
 
 export function CompanyStockRowCells({
   row,
-  columns: { visible, complete, canViewCosts },
+  columns: { visible, complete, canViewCosts, showFactory },
   show,
   showMoney,
+  factoryLink,
 }: {
   row: CompanyStockRow;
   columns: ShownColumns;
   show: (value: number | undefined) => string;
   showMoney: (value: Decimal | undefined) => string;
+  factoryLink?: MhdFactoryLink;
 }) {
   const locationKeys = visible.map((column) => column.key);
   const avgCost = canViewCosts ? companyStockAverageCost(row, locationKeys) : undefined;
@@ -104,6 +114,7 @@ export function CompanyStockRowCells({
           </td>
         </>
       )}
+      {showFactory && <BeirutStockCell value={factoryLink === "conflict" ? factoryLink : factoryLink?.quantity} />}
     </tr>
   );
 }

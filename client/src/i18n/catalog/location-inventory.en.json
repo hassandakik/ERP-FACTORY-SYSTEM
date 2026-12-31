@@ -2,6 +2,7 @@
   "location-inventory.beirutFactory": "Beirut Factory",
   "location-inventory.beirutFactoryBl": "Beirut Factory · BL",
   "location-inventory.beirutFactoryHelp": "Current available bales across Beirut Factory",
+  "location-inventory.beirutStockUnavailable": "Beirut Factory stock unavailable.",
   "location-inventory.companyOnly": "This company only",
   "location-inventory.companyChoose": "Choose companies",
   "location-inventory.companyAll": "All ERP companies",

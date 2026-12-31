@@ -68,7 +68,7 @@ export function SplitVoucherSection({ model, pending = false }: { model: SplitVo
 function SplitScheduleControls({ model }: { model: SplitVoucherFormModel }) {
   const { t } = useModuleTranslation(vouchersCatalog);
   const { workspace, mode, setMode, startDate, setStart, endDate, setEnd, months, setMonths } = model;
-  const custom = mode === "prepaid" && !model.coverageMonths;
+  const custom = !model.coverageMonths;
   const duration = custom ? months : model.periods.length || months;
   const durationOptions = [...new Set([1, 2, 3, 4, 5, 6, 9, 12, 18, 24, 36, 48, 60, 120, duration])].sort(
     (a, b) => a - b
@@ -140,9 +140,7 @@ function SplitScheduleControls({ model }: { model: SplitVoucherFormModel }) {
         </Label>
       </div>
       {mode === "prepaid" && <PrepaidAccountPicker model={model} />}
-      {mode === "prepaid" && (
-        <p className="text-sm">{t(custom ? "vouchers.splitCustomHelp" : "vouchers.splitCoverageHelp")}</p>
-      )}
+      <p className="text-sm">{t(custom ? "vouchers.splitCustomHelp" : "vouchers.splitCoverageHelp")}</p>
       <SplitPostingPreview model={model} />
       {mode === "prepaid" && model.periods.length > 0 && model.source.date > model.periods[0].date ? (
         <p className="text-sm text-destructive" role="alert">
