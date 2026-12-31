@@ -29,7 +29,7 @@ import {
   NAV_COLOR,
   type NavItem,
 } from "@/components/sidebar/sidebarPrimitives";
-import { useDailyMenu } from "@/components/sidebar/useOpenSections";
+import { useDailyMenu } from "@/components/sidebar/useDailyMenu";
 import { FACTORY_PINNED_PAGES } from "@/app/factoryAccessRegistry";
 import {
   FACTORY_NAV_ICONS,
