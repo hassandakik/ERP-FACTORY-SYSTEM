@@ -26,7 +26,7 @@ export async function correctFactoryLease62() {
             const target = await tx.execute(sql`
               SELECT c.id FROM property_contracts c JOIN property_units u ON u.id=c.unit_id
               WHERE c.id=62 AND c.company_id=12 AND c.module='FACTORY' AND c.status='ACTIVE'
-                AND u.company_id=12 AND u.id=88 AND u.unit_number='l9' AND c.start_date='2026-10-15'
+                AND u.company_id=12 AND u.id=88 AND u.unit_number='L9 GOVERNMENT' AND c.start_date='2026-10-15'
                 AND c.billing_policy='ANNIVERSARY' AND c.rental_amount=3623.67 AND c.currency='USD'
                 AND NOT EXISTS (SELECT 1 FROM audit_log WHERE company_id=12 AND table_name='property_contracts'
                   AND record_id=62 AND username=${actor.username})
@@ -112,7 +112,7 @@ async function replacePayment(tx: DbTransaction) {
     companyId:12,contractCompanyId:12,module:"FACTORY",cashAccountId:707,
     contract:{id:62,companyId:12,module:"FACTORY",unitId:88,startDate:"2026-11-15",billingPolicy:"ANNIVERSARY",
       currency:"USD",rentalAmount:"3623.67"},
-    unit:{unitNumber:"l9",locationGroup:"LEBANON, BEIRUT PORT",unitType:"SHOP"},
+    unit:{unitNumber:"L9 GOVERNMENT",locationGroup:"LEBANON, BEIRUT PORT",unitType:"SHOP"},
     paymentDate:"2026-11-15",clientDate:"2026-12-31",amount:"14494.68",currency:"USD",exchangeRate:"1",
     notes:"L9 November 15, 2026 through March 14, 2027",shopExpenseAccountName:"Rent Expense - Factory Shops",
     incomeAccountName:"Rental Income",audit:{actor,trigger:"manual"},clientRequestId:"factory-lease-62-20261115"
@@ -131,7 +131,7 @@ async function replacePayment(tx: DbTransaction) {
       new Set(paid.rows.map(r=>r.voucher_id)).size!==1) throw new Error("Incorrect cash or rent allocation");
   const dec = paid.rows.find(r=>Number(r.month)===12);
   if (!dec) throw new Error("December allocation missing");
-  const narration = "Prepaid rent recognized - l9 - 12/2026";
+  const narration = "Prepaid rent recognized - L9 GOVERNMENT - 12/2026";
   await postAccrualPassTx(tx,{companyId:12,module:"FACTORY",pass:"prepaid-recognition",
     voucherDate:"2026-12-31",description:narration,currency:"USD",
     lines:[{ledgerAccountId:868,debit:"3623.67",narration},{ledgerAccountId:2202,credit:"3623.67",narration}],
