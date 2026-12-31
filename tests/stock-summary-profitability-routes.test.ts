@@ -7,6 +7,8 @@ import { describe, expect, it } from "vitest";
 import type { FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { denySalesReport, erpWorld, secondCompany } from "./helpers/itemMarketFixture";
 import { item } from "./helpers/voucherReadFixture";
+import { readLineReferences } from "../server/services/reports/stock-summary-profitability/readLineReferences";
+import type { DetailLine } from "../server/services/reports/stock-summary-profitability/reportDetail";
 import { readGroupSales } from "../server/services/reports/stock-summary-profitability/readTradeBetweenCompanies";
 
 const REPORT = "/api/reports/stock-summary-profitability";
@@ -148,6 +150,22 @@ describe("GET /api/reports/stock-summary-profitability/detail", () => {
       expect((await detail(w, { companyIds: stranger })).body.code).toBe("STOCK_REPORT_COMPANY_DENIED");
       expect((await detail(w, { row: `company:${stranger}` })).body.code).toBe("STOCK_REPORT_ROW_NOT_FOUND");
       expect((await detail(w, { row: "nonsense" })).body.code).toBe("STOCK_REPORT_FILTERS_INVALID");
+    });
+  });
+
+  it("names a document only for a line of the document's own company", async () => {
+    await erpWorld(async (w) => {
+      const stranger = await secondCompany(w, null);
+      const [{ id }] = await w.q<{ id: number }>(
+        `INSERT INTO vouchers (company_id, voucher_number, voucher_type, voucher_date, location_id, total_amount)
+         VALUES ($1, 'S-78', 'Sales', '2026-12-05', $2, 60) RETURNING id`,
+        [w.companyId, w.locationId]
+      );
+      const lineOf = (companyId: number) =>
+        ({ companyId, companyName: "", line: { voucherId: id, sourceKey: `sale:${id}` } }) as DetailLine;
+      const labels = async (line: DetailLine) => (await readLineReferences([line])).get(line)?.map((ref) => ref.label);
+      expect(await labels(lineOf(w.companyId))).toEqual(["S-78"]);
+      expect(await labels(lineOf(stranger))).toEqual([]);
     });
   });
 });

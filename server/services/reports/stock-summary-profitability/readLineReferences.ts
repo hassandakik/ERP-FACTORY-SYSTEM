@@ -1,4 +1,4 @@
-import { inArray, sql } from "drizzle-orm";
+import { and, inArray, sql } from "drizzle-orm";
 import { vouchers } from "@shared/schema";
 import type { StockReportReference } from "@shared/stockSummaryProfitability";
 import { db } from "../../../db";
@@ -18,7 +18,7 @@ const idList = (ids: readonly number[]) =>
 
 type Labelled = { lineId: number; id: number; label: string };
 
-async function containersOf(lineIds: readonly number[]): Promise<Labelled[]> {
+async function containersOf(companyIds: readonly number[], lineIds: readonly number[]): Promise<Labelled[]> {
   if (!lineIds.length) return [];
   return resultRows<Labelled>(
     await db.execute(sql`
@@ -26,17 +26,18 @@ async function containersOf(lineIds: readonly number[]): Promise<Labelled[]> {
         FROM container_offload_items i
         JOIN container_offloads o ON o.id = i.offload_id
         JOIN containers c ON c.id = o.container_id
-       WHERE i.id IN ${idList(lineIds)}
+       WHERE i.id IN ${idList(lineIds)} AND c.company_id IN ${companyIds}
     `)
   );
 }
 
-async function movementsOf(lineIds: readonly number[]): Promise<Labelled[]> {
+async function movementsOf(companyIds: readonly number[], lineIds: readonly number[]): Promise<Labelled[]> {
   if (!lineIds.length) return [];
   return resultRows<Labelled>(
     await db.execute(sql`
       SELECT e.id::int AS "lineId", e.id::int AS id, COALESCE(e.source_number, e.source_id, '') AS label
-        FROM inventory_value_movements e WHERE e.id IN ${idList(lineIds)}
+        FROM inventory_value_movements e
+       WHERE e.id IN ${idList(lineIds)} AND e.company_id IN ${companyIds}
     `)
   );
 }
@@ -44,20 +45,21 @@ async function movementsOf(lineIds: readonly number[]): Promise<Labelled[]> {
 const byLine = (rows: readonly Labelled[]) => new Map(rows.map((row) => [Number(row.lineId), row]));
 const present = (ids: readonly (number | null)[]) => [...new Set(ids.filter((id) => id !== null))];
 
-/** The documents each line can be traced to: its voucher, its container, or the entry that moved the stock. */
+/** The documents of the lines' own companies that each line can be traced to: its voucher, its container, or the entry that moved the stock. */
 export async function readLineReferences(
   lines: readonly DetailLine[]
 ): Promise<ReadonlyMap<DetailLine, StockReportReference[]>> {
+  const companyIds = [...new Set(lines.map((line) => line.companyId))];
   const voucherIds = present(lines.map(({ line }) => line.voucherId));
   const numbers = voucherIds.length
     ? await db
         .select({ id: vouchers.id, label: vouchers.voucherNumber })
         .from(vouchers)
-        .where(inArray(vouchers.id, voucherIds))
+        .where(and(inArray(vouchers.companyId, companyIds), inArray(vouchers.id, voucherIds)))
     : [];
   const voucherLabels = new Map(numbers.map((voucher) => [voucher.id, voucher.label]));
-  const containers = byLine(await containersOf(present(lines.map((entry) => sourceId(entry, OFFLOAD)))));
-  const movements = byLine(await movementsOf(present(lines.map((entry) => sourceId(entry, EVIDENCE)))));
+  const containers = byLine(await containersOf(companyIds, present(lines.map((entry) => sourceId(entry, OFFLOAD)))));
+  const movements = byLine(await movementsOf(companyIds, present(lines.map((entry) => sourceId(entry, EVIDENCE)))));
   return new Map(
     lines.map((entry): [DetailLine, StockReportReference[]] => {
       const { voucherId, document } = entry.line;
