@@ -87,11 +87,13 @@ function mapCompanyAssignment(assignment: UserCompanyAssignment): Company {
 }
 
 /** The selected company with the rules and partner name last saved in Settings. */
-function withSavedSettings(selected: Company | null, companies: Company[]): Company | null {
-  const saved = companies.find((company) => company.id === selected?.id);
-  if (!selected || !saved) return selected;
-  const { specialRules, partnerName, partnerNameAr } = saved;
-  return { ...selected, specialRules, partnerName, partnerNameAr };
+function useSavedSettings(selected: Company | null, companies: Company[]): Company | null {
+  return useMemo(() => {
+    const saved = companies.find((company) => company.id === selected?.id);
+    if (!selected || !saved) return selected;
+    const { specialRules, partnerName, partnerNameAr } = saved;
+    return { ...selected, specialRules, partnerName, partnerNameAr };
+  }, [selected, companies]);
 }
 
 /**
@@ -259,9 +261,8 @@ export function useCompanySelectionState() {
     },
     []
   );
-  const currentCompany = useMemo(() => withSavedSettings(selectedCompany, companies), [selectedCompany, companies]);
   return {
-    selectedCompany: currentCompany,
+    selectedCompany: useSavedSettings(selectedCompany, companies),
     isSyncingCompany,
     externalSessionState,
     setExternalSessionState,

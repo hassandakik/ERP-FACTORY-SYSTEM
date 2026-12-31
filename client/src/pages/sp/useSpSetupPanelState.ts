@@ -31,11 +31,8 @@ function setupChanges(data: SetupResult) {
   return messages.join(" ");
 }
 
-export function useSpSetupPanelState() {
-  const { t } = useModuleTranslation(spCatalog);
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
-  const spStatus = useQuery<SpSetupStatus>({ queryKey: ["/api/sp/setup/status"] });
+/** Readiness of the Golden Coast module; asked only where the module is on. */
+function useGoldenCoastStatus() {
   const { selectedCompany } = useCompany();
   const hasGoldenCoast = hasCompanyRule(selectedCompany, "golden_coast");
   const goldenCoastStatus = useQuery<GoldenCoastSetupStatus>({
@@ -51,6 +48,16 @@ export function useSpSetupPanelState() {
     enabled: parentCompanyId > 0,
     retry: false,
   });
+  return { hasGoldenCoast, goldenCoastStatus, goldenCoastBase, scopedGoldenCoastStatusUrl, goldenCoastScoped };
+}
+
+export function useSpSetupPanelState() {
+  const { t } = useModuleTranslation(spCatalog);
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const spStatus = useQuery<SpSetupStatus>({ queryKey: ["/api/sp/setup/status"] });
+  const { hasGoldenCoast, goldenCoastStatus, goldenCoastBase, scopedGoldenCoastStatusUrl, goldenCoastScoped } =
+    useGoldenCoastStatus();
 
   const setupMutation = useSaveAction({
     mutationFn: async (payload: SetupConfirmationPayload) => {

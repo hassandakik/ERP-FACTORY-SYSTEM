@@ -1,4 +1,4 @@
-import { usePartnerName } from "@/hooks/usePartnerName";
+import { usePartnerTexts, type usePartnerName } from "@/hooks/usePartnerName";
 import { ChevronDown, Columns, Filter, RotateCcw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -44,8 +44,7 @@ function columnLabel(column: (typeof ALL_COLUMNS)[number], partner: ReturnType<t
 }
 
 export function SupplierProfitCheckFilters({ model }: { model: ProfitModel }) {
-  const partner = usePartnerName();
-  const { t, tNode } = useModuleTranslation(supplierprofitcheckCatalog);
+  const { t, tNode, partner } = usePartnerTexts(supplierprofitcheckCatalog);
   if (!model.loaded) return null;
   return (
     <div className="flex flex-wrap gap-2 items-center">

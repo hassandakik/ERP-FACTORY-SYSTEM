@@ -1,4 +1,4 @@
-import { usePartnerName } from "@/hooks/usePartnerName";
+import { usePartnerTexts } from "@/hooks/usePartnerName";
 import { SURFACE_CLASS } from "@/components/pageLook";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -10,8 +10,7 @@ import { SalesReportTrend } from "./SalesReportTrend";
 
 /** The period at a glance: sales first, its trend, and where the money went. */
 export function SalesReportOverview({ sr }: { sr: SalesReportLegacyModel }) {
-  const { t } = useModuleTranslation(salesReportCatalog);
-  const partner = usePartnerName();
+  const { t, partner } = usePartnerTexts(salesReportCatalog);
   const { totals, displayedCostProfit, formatAmount } = sr;
   const share = (part: number) => (totals.totalSales > 0 ? part / totals.totalSales : 0);
   const signed = (value: number) => (value < 0 ? "-" : "") + formatAmount(Math.abs(value));

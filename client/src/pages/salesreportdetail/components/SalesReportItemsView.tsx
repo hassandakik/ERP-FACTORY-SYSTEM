@@ -8,7 +8,7 @@
  * SalesReportItemMobileView, matching the pre-extraction split.
  */
 
-import { usePartnerName } from "@/hooks/usePartnerName";
+import { usePartnerTexts } from "@/hooks/usePartnerName";
 import { Table, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ExpandHeadCell } from "./ExpandHeadCell";
 import { formatNumber } from "@/lib/format";
@@ -141,8 +141,7 @@ function ItemsByLocationTable({
   toggleLocation: (key: string) => void;
   renderItemTotals: () => JSX.Element;
 }) {
-  const { t } = useModuleTranslation(salesReportCatalog);
-  const partner = usePartnerName();
+  const { t, partner } = usePartnerTexts(salesReportCatalog);
   return (
     <Table mobileLayout="cards">
       <TableHeader className="sticky top-0 z-30 bg-background">

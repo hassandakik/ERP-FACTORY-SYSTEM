@@ -4,10 +4,17 @@ import { GC_LSHI_MOVEMENT_START, type GcLshiMovement } from "@shared/gcLshiMovem
 import { readGcLshiLedgerAccounts, readGcLshiMovement } from "../../services/stats/gcLshiMovement";
 import { getCompanyBusinessDate } from "../../lib/dateUtils";
 
+/** The active company, when it has the rule and is the one the page expects. */
+function gcMovementCompany(req: Request): number | null {
+  const companyId = req.session.currentCompanyId;
+  if (!companyId || !companyHasRule(companyId, "gc_lshi_position")) return null;
+  return req.query.expectedCompany === String(companyId) ? companyId : null;
+}
+
 export async function sendGcLshiMovement(req: Request, res: Response) {
   res.setHeader("Cache-Control", "private, no-store");
-  const companyId = req.session.currentCompanyId;
-  if (!companyId || !companyHasRule(companyId, "gc_lshi_position") || req.query.expectedCompany !== String(companyId)) {
+  const companyId = gcMovementCompany(req);
+  if (companyId === null) {
     return res.status(403).json({ message: "GC movement is not available for this company" });
   }
   const today = getCompanyBusinessDate("Africa/Lubumbashi");

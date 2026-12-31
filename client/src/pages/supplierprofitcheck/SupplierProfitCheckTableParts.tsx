@@ -1,4 +1,4 @@
-import { usePartnerName } from "@/hooks/usePartnerName";
+import { usePartnerTexts, type usePartnerName } from "@/hooks/usePartnerName";
 import { hassanPriceField } from "./hassanPriceField";
 import { formatFixed } from "@/lib/format";
 // Extracted from ./SupplierProfitCheckTable.tsx
@@ -167,9 +167,8 @@ export function DubaiPriceValue({ row, model }: { row: ComputedRow; model: Profi
  * to order) behind "More details". Inputs are the same controlled fields as the table.
  */
 export function ProfitCard({ row, model }: { row: ComputedRow; model: ProfitModel }) {
-  const { t } = useModuleTranslation(supplierprofitcheckCatalog);
+  const { t, partner } = usePartnerTexts(supplierprofitcheckCatalog);
   const formatDisplayUsd = useDisplayUsdFormatter();
-  const partner = usePartnerName();
   const visibility = model.colVisibility;
   const isLosing = row.computedStatus === "losing";
   const { fields, details } = profitCardFields(row, model, formatDisplayUsd, partner);

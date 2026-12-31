@@ -1,4 +1,4 @@
-import { usePartnerName } from "@/hooks/usePartnerName";
+import { usePartnerTexts } from "@/hooks/usePartnerName";
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 /**
  * "By Sale" view of the Sales Report Detail page: one expandable row (or
@@ -20,6 +20,7 @@ import { formatNumber } from "@/lib/format";
 import { formatNumericValue, profitColor } from "../utils";
 import type { SalesReportBySaleViewProps } from "./SalesReportBySaleViewTypes";
 import { renderTableFooter } from "./salesReportTotals";
+import { PartnerProfit } from "./PartnerProfit";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { salesReportCatalog } from "@/i18n/catalog/sales-report";
 import { type VoucherGroup } from "@/pages/salesreportdetail/types";
@@ -34,8 +35,7 @@ export function SalesReportBySaleView({
   plFilter,
   formatAmount,
 }: SalesReportBySaleViewProps) {
-  const { t, tNode } = useModuleTranslation(salesReportCatalog);
-  const partner = usePartnerName();
+  const { t, tNode, partner } = usePartnerTexts(salesReportCatalog);
   const stockFor = useSaleStock(voucherGroups, expandedVouchers, allCompanies);
   return (
     <Card>
@@ -214,12 +214,7 @@ export function SalesReportBySaleView({
                     </div>
                     <VoucherGroupTotals vg={vg} formatAmount={formatAmount} groupPpb={groupPpb} />
                     <div className="flex items-center justify-between gap-2 pt-1 border-t text-xs">
-                      <span className={`font-mono font-semibold ${profitColor(vg.configuredProfit)}`}>
-                        {tNode("sales-report.hassanSPL", {
-                          ...partner,
-                          abs: formatAmount(Math.abs(vg.configuredProfit)),
-                        })}
-                      </span>
+                      <PartnerProfit amount={vg.configuredProfit} formatAmount={formatAmount} total />
                       <span className={`font-mono font-semibold ${profitColor(vg.costProfit)}`}>
                         {tNode("sales-report.costPL", { abs: formatAmount(Math.abs(vg.costProfit)) })}
                       </span>
@@ -259,12 +254,7 @@ export function SalesReportBySaleView({
                               <span className="text-muted-foreground">{t("sales-report.hPrice", partner)} </span>
                               <span className="font-mono">{formatAmount(item.configuredSellingPrice)}</span>
                             </div>
-                            <div className={`font-mono ${profitColor(item.configuredProfit)}`}>
-                              {tNode("sales-report.hassanS", {
-                                ...partner,
-                                abs: formatAmount(Math.abs(item.configuredProfit)),
-                              })}
-                            </div>
+                            <PartnerProfit amount={item.configuredProfit} formatAmount={formatAmount} />
                             <div>
                               <span className="text-muted-foreground">{t("sales-report.costPrice2")} </span>
                               <span className="font-mono">{formatAmount(item.costPrice)}</span>

@@ -1,4 +1,6 @@
 import { companyHasRule } from "../../services/company-rules/companyRuleRegistry";
+import type { CompanyRuleKey } from "@shared/companyRules";
+import type { Company } from "@shared/schema";
 import { sendManagementBaselineOpening } from "./sendManagementBaselineOpening";
 import { readMaliNetPositionBasis } from "../../services/accounting/readMaliNetPositionBasis";
 import { readBeiraNetPositionBasis } from "../../services/accounting/readBeiraNetPositionBasis";
@@ -49,6 +51,12 @@ export function registerStatsNetProfitRoutes(app: Express) {
       return sendNetPositionResult(req, res, projectOfflineNetPositionSummary);
     }
   );
+}
+
+/** The full ERP report of a company whose books need this rule's reconciliation. */
+function reconcilesErpBooks(req: Request, company: Company | undefined, rule: CompanyRuleKey) {
+  if (company?.companyType !== "erp" || req.query.stockAdjustments !== "1") return false;
+  return companyHasRule(company.id, rule);
 }
 
 async function sendNetPositionResult(req: Request, res: Response, project?: NetPositionProjector) {
@@ -202,9 +210,8 @@ async function sendNetPositionResult(req: Request, res: Response, project?: NetP
       netPosition,
     };
 
-    const erpWithStockAdjustments = companyRecord?.companyType === "erp" && req.query.stockAdjustments === "1";
     const loadBeiraReconciliation = async () =>
-      companyHasRule(companyId, "beira_stock_history") && erpWithStockAdjustments
+      reconcilesErpBooks(req, companyRecord, "beira_stock_history")
         ? await readBeiraNetPositionBasis(companyId, companyAccounts, accountBalances).catch((error: unknown) => {
             logger.warn("Beira reconciliation inputs unavailable", { error });
             return undefined;
@@ -213,7 +220,7 @@ async function sendNetPositionResult(req: Request, res: Response, project?: NetP
     const beiraReconciliationBasis = await loadBeiraReconciliation();
 
     const loadMaliLedger = async () =>
-      companyHasRule(companyId, "mali_booked_rent") && erpWithStockAdjustments
+      reconcilesErpBooks(req, companyRecord, "mali_booked_rent")
         ? await readMaliNetPositionBasis(companyId, toDate).catch((error: unknown) => {
             logger.warn("Mali reconciliation inputs unavailable", { error });
             return undefined;

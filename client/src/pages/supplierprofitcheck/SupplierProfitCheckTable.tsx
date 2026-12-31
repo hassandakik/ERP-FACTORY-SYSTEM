@@ -1,4 +1,4 @@
-import { usePartnerName } from "@/hooks/usePartnerName";
+import { usePartnerTexts } from "@/hooks/usePartnerName";
 import type { ColVisibility } from "./types";
 import type { JSX } from "react";
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
@@ -23,8 +23,7 @@ function ProfitCheckHeadings({
   visibility: ColVisibility;
   renderHeader: () => false | JSX.Element;
 }) {
-  const { t } = useModuleTranslation(supplierprofitcheckCatalog);
-  const partner = usePartnerName();
+  const { t, partner } = usePartnerTexts(supplierprofitcheckCatalog);
   return (
     <TableHeader className="sticky top-0 z-30">
       <TableRow className="bg-muted/60 border-b-2 hover:bg-muted/60">

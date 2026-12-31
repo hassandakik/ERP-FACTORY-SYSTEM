@@ -63,6 +63,11 @@ async function loadNativeRentalRates(
   return nativeRates;
 }
 
+async function readBookedRent(companyId: number, asOf: string): Promise<BookedPosition | undefined> {
+  if (!companyHasRule(companyId, "mali_booked_rent")) return undefined;
+  return (await db.execute<BookedPosition>(maliPositionQuery(asOf))).rows[0];
+}
+
 /**
  * ERP Net Position uses the same tenant-side contract population as the ERP
  * rent-accrual writer: owned ERP shops PLUS active leases linked to this
@@ -87,9 +92,7 @@ export async function computeRentalOutstanding(
       .where(or(ownedTenantShopContractFilter(companyId, "ERP"), linkedTenantContractFilter(companyId)));
 
     const asOf = toDate ?? businessToday ?? getUtcTodayString();
-    const booked = companyHasRule(companyId, "mali_booked_rent")
-      ? (await db.execute<BookedPosition>(maliPositionQuery(asOf))).rows[0]
-      : undefined;
+    const booked = await readBookedRent(companyId, asOf);
     if (activeContracts.length === 0) return withBookedRent(empty, booked);
     const contractIds = activeContracts.map((contract) => contract.id);
 

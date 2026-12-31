@@ -72,6 +72,19 @@ const deleteCompanyInput = {
   ]),
 } satisfies RequestSchemas;
 
+/** Saves the changed columns; a changed rule applies on every server at once. */
+async function updateCompanyRecord(
+  companyId: number,
+  { specialRules, ...fields }: z.infer<typeof updateCompanyInput.body>,
+  role: string | undefined
+) {
+  const payload = await prepareCompanyPayload(fields, companyId);
+  if (specialRules) payload.specialRules = await changedCompanyRules(companyId, specialRules, role);
+  const updated = await storage.updateCompany(companyId, payload as Parameters<typeof storage.updateCompany>[1]);
+  if (specialRules) await refreshCompanyRulesEverywhere(companyId);
+  return updated;
+}
+
 export function registerCompanyRecordRoutes(app: Express) {
   app.post(
     "/api/companies",
@@ -108,12 +121,7 @@ export function registerCompanyRecordRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = await resolveAuthorizedCompanyId(req, req.params.id);
-        const { specialRules: ruleChanges, ...fields } = req.body;
-        const payload = await prepareCompanyPayload(fields, companyId);
-        if (ruleChanges)
-          payload.specialRules = await changedCompanyRules(companyId, ruleChanges, req.session.currentRole);
-        const updated = await storage.updateCompany(companyId, payload as Parameters<typeof storage.updateCompany>[1]);
-        if (ruleChanges) await refreshCompanyRulesEverywhere(companyId);
+        const updated = await updateCompanyRecord(companyId, req.body, req.session.currentRole);
         res.json(updated);
       } catch (error: unknown) {
         if (error instanceof CompanyAccessError) return sendCompanyAccessError(res, error);

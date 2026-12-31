@@ -1,4 +1,4 @@
-import { usePartnerName } from "@/hooks/usePartnerName";
+import { usePartnerTexts } from "@/hooks/usePartnerName";
 import type { Dispatch, SetStateAction } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -48,8 +48,7 @@ interface SalesReportDetailHeaderProps {
 }
 
 export function SalesReportDetailHeader(props: SalesReportDetailHeaderProps) {
-  const { t, tNode } = useModuleTranslation(salesReportCatalog);
-  const partner = usePartnerName();
+  const { t, tNode, partner } = usePartnerTexts(salesReportCatalog);
   const {
     handleBack,
     displayDate,

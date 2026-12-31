@@ -38,6 +38,14 @@ export const erpNetPositionReads = {
   readRoleNames: (companyId: number) => readLedgerClassificationNames(db, companyId),
 };
 
+/** Whether the supplier migration clearing account counts; companies with their own bridge leave it out. */
+function showsSupplierClearing(companyId: number, companyType: string | null | undefined) {
+  const ownBridge = (["beira_stock_history", "mali_booked_rent", "zambia_profit_bridge"] as const).some((rule) =>
+    companyHasRule(companyId, rule)
+  );
+  return !ownBridge && showsErpPositionComparison({ companyType, specialRules: companyRules(companyId) });
+}
+
 /**
  * The one ERP net-position account pass, for every company type the generic
  * reports serve (ERP, Properties, Retail, Supplier Partner and the rest), used
@@ -90,14 +98,7 @@ export async function classifyErpNetPosition(input: ErpNetPositionClassifyInput)
     accountBalances,
     {
       ...classifyOptionsFor(isSupplierPartner, ledgerStock),
-      includeSupplierMigrationClearing:
-        !companyHasRule(companyId, "beira_stock_history") &&
-        !companyHasRule(companyId, "mali_booked_rent") &&
-        !companyHasRule(companyId, "zambia_profit_bridge") &&
-        showsErpPositionComparison({
-          companyType,
-          specialRules: companyRules(companyId),
-        }),
+      includeSupplierMigrationClearing: showsSupplierClearing(companyId, companyType),
     }
   );
   // Use the Accounts opening and all posted movement through the snapshot date.

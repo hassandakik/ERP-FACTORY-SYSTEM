@@ -44,6 +44,14 @@ async function fetchRentExpenseSummary(businessDay: string): Promise<RentExpense
   return response.json();
 }
 
+function showsRentExpense(
+  company: Parameters<typeof hasCompanyRule>[0],
+  rentalModule: Props["rentalModule"],
+  unitType: Props["unitType"]
+) {
+  return rentalModule === "ERP" && unitType === "SHOP" && hasCompanyRule(company, "linked_shop_rent");
+}
+
 export function usePropertyRentalOverview(
   {
     units,
@@ -72,8 +80,7 @@ export function usePropertyRentalOverview(
   // the recognized Rent Expense ledger, not the active-contract receipts subtotal.
   // This is presentation ONLY: no rent payments, vouchers or cash balances change.
   // Read the same account/date basis as the existing monthly ledger report.
-  const usesRentExpensePaidBasis =
-    rentalModule === "ERP" && unitType === "SHOP" && hasCompanyRule(selectedCompany, "linked_shop_rent");
+  const usesRentExpensePaidBasis = showsRentExpense(selectedCompany, rentalModule, unitType);
   const rentalBusinessDay = getAppDate();
   const { data: rentExpenseSummary } = useQuery<RentExpenseSummary>({
     queryKey: [

@@ -25,6 +25,10 @@ export function dominantContractCurrency(contracts: ReadonlyArray<{ currency: st
   return currencyCount.size > 0 ? [...currencyCount.entries()].sort((a, b) => b[1] - a[1])[0][0] : "USD";
 }
 
+function usesKitweCalendarRent(companyId: number, moduleParam: string) {
+  return companyHasRule(companyId, "kitwe_calendar_rent") && moduleParam === "ERP" && isKitweCalendarMonthContract(52);
+}
+
 export async function loadRentAccrualContext({
   asOfDate,
   companyId,
@@ -36,8 +40,7 @@ export async function loadRentAccrualContext({
   moduleParam: string;
   kitweContractId?: 52 | 53;
 }) {
-  const scopedKitwe =
-    companyHasRule(companyId, "kitwe_calendar_rent") && moduleParam === "ERP" && isKitweCalendarMonthContract(52);
+  const scopedKitwe = usesKitweCalendarRent(companyId, moduleParam);
   if (kitweContractId && !scopedKitwe) throw new Error("KITWE_RENT_ACCRUAL_VERIFICATION_SCOPE");
   // FIX #4: use explicit asOfDate instead of hidden new Date() so accruals
   //          are reproducible and safe to call from any date context.

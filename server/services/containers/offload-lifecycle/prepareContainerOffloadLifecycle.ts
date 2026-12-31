@@ -200,9 +200,7 @@ export async function prepareContainerOffloadLifecycle(
     container.chargesTotal,
   ].reduce<Decimal>((sum, value) => sum.plus(toMoney(value)), zero);
   const additionalCostPerBale = totalCharges.dividedBy(totalBales).toDecimalPlaces(2);
-  const entries = [...itemMap.entries()].filter(
-    ([, item]) => !companyHasRule(input.companyId, "beira_stock_history") || !item.totalQuantity.isZero()
-  );
+  const entries = offloadEntries(input.companyId, itemMap);
   const roundingDifference = buildRoundingDifference(input, entries, additionalCostPerBale, totalCharges, totalBales);
   const storedItems: Array<{
     stockItemId: number;
@@ -238,6 +236,13 @@ export async function prepareContainerOffloadLifecycle(
     totalCharges,
     validCorrectionIds,
   };
+}
+
+/** The items to receive; Beira's history leaves out those without a quantity. */
+function offloadEntries(companyId: number, items: Map<number, import("./types").OffloadItemTotals>) {
+  const entries = [...items.entries()];
+  if (!companyHasRule(companyId, "beira_stock_history")) return entries;
+  return entries.filter(([, item]) => !item.totalQuantity.isZero());
 }
 
 function buildRoundingDifference(

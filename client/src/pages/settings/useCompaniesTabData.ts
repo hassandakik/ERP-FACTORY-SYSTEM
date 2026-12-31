@@ -18,7 +18,7 @@ export type CompanyFormValues = z.infer<typeof insertCompanySchema>;
 /** Passed with the request: the dialog's own state may be cleared while it is being sent. */
 type CompanyDeletion = { id: number; forceDeleteWithHistory: boolean; confirmedCompanyCode: string };
 
-const BLANK_COMPANY: CompanyFormValues = {
+export const BLANK_COMPANY: CompanyFormValues = {
   name: "",
   code: "",
   companyType: "erp",

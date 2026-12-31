@@ -1,8 +1,7 @@
-import { usePartnerName } from "@/hooks/usePartnerName";
+import { usePartnerTexts } from "@/hooks/usePartnerName";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatNumber } from "@/lib/format";
 import { profitColor } from "../utils";
-import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { salesReportCatalog } from "@/i18n/catalog/sales-report";
 
 interface SalesReportSummaryCardsProps {
@@ -16,8 +15,7 @@ interface SalesReportSummaryCardsProps {
 }
 
 export function SalesReportSummaryCards(props: SalesReportSummaryCardsProps) {
-  const { t } = useModuleTranslation(salesReportCatalog);
-  const partner = usePartnerName();
+  const { t, partner } = usePartnerTexts(salesReportCatalog);
   const { totalQty, totalSales, totalCost, costProfit, totalConfiguredCost, configuredProfit, formatAmount } = props;
   return (
     <>

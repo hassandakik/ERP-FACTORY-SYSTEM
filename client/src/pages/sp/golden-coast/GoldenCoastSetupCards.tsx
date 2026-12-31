@@ -28,7 +28,7 @@ export function GoldenCoastSetupCards(props: Readiness) {
   );
 }
 
-function AccountingReadinessCard({ status: goldenCoast, mutation: goldenCoastMutation }: Readiness) {
+function AccountingReadinessCard({ status: goldenCoast, mutation }: Readiness) {
   const { t, tNode } = useModuleTranslation(spCatalog);
   const goldenCoastRoles: GoldenCoastRoleStatus[] = goldenCoast?.roles ?? [];
   const phase13 = goldenCoast?.phase13;
@@ -73,26 +73,33 @@ function AccountingReadinessCard({ status: goldenCoast, mutation: goldenCoastMut
           <p>{t("sp.cashFundedInventoryPlus")}</p>
         </div>
 
-        <Button
-          onClick={voidAsync(async () => {
-            const payload = await requestSetupConfirmation(
-              goldenCoastReady ? t("sp.reVerifyGoldenCoast2") : t("sp.provisionGoldenCoastAnd"),
-              phase13?.parentCompanyId
-            );
-            if (payload) goldenCoastMutation.mutate(payload);
-          })}
-          disabled={goldenCoastMutation.isPending || !phase13?.parentCompanyId}
-          data-testid="button-gc-setup"
-        >
-          {goldenCoastMutation.isPending ? (
-            <Loader2 className="h-4 w-4 me-2 animate-spin" />
-          ) : (
-            <Landmark className="h-4 w-4 me-2" />
-          )}
-          {goldenCoastReady ? t("sp.reVerifyGoldenCoast") : t("sp.provisionRepairGoldenCoast")}
-        </Button>
+        <ProvisionButton ready={goldenCoastReady} parentCompanyId={phase13?.parentCompanyId} mutation={mutation} />
       </CardContent>
     </Card>
+  );
+}
+
+function ProvisionButton({
+  ready,
+  parentCompanyId,
+  mutation,
+}: Pick<Readiness, "mutation"> & { ready: boolean; parentCompanyId: number | undefined }) {
+  const { t } = useModuleTranslation(spCatalog);
+  return (
+    <Button
+      onClick={voidAsync(async () => {
+        const payload = await requestSetupConfirmation(
+          ready ? t("sp.reVerifyGoldenCoast2") : t("sp.provisionGoldenCoastAnd"),
+          parentCompanyId
+        );
+        if (payload) mutation.mutate(payload);
+      })}
+      disabled={mutation.isPending || !parentCompanyId}
+      data-testid="button-gc-setup"
+    >
+      {mutation.isPending ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <Landmark className="h-4 w-4 me-2" />}
+      {ready ? t("sp.reVerifyGoldenCoast") : t("sp.provisionRepairGoldenCoast")}
+    </Button>
   );
 }
 

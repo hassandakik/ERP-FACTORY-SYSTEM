@@ -11,6 +11,7 @@ import { ParentCreditAccountSelect } from "./ParentCreditAccountSelect";
 import { CompaniesTabAlertDialogSection, CompaniesTabSection } from "./useCompaniesTabState";
 import { CompanyTypeField } from "./CompanyTypeField";
 import { PartnerNameFields } from "./PartnerNameFields";
+import { BLANK_COMPANY } from "./useCompaniesTabData";
 import { useCompaniesTabModel } from "./useCompaniesTabModel";
 import { CompanyDirectory } from "./CompanyDirectory";
 import { SectionHeading } from "@/components/ui/section-heading";
@@ -87,17 +88,7 @@ export function CompaniesTab() {
             setIsCompanyDialogOpen(open);
             if (!open) {
               setEditingCompany(null);
-              companyForm.reset({
-                name: "",
-                code: "",
-                companyType: "erp",
-                active: true,
-                baseCurrency: "USD",
-                displayCurrency: "none",
-                parentCompanyId: undefined,
-                partnerName: null,
-                partnerNameAr: null,
-              });
+              companyForm.reset(BLANK_COMPANY);
             }
           }}
         >
@@ -105,17 +96,7 @@ export function CompaniesTab() {
             <Button
               onClick={() => {
                 setEditingCompany(null);
-                companyForm.reset({
-                  name: "",
-                  code: "",
-                  companyType: "erp",
-                  active: true,
-                  baseCurrency: "USD",
-                  displayCurrency: "none",
-                  parentCompanyId: undefined,
-                  partnerName: null,
-                  partnerNameAr: null,
-                });
+                companyForm.reset(BLANK_COMPANY);
               }}
               data-testid="button-add-company"
             >
