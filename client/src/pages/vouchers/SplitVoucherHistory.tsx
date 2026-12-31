@@ -3,6 +3,7 @@ import type { SplitVoucherPlan } from "@shared/schema";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 import { formatDate } from "@/lib/format/dates";
+import { voidAsync } from "@/lib/voidAsync";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { confirmAction } from "@/components/ConfirmHost";
 
@@ -58,7 +59,7 @@ export function SplitVoucherHistory({
               variant="outline"
               size="sm"
               disabled={pending}
-              onClick={async () => {
+              onClick={voidAsync(async () => {
                 if (
                   await confirmAction({
                     title: t("vouchers.splitCancelRemaining"),
@@ -66,7 +67,7 @@ export function SplitVoucherHistory({
                   })
                 )
                   cancel(plan.id);
-              }}
+              })}
             >
               {t("vouchers.splitCancelRemaining")}
             </Button>
