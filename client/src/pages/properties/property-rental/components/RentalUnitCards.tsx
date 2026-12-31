@@ -1,5 +1,5 @@
 import { formatDate } from "@/lib/format";
-import { guaranteePaid, rentPaid } from "../paidStatus";
+import { rentPaid } from "../paidStatus";
 import { Trash2, Pencil } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ErpMobileRecordCard, ErpMobileRecordGroup, ErpMobileRecordList } from "@/components/ui/erp-mobile-records";
 import type { Unit } from "../types";
 import { useRentalDisplayMoney } from "../rentalDisplayCurrency";
+import { guaranteeField, nextPaymentDue, prepaidCreditField, scheduledField } from "./rentalUnitCardFields";
 import { NoteCell } from "./NoteCell";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -83,17 +84,6 @@ export function RentalUnitCards({
   );
 }
 
-/** Rent paid ahead. */
-const prepaidCreditField = (
-  fmtMoneyCurrency: (amount: string | number | null | undefined, currency?: string | null) => string,
-  credit: number,
-  currency: string | undefined
-) => ({
-  label: propertyRentalText("property-rental.prepaidCredit"),
-  value: fmtMoneyCurrency(Math.max(credit, 0), currency),
-  numeric: true,
-});
-
 /** Says the unit belongs to another module or is shared. */
 const sharingBadge = (unit: Unit) =>
   unit.isInternalLeaseProjection ? (
@@ -105,36 +95,6 @@ const sharingBadge = (unit: Unit) =>
   ) : unit.isShared ? (
     <Badge className="text-xs">{propertyRentalText("property-rental.shared")}</Badge>
   ) : null;
-
-/** The next unpaid period, or the next billing day when coverage was not read. */
-const nextPaymentDue = (unit: Unit) =>
-  unit.nextPaymentDueDate === undefined ? unit.nextBillingDate : unit.nextPaymentDueDate;
-
-const scheduledField = (label: string, unit: Unit, money: ReturnType<typeof useRentalDisplayMoney>) => ({
-  label,
-  value: (unit.scheduledAmount ?? 0) > 0 ? money(unit.scheduledAmount, unit.contract?.currency) : "—",
-  numeric: true,
-});
-
-/** Guarantee held or paid. */
-const guaranteeField = (
-  landlordView: boolean,
-  contract: NonNullable<Unit["contract"]>,
-  guarantee: string | number | undefined,
-  fmtMoneyCurrency: (amount: string | number | null | undefined, currency?: string | null) => string,
-  currency: string | undefined
-) => ({
-  label: landlordView
-    ? propertyRentalText("property-rental.guaranteeHeld2")
-    : propertyRentalText("property-rental.guarantee"),
-  value:
-    !landlordView && guaranteePaid(contract) && Number(guarantee) === Number(contract.guaranteeAmount)
-      ? `Paid · ${fmtMoneyCurrency(guarantee, currency)}`
-      : guarantee != null
-        ? fmtMoneyCurrency(guarantee, currency)
-        : "—",
-  numeric: true,
-});
 
 function RentalUnitCard({
   unit,
