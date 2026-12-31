@@ -24,14 +24,4 @@ FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname IN ('factory_
 SQL
 echo 'Isolated ERP database, users, companies, assignments'
 db -c "select current_database(), (select count(*) from public.users), (select count(*) from public.companies), (select count(*) from public.user_company_roles)"
-[[ "$DATABASE_URL" == *"@dpg-dcqcmnjl550s73bca990-a"* ]] || exit 1
-db <<'FIX' || echo 'RFAIL'
-begin read only;
-set local app.company_scope_maintenance='on';
-select 'RD',id,voucher_number,voucher_date,description from vouchers where id in(23690,21838,21839,14565,14566);
-select 'RS',v.company_id,v.id,v.voucher_number,v.voucher_date,e.debit_amount,e.credit_amount,left(v.description,125),left(e.narration,95) from vouchers v join voucher_entries e on e.voucher_id=v.id where not v.optional and v.deleted_at is null and (e.narration~*'6418262|6913161' or e.ledger_account_id in(872,4934) and v.total_amount in(5000,10000)) order by v.id desc limit 20;
-select 'RP',string_agg(column_name,',') from information_schema.columns where table_name='purchase_orders';
-select 'RQ',id,company_id,container_id from purchase_orders where to_jsonb(purchase_orders)::text~'6418262|6913161|INV-01194[67]' limit 10;
-rollback;
-FIX
 exec npm start
