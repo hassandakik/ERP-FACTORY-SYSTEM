@@ -1,4 +1,7 @@
 {
+  "location-inventory.beirutFactory": "Usine de Beyrouth",
+  "location-inventory.beirutFactoryBl": "Usine de Beyrouth · BL",
+  "location-inventory.beirutFactoryHelp": "Balles actuellement disponibles dans l’usine de Beyrouth",
   "location-inventory.companyOnly": "Cette société uniquement",
   "location-inventory.companyChoose": "Choisir les sociétés",
   "location-inventory.companyAll": "Toutes les sociétés ERP",
@@ -221,6 +224,7 @@
   "location-inventory.manualAutomaticAndRetry": "Tentatives manuelles, automatiques et relancées pour {name}.",
   "location-inventory.matched": "Correspondant",
   "location-inventory.matchedCompaniesOnly": "Sociétés correspondantes uniquement",
+  "location-inventory.matchedItemsOf": "Articles correspondants : {matched} / {count}",
   "location-inventory.mhdSalesPeriod": "Période de ventes MHD",
   "location-inventory.mhdView": "Vue MHD",
   "location-inventory.mon": "Lun",
@@ -413,6 +417,7 @@
   "location-inventory.stockGroupsViewHeader.totalValue": "{totalValue} valeur totale",
   "location-inventory.stockHasNotBeen": "Aucun stock n’a encore été enregistré dans un emplacement.",
   "location-inventory.stockIn": "Entrée de stock",
+  "location-inventory.stockInHandBl": "Stock disponible (BL)",
   "location-inventory.stockQuery": "Consultation du stock",
   "location-inventory.stockMovement": "Mouvement de stock",
   "location-inventory.stockMovementTransactionColumn": "Commandes de colonnes des opérations de stock",

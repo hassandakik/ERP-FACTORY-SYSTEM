@@ -1,4 +1,7 @@
 {
+  "location-inventory.beirutFactory": "Beirut Factory",
+  "location-inventory.beirutFactoryBl": "Beirut Factory · BL",
+  "location-inventory.beirutFactoryHelp": "Current available bales across Beirut Factory",
   "location-inventory.companyOnly": "This company only",
   "location-inventory.companyChoose": "Choose companies",
   "location-inventory.companyAll": "All ERP companies",
@@ -221,6 +224,7 @@
   "location-inventory.manualAutomaticAndRetry": "Manual, automatic, and retry attempts for {name}.",
   "location-inventory.matched": "Matched",
   "location-inventory.matchedCompaniesOnly": "Matched companies only",
+  "location-inventory.matchedItemsOf": "Matched items: {matched} / {count}",
   "location-inventory.mhdSalesPeriod": "MHD sales period",
   "location-inventory.mhdView": "MHD View",
   "location-inventory.mon": "Mon",
@@ -413,6 +417,7 @@
   "location-inventory.stockGroupsViewHeader.totalValue": "{totalValue} total value",
   "location-inventory.stockHasNotBeen": "Stock has not been recorded across any location yet.",
   "location-inventory.stockIn": "Stock In",
+  "location-inventory.stockInHandBl": "Stock in hand (BL)",
   "location-inventory.stockQuery": "Stock Query",
   "location-inventory.stockMovement": "Stock Movement",
   "location-inventory.stockMovementTransactionColumn": "Stock movement transaction column controls",
