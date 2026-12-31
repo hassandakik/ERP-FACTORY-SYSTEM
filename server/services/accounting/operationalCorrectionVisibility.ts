@@ -1,3 +1,4 @@
+import { companyHasRule } from "../company-rules/companyRuleRegistry";
 import { COMPANY } from "@shared/knownCompanies";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 /**
@@ -11,7 +12,7 @@ export const ROUTINE_CORRECTION_VOUCHER_ID = 16303;
 export const ROUTINE_CORRECTION_COMPANY_ID = COMPANY.KINSHASA;
 
 export function filterRoutineCorrection(companyId: number, role: string | null | undefined): boolean {
-  return companyId === ROUTINE_CORRECTION_COMPANY_ID && !hasRolePermission(role, "system.developer");
+  return companyHasRule(companyId, "hidden_correction_voucher") && !hasRolePermission(role, "system.developer");
 }
 
 export function keepRoutineVoucher(

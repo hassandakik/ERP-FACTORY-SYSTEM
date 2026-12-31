@@ -3,25 +3,13 @@ import { db } from "../../../db";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { ledgerAccounts, spContainers, stockItems } from "@shared/schema";
 import { supplierService } from "../../suppliers/supplierService";
-import { FRESH_START_OTW_SOURCE_NAME, isGoldenCoastOtwSource } from "@shared/goldenCoastOtwSource";
+import { isGoldenCoastCompany } from "../../../services/sp/goldenCoastCompany";
+import { FRESH_START_OTW_SOURCE_NAME } from "@shared/goldenCoastOtwSource";
 
 // GC-LSHI partner-capital roles are authoritative; never rely on a browser-sent
 // company name or a client flag to decide whether supplier-free posting is safe.
 export async function isFreshStartOtwCompany(companyId: number): Promise<boolean> {
-  const accounts = await db
-    .select({
-      subType: ledgerAccounts.subType,
-    })
-    .from(ledgerAccounts)
-    .where(
-      and(
-        eq(ledgerAccounts.companyId, companyId),
-        isNull(ledgerAccounts.deletedAt),
-        eq(ledgerAccounts.active, true),
-        inArray(ledgerAccounts.subType, ["gc_partner_capital", "gc_owner_capital"])
-      )
-    );
-  return isGoldenCoastOtwSource(accounts);
+  return isGoldenCoastCompany(db, companyId);
 }
 
 // Validate Supplier Payable Excel imports before any invoice or voucher is written.

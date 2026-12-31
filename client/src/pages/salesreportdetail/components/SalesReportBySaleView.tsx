@@ -1,3 +1,4 @@
+import { usePartnerName } from "@/hooks/usePartnerName";
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 /**
  * "By Sale" view of the Sales Report Detail page: one expandable row (or
@@ -7,6 +8,7 @@ import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
  * presentational — grouping and P/L filtering live in useSalesReportDetailModel.
  */
 
+import { StockQueryItemName } from "./StockQueryItemName";
 import { useSaleStock } from "../useSaleStock";
 import { Fragment } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -22,21 +24,6 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { salesReportCatalog } from "@/i18n/catalog/sales-report";
 import { type VoucherGroup } from "@/pages/salesreportdetail/types";
 
-/** Item name that opens its Stock Query in a new tab when the viewer may open it. */
-function StockQueryItemName({ href, name }: { href: string | null | undefined; name: string }) {
-  if (!href) return <>{name}</>;
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="text-primary underline-offset-4 hover:underline"
-    >
-      {name}
-    </a>
-  );
-}
-
 export function SalesReportBySaleView({
   voucherGroups,
   allCompanies = false,
@@ -48,6 +35,7 @@ export function SalesReportBySaleView({
   formatAmount,
 }: SalesReportBySaleViewProps) {
   const { t, tNode } = useModuleTranslation(salesReportCatalog);
+  const partner = usePartnerName();
   const stockFor = useSaleStock(voucherGroups, expandedVouchers, allCompanies);
   return (
     <Card>
@@ -65,12 +53,14 @@ export function SalesReportBySaleView({
                 {col("costProfitBale") && (
                   <TableHead className="text-end">{t("sales-report.costProfitBale")}</TableHead>
                 )}
-                {col("hassanPrice") && <TableHead className="text-end">{t("sales-report.hassanSPrice")}</TableHead>}
+                {col("hassanPrice") && (
+                  <TableHead className="text-end">{t("sales-report.hassanSPrice", partner)}</TableHead>
+                )}
                 {col("hassanProfitBale") && (
-                  <TableHead className="text-end">{t("sales-report.hassanSProfitBale")}</TableHead>
+                  <TableHead className="text-end">{t("sales-report.hassanSProfitBale", partner)}</TableHead>
                 )}
                 {col("hassanProfitTotal") && (
-                  <TableHead className="text-end">{t("sales-report.hassanSProfit")}</TableHead>
+                  <TableHead className="text-end">{t("sales-report.hassanSProfit", partner)}</TableHead>
                 )}
                 {col("costProfitTotal") && <TableHead className="text-end">{t("sales-report.costProfit")}</TableHead>}
               </TableRow>
@@ -225,7 +215,10 @@ export function SalesReportBySaleView({
                     <VoucherGroupTotals vg={vg} formatAmount={formatAmount} groupPpb={groupPpb} />
                     <div className="flex items-center justify-between gap-2 pt-1 border-t text-xs">
                       <span className={`font-mono font-semibold ${profitColor(vg.configuredProfit)}`}>
-                        {tNode("sales-report.hassanSPL", { abs: formatAmount(Math.abs(vg.configuredProfit)) })}
+                        {tNode("sales-report.hassanSPL", {
+                          ...partner,
+                          abs: formatAmount(Math.abs(vg.configuredProfit)),
+                        })}
                       </span>
                       <span className={`font-mono font-semibold ${profitColor(vg.costProfit)}`}>
                         {tNode("sales-report.costPL", { abs: formatAmount(Math.abs(vg.costProfit)) })}
@@ -263,11 +256,14 @@ export function SalesReportBySaleView({
                               <span className="font-mono">{formatAmount(item.totalSales)}</span>
                             </div>
                             <div>
-                              <span className="text-muted-foreground">{t("sales-report.hPrice")} </span>
+                              <span className="text-muted-foreground">{t("sales-report.hPrice", partner)} </span>
                               <span className="font-mono">{formatAmount(item.configuredSellingPrice)}</span>
                             </div>
                             <div className={`font-mono ${profitColor(item.configuredProfit)}`}>
-                              {tNode("sales-report.hassanS", { abs: formatAmount(Math.abs(item.configuredProfit)) })}
+                              {tNode("sales-report.hassanS", {
+                                ...partner,
+                                abs: formatAmount(Math.abs(item.configuredProfit)),
+                              })}
                             </div>
                             <div>
                               <span className="text-muted-foreground">{t("sales-report.costPrice2")} </span>

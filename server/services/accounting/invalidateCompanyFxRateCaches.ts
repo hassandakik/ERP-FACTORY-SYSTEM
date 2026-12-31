@@ -17,6 +17,7 @@ import {
 } from "../../lib/clusterCacheInvalidation";
 import { clearCompanySettingsCache } from "../../lib/companySettingsCache";
 import { _invalidateCachedWhere } from "../shared/ttlCache";
+import { refreshCompanyRules } from "../company-rules/loadCompanyRules";
 import { _icCache } from "../../routes/import-cycle/_helpers";
 
 export function invalidateCompanyFxRateCaches(companyId: number): number {
@@ -52,6 +53,7 @@ export function startCompanyFxRateCacheRelay(
     handlers: {
       "company-fx-rate": (companyId) => void invalidateCompanyFxRateCaches(companyId),
       "company-settings": clearCompanySettingsCache,
+      "company-rules": () => void refreshCompanyRules(),
     },
   });
   return relay;
@@ -77,4 +79,11 @@ export function invalidateCompanyFxRateCachesEverywhere(companyId: number): numb
 export function clearCompanySettingsCacheEverywhere(companyId: number): void {
   clearCompanySettingsCache(companyId);
   void relay?.publish({ kind: "company-settings", companyId });
+}
+
+/** After a company's special rules change: figures computed under the old rules go, here and on every other instance. */
+export async function refreshCompanyRulesEverywhere(companyId: number): Promise<void> {
+  await refreshCompanyRules();
+  invalidateCompanyFxRateCachesEverywhere(companyId);
+  await relay?.publish({ kind: "company-rules", companyId });
 }

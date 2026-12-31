@@ -1,3 +1,4 @@
+import { usePartnerName } from "@/hooks/usePartnerName";
 import type { LocationSummary } from "@/pages/salesreportdetail/types";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -23,6 +24,7 @@ interface SalesReportItemMobileViewProps {
 
 export function SalesReportItemMobileView(props: SalesReportItemMobileViewProps) {
   const { t, tNode } = useModuleTranslation(salesReportCatalog);
+  const partner = usePartnerName();
   const {
     itemGroups,
     expandedItems,
@@ -98,7 +100,10 @@ export function SalesReportItemMobileView(props: SalesReportItemMobileViewProps)
                       {tNode("sales-report.costPL", { abs: formatAmount(Math.abs(group.costProfit)) })}
                     </span>
                     <span className={`font-mono font-semibold ${profitColor(group.configuredProfit)}`}>
-                      {tNode("sales-report.hassanSPL", { abs: formatAmount(Math.abs(group.configuredProfit)) })}
+                      {tNode("sales-report.hassanSPL", {
+                        ...partner,
+                        abs: formatAmount(Math.abs(group.configuredProfit)),
+                      })}
                     </span>
                   </div>
                 </CardContent>
@@ -174,6 +179,7 @@ function ItemLocationSummary({
   multipleLocations: boolean;
 }) {
   const { t, tNode } = useModuleTranslation(salesReportCatalog);
+  const partner = usePartnerName();
   return (
     <CardContent className="p-2 space-y-1">
       <div className="flex items-center gap-2">
@@ -219,7 +225,7 @@ function ItemLocationSummary({
           {tNode("sales-report.cost2", { abs: formatAmount(Math.abs(loc.costProfit)) })}
         </span>
         <span className={`font-mono ${profitColor(loc.configuredProfit)}`}>
-          {tNode("sales-report.hassanS", { abs: formatAmount(Math.abs(loc.configuredProfit)) })}
+          {tNode("sales-report.hassanS", { ...partner, abs: formatAmount(Math.abs(loc.configuredProfit)) })}
         </span>
       </div>
     </CardContent>

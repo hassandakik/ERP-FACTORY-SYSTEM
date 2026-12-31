@@ -102,7 +102,7 @@ describe("the unit directory", () => {
   it("shows the live ledger balances to Hassan Properties, not contract receipts", async () => {
     openRentals({
       role: "Developer",
-      company: { id: 13, code: "HP" },
+      company: { id: 13, code: "HP", specialRules: { properties_rent_history: true } },
       api: (api) => {
         api.get(`${PROPERTIES}/payments`, ({ query }) =>
           query.get("view") === "warehouse-balance-summary" ? { rentAndCashBalance: 123400, depositBalance: 60000 } : []

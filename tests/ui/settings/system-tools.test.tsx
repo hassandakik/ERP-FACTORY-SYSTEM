@@ -27,6 +27,9 @@ const sandbox: Tab["companies"][number] = {
   parentCompanyId: null,
   rentalBillingDefault: "postpaid",
   transferWaGroupChatId: null,
+  partnerName: null,
+  partnerNameAr: null,
+  specialRules: {},
 };
 const EMPTY = "/api/ledger-accounts/empty";
 const DELETE = "/api/ledger-accounts/bulk-delete";

@@ -1,3 +1,4 @@
+import { hasCompanyRule } from "@shared/companyRules";
 import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./DaybookFiltersModel.ts
 import { useState, useEffect } from "react";
@@ -29,7 +30,8 @@ export function useDaybookFiltersState(
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const recordChanges = useExistingRecordChangeAccess();
-  const routineAccountingViewFiltered = selectedCompany?.id === 8 && (user?.currentRole ?? user?.role) !== "Developer";
+  const routineAccountingViewFiltered =
+    hasCompanyRule(selectedCompany, "hidden_correction_voucher") && (user?.currentRole ?? user?.role) !== "Developer";
   const vouchersBase: "/properties/vouchers" | "/vouchers" =
     selectedCompany?.companyType === "properties" ? "/properties/vouchers" : "/vouchers";
   const { formatDisplayDate, formatDisplayTime } = useDateFormat();

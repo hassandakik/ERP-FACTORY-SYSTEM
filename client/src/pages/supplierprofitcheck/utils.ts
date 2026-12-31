@@ -88,16 +88,12 @@ const ALL_COLUMNS = [
   },
   {
     key: "hassanPrice",
-    get label() {
-      return supplierprofitcheckText("supplierprofitcheck.hassanPrice");
-    },
+    label: null,
     default: false,
   },
   {
     key: "hassanProfit",
-    get label() {
-      return supplierprofitcheckText("supplierprofitcheck.hassanProfit");
-    },
+    label: null,
     default: false,
   },
   {

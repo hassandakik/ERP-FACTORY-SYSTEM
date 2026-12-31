@@ -1,20 +1,19 @@
 // Extracted from ./SalesReportLegacy.tsx: state, queries and handlers for SalesReport.
 import { formatDatePattern } from "@/lib/format/dates";
 import { useMemo, useEffect } from "react";
-import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { hasAnyOpenDialog } from "@/hooks/use-escape-back";
 import { useQuery } from "@tanstack/react-query";
 import { getDefaultPeriodValue } from "@/components/ui/period-filter";
 import { parseISO } from "date-fns";
 import type { DailySummary, SalesCogsReconciliation } from "../salesreportlegacy/types";
 import { EMPTY_SALES_REPORT_TOTALS, fetchSalesReportRows } from "@/lib/salesReportBandwidthClient";
-import { exportSalesReportExcel } from "../salesreportlegacy/exportExcel";
+import { useSalesReportExport } from "./useSalesReportExport";
 import { type SalesReportFilterControlsProps } from "../salesreportlegacy/SalesReportFilterControls";
 import { useSalesReportLegacyData } from "./useSalesReportLegacyData";
 import { salesReportText } from "@/i18n/catalog/sales-report";
 
 export function useSalesReportLegacyModel() {
-  const projection = useUsdReportProjection();
+  const exportSalesReport = useSalesReportExport();
   const salesReportLegacyData = useSalesReportLegacyData();
   const {
     selectedCompany,
@@ -192,7 +191,7 @@ export function useSalesReportLegacyModel() {
   const handleExportExcel = async () => {
     try {
       const salesData = await fetchSalesReportRows(isMultiCompanyMode ? multiCompanyRawUrl : singleCompanyRawUrl);
-      await exportSalesReportExcel(salesData, projection);
+      await exportSalesReport(salesData);
     } catch (error: unknown) {
       toast({
         title: salesReportText("sales-report.exportFailed"),

@@ -309,7 +309,10 @@ describe("rental cash", () => {
       differenceCents,
     },
   });
-  const rentals = { appMode: "properties", company: { id: 13, companyType: "properties" } } as const;
+  const rentals = {
+    appMode: "properties",
+    company: { id: 13, companyType: "properties", specialRules: { properties_rent_history: true } },
+  } as const;
 
   it.each([
     [0, "Balanced"],

@@ -34,7 +34,7 @@ let busB: ClusterCacheInvalidationBus;
 let busA: ClusterCacheInvalidationBus;
 const receivedByA: number[] = [];
 const settingsClears: number[] = [];
-const noSettings = { "company-settings": () => undefined };
+const noSettings = { "company-settings": () => undefined, "company-rules": () => undefined };
 
 describe("cache invalidation across instances (audit 4.8)", () => {
   beforeAll(async () => {
@@ -45,6 +45,7 @@ describe("cache invalidation across instances (audit 4.8)", () => {
       handlers: {
         "company-fx-rate": (companyId) => void invalidateCompanyFxRateCaches(companyId),
         "company-settings": (companyId) => void settingsClears.push(companyId),
+        "company-rules": () => undefined,
       },
     });
     // Instance A: the application's own relay (the one invalidateCompanyFxRateCachesEverywhere publishes on).

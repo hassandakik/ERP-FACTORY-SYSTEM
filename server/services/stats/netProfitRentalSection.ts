@@ -1,3 +1,4 @@
+import { companyHasRule } from "../company-rules/companyRuleRegistry";
 import { maliPositionQuery, withBookedRent, type BookedPosition } from "../rental/maliBookedPosition";
 import { and, eq, inArray, isNotNull, notInArray, lte, or, sql } from "drizzle-orm";
 
@@ -86,7 +87,9 @@ export async function computeRentalOutstanding(
       .where(or(ownedTenantShopContractFilter(companyId, "ERP"), linkedTenantContractFilter(companyId)));
 
     const asOf = toDate ?? businessToday ?? getUtcTodayString();
-    const booked = companyId === 9 ? (await db.execute<BookedPosition>(maliPositionQuery(asOf))).rows[0] : undefined;
+    const booked = companyHasRule(companyId, "mali_booked_rent")
+      ? (await db.execute<BookedPosition>(maliPositionQuery(asOf))).rows[0]
+      : undefined;
     if (activeContracts.length === 0) return withBookedRent(empty, booked);
     const contractIds = activeContracts.map((contract) => contract.id);
 
@@ -145,7 +148,7 @@ export async function computeRentalOutstanding(
   } catch (rentalError: unknown) {
     // Missing FX for a non-zero rental balance is a data-completeness refusal,
     // not a zero balance. Let the report route return its structured rate error.
-    if (companyId === 9 || isRentalRateRequiredError(rentalError)) throw rentalError;
+    if (companyHasRule(companyId, "mali_booked_rent") || isRentalRateRequiredError(rentalError)) throw rentalError;
     logger.warn("[/api/stats/net-profit] Rental section skipped (schema or data error):", {
       module: "accounting",
       action: "net_position_rental_read",

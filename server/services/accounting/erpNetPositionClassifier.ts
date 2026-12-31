@@ -8,7 +8,7 @@ import {
   type AccountBalance,
   type AccountLike,
 } from "../../netPositionHelper";
-import { GC_LSHI_MOVEMENT_COMPANY_ID } from "@shared/gcLshiMovement";
+import { companyHasRule, companyRules } from "../company-rules/companyRuleRegistry";
 import { readGcLshiLedgerAccounts } from "../stats/gcLshiMovement";
 import { roundCents, toMoney } from "../../lib/money";
 import { readRetailNetPositionStock } from "../retail/retailNetPositionStock";
@@ -33,7 +33,10 @@ export interface ErpNetPositionClassifyInput {
 }
 
 /** Ledger reads the classifier depends on; tests replace them with vi.spyOn. */
-export const erpNetPositionReads = { readGcLshiLedgerAccounts, readRoleNames: (companyId: number) => readLedgerClassificationNames(db, companyId) };
+export const erpNetPositionReads = {
+  readGcLshiLedgerAccounts,
+  readRoleNames: (companyId: number) => readLedgerClassificationNames(db, companyId),
+};
 
 /**
  * The one ERP net-position account pass, for every company type the generic
@@ -50,9 +53,19 @@ export const erpNetPositionReads = { readGcLshiLedgerAccounts, readRoleNames: (c
  * "legacy" paths, one per report) that differed only in the profile name.
  */
 export async function classifyErpNetPosition(input: ErpNetPositionClassifyInput) {
-  const { companyId, companyType, toDate, companyAccounts: rawCompanyAccounts, accountBalances, customerLedgerIds, report } = input;
+  const {
+    companyId,
+    companyType,
+    toDate,
+    companyAccounts: rawCompanyAccounts,
+    accountBalances,
+    customerLedgerIds,
+    report,
+  } = input;
   const roleNames = await erpNetPositionReads.readRoleNames(companyId);
-  const companyAccounts = rawCompanyAccounts.map((account) => (roleNames.has(account.id) ? { ...account, classificationName: roleNames.get(account.id) } : account));
+  const companyAccounts = rawCompanyAccounts.map((account) =>
+    roleNames.has(account.id) ? { ...account, classificationName: roleNames.get(account.id) } : account
+  );
   const isSupplierPartner = isSupplierPartnerCompany(companyType);
   const accountsForClassify = selectErpNetPositionAccounts(companyAccounts, {
     report,
@@ -69,7 +82,7 @@ export async function classifyErpNetPosition(input: ErpNetPositionClassifyInput)
     accountsForClassify,
     accountBalances
   );
-  const isGcManagement = companyType === "erp" && companyId === GC_LSHI_MOVEMENT_COMPANY_ID;
+  const isGcManagement = companyType === "erp" && companyHasRule(companyId, "gc_lshi_position");
   const gcAccounts = isGcManagement ? await erpNetPositionReads.readGcLshiLedgerAccounts(companyId) : [];
   const gcAccountIds = new Set(gcAccounts.map((a) => a.id));
   const classified = classifyNetPositionAccounts(
@@ -78,13 +91,12 @@ export async function classifyErpNetPosition(input: ErpNetPositionClassifyInput)
     {
       ...classifyOptionsFor(isSupplierPartner, ledgerStock),
       includeSupplierMigrationClearing:
-        companyId !== 7 &&
-        companyId !== 9 &&
-        companyId !== 19 &&
+        !companyHasRule(companyId, "beira_stock_history") &&
+        !companyHasRule(companyId, "mali_booked_rent") &&
+        !companyHasRule(companyId, "zambia_profit_bridge") &&
         showsErpPositionComparison({
-          id: companyId,
-          name: input.companyName,
           companyType,
+          specialRules: companyRules(companyId),
         }),
     }
   );

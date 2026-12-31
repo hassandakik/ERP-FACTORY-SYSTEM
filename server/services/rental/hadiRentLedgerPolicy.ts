@@ -1,3 +1,4 @@
+import { companyHasRule } from "../company-rules/companyRuleRegistry";
 import type Decimal from "decimal.js";
 import { MoneyDecimal, toMoney } from "../../lib/money";
 
@@ -18,7 +19,7 @@ export const HADI_HISTORICAL_ACCRUAL_GUARD = Object.freeze({
 });
 
 export function isHadiHistoricAccrualRepair(companyId: number, module: string): boolean {
-  return companyId === HADI_LINKED_RENT.payerCompanyId && module === "ERP";
+  return companyHasRule(companyId, "linked_shop_rent") && module === "ERP";
 }
 
 /** Only January–November 2026 and older are sealed by the certified repair. */
@@ -33,7 +34,7 @@ export function isFutureHadiLinkedRentMonth(
   month: number
 ): boolean {
   return (
-    companyId === HADI_LINKED_RENT.payerCompanyId &&
+    companyHasRule(companyId, "linked_shop_rent") &&
     module === "ERP" &&
     linkedContract &&
     Number.isInteger(year) &&

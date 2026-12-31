@@ -1,4 +1,5 @@
 // Extracted from ./usePropertyRentalPageState.tsx
+import { hasCompanyRule } from "@shared/companyRules";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest, getAppDate } from "@/lib/queryClient";
 import { usePropertiesRentalBalanceSummary } from "@/hooks/rental/usePropertiesRentalBalanceSummary";
@@ -71,7 +72,8 @@ export function usePropertyRentalOverview(
   // the recognized Rent Expense ledger, not the active-contract receipts subtotal.
   // This is presentation ONLY: no rent payments, vouchers or cash balances change.
   // Read the same account/date basis as the existing monthly ledger report.
-  const usesRentExpensePaidBasis = rentalModule === "ERP" && unitType === "SHOP" && selectedCompany?.id === 1;
+  const usesRentExpensePaidBasis =
+    rentalModule === "ERP" && unitType === "SHOP" && hasCompanyRule(selectedCompany, "linked_shop_rent");
   const rentalBusinessDay = getAppDate();
   const { data: rentExpenseSummary } = useQuery<RentExpenseSummary>({
     queryKey: [

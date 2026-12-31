@@ -18,7 +18,13 @@ import { rentalUnitTotals } from "../client/src/hooks/rental/useRentalOverview";
 import type { Unit } from "../client/src/pages/properties/property-rental/types";
 
 describe("Properties unification source regression contracts", () => {
-  const properties = { id: 13, code: "HP", companyType: "properties" as const, role: "Admin" };
+  const properties = {
+    id: 13,
+    code: "HP",
+    companyType: "properties" as const,
+    role: "Admin",
+    specialRules: { properties_rent_history: true },
+  };
   it("scopes the dated snapshot by verified stable company identity", () => {
     expect(HASSAN_PROPERTIES_REPORTING_COMPANY_ID).toBe(13);
     expect(hasHassanPropertiesHistoricalReportingPolicy(properties)).toBe(true);

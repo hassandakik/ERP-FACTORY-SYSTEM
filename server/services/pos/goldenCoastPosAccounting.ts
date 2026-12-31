@@ -33,21 +33,7 @@ import {
 import { resolveSettlementDigestTx } from "./goldenCoastPosAccountingSettlementDigest";
 export { GOLDEN_COAST_POS_SETTLEMENT_SOURCE_TYPE } from "./goldenCoastPosAccountingResolveCashTarget";
 
-export async function isGoldenCoastPosCompany(tx: DbTransaction, companyId: number): Promise<boolean> {
-  const rows = await tx
-    .select({ subType: ledgerAccounts.subType })
-    .from(ledgerAccounts)
-    .where(
-      and(
-        eq(ledgerAccounts.companyId, companyId),
-        inArray(ledgerAccounts.subType, ["gc_partner_capital", "gc_owner_capital"]),
-        eq(ledgerAccounts.active, true),
-        isNull(ledgerAccounts.deletedAt)
-      )
-    );
-  const roles = new Set(rows.map((row) => row.subType));
-  return roles.has("gc_partner_capital") && roles.has("gc_owner_capital");
-}
+export { isGoldenCoastCompany as isGoldenCoastPosCompany } from "../sp/goldenCoastCompany";
 
 async function goldenCoastSettlementAccountsTx(tx: DbTransaction, companyId: number) {
   const gcSalesCash = await activeSingleAccount(

@@ -1,4 +1,5 @@
 // Extracted from ./execute.ts to keep that module under the source-size cap.
+import { companyHasRule } from "../../company-rules/companyRuleRegistry";
 import type Decimal from "decimal.js";
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import type { DbTransaction } from "../../../db";
@@ -199,7 +200,9 @@ export async function prepareContainerOffloadLifecycle(
     container.chargesTotal,
   ].reduce<Decimal>((sum, value) => sum.plus(toMoney(value)), zero);
   const additionalCostPerBale = totalCharges.dividedBy(totalBales).toDecimalPlaces(2);
-  const entries = [...itemMap.entries()].filter(([, item]) => input.companyId !== 7 || !item.totalQuantity.isZero());
+  const entries = [...itemMap.entries()].filter(
+    ([, item]) => !companyHasRule(input.companyId, "beira_stock_history") || !item.totalQuantity.isZero()
+  );
   const roundingDifference = buildRoundingDifference(input, entries, additionalCostPerBale, totalCharges, totalBales);
   const storedItems: Array<{
     stockItemId: number;
@@ -244,7 +247,7 @@ function buildRoundingDifference(
   totalCharges: Decimal,
   totalBales: Decimal
 ) {
-  return input.companyId === 7
+  return companyHasRule(input.companyId, "beira_stock_history")
     ? entries
         .reduce(
           (difference, [, item]) =>

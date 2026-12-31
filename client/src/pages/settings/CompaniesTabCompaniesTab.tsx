@@ -10,6 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ParentCreditAccountSelect } from "./ParentCreditAccountSelect";
 import { CompaniesTabAlertDialogSection, CompaniesTabSection } from "./useCompaniesTabState";
 import { CompanyTypeField } from "./CompanyTypeField";
+import { PartnerNameFields } from "./PartnerNameFields";
 import { useCompaniesTabModel } from "./useCompaniesTabModel";
 import { CompanyDirectory } from "./CompanyDirectory";
 import { SectionHeading } from "@/components/ui/section-heading";
@@ -94,6 +95,8 @@ export function CompaniesTab() {
                 baseCurrency: "USD",
                 displayCurrency: "none",
                 parentCompanyId: undefined,
+                partnerName: null,
+                partnerNameAr: null,
               });
             }
           }}
@@ -110,6 +113,8 @@ export function CompaniesTab() {
                   baseCurrency: "USD",
                   displayCurrency: "none",
                   parentCompanyId: undefined,
+                  partnerName: null,
+                  partnerNameAr: null,
                 });
               }}
               data-testid="button-add-company"
@@ -146,6 +151,7 @@ export function CompaniesTab() {
                 />
                 <CompanyTypeField companyForm={companyForm} />
                 <CompaniesTabSection companyForm={companyForm} />
+                <PartnerNameFields companyForm={companyForm} />
                 {selectedDisplayCurrency === "ZMW" && (
                   <p className="text-xs text-muted-foreground" data-testid="zambia-zmw-currency-note">
                     {t("settings-system.kwachaPricingUsesA")}

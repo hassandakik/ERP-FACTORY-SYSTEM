@@ -1,4 +1,5 @@
 // Extracted from ./allocateRentalPaymentGroup.ts
+import { companyHasRule } from "../company-rules/companyRuleRegistry";
 import { COMPANY } from "@shared/knownCompanies";
 import { type DbTransaction } from "../../db";
 import { propertyContracts } from "@shared/schema";
@@ -17,7 +18,7 @@ export async function assertSharedLeaseStillLinked(
   const { isSharedPayment, companyId, contractCompanyId, contract } = opts;
   if (
     isSharedPayment &&
-    companyId === COMPANY.HADI &&
+    companyHasRule(companyId, "linked_shop_rent") &&
     contractCompanyId === COMPANY.HASSAN_PROPERTIES &&
     HADI_UNLINK_CONTRACT_IDS.some((id) => id === contract.id)
   ) {
@@ -31,7 +32,7 @@ export async function assertSharedLeaseStillLinked(
           eq(propertyContracts.status, "ACTIVE")
         )
       );
-    if (current?.linkedCompanyId !== COMPANY.HADI) {
+    if (current?.linkedCompanyId !== companyId) {
       throw Object.assign(new Error("This rental has been unlinked. Refresh the Shops page before paying."), {
         status: 409,
       });

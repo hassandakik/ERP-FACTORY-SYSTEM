@@ -26,7 +26,24 @@ const BLANK_COMPANY: CompanyFormValues = {
   baseCurrency: "USD",
   displayCurrency: "none",
   parentCompanyId: undefined,
+  partnerName: null,
+  partnerNameAr: null,
 };
+
+/** A saved company as the form shows it. */
+function savedCompanyValues(company: Company): CompanyFormValues {
+  return {
+    name: company.name,
+    code: company.code,
+    companyType: (company.companyType || "erp") as CompanyFormValues["companyType"],
+    active: company.active ?? true,
+    baseCurrency: company.baseCurrency || "USD",
+    displayCurrency: company.displayCurrency || "none",
+    parentCompanyId: company.parentCompanyId ?? null,
+    partnerName: company.partnerName,
+    partnerNameAr: company.partnerNameAr,
+  };
+}
 
 export function useCompaniesTabData() {
   const { t } = useModuleTranslation(settingsSystemCatalog);
@@ -118,15 +135,7 @@ export function useCompaniesTabData() {
 
   function handleEditCompany(company: Company) {
     setEditingCompany(company);
-    companyForm.reset({
-      name: company.name,
-      code: company.code,
-      companyType: (company.companyType || "erp") as CompanyFormValues["companyType"],
-      active: company.active ?? true,
-      baseCurrency: company.baseCurrency || "USD",
-      displayCurrency: company.displayCurrency || "none",
-      parentCompanyId: company.parentCompanyId ?? null,
-    });
+    companyForm.reset(savedCompanyValues(company));
     setIsCompanyDialogOpen(true);
   }
   return {

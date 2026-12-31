@@ -1,18 +1,12 @@
+import { usePartnerName } from "@/hooks/usePartnerName";
 import type { Dispatch, SetStateAction } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/PageHeader";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import {
-  ChevronsDownUp,
-  ChevronsUpDown,
-  LayoutList,
-  Receipt,
-  SlidersHorizontal,
-  TrendingDown,
-  TrendingUp,
-} from "lucide-react";
+import { Popover, PopoverContent } from "@/components/ui/popover";
+import { ChevronsDownUp, ChevronsUpDown, LayoutList, Receipt, TrendingDown, TrendingUp } from "lucide-react";
+import { ColumnsMenuTrigger } from "./ColumnsMenuTrigger";
 import type { PLBasis, PLFilter } from "../types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { salesReportCatalog } from "@/i18n/catalog/sales-report";
@@ -55,6 +49,7 @@ interface SalesReportDetailHeaderProps {
 
 export function SalesReportDetailHeader(props: SalesReportDetailHeaderProps) {
   const { t, tNode } = useModuleTranslation(salesReportCatalog);
+  const partner = usePartnerName();
   const {
     handleBack,
     displayDate,
@@ -91,7 +86,7 @@ export function SalesReportDetailHeader(props: SalesReportDetailHeaderProps) {
           onClick={() => setPlBasis("config")}
           data-testid="button-basis-config"
         >
-          {t("sales-report.hassanSPL2")}
+          {t("sales-report.hassanSPL2", partner)}
         </Button>
         <Button
           variant="ghost"
@@ -295,21 +290,4 @@ function ColumnToggleList({
 
 function plToggleClass(active: boolean, tone: string) {
   return active ? `toggle-elevate toggle-elevated ${tone}` : "toggle-elevate";
-}
-
-function ColumnsMenuTrigger({ hiddenColumns }: { hiddenColumns: SalesReportDetailHeaderProps["hiddenColumns"] }) {
-  const { t, tNode } = useModuleTranslation(salesReportCatalog);
-  return (
-    <PopoverTrigger asChild>
-      <Button variant="outline" size="sm" data-testid="button-toggle-columns">
-        <SlidersHorizontal className="h-3.5 w-3.5 me-1" />
-        {t("sales-report.columns")}
-        {hiddenColumns.size > 0 && (
-          <span className="ms-1 text-xs text-muted-foreground">
-            {tNode("sales-report.hidden", { size: hiddenColumns.size })}
-          </span>
-        )}
-      </Button>
-    </PopoverTrigger>
-  );
 }

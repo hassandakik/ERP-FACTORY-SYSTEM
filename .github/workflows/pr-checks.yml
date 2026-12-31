@@ -1617,6 +1617,16 @@ jobs:
           NODE_ENV: production
         run: npm run verify:boot-no-ddl
 
+      - name: Install Chrome for the new-company check
+        run: node node_modules/puppeteer/lib/puppeteer/node/cli.js browsers install chrome
+
+      - name: A brand-new company of each type works from empty
+        run: |
+          set -euo pipefail
+          node scripts/db/ci-sql.mjs "$ADMIN_URL" "CREATE DATABASE erp_new_company TEMPLATE erp_fresh"
+          DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/erp_new_company \
+            node scripts/verify-new-company-release.mjs
+
       - name: Server refuses to start on an incomplete schema
         env:
           NODE_ENV: production
