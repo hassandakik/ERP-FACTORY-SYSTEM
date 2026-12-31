@@ -1,7 +1,7 @@
 import { MhdSales } from "./mhd/MhdSales";
 import { BeirutMatrixTotalCell, BeirutStockUnavailable } from "./mhd/BeirutStock";
-import { useBeirutStockLinks } from "./mhd/useBeirutStockLinks";
-import { matrixFactoryStock, matrixFactoryTotal } from "./mhd/matrixFactoryStock";
+import { useBeirutRowStock, useBeirutStockLinks } from "./mhd/useBeirutStockLinks";
+import { matrixFactoryTotal } from "./mhd/matrixFactoryStock";
 import type { MhdFactoryLink, MhdMatches } from "@shared/mhdInventory";
 import { Fragment, useContext, useMemo, useState } from "react";
 import Decimal from "decimal.js";
@@ -107,10 +107,7 @@ function StockMatrix({
   const [groups, setGroups] = useState<string[]>([]);
   const options = useMemo(() => companyStockGroups(slices), [slices]);
   const rows = useMemo(() => companyStockRows(slices, groups), [slices, groups]);
-  const factoryValues = useMemo(
-    () => (factoryLinks ? matrixFactoryStock(companyStockRows(slices), factoryLinks) : undefined),
-    [slices, factoryLinks]
-  );
+  const factoryValues = useBeirutRowStock(slices, factoryLinks);
   const columns = slices.flatMap((slice) =>
     slice.columns.map((col) => ({
       key: slice.companyId + "/" + col.id,

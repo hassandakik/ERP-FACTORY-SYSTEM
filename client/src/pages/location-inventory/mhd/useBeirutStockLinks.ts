@@ -1,9 +1,13 @@
+import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuthenticatedUser } from "@/app/useAuthenticatedUser";
 import { useCompany, type Company } from "@/contexts/CompanyContext";
 import { erpCompanyDataKey } from "@/erp-core/erpData";
 import { getAppDate } from "@/lib/queryClient";
 import type { MhdMatches } from "@shared/mhdInventory";
+import type { StockSlice } from "@/lib/api/locationInventoryReads";
+import { companyStockRows } from "../companyStockRows";
+import { matrixFactoryStock } from "./matrixFactoryStock";
 import { mhdQuery } from "./mhdFilters";
 
 /** Which Beirut Factory article each company's item is, refreshed every minute while MHD is open. */
@@ -26,4 +30,9 @@ export function useBeirutStockLinks(companies: Company[], activeId: number, enab
     unavailable: enabled && factory.isError,
     retry: () => void factory.refetch(),
   };
+}
+
+/** The Beirut stock of every row, worked out before filters so no article counts twice. */
+export function useBeirutRowStock(slices: StockSlice[], links: MhdMatches["beirutStockLinks"]) {
+  return useMemo(() => (links ? matrixFactoryStock(companyStockRows(slices), links) : undefined), [slices, links]);
 }

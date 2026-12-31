@@ -1,7 +1,8 @@
+import type { ComponentProps } from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it } from "vitest";
-import type { Company } from "@/contexts/CompanyContext";
+import { CompanyContext, type Company } from "@/contexts/CompanyContext";
 import { LOCATION_INVENTORY_PATHS, type StockSlice } from "@/lib/api/locationInventoryReads";
 import { CompanyStockComparison } from "@/pages/location-inventory/CompanyStockComparison";
 import { APPLICATION_LANGUAGE_STORAGE_KEY } from "@shared/applicationLanguageContract";
@@ -36,7 +37,11 @@ function renderComparison(slices: StockSlice[]) {
   });
   render(
     <QueryClientProvider client={client}>
-      <CompanyStockComparison companies={companies} activeId={1} />
+      <CompanyContext.Provider
+        value={{ selectedCompany: companies[0] } as ComponentProps<typeof CompanyContext.Provider>["value"]}
+      >
+        <CompanyStockComparison companies={companies} activeId={1} />
+      </CompanyContext.Provider>
     </QueryClientProvider>
   );
 }
