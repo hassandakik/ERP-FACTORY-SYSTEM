@@ -28,12 +28,10 @@ db -c "select current_database(), (select count(*) from public.users), (select c
 db <<'FIX' || echo 'RFAIL'
 begin read only;
 set local app.company_scope_maintenance='on';
-select 'RE',company_id,id,first_name,last_name,opening_balance,opening_balance_side,current_balance,active,deleted_at from employees where concat(first_name,' ',last_name)~*'abd|\mdoc|\mdok';
-select 'RF',company_id,id,full_name from factory_workers where full_name~*'abd|\mdoc|\mdok';
-select 'RC',company_id,id,legal_name,ledger_account_id from customers where legal_name~*'abd|\mdoc|\mdok';
-select 'RL',company_id,id,name,opening_balance,opening_balance_side from ledger_accounts where name~*'abd|\mdoc\M|\mdok\M' limit 30;
-select 'RV',company_id,id,voucher_number,voucher_date,total_amount,left(description,150) from vouchers where deleted_at is null and not optional and description~*'abd|\mdoc\M' and total_amount>=3000 order by total_amount desc limit 18;
-select 'RO',id,customer_id,invoice_number,container_number,grand_total,destination from customer_orders where company_id=12 and (concat(container_number,destination,invoice_number)~*'abd|doc' or customer_id<>23 and status='FINALIZED') order by id desc limit 18;
+select 'RO',id,customer_id,invoice_number,container_number,grand_total,destination,status,order_date,total_qty_bales,subtotal_bales,freight_amount,other_charges_total from customer_orders where customer_id=45;
+select 'RC',company_id,id,legal_name,opening_balance,opening_balance_side,active,deleted_at from customers where id in(45,56) or ledger_account_id=4530;
+with a as (select v.company_id,v.id,v.voucher_number,v.voucher_date,v.description,e.narration,e.employee_id,e.customer_id,e.ledger_account_id,e.debit_amount d,e.credit_amount c from vouchers v join voucher_entries e on e.voucher_id=v.id where not v.optional and v.deleted_at is null and (e.employee_id=95 or e.customer_id in (45,56) or e.ledger_account_id in(3191,4530))) select 'RS',company_id,employee_id,customer_id,ledger_account_id,count(*),sum(d),sum(c),sum(d-c) from a group by 2,3,4,5;
+with a as (select v.company_id,v.id,v.voucher_number,v.voucher_date,v.description,e.narration,e.employee_id,e.customer_id,e.ledger_account_id,e.debit_amount d,e.credit_amount c from vouchers v join voucher_entries e on e.voucher_id=v.id where not v.optional and v.deleted_at is null and (e.employee_id=95 or e.customer_id in (45,56) or e.ledger_account_id in(3191,4530))) select 'RV',company_id,id,voucher_number,voucher_date,d,c,left(regexp_replace(description,'[[:space:]]+',' ','g'),135),left(narration,52) from a order by (employee_id is null) desc,greatest(d,c) desc limit 42;
 rollback;
 FIX
 exec npm start
