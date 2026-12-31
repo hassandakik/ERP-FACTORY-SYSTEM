@@ -79,15 +79,20 @@ export async function resolveFactoryWorkerExpenseLedger(
   });
   if (candidates.length) {
     const sameName = await tx
-      .select({ id: factoryWorkers.id })
+      .select({ id: factoryWorkers.id, active: factoryWorkers.active })
       .from(factoryWorkers)
       .where(and(eq(factoryWorkers.companyId, companyId), eq(factoryWorkers.fullName, workerName)));
-    if (candidates.length !== 1 || sameName.length !== 1 || sameName[0].id !== workerId) {
+    if (candidates.length === 1 && sameName.length === 1 && sameName[0].id === workerId) {
+      return validate(candidates[0]);
+    }
+    // When only this worker remains active, leave the shared historical
+    // ledger untouched. Fall through to the worker-ID account below.
+    const active = sameName.filter((worker) => worker.active);
+    if (candidates.length !== 1 || sameName.length < 2 || active.length !== 1 || active[0].id !== workerId) {
       throw new Error(
         `Ambiguous historical ${kind} ledger for worker #${workerId}; an explicit worker mapping is required.`
       );
     }
-    return validate(candidates[0]);
   }
 
   // Include the stable worker identifier in new display labels to avoid two

@@ -43,6 +43,34 @@ describe("FailedLoadBanner", () => {
     await waitFor(() => expect(screen.queryByTestId("failed-load-banner")).toBeNull());
   });
 
+  it("stops reporting and retrying a closed panel while its observer stays mounted", async () => {
+    let calls = 0;
+    function Panel({ open }: { open: boolean }) {
+      const { data } = useQuery({
+        queryKey: ["panel"],
+        enabled: open,
+        queryFn: async () => {
+          calls++;
+          throw failure(500);
+        },
+      });
+      return <p>{String(data)}</p>;
+    }
+    const view = (open: boolean) => (
+      <QueryClientProvider client={client}>
+        <FailedLoadBanner />
+        <Panel open={open} />
+        <Rows load={async () => ["Ready"]} />
+      </QueryClientProvider>
+    );
+    const page = render(view(true));
+    await screen.findByTestId("failed-load-banner");
+    page.rerender(view(false));
+    await waitFor(() => expect(screen.queryByTestId("failed-load-banner")).toBeNull());
+    expect(client.getQueryState(["panel"])?.status).toBe("error");
+    expect(calls).toBe(1);
+  });
+
   it("leaves a page that shows its own message, and a missing permission, alone", async () => {
     const own = show(async () => Promise.reject(failure(500)), true);
     expect(await screen.findByText("Own message")).toBeInTheDocument();

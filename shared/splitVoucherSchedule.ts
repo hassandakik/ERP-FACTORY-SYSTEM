@@ -8,6 +8,7 @@ export const splitVoucherInputSchema = z.strictObject({
   requestId: z.string().uuid(),
   mode: z.enum(["prepaid", "scheduled"]),
   voucherType: z.enum(["Payment", "Journal"]),
+  scheduledPaymentVoucher: z.literal(true).optional(),
   paymentDate: companyRateDateSchema.nullable(),
   startDate: companyRateDateSchema,
   endDate: companyRateDateSchema,

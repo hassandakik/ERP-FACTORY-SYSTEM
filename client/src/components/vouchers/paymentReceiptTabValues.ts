@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { VoucherMoney } from "@/pages/vouchers/voucherMoney";
 import { nothingPosted, type PostedEffect } from "@/pages/vouchers/postedVoucherEffect";
 import { UseFormReturn, UseFieldArrayReturn, type SubmitHandler } from "react-hook-form";
@@ -8,6 +9,9 @@ import type { VoucherFormData } from "@/pages/vouchers/voucherTypes";
 import { type FxWalletSummary } from "@/components/vouchers/FxWalletPayment";
 
 export interface PaymentReceiptTabProps {
+  splitSection?: ReactNode;
+  splitDisabled?: boolean;
+  splitEnabled?: boolean;
   form: UseFormReturn<VoucherFormData>;
   fieldArray: UseFieldArrayReturn<VoucherFormData, "entries", "id">;
   entries: VoucherEntry[];

@@ -1,3 +1,4 @@
+import { retryVoucherRead } from "./retryVoucherRead";
 const PAY_FROM_LEDGER_TYPES = new Set(["Cash", "Bank", "Loans"]);
 
 import { useEditSourceQuery } from "@/hooks/use-edit-source-query";
@@ -56,11 +57,13 @@ export function useVoucherQueries({
 
   const { data: fixedAssets = [] } = useQuery<FixedAsset[]>({
     queryKey: ["/api/fixed-assets", selectedCompany?.id],
+    retry: retryVoucherRead,
     enabled: loadVoucherAccountData && !!selectedCompany?.id,
   });
 
   const { data: supplierSearchResults = [] } = useQuery<Supplier[]>({
     queryKey: [API.suppliers.list.path, "live-search", debouncedAccountSearch, selectedCompany?.id],
+    retry: retryVoucherRead,
     enabled: loadVoucherAccountData && debouncedAccountSearch.length >= 2 && !!selectedCompany,
     staleTime: 30 * 1000,
     queryFn: async () => {
@@ -74,6 +77,7 @@ export function useVoucherQueries({
 
   const { data: customerSearchResults = [] } = useQuery<Customer[]>({
     queryKey: [API.customers.list.path, "live-search", debouncedAccountSearch, selectedCompany?.id],
+    retry: retryVoucherRead,
     enabled: loadVoucherAccountData && debouncedAccountSearch.length >= 2 && !!selectedCompany,
     staleTime: 30 * 1000,
     queryFn: async () => {
@@ -93,6 +97,7 @@ export function useVoucherQueries({
 
   const { data: voucherToEdit, isLoading: loadingVoucher } = useEditSourceQuery({
     queryKey: [API.vouchers.root.path, voucherIdToEdit],
+    retry: retryVoucherRead,
     enabled: loadVoucherAccountData && !!voucherIdToEdit,
     queryFn: async () => {
       const res = await fetch(`/api/vouchers/${voucherIdToEdit}`);
