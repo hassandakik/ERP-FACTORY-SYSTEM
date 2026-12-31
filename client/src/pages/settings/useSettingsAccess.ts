@@ -30,3 +30,16 @@ export function useSettingsAccess() {
 }
 
 export type SettingsAccess = ReturnType<typeof useSettingsAccess>;
+
+/** Match the existing terminal-management card's full Factory administrator scope. */
+export function canOpenFactoryAttendanceSettings(access: SettingsAccess) {
+  const company = access.selectedCompany;
+  return (
+    access.appMode === "factory" &&
+    access.canAccessAdminSections &&
+    company != null &&
+    ["factory", "factory_v2"].includes(company.companyType) &&
+    hasRolePermission(company.role, "company.privileged") &&
+    company.assignedLocationId == null
+  );
+}

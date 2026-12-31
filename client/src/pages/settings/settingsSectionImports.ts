@@ -17,6 +17,7 @@ export const settingsSectionImports = {
   "excel-appearance": () => import("./sections/ExcelAppearanceSection"),
   "pos-setup": () => import("./sections/PosSetupSection"),
   "automatic-priority-printing": () => import("./sections/AutomaticPriorityPrintingSection"),
+  "attendance-devices": () => import("./sections/AttendanceDevicesSection"),
   "fx-rates": () => import("./sections/FxRatesSection"),
   "company-timezone": () => import("./sections/CompanyTimezoneSection"),
   system: () => import("./sections/SystemToolsSection"),

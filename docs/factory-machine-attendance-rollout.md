@@ -6,7 +6,7 @@ The terminal retains facial templates; the system receives attendance event meta
 ## Operator workflow
 1. Register the disabled terminal and its location in Factory Settings > Attendance Devices; provision a credential and use the authenticated HTTPS integration or trusted private gateway.
 2. Map each terminal PIN to an existing worker or employee. Do not reassign a historical PIN.
-3. In Factory Settings > Machine Attendance, assign each dated shift with its location, timezone, start/end, grace, minimum break and half-day threshold. Assign rest days, leave and holidays explicitly.
+3. In Factory Settings > Attendance Devices > Machine Attendance, assign each dated shift with its location, timezone, start/end, grace, minimum break and half-day threshold. Assign rest days, leave and holidays explicitly.
 4. Open Workers Attendance or Employees Attendance to review live scans, calculated hours and incomplete/unknown records. Export filtered rows or print the report.
 5. After the shift capture window closes, check every unmapped scan and terminal upload. Explicitly approve attendance; absence requires a second confirmation. An approved day is recorded in the existing register without overwriting conflicting manual records.
 6. Use the existing payroll flow. For selected Hourly/Daily workers only, the optional approved machine attendance calculation requires a current approval for every day of a 1–31 day period. Preview calculates base and separately configured overtime; generation rechecks evidence and worker rates under locks and retains the evidence fingerprint in payroll notes. Payment is still the existing separate workflow.
@@ -43,7 +43,7 @@ Do this only on Hassan's machine with the real SpeedFace-V5L, a disposable Facto
 4. Send a mixed/partial fixture containing valid records plus one malformed record. Confirm the batch is rejected without partial persistence, then resend the corrected batch and confirm it is accepted exactly once. Test an unmapped PIN and verify it is retained for review without changing attendance.
 5. Reconcile device counters/export against ERP events before approval. Schedule a dated shift, review missing/ambiguous punches, approve the complete synthetic day, and verify a delayed post-approval punch marks evidence changed and blocks payroll until re-review.
 6. Preview and generate sandbox payroll only for selected Daily and Hourly synthetic workers with current approvals. Confirm stale previews, conflicts, missing days, paid hourly leave without policy and missing OT rates are blocked. Confirm Monthly/Weekly/salaried calculations and existing manual attendance remain unchanged. Do not mark payment complete.
-7. Exercise Factory Settings > Attendance Devices, Factory Settings > Machine Attendance, Workers Attendance and Employees Attendance in the actual browser used on Hassan's machine. Save redacted screenshots and the terminal/gateway audit IDs; never include credentials or biometric material.
+7. Exercise Factory Settings > Attendance Devices, Factory Settings > Attendance Devices > Machine Attendance, Workers Attendance and Employees Attendance in the actual browser used on Hassan's machine. Save redacted screenshots and the terminal/gateway audit IDs; never include credentials or biometric material.
 
 ### Pass, rollback and evidence
 
