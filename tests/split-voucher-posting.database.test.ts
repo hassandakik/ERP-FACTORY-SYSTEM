@@ -10,11 +10,12 @@ const world = (run: (w: FactoryWorld) => Promise<void>) => withFactoryWorld(run,
 async function setup(
   w: FactoryWorld,
   mode: SplitVoucherInput["mode"],
-  endDate = "2024-03-31"
+  endDate = "2024-03-31",
+  suffix = ""
 ): Promise<SplitVoucherInput> {
-  const cash = await ledgerOf(w, "CASH", "Cash");
-  const expense = await ledgerOf(w, "RENT", "Indirect Expense");
-  const prepaid = mode === "prepaid" ? await ledgerOf(w, "PREPAID", "Asset") : null;
+  const cash = await ledgerOf(w, "CASH" + suffix, "Cash");
+  const expense = await ledgerOf(w, "RENT" + suffix, "Indirect Expense");
+  const prepaid = mode === "prepaid" ? await ledgerOf(w, "PREPAID" + suffix, "Asset") : null;
   return {
     companyId: w.companyId,
     requestId: randomUUID(),
@@ -80,6 +81,24 @@ describe("split voucher posting", () => {
       expect((await w.q("SELECT id FROM vouchers WHERE company_id = $1", [w.companyId])).length).toBe(3);
     });
   });
+
+  it.each(["erp", "factory", "properties", "supplier_partner", "retail"] as const)(
+    "supports payment schedules in %s companies",
+    async (companyType) => {
+      await withFactoryWorld(
+        async (w) => {
+          for (const mode of ["prepaid", "scheduled"] as const) {
+            const input = await setup(w, mode, "2024-03-31", mode);
+            const result = await w.agent.post(PATH).send(input);
+            expect(result.status, result.text).toBe(200);
+            expect(result.body.periods.every((p: { voucherId?: number }) => p.voucherId)).toBe(true);
+            expect(Boolean(result.body.upfrontVoucherId)).toBe(mode === "prepaid");
+          }
+        },
+        { companyType }
+      );
+    }
+  );
 
   it("refuses a company switch and unauthorized role without posting", async () => {
     await world(async (w) => {

@@ -3,9 +3,10 @@ const path = require("node:path");
 const fs = require("node:fs");
 const { createHash } = require("node:crypto");
 const { createPanel } = require("./window");
-const { verify } = require("./signature");
+const { verifierFor } = require("./signature");
 const { detect, execute, product } = require("./windows");
 const manifest = require("./payload.json");
+const verify = verifierFor(manifest);
 const folders = {};
 let state,
   busy = false,

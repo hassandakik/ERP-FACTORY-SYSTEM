@@ -25,10 +25,14 @@ export function refuse(message: string): never {
   throw new PostingValidationError("SPLIT_VOUCHER_INVALID", message);
 }
 
-async function assertSplitCompany(tx: DbTransaction, companyId: number) {
-  const [company] = await tx.select().from(companies).where(eq(companies.id, companyId));
-  if (!company || company.companyType === "retail" || (company.baseCurrency ?? "USD") !== "USD") {
-    refuse("Split vouchers require a USD-base company with manual journal access");
+async function assertSplitCompany(tx: DbTransaction, input: SplitVoucherInput) {
+  const [company] = await tx.select().from(companies).where(eq(companies.id, input.companyId));
+  if (!company || (company.baseCurrency ?? "USD").toUpperCase() !== "USD") {
+    refuse("Split vouchers require a USD-base company");
+  }
+  // Retail permits manual payments and system-owned journals, but not manual journals.
+  if (company.companyType === "retail" && input.voucherType !== "Payment") {
+    refuse("Create Retail split vouchers from the Payments tab");
   }
 }
 async function assertBankAccount(tx: DbTransaction, input: SplitVoucherInput) {
@@ -104,7 +108,7 @@ function assertSplitLedgerTypes(
     refuse("Choose an active cash or bank ledger");
 }
 export async function validateSplitAccounts(tx: DbTransaction, input: SplitVoucherInput, requireCash = true) {
-  await assertSplitCompany(tx, input.companyId);
+  await assertSplitCompany(tx, input);
   await assertSplitLedgers(tx, input, requireCash);
   if (requireCash && input.cashAccountType === "bank") await assertBankAccount(tx, input);
 }

@@ -106,7 +106,7 @@ function renderVoucherTab(shell: VoucherWorkspaceShell, editor: PaymentReceiptEd
 }
 
 function renderSplitVoucher(shell: VoucherWorkspaceShell) {
-  if (shell.isPOS || shell.isRetailCompany || shell.voucherIdToEdit || !shell.selectedCompany) return null;
+  if (shell.isPOS || shell.voucherIdToEdit || !shell.selectedCompany) return null;
   const tab = shell.activeTab;
   if ((tab !== "payment" && tab !== "journal") || !shell.canShowVoucherTab(tab)) return null;
   return (

@@ -1,4 +1,8 @@
 @import url("installer.css");
+/* The setup window behind the page is navy; without this the dark titles cannot be read. */
+html {
+  background: white;
+}
 * {
   box-sizing: border-box;
 }
