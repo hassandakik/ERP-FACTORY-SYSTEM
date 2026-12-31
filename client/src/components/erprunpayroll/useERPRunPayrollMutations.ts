@@ -9,6 +9,7 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { payrollCatalog, payrollText } from "@/i18n/catalog/payroll";
 
 function invalidatePaidPayrollQueries() {
+  void queryClient.invalidateQueries({ queryKey: ["/api/salary-advances"] });
   void queryClient.invalidateQueries({ queryKey: ["/api/payroll/runs"] });
   void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
   void queryClient.invalidateQueries({ queryKey: ["/api/payroll/worker-deductions"] });
@@ -36,6 +37,7 @@ export function useERPRunPayrollMutations(printRun: (run: PayrollRun) => void) {
       if (!hs.recordChanges.allowed) throw new Error(hs.recordChanges.reason ?? "");
       const res = await apiRequest("PATCH", `/api/payroll/runs/${runId}`, {
         action: "pay",
+        advanceReview: hs.payDialogRun?.id === runId ? hs.payDialogRun.advanceReview : undefined,
         currency,
         exchangeRate,
         paymentAccountId: parseInt(accountId),

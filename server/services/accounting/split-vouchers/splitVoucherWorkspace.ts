@@ -3,6 +3,7 @@ import { bankAccounts, ledgerAccounts } from "@shared/schema";
 import { db } from "../../../db";
 import { companyBusinessDate } from "../companyBusinessDate";
 import { ledgerPostingLeafCondition } from "../postableLedgerAccountPolicy";
+import { defaultGeneralPrepaidAccountId } from "../system-accounts/prepaidExpenseSystemAccount";
 import { listSplitVoucherPlans } from "./splitVoucherPlans";
 
 export async function loadSplitWorkspace(companyId: number) {
@@ -14,6 +15,7 @@ export async function loadSplitWorkspace(companyId: number) {
         name: ledgerAccounts.name,
         code: ledgerAccounts.code,
         accountType: ledgerAccounts.accountType,
+        subType: ledgerAccounts.subType,
       })
       .from(ledgerAccounts)
       .where(
@@ -30,5 +32,5 @@ export async function loadSplitWorkspace(companyId: number) {
       .where(and(eq(bankAccounts.companyId, companyId), eq(bankAccounts.active, true), isNull(bankAccounts.deletedAt))),
     companyBusinessDate(companyId),
   ]);
-  return { plans, ledgers, banks, today };
+  return { plans, ledgers, banks, today, defaultPrepaidAccountId: defaultGeneralPrepaidAccountId(ledgers) };
 }

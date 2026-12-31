@@ -1,3 +1,4 @@
+import { useAdvanceReview } from "./useAdvanceReview";
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import Decimal from "decimal.js";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
@@ -142,7 +143,8 @@ export function ERPRunPayrollViewDialogSection({
   | "setPayAccountId"
   | "setPayDialogRun"
 >) {
-  const { t, tNode } = useModuleTranslation(payrollCatalog);
+  const { t } = useModuleTranslation(payrollCatalog);
+  const review = useAdvanceReview(setPayDialogRun);
   const fx = usePayrollPaymentCurrency(payDialogRun?.date, !!payDialogRun);
   const { formatTransactionAmount } = useCurrencyContext();
   const { nativeRate, nativeInput, staleNativeRate, nativeTotal } = payDialogNativeState(payDialogRun, fx);
@@ -153,43 +155,11 @@ export function ERPRunPayrollViewDialogSection({
         if (!open) setPayDialogRun(null);
       }}
     >
-      <DialogContent className="max-w-lg" data-testid="dialog-pay-run">
-        <DialogHeader>
-          <DialogTitle>{t("payroll.payPayrollDraft")}</DialogTitle>
-          <DialogDescription>
-            {tNode("payroll.createLedgerEntries", {
-              value: (
-                <strong>
-                  {payDialogRun
-                    ? nativeTotal != null
-                      ? formatTransactionAmount(nativeTotal, "ZMW")
-                      : formatTransactionAmount(payDialogRun.totalNet, "USD")
-                    : ""}
-                </strong>
-              ),
-            })}
-          </DialogDescription>
-        </DialogHeader>
-
+      <DialogContent className="max-w-3xl max-h-[90dvh] overflow-y-auto" data-testid="dialog-pay-run">
+        <PaymentHeader payDialogRun={payDialogRun} nativeTotal={nativeTotal} />
         {payDialogRun && (
           <div className="space-y-4 py-2">
-            <div className="rounded-md bg-muted/40 px-4 py-3 space-y-1">
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">{uiLabel("date")}</span>
-                <span className="font-medium">{payDialogRun.date}</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">{uiLabel("workers")}</span>
-                <span className="font-medium">{payDialogRun.itemCount}</span>
-              </div>
-              {payDialogRun.notes && (
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">{uiLabel("notes")}</span>
-                  <span className="font-medium">{payDialogRun.notes}</span>
-                </div>
-              )}
-            </div>
-
+            <DraftSummary payDialogRun={payDialogRun} />
             <PayrollCurrencyControl
               fx={fx}
               amount={nativeTotal ?? payDialogRun.totalNet}
@@ -207,6 +177,20 @@ export function ERPRunPayrollViewDialogSection({
               />
             </div>
 
+            <Button
+              type="button"
+              variant="outline"
+              disabled={review.isPending || payRunMutation.isPending}
+              onClick={() => review.mutate(payDialogRun)}
+              data-testid="button-refresh-advances"
+            >
+              {t("payroll.refreshAdvances")}
+            </Button>
+            {payDialogRun.advanceReview && (
+              <p role="status" className="text-sm">
+                {t("payroll.reviewAdvances")}
+              </p>
+            )}
             {/* Worker breakdown */}
             <PayRunWorkerBreakdown
               items={payDialogRun.items || []}
@@ -225,7 +209,7 @@ export function ERPRunPayrollViewDialogSection({
             onClick={() =>
               payDialogRun && payRunMutation.mutate({ runId: payDialogRun.id, accountId: payAccountId, ...fx.payload })
             }
-            disabled={payRunMutation.isPending || !payAccountId || fx.blocked || staleNativeRate}
+            disabled={review.isPending || payRunMutation.isPending || !payAccountId || fx.blocked || staleNativeRate}
             data-testid="button-confirm-pay"
           >
             {payRunMutation.isPending ? (
@@ -243,5 +227,54 @@ export function ERPRunPayrollViewDialogSection({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function PaymentHeader({
+  payDialogRun,
+  nativeTotal,
+}: {
+  payDialogRun: PayDialogRun | null;
+  nativeTotal: string | null;
+}) {
+  const { t, tNode } = useModuleTranslation(payrollCatalog);
+  const { formatTransactionAmount } = useCurrencyContext();
+  return (
+    <DialogHeader>
+      <DialogTitle>{t("payroll.payPayrollDraft")}</DialogTitle>
+      <DialogDescription>
+        {tNode("payroll.createLedgerEntries", {
+          value: (
+            <strong>
+              {payDialogRun
+                ? nativeTotal != null
+                  ? formatTransactionAmount(nativeTotal, "ZMW")
+                  : formatTransactionAmount(payDialogRun.totalNet, "USD")
+                : ""}
+            </strong>
+          ),
+        })}
+      </DialogDescription>
+    </DialogHeader>
+  );
+}
+function DraftSummary({ payDialogRun }: { payDialogRun: PayDialogRun }) {
+  return (
+    <div className="rounded-md bg-muted/40 px-4 py-3 space-y-1">
+      <div className="flex justify-between text-sm">
+        <span className="text-muted-foreground">{uiLabel("date")}</span>
+        <span className="font-medium">{payDialogRun.date}</span>
+      </div>
+      <div className="flex justify-between text-sm">
+        <span className="text-muted-foreground">{uiLabel("workers")}</span>
+        <span className="font-medium">{payDialogRun.itemCount}</span>
+      </div>
+      {payDialogRun.notes && (
+        <div className="flex justify-between text-sm">
+          <span className="text-muted-foreground">{uiLabel("notes")}</span>
+          <span className="font-medium">{payDialogRun.notes}</span>
+        </div>
+      )}
+    </div>
   );
 }

@@ -660,5 +660,6 @@
   "vouchers.splitUpfrontReference": "معرّف سند الدفع المسبق: {id}",
   "vouchers.splitPending": "مجدول",
   "vouchers.splitCancelConfirm": "إلغاء جميع القيود المتبقية؟ ستبقى السندات المرحلة في الدفاتر.",
-  "vouchers.splitCancelRemaining": "إلغاء القيود المتبقية"
+  "vouchers.splitCancelRemaining": "إلغاء القيود المتبقية",
+  "vouchers.splitAutoPrepaidAccount": "تلقائي — المصاريف المدفوعة مقدماً"
 }

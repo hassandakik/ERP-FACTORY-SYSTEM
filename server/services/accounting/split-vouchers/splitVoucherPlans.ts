@@ -5,6 +5,8 @@ import { db, type DbTransaction } from "../../../db";
 import { writeAuditEvent } from "../../audit";
 import { companyBusinessDate } from "../companyBusinessDate";
 import { companyClosedThrough, isDateInClosedPeriod } from "../scheduledPostingScope";
+import { PREPAID_EXPENSE_ACCOUNT_CODE } from "../system-accounts/prepaidExpenseSystemAccount";
+import { ensureSystemAccounts } from "../system-accounts/systemAccounts";
 import { postSplitVoucher, refuse, upfrontFingerprint, validateSplitAccounts } from "./splitVoucherPosting";
 
 function validatePlanDates(input: SplitVoucherInput, today: string, firstDate: string) {
@@ -78,8 +80,18 @@ async function insertPlan(tx: DbTransaction, input: SplitVoucherInput, createdBy
   return { plan: existing, today, replayed: true };
 }
 
-export async function createSplitVoucherPlan(input: SplitVoucherInput, userId: string) {
+async function resolvePrepaidInput(tx: DbTransaction, input: SplitVoucherInput): Promise<SplitVoucherInput> {
+  if (input.mode !== "prepaid" || input.prepaidAccountId !== null) return input;
+  const [status] = await ensureSystemAccounts(tx, input.companyId, [PREPAID_EXPENSE_ACCOUNT_CODE]);
+  if (status.state !== "created" && status.state !== "ok" && status.state !== "reused_by_name") {
+    refuse("The general prepaid expense account is not available. Choose an existing prepaid asset account.");
+  }
+  return { ...input, prepaidAccountId: status.accountId };
+}
+
+export async function createSplitVoucherPlan(request: SplitVoucherInput, userId: string) {
   return db.transaction(async (tx) => {
+    const input = await resolvePrepaidInput(tx, request);
     const { plan, today, replayed } = await insertPlan(tx, input, userId);
     if (replayed) return plan;
     await validateSplitAccounts(tx, input);

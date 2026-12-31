@@ -63,6 +63,28 @@ const zmw = (rate: string | null): RenderPageOptions => ({
 });
 
 describe("Paying a payroll draft", () => {
+  it("refreshes advances separately and pays only the reviewed preview", async () => {
+    const draft = run(5, "DRAFT");
+    const advanceReview = "a".repeat(64);
+    const page = await openHistory([draft], {
+      api: (api) =>
+        api.patch(`${RUNS}/5`, {
+          ...draft,
+          advanceReview,
+          totalNet: "290.00",
+          items: [item({ deduction: "0.00", netPay: "290.00" })],
+        }),
+    });
+    const dialog = await openPay(page);
+    await pickCash(page);
+    await page.user.click(dialog.getByTestId("button-refresh-advances"));
+    expect(await dialog.findByText(/Review the updated/)).toBeInTheDocument();
+    expect(dialog.getByText("Ada Mensah").closest("tr")).toHaveTextContent("290");
+    expect(page.sent("PATCH", `${RUNS}/5`)).toEqual([{ action: "preview-advances" }]);
+    await page.user.click(dialog.getByTestId("button-confirm-pay"));
+    await screen.findByText("Payroll paid");
+    expect(page.sent("PATCH", `${RUNS}/5`)[1]).toMatchObject({ action: "pay", advanceReview, paymentAccountId: 70 });
+  });
   it("shows the breakdown, needs a cash account and posts the payment once", async () => {
     const page = await openHistory([run(5, "DRAFT", { notes: "May wages" })], {
       api: (api) => api.patch(`${RUNS}/5`, { ok: true }),

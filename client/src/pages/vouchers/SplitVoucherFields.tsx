@@ -83,6 +83,7 @@ function SplitVoucherAccounts({ form, data }: { form: SplitVoucherFormModel; dat
           label={t("vouchers.splitAsset")}
           value={form.prepaid}
           onChange={form.setPrepaid}
+          automatic
           options={data.ledgers.filter((a) => a.accountType === "Asset").map((a) => ({ ...a, value: String(a.id) }))}
         />
       )}
@@ -94,11 +95,13 @@ function AccountSelect({
   value,
   onChange,
   options,
+  automatic = false,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   options: (AccountOption & { value: string })[];
+  automatic?: boolean;
 }) {
   const { t } = useModuleTranslation(vouchersCatalog);
   return (
@@ -110,6 +113,7 @@ function AccountSelect({
         onChange={(e) => onChange(e.target.value)}
       >
         <option value="">{t("vouchers.splitSelectAccount")}</option>
+        {automatic && <option value="auto">{t("vouchers.splitAutoPrepaidAccount")}</option>}
         {options.map((account) => (
           <option key={account.value} value={account.value}>
             {account.code} · {account.name}

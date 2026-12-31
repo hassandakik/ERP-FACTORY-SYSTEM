@@ -100,6 +100,30 @@ describe("split voucher posting", () => {
     }
   );
 
+  it("creates the general prepaid asset when none was selected and never duplicates it", async () => {
+    await world(async (w) => {
+      const input = { ...(await setup(w, "prepaid")), prepaidAccountId: null };
+      const created = await w.agent.post(PATH).send(input);
+      expect(created.status, created.text).toBe(200);
+      const account = await w.q(
+        "SELECT id, name, account_type, sub_type FROM ledger_accounts WHERE company_id = $1 AND code = 'PREPAID_EXPENSES'",
+        [w.companyId]
+      );
+      expect(account).toEqual([
+        expect.objectContaining({
+          name: "Prepaid Expenses (General)",
+          account_type: "Asset",
+          sub_type: "Current Asset",
+        }),
+      ]);
+      const replay = await w.agent.post(PATH).send(input);
+      expect(replay.status, replay.text).toBe(200);
+      expect(replay.body.id).toBe(created.body.id);
+      const workspace = await w.agent.get(PATH + "?companyId=" + w.companyId);
+      expect(workspace.body.defaultPrepaidAccountId).toBe(created.body.input.prepaidAccountId);
+    });
+  });
+
   it("refuses a company switch and unauthorized role without posting", async () => {
     await world(async (w) => {
       const input = await setup(w, "prepaid");

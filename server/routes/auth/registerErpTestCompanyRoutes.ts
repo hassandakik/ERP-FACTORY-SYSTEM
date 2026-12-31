@@ -1,5 +1,5 @@
 // Extracted from ./registerCompanyCrudRoutes.ts
-import type { Express } from "express";
+import type { Express, Response } from "express";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { hashPassword } from "../helpers/passwordHelpers";
@@ -10,6 +10,7 @@ import { logger } from "../../lib/logger";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { companies, erpUserPageAccess, roleFeaturePermissions, userCompanyRoles, users } from "@shared/schema";
 import { apiError } from "@shared/i18n/serverMessages";
+import { provisionNewCompanyPrepaidExpense } from "../../services/accounting/system-accounts/provisionNewCompanyPrepaidExpense";
 import { getAuthenticatedUserId, sendHttpError } from "../../lib/httpHandlers";
 
 // The handler's own parse keeps its message for a bad name or tester username.
@@ -118,13 +119,7 @@ export function registerErpTestCompanyRoutes(app: Express) {
           return { company, tester };
         });
 
-        res.setHeader("Cache-Control", "no-store");
-        res.status(201).json({
-          company: created.company,
-          tester: { username: created.tester.username, role: ERP_TESTER_ROLE },
-          password,
-          settingsAccess: false,
-        });
+        await sendCreatedErpTestCompany(res, created, password);
       } catch (error: unknown) {
         if (typeof error === "object" && error !== null && "code" in error && error.code === "23505") {
           return res
@@ -136,4 +131,19 @@ export function registerErpTestCompanyRoutes(app: Express) {
       }
     }
   );
+}
+
+async function sendCreatedErpTestCompany(
+  res: Response,
+  created: { company: { id: number; name: string; code: string }; tester: { username: string } },
+  password: string
+) {
+  await provisionNewCompanyPrepaidExpense(created.company.id);
+  res.setHeader("Cache-Control", "no-store");
+  res.status(201).json({
+    company: created.company,
+    tester: { username: created.tester.username, role: ERP_TESTER_ROLE },
+    password,
+    settingsAccess: false,
+  });
 }

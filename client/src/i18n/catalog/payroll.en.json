@@ -1,4 +1,6 @@
 {
+  "payroll.refreshAdvances": "Refresh advances",
+  "payroll.reviewAdvances": "Review the updated deductions and net pay before confirming. No payment has been made.",
   "payroll.accountType": "Account Type",
   "payroll.actions": "Actions",
   "payroll.active": "Active",
