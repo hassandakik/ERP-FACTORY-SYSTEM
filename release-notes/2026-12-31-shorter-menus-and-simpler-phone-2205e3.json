@@ -1,0 +1,7 @@
+{
+  "bump": "minor",
+  "created": "2026-12-31T19:47:08.149Z",
+  "changes": [
+    "Shorter menus and simpler phone screens. The ERP menu shows five daily pages and six groups, the Factory menu keeps its reports together, and staff see their daily pages first. On phones, pages show one main button with the rest under More, column filters sit behind one button, and the page menu starts with New entry for payments, receipts, stock transfers and loadings. Old links keep working."
+  ]
+}
