@@ -1,5 +1,4 @@
 import { formatDate } from "@/lib/format";
-import { paymentCoverageFields } from "../paymentCoverageFields";
 import { guaranteePaid, rentPaid } from "../paidStatus";
 import { Trash2, Pencil } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +8,7 @@ import { ErpMobileRecordCard, ErpMobileRecordGroup, ErpMobileRecordList } from "
 import type { Unit } from "../types";
 import { useRentalDisplayMoney } from "../rentalDisplayCurrency";
 import { NoteCell } from "./NoteCell";
+import { coverageFields } from "./RentalPaymentCoverage";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { propertyRentalCatalog, propertyRentalText } from "@/i18n/catalog/property-rental";
@@ -161,7 +161,7 @@ function RentalUnitCard({
             value: fmtMoneyCurrency(contract.rentalAmount, currency),
             numeric: true,
           },
-          ...paymentCoverageFields(unit),
+          ...coverageFields(unit),
           guaranteeField(landlordView, contract, guarantee, fmtMoneyCurrency, currency),
           { label: t("property-rental.start"), value: formatDate(contract.startDate) },
         ]

@@ -1,5 +1,6 @@
 // Extracted from ./recurringJournalService.ts to keep that module under the source-size cap.
 /** Pure recurrence dates, entry templates and validation. */
+import { DEFAULT_COMPANY_TIME_ZONE } from "@shared/companyTimeZone";
 import { voucherEntries, type RecurringJournalAccountType, type RecurringJournalEntryTemplate } from "@shared/schema";
 import { toMoney } from "../../../lib/money";
 
@@ -190,7 +191,7 @@ export function validateEndDate(value: string | null | undefined): string | null
 }
 
 export function normalizeTimeZone(value: string | null | undefined): string {
-  const timeZone = String(value || "UTC").trim();
+  const timeZone = String(value || DEFAULT_COMPANY_TIME_ZONE).trim();
   if (!isValidRecurringTimeZone(timeZone)) {
     throw new RecurringJournalError("RECURRING_TIMEZONE_INVALID", `Invalid timezone: ${timeZone}`);
   }

@@ -293,7 +293,7 @@ describe("small cards", () => {
     window.removeEventListener("erp:check-build-info", checked);
   });
 
-  it("saves the company timezone, and device time as no timezone", async () => {
+  it("saves the company timezone", async () => {
     const page = renderPage(<CompanyTimezoneCard />, {
       api: (api) => {
         api.get("/api/company-settings", { timezone: "UTC" });
@@ -303,11 +303,11 @@ describe("small cards", () => {
     const trigger = await screen.findByTestId("select-company-timezone");
     await waitFor(() => expect(trigger).toHaveTextContent("Coordinated Universal Time"));
     await page.user.click(trigger);
-    await page.user.click(await screen.findByTestId("option-timezone-browser"));
+    await page.user.click(await screen.findByTestId("option-timezone-Asia/Beirut"));
     await page.user.click(screen.getByRole("button", { name: /^save/i }));
     expect(await screen.findByText("Timezone saved")).toBeInTheDocument();
     expect(page.sent("POST", "/api/company-settings")).toEqual([
-      { companyId: page.session.company.id, timezone: null },
+      { companyId: page.session.company.id, timezone: "Asia/Beirut" },
     ]);
   });
 

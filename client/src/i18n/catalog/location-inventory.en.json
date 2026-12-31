@@ -505,8 +505,9 @@
   "location-inventory.reportOn": "On",
   "location-inventory.reportOff": "Off",
   "location-inventory.beirutFactory": "Beirut Factory",
-  "location-inventory.beirutFactoryBales": "Beirut Factory · bales",
-  "location-inventory.beirutStockHint": "Current available bales across Beirut Factory",
-  "location-inventory.beirutStockUnavailable": "Beirut Factory stock unavailable.",
-  "location-inventory.stockInHandBales": "Stock in hand (BL)"
+  "location-inventory.beirutFactoryBl": "Beirut Factory · BL",
+  "location-inventory.beirutFactoryAvailable": "Current available bales across Beirut Factory",
+  "location-inventory.beirutFactoryStockBl": "Stock in hand (BL)",
+  "location-inventory.beirutFactoryUnavailable": "Beirut Factory stock unavailable.",
+  "location-inventory.matchedItemsOf": "Matched items: {matched} / {total}"
 }

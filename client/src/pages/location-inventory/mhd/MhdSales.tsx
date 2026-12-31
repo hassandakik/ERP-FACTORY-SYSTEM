@@ -187,9 +187,9 @@ export function SoldHeader() {
 export function BeirutStockHeader() {
   const { t } = useModuleTranslation(locationInventoryCatalog);
   return (
-    <th className="px-3 text-end whitespace-nowrap" title={t("location-inventory.beirutStockHint")} scope="col">
+    <th className="px-3 text-end whitespace-nowrap" title={t("location-inventory.beirutFactoryAvailable")} scope="col">
       {t("location-inventory.beirutFactory")}
-      <span className="block text-xs font-normal">{t("location-inventory.stockInHandBales")}</span>
+      <span className="block text-xs font-normal">{t("location-inventory.beirutFactoryStockBl")}</span>
     </th>
   );
 }
@@ -213,7 +213,7 @@ export function BeirutStockCell({
           ? locationInventoryText("location-inventory.conflictingCodes")
           : value === undefined
             ? locationInventoryText("location-inventory.noMatch")
-            : locationInventoryText("location-inventory.beirutFactoryBales"))
+            : locationInventoryText("location-inventory.beirutFactoryBl"))
       }
       className="px-3 text-end font-semibold tabular-nums text-primary"
     >
@@ -236,12 +236,12 @@ function FactoryCell({ id, rows }: { id?: number; rows?: { stockItemId: number }
   });
   const total = counts?.length ? counts.reduce((a, b) => a + b, 0) : undefined;
   const title = rows
-    ? `Matched items: ${counts?.length} / ${rows.length}`
+    ? locationInventoryText("location-inventory.matchedItemsOf", { matched: counts?.length ?? 0, total: rows.length })
     : value === "conflict"
       ? locationInventoryText("location-inventory.conflictingCodes")
       : value === undefined
         ? locationInventoryText("location-inventory.noMatch")
-        : "Beirut Factory · BL";
+        : locationInventoryText("location-inventory.beirutFactoryBl");
   return <BeirutStockCell value={value} total={total} partial={counts?.length !== rows?.length} title={title} />;
 }
 

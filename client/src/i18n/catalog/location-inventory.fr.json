@@ -505,8 +505,9 @@
   "location-inventory.reportOn": "Activé",
   "location-inventory.reportOff": "Désactivé",
   "location-inventory.beirutFactory": "Usine de Beyrouth",
-  "location-inventory.beirutFactoryBales": "Usine de Beyrouth · balles",
-  "location-inventory.beirutStockHint": "Balles actuellement disponibles à l’usine de Beyrouth",
-  "location-inventory.beirutStockUnavailable": "Stock de l’usine de Beyrouth indisponible.",
-  "location-inventory.stockInHandBales": "Stock disponible (balles)"
+  "location-inventory.beirutFactoryBl": "Usine de Beyrouth · BL",
+  "location-inventory.beirutFactoryAvailable": "Balles actuellement disponibles à l’usine de Beyrouth",
+  "location-inventory.beirutFactoryStockBl": "Stock disponible (BL)",
+  "location-inventory.beirutFactoryUnavailable": "Stock de l’usine de Beyrouth indisponible.",
+  "location-inventory.matchedItemsOf": "Articles correspondants : {matched} / {total}"
 }

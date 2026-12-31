@@ -60,6 +60,16 @@ export async function cleanupStaleTemporaryExportArchives(
 // This promise is intentionally not awaited during module loading.
 void cleanupStaleTemporaryExportArchives();
 
+/** Waits until the file is closed: one still being opened would otherwise appear after it was removed. */
+async function closeOutput(output: fs.WriteStream): Promise<void> {
+  if (output.closed) return;
+  await new Promise<void>((resolve) => {
+    output.once("error", () => undefined);
+    output.once("close", resolve);
+    output.destroy();
+  });
+}
+
 export async function createTemporaryExportArchive(
   jobId: string,
   companies: readonly ExportCompany[],
@@ -86,7 +96,7 @@ export async function createTemporaryExportArchive(
 
     return { ...result, bytesWritten: stat.size, filePath };
   } catch (error) {
-    output.destroy();
+    await closeOutput(output);
     await fs.promises.rm(filePath, { force: true }).catch(() => undefined);
     throw error;
   }

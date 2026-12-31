@@ -470,7 +470,7 @@ describe("applyPartyOpenItemMatchTx", () => {
       expect(first).toEqual({ id: expect.any(Number), replayed: false });
       const [row] = resultRows<Record<string, unknown>>(
         await tx.execute(sql`SELECT domain,party_id,amount::text,currency,created_by,reason,idempotency_key,
-            applied_on=CURRENT_DATE AS today FROM accounting_open_item_matches WHERE id=${first.id}`)
+            applied_on=(now() AT TIME ZONE 'Asia/Beirut')::date AS today FROM accounting_open_item_matches WHERE id=${first.id}`)
       );
       expect(row).toEqual({
         domain: "customer",

@@ -505,8 +505,9 @@
   "location-inventory.reportOn": "مفعّل",
   "location-inventory.reportOff": "متوقف",
   "location-inventory.beirutFactory": "مصنع بيروت",
-  "location-inventory.beirutFactoryBales": "مصنع بيروت · بالات",
-  "location-inventory.beirutStockHint": "البالات المتاحة حاليًا في مصنع بيروت",
-  "location-inventory.beirutStockUnavailable": "مخزون مصنع بيروت غير متاح.",
-  "location-inventory.stockInHandBales": "المخزون المتوفر (بالة)"
+  "location-inventory.beirutFactoryBl": "مصنع بيروت · BL",
+  "location-inventory.beirutFactoryAvailable": "البالات المتوفرة حاليًا في مصنع بيروت",
+  "location-inventory.beirutFactoryStockBl": "المخزون المتوفر (BL)",
+  "location-inventory.beirutFactoryUnavailable": "مخزون مصنع بيروت غير متوفر.",
+  "location-inventory.matchedItemsOf": "الأصناف المطابقة: {matched} / {total}"
 }

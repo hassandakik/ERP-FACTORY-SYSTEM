@@ -1,4 +1,5 @@
 import { and, eq, isNull } from "drizzle-orm";
+import { DEFAULT_COMPANY_TIME_ZONE } from "@shared/companyTimeZone";
 import { canonicalStockMovements, customers, companySettings, inventory, stockItems } from "@shared/schema";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import type { DbTransaction } from "../../db";
@@ -11,7 +12,7 @@ function calendarDate(created: Date, timezone: string | null | undefined) {
   if (!(created instanceof Date) || !Number.isFinite(created.getTime())) return null;
   try {
     return new Intl.DateTimeFormat("en-CA", {
-      timeZone: timezone || "UTC",
+      timeZone: timezone || DEFAULT_COMPANY_TIME_ZONE,
       year: "numeric",
       month: "2-digit",
       day: "2-digit",

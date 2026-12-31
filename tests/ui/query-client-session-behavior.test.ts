@@ -357,7 +357,7 @@ describe("queryClient request helpers", () => {
     await expect(queryFn({ queryKey: statusKey } as Parameters<typeof queryFn>[0])).resolves.toBeNull();
   });
 
-  it("getAppDate formats today in the company timezone and ignores an invalid one", async () => {
+  it("getAppDate formats today in the company timezone, and in Beirut when none or an invalid one is set", async () => {
     const { client } = await loadWith(fakeNetwork());
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-03-01T22:30:00.000Z"));
@@ -367,7 +367,9 @@ describe("queryClient request helpers", () => {
       client.setAppTimezone("America/Los_Angeles");
       expect(client.getAppDate()).toBe("2026-03-01");
       client.setAppTimezone("Not/AZone");
-      expect(client.getAppDate()).toBe(new Date().toLocaleDateString("en-CA"));
+      expect(client.getAppDate()).toBe("2026-03-02");
+      client.setAppTimezone(null);
+      expect(client.getAppDate()).toBe("2026-03-02");
     } finally {
       client.setAppTimezone(null);
       vi.useRealTimers();

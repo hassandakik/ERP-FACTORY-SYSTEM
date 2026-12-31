@@ -53,6 +53,11 @@ describe("company export archive", () => {
 
   it("refuses to produce an empty archive and leaves no file behind", async () => {
     await withFactoryWorld(async () => {
+      // Many at once keeps the disk queue busy, so a file still opening when its export is refused shows up here.
+      const refused = await Promise.allSettled(
+        Array.from({ length: 200 }, () => createScheduledExportArtifact("none", []))
+      );
+      expect(refused.every(({ status }) => status === "rejected")).toBe(true);
       await expect(createScheduledExportArtifact("none", [])).rejects.toThrow("Export aborted");
       const left = await fs.readdir(os.tmpdir());
       expect(left.filter((file) => file.startsWith("erp-export-scheduled-none"))).toEqual([]);

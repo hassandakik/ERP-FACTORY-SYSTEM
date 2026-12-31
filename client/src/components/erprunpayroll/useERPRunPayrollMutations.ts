@@ -35,7 +35,7 @@ export function useERPRunPayrollMutations(printRun: (run: PayrollRun) => void) {
       exchangeRate,
     }: { runId: number; accountId: string } & PayrollPaymentFx) => {
       if (!hs.recordChanges.allowed) throw new Error(hs.recordChanges.reason ?? "");
-      const res = await apiRequest("PATCH", `${API.payroll.runs.path}/${runId}`, {
+      const res = await apiRequest("PATCH", `/api/payroll/runs/${runId}`, {
         action: "pay",
         advanceReview: hs.payDialogRun?.id === runId ? hs.payDialogRun.advanceReview : undefined,
         currency,
@@ -63,7 +63,7 @@ export function useERPRunPayrollMutations(printRun: (run: PayrollRun) => void) {
   const deleteRunMutation = useSaveAction({
     mutationFn: async (runId: number) => {
       if (!hs.recordChanges.allowed) throw new Error(hs.recordChanges.reason ?? "");
-      await apiRequest("DELETE", `${API.payroll.runs.path}/${runId}`, undefined);
+      await apiRequest("DELETE", `/api/payroll/runs/${runId}`, undefined);
     },
     invalidate: [[API.payroll.runs.path]],
     success: t("payroll.draftDeleted"),
@@ -76,7 +76,7 @@ export function useERPRunPayrollMutations(printRun: (run: PayrollRun) => void) {
   const undoRunMutation = useSaveAction({
     mutationFn: async (runId: number) => {
       if (!hs.recordChanges.allowed) throw new Error(hs.recordChanges.reason ?? "");
-      await apiRequest("POST", `${API.payroll.runs.path}/${runId}/undo`, {});
+      await apiRequest("POST", `/api/payroll/runs/${runId}/undo`, {});
     },
     success: { title: t("payroll.payrollUndone"), description: t("payroll.runReversedDraft") },
     onSaved: () => {

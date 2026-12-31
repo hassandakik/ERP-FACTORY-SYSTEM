@@ -16050,6 +16050,22 @@
       "reason": "Table identifier is a literal written in this test file; ids are bound. Test file run only by vitest against the disposable test database (server/db.ts NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
+      "id": "283b5737d379974c53f6",
+      "path": "server/services/factory/bales/managerBaleDate.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "DEFAULT_COMPANY_TIME_ZONE",
+          "source": "shared/companyTimeZone.ts",
+          "validation": "A constant IANA timezone name (Asia/Beirut), not user input."
+        }
+      ],
+      "reason": "The company timezone lookup falls back to one fixed timezone name."
+    },
+    {
       "id": "267ab183961aa9baebd7",
       "path": "server/services/factory/bales/managerBaleDate.ts",
       "kind": "assembled-sql-text",
@@ -16061,6 +16077,16 @@
           "expression": "productionBaleEligibleSql(\"fb\")",
           "source": "server/services/factory/bales/managerBaleDate.ts module-level eligibility predicate",
           "validation": "The alias is fixed to fb and the excluded status values are constants from productionBaleScope."
+        },
+        {
+          "expression": "today",
+          "source": "server/services/factory/bales/managerBaleDate.ts module-level constant",
+          "validation": "Fixed SQL text in the same module; no request value reaches it."
+        },
+        {
+          "expression": "zone",
+          "source": "server/services/factory/bales/managerBaleDate.ts module-level constant",
+          "validation": "Fixed SQL text whose only inserted value is the DEFAULT_COMPANY_TIME_ZONE constant."
         }
       ],
       "reason": "The manager date condition is a fixed SQL expression shared by the history projection and the company-scoped locking query."
