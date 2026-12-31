@@ -1,3 +1,4 @@
+import { previewDraftAdvances } from "../../services/payroll/draftAdvanceReview";
 import { runSourceCorrection } from "../../services/accounting/managementSourceRevisions";
 import { correctClosedPayrollTx } from "../../services/payroll/closedPayrollCorrection";
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
@@ -65,6 +66,7 @@ export function registerPayrollRunUpdateRoutes(app: Express) {
           );
           return res.json(result);
         }
+        if (action === "preview-advances") return res.json(await previewDraftAdvances(companyId, runId));
         if (action === "pay") {
           const paid = await payErpPayrollRun({
             companyId,
@@ -72,13 +74,14 @@ export function registerPayrollRunUpdateRoutes(app: Express) {
             paymentAccountId,
             currency,
             exchangeRate,
+            advanceReview: req.body.advanceReview,
             actor: sessionPostingActor(req, "Payroll run payment"),
           });
           const whatsapp = await notifyPayrollPayment(companyId, paid.paymentAccountId, paid.payDate);
           return res.json({ ...paid.updated, voucher: paid.voucher, whatsapp });
         }
 
-        if (action === "update" || !action) {
+        if (isDraftUpdate(action)) {
           return res.json(await updateErpPayrollRunDraft({ companyId, runId, items, date, notes }));
         }
 
@@ -92,4 +95,8 @@ export function registerPayrollRunUpdateRoutes(app: Express) {
       }
     }
   );
+}
+
+function isDraftUpdate(action: string | null | undefined) {
+  return action === "update" || !action;
 }
