@@ -1,3 +1,4 @@
+import { useItemColumns } from "./useItemColumns";
 import { searchAny } from "@shared/searchNormalization";
 import { type SetStateAction, type Dispatch, useMemo, useState } from "react";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -37,16 +38,7 @@ export function useSalesReportDetailModel() {
   const [viewMode, setViewMode] = useState<"items" | "bySale">("items");
   const [expandedVouchers, setExpandedVouchers] = useState<Set<number>>(new Set());
 
-  const ITEM_COLUMNS = [
-    { id: "qty" as const, label: t("sales-report.qty") },
-    { id: "costPrice" as const, label: t("sales-report.costPrice") },
-    { id: "pricePerBale" as const, label: t("sales-report.priceBale") },
-    { id: "costProfitBale" as const, label: t("sales-report.costProfitBale") },
-    { id: "hassanPrice" as const, label: t("sales-report.hassanSPrice") },
-    { id: "hassanProfitBale" as const, label: t("sales-report.hassanSProfitBale") },
-    { id: "hassanProfitTotal" as const, label: t("sales-report.hassanSProfit") },
-    { id: "costProfitTotal" as const, label: t("sales-report.costProfit") },
-  ];
+  const ITEM_COLUMNS = useItemColumns();
   type ItemColumnId = (typeof ITEM_COLUMNS)[number]["id"];
   // Keep the Cost Profit total available in the selector, but off by default.
   const [hiddenColumns, setHiddenColumns] = useState<Set<ItemColumnId>>(new Set(["costProfitTotal"]));

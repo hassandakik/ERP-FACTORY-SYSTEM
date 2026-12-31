@@ -52,7 +52,7 @@ import { listenWithRetry } from "./startup/listenWithRetry";
 import { logRetailSackActivation } from "./startup/logRetailSackActivation";
 import { registerProcessErrorHandlers } from "./startup/registerProcessErrorHandlers";
 import { startStockTransferOrderWaWorkers } from "./startup/stockTransferOrderWaWorkers";
-import { warmupDb } from "./startup/warmupDb";
+import { prepareDatabase } from "./startup/prepareDatabase";
 import { startSchedulersIfEnabled } from "./startSchedulersIfEnabled";
 import { prepareServerListen } from "./prepareServerListen";
 import { runBootDataOperations } from "./runBootDataOperations";
@@ -272,7 +272,7 @@ void (async () => {
   // migration level. The steps below only read and write business data, and
   // run to completion BEFORE the port opens so a failure keeps the previous
   // deployment serving.
-  warmupDb()
+  prepareDatabase()
     .then(async () => {
       // A PC's local copy must stay byte-for-byte the cloud's: no boot repair,
       // baseline or provisioning writer runs there (the cloud already ran them

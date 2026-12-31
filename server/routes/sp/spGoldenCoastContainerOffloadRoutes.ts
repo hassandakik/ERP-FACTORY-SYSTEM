@@ -17,7 +17,7 @@ import {
   resolveGoldenCoastChargeFunding,
 } from "../../services/accounting/golden-coast-container-offload/goldenCoastContainerOffload";
 import { adjustSpInventoryAtomic, respondToSpInventoryIntegrityError } from "../../services/sp/spInventoryIntegrity";
-import { requireSpCompany } from "./spHelpers";
+import { requireGoldenCoastModule } from "./requireGoldenCoastCompany";
 import { handleFreshStartExcelImport } from "./spGoldenCoastFreshStartImportRoute";
 import type { GoldenCoastPhase8FreshStartGuards } from "../../services/sp/freshStartContainerGuards";
 import { actorFromRequest } from "./spGoldenCoastRouteSupport";
@@ -88,7 +88,7 @@ async function replayedOffloadMovementsTx(
 async function handleOffload(req: Request, res: Response): Promise<void> {
   let companyId: number | null = null;
   try {
-    companyId = await requireSpCompany(req, res);
+    companyId = await requireGoldenCoastModule(req, res);
     if (!companyId) return;
     const selectedCompany = companyId;
     const offloadInput = parseGoldenCoastPhase8OffloadInput({

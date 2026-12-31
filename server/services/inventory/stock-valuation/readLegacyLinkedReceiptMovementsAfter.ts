@@ -1,6 +1,6 @@
+import { companyHasRule } from "../../company-rules/companyRuleRegistry";
 import { sql } from "drizzle-orm";
 import type { DatabaseOrTransaction } from "../../../db";
-import { GC_LSHI_MOVEMENT_COMPANY_ID } from "@shared/gcLshiMovement";
 
 type ReceiptMovement = { locationId: number; stockItemId: number; quantityDelta: string; valueDelta: string };
 
@@ -13,7 +13,7 @@ export async function readLegacyLinkedReceiptMovementsAfter(
   locationIds: number[],
   asOfDate: string
 ): Promise<ReceiptMovement[]> {
-  if (companyId === GC_LSHI_MOVEMENT_COMPANY_ID) return [];
+  if (companyHasRule(companyId, "gc_lshi_position")) return [];
   const result = await executor.execute<ReceiptMovement>(sql`
     SELECT r.location_id AS "locationId", i.stock_item_id AS "stockItemId", i.quantity::text AS "quantityDelta",
       i.value_moved::text AS "valueDelta"

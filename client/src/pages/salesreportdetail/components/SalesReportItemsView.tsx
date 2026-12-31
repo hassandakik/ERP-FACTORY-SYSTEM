@@ -8,6 +8,7 @@
  * SalesReportItemMobileView, matching the pre-extraction split.
  */
 
+import { usePartnerTexts } from "@/hooks/usePartnerName";
 import { Table, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ExpandHeadCell } from "./ExpandHeadCell";
 import { formatNumber } from "@/lib/format";
@@ -140,7 +141,7 @@ function ItemsByLocationTable({
   toggleLocation: (key: string) => void;
   renderItemTotals: () => JSX.Element;
 }) {
-  const { t } = useModuleTranslation(salesReportCatalog);
+  const { t, partner } = usePartnerTexts(salesReportCatalog);
   return (
     <Table mobileLayout="cards">
       <TableHeader className="sticky top-0 z-30 bg-background">
@@ -151,9 +152,13 @@ function ItemsByLocationTable({
           {col("costPrice") && <TableHead className="text-end">{t("sales-report.costPrice")}</TableHead>}
           {col("pricePerBale") && <TableHead className="text-end">{t("sales-report.priceBale")}</TableHead>}
           {col("costProfitBale") && <TableHead className="text-end">{t("sales-report.costProfitBale")}</TableHead>}
-          {col("hassanPrice") && <TableHead className="text-end">{t("sales-report.hassanSPrice")}</TableHead>}
-          {col("hassanProfitBale") && <TableHead className="text-end">{t("sales-report.hassanSProfitBale")}</TableHead>}
-          {col("hassanProfitTotal") && <TableHead className="text-end">{t("sales-report.hassanSProfit")}</TableHead>}
+          {col("hassanPrice") && <TableHead className="text-end">{t("sales-report.hassanSPrice", partner)}</TableHead>}
+          {col("hassanProfitBale") && (
+            <TableHead className="text-end">{t("sales-report.hassanSProfitBale", partner)}</TableHead>
+          )}
+          {col("hassanProfitTotal") && (
+            <TableHead className="text-end">{t("sales-report.hassanSProfit", partner)}</TableHead>
+          )}
           {col("costProfitTotal") && <TableHead className="text-end">{t("sales-report.costProfit")}</TableHead>}
         </TableRow>
       </TableHeader>

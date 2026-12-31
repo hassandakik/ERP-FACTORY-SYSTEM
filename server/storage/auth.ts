@@ -80,7 +80,13 @@ export async function updateCompany(id: number, updates: Partial<InsertCompany>)
     const [before] = await tx.select().from(schema.companies).where(eq(schema.companies.id, id)).for("update");
     if (!before) throw new Error("Company not found");
     const [updated] = await tx.update(schema.companies).set(updates).where(eq(schema.companies.id, id)).returning();
-    const changes = buildAuditChanges(before, updated, ["name", "code"]);
+    const changes = buildAuditChanges(before, updated, [
+      "name",
+      "code",
+      "partnerName",
+      "partnerNameAr",
+      "specialRules",
+    ]);
     if (Object.keys(changes).length > 0)
       await writeAuditEvent(
         {

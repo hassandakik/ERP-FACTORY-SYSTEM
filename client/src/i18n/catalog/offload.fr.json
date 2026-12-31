@@ -8,7 +8,7 @@
   "offload.additionalCharges": "Frais supplémentaires",
   "offload.agent": "Agent",
   "offload.agentAccount": "Compte de l’agent",
-  "offload.agentViaHadiL": "Agent via HADI L'SHI",
+  "offload.agentViaHadiL": "Agent via la société mère",
   "offload.alreadyIncludedGoodsOtw": "Déjà inclus dans les marchandises en route — réparti une seule fois dans le coût du stock au déchargement",
   "offload.alreadyIncludedInGoods": "Déjà inclus dans les marchandises en route",
   "offload.amount": "Montant",
@@ -123,7 +123,7 @@
   "offload.theContainerIsNo": "Le conteneur n’est plus une réception ordinaire en route. Vérifiez son statut en direct avant de continuer.",
   "offload.theSavedReceiptIs": "La réception enregistrée n’est plus éligible. Rouvrez le conteneur et vérifiez son statut en direct.",
   "offload.thisReceiptNeedsLive": "Cette réception nécessite une vérification en direct. Enregistrez plutôt un brouillon.",
-  "offload.threeJournalVouchers": "Trois pièces de journal seront créées : deux dans SP Test Co, une dans HADI L'SHI",
+  "offload.threeJournalVouchers": "Trois pièces de journal seront créées : deux dans cette société, une dans la société mère",
   "offload.totalBales": "Total des balles",
   "offload.totalCharges": "Total des frais",
   "offload.transport": "Transport",
@@ -133,7 +133,7 @@
   "offload.unpaidPayableAccrual": "Dette impayée (provision)",
   "offload.useSaveOfflineDraft": "Utilisez Enregistrer le brouillon hors ligne et reconnectez-vous pour comptabiliser la réception.",
   "offload.voucherBStock": "Pièce B — Création du stock (SP Test Co)",
-  "offload.voucherCAgentCharges": "Pièce C — Frais d’agent (HADI L'SHI)",
+  "offload.voucherCAgentCharges": "Pièce C — Frais d’agent (société mère)",
   "offload.voucherGoodsOtw": "Pièce A — Contrepassation des marchandises en route (SP Test Co)",
   "offload.prepaid": "Prépayé"
 }

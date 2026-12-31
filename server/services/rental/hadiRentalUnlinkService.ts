@@ -1,3 +1,4 @@
+import { companyHasRule } from "../company-rules/companyRuleRegistry";
 import { COMPANY } from "@shared/knownCompanies";
 import { rentalProofTx } from "./rentalProofTx";
 import { lockRentalEvidence } from "./lockRentalEvidence";
@@ -241,7 +242,7 @@ async function loadPlan(tx: DbTransaction, lock: boolean) {
 }
 
 export async function previewHadiRentalUnlink(companyId: number) {
-  check(companyId === COMPANY.HADI, "Only HADI L'SHI can detach these reviewed rentals.");
+  check(companyHasRule(companyId, "linked_shop_rent"), "Only HADI L'SHI can detach these reviewed rentals.");
   return runWithAutoTransferCounterparties([13], async () => {
     try {
       const plan = await db.transaction((tx) => loadPlan(tx, false));
@@ -259,7 +260,7 @@ export async function applyHadiRentalUnlink(
   planHash: string,
   actor: { userId: string; username: string }
 ) {
-  check(companyId === COMPANY.HADI, "Only HADI L'SHI can detach these reviewed rentals.");
+  check(companyHasRule(companyId, "linked_shop_rent"), "Only HADI L'SHI can detach these reviewed rentals.");
   return runWithAutoTransferCounterparties([13], () =>
     db.transaction(async (tx) => {
       const plan = await loadPlan(tx, true);

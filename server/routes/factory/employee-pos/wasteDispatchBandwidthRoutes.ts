@@ -1,3 +1,4 @@
+import { companyHasRule } from "../../../services/company-rules/companyRuleRegistry";
 import { normalizeSearchText } from "@shared/searchNormalization";
 import type { Express, Request } from "express";
 import { sql } from "drizzle-orm";
@@ -63,8 +64,8 @@ function eligibleWasteBalesSql(companyId: number, search: string) {
       AND (
         LOWER(COALESCE(c.name, '')) LIKE '%garbage%'
         OR LOWER(COALESCE(c.name, '')) LIKE '%wiper%'
-        OR COALESCE(p.article_code, '') ILIKE 'HMD16%'
-        OR COALESCE(p.article_code, '') ILIKE 'H&M16%'
+        OR (${companyHasRule(companyId, "hmd16_waste_codes")}
+          AND (COALESCE(p.article_code, '') ILIKE 'HMD16%' OR COALESCE(p.article_code, '') ILIKE 'H&M16%'))
       )
       AND NOT EXISTS (
         SELECT 1

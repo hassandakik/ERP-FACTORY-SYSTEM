@@ -1,3 +1,4 @@
+import { companyHasRule } from "../company-rules/companyRuleRegistry";
 import { COMPANY } from "@shared/knownCompanies";
 import type { propertyPayments } from "@shared/schema";
 import Decimal from "decimal.js";
@@ -54,7 +55,7 @@ export function isSharedReceipt(
 ) {
   return (
     isSharedPayment &&
-    companyId === COMPANY.HADI &&
+    companyHasRule(companyId, "linked_shop_rent") &&
     contractCompanyId === COMPANY.HASSAN_PROPERTIES &&
     HADI_UNLINK_CONTRACT_IDS.some((id) => id === contract.id)
   );

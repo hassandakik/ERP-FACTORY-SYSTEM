@@ -40,6 +40,7 @@ async function main() {
   const { precedingPositionDay } = await import("../shared/netPositionPeriodMovement");
   const { calculateErpOperatingBridge, differenceErpReconciliation } = await import("../shared/erpNetPositionReconciliation");
   const { pool } = await import("../server/db");
+  const { loadCompanyRules } = await import("../server/services/company-rules/loadCompanyRules");
   // Every pooled connection is made read-only before it serves a query:
   // the SET is queued on the new client ahead of any caller's statement.
   pool.on("connect", (client) => {
@@ -59,6 +60,7 @@ async function main() {
   try {
     const readOnly = await pool.query<{ transaction_read_only: string }>("SHOW transaction_read_only");
     if (readOnly.rows[0]?.transaction_read_only !== "on") throw new Error("Refusing to run: the session is not read-only.");
+    await loadCompanyRules();
     const closing = await read(date, false);
     const opening = from ? await read(precedingPositionDay(from), true) : null;
     if (!closing.erpReconciliation || (opening && !opening.erpReconciliation)) throw new Error("Company is not an ERP company or reconciliation sources are unavailable.");

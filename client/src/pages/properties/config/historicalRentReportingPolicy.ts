@@ -1,3 +1,4 @@
+import { hasCompanyRule } from "@shared/companyRules";
 import { COMPANY } from "@shared/knownCompanies";
 import type { Company } from "@/contexts/CompanyContext";
 
@@ -17,12 +18,13 @@ export const HASSAN_PROPERTIES_REPORTING_COMPANY_ID = COMPANY.HASSAN_PROPERTIES;
 export const HASSAN_PROPERTIES_REPORTING_COMPANY_CODE = "HP";
 
 export function hasHassanPropertiesHistoricalReportingPolicy(
-  company: Pick<Company, "id" | "code" | "companyType"> | null | undefined
+  company: Pick<Company, "id" | "code" | "companyType" | "specialRules"> | null | undefined
 ): boolean {
   return (
     company?.companyType === "properties" &&
     company.id === HASSAN_PROPERTIES_REPORTING_COMPANY_ID &&
-    company.code === HASSAN_PROPERTIES_REPORTING_COMPANY_CODE
+    company.code === HASSAN_PROPERTIES_REPORTING_COMPANY_CODE &&
+    hasCompanyRule(company, "properties_rent_history")
   );
 }
 

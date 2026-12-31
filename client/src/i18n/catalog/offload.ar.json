@@ -8,7 +8,7 @@
   "offload.additionalCharges": "رسوم إضافية",
   "offload.agent": "الوكيل",
   "offload.agentAccount": "حساب الوكيل",
-  "offload.agentViaHadiL": "الوكيل عبر HADI L'SHI",
+  "offload.agentViaHadiL": "الوكيل عبر الشركة الأم",
   "offload.alreadyIncludedGoodsOtw": "مشمول بالفعل في البضائع في الطريق — يُوزع على تكلفة المخزون مرة واحدة عند التفريغ",
   "offload.alreadyIncludedInGoods": "مشمول بالفعل في البضائع في الطريق",
   "offload.amount": "المبلغ",
@@ -123,7 +123,7 @@
   "offload.theContainerIsNo": "لم تعد الحاوية استلامًا عاديًا في الطريق. راجع حالتها المباشرة قبل المتابعة.",
   "offload.theSavedReceiptIs": "لم يعد الاستلام المحفوظ مؤهلًا. أعد فتح الحاوية وراجع الحالة المباشرة.",
   "offload.thisReceiptNeedsLive": "يحتاج هذا الاستلام إلى تحقق مباشر. احفظ مسودة بدلًا من ذلك.",
-  "offload.threeJournalVouchers": "ستُنشأ ثلاثة سندات يومية: اثنان في SP Test Co وواحد في HADI L'SHI",
+  "offload.threeJournalVouchers": "ستُنشأ ثلاثة سندات يومية: اثنان في هذه الشركة وواحد في الشركة الأم",
   "offload.totalBales": "إجمالي البالات",
   "offload.totalCharges": "إجمالي الرسوم",
   "offload.transport": "النقل",
@@ -133,7 +133,7 @@
   "offload.unpaidPayableAccrual": "مستحق غير مدفوع (استحقاق)",
   "offload.useSaveOfflineDraft": "استخدم حفظ مسودة دون اتصال ثم أعد الاتصال لترحيل الاستلام.",
   "offload.voucherBStock": "السند B — إنشاء المخزون (SP Test Co)",
-  "offload.voucherCAgentCharges": "السند C — رسوم الوكيل (HADI L'SHI)",
+  "offload.voucherCAgentCharges": "السند C — رسوم الوكيل (الشركة الأم)",
   "offload.voucherGoodsOtw": "السند A — عكس البضائع في الطريق (SP Test Co)",
   "offload.prepaid": "مدفوع مقدمًا"
 }

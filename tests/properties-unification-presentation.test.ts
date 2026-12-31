@@ -90,6 +90,7 @@ describe("Phase 8 rental financial presentation", () => {
         id: 13,
         code: "HP",
         companyType: "properties",
+        specialRules: { properties_rent_history: true },
       })
     ).toBe(true);
     expect(
@@ -97,6 +98,7 @@ describe("Phase 8 rental financial presentation", () => {
         id: 13,
         code: "HP",
         companyType: "factory",
+        specialRules: { properties_rent_history: true },
       })
     ).toBe(false);
     expect(
@@ -104,6 +106,7 @@ describe("Phase 8 rental financial presentation", () => {
         id: 13,
         code: "OTHER",
         companyType: "properties",
+        specialRules: { properties_rent_history: true },
       })
     ).toBe(false);
   });

@@ -8,7 +8,7 @@
   "offload.additionalCharges": "Additional Charges",
   "offload.agent": "Agent",
   "offload.agentAccount": "Agent Account",
-  "offload.agentViaHadiL": "Agent via HADI L'SHI",
+  "offload.agentViaHadiL": "Agent via the parent company",
   "offload.alreadyIncludedGoodsOtw": "Already included in Goods OTW — allocated into stock cost once on offload",
   "offload.alreadyIncludedInGoods": "Already included in Goods OTW",
   "offload.amount": "Amount",
@@ -123,7 +123,7 @@
   "offload.theContainerIsNo": "The container is no longer an ordinary OTW receipt. Review its live status before continuing.",
   "offload.theSavedReceiptIs": "The saved receipt is no longer eligible. Reopen the container and review live status.",
   "offload.thisReceiptNeedsLive": "This receipt needs live verification. Save a draft instead.",
-  "offload.threeJournalVouchers": "Three journal vouchers will be created: two in SP Test Co, one in HADI L'SHI",
+  "offload.threeJournalVouchers": "Three journal vouchers will be created: two in this company, one in the parent company",
   "offload.totalBales": "Total Bales",
   "offload.totalCharges": "Total Charges",
   "offload.transport": "Transport",
@@ -133,7 +133,7 @@
   "offload.unpaidPayableAccrual": "Unpaid Payable (Accrual)",
   "offload.useSaveOfflineDraft": "Use Save offline draft and reconnect to post the receipt.",
   "offload.voucherBStock": "Voucher B — Stock Creation (SP Test Co)",
-  "offload.voucherCAgentCharges": "Voucher C — Agent Charges (HADI L'SHI)",
+  "offload.voucherCAgentCharges": "Voucher C — Agent Charges (parent company)",
   "offload.voucherGoodsOtw": "Voucher A — Goods OTW Reversal (SP Test Co)",
   "offload.prepaid": "Prepaid"
 }

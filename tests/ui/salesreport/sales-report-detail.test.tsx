@@ -14,7 +14,7 @@ const PERIOD = "startDate=2026-11-28&endDate=2026-11-28";
 function open(query = PERIOD, api: RenderPageOptions["api"] = (a) => a.get("/api/sales-report", SALES)) {
   const route = `/sales-report/detail?${query}`;
   window.history.replaceState(null, "", route);
-  return renderPage(<SalesReportDetail />, { route, role: "Admin", api });
+  return renderPage(<SalesReportDetail />, { route, role: "Admin", company: { partnerName: "Hassan" }, api });
 }
 const kpi = (label: string) => screen.getByText(label, { selector: "div" }).nextSibling;
 

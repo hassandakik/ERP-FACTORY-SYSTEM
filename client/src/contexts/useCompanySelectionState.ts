@@ -3,6 +3,7 @@ import { defined } from "@shared/defined";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
+import type { CompanyRules } from "@shared/companyRules";
 import { retailWorkspaceLandingPath } from "@shared/retailWorkspaceLanding";
 import { queryClient, setAppTimezone } from "@/lib/queryClient";
 import type { CompanySwitchResult } from "./companySwitchRequest";
@@ -37,6 +38,9 @@ export interface Company {
   role?: string;
   companyType: CompanyType;
   displayCurrency?: string | null;
+  specialRules?: CompanyRules;
+  partnerName?: string | null;
+  partnerNameAr?: string | null;
   assignedLocationId?: number | null;
   posStation?: number | null;
   cashAccountId?: number | null;
@@ -68,6 +72,9 @@ function mapCompanyAssignment(assignment: UserCompanyAssignment): Company {
     role: assignment.role,
     companyType: assignment.companyType,
     displayCurrency: assignment.displayCurrency,
+    specialRules: assignment.specialRules,
+    partnerName: assignment.partnerName,
+    partnerNameAr: assignment.partnerNameAr,
     assignedLocationId: assignment.assignedLocationId,
     posStation: assignment.posStation,
     cashAccountId: assignment.cashAccountId,
@@ -77,6 +84,16 @@ function mapCompanyAssignment(assignment: UserCompanyAssignment): Company {
     canAccessCustomers: assignment.canAccessCustomers,
     canDeleteRecords: assignment.canDeleteRecords,
   };
+}
+
+/** The selected company with the rules and partner name last saved in Settings. */
+function useSavedSettings(selected: Company | null, companies: Company[]): Company | null {
+  return useMemo(() => {
+    const saved = companies.find((company) => company.id === selected?.id);
+    if (!selected || !saved) return selected;
+    const { specialRules, partnerName, partnerNameAr } = saved;
+    return { ...selected, specialRules, partnerName, partnerNameAr };
+  }, [selected, companies]);
 }
 
 /**
@@ -245,7 +262,7 @@ export function useCompanySelectionState() {
     []
   );
   return {
-    selectedCompany,
+    selectedCompany: useSavedSettings(selectedCompany, companies),
     isSyncingCompany,
     externalSessionState,
     setExternalSessionState,

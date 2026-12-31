@@ -21,6 +21,8 @@ import {
   numberOrNull,
   applyHeader,
 } from "./exportHelpers";
+import { partnerNameIn } from "@shared/partnerName";
+import { storage } from "../../storage";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // Sent by useSupplierProfitCheckResults.ts and useSupplierProfitCheckSafeModel.tsx.
@@ -105,7 +107,7 @@ export function registerSupplierProfitInternalExportRoutes(app: Express, officeO
         subtitle.font = { color: { argb: NAVY } };
         subtitle.alignment = { horizontal: "center" };
 
-        const headers = reportHeaders();
+        const headers = reportHeaders(partnerNameIn(await storage.getCompanyById(companyId), "en"));
         const header = sheet.addRow(headers);
         header.eachCell(applyHeader);
         header.height = 28;
@@ -232,7 +234,7 @@ export function registerSupplierProfitInternalExportRoutes(app: Express, officeO
   );
 }
 
-function reportHeaders() {
+function reportHeaders(partner: string) {
   return [
     "Item Code",
     "Item Name",
@@ -249,8 +251,8 @@ function reportHeaders() {
     "Est. Total Sales",
     "Est. Cost Profit",
     "Inventory Avg Cost",
-    "Hassan Price",
-    "Hassan Profit",
+    `${partner} Price`,
+    `${partner} Profit`,
     "Current Stock",
     "PO Price Source",
   ];

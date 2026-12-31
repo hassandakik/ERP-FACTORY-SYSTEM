@@ -1,4 +1,4 @@
-import { GC_LSHI_MOVEMENT_COMPANY_ID } from "@shared/gcLshiMovement";
+import { hasCompanyRule } from "@shared/companyRules";
 import { differencePositionMoney } from "@shared/netPositionPeriodMovement";
 import { getErpNetPositionAdjustments } from "./erpNetPositionAdjustments";
 import { showsErpPositionComparison } from "@shared/erpPositionComparisonScope";
@@ -7,7 +7,7 @@ import type { NetProfitData } from "./NetProfitDetailsTypes";
 
 type ReportCompany = Parameters<typeof showsErpPositionComparison>[0];
 export function isLubumbashiErp(company: ReportCompany) {
-  return company?.id === GC_LSHI_MOVEMENT_COMPANY_ID && company.companyType === "erp";
+  return company?.companyType === "erp" && hasCompanyRule(company, "gc_lshi_position");
 }
 
 /** Zambia's profit bridge inputs: access cash, sales, returns and the reported unrealized FX (gain less loss). */
@@ -44,31 +44,29 @@ export function buildPositionSummary(data: NetProfitData, selectedCompany: Repor
   const showPositionComparison =
     isLubumbashiErp(selectedCompany) ||
     showsErpPositionComparison(selectedCompany) ||
-    (selectedCompany?.id === 8 && selectedCompany.companyType === "erp");
+    (selectedCompany?.companyType === "erp" && hasCompanyRule(selectedCompany, "kinshasa_profit_basis"));
 
   return { adjustedReport, forUsTotal, onUsTotal, isPositive, netPos, assetPct, showPositionComparison };
 }
 
 function companyIncome(data: NetProfitData, selectedCompany: NonNullable<ReportCompany>) {
   return {
-    kinshasa:
-      selectedCompany.id === 8
-        ? {
-            accessCash: data.income.accounts.find(({ code }) => code === "ACCCAS")?.value ?? 0,
-            salesReturns: data.income.accounts.find(({ code }) => code === "SALES-RETURNS")?.value ?? 0,
-            postedSales: data.income.accounts.find(({ code }) => code === "SALES_REV")?.value ?? 0,
-            basis: data.erpReconciliation?.kinshasaBasis,
-            exactCost: data.erpReconciliation?.salesInventoryCost,
-          }
-        : undefined,
-    jnahIncome:
-      selectedCompany.id === 17
-        ? {
-            accessMoney: data.income.accounts.find(({ code }) => code === "ACCMON")?.value ?? 0,
-            salesReturns: data.income.accounts.find(({ code }) => code === "SALES-RETURNS")?.value ?? 0,
-          }
-        : undefined,
-    mali: selectedCompany.id === 9 ? { ledgerBasis: data.maliLedgerBasis } : undefined,
+    kinshasa: hasCompanyRule(selectedCompany, "kinshasa_profit_basis")
+      ? {
+          accessCash: data.income.accounts.find(({ code }) => code === "ACCCAS")?.value ?? 0,
+          salesReturns: data.income.accounts.find(({ code }) => code === "SALES-RETURNS")?.value ?? 0,
+          postedSales: data.income.accounts.find(({ code }) => code === "SALES_REV")?.value ?? 0,
+          basis: data.erpReconciliation?.kinshasaBasis,
+          exactCost: data.erpReconciliation?.salesInventoryCost,
+        }
+      : undefined,
+    jnahIncome: hasCompanyRule(selectedCompany, "jnah_supplier_history")
+      ? {
+          accessMoney: data.income.accounts.find(({ code }) => code === "ACCMON")?.value ?? 0,
+          salesReturns: data.income.accounts.find(({ code }) => code === "SALES-RETURNS")?.value ?? 0,
+        }
+      : undefined,
+    mali: hasCompanyRule(selectedCompany, "mali_booked_rent") ? { ledgerBasis: data.maliLedgerBasis } : undefined,
   };
 }
 export function buildProfitReconciliation(
@@ -80,10 +78,10 @@ export function buildProfitReconciliation(
   const data = adjustedReport;
   const { forUsTotal, onUsTotal } = data;
   const zambiaAdjustments =
-    selectedCompany?.id === 19 && selectedCompany.companyType === "erp"
+    selectedCompany?.companyType === "erp" && hasCompanyRule(selectedCompany, "zambia_profit_bridge")
       ? zambiaReconciliation(adjustedReport)
       : undefined;
-  const beira = selectedCompany?.id === 7 && selectedCompany.companyType === "erp";
+  const beira = selectedCompany?.companyType === "erp" && hasCompanyRule(selectedCompany, "beira_stock_history");
   const { historicalStockDifference, allTimeEvidence: beiraAllTimeEvidence } = beiraStockEvidence(
     beira,
     fromDate,

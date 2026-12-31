@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { API } from "@/lib/api/endpoints";
 import type { CompanySettingsRow, Location, PosEditVoucher, PosToast, PosViewEntry } from "../pos-components/posTypes";
 import type { PosLocationChoice } from "./posSaleContracts";
+import { hasCompanyRule } from "@shared/companyRules";
 import { useGoldenCoastPosReadiness, type GoldenCoastPosGate } from "./useGoldenCoastPosReadiness";
 
 export interface PosSaleSession {
@@ -43,7 +44,10 @@ export function usePosSaleSession(props: { posUser?: AuthMe; editVoucherId?: str
   const { toast } = useToast();
   const [posSelectedLocation, setPosSelectedLocation] = useState<Location | null>(null);
   const isSpCompany = selectedCompany?.companyType === "supplier_partner";
-  const goldenCoast = useGoldenCoastPosReadiness(selectedCompany?.id, isSpCompany);
+  const goldenCoast = useGoldenCoastPosReadiness(
+    selectedCompany?.id,
+    isSpCompany && hasCompanyRule(selectedCompany, "golden_coast")
+  );
 
   const { data: posAssignedLocations = [], isLoading: locationsLoading } = useQuery<Location[]>({
     queryKey: posUser ? [API.locations.mine.path] : [],

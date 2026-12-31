@@ -1,3 +1,4 @@
+import { companyHasRule } from "../../company-rules/companyRuleRegistry";
 import { COMPANY } from "@shared/knownCompanies";
 import { tradingProvisioningMessages } from "./tradingProvisioningMessages";
 
@@ -97,14 +98,14 @@ type SupplierIdentity = { legalName: string; code?: string; companyId?: number }
 export function isJnahTradingPair(sourceName: string, pair?: TradingPair): boolean {
   return (
     pair?.sourceCompanyId === COMPANY.HASSAN_PROPERTIES &&
-    pair.destinationCompanyId === COMPANY.JNAH &&
+    companyHasRule(pair.destinationCompanyId, "jnah_goods_credit") &&
     normalizedTradingName(sourceName) === "hassantrading"
   );
 }
 
 function isJnahGoodsCredit(supplier: SupplierIdentity): boolean {
   return (
-    supplier.companyId === COMPANY.JNAH &&
+    companyHasRule(supplier.companyId, "jnah_goods_credit") &&
     supplier.code?.trim().toUpperCase() === "JNAHGO" &&
     normalizedTradingName(supplier.legalName) === "jnahgoodscredit"
   );

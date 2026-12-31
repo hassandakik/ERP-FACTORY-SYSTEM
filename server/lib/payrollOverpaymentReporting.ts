@@ -1,4 +1,4 @@
-import { COMPANY } from "@shared/knownCompanies";
+import { companyHasRule } from "../services/company-rules/companyRuleRegistry";
 
 /**
  * Company 12 management-dashboard presentation exception.
@@ -19,5 +19,7 @@ export const OCTOBER_2026_PAYROLL_OVERPAYMENT_ACCOUNT_ID = 4175;
 export const OCTOBER_2026_PAYROLL_OVERPAYMENT_ACCOUNT = "Payroll Overpayments Receivable - October 2026";
 
 export function isExcludedFromCompany12ManagementReports(companyId: number, account: { id: number }): boolean {
-  return companyId === COMPANY.JNAH_FACTORY && account.id === OCTOBER_2026_PAYROLL_OVERPAYMENT_ACCOUNT_ID;
+  return (
+    companyHasRule(companyId, "factory_payroll_history") && account.id === OCTOBER_2026_PAYROLL_OVERPAYMENT_ACCOUNT_ID
+  );
 }
