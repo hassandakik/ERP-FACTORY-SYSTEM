@@ -14,32 +14,31 @@ import { approvalReasonLabel } from "./retailTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
 
-/**
- * Manager sign-off for a discount above the company limit or a manual price override.
- * The manager types their own ERP credentials; the server re-prices the exact cart,
- * fingerprints it and returns a short-lived token that checkout consumes once.
- */
-export function RetailApprovalDialog({
-  open,
-  reasons,
-  pending,
-  error,
-  onClose,
-  onApprove,
-}: {
+interface RetailApprovalDialogProps {
   open: boolean;
   reasons: string[];
   pending: boolean;
   error: string | null;
   onClose: () => void;
   onApprove: (username: string, password: string) => void;
-}) {
+}
+
+/**
+ * Manager sign-off for a discount above the company limit or a manual price override.
+ * The manager types their own ERP credentials; the server re-prices the exact cart,
+ * fingerprints it and returns a short-lived token that checkout consumes once.
+ * The form exists only while the window is open, so closing it forgets the credentials
+ * and the next person at the till starts from empty fields.
+ */
+export function RetailApprovalDialog({ open, ...form }: RetailApprovalDialogProps) {
+  return open ? <RetailApprovalForm {...form} /> : null;
+}
+
+function RetailApprovalForm({ reasons, pending, error, onClose, onApprove }: Omit<RetailApprovalDialogProps, "open">) {
   const { t } = useModuleTranslation(posCatalog);
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-
-  if (!open) return null;
 
   return (
     <Dialog open onOpenChange={(value) => !value && onClose()}>
