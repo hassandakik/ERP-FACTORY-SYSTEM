@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-31T23:48:42.881Z",
+  "changes": [
+    "Updating the system works again: saving each company's special rules no longer stops a new version from starting."
+  ]
+}

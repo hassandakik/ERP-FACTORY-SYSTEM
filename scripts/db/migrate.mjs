@@ -167,6 +167,8 @@ async function recordHistory(client, migration, mode, executionMs, details = nul
 // already at 0078 simply runs 0079 like any other migration.
 const MANAGEMENT_LOCK = "0078_management_lock_coverage_and_deduction_sources";
 const PORTABLE_GUARDS = "0079_portable_management_guard_scope";
+// These read or backfill every company under FORCE RLS; the scope ends with the transaction.
+const ALL_COMPANIES = new Set(["0067_validate_historical_constraints", MANAGEMENT_LOCK, "0135_company_special_rules"]);
 
 function* migrationBatches(migrations) {
   for (let i = 0; i < migrations.length; i++) {
@@ -207,9 +209,7 @@ async function applyOne(client, migration, companion = null) {
   try {
     await client.query("SET LOCAL lock_timeout = '15s'");
     await client.query("SET LOCAL statement_timeout = '30min'");
-    // Both historical validation and the deduction backfill must see all
-    // companies under FORCE RLS. Commit/rollback clears this local setting.
-    if (migration.id === "0067_validate_historical_constraints" || migration.id === MANAGEMENT_LOCK) {
+    if (ALL_COMPANIES.has(migration.id)) {
       await client.query("SELECT set_config('app.company_scope_maintenance', 'on', true)");
     }
     // 0107 targets the exact historical transfer ST-1-2026-000046 in company 1.
