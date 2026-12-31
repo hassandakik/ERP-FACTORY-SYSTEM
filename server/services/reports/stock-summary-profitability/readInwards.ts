@@ -96,6 +96,7 @@ export async function readInwardsTx(tx: DbTransaction, input: InwardsScope) {
   }
   const summary = summarizeInwards(scoped);
   const canAllocate = !groups.size && !items.size && (fullScope || !raw.some((r) => r.locationId === null));
+  const unitemized = unallocated.filter((row) => row.stockItemId === null && row.source.startsWith("evidence:"));
   return {
     status: "calculated_unverified" as const,
     companyId,
@@ -110,6 +111,8 @@ export async function readInwardsTx(tx: DbTransaction, input: InwardsScope) {
       mirrorLines,
       unallocatedLines: unallocated.length,
       unallocatedValue: canAllocate ? sumMoney(unallocated.map((r) => r.value)).toFixed() : null,
+      unitemizedPeriodValue: canAllocate ? sumMoney(unitemized.map((r) => r.value)).toFixed() : null,
+      otherUnallocatedLines: unallocated.length - unitemized.length,
     },
     evidenceWarnings: [
       ...summary.evidenceWarnings,

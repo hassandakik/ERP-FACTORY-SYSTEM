@@ -61,7 +61,18 @@ export async function readOpeningBalanceTx(
   tx: DbTransaction,
   input: OpeningBalanceScope
 ): Promise<OpeningBalanceResult> {
-  const asOf = openingCutoff(input.startDate);
+  return readHistoricalBalanceTx(tx, input, openingCutoff(input.startDate));
+}
+
+/** Shared snapshot at an explicit inclusive business date. Unlike opening,
+ * closing today never needs to pretend the report starts tomorrow. */
+export async function readHistoricalBalanceTx(
+  tx: DbTransaction,
+  input: OpeningBalanceScope,
+  asOf: string
+): Promise<OpeningBalanceResult> {
+  openingCutoff(input.startDate);
+  openingCutoff(asOf);
   const companyId = await assertTransactionCompanyScope(tx, input.companyId);
   const [company] = await tx
     .select({
@@ -72,7 +83,8 @@ export async function readOpeningBalanceTx(
     .where(eq(companies.id, companyId))
     .limit(1);
   if (!company) throw new Error("STOCK_OPENING_COMPANY_NOT_FOUND");
-  if (input.startDate > (await companyBusinessDate(companyId, tx))) throw new Error("STOCK_OPENING_FUTURE_START_DATE");
+  const businessDate = await companyBusinessDate(companyId, tx);
+  if (input.startDate > businessDate || asOf > businessDate) throw new Error("STOCK_OPENING_FUTURE_START_DATE");
   // These workspaces have their own stock subledgers. Do not mistake ERP
   // bale mirrors or an empty ERP inventory for real factory/retail stock.
   if (company.type === "factory" || company.type === "factory_v2" || company.type === "retail") {

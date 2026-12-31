@@ -42,7 +42,7 @@ export function openingCutoff(startDate: string): string {
 }
 
 // Database numerics are exact strings. Do not coerce invalid evidence to zero.
-function exact(value: string) {
+export function exactStockNumber(value: string) {
   if (!/^-?\d+(?:\.\d+)?$/.test(value)) throw new Error("STOCK_OPENING_INVALID_NUMERIC_EVIDENCE");
   const result = new MoneyDecimal(value);
   if (!result.isFinite()) throw new Error("STOCK_OPENING_INVALID_NUMERIC_EVIDENCE");
@@ -50,8 +50,8 @@ function exact(value: string) {
 }
 
 export function projectOpeningRow(locationId: number, row: HistoricalLocationInventoryRow): OpeningRow {
-  const qty = exact(row.quantity);
-  const value = exact(row.totalValue);
+  const qty = exactStockNumber(row.quantity);
+  const value = exactStockNumber(row.totalValue);
   const hasStock = qty.gt(0);
   const shortage = qty.lt(0) && value.lt(0);
   const ownedValue = hasStock && value.gte(0) ? value : new MoneyDecimal(0);
