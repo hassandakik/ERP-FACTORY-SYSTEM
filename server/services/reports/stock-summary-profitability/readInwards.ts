@@ -100,6 +100,7 @@ export async function readInwardsTx(tx: DbTransaction, input: InwardsScope) {
     status: "calculated_unverified" as const,
     companyId,
     currency: company.currency ?? "USD",
+    companyType: company.type,
     startDate: input.startDate,
     endDate: input.endDate,
     locationIds: ids,

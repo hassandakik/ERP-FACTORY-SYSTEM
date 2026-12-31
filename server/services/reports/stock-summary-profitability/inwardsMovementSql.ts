@@ -10,6 +10,9 @@ export type PeriodMovementRow = {
   value: string;
   basis: string;
   declaredValue: string | null;
+  voucherId?: number | null;
+  documentValue?: string | null;
+  commercialCost?: string | null;
 };
 
 // Match the historical replay's exact direction and cost basis. Both transfer
@@ -49,12 +52,12 @@ export function periodMovementSql(companyId: number, locationIds: number[], star
           AND e.quantity_delta<0)
         AND (r.accounting_basis<>'git' OR COUNT(*)=2)
     ),
-    movements(source, line_id, location_id, stock_item_id, day, qty, value, basis, declared) AS (
+    movements(source, line_id, location_id, stock_item_id, day, qty, value, basis, declared, voucher_id, document_value, commercial_cost) AS (
       SELECT 'offload', i.id, o.location_id, i.stock_item_id,
         COALESCE(c.offload_date,o.offloaded_at::date), i.quantity,
         CASE WHEN i.quantity < 0 THEN -1 ELSE 1 END * ABS(COALESCE(i.value_moved,i.total_value,i.quantity*i.rate,0)),
         CASE WHEN i.value_moved IS NOT NULL THEN 'posted' WHEN i.total_value IS NOT NULL THEN 'stored-total' ELSE 'rate' END,
-        i.total_value
+        i.total_value,NULL::int,NULL::numeric,NULL::numeric
       FROM container_offload_items i JOIN container_offloads o ON o.id=i.offload_id
       JOIN containers c ON c.id=o.container_id
       WHERE c.company_id=${companyId} AND c.deleted_at IS NULL AND NOT o.optional
@@ -64,22 +67,23 @@ export function periodMovementSql(companyId: number, locationIds: number[], star
       SELECT 'transfer-in', i.id, t.destination_location_id, i.stock_item_id, v.day, i.quantity,
         ABS(COALESCE(i.value_moved,i.total_amount,i.quantity*i.rate,0)),
         CASE WHEN i.value_moved IS NOT NULL THEN 'posted' WHEN i.total_amount IS NOT NULL THEN 'stored-total' ELSE 'rate' END,
-        i.total_amount
+        i.total_amount,v.id,NULL,NULL
       FROM stock_transfer_items i JOIN stock_transfer_vouchers t ON t.id=i.transfer_id
       JOIN posted v ON v.id=t.voucher_id WHERE t.destination_location_id IN ${locationIds}
       UNION ALL
       SELECT 'transfer-out', i.id, COALESCE(i.source_location_id,t.source_location_id), i.stock_item_id, v.day, -i.quantity,
         -ABS(COALESCE(i.value_moved,i.total_amount,i.quantity*i.rate,0)),
         CASE WHEN i.value_moved IS NOT NULL THEN 'posted' WHEN i.total_amount IS NOT NULL THEN 'stored-total' ELSE 'rate' END,
-        -i.total_amount
+        -i.total_amount,v.id,NULL,NULL
       FROM stock_transfer_items i JOIN stock_transfer_vouchers t ON t.id=i.transfer_id
       JOIN posted v ON v.id=t.voucher_id WHERE COALESCE(i.source_location_id,t.source_location_id) IN ${locationIds}
       UNION ALL
-      SELECT CASE WHEN LOWER(TRIM(a.adjustment_type))='production' THEN 'production' ELSE 'adjustment' END,
+      SELECT CASE LOWER(TRIM(a.adjustment_type)) WHEN 'production' THEN 'production'
+        WHEN 'consumption' THEN 'consumption' ELSE 'adjustment' END,
         i.id,a.location_id,i.stock_item_id,v.day,d.qty,
         CASE WHEN d.inward THEN 1 ELSE -1 END * ABS(COALESCE(i.value_moved,i.total_amount,i.quantity*i.rate,0)),
         CASE WHEN i.value_moved IS NOT NULL THEN 'posted' WHEN i.total_amount IS NOT NULL THEN 'stored-total' ELSE 'rate' END,
-        CASE WHEN d.inward THEN 1 ELSE -1 END * ABS(i.total_amount)
+        CASE WHEN d.inward THEN 1 ELSE -1 END * ABS(i.total_amount),v.id,NULL,NULL
       FROM stock_adjustment_items i JOIN stock_adjustment_vouchers a ON a.id=i.adjustment_id
       JOIN posted v ON v.id=a.voucher_id
       CROSS JOIN LATERAL (SELECT LOWER(TRIM(COALESCE(a.adjustment_type,'')))='production'
@@ -91,27 +95,29 @@ export function periodMovementSql(companyId: number, locationIds: number[], star
         i.id,i.location_id,i.stock_item_id,v.day,
         i.quantity * CASE WHEN v.voucher_type='Credit Note' THEN 1 ELSE -1 END,
         ABS(COALESCE(i.value_moved,i.quantity*i.inventory_cost,0)) * CASE WHEN v.voucher_type='Credit Note' THEN 1 ELSE -1 END,
-        CASE WHEN i.value_moved IS NOT NULL THEN 'posted' ELSE 'rate' END, NULL
+        CASE WHEN i.value_moved IS NOT NULL THEN 'posted' ELSE 'rate' END, NULL,
+        v.id,i.total_value,i.quantity*i.inventory_cost
       FROM credit_note_items i JOIN posted v ON v.id=i.voucher_id WHERE i.location_id IN ${locationIds}
       UNION ALL
       SELECT 'sale',i.id,v.location_id,i.stock_item_id,v.day,-i.quantity,
         -COALESCE(i.value_moved,ABS(COALESCE(i.total_cost,i.quantity*i.cost_price,0))),
-        CASE WHEN i.value_moved IS NOT NULL THEN 'posted' WHEN i.total_cost IS NOT NULL THEN 'stored-total' ELSE 'rate' END,NULL
+        CASE WHEN i.value_moved IS NOT NULL THEN 'posted' WHEN i.total_cost IS NOT NULL THEN 'stored-total' ELSE 'rate' END,NULL,v.id,i.total_sales,i.total_cost
       FROM sales_items i JOIN posted v ON v.id=i.voucher_id WHERE v.location_id IN ${locationIds}
       UNION ALL
-      SELECT 'supplier-return',r.id,r.location_id,r.stock_item_id,v.day,-r.quantity,-r.inventory_reduction_usd,'posted',NULL
+      SELECT 'supplier-return',r.id,r.location_id,r.stock_item_id,v.day,-r.quantity,-r.inventory_reduction_usd,'posted',NULL,v.id,r.supplier_credit_usd,NULL
       FROM erp_supplier_return_lines r JOIN posted v ON v.id=r.voucher_id AND v.company_id=r.company_id
       WHERE r.company_id=${companyId} AND r.location_id IN ${locationIds}
       UNION ALL
       SELECT CASE WHEN x.source_id IS NOT NULL THEN 'evidence:voided:' ELSE 'evidence:' END||e.source_type,e.id,e.location_id,e.stock_item_id,e.movement_date,
-        COALESCE(e.quantity_delta,0),e.value_delta,'posted',NULL
+        COALESCE(e.quantity_delta,0),e.value_delta,'posted',NULL,NULL,NULL,NULL
       FROM dated_evidence e LEFT JOIN voided_receipts x ON x.source_id=e.source_id AND x.location_id=e.location_id
         AND x.stock_item_id=e.stock_item_id AND x.movement_date=e.movement_date
         AND e.source_type IN ('intercompany-receipt-settlement','intercompany-receipt-settlement-reversal',
           'linked-periodic-original','intercompany-periodic-stock-hold','intercompany-periodic-stock-hold-restore')
     )
     SELECT source,line_id AS "lineId",location_id AS "locationId",stock_item_id AS "stockItemId",
-      day::text,qty::text AS quantity,value::text,basis,declared::text AS "declaredValue"
+      day::text,qty::text AS quantity,value::text,basis,declared::text AS "declaredValue",voucher_id AS "voucherId",
+      document_value::text AS "documentValue",commercial_cost::text AS "commercialCost"
     FROM movements ORDER BY day,source,line_id
   `;
 }
