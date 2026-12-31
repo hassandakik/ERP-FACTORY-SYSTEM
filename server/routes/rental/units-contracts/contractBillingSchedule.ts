@@ -43,3 +43,28 @@ export function expectedDueAsOf(
 ): number {
   return rentalExpectedDue(contract, rows, asOf).toNumber();
 }
+
+/** Inclusive occupancy dates for an allocated rental period. The next billing
+ * date defines the end, including short months and calendar-month leases. */
+export function rentalPeriodDates(
+  contract: BillingScheduleContract & { endDate?: string | Date | null },
+  year: number,
+  month: number
+): { periodStart: string | null; periodEnd: string | null } {
+  const empty = { periodStart: null, periodEnd: null };
+  if (!Number.isInteger(year) || year < 1000 || year > 9998 || !Number.isInteger(month) || month < 1 || month > 12)
+    return empty;
+  const iso = (value: string | Date) => typeof value === "string" ? value.slice(0,10) : value.toISOString().slice(0,10);
+  const start = iso(contract.startDate);
+  const end = contract.endDate ? iso(contract.endDate) : null;
+  const schedule = contractBillingSchedule(contract);
+  const due = schedule.dueDate(year, month);
+  const next = schedule.dueDate(month === 12 ? year + 1 : year, month === 12 ? 1 : month + 1);
+  const last = new Date(next + "T00:00:00Z");
+  if (!Number.isFinite(last.getTime()) || !/^\d{4}-\d{2}-\d{2}$/.test(due)) return empty;
+  last.setUTCDate(last.getUTCDate() - 1);
+  const lastDay = last.toISOString().slice(0,10);
+  const periodStart = due < start ? start : due;
+  const periodEnd = end && end < lastDay ? end : lastDay;
+  return periodStart <= periodEnd ? { periodStart, periodEnd } : empty;
+}

@@ -20,6 +20,8 @@ type Unit = {
   prepaidCredit?: number | null;
   billingDay?: number | null;
   nextBillingDate?: string | null;
+  paidThrough?: string | null;
+  nextPaymentDueDate?: string | null;
   isShared?: boolean;
   isInternalLeaseProjection?: boolean;
   sourceModule?: "ERP" | "FACTORY" | null;
@@ -39,6 +41,8 @@ export type Contract = {
   guaranteePostedAmount: string | null;
   rentalAmount: string;
   startDate: string;
+  paidThrough?: string | null;
+  nextPaymentDueDate?: string | null;
   endDate?: string | null;
   status: string;
   notes: string | null;
@@ -62,6 +66,8 @@ export type LedgerRow = {
   accrualVoucherId?: number | null;
   // FIX #7: backend-calculated fields from detail endpoint
   dueDate?: string;
+  periodStart?: string | null;
+  periodEnd?: string | null;
   isDue?: boolean;
   expectedAsOf?: number;
   effectivePaidAmount?: number;
@@ -80,6 +86,8 @@ export type Payment = {
   paymentDate: string;
   forYear: number;
   forMonth: number;
+  periodStart?: string | null;
+  periodEnd?: string | null;
   cashAccountId: number | null;
   notes: string | null;
   postingStatus?: string;
