@@ -1,4 +1,5 @@
 import { formatDate } from "@/lib/format";
+import { paymentCoverageFields } from "../paymentCoverageFields";
 import { guaranteePaid, rentPaid } from "../paidStatus";
 import { Trash2, Pencil } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -125,17 +126,6 @@ const guaranteeField = (
         : "—",
   numeric: true,
 });
-
-/** When the next rent is due, and how far the rent is paid once any of it is. */
-function paymentCoverageFields(unit: Unit) {
-  const nextDue = unit.nextPaymentDueDate === undefined ? unit.nextBillingDate : unit.nextPaymentDueDate;
-  return [
-    { label: propertyRentalText("property-rental.nextPaymentDue"), value: nextDue ? formatDate(nextDue) : "—" },
-    ...(unit.paidThrough
-      ? [{ label: propertyRentalText("property-rental.paidThrough"), value: formatDate(unit.paidThrough) }]
-      : []),
-  ];
-}
 
 function RentalUnitCard({
   unit,
