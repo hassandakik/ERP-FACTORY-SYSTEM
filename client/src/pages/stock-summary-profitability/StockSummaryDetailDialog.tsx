@@ -15,18 +15,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { DataTable } from "@/components/ui/data-table";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { TableTotals } from "@/components/ui/table-totals";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
 import { stockSummaryProfitabilityCatalog } from "@/i18n/catalog/stock-summary-profitability";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { ensureCompanyForNavigation } from "@/lib/ensureCompanyForNavigation";
-import { cn } from "@/lib/utils";
 import { voidAsync } from "@/lib/voidAsync";
-import type { ExportCell, ExportColumn, ExportFile, ExportTable } from "./exportFileParts";
+import type { ExportCell, ExportColumn, ExportFile, ExportRow, ExportTable } from "./exportFileParts";
 import { isNegative, moneyText, quantityText } from "./stockSummaryColumns";
 import {
   breakdownTable,
@@ -95,12 +93,8 @@ function ReferenceLinks({ line, references }: { line: StockReportDetailLine; ref
   );
 }
 
-const headClass = (column: ExportColumn) => (column.kind === "text" ? undefined : "text-end");
-const cellClass = (column: ExportColumn, cell: ExportCell) =>
-  cn(
-    column.kind !== "text" && "text-end tabular-nums whitespace-nowrap",
-    column.kind === "money" && isNegative(cell.amount ?? null) && "text-destructive"
-  );
+const lossClass = (column: ExportColumn, cell: ExportCell) =>
+  column.kind === "money" && isNegative(cell.amount ?? null) ? "text-destructive" : undefined;
 
 function Lines({
   detail,
@@ -113,60 +107,39 @@ function Lines({
 }) {
   const columns = lineColumns(detailSection(opened.section), detail.currency, severalCompanies(detail));
   return (
-    <Table data-testid="table-stock-movements">
-      <TableHeader>
-        <TableRow>
-          {columns.map(({ id, heading }) => (
-            <TableHead key={id} className={headClass(heading)}>
-              {heading.label}
-            </TableHead>
-          ))}
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {detail.lines.map((line) => (
-          <TableRow key={line.key}>
-            {columns.map(({ id, heading, cell }) => {
-              const shown = cell(line);
-              return (
-                <TableCell key={id} className={cellClass(heading, shown)}>
-                  {id === "document" ? <ReferenceLinks line={line} references={references} /> : shown.text}
-                </TableCell>
-              );
-            })}
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+    <DataTable
+      data-testid="table-stock-movements"
+      rows={detail.lines}
+      rowKey={(line: StockReportDetailLine) => line.key}
+      columns={columns.map(({ id, heading, cell }) => ({
+        id,
+        header: heading.label,
+        numeric: heading.kind !== "text",
+        className: (line: StockReportDetailLine) => lossClass(heading, cell(line)),
+        cell: (line: StockReportDetailLine) =>
+          id === "document" ? <ReferenceLinks line={line} references={references} /> : cell(line).text,
+      }))}
+    />
   );
 }
 
 function Breakdown({ table }: { table: ExportTable }) {
   const { columns, rows, total = [] } = table;
   return (
-    <Table data-testid="table-stock-breakdown">
-      <TableHeader>
-        <TableRow>
-          {columns.map((column) => (
-            <TableHead key={column.label} className={headClass(column)}>
-              {column.label}
-            </TableHead>
-          ))}
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {rows.map((row, index) => (
-          <TableRow key={`${row.cells[0].text}:${index}`}>
-            {row.cells.map((cell, column) => (
-              <TableCell key={columns[column].label} className={cellClass(columns[column], cell)}>
-                {cell.text}
-              </TableCell>
-            ))}
-          </TableRow>
-        ))}
-      </TableBody>
-      <TableTotals labelSpan={1} totals={total.slice(1).map((cell) => cell.text)} />
-    </Table>
+    <DataTable
+      data-testid="table-stock-breakdown"
+      rows={rows}
+      rowKey={(row, index) => `${row.cells[0].text}:${index}`}
+      stickyFooter
+      columns={columns.map((column, index) => ({
+        id: column.label,
+        header: column.label,
+        numeric: column.kind !== "text",
+        className: (row: ExportRow) => lossClass(column, row.cells[index]),
+        cell: (row: ExportRow) => row.cells[index].text,
+        footer: total[index]?.text,
+      }))}
+    />
   );
 }
 

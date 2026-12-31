@@ -16138,6 +16138,38 @@
         }
       ],
       "reason": "Tests reviewed module static SQL fragment in a SELECT with a bound fixture voucher ID; no request-controlled SQL."
+    },
+    {
+      "id": "ca7a85fec1b22a6157b0",
+      "path": "server/services/reports/stock-summary-profitability/readFactoryHistory.ts",
+      "kind": "dynamic-identifier",
+      "context": "readFactoryRows",
+      "classification": "allowlisted-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "column",
+          "source": "Column lists of the module constant FACTORY_COLUMNS (readFactoryHistory.ts)",
+          "validation": "Typed FactoryTableName, a key of the constant FACTORY_COLUMNS; quoted by sql.identifier"
+        }
+      ],
+      "reason": "Reads the current factory rows as text, in the shape the row history keeps. Only the five code-owned factory tables and their listed columns can be named, both quoted by sql.identifier; the row condition is composed by this module and the company and record ids are bound parameters."
+    },
+    {
+      "id": "a1dcf2c8f43bae4520c6",
+      "path": "server/services/reports/stock-summary-profitability/readFactoryHistory.ts",
+      "kind": "dynamic-identifier",
+      "context": "readFactoryRows",
+      "classification": "allowlisted-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "Table names of the module constant FACTORY_COLUMNS (readFactoryHistory.ts)",
+          "validation": "Typed FactoryTableName, a key of the constant FACTORY_COLUMNS; quoted by sql.identifier"
+        }
+      ],
+      "reason": "Reads the current factory rows as text, in the shape the row history keeps. Only the five code-owned factory tables and their listed columns can be named, both quoted by sql.identifier; the row condition is composed by this module and the company and record ids are bound parameters."
     }
   ]
 }

@@ -37,7 +37,7 @@ The local copy holds December only. The full year was made by repeating December
 | Edge cases | One day, a part of the month, dates after today, no location, no history yet |
 | Languages | French and English for Lubumbashi, Arabic for Beirut Factory; also on a phone |
 
-On a phone the report fits the screen and wide tables scroll inside their own frame. In Arabic, tables run from left to right, as everywhere in the application.
+On a phone the report fits the screen, the main table scrolls inside its own frame, and movements and checks are shown as cards. In Arabic, tables run from left to right, as everywhere in the application.
 
 ## Still open
 

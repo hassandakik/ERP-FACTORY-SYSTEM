@@ -156,7 +156,7 @@ describe("stock summary report", () => {
 
   it("marks the report incomplete when a company cannot be worked out, and refuses mixed currencies", () => {
     const missing: CompanyOutcome = {
-      company: { companyId: 23, name: "Factory", companyType: "factory", currency: "USD" },
+      company: { companyId: 23, name: "Factory", companyType: "factory", currency: "USD", today: "2026-12-31" },
       data: null,
       source: "factory",
       unavailableReason: "history-not-recorded",

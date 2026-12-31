@@ -10,8 +10,6 @@ import { reportTableRows } from "./stockSummaryRows";
 import { StockSummaryTable } from "./StockSummaryTable";
 import { report, totals } from "./stockSummaryTestReport";
 
-vi.mock("@/hooks/use-table-prefs", () => ({ useTablePrefs: () => ({ prefs: {}, setPrefs: vi.fn() }) }));
-
 const screenOf = (over: Partial<ReportScreen> = {}): ReportScreen => ({
   ...{ view: "groups", sections: new Set(["closing", "profit"]), openRows: new Set(["group:AJ"]) },
   ...over,

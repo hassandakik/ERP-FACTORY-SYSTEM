@@ -9,8 +9,6 @@ import { StockSummaryTable } from "./StockSummaryTable";
 import { company, flow, report, totals } from "./stockSummaryTestReport";
 import { locationChoices, reportQuery } from "./useStockSummaryReport";
 
-vi.mock("@/hooks/use-table-prefs", () => ({ useTablePrefs: () => ({ prefs: {}, setPrefs: vi.fn() }) }));
-
 const onOpenAmount = vi.fn();
 
 function Harness({ data }: { data: StockSummaryProfitabilityReport }) {

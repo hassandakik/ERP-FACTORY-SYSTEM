@@ -1,9 +1,9 @@
+import { ARABIC_FONT, addArabicFont } from "@/lib/pdfArabicFont";
 import { createPdfExportDocument } from "@/lib/exportFile";
 import { facts, isFigure } from "./exportFileParts";
 import type { ExportFile, ExportRow } from "./exportFileParts";
 
 const ARABIC = /[\u0600-\u06ff]/;
-const ARABIC_FONT = "Amiri";
 
 /** The standard fonts have no Arabic, no star in a company name and no narrow space of a French number. */
 const printable = (text: string) =>
@@ -19,18 +19,6 @@ const lookOf = (text: string, strong: boolean) =>
     : { font: "helvetica", fontStyle: strong ? ("bold" as const) : ("normal" as const) };
 
 type PdfDocument = Awaited<ReturnType<typeof createPdfExportDocument>>;
-
-async function addArabicFont(doc: PdfDocument) {
-  const response = await fetch("/fonts/amiri-regular.ttf");
-  if (!response.ok) throw new Error(`PDF font: ${response.status}`);
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  let binary = "";
-  for (let start = 0; start < bytes.length; start += 32768) {
-    binary += String.fromCharCode(...bytes.subarray(start, start + 32768));
-  }
-  doc.addFileToVFS("Amiri-Regular.ttf", btoa(binary));
-  doc.addFont("Amiri-Regular.ttf", ARABIC_FONT, "normal");
-}
 
 const MARGIN = 10;
 const PAGE_END = 180;

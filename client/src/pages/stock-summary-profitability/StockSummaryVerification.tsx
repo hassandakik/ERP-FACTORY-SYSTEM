@@ -3,7 +3,7 @@ import { ChevronDown } from "lucide-react";
 import type { StockReportCheck, StockReportCompany } from "@shared/stockSummaryProfitability";
 import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 import {
   stockSummaryProfitabilityCatalog,
   type StockSummaryProfitabilityMessageKey,
@@ -39,33 +39,39 @@ export const checkFigure = (value: string | null) =>
 
 function CheckTable({ company }: { company: StockReportCompany }) {
   const { t } = useModuleTranslation(stockSummaryProfitabilityCatalog);
+  const figure = (id: "expected" | "actual" | "difference", header: string) => ({
+    ...{ id, header, numeric: true },
+    cell: (check: StockReportCheck) => checkFigure(check[id]),
+  });
   return (
-    <Table mobileLayout="cards" density="compact" scrollLabel={company.name}>
-      <TableHeader>
-        <TableRow>
-          <TableHead>{t("stock-summary-profitability.check")}</TableHead>
-          <TableHead>{t("stock-summary-profitability.result")}</TableHead>
-          <TableHead className="text-end">{t("stock-summary-profitability.reportFigure")}</TableHead>
-          <TableHead className="text-end">{t("stock-summary-profitability.comparedWith")}</TableHead>
-          <TableHead className="text-end">{t("stock-summary-profitability.difference")}</TableHead>
-          <TableHead className="text-end">{t("stock-summary-profitability.rowsConcerned")}</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {company.checks.map((check) => (
-          <TableRow key={check.key} data-testid={`check-${company.companyId}-${check.key}`}>
-            <TableCell>{t(`stock-summary-profitability.checks.${check.key}`)}</TableCell>
-            <TableCell>
-              <StatusBadge status={check.status} />
-            </TableCell>
-            <TableCell className="text-end">{checkFigure(check.expected)}</TableCell>
-            <TableCell className="text-end">{checkFigure(check.actual)}</TableCell>
-            <TableCell className="text-end">{checkFigure(check.difference)}</TableCell>
-            <TableCell className="text-end">{formatCount(check.count)}</TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+    <DataTable
+      rows={company.checks}
+      rowKey={(check) => check.key}
+      rowProps={(check) => ({ "data-testid": `check-${company.companyId}-${check.key}` })}
+      density="compact"
+      scrollLabel={company.name}
+      columns={[
+        {
+          id: "check",
+          header: t("stock-summary-profitability.check"),
+          cell: (check) => t(`stock-summary-profitability.checks.${check.key}`),
+        },
+        {
+          id: "result",
+          header: t("stock-summary-profitability.result"),
+          cell: (check) => <StatusBadge status={check.status} />,
+        },
+        figure("expected", t("stock-summary-profitability.reportFigure")),
+        figure("actual", t("stock-summary-profitability.comparedWith")),
+        figure("difference", t("stock-summary-profitability.difference")),
+        {
+          id: "count",
+          header: t("stock-summary-profitability.rowsConcerned"),
+          numeric: true,
+          cell: (check) => formatCount(check.count),
+        },
+      ]}
+    />
   );
 }
 

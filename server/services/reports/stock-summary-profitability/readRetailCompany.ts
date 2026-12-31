@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { eq, sql, type SQL } from "drizzle-orm";
 import { companySettings } from "@shared/schema";
 import { companyTimeZone } from "@shared/companyTimeZone";
 import type { StockReportCheck } from "@shared/stockSummaryProfitability";
@@ -18,8 +18,8 @@ interface Scope extends CompanyPeriod {
 }
 
 const inLocations = (scope: Scope) => sql`IN ${scope.locationIds}`;
-const localDay = (scope: Scope, column: string) =>
-  sql`((${sql.raw(column)} AT TIME ZONE 'UTC') AT TIME ZONE ${scope.timeZone})::date`;
+const localDay = (scope: Scope, column: SQL) =>
+  sql`((${column} AT TIME ZONE 'UTC') AT TIME ZONE ${scope.timeZone})::date`;
 
 async function readStock(tx: DbTransaction, scope: Scope) {
   return resultRows<RetailStockRow & Record<string, unknown>>(
@@ -36,8 +36,8 @@ async function readMovements(tx: DbTransaction, scope: Scope) {
   return resultRows<RetailMovement & Record<string, unknown>>(
     await tx.execute(sql`
       SELECT m.id, m.variant_id AS "variantId", m.location_id AS "locationId", m.movement_type AS type,
-             ${localDay(scope, "m.created_at")}::text AS day,
-             ${localDay(scope, "m.created_at")} > ${scope.endDate}::date AS "afterPeriod",
+             ${localDay(scope, sql`m.created_at`)}::text AS day,
+             ${localDay(scope, sql`m.created_at`)} > ${scope.endDate}::date AS "afterPeriod",
              m.quantity_delta::text AS quantity, m.quantity_after::text AS "quantityAfter",
              COALESCE(i.unit_cost::text, m.metadata->>'unitCostBase', m.metadata->>'sourceUnitCost') AS "unitCost",
              COALESCE(
@@ -57,7 +57,7 @@ async function readMovements(tx: DbTransaction, scope: Scope) {
           CASE WHEN m.movement_type = 'sale' THEN (m.metadata->>'saleItemId')::int END)
         LEFT JOIN retail_pos_sales s ON s.id = i.sale_id AND s.company_id = m.company_id
        WHERE m.company_id = ${scope.companyId} AND m.location_id ${inLocations(scope)}
-         AND ${localDay(scope, "m.created_at")} >= ${scope.startDate}::date
+         AND ${localDay(scope, sql`m.created_at`)} >= ${scope.startDate}::date
        ORDER BY m.id
     `)
   );
@@ -67,13 +67,13 @@ async function readRefunds(tx: DbTransaction, scope: Scope) {
   return resultRows<RetailRefund & Record<string, unknown>>(
     await tx.execute(sql`
       SELECT i.id, r.sale_id AS "saleId", i.variant_id AS "variantId", s.location_id AS "locationId",
-             ${localDay(scope, "r.created_at")}::text AS day, i.quantity::text,
+             ${localDay(scope, sql`r.created_at`)}::text AS day, i.quantity::text,
              ROUND(i.quantity * i.unit_price, 2)::text AS amount
         FROM retail_pos_return_items i
         JOIN retail_pos_returns r ON r.id = i.return_id AND r.company_id = i.company_id
         JOIN retail_pos_sales s ON s.id = r.sale_id AND s.company_id = r.company_id AND s.status = 'completed'
        WHERE i.company_id = ${scope.companyId} AND NOT i.restocked AND s.location_id ${inLocations(scope)}
-         AND ${localDay(scope, "r.created_at")} BETWEEN ${scope.startDate}::date AND ${scope.endDate}::date
+         AND ${localDay(scope, sql`r.created_at`)} BETWEEN ${scope.startDate}::date AND ${scope.endDate}::date
     `)
   );
 }
@@ -112,7 +112,7 @@ async function salesCheck(tx: DbTransaction, scope: Scope): Promise<StockReportC
                         WHERE v.id = s.accounting_voucher_id AND a.account_type ILIKE '%income%'), 0)::text AS ledger
         FROM retail_pos_sales s LEFT JOIN retail_pos_sale_items i ON i.sale_id = s.id AND i.company_id = s.company_id
        WHERE s.company_id = ${scope.companyId} AND s.status = 'completed' AND s.location_id ${inLocations(scope)}
-         AND ${localDay(scope, "s.created_at")} BETWEEN ${scope.startDate}::date AND ${scope.endDate}::date
+         AND ${localDay(scope, sql`s.created_at`)} BETWEEN ${scope.startDate}::date AND ${scope.endDate}::date
        GROUP BY s.id
     `)
   );

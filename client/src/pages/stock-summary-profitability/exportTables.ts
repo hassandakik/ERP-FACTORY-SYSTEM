@@ -102,7 +102,7 @@ export function printHtml(file: ExportFile, rtl: boolean): string {
   const wide = file.tables.some((table) => table.columns.length > 12);
   const css = reportPrintCss({ landscape: true, fontSize: wide ? "7pt" : "9pt" });
   const notes = file.notes.map((note) => `<p class="muted">${escapeHtml(note)}</p>`).join("");
-  return `<!DOCTYPE html><html dir="${rtl ? "rtl" : "ltr"}"><head><meta charset="utf-8" /><title>${escapeHtml(file.title)}</title><style>${css}</style></head><body><h1>${escapeHtml(file.title)}</h1><p class="subtitle">${escapeHtml(file.subtitle)}</p><p class="muted">${escapeHtml(facts(file))}</p>${notes}${tables.join("")}</body></html>`;
+  return `<!DOCTYPE html><html dir="${rtl ? "rtl" : "ltr"}"><head><meta charset="utf-8" /><title>${escapeHtml(file.title)}</title><style>${css}</style></head><body><div class="title">${escapeHtml(file.title)}</div><p class="subtitle">${escapeHtml(file.subtitle)}</p><p class="muted">${escapeHtml(facts(file))}</p>${notes}${tables.join("")}</body></html>`;
 }
 
 export const writePrint = (file: ExportFile) => void printDocument(printHtml(file, readsFromRight()));
