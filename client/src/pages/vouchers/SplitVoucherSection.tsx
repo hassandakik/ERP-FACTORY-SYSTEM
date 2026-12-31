@@ -42,8 +42,25 @@ export function SplitVoucherSection({ model, pending = false }: { model: SplitVo
           {t(model.editId ? "vouchers.splitLinkedSchedules" : "vouchers.splitSavedPlans")}
         </Button>
       </div>
-      {model.enabled && <SplitScheduleControls model={model} />}
-      {model.history && <ScheduleHistory model={model} />}
+      {(model.enabled || model.history) && model.workspace.isError ? (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-2">
+          <span>{t("vouchers.splitLoadFailed")}</span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={model.workspace.isFetching}
+            onClick={() => void model.workspace.refetch()}
+          >
+            {t("vouchers.tryAgain")}
+          </Button>
+        </div>
+      ) : (
+        <>
+          {model.enabled && <SplitScheduleControls model={model} />}
+          {model.history && <ScheduleHistory model={model} />}
+        </>
+      )}
     </section>
   );
 }
@@ -55,7 +72,6 @@ function SplitScheduleControls({ model }: { model: SplitVoucherFormModel }) {
   const durationOptions = [...new Set([1, 2, 3, 4, 5, 6, 9, 12, 18, 24, 36, 48, 60, 120, duration])].sort(
     (a, b) => a - b
   );
-  if (workspace.isError) return <p role="alert">{t("vouchers.splitLoadFailed")}</p>;
   if (!workspace.data) return <p>{t("vouchers.loading")}</p>;
   return (
     <fieldset disabled={model.save.isPending} className="space-y-3">
@@ -200,7 +216,6 @@ function SplitPostingPreview({ model }: { model: SplitVoucherFormModel }) {
 
 function ScheduleHistory({ model }: { model: SplitVoucherFormModel }) {
   const { t } = useModuleTranslation(vouchersCatalog);
-  if (model.workspace.isError) return <p role="alert">{t("vouchers.splitLoadFailed")}</p>;
   const plans = model.workspace.data?.plans;
   if (!plans) return <p>{t("vouchers.loading")}</p>;
   const linked = model.editId

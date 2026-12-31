@@ -41,7 +41,8 @@ export function installQueryErrorReadTracking(): void {
   };
 }
 
-export type AnyQuery = Pick<Query<unknown, unknown>, "meta" | "observers" | "state" | "queryHash">;
+export type AnyQuery = Pick<Query<unknown, unknown>, "meta" | "observers" | "state" | "queryHash"> &
+  Partial<Pick<Query<unknown, unknown>, "isActive">>;
 
 function queryHasLocalErrorUi(query: AnyQuery): boolean {
   return query.observers.some((observer) => {
@@ -91,8 +92,9 @@ export function isIgnoredQueryFailure(error: unknown, query: AnyQuery, online: b
   if (query.meta?.silent === true) return true;
   // A background refetch that failed keeps the previous rows on screen.
   if (query.state.data !== undefined) return true;
-  // Prefetches and unmounted queries have nobody to tell.
-  if (query.observers.length === 0) return true;
+  // Disabled observers stay mounted when a voucher panel closes. Their cached
+  // errors are not active reads and must not be fetched by the banner.
+  if (query.observers.length === 0 || query.isActive?.() === false) return true;
   // The connectivity banner already explains offline failures.
   if (!online) return true;
   return false;
