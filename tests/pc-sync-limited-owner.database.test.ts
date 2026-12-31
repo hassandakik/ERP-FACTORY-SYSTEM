@@ -11,15 +11,16 @@ type Client = Parameters<Parameters<typeof withRollback>[0]>[0];
 /** Installs the feed as a deploy does (its own BEGIN and COMMIT left out), then hands it to an ordinary login. */
 async function installForLimitedOwner(client: Client): Promise<void> {
   await client.query(`DROP SCHEMA IF EXISTS pc_sync CASCADE;
-    CREATE ROLE pc_sync_probe_owner NOSUPERUSER NOBYPASSRLS; CREATE ROLE pc_sync_probe_app NOSUPERUSER NOBYPASSRLS;
-    GRANT USAGE ON SCHEMA public TO pc_sync_probe_owner, pc_sync_probe_app;
-    GRANT ALL ON ALL TABLES IN SCHEMA public TO pc_sync_probe_owner;
-    GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO pc_sync_probe_owner`);
+    CREATE ROLE pc_sync_probe_owner NOSUPERUSER NOBYPASSRLS; CREATE ROLE pc_sync_probe_app NOSUPERUSER NOBYPASSRLS`);
   const insideThisTransaction = {
     query: (sql: string) => client.query(sql.replace(/^BEGIN;$/m, "").replace(/^COMMIT;$/m, "")),
   };
   expect(await refreshChangeFeed(insideThisTransaction, { installFor: "pc_sync_probe_app" })).toBe("installed");
-  await client.query(`GRANT ALL ON SCHEMA pc_sync TO pc_sync_probe_owner;
+  // After the install, which locks each table: granted first, a table being vacuumed deadlocks with the install.
+  await client.query(`GRANT USAGE ON SCHEMA public TO pc_sync_probe_owner, pc_sync_probe_app;
+    GRANT ALL ON ALL TABLES IN SCHEMA public TO pc_sync_probe_owner;
+    GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO pc_sync_probe_owner;
+    GRANT ALL ON SCHEMA pc_sync TO pc_sync_probe_owner;
     ALTER TABLE pc_sync.changes OWNER TO pc_sync_probe_owner;
     ALTER TABLE pc_sync.table_policy OWNER TO pc_sync_probe_owner;
     ALTER FUNCTION pc_sync.row_companies(text, jsonb, integer) OWNER TO pc_sync_probe_owner;
