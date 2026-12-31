@@ -68,15 +68,27 @@ function orderDocument(period: FactoryBalePeriod, sale: BaleSale): ReportLine["d
   return { kind: "factory-order", id: sale.orderId, label };
 }
 
+/** Hundreds of bales share an invoice, so its day is worked out once. */
+function daysIn(timeZone: string): (instant: string) => string {
+  const known = new Map<string, string>();
+  return (instant) => {
+    const day = known.get(instant) ?? netPositionBusinessDay(new Date(`${instant}Z`), timeZone);
+    known.set(instant, day);
+    return day;
+  };
+}
+
+type BaleWork = FactoryBalePeriod & { dayOf: (instant: string) => string };
+
 /** The invoice's own day, or the nearest day of the period when it was recorded late. */
-function saleDay(period: FactoryBalePeriod, sale: BaleSale): string {
+function saleDay(period: BaleWork, sale: BaleSale): string {
   const finalizedAt = period.orders.get(sale.orderId)?.finalized_at;
-  const day = finalizedAt ? netPositionBusinessDay(new Date(`${finalizedAt}Z`), period.timeZone) : period.endDate;
+  const day = finalizedAt ? period.dayOf(String(finalizedAt)) : period.endDate;
   if (day < period.startDate) return period.startDate;
   return day > period.endDate ? period.endDate : day;
 }
 
-function baleMoves(period: FactoryBalePeriod, id: number, days: readonly string[]): Move[] {
+function baleMoves(period: BaleWork, id: number, days: readonly string[]): Move[] {
   const held = { before: period.opening.isStock(id), after: period.closing.isStock(id) };
   const { sold, cancelled, pos } = baleSales(period, id, held.before && !held.after);
   const opened = period.opening.bales.get(id);
@@ -129,6 +141,7 @@ function baleMoves(period: FactoryBalePeriod, id: number, days: readonly string[
  * up, however often one was scanned on and off an order in between.
  */
 export function factoryBaleLines(period: FactoryBalePeriod): Pick<CompanyReportData, "opening" | "lines"> {
+  const work: BaleWork = { ...period, dayOf: daysIn(period.timeZone) };
   const days = new Map<number, string[]>();
   for (const step of period.steps) days.set(step.recordId, [...(days.get(step.recordId) ?? []), step.day]);
   const opening: CompanyReportData["opening"] = [];
@@ -140,7 +153,7 @@ export function factoryBaleLines(period: FactoryBalePeriod): Pick<CompanyReportD
     if (period.opening.isStock(id)) {
       opening.push({ place, amount: { quantity: one, value: baleCost(period.opening.bales.get(id)) } });
     }
-    for (const move of baleMoves(period, id, days.get(id) ?? [])) {
+    for (const move of baleMoves(work, id, days.get(id) ?? [])) {
       const { cost, quantity = one, document = null, sales = null, ...rest } = move;
       lines.push({
         ...rest,

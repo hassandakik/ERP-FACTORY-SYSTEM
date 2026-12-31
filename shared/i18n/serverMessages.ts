@@ -16,6 +16,7 @@
 import type { ApplicationLanguage } from "../applicationLanguageContract";
 import { AI_WORKER_MESSAGES } from "./aiWorkerMessages";
 import { OFFLINE_COPY_MESSAGES } from "./offlineCopyMessages";
+import { STOCK_REPORT_MESSAGES } from "./stockReportMessages";
 import { formatMessage, type MessageParams } from "./messageFormat";
 
 type ServerMessage = Readonly<Record<ApplicationLanguage, string>>;
@@ -42,6 +43,7 @@ export const SERVER_MESSAGES = {
     fr: "Les responsables doivent avoir accès aux deux onglets de saisie du stock et ne peuvent modifier que les balles pressées et datées du jour.",
   },
   ...OFFLINE_COPY_MESSAGES,
+  ...STOCK_REPORT_MESSAGES,
   GOLDEN_COAST_CORRECTION_ONLY: {
     en: "Monthly profit correction is available for Golden Coast only",
     ar: "تصحيح الربح الشهري متاح لشركة Golden Coast فقط",

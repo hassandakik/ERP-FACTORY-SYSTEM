@@ -108,7 +108,7 @@ export interface StockReportCheck {
   count: number;
 }
 
-export type StockReportUnavailableReason = "history-not-recorded" | "no-location";
+export type StockReportUnavailableReason = "history-not-recorded" | "no-location" | "not-started";
 
 export interface StockReportCompany {
   companyId: number;
@@ -119,6 +119,8 @@ export interface StockReportCompany {
   /** False when the whole report of this company could not be worked out. */
   available: boolean;
   unavailableReason: StockReportUnavailableReason | null;
+  /** The company's own today: nothing dated after it is counted. */
+  today: string;
   /** The first day a period of this company can start, when an earlier one was asked for. */
   availableFrom: string | null;
   /**

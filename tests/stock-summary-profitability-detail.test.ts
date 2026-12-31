@@ -27,7 +27,7 @@ const line = (
 });
 const sold = saleAmounts({ quantity: d("2"), amount: d("90"), cost: d("40") });
 const outcome: CompanyOutcome = {
-  company: { companyId: 1, name: "North", companyType: "erp", currency: "USD" },
+  company: { companyId: 1, name: "North", companyType: "erp", currency: "USD", today: "2026-12-31" },
   data: {
     source: "erp",
     opening: [{ place: place(5), amount: { quantity: d("3"), value: d("60") } }],

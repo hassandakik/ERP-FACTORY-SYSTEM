@@ -29,7 +29,13 @@ export const company = (
   over: Partial<StockReportCompany> = {}
 ): StockReportCompany => ({
   ...{ companyId, name, companyType: "erp", source: "erp", currency: "USD", available: true },
-  ...{ unavailableReason: null, availableFrom: null, profitBasis: "own-sales", status: "verified" },
+  ...{
+    unavailableReason: null,
+    today: "2026-12-31",
+    availableFrom: null,
+    profitBasis: "own-sales",
+    status: "verified",
+  },
   ...{ totals: totals("20"), inwardsByCategory: [], outwardsByCategory: [], checks: [], warnings: [] },
   ...over,
 });

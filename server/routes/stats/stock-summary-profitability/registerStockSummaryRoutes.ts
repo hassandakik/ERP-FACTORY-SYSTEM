@@ -37,7 +37,7 @@ async function loadDetail(req: Request) {
   const scope = chooseScope(access, filters);
   const { row } = detail;
   const only = "companyId" in row ? scope.filter((company) => company.companyId === row.companyId) : scope;
-  if (!only.length) throw new HttpError(404, "This row is not in the report.", "STOCK_REPORT_ROW_NOT_FOUND");
+  if (!only.length) throw HttpError.coded(404, "STOCK_REPORT_ROW_NOT_FOUND");
   const chosen = new Set(scope.map((company) => company.companyId));
   const profitExcluded = profitExcludedCompanies(access.companies.filter((company) => chosen.has(company.companyId)));
   const outcomes = await readCompanyOutcomes(only.map((company) => ({ ...company, startDate, endDate })));

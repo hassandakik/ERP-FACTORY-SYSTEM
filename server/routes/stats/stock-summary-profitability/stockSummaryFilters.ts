@@ -22,8 +22,7 @@ const filterSchema = z.object({
   search: z.string().trim().max(100, "Search is too long").default(""),
 });
 
-const invalidFilters = () =>
-  new HttpError(400, "Check the dates and filters of the report.", "STOCK_REPORT_FILTERS_INVALID");
+const invalidFilters = () => HttpError.coded(400, "STOCK_REPORT_FILTERS_INVALID");
 
 export type StockSummaryFilters = z.infer<typeof filterSchema>;
 
@@ -72,7 +71,7 @@ export function parseStockSummaryFilters(query: Request["query"]): StockSummaryF
   });
   if (!parsed.success) throw invalidFilters();
   if (invalidRange(parsed.data.startDate, parsed.data.endDate)) {
-    throw new HttpError(400, "Start date cannot be after end date", "STOCK_REPORT_DATES_REVERSED");
+    throw HttpError.coded(400, "STOCK_REPORT_DATES_REVERSED");
   }
   return parsed.data;
 }

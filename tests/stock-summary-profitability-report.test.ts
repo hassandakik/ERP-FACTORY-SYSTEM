@@ -44,7 +44,7 @@ const check = (status: StockReportCheck["status"]): StockReportCheck => ({
 });
 const company = (companyId: number, companyType: string, lines: ReportLine[], status = "verified" as const) =>
   ({
-    company: { companyId, name: `Company ${companyId}`, companyType, currency: "USD" },
+    company: { companyId, name: `Company ${companyId}`, companyType, currency: "USD", today: "2026-12-31" },
     data: {
       source: "erp",
       opening: [{ place: lines[0].place, amount: { quantity: d("3"), value: d("30") } }],
@@ -166,6 +166,8 @@ describe("stock summary report", () => {
     expect(report.status).toBe("incomplete");
     expect(report.companies[1]).toMatchObject({ available: false, unavailableReason: "history-not-recorded" });
     const euro = { ...own, company: { ...own.company, currency: "EUR" } };
-    expect(() => buildReport(request(), [own, euro])).toThrow("STOCK_REPORT_MIXED_CURRENCIES");
+    expect(() => buildReport(request(), [own, euro])).toThrow(
+      expect.objectContaining({ statusCode: 400, code: "STOCK_REPORT_MIXED_CURRENCIES" })
+    );
   });
 });

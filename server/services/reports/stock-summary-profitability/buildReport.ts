@@ -3,6 +3,7 @@ import type {
   StockReportUnavailableReason,
   StockSummaryProfitabilityReport,
 } from "@shared/stockSummaryProfitability";
+import { HttpError } from "../../../lib/httpError";
 import { overallStatus } from "./reportChecks";
 import type { CompanyReportData, ReportLine, ReportPlace, ReportRow } from "./reportRow";
 import {
@@ -21,6 +22,8 @@ export interface ReportCompany {
   name: string;
   companyType: string;
   currency: string;
+  /** Today in the company's own time zone. */
+  today: string;
 }
 
 /** Either the figures of a company, or why they cannot be given. Never a zero in their place. */
@@ -121,7 +124,7 @@ function groupOptions(outcomes: readonly CompanyOutcome[]) {
 export function buildReport(request: ReportRequest, outcomes: readonly CompanyOutcome[]) {
   const currency = outcomes[0]?.company.currency ?? "USD";
   if (outcomes.some((outcome) => outcome.company.currency !== currency)) {
-    throw new Error("STOCK_REPORT_MIXED_CURRENCIES");
+    throw HttpError.coded(400, "STOCK_REPORT_MIXED_CURRENCIES");
   }
   const parts = outcomes.map((outcome) => ({ outcome, ...companyRows(outcome, request.filter) }));
   const companies = parts.map((part) => companyReport(part.outcome, part.rows, part.lines));

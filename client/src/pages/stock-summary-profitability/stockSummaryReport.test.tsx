@@ -3,7 +3,7 @@ import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { StockReportTotals, StockSummaryProfitabilityReport } from "@shared/stockSummaryProfitability";
 import { quantityText, shownSections, type SectionKey } from "./stockSummaryColumns";
-import { reportNotes } from "./stockSummaryNotes";
+import { refusalText, reportNotes } from "./stockSummaryNotes";
 import { reportTableRows } from "./stockSummaryRows";
 import { StockSummaryTable } from "./StockSummaryTable";
 import { company, flow, report, totals } from "./stockSummaryTestReport";
@@ -112,6 +112,26 @@ describe("stock summary report notes", () => {
     expect(notes[1]).toMatch(/Factory: .*11\/04\/2026/);
     expect(notes[3]).toMatch(/\$1,200\.00.*\$200\.00/);
     expect(notes[2]).toBe("1 sold line has no cost. The real profit is lower.");
+  });
+});
+
+describe("a refused report", () => {
+  it("gives the reason only when the server named one", () => {
+    const refused = Object.assign(new Error("Different currencies"), { code: "STOCK_REPORT_MIXED_CURRENCIES" });
+    expect(refusalText(refused)).toBe("Different currencies");
+    expect(refusalText(new Error("Bad Gateway"))).toBeUndefined();
+    expect(refusalText(null)).toBeUndefined();
+  });
+});
+
+describe("a period that ends or starts after today", () => {
+  it("says where the figures stop, or that there are none yet", () => {
+    expect(reportNotes(report({ endDate: "2027-01-31" }), "groups")).toEqual([
+      "Nothing dated after 12/31/2026 is counted.",
+    ]);
+    const later = company(1, "North", { available: false, unavailableReason: "not-started" });
+    const data = report({ startDate: "2027-01-01", endDate: "2027-01-31", companies: [later] });
+    expect(reportNotes(data, "groups")).toEqual(["North: the chosen dates have not started yet."]);
   });
 });
 

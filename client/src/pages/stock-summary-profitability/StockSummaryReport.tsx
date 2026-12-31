@@ -18,7 +18,7 @@ import type { OpenedAmount } from "./stockSummaryDetail";
 import { StockSummaryDetailDialog } from "./StockSummaryDetailDialog";
 import { reportExport, wholeReport } from "./stockSummaryExport";
 import { StockSummaryExportMenu } from "./StockSummaryExportMenu";
-import { reportNotes } from "./stockSummaryNotes";
+import { refusalText, reportNotes } from "./stockSummaryNotes";
 import { reportTableRows, type ReportView } from "./stockSummaryRows";
 import { StockSummaryTable } from "./StockSummaryTable";
 import { StatusBadge, StockSummaryVerification } from "./StockSummaryVerification";
@@ -36,6 +36,7 @@ function ReportBody({ m }: { m: StockSummaryModel }) {
     return (
       <ErrorState
         title={t("stock-summary-profitability.loadFailed")}
+        description={refusalText(m.report.error)}
         actionLabel={t("stock-summary-profitability.tryAgain")}
         onAction={voidAsync(() => m.report.refetch())}
       />

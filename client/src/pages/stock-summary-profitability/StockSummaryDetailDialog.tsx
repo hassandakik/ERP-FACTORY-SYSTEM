@@ -223,7 +223,9 @@ export function StockSummaryDetailDialog({
       <DialogContent className="flex max-h-[90vh] w-[95vw] max-w-6xl flex-col gap-3" data-testid="dialog-stock-detail">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{reportScope(report)}</DialogDescription>
+          <DialogDescription>
+            <bdi>{reportScope(report)}</bdi>
+          </DialogDescription>
         </DialogHeader>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <ToggleGroup aria-label={title}>

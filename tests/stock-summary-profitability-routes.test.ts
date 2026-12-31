@@ -86,6 +86,21 @@ describe("GET /api/reports/stock-summary-profitability", () => {
     });
   });
 
+  it("stops at the company's own today and says when the period has not started", async () => {
+    await erpWorld(async (w) => {
+      const factory = await secondCompany(w, "Owner", "factory");
+      const later = await get(w, { endDate: "2099-01-31" });
+      expect(later.body.companies).toMatchObject([{ available: true }]);
+      const ids = `${w.companyId},${factory}`;
+      const future = await get(w, { companyIds: ids, startDate: "2099-01-01", endDate: "2099-01-31" });
+      expect(future.status).toBe(200);
+      expect(future.body.companies).toMatchObject([
+        { unavailableReason: "not-started", source: "erp" },
+        { unavailableReason: "not-started", source: "factory" },
+      ]);
+    });
+  });
+
   it("says from when a factory can be reported instead of showing zeros", async () => {
     await erpWorld(async (w) => {
       const factory = await secondCompany(w, "Owner", "factory");

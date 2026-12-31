@@ -48,7 +48,13 @@ export function StockSummaryCards({ report, loading }: { report?: StockSummaryPr
         compact
         title={t("stock-summary-profitability.grossProfit")}
         value={moneyText(sales?.grossProfit ?? null, currency)}
-        hint={sales && `${t("stock-summary-profitability.netSales")}: ${moneyText(sales.netSales, currency)}`}
+        hint={
+          sales && (
+            <>
+              {t("stock-summary-profitability.netSales")}: <bdi dir="ltr">{moneyText(sales.netSales, currency)}</bdi>
+            </>
+          )
+        }
         icon={phone ? undefined : loss ? TrendingDown : TrendingUp}
         tone={tone}
         valueTone={loss ? "destructive" : "default"}
