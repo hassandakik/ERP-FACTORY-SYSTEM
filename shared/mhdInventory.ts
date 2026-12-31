@@ -1,4 +1,5 @@
 export interface MhdMatches {
+  beirutStock?: Record<number, number | "conflict">;
   sourceCodes?: Record<number, string[]>;
   sourceCompanyId: number;
   performance?: Record<number, MhdPerformance>;

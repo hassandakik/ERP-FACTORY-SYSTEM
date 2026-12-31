@@ -68,7 +68,8 @@ export function SplitVoucherSection({ model, pending = false }: { model: SplitVo
 function SplitScheduleControls({ model }: { model: SplitVoucherFormModel }) {
   const { t } = useModuleTranslation(vouchersCatalog);
   const { workspace, mode, setMode, startDate, setStart, endDate, setEnd, months, setMonths } = model;
-  const duration = model.periods.length || months;
+  const custom = mode === "prepaid" && !model.coverageMonths;
+  const duration = custom ? months : model.periods.length || months;
   const durationOptions = [...new Set([1, 2, 3, 4, 5, 6, 9, 12, 18, 24, 36, 48, 60, 120, duration])].sort(
     (a, b) => a - b
   );
@@ -96,11 +97,12 @@ function SplitScheduleControls({ model }: { model: SplitVoucherFormModel }) {
         </Label>
         <Label className="space-y-1">
           {t("vouchers.splitDuration")}
-          <Select value={String(duration)} onValueChange={(v) => setMonths(Number(v))} disabled={model.save.isPending}>
+          <Select value={custom ? "custom" : String(duration)} onValueChange={(v) => setMonths(Number(v))} disabled={model.save.isPending}>
             <SelectTrigger data-testid="split-monthly-duration">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
+              {custom && <SelectItem value="custom" disabled>{t("vouchers.splitCustomRange")}</SelectItem>}
               {durationOptions.map((n) => (
                 <SelectItem key={n} value={String(n)}>
                   {t("vouchers.splitMonths", { count: n })}
@@ -130,8 +132,17 @@ function SplitScheduleControls({ model }: { model: SplitVoucherFormModel }) {
         </Label>
       </div>
       {mode === "prepaid" && <PrepaidAccountPicker model={model} />}
+      {mode === "prepaid" && (
+        <p className="text-sm">
+          {t(custom ? "vouchers.splitCustomHelp" : "vouchers.splitCoverageHelp")}
+        </p>
+      )}
       <SplitPostingPreview model={model} />
-      {!model.canSave && (
+      {mode === "prepaid" && model.periods.length > 0 && model.source.date > model.periods[0].date ? (
+        <p className="text-sm text-destructive" role="alert">
+          {t("vouchers.splitDateConflict", { date: formatDate(model.periods[0].date) })}
+        </p>
+      ) : !model.canSave && (
         <p className="text-sm text-muted-foreground" role="status">
           {t("vouchers.splitEditorInvalid")}
         </p>

@@ -29,3 +29,22 @@ describe("split voucher schedules", () => {
       expect(() => buildSplitVoucherSchedule({ startDate, endDate, total })).toThrow();
   });
 });
+
+
+describe("full prepaid coverage months", () => {
+  it("splits annual insurance from November 18 into exactly twelve periods", () => {
+    const periods = buildSplitVoucherSchedule({
+      startDate: "2026-11-18", endDate: "2027-11-17", coverageMonths: 12, total: "11800",
+    });
+    expect(periods).toHaveLength(12);
+    expect(periods[0]).toEqual({ date: "2026-12-17", amount: "983.33" });
+    expect(periods.at(-1)).toEqual({ date: "2027-11-17", amount: "983.37" });
+    expect(periods.reduce((sum, p) => sum.plus(p.amount), new Decimal(0)).toFixed(2)).toBe("11800.00");
+  });
+
+  it("handles short months without drift and rejects conflicting end dates", () => {
+    const input = { startDate: "2028-01-31", endDate: "2028-03-30", coverageMonths: 2, total: "100" };
+    expect(buildSplitVoucherSchedule(input).map((p) => p.date)).toEqual(["2028-02-29", "2028-03-30"]);
+    expect(() => buildSplitVoucherSchedule({ ...input, endDate: "2028-03-31" })).toThrow();
+  });
+});
