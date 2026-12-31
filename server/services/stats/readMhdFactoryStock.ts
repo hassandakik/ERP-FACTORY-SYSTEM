@@ -1,3 +1,4 @@
+import type { MhdFactoryLink } from "@shared/mhdInventory";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { pool } from "../../db";
 import { isFactoryPrivilegedRole } from "../../lib/factoryAccessControl";
@@ -35,17 +36,27 @@ export async function readMhdFactoryStock(context: ItemMarketAnalysisContext, ro
     const products = catalog.rows.map((p) => ({
       companyId: factory.id, id: p.id, code: p.article_code, aliases: [p.code ?? ""],
     }));
-    const sources = rows.filter((row) => row.companyId === activeCompanyId);
-    const { items } = matchMhdItems(activeCompanyId, [factory.id], [...sources, ...products]);
     const counts = new Map(products.map((p) => [
       p.id, snapshot.byArticleCode.get(normalizeStockArticleCode(p.code))?.baleCount ?? 0,
     ] as const));
     const result: Record<number, number | "conflict"> = {};
-    for (const source of sources) {
-      const link = items[source.id]?.[factory.id];
-      if (link === "conflict") result[source.id] = link;
-      else if (typeof link === "number") result[source.id] = counts.get(link) ?? 0;
+    const links: Record<number, Record<number, MhdFactoryLink>> = {};
+    for (const companyId of new Set(rows.map((row) => row.companyId))) {
+      const sources = rows.filter((row) => row.companyId === companyId);
+      const { items } = matchMhdItems(companyId, [factory.id], [...sources, ...products]);
+      const byItem: Record<number, MhdFactoryLink> = {};
+      for (const source of sources) {
+        const link = items[source.id]?.[factory.id];
+        if (link === "conflict") byItem[source.id] = link;
+        else if (typeof link === "number")
+          byItem[source.id] = { productId: link, quantity: counts.get(link) ?? 0 };
+        if (companyId === activeCompanyId && byItem[source.id] !== undefined) {
+          const match = byItem[source.id];
+          result[source.id] = match === "conflict" ? match : match.quantity;
+        }
+      }
+      links[companyId] = byItem;
     }
-    return result;
+    return { beirutStock: result, beirutStockLinks: links };
   });
 }

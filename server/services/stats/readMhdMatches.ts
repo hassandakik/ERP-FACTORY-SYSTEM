@@ -38,8 +38,8 @@ export function readMhdMatches(context: ItemMarketAnalysisContext, companies: It
       const sourceCodes: Record<number, string[]> = {};
       for (const row of result.rows)
         if (row.companyId === activeCompanyId) sourceCodes[row.id] = [row.code, ...row.aliases];
-      const beirutStock = await readMhdFactoryStock(context, result.rows);
-      return { ...matches, performance, sourceCodes, beirutStock };
+      const factoryStock = await readMhdFactoryStock(context, result.rows);
+      return { ...matches, performance, sourceCodes, ...factoryStock };
     }
   );
 }
