@@ -18,6 +18,7 @@ import {
   verifyShopTillRefusals,
   verifySignInDelta,
   verifyFactoryIntelligenceDelta,
+  verifySplitVoucherDelta,
   verifyTransferConfirmationDelta,
 } from "../scripts/lib/hmd-connector-contract.mjs";
 
@@ -198,11 +199,34 @@ const beforeTransferSources = [
   { path: "config/route-manifest.json", blobSha: "a1b51c45bea17cf74271cd4071fc2b6b359d3a02" },
   ...ownRoleRead.sources,
 ];
+const splitVouchers = {
+  base: ownRoleRead.base,
+  enabled: false,
+  additions: [
+    "GET /api/split-voucher-plans#1",
+    "POST /api/split-voucher-plans#1",
+    "POST /api/split-voucher-plans/cancel#1",
+  ],
+  guardChanges: [],
+  sources: [
+    { path: "config/route-manifest.json", blobSha: "dd1bf6496543a92bce970bc66ef8171f1dce6cb5" },
+    { path: accessPath, blobSha: "05af3da50e518d30565118738fad356d01cfc5a7" },
+  ],
+};
+const readBeforeSplitVouchers = verifySplitVoucherDelta(splitVouchers, [transferConfirmation], readCurrent).read;
 const beforeTransferConfirmation = verifyTransferConfirmationDelta(
   transferConfirmation,
   [{ sources: beforeTransferSources }],
-  readCurrent
+  readBeforeSplitVouchers
 );
+test("split voucher review accepts only its exact routes", () => {
+  const refuses = (edit, readFile = readCurrent) =>
+    assert.throws(() => verifySplitVoucherDelta({ ...splitVouchers, ...edit }, [transferConfirmation], readFile));
+  refuses({ enabled: true });
+  refuses({ additions: [...splitVouchers.additions, "GET /api/users#1"] });
+  refuses({ sources: transferConfirmation.sources });
+  refuses({}, (file) => readCurrent(file).replace("/api/split-voucher-plans/cancel", "/api/split-voucher-plans/other"));
+});
 const beforeOwnRole = verifyJnahSelfRoleReadDelta(ownRoleRead, replayApply, beforeTransferConfirmation.read);
 const beforeApply = verifyPartialReturnReplayApplyDelta(replayApply, replayPreview, beforeOwnRole.read);
 // Older exact fixtures operate against their verified prior bytes, after undoing
@@ -224,7 +248,7 @@ test("transfer confirmation review accepts only its exact routes and guard steps
   assert.deepEqual(Object.values(counts), [2660, 2697, 37, 46]);
   // Any other earlier page source is unreviewed.
   assert.throws(() => beforeTransferConfirmation.apply(lock, reconciliation, [[{ path, blobSha: sha }]]));
-  const refuses = (change, readFile = readCurrent) => {
+  const refuses = (change, readFile = readBeforeSplitVouchers) => {
     const review = structuredClone(transferConfirmation);
     change(review);
     assert.throws(() => verifyTransferConfirmationDelta(review, earlier, readFile));
@@ -235,7 +259,7 @@ test("transfer confirmation review accepts only its exact routes and guard steps
   refuses((review) => (review.guardChanges[0].id = "PUT /api/ledger-accounts/:id#1"));
   refuses(
     () => undefined,
-    (file) => readCurrent(file).replace("transferConfirmation", "unverifiedHandler")
+    (file) => readBeforeSplitVouchers(file).replace("transferConfirmation", "unverifiedHandler")
   );
 });
 
