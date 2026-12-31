@@ -12,7 +12,7 @@ import type { IsolatedGrant } from "../isolatedIdentity";
 import { createPilot } from "../isolatedRollout";
 import manifest from "../hmd-isolated-erp-reads.json";
 import type { StagingConfig } from "./stagingConfig";
-import { dropProxyHeaders, pageHeaders } from "./stagingHttp";
+import { dropProxyHeaders, pageHeaders } from "../connectorHttp";
 import { homePage, signInPage } from "./stagingPages";
 import { STAGING_ADMIN, STAGING_STAFF } from "./stagingAccounts";
 

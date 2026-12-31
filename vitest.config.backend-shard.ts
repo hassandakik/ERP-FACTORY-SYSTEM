@@ -19,6 +19,7 @@ export default defineConfig({
     hookTimeout: 30000,
     setupFiles: [
       "./tests/codeAgentTestDefault.mjs",
+      "./tests/companyRulesTestDefault.mjs",
       "./tests/backendTestSetup.mjs",
       "./tests/vitestSequentialCompatibility.mjs",
     ],

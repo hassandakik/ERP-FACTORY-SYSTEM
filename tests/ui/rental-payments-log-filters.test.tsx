@@ -72,10 +72,12 @@ describe("rental payments log column filters", () => {
   });
 
   it("Hassan Properties: a header rule switches the copy from full history to visible results", async () => {
-    const page = renderLog("PROPERTIES", { id: 13, code: "HP", name: "HASSAN PROPERTIES" }, "/api/properties/rental", [
-      payment(1),
-      payment(2),
-    ]);
+    const page = renderLog(
+      "PROPERTIES",
+      { id: 13, code: "HP", name: "HASSAN PROPERTIES", specialRules: { properties_rent_history: true } },
+      "/api/properties/rental",
+      [payment(1), payment(2)]
+    );
     await screen.findByTestId("row-payment-1");
     expect(screen.getByText("Reconciled account balances (USD)")).toBeInTheDocument();
 

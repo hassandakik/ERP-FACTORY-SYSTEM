@@ -6,11 +6,11 @@
  * Hassan's columns stay behind the same non-POS-user gate, and the totals are
  * still computed over the *filtered* rows, matching the original.
  */
+import { usePartnerTexts } from "@/hooks/usePartnerName";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { ViewVoucherEntry } from ".././types";
 import { formatNumber } from "@/lib/format/numbers";
 import { salesLines } from "./utils";
-import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { daybookCatalog, DaybookMessage } from "@/i18n/catalog/daybook";
 
 type ProfitFilter = "all" | "gain" | "loss" | "even";
@@ -40,7 +40,7 @@ export function SalesVoucherEntries({
   setSelectedDialogRow: (n: number | null) => void;
   formatAmount: (amt: number | string | null | undefined) => string;
 }) {
-  const { t } = useModuleTranslation(daybookCatalog);
+  const { t, partner } = usePartnerTexts(daybookCatalog);
   const salesItems = salesLines(viewVoucherEntries);
   const ledgerEntries = viewVoucherEntries.filter((e) => !e.isStockItem && !e.stockItemId);
   const filteredItems = salesLines(viewVoucherEntries, viewProfitFilter);
@@ -67,9 +67,9 @@ export function SalesVoucherEntries({
       {!isPOSUser && <TableHead className="text-end">{t("daybook.cost")}</TableHead>}
       {!isPOSUser && <TableHead className="text-end">{t("daybook.total")}</TableHead>}
       {!isPOSUser && <TableHead className="text-end">{t("daybook.profit")}</TableHead>}
-      {hasHassans && <TableHead className="text-end">{t("daybook.hassansPrice")}</TableHead>}
-      {hasHassans && <TableHead className="text-end">{t("daybook.hassansProfit")}</TableHead>}
-      {hasHassans && <TableHead className="text-end">{t("daybook.hassans")}</TableHead>}
+      {hasHassans && <TableHead className="text-end">{t("daybook.hassansPrice", partner)}</TableHead>}
+      {hasHassans && <TableHead className="text-end">{t("daybook.hassansProfit", partner)}</TableHead>}
+      {hasHassans && <TableHead className="text-end">{t("daybook.hassans", partner)}</TableHead>}
     </TableRow>
   );
   return (

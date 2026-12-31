@@ -90,6 +90,9 @@ export async function loadUserCompanyAssignments(user: { id: string; role?: stri
         companyName: company.name,
         companyActive: company.active,
         companyType: company.companyType || "erp",
+        specialRules: company.specialRules,
+        partnerName: company.partnerName,
+        partnerNameAr: company.partnerNameAr,
       }));
   }
 
@@ -111,7 +114,10 @@ export async function loadUserCompanyAssignments(user: { id: string; role?: stri
            c.code                       AS "companyCode",
            c.name                       AS "companyName",
            c.active                     AS "companyActive",
-           COALESCE(c.company_type, 'erp') AS "companyType"
+           COALESCE(c.company_type, 'erp') AS "companyType",
+           c.special_rules              AS "specialRules",
+           c.partner_name               AS "partnerName",
+           c.partner_name_ar            AS "partnerNameAr"
          FROM user_company_roles ucr
          INNER JOIN companies c ON c.id = ucr.company_id
          WHERE ucr.user_id = $1 AND c.active = true

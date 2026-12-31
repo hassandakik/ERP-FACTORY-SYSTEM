@@ -1,3 +1,4 @@
+import { hasCompanyRule } from "@shared/companyRules";
 import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./DaybookFiltersModel.ts
 import { useState, useEffect } from "react";
@@ -23,13 +24,18 @@ const PROFIT_FILTER_KEYS: Partial<Record<string, "all" | "gain" | "loss" | "even
   a: "all",
 };
 
+/** A company may keep one correction voucher out of everyone's daybook but the Developer's. */
+function hidesCorrectionVoucher(company: Parameters<typeof hasCompanyRule>[0], role: string | null | undefined) {
+  return hasCompanyRule(company, "hidden_correction_voucher") && role !== "Developer";
+}
+
 export function useDaybookFiltersState(
   user: { user: { user: { user?: DaybookUser | null }["user"] }["user"] }["user"]
 ) {
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const recordChanges = useExistingRecordChangeAccess();
-  const routineAccountingViewFiltered = selectedCompany?.id === 8 && (user?.currentRole ?? user?.role) !== "Developer";
+  const routineAccountingViewFiltered = hidesCorrectionVoucher(selectedCompany, user?.currentRole ?? user?.role);
   const vouchersBase: "/properties/vouchers" | "/vouchers" =
     selectedCompany?.companyType === "properties" ? "/properties/vouchers" : "/vouchers";
   const { formatDisplayDate, formatDisplayTime } = useDateFormat();

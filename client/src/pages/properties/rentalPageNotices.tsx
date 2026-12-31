@@ -1,3 +1,4 @@
+import { hasCompanyRule } from "@shared/companyRules";
 import { API } from "@/lib/api/endpoints";
 import type { ReconciliationSnapshot } from "../../hooks/rental/useRentalReconciliation";
 import type { ClientErrorLike } from "../../lib/clientError";
@@ -108,7 +109,7 @@ export function renderErpNotice(
 ) {
   return (
     apiBase === API.erpRental.path &&
-    selectedCompany?.id === 1 &&
+    hasCompanyRule(selectedCompany, "linked_shop_rent") &&
     unitType === "SHOP" &&
     hasRolePermission(currentRole, "system.admin") &&
     units.some((unit) => unit.isShared && [2, 7, 8, 29, 30].includes(unit.contract?.id ?? 0))

@@ -149,7 +149,7 @@ describe("Supplier-partner company", () => {
     await page.user.type(screen.getByTestId("input-sp-duties"), "40");
     expect(await screen.findAllByText("SP Prepaid Exp")).toHaveLength(2);
     await page.user.type(screen.getByTestId("input-sp-transport"), "15");
-    await pick(page, "Transport", "Agent via HADI L'SHI");
+    await pick(page, "Transport", "Agent via the parent company");
     await page.user.click(submit());
     expect(await screen.findByText("Please select an agent for transport")).toBeInTheDocument();
     await choose(page, "select-sp-transport-agent", "Agent Jean");
@@ -172,7 +172,7 @@ describe("Supplier-partner company", () => {
     const { page } = renderOffload(partner);
     await choose(page, "select-location", "Warehouse");
     await page.user.type(screen.getByTestId("input-sp-duties"), "9");
-    await pick(page, "Duties", "Agent via HADI L'SHI");
+    await pick(page, "Duties", "Agent via the parent company");
     await page.user.click(submit());
     expect(await screen.findByText("Please select an agent for duties")).toBeInTheDocument();
     await choose(page, "select-sp-duties-agent", "Agent Jean");

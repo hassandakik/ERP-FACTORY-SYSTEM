@@ -14,6 +14,8 @@ export interface IsolatedGrant {
   readonly operations: readonly string[];
   readonly manageEnrollment?: boolean;
   readonly approve?: boolean;
+  /** Also ask for the ERP pages ticked for this person, as the ERP menu does. */
+  readonly savedPages?: boolean;
 }
 
 // An isolated grant is a ceiling. A live membership and the ERP action are
@@ -44,10 +46,15 @@ function enrollmentScopes(grants: readonly IsolatedGrant[]) {
   }
   return staff;
 }
-export function isolatedIdentity(grants: readonly IsolatedGrant[], enabled: () => boolean) {
-  const staff = enrollmentScopes(grants);
+/** Who may use the connector at most: a fixed list in tests, every ERP user of the live site. */
+export interface GrantSource {
+  /** What a credential was issued for. Changing it ends the credential. Null: nobody. */
+  ceiling(employeeId: string): unknown;
+  grant(employeeId: string, companyId: number): IsolatedGrant | undefined;
+}
+export function connectorIdentity(source: GrantSource, enabled: () => boolean) {
   async function readEmployee(client: PoolClient, employeeId: string) {
-    const ceiling = staff.get(employeeId);
+    const ceiling = source.ceiling(employeeId);
     if (!ceiling || enabled() !== true) return null;
     // A credential reset or user deactivation changes the PostgreSQL row version.
     // No password material or browser session identifier leaves the ERP.
@@ -63,7 +70,7 @@ export function isolatedIdentity(grants: readonly IsolatedGrant[], enabled: () =
     return { employeeId, active: true, authEpoch };
   }
   async function resolve(client: PoolClient, employeeId: string, companyId: number) {
-    const grant = staff.get(employeeId)?.find((g) => g.companyId === companyId);
+    const grant = source.grant(employeeId, companyId);
     if (!grant || !(await readEmployee(client, employeeId))) return null;
     const tx = connectorTransaction(client);
     const rows = await tx
@@ -106,6 +113,17 @@ export function isolatedIdentity(grants: readonly IsolatedGrant[], enabled: () =
       !access.can("system.users", "manage_users")
     );
   }
+  return { readEmployee, resolve, managesEnrollment };
+}
+export function isolatedIdentity(grants: readonly IsolatedGrant[], enabled: () => boolean) {
+  const staff = enrollmentScopes(grants);
+  const { readEmployee, resolve, managesEnrollment } = connectorIdentity(
+    {
+      ceiling: (employeeId) => staff.get(employeeId),
+      grant: (employeeId, companyId) => staff.get(employeeId)?.find((g) => g.companyId === companyId),
+    },
+    enabled
+  );
   async function allowEnrollmentChange(client: PoolClient, admin: string, target: string, enable: boolean) {
     const targets = staff.get(target);
     if (admin === target || !targets?.length || !(await readEmployee(client, admin))) return false;

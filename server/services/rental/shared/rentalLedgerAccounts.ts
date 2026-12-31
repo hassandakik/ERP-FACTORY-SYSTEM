@@ -1,4 +1,4 @@
-import { COMPANY } from "@shared/knownCompanies";
+import { companyHasRule } from "../../company-rules/companyRuleRegistry";
 import { findLedgerAccountByRoleName, findVerifiedLedgerAccountByRole } from "../../accounting/ledgerRoleIdentity";
 import type { DbTransaction } from "../../../db";
 import { ledgerAccounts } from "@shared/schema";
@@ -30,7 +30,7 @@ const RENAMABLE_RENT_CONTROL_PREFIXES: readonly (readonly string[])[] = [
  * ledger when applying or refunding these old vouchers.
  */
 async function refuseOutgoingGuaranteeTx(tx: DbTransaction, companyId: number, contractId: number) {
-  if (companyId !== COMPANY.HASSAN_PROPERTIES || (contractId !== 60 && contractId !== 61)) return;
+  if (!companyHasRule(companyId, "properties_rent_history") || (contractId !== 60 && contractId !== 61)) return;
   const originalVoucherId = contractId === 60 ? 23701 : 23700;
   const original = await tx.execute(sql`
     SELECT 1 FROM vouchers v JOIN voucher_entries e ON e.voucher_id = v.id

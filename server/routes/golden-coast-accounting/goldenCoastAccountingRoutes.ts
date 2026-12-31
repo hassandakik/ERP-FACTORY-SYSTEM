@@ -1,6 +1,7 @@
 import type { Express, Request, Response } from "express";
 import { eq } from "drizzle-orm";
 import { companies } from "@shared/schema";
+import { companyHasRule } from "../../services/company-rules/companyRuleRegistry";
 import { requireAuth, requireNonPOS, requireRole } from "../../auth";
 import { db } from "../../db";
 import { sendHttpError } from "../../lib/httpHandlers";
@@ -38,6 +39,9 @@ async function assertGoldenCoastAccountingCompany(companyId: number): Promise<vo
   if (!company) throw new GoldenCoastPhase1InputError("Selected company was not found");
   if (company.companyType !== "supplier_partner") {
     throw new GoldenCoastPhase1InputError("Golden Coast Phase 1 accounting requires a supplier_partner company");
+  }
+  if (!companyHasRule(companyId, "golden_coast")) {
+    throw new GoldenCoastPhase1InputError("The Golden Coast module is switched off for this company");
   }
   if (String(company.baseCurrency ?? "USD").toUpperCase() !== "USD") {
     throw new GoldenCoastPhase1InputError("Golden Coast Phase 1 accounting currently requires USD as base currency");

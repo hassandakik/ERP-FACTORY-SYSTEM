@@ -1,3 +1,4 @@
+import { hasCompanyRule, type CompanyRules } from "@shared/companyRules";
 import { Button } from "@/components/ui/button";
 import type { PeriodFilterValue } from "@/components/ui/period-filter";
 import { todayStr, type NetProfitData } from "./NetProfitDetailsTypes";
@@ -7,7 +8,7 @@ import { netprofitdetailsCatalog } from "@/i18n/catalog/netprofitdetails";
 const start = "2026-12-09";
 
 interface Props {
-  company?: { id: number; companyType?: string | null } | null;
+  company?: { companyType?: string | null; specialRules?: CompanyRules | null } | null;
   period: PeriodFilterValue;
   setPeriod: (value: PeriodFilterValue) => void;
   report?: Pick<NetProfitData, "periodOpeningNetPosition" | "periodClosingNetPosition" | "netPosition">;
@@ -18,7 +19,7 @@ interface Props {
  * management origin only. Never offset the ledger or add the opening twice. */
 export function LubumbashiManagementOpening({ company, period, setPeriod, report, formatAmount }: Props) {
   const { t, tNode } = useModuleTranslation(netprofitdetailsCatalog);
-  if (company?.id !== 1 || company.companyType !== "erp" || todayStr() < start) return null;
+  if (company?.companyType !== "erp" || !hasCompanyRule(company, "gc_lshi_position") || todayStr() < start) return null;
   const end = period.toDate || "";
   if (end && end < start) return null;
   if (period.fromDate !== start) {

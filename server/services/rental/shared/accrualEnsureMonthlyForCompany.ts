@@ -1,5 +1,5 @@
 // Extracted from ./accrual.ts to keep that module under the source-size cap.
-import { COMPANY } from "@shared/knownCompanies";
+import { companyHasRule } from "../../company-rules/companyRuleRegistry";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
@@ -27,14 +27,18 @@ export async function ensureMonthlyForCompany(companyId: number, module: RentalM
   for (const c of active) await ensureMonthlyLedgerRows(c.id, asOfDate);
 
   // Landlord-owned periods are the source for HADI's linked-company leases.
-  if (companyId === COMPANY.HADI && module === "ERP" && (asOfDate ?? getUtcTodayString()) >= "2026-12-01") {
+  if (
+    companyHasRule(companyId, "linked_shop_rent") &&
+    module === "ERP" &&
+    (asOfDate ?? getUtcTodayString()) >= "2026-12-01"
+  ) {
     const shared = await db
       .select({ id: propertyContracts.id })
       .from(propertyContracts)
       .where(
         and(
           eq(propertyContracts.companyId, 13),
-          eq(propertyContracts.linkedCompanyId, 1),
+          eq(propertyContracts.linkedCompanyId, companyId),
           eq(propertyContracts.module, "PROPERTIES"),
           eq(propertyContracts.status, "ACTIVE")
         )

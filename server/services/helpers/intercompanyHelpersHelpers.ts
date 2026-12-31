@@ -22,6 +22,8 @@ import {
   runWithCompanyRequestRuntimeContext,
 } from "../security/companyRequestRuntimeContext";
 
+import { isGoldenCoastCompany } from "../sp/goldenCoastCompany";
+
 const INTERCO_LOCK_NAMESPACE = 74_123;
 
 export const ZERO = new Decimal(0);
@@ -76,23 +78,9 @@ export async function runIntercompanyTransaction<T>(
   return runWithCompanyRequestRuntimeContext({ ...request, authorizedCompanyIds }, run);
 }
 
-export async function isGoldenCoastCompany(tx: DbTransaction, companyId: number): Promise<boolean> {
-  // Golden Coast has its own atomic, paired HADI settlement. Letting this
-  // transfer run as well credits the source cash a second time.
-  const rows = await tx
-    .select({ subType: ledgerAccounts.subType })
-    .from(ledgerAccounts)
-    .where(
-      and(
-        eq(ledgerAccounts.companyId, companyId),
-        sql`${ledgerAccounts.subType} IN ('gc_partner_capital', 'gc_owner_capital')`,
-        eq(ledgerAccounts.active, true),
-        isNull(ledgerAccounts.deletedAt)
-      )
-    );
-  const roles = new Set(rows.map((row) => row.subType));
-  return roles.has("gc_partner_capital") && roles.has("gc_owner_capital");
-}
+// Golden Coast has its own atomic, paired HADI settlement. Letting this
+// transfer run as well credits the source cash a second time.
+export { isGoldenCoastCompany };
 
 /** The configured destination cash account for a source cash account (no name lookup). */
 async function linkedDestinationCashAccountTx(

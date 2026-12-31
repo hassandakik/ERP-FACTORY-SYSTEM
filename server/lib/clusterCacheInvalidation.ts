@@ -21,7 +21,7 @@ export const CACHE_INVALIDATION_CHANNEL = "erp_cache_invalidate";
 const RECONNECT_DELAY_MS = 5_000;
 
 /** The invalidations that can cross instances; each kind has one local handler. */
-const CACHE_INVALIDATION_KINDS = ["company-fx-rate", "company-settings"] as const;
+const CACHE_INVALIDATION_KINDS = ["company-fx-rate", "company-settings", "company-rules"] as const;
 export type CacheInvalidationKind = (typeof CACHE_INVALIDATION_KINDS)[number];
 
 export interface CacheInvalidationMessage {
