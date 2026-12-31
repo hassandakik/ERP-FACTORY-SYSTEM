@@ -1,7 +1,6 @@
 import { Children, cloneElement, Fragment, isValidElement, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 
 type Action = ReturnType<typeof Children.toArray>[number];
 type ActionProps = { children?: ReactNode; variant?: string; "data-phone-primary"?: boolean };
@@ -31,7 +30,9 @@ export function headerActionList(children: ReactNode): Action[] {
 }
 
 const isStatus = (action: Action) => isValidElement(action) && action.type === Badge;
-const isPeriod = (action: Action) => isValidElement(action) && action.type === ReportPeriodFilter;
+/** Read from the component's own mark: importing the period filter here would load it on every start. */
+const isPeriod = (action: Action) =>
+  isValidElement(action) && typeof action.type === "function" && "isPagePeriod" in action.type;
 const isButton = (action: Action) => isValidElement(action) && action.type === Button;
 
 /** The action a phone keeps in view: the marked one, else the filled button, else the page's period, else the last that does not delete. */

@@ -39,6 +39,8 @@ export function ReportPeriodFilter(props: Props) {
   const scope = JSON.stringify([route, props.scopeKey ?? "", props.active ?? true]);
   return <ScopedReportPeriodFilter key={scope} {...props} scopeKey={scope} />;
 }
+/** Phones keep the page's period in view beside More; see `pageHeaderActionList`. */
+ReportPeriodFilter.isPagePeriod = true;
 
 function ScopedReportPeriodFilter({
   scopeKey = "",
