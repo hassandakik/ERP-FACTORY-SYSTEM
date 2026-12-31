@@ -71,6 +71,8 @@ async function install(page) {
   const title = () => page.read("document.querySelector('h1')?.textContent ?? ''");
   await until("the first screen offers to install", 60, async () => (await title()) === "Install ERP + Factory");
   await page.picture("1-welcome");
+  const behind = await page.read("getComputedStyle(document.documentElement).backgroundColor");
+  if (behind !== "rgb(255, 255, 255)") throw new Error(`The titles are dark and so is what is behind them: ${behind}`);
   await page.read(press("install"));
   await until("the progress screen shows", 30, async () => (await title()) === "Installing ERP + Factory");
   await page.picture("2-progress");
