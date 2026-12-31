@@ -16,6 +16,8 @@ export interface ReportColumn {
   /** The exact amount, or null when it is not known or is not one number. */
   amount: (totals: StockReportTotals) => string | null;
   text: (totals: StockReportTotals, currency: string) => string;
+  /** The unit of a quantity that is one figure. */
+  unit?: (totals: StockReportTotals) => string | undefined;
   /** The column of the section that stays when it is closed. */
   main?: boolean;
 }
@@ -50,6 +52,7 @@ const quantity = (
   ...{ id, section, label: "stock-summary-profitability.quantity", kind: "quantity" },
   amount: (totals) => (of(totals).length === 1 ? of(totals)[0].quantity : of(totals).length ? null : "0"),
   text: (totals) => quantityText(of(totals)),
+  unit: (totals) => (of(totals).length === 1 ? of(totals)[0].uom : undefined),
 });
 
 const FLOWS = ["opening", "inwards", "outwards", "adjustments", "closing"] as const;

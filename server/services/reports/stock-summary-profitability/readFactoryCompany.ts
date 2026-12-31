@@ -17,6 +17,7 @@ import { factoryHistoryStart, readFactoryBales, readFactoryTable, type FactorySc
 import { readFactoryLedger, readPosBaleSales } from "./readFactoryEvidence";
 import type { CompanyPeriod } from "./readErpCompany";
 import { compareRounded, coverageCheck, notApplicable } from "./reportChecks";
+import { oneGroupPerItem } from "./reportTotals";
 import type { CompanyReportData } from "./reportRow";
 
 async function lotKinds(tx: DbTransaction, companyId: number, factoryName: string): Promise<[LotKind, LotKind]> {
@@ -122,10 +123,12 @@ export async function readFactoryCompany(
     }),
     ...tables.map(([kind, table]) => factoryLotLines(kind, table)),
   ];
+  const opened = parts.flatMap((part) => part.opening);
+  const entries = oneGroupPerItem([...opened, ...parts.flatMap((part) => part.lines)]);
   const data: CompanyReportData = {
     source: "factory",
-    opening: parts.flatMap((part) => part.opening),
-    lines: parts.flatMap((part) => part.lines),
+    opening: entries.filter((entry) => "amount" in entry),
+    lines: entries.filter((entry) => "direction" in entry),
     checks: [],
     warnings: [],
   };

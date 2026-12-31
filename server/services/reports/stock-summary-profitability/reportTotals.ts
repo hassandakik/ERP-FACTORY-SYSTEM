@@ -21,7 +21,7 @@ export function bucketBy<T>(rows: readonly T[], key: (row: T) => string): Map<st
   return buckets;
 }
 
-function addAmounts(amounts: readonly ReportAmount[]): ReportAmount {
+export function addAmounts(amounts: readonly ReportAmount[]): ReportAmount {
   return {
     quantity: sumMoney(amounts.map((amount) => amount.quantity)),
     value: sumMoney(amounts.map((amount) => amount.value)),
@@ -29,6 +29,23 @@ function addAmounts(amounts: readonly ReportAmount[]): ReportAmount {
 }
 
 const placeKey = (place: ReportPlace) => `${place.locationId ?? ""}:${place.itemKind}:${place.itemId}:${place.uom}`;
+
+/**
+ * Bales of one product can be saved with different or blank category names.
+ * The product is one row, so it takes one group for the whole report: the name
+ * most of its entries carry. Otherwise its movements and its row would stand
+ * in different groups.
+ */
+export function oneGroupPerItem<T extends { place: ReportPlace }>(entries: readonly T[]): T[] {
+  const places = new Map<string, ReportPlace>();
+  for (const [key, own] of bucketBy(entries, (entry) => placeKey(entry.place))) {
+    const named = own.filter((entry) => groupKey(entry.place));
+    const groups = [...bucketBy(named.length ? named : own, (entry) => groupKey(entry.place)).values()];
+    groups.sort((a, b) => b.length - a.length || groupKey(a[0].place).localeCompare(groupKey(b[0].place)));
+    places.set(key, groups[0][0].place);
+  }
+  return entries.map((entry) => ({ ...entry, place: places.get(placeKey(entry.place)) ?? entry.place }));
+}
 
 /**
  * One row per item, unit and location. Closing is the opening balance rolled
@@ -76,8 +93,11 @@ export function reportRows(companyId: number, data: Pick<CompanyReportData, "ope
 
 type AmountField = ReportDirection | "opening" | "closing";
 
-function flow(rows: readonly ReportRow[], fields: readonly AmountField[]): StockFlow {
-  const amounts = rows.flatMap((row) => fields.map((field) => ({ uom: row.place.uom, ...row[field] })));
+const flow = (rows: readonly ReportRow[], fields: readonly AmountField[]): StockFlow =>
+  amountFlow(rows.flatMap((row) => fields.map((field) => ({ uom: row.place.uom, ...row[field] }))));
+
+/** A rate is only given when everything is counted in one unit. */
+export function amountFlow(amounts: readonly (ReportAmount & { uom: string })[]): StockFlow {
   const quantities = sumByUnit(amounts);
   const value = sumMoney(amounts.map((amount) => amount.value));
   const single = quantities.length === 1 ? quantities[0].quantity : null;

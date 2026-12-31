@@ -38,7 +38,7 @@ export function StockSummaryCards({ report, loading }: { report?: StockSummaryPr
           compact
           title={t(`stock-summary-profitability.${key}`)}
           value={value(report?.totals[key])}
-          hint={report && quantityText(report.totals[key].quantities)}
+          hint={report && <bdi dir="ltr">{quantityText(report.totals[key].quantities)}</bdi>}
           icon={phone ? undefined : icon}
           loading={loading}
           data-testid={`card-stock-summary-${key}`}

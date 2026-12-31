@@ -4,6 +4,7 @@ import type { StockReportOptions, StockSummaryProfitabilityReport } from "@share
 import { getDefaultPeriodValue, type PeriodFilterValue } from "@/components/ui/period-filter";
 import { useCompany } from "@/contexts/CompanyContext";
 import { erpCompanyDataKey } from "@/erp-core/erpData";
+import { stockSummaryProfitabilityText as text } from "@/i18n/catalog/stock-summary-profitability";
 import { useDebounce } from "@/hooks/use-debounce";
 import { queryCompanyIdentity } from "@/lib/frontendDataArchitecture";
 import { API } from "@/lib/api/endpoints";
@@ -83,6 +84,9 @@ export function useStockSummaryReport() {
   const groups = (report.data?.groupOptions ?? []).map((group) => ({ id: group.key, name: groupName(group.name) }));
   const chooseCompanies = (companyIds: string[]) => setChoices({ companyIds, locationIds: [], groups: [] });
 
+  const named = (choicesOf: readonly { id: string | number; name: string }[], ids: readonly string[]) =>
+    ids.map((id) => choicesOf.find((choice) => String(choice.id) === id)?.name ?? id).join(", ");
+
   return {
     selectedCompany,
     period,
@@ -97,6 +101,12 @@ export function useStockSummaryReport() {
     groups,
     query,
     report,
+    /** The filters an export has to name: without them its figures would look like the whole stock. */
+    shownFilters: [
+      { label: text("stock-summary-profitability.locations"), value: named(locations, choices.locationIds) },
+      { label: text("stock-summary-profitability.stockGroups"), value: named(groups, choices.groups) },
+      { label: text("stock-summary-profitability.search"), value: settledSearch },
+    ].filter((filter) => filter.value),
     activeFilters: [
       choices.companyIds.length !== 1 || choices.companyIds[0] !== String(companyId),
       choices.locationIds.length > 0,

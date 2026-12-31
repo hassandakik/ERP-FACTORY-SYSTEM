@@ -165,3 +165,54 @@ export interface StockReportOptions {
   activeCompanyId: number;
   companies: { companyId: number; name: string; companyType: string; locations: { id: number; name: string }[] }[];
 }
+
+/** Which amounts of a row are opened. "all" is every movement behind the closing balance. */
+export const STOCK_DETAIL_SECTIONS = ["all", "inwards", "outwards", "adjustments", "profit"] as const;
+export type StockDetailSection = (typeof STOCK_DETAIL_SECTIONS)[number];
+export const STOCK_DETAIL_PERIODS = ["day", "month", "year"] as const;
+export type StockDetailPeriod = (typeof STOCK_DETAIL_PERIODS)[number];
+
+/** The most lines one request gives: enough for an export of any row, and a limit for the server. */
+export const STOCK_DETAIL_MAX_LINES = 20_000;
+
+export interface StockReportReference {
+  kind: "voucher" | "container" | "movement" | "factory-order" | "retail-sale" | "raw-material" | "mix-batch";
+  id: number;
+  label: string;
+}
+
+/** One source line, with the sign its column gives it. */
+export interface StockReportDetailLine {
+  key: string;
+  companyId: number;
+  companyName: string;
+  day: string;
+  locationName: string;
+  code: string;
+  name: string;
+  category: string;
+  quantity: string;
+  uom: string;
+  value: string;
+  /** Null when the line is no sale, or when the amount was not saved. */
+  netSales: string | null;
+  costOfGoodsSold: string | null;
+  grossProfit: string | null;
+  references: StockReportReference[];
+}
+
+export interface StockReportDetailPeriod extends StockReportTotals {
+  /** YYYY-MM-DD, YYYY-MM or YYYY. A period without a movement is not listed. */
+  period: string;
+}
+
+export interface StockReportDetail {
+  currency: string;
+  /** The same figures as the row that was opened. */
+  totals: StockReportTotals;
+  locations: StockReportLocation[];
+  categories: (StockReportCategory & { section: "inwards" | "outwards" | "adjustments" })[];
+  periods: StockReportDetailPeriod[];
+  lines: StockReportDetailLine[];
+  lineCount: number;
+}

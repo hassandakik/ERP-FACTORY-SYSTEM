@@ -1,61 +1,21 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import type {
-  StockFlow,
-  StockReportCompany,
-  StockReportTotals,
-  StockSummaryProfitabilityReport,
-} from "@shared/stockSummaryProfitability";
+import type { StockReportTotals, StockSummaryProfitabilityReport } from "@shared/stockSummaryProfitability";
 import { quantityText, shownSections, type SectionKey } from "./stockSummaryColumns";
 import { reportNotes } from "./stockSummaryNotes";
 import { reportTableRows } from "./stockSummaryRows";
 import { StockSummaryTable } from "./StockSummaryTable";
+import { company, flow, report, totals } from "./stockSummaryTestReport";
 import { locationChoices, reportQuery } from "./useStockSummaryReport";
 
 vi.mock("@/hooks/use-table-prefs", () => ({ useTablePrefs: () => ({ prefs: {}, setPrefs: vi.fn() }) }));
 
-const flow = (value: string, quantity = "2"): StockFlow => ({
-  quantities: Number(quantity) ? [{ uom: "BL", quantity }] : [],
-  value,
-  rate: Number(quantity) ? String(Number(value) / Number(quantity)) : null,
-});
-const totals = (profit: string, adjustments = flow("0", "0")): StockReportTotals => ({
-  opening: flow("100"),
-  inwards: flow("50"),
-  outwards: flow("40"),
-  adjustments,
-  closing: flow("110"),
-  sales: {
-    ...{ netQuantities: [], grossSales: "60", returns: "0", netSales: "60", costOfGoodsSold: "40" },
-    ...{ grossProfit: profit, marginPercent: "33.333333", averageSellingPrice: null, profitPerUnit: null },
-    missingCostLines: 0,
-  },
-});
-const company = (companyId: number, name: string, over: Partial<StockReportCompany> = {}): StockReportCompany => ({
-  ...{ companyId, name, companyType: "erp", source: "erp", currency: "USD", available: true },
-  ...{ unavailableReason: null, availableFrom: null, profitBasis: "own-sales", status: "verified" },
-  ...{ totals: totals("20"), inwardsByCategory: [], outwardsByCategory: [], checks: [], warnings: [] },
-  ...over,
-});
-const report = (over: Partial<StockSummaryProfitabilityReport> = {}): StockSummaryProfitabilityReport => ({
-  ...{ startDate: "2026-12-01", endDate: "2026-12-31", generatedAt: "2026-12-31T10:00:00Z", currency: "USD" },
-  ...{ status: "verified", totals: totals("20"), profitExcludedCompanyIds: [], tradeBetweenCompanies: null },
-  companies: [company(1, "North")],
-  locations: [{ companyId: 1, locationId: 5, name: "Main", totals: totals("20") }],
-  groups: [
-    {
-      ...{ key: "AJ", name: "AJ", totals: totals("-3") },
-      items: [{ key: "1:item:9", companyId: 1, itemId: 9, code: "A9", name: "Coat", uom: "BL", totals: totals("-3") }],
-    },
-    { key: "FACTORY:RAW-MATERIAL", name: "factory:raw-material", totals: totals("0"), items: [] },
-  ],
-  groupOptions: [],
-  ...over,
-});
+const onOpenAmount = vi.fn();
 
 function Harness({ data }: { data: StockSummaryProfitabilityReport }) {
   const [sections, setSections] = useState<ReadonlySet<SectionKey>>(new Set());
+  const [openRows, setOpenRows] = useState<ReadonlySet<string>>(new Set());
   return (
     <StockSummaryTable
       report={data}
@@ -64,6 +24,9 @@ function Harness({ data }: { data: StockSummaryProfitabilityReport }) {
       companyId={1}
       sections={sections}
       onSections={setSections}
+      openRows={openRows}
+      onOpenRows={setOpenRows}
+      onOpenAmount={onOpenAmount}
     />
   );
 }
@@ -72,13 +35,23 @@ describe("stock summary report table", () => {
   it("opens a group into its items and a section into quantity, rate and value", () => {
     render(<Harness data={report()} />);
     expect(screen.queryByText("Coat")).toBeNull();
-    fireEvent.click(within(screen.getByTestId("row-group:AJ")).getByRole("button"));
+    fireEvent.click(within(screen.getByTestId("row-group:AJ")).getAllByRole("button")[0]);
     expect(screen.getByText("Coat")).toBeTruthy();
     expect(screen.queryByTestId("cell-group:AJ-closing-quantity")).toBeNull();
     fireEvent.click(screen.getByTestId("button-section-closing"));
     expect(screen.getByTestId("cell-group:AJ-closing-quantity").textContent).toBe("2 BL");
     expect(screen.getByTestId("cell-group:AJ-closing-rate").textContent).toBe("$55.00");
     expect(screen.getByTestId("total-closing-value").textContent).toBe("$110.00");
+  });
+
+  it("opens the amount that was pressed, of a row or of the total", () => {
+    render(<Harness data={report()} />);
+    fireEvent.click(within(screen.getByTestId("cell-group:AJ-gross-profit")).getByRole("button"));
+    expect(onOpenAmount).toHaveBeenLastCalledWith(
+      expect.objectContaining({ section: "profit", row: expect.objectContaining({ key: "group:AJ" }) })
+    );
+    fireEvent.click(within(screen.getByTestId("total-inwards-value")).getByRole("button"));
+    expect(onOpenAmount).toHaveBeenLastCalledWith({ section: "inwards", row: { key: "", name: "Total" } });
   });
 
   it("marks a loss and names the factory's own stages", () => {

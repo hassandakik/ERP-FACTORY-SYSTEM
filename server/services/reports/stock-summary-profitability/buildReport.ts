@@ -67,6 +67,12 @@ export function companyRows(outcome: CompanyOutcome, filter: ReportItemFilter) {
   return { rows: reportRows(outcome.company.companyId, { opening, lines }).filter(hasActivity), lines };
 }
 
+/** A supplier partner's margin stays out of a total that also holds other companies. */
+export function profitExcludedCompanies(companies: readonly Pick<ReportCompany, "companyId" | "companyType">[]) {
+  const partners = companies.filter((company) => company.companyType === "supplier_partner");
+  return new Set(companies.length > 1 ? partners.map((company) => company.companyId) : []);
+}
+
 const isSupplierPartner = (company: ReportCompany) => company.companyType === "supplier_partner";
 
 function companyReport(outcome: CompanyOutcome, rows: ReportRow[], lines: ReportLine[]): StockReportCompany {
@@ -119,11 +125,7 @@ export function buildReport(request: ReportRequest, outcomes: readonly CompanyOu
   }
   const parts = outcomes.map((outcome) => ({ outcome, ...companyRows(outcome, request.filter) }));
   const companies = parts.map((part) => companyReport(part.outcome, part.rows, part.lines));
-  const excluded = new Set(
-    outcomes.length > 1
-      ? outcomes.filter((outcome) => isSupplierPartner(outcome.company)).map((outcome) => outcome.company.companyId)
-      : []
-  );
+  const excluded = profitExcludedCompanies(outcomes.map((outcome) => outcome.company));
   const rows = parts
     .flatMap((part) => part.rows)
     .map((row) => (excluded.has(row.companyId) ? { ...row, sales: addSales([]) } : row));

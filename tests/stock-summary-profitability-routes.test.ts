@@ -98,6 +98,45 @@ describe("GET /api/reports/stock-summary-profitability", () => {
   });
 });
 
+describe("GET /api/reports/stock-summary-profitability/detail", () => {
+  const detail = (w: FactoryWorld, query: Record<string, unknown> = {}) =>
+    w.agent.get(`${REPORT}/detail`).query({ ...PERIOD, ...query });
+
+  it("lists the movements of an item with their voucher, equal to the report", async () => {
+    await erpWorld(async (w) => {
+      const coat = await item(w, "Coat");
+      const [{ id }] = await w.q<{ id: number }>(
+        `INSERT INTO vouchers (company_id, voucher_number, voucher_type, voucher_date, location_id, total_amount)
+         VALUES ($1, 'S-77', 'Sales', '2026-12-05', $2, 60) RETURNING id`,
+        [w.companyId, w.locationId]
+      );
+      await w.q(
+        `INSERT INTO sales_items (voucher_id, stock_item_id, quantity, selling_price, total_sales, cost_price, total_cost, profit)
+         VALUES ($1, $2, 2, 30, 60, 25, 50, 10)`,
+        [id, coat]
+      );
+      const report = await get(w);
+      const [row] = report.body.groups[0].items;
+      const res = await detail(w, { row: `item:${row.key}`, section: "profit", every: "month" });
+      expect([res.status, res.headers["cache-control"]]).toEqual([200, "private, no-store"]);
+      expect(res.body.totals).toEqual(row.totals);
+      expect(res.body.lines).toMatchObject([
+        { day: "2026-12-05", grossProfit: "10", references: [{ kind: "voucher", id, label: "S-77" }] },
+      ]);
+      expect(res.body.periods.map((period: { period: string }) => period.period)).toEqual(["2026-12"]);
+    });
+  });
+
+  it("refuses a company the user may not see, also by naming its row", async () => {
+    await erpWorld(async (w) => {
+      const stranger = await secondCompany(w, null);
+      expect((await detail(w, { companyIds: stranger })).body.code).toBe("STOCK_REPORT_COMPANY_DENIED");
+      expect((await detail(w, { row: `company:${stranger}` })).body.code).toBe("STOCK_REPORT_ROW_NOT_FOUND");
+      expect((await detail(w, { row: "nonsense" })).body.code).toBe("STOCK_REPORT_FILTERS_INVALID");
+    });
+  });
+});
+
 describe("sales between chosen companies", () => {
   it("recognises a buyer by the container and by the company's own name", async () => {
     await erpWorld(async (w) => {

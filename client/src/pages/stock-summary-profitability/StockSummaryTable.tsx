@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { ChevronDown, ChevronRight, ChevronsLeftRight, ChevronsRightLeft } from "lucide-react";
 import type { StockSummaryProfitabilityReport } from "@shared/stockSummaryProfitability";
 import { ErpListTable } from "@/erp-core";
@@ -8,6 +8,7 @@ import { stockSummaryProfitabilityCatalog } from "@/i18n/catalog/stock-summary-p
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { cn } from "@/lib/utils";
 import { isNegative, SECTION_LABELS, shownSections, type SectionKey, type ShownSection } from "./stockSummaryColumns";
+import type { OpenedAmount } from "./stockSummaryDetail";
 import type { ReportTableRow, ReportView } from "./stockSummaryRows";
 
 const toggled = <T,>(set: ReadonlySet<T>, value: T): Set<T> => {
@@ -16,7 +17,36 @@ const toggled = <T,>(set: ReadonlySet<T>, value: T): Set<T> => {
   return next;
 };
 
-function Amounts({ row, sections, currency }: { row: ReportTableRow; sections: ShownSection[]; currency: string }) {
+interface AmountsProps {
+  row: ReportTableRow;
+  sections: ShownSection[];
+  currency: string;
+  onOpen: (opened: OpenedAmount) => void;
+}
+
+/** Every amount opens what it was added up from. */
+function AmountButton({
+  row,
+  section,
+  onOpen,
+  children,
+}: Pick<AmountsProps, "onOpen"> & OpenedAmount & { children: string }) {
+  const { t } = useModuleTranslation(stockSummaryProfitabilityCatalog);
+  const purpose = t("stock-summary-profitability.openAmount", { section: t(SECTION_LABELS[section]), name: row.name });
+  return (
+    <button
+      type="button"
+      className="rounded-sm underline-offset-2 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+      title={purpose}
+      aria-label={`${children}. ${purpose}`}
+      onClick={() => onOpen({ row, section })}
+    >
+      {children}
+    </button>
+  );
+}
+
+function Amounts({ row, sections, currency, onOpen }: AmountsProps) {
   return sections.flatMap((section) =>
     section.columns.map((column, index) => (
       <TableCell
@@ -29,7 +59,9 @@ function Amounts({ row, sections, currency }: { row: ReportTableRow; sections: S
         )}
         data-testid={`cell-${row.key}-${column.id}`}
       >
-        {column.text(row.totals, currency)}
+        <AmountButton row={row} section={section.key} onOpen={onOpen}>
+          {column.text(row.totals, currency)}
+        </AmountButton>
       </TableCell>
     ))
   );
@@ -76,15 +108,12 @@ function DetailHeads({ sections }: { sections: ShownSection[] }) {
   );
 }
 
-interface RowProps {
-  row: ReportTableRow;
+interface RowProps extends AmountsProps {
   open: boolean;
   onToggle: () => void;
-  sections: ShownSection[];
-  currency: string;
 }
 
-function ParentRow({ row, open, onToggle, sections, currency }: RowProps) {
+function ParentRow({ row, open, onToggle, ...amounts }: RowProps) {
   const { t } = useModuleTranslation(stockSummaryProfitabilityCatalog);
   const Icon = open ? ChevronDown : ChevronRight;
   return (
@@ -107,19 +136,19 @@ function ParentRow({ row, open, onToggle, sections, currency }: RowProps) {
           <span className="ps-5">{row.name}</span>
         )}
       </TableCell>
-      <Amounts row={row} sections={sections} currency={currency} />
+      <Amounts row={row} {...amounts} />
     </TableRow>
   );
 }
 
-function ChildRow({ row, sections, currency }: Pick<RowProps, "row" | "sections" | "currency">) {
+function ChildRow({ row, ...amounts }: AmountsProps) {
   return (
     <TableRow data-testid={`row-${row.key}`}>
       <TableCell>
         <span className="block ps-6">{row.name}</span>
         {row.detail && <span className="block ps-6 text-xs text-muted-foreground">{row.detail}</span>}
       </TableCell>
-      <Amounts row={row} sections={sections} currency={currency} />
+      <Amounts row={row} {...amounts} />
     </TableRow>
   );
 }
@@ -131,6 +160,9 @@ export interface StockSummaryTableProps {
   companyId: number | undefined;
   sections: ReadonlySet<SectionKey>;
   onSections: (sections: Set<SectionKey>) => void;
+  openRows: ReadonlySet<string>;
+  onOpenRows: (rows: Set<string>) => void;
+  onOpenAmount: (opened: OpenedAmount) => void;
 }
 
 export function StockSummaryTable({
@@ -140,12 +172,15 @@ export function StockSummaryTable({
   companyId,
   sections: open,
   onSections,
+  openRows,
+  onOpenRows,
+  onOpenAmount,
 }: StockSummaryTableProps) {
   const { t } = useModuleTranslation(stockSummaryProfitabilityCatalog);
-  const [openRows, setOpenRows] = useState<ReadonlySet<string>>(new Set());
   const sections = useMemo(() => shownSections(open, report.totals), [open, report.totals]);
   const detailed = sections.some((section) => section.open);
-  const columns = sections.flatMap((section) => section.columns);
+  const amounts = { sections, currency: report.currency, onOpen: onOpenAmount };
+  const total = { key: "", name: t("stock-summary-profitability.total") };
   return (
     <ErpListTable
       pageKey="stock-summary-profitability"
@@ -175,27 +210,30 @@ export function StockSummaryTable({
             key={row.key}
             row={row}
             open={openRows.has(row.key)}
-            onToggle={() => setOpenRows(toggled(openRows, row.key))}
-            sections={sections}
-            currency={report.currency}
+            onToggle={() => onOpenRows(toggled(openRows, row.key))}
+            {...amounts}
           />,
           ...(openRows.has(row.key) ? row.children : []).map((child) => (
-            <ChildRow key={child.key} row={child} sections={sections} currency={report.currency} />
+            <ChildRow key={child.key} row={child} {...amounts} />
           )),
         ])}
       </TableBody>
       <TableTotals
         className="sticky bottom-0 z-20"
         labelSpan={1}
-        totals={columns.map((column) => (
-          <span
-            key={column.id}
-            className={cn(isNegative(column.amount(report.totals)) && "text-destructive")}
-            data-testid={`total-${column.id}`}
-          >
-            {column.text(report.totals, report.currency)}
-          </span>
-        ))}
+        totals={sections.flatMap(({ key, columns }) =>
+          columns.map((column) => (
+            <span
+              key={column.id}
+              className={cn(isNegative(column.amount(report.totals)) && "text-destructive")}
+              data-testid={`total-${column.id}`}
+            >
+              <AmountButton row={total} section={key} onOpen={onOpenAmount}>
+                {column.text(report.totals, report.currency)}
+              </AmountButton>
+            </span>
+          ))
+        )}
       />
     </ErpListTable>
   );

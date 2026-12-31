@@ -14,6 +14,10 @@ import { voidAsync } from "@/lib/voidAsync";
 import type { SectionKey } from "./stockSummaryColumns";
 import { StockSummaryCards } from "./StockSummaryCards";
 import { StockSummaryFilters } from "./StockSummaryFilters";
+import type { OpenedAmount } from "./stockSummaryDetail";
+import { StockSummaryDetailDialog } from "./StockSummaryDetailDialog";
+import { reportExport, wholeReport } from "./stockSummaryExport";
+import { StockSummaryExportMenu } from "./StockSummaryExportMenu";
 import { reportNotes } from "./stockSummaryNotes";
 import { reportTableRows, type ReportView } from "./stockSummaryRows";
 import { StockSummaryTable } from "./StockSummaryTable";
@@ -24,6 +28,8 @@ function ReportBody({ m }: { m: StockSummaryModel }) {
   const { t } = useModuleTranslation(stockSummaryProfitabilityCatalog);
   const [view, setView] = useState<ReportView>("groups");
   const [sections, setSections] = useState<ReadonlySet<SectionKey>>(new Set());
+  const [openRows, setOpenRows] = useState<ReadonlySet<string>>(new Set());
+  const [opened, setOpened] = useState<OpenedAmount | null>(null);
   const report = m.report.data;
   const rows = useMemo(() => (report ? reportTableRows(report, view) : []), [report, view]);
   if (m.report.isError && !report) {
@@ -62,6 +68,12 @@ function ReportBody({ m }: { m: StockSummaryModel }) {
         <span className="flex items-center gap-2 text-xs text-muted-foreground">
           {t("stock-summary-profitability.updatedAt", { date: formatDateTime(report.generatedAt) })}
           <StatusBadge status={report.status} />
+          <StockSummaryExportMenu
+            build={() => reportExport(report, { view, sections, openRows }, m.shownFilters)}
+            buildWhole={() => reportExport(report, wholeReport(report, view), m.shownFilters)}
+            disabled={m.report.isPlaceholderData || !rows.length}
+            data-testid="button-export-stock-summary"
+          />
         </span>
       </div>
       {rows.length ? (
@@ -73,9 +85,22 @@ function ReportBody({ m }: { m: StockSummaryModel }) {
           companyId={m.selectedCompany?.id}
           sections={sections}
           onSections={setSections}
+          openRows={openRows}
+          onOpenRows={setOpenRows}
+          onOpenAmount={setOpened}
         />
       ) : (
         <EmptyState title={t("stock-summary-profitability.nothingFound")} />
+      )}
+      {opened && (
+        <StockSummaryDetailDialog
+          report={report}
+          query={m.query}
+          filters={m.shownFilters}
+          companyId={m.selectedCompany?.id}
+          opened={opened}
+          onClose={() => setOpened(null)}
+        />
       )}
       <StockSummaryVerification companies={report.companies} />
     </div>

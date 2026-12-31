@@ -291,6 +291,7 @@ export const API = {
     stockInSales: resource("/api/reports/stock-in-sales"),
     stockInSalesDetail: resource("/api/reports/stock-in-sales/detail"),
     stockSummaryProfitability: resource("/api/reports/stock-summary-profitability"),
+    stockSummaryProfitabilityDetail: resource("/api/reports/stock-summary-profitability/detail"),
     stockSummaryProfitabilityOptions: resource("/api/reports/stock-summary-profitability/options"),
     netProfitIndirectExpenses: resource("/api/reports/net-profit-statement/indirect-expenses"),
   },
