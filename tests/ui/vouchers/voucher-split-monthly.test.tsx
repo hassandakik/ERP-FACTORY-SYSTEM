@@ -74,6 +74,10 @@ describe("integrated monthly split voucher", () => {
     expect(section.getAllByRole("row")).toHaveLength(4);
     expect(section.queryByText("Upfront payment")).not.toBeInTheDocument();
     expect(section.getByText(/33\.34/)).toBeInTheDocument();
+    fireEvent.change(screen.getByTestId("split-end-date"), { target: { value: "2099-02-15" } });
+    expect(screen.getByTestId("split-monthly-duration")).toHaveTextContent("2 months");
+    expect(section.getAllByRole("row")).toHaveLength(3);
+    fireEvent.change(screen.getByTestId("split-end-date"), { target: { value: "2099-03-31" } });
     await page.user.click(screen.getByTestId("checkbox-optional"));
     expect(screen.getByTestId("button-save-voucher")).toBeDisabled();
     await page.user.click(screen.getByTestId("checkbox-optional"));
