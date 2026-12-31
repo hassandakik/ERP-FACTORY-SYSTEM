@@ -8,12 +8,7 @@ import { ErpListTable } from "@/erp-core";
 import { Button } from "@/components/ui/button";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { usePOSDaybookState } from "./usePOSDaybookState";
-import {
-  posDaybookLocation,
-  posDaybookNotes,
-  posDaybookTime,
-  posDaybookType,
-} from "./posdaybook/daybookHeaders";
+import { posDaybookLocation, posDaybookNotes, posDaybookTime, posDaybookType } from "./posdaybook/daybookHeaders";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { formatPostedSaleDisplay } from "@/lib/postedSalesDisplay";
