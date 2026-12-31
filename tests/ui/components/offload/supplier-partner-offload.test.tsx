@@ -76,7 +76,7 @@ describe("Ordinary supplier-partner container", () => {
       "Prepaid Used",
       "Paid Now (Cash/Bank)",
       "Unpaid Payable (Accrual)",
-      "Agent via HADI L'SHI",
+      "Agent via the parent company",
       "Invoice Freight (Cost Clearing)",
       "Paid Now (Cash/Bank)",
     ];

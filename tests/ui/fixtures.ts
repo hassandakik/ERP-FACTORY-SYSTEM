@@ -41,6 +41,9 @@ export function buildCompany(overrides: Partial<Wire<Company>> = {}): Wire<Compa
     rentalBillingDefault: "ANNIVERSARY",
     createdAt: CREATED_AT,
     transferWaGroupChatId: null,
+    partnerName: null,
+    partnerNameAr: null,
+    specialRules: {},
     ...overrides,
   };
 }

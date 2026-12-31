@@ -1,4 +1,4 @@
-import { COMPANY } from "@shared/knownCompanies";
+import { companyHasRule } from "../company-rules/companyRuleRegistry";
 
 /** Append a contract's tenant name without changing the original voucher accounting. */
 export function appendRentalTenantName(narration: string | null, tenantName: string | null | undefined): string | null {
@@ -44,7 +44,7 @@ export function rentalHistoricalContractId(
   voucherId: number,
   voucherNumber: string
 ): number | undefined {
-  if (companyId !== COMPANY.HASSAN_PROPERTIES) return undefined;
+  if (!companyHasRule(companyId, "properties_rent_history")) return undefined;
   const match = historicalIntercompanyContracts.get(voucherId);
   return match?.[0] === voucherNumber ? match[1] : undefined;
 }

@@ -7,9 +7,9 @@ import {
 
 describe("Phase 4 Supplier Partner translations", () => {
   it("covers every reviewed Supplier Partner phrase exactly once", () => {
-    // 235 frozen Phase 4 phrases plus sixteen reviewed current-main additions.
-    expect(supplierPartnerPhase4Translations).toHaveLength(251);
-    expect(new Set(supplierPartnerPhase4Translations.map((entry) => entry.en)).size).toBe(251);
+    // 235 frozen Phase 4 phrases plus seventeen reviewed current-main additions.
+    expect(supplierPartnerPhase4Translations).toHaveLength(252);
+    expect(new Set(supplierPartnerPhase4Translations.map((entry) => entry.en)).size).toBe(252);
 
     for (const entry of supplierPartnerPhase4Translations) {
       expect(entry.en.trim()).not.toBe("");

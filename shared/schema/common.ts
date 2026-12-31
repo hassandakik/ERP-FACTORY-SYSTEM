@@ -14,6 +14,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+import type { CompanyRules } from "../companyRules";
 import { companyRateValueSchema, companyRateDateSchema } from "../companyRatePolicy";
 
 export const companies = pgTable("companies", {
@@ -28,6 +29,9 @@ export const companies = pgTable("companies", {
   rentalBillingDefault: text("rental_billing_default").notNull().default("ANNIVERSARY"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   transferWaGroupChatId: text("transfer_wa_group_chat_id"),
+  specialRules: jsonb("special_rules").$type<CompanyRules>().notNull().default({}),
+  partnerName: text("partner_name"),
+  partnerNameAr: text("partner_name_ar"),
 });
 
 export const insertCompanySchema = createInsertSchema(companies)

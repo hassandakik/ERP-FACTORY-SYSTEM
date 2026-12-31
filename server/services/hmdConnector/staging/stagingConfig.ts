@@ -1,3 +1,4 @@
+import { connectorClients } from "../connectorClients";
 import { isolatedDatabase } from "../isolatedHost";
 import type { ClientDefinition } from "hmd-system-connector/security";
 
@@ -9,11 +10,6 @@ export interface StagingConfig {
   readonly adminPassword: string;
 }
 
-// Claude publishes one fixed callback for its web, desktop and mobile apps.
-const CLAUDE_CALLBACK = "https://claude.ai/api/mcp/auth_callback";
-// ChatGPT shows its callback, with a per-connection id, when the connection is created.
-const CHATGPT_CALLBACK =
-  /^https:\/\/chatgpt\.com\/(?:connector\/oauth\/[A-Za-z0-9_-]{1,128}|connector_platform_oauth_redirect)$/;
 const MIN_PASSWORD = 16;
 const MAX_PASSWORD = 72;
 
@@ -31,11 +27,9 @@ function password(value: string | undefined, code: string) {
 }
 
 function registeredClients(env: NodeJS.ProcessEnv) {
-  const clients: ClientDefinition[] = [{ type: "public", clientId: "claude", redirectUris: [CLAUDE_CALLBACK] }];
-  const chatgpt = env.HMD_STAGING_CHATGPT_CALLBACK_URL;
-  if (!chatgpt) return clients;
-  if (!CHATGPT_CALLBACK.test(chatgpt)) throw new Error("staging_chatgpt_callback");
-  return [...clients, { type: "public" as const, clientId: "chatgpt", redirectUris: [chatgpt] }];
+  const clients = connectorClients(env.HMD_STAGING_CHATGPT_CALLBACK_URL);
+  if (!clients) throw new Error("staging_chatgpt_callback");
+  return clients;
 }
 
 /**

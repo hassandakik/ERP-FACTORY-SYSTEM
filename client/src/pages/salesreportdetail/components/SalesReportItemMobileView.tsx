@@ -5,6 +5,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { formatNumber } from "@/lib/format";
 import type { ItemGroup } from "../types";
 import { formatNumericValue, profitColor } from "../utils";
+import { PartnerProfit } from "./PartnerProfit";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { salesReportCatalog } from "@/i18n/catalog/sales-report";
 
@@ -97,9 +98,7 @@ export function SalesReportItemMobileView(props: SalesReportItemMobileViewProps)
                     <span className={`font-mono font-semibold ${profitColor(group.costProfit)}`}>
                       {tNode("sales-report.costPL", { abs: formatAmount(Math.abs(group.costProfit)) })}
                     </span>
-                    <span className={`font-mono font-semibold ${profitColor(group.configuredProfit)}`}>
-                      {tNode("sales-report.hassanSPL", { abs: formatAmount(Math.abs(group.configuredProfit)) })}
-                    </span>
+                    <PartnerProfit amount={group.configuredProfit} formatAmount={formatAmount} total />
                   </div>
                 </CardContent>
               </Card>
@@ -218,9 +217,7 @@ function ItemLocationSummary({
         <span className={`font-mono ${profitColor(loc.costProfit)}`}>
           {tNode("sales-report.cost2", { abs: formatAmount(Math.abs(loc.costProfit)) })}
         </span>
-        <span className={`font-mono ${profitColor(loc.configuredProfit)}`}>
-          {tNode("sales-report.hassanS", { abs: formatAmount(Math.abs(loc.configuredProfit)) })}
-        </span>
+        <PartnerProfit amount={loc.configuredProfit} formatAmount={formatAmount} />
       </div>
     </CardContent>
   );
