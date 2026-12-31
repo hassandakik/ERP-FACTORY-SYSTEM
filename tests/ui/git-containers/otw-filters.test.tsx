@@ -198,7 +198,8 @@ describe("the list", () => {
     await openedRow(1);
     for (const label of ["Active", "At Sea / OTW", "At Port", "Left Dar", "In Transit", "Arrived", "Delayed"])
       expect(screen.getAllByText(label).length).toBeGreaterThan(0);
-    expect(screen.getByText("$50,003")).toBeInTheDocument();
+    // Once on the card, once in the total row under the list.
+    expect(screen.getAllByText("$50,003")).toHaveLength(2);
     await page.user.click(screen.getByRole("button", { name: "All Accessible Companies" }));
     await asked(page, "allCompanies", "true");
     await page.user.click(await openedRow(2));

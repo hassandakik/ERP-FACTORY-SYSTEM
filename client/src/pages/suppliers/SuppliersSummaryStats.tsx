@@ -28,6 +28,18 @@ function SupplierBalanceCards({ isLoading, formatAmount, balanceSides, side, onS
   return (
     <>
       <StatCard
+        filled
+        compact
+        loading={isLoading}
+        title={t("suppliers.netOutstanding")}
+        value={formatAmount(balanceSides.net)}
+        icon={DollarSign}
+        tone="primary"
+        className={AMOUNT_CARD}
+        data-testid="text-total-balance"
+      />
+      <StatCard
+        filled
         compact
         loading={isLoading}
         title={t("suppliers.weOwe")}
@@ -39,6 +51,7 @@ function SupplierBalanceCards({ isLoading, formatAmount, balanceSides, side, onS
         {...sideCard("weOwe")}
       />
       <StatCard
+        filled
         compact
         loading={isLoading}
         title={t("suppliers.owedToUs")}
@@ -48,16 +61,6 @@ function SupplierBalanceCards({ isLoading, formatAmount, balanceSides, side, onS
         className={AMOUNT_CARD}
         data-testid="text-owed-to-us"
         {...sideCard("owedToUs")}
-      />
-      <StatCard
-        compact
-        loading={isLoading}
-        title={t("suppliers.netOutstanding")}
-        value={formatAmount(balanceSides.net)}
-        icon={DollarSign}
-        tone="warning"
-        className={AMOUNT_CARD}
-        data-testid="text-total-balance"
       />
     </>
   );
@@ -72,26 +75,32 @@ export function SuppliersSummaryStats({
   const { t } = useModuleTranslation(suppliersCatalog);
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-6 2xl:grid-cols-5">
+      <SupplierBalanceCards isLoading={isLoading} {...balances} />
       <StatCard
+        filled
         compact
         loading={isLoading}
         title={t("suppliers.activeSuppliers")}
         value={activeSuppliers.length}
         icon={Users}
+        tone="chart-4"
         className={COUNT_CARD}
         data-testid="text-active-suppliers"
       />
-      <StatCard
-        compact
-        loading={isLoading}
-        title={t("suppliers.totalContainers")}
-        value={totalContainers}
-        icon={Container}
-        tone="info"
-        className={COUNT_CARD}
-        data-testid="text-total-containers"
-      />
-      <SupplierBalanceCards isLoading={isLoading} {...balances} />
+      {/* The wrapper keeps the two counts side by side on phones. */}
+      <div className={COUNT_CARD}>
+        <StatCard
+          filled
+          compact
+          loading={isLoading}
+          title={t("suppliers.totalContainers")}
+          value={totalContainers}
+          icon={Container}
+          tone="info"
+          className="h-full"
+          data-testid="text-total-containers"
+        />
+      </div>
     </div>
   );
 }

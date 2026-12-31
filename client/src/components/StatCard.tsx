@@ -3,6 +3,7 @@ import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LucideIcon, ArrowUpRight, ArrowDownRight, Minus } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { statCardLook } from "@/components/statCardFill";
 
 export type StatTone =
   | "default"
@@ -87,6 +88,8 @@ export interface StatCardProps {
   valueTone?: StatValueTone;
   /** Smaller type for dense grids inside panels. */
   compact?: boolean;
+  /** A soft coloured card with a solid icon in front, for a page's main figures. */
+  filled?: boolean;
   change?: string;
   changeType?: "positive" | "negative" | "neutral";
   /** A lucide icon component, or an already-rendered icon element. */
@@ -146,6 +149,7 @@ function StatCardComponent({
   unit,
   valueTone = "default",
   compact = false,
+  filled = false,
   tone = "primary",
   hint,
   footer,
@@ -159,7 +163,7 @@ function StatCardComponent({
   // The space in the title keeps the shown words matching this name ("Active 0", not "Active0").
   const spokenName = shortCardName({ title, value, unit, change, hint, footer, onClick });
   const ChangeIcon = changeType === "positive" ? ArrowUpRight : changeType === "negative" ? ArrowDownRight : Minus;
-  const t = toneStyles[tone];
+  const look = statCardLook(filled, tone, toneStyles[tone]);
   const iconNode: ReactNode = !icon
     ? null
     : isValidElement(icon)
@@ -175,24 +179,14 @@ function StatCardComponent({
 
   const renderSkeleton = () => (
     <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-      <span className="min-w-0 wrap-break-word text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+      <span className={cn("min-w-0 wrap-break-word text-muted-foreground", look.titleClass)}>
         {title}
         {spokenName && " "}
       </span>
       {loading ? (
         <Skeleton className="h-7 w-24 max-w-full" />
       ) : (
-        <span
-          className={cn(
-            "min-w-0 wrap-break-word font-semibold leading-tight tracking-tight tabular-nums",
-            compact ? "text-lg sm:text-xl" : "text-xl min-[360px]:text-2xl sm:text-3xl",
-            valueToneStyles[valueTone]
-          )}
-          data-testid={`text-stat-value-${slug}`}
-        >
-          {value}
-          {unit ? <span className="ms-1 text-xs font-normal text-muted-foreground">{unit}</span> : null}
-        </span>
+        <StatValue {...{ value, unit, compact, valueTone }} lookClass={look.value} slug={slug} />
       )}
       {buildLoading(loading, change, changeType, slug, ChangeIcon)}
       {!loading && hint && <span className="min-w-0 wrap-break-word text-xs text-muted-foreground">{hint}</span>}
@@ -204,6 +198,7 @@ function StatCardComponent({
       className={cn(
         "min-w-0 max-w-full",
         compact ? "p-3" : "p-3 sm:p-5",
+        look.card,
         isClickable &&
           "cursor-pointer hover-elevate active-elevate-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         selected && "border-primary ring-2 ring-primary",
@@ -214,15 +209,39 @@ function StatCardComponent({
       data-responsive-stat-card="true"
       data-testid={testId ?? `card-stat-${slug}`}
     >
-      <div className="flex min-w-0 items-start justify-between gap-3">
+      <div className={cn("flex min-w-0 items-start gap-3", look.row)}>
         {renderSkeleton()}
-        {buildIconNode(iconNode, compact, t)}
+        {buildIconNode(iconNode, compact, look.icon)}
       </div>
     </Card>
   );
 }
 
 export const StatCard = memo(StatCardComponent);
+
+function StatValue({
+  value,
+  unit,
+  compact,
+  valueTone,
+  lookClass,
+  slug,
+}: Pick<StatCardProps, "value" | "unit" | "compact"> & { valueTone: StatValueTone; lookClass: string; slug: string }) {
+  return (
+    <span
+      className={cn(
+        "min-w-0 wrap-break-word font-semibold leading-tight tracking-tight tabular-nums",
+        compact ? "text-lg sm:text-xl" : "text-xl min-[360px]:text-2xl sm:text-3xl",
+        valueToneStyles[valueTone],
+        lookClass
+      )}
+      data-testid={`text-stat-value-${slug}`}
+    >
+      {value}
+      {unit ? <span className="ms-1 text-xs font-normal text-muted-foreground">{unit}</span> : null}
+    </span>
+  );
+}
 
 function buildLoading(
   loading: StatCardProps["loading"],
@@ -252,15 +271,14 @@ function buildLoading(
   );
 }
 
-function buildIconNode(iconNode: React.ReactNode, compact: boolean, t: { bg: string; fg: string }) {
+function buildIconNode(iconNode: React.ReactNode, compact: boolean, toneClass: string) {
   return (
     iconNode && (
       <div
         className={cn(
           "flex shrink-0 items-center justify-center rounded-lg [&_svg]:h-4.5 [&_svg]:w-4.5",
           compact ? "h-9 w-9" : "h-9 w-9 sm:h-11 sm:w-11 sm:[&_svg]:h-5 sm:[&_svg]:w-5",
-          t.bg,
-          t.fg
+          toneClass
         )}
         aria-hidden="true"
       >

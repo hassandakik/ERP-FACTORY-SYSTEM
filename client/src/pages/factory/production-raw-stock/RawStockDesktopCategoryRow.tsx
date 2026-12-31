@@ -29,7 +29,7 @@ export function RawStockDesktopCategoryRow({
   const { tNode } = useModuleTranslation(factoryRawCatalog);
   return (
     <TableRow
-      className="group/cat cursor-pointer select-none bg-slate-50/90 transition-colors hover:bg-blue-50 dark:bg-slate-800/35 dark:hover:bg-slate-800/70"
+      className="group/cat cursor-pointer select-none bg-primary/5 transition-colors hover:bg-primary/10"
       onClick={() => toggleCategory(cat)}
     >
       <TableCell className="font-semibold py-3 flex items-center gap-2">
@@ -40,7 +40,7 @@ export function RawStockDesktopCategoryRow({
             <ChevronRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
           )}
         </div>
-        <FlaskRound className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+        <FlaskRound className="h-4 w-4 text-primary" />
         {cat}
         <Badge
           variant="outline"
