@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { buildProductionDaybookCtes } from "../server/routes/factory/pagination/factoryProductionDaybookProjection";
+import {
+  buildProductionDaybookCtes,
+  pageProductionMetaSql,
+} from "../server/routes/factory/pagination/factoryProductionDaybookProjection";
 import {
   productionBaleDateSql,
   productionBaleEligibleSql,
@@ -33,7 +36,8 @@ describe("factory production source reconciliation", () => {
     expect(query).toContain("COALESCE(b.stock_entry_date, b.created_at::date) <= $3::date");
     expect(query).not.toContain("f.tx_date");
     expect(query).toContain("GROUP BY b.company_id, b.production_date, b.event_id, b.created_by");
-    expect(query).toContain("'productionPrice', ROUND(b.price, 2)::text");
+    expect(pageProductionMetaSql("$1")).toContain("'productionPrice', ROUND(b.price, 2)::text");
+    expect(pageProductionMetaSql("$1")).toContain("b.company_id = $1");
     expect(query).toContain("ROUND(SUM(ROUND(b.price, 2)), 2)");
   });
 
