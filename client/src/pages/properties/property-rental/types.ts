@@ -20,6 +20,8 @@ type Unit = {
   prepaidCredit?: number | null;
   billingDay?: number | null;
   nextBillingDate?: string | null;
+  paidThrough?: string | null;
+  nextPaymentDueDate?: string | null;
   isShared?: boolean;
   isInternalLeaseProjection?: boolean;
   sourceModule?: "ERP" | "FACTORY" | null;
@@ -39,6 +41,8 @@ export type Contract = {
   guaranteePostedAmount: string | null;
   rentalAmount: string;
   startDate: string;
+  paidThrough?: string | null;
+  nextPaymentDueDate?: string | null;
   endDate?: string | null;
   status: string;
   notes: string | null;

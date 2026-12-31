@@ -6,6 +6,7 @@ import { getClientDate } from "../../../lib/dateUtils";
 import { db } from "../../../db";
 import { eq, and, sql, inArray } from "drizzle-orm";
 import { propertyUnits, propertyContracts, propertyMonthlyLedger } from "@shared/schema";
+import { loadRentalCoveragePayments, rentalCoverageFromTotals } from "./rentalPaymentCoverage";
 import { contractBillingSchedule, expectedDueAsOf } from "./contractBillingSchedule";
 import { toMoney } from "../../../lib/money";
 import type { RentalModule } from "../../../services/rental/shared/rentalLedgerAccounts";
@@ -106,6 +107,7 @@ export async function listRentalUnits(req: Request, res: Response, module: Renta
   const scheduledAmountByContract = new Map<number, number>();
   const guaranteeAppliedByContract = new Map<number, number>();
 
+  const coverageByContract = new Map<number, ReturnType<typeof rentalCoverageFromTotals>>();
   if (contractIds.length > 0) {
     // Billing-day-aware expected: only sum months whose billing date has arrived as of asOf
     const ledgerRowsForExp = await db
@@ -124,6 +126,8 @@ export async function listRentalUnits(req: Request, res: Response, module: Renta
       arr.push(row);
       ledgerByContract.set(row.contractId, arr);
     }
+    const coveragePayments = await loadRentalCoveragePayments(contractIds, asOf);
+    for (const c of contracts) coverageByContract.set(c.id, rentalCoverageFromTotals(c, ledgerByContract.get(c.id) ?? [], coveragePayments.get(c.id)));
     const expectedAsOfByContract = new Map<number, number>();
     for (const c of contracts) {
       const resolveExpectedContractIdDue = () =>
@@ -175,6 +179,8 @@ export async function listRentalUnits(req: Request, res: Response, module: Renta
       prepaidCredit,
       billingDay,
       nextBillingDate,
+      paidThrough: c ? (coverageByContract.get(c.id)?.paidThrough ?? null) : null,
+      nextPaymentDueDate: c ? (coverageByContract.get(c.id)?.nextPaymentDueDate ?? null) : null,
       guaranteeRemaining,
       isShared: false,
       ownerCompanyName: null as string | null,

@@ -393,5 +393,7 @@
   "property-rental.stmtFor": "Pour",
   "property-rental.stmtAmount": "Montant",
   "property-rental.stmtUnverified": "Devise non vérifiée",
-  "property-rental.noCurrencyRecorded": "Non vérifié"
+  "property-rental.noCurrencyRecorded": "Non vérifié",
+  "property-rental.paidThrough": "Payé jusqu’au",
+  "property-rental.nextPaymentDue": "Prochain paiement dû"
 }

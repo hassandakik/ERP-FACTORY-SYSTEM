@@ -13,6 +13,7 @@ import { parseId } from "../../lib/parseId";
 import { getClientDate } from "../../lib/dateUtils";
 import { MoneyDecimal, toMoney } from "../../lib/money";
 import { registerRentalPaymentRoutes } from "./registerRentalPaymentRoutes";
+import { rentalPaymentCoverage } from "./units-contracts/rentalPaymentCoverage";
 import { contractBillingSchedule } from "./units-contracts/contractBillingSchedule";
 import { loadBrowserRentalReceiptFingerprint } from "../../offline/browserSync/browserRentalReceiptSnapshot";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
@@ -197,7 +198,7 @@ export function registerRentalUnitDetailRoutes(
       res.json({
         unit,
         contract: contract
-          ? { ...contract, ...(receiptFingerprint ? { offlineReceiptFingerprint: receiptFingerprint } : {}) }
+          ? { ...contract, ...rentalPaymentCoverage(contract, ledger), ...(receiptFingerprint ? { offlineReceiptFingerprint: receiptFingerprint } : {}) }
           : null,
         ledger,
         postedPayments,
