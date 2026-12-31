@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-31T23:46:14.557Z",
+  "changes": [
+    "Updates install again on the live system after the change to company settings."
+  ]
+}

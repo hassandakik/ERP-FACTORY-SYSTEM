@@ -321,6 +321,49 @@ describe("upgrade from 0077 as a restricted database owner", { skip: pgSkip }, (
   });
 });
 
+describe("upgrade from the deployed 0134 schema as a restricted database owner", { skip: pgSkip }, () => {
+  it("applies every later migration with companies of each type, as the live database's owner", async () => {
+    const db = await createDatabase("upgrade0134");
+    await withClient(db, (c) => c.query("CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA public"));
+    const env = { PGOPTIONS: "-c role=pg_database_owner" };
+    const prefix = loadMigrations().filter((m) => m.number <= 134);
+    const oldRegistry = fixtureRegistry(Object.fromEntries(prefix.map((m) => [m.file, m.sql])));
+    const install = runner(["apply"], { db, env: { ...env, ...APPLY, ERP_MIGRATIONS_DIR: oldRegistry } });
+    assert.equal(install.status, 0, install.out);
+    await withClient(db, (c) =>
+      c.query(`
+      INSERT INTO companies(id,code,name,company_type) VALUES
+        (1,'ERP','ERP','erp'),(2,'FACT','Factory','factory'),(3,'PROP','Properties','properties'),
+        (4,'GOLD','Golden','supplier_partner'),(5,'PART','Partner','supplier_partner');
+      INSERT INTO ledger_accounts(company_id,code,name,account_type,sub_type) VALUES
+        (4,'GC1','Partner','Equity','gc_partner_capital'),(4,'GC2','Owner','Equity','gc_owner_capital'),
+        (5,'GC1','Partner','Equity','gc_partner_capital');
+      INSERT INTO factory_daybook_entries(id,company_id,tx_date,tx_type,description,meta_json) VALUES
+        (1,2,'2026-01-01','BALE_STOCK_ENTRY','bales','{"bales":[{"id":7}]}'),
+        (2,2,'2026-01-01','EXPENSE','expense','{"bales":[{"id":7}]}');
+    `)
+    );
+
+    const upgrade = runner(["deploy"], { db, env });
+    assert.equal(upgrade.status, 0, upgrade.out);
+    await withClient(db, async (c) => {
+      const rules = await c.query("SELECT id, special_rules FROM companies ORDER BY id");
+      assert.deepEqual(
+        rules.rows.map((row) => row.special_rules),
+        [
+          { gc_lshi_position: true, linked_shop_rent: true },
+          { hmd16_waste_codes: true },
+          {},
+          { golden_coast: true },
+          {},
+        ]
+      );
+      const bales = await c.query("SELECT stock_entry_bale_ids AS ids FROM factory_daybook_entries ORDER BY id");
+      assert.deepEqual(bales.rows, [{ ids: ["7"] }, { ids: null }]);
+    });
+  });
+});
+
 describe("POS draft currency upgrade 0081", { skip: pgSkip }, () => {
   it("preserves legacy draft denomination as unknown, widens rates, and records new quotes exactly", async () => {
     const db = await createDatabase("draftcurrency");
