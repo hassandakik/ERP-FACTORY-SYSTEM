@@ -14,7 +14,13 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 const ENDPOINT = "/api/split-voucher-plans";
 export type AccountOption = { id: number; name: string; code: string; accountType?: string };
-export type Workspace = { plans: SplitVoucherPlan[]; ledgers: AccountOption[]; banks: AccountOption[]; today: string };
+export type Workspace = {
+  plans: SplitVoucherPlan[];
+  ledgers: AccountOption[];
+  banks: AccountOption[];
+  today: string;
+  defaultPrepaidAccountId: number | null;
+};
 
 function schedulePreview(input: Pick<SplitVoucherInput, "startDate" | "endDate" | "total">): SplitVoucherPeriod[] {
   try {
@@ -47,6 +53,7 @@ export function useSplitVoucherForm(
     refetchInterval: 30_000,
     enabled: open,
   });
+  const selectedPrepaid = prepaid || String(workspace.data?.defaultPrepaidAccountId ?? "auto");
   const input = splitVoucherInputSchema.safeParse({
     companyId,
     voucherType,
@@ -60,7 +67,7 @@ export function useSplitVoucherForm(
     cashAccountType: cash.split(":")[0],
     cashAccountId: Number(cash.split(":")[1]),
     expenseAccountId: Number(expense),
-    prepaidAccountId: mode === "prepaid" ? Number(prepaid) : null,
+    prepaidAccountId: mode === "prepaid" && selectedPrepaid !== "auto" ? Number(selectedPrepaid) : null,
   });
   const periods = schedulePreview({ startDate, endDate, total });
   const { save, cancel } = useSplitVoucherActions(companyId, queryKey, () => {
@@ -90,7 +97,7 @@ export function useSplitVoucherForm(
     setCash,
     expense,
     setExpense,
-    prepaid,
+    prepaid: selectedPrepaid,
     setPrepaid,
   };
 }
