@@ -26,6 +26,12 @@ import { logger } from "../../../lib/logger";
 import { runWithDatabaseMaintenanceScope } from "../../security/databaseScopeRuntimeContext";
 import { runInCompanyPostingScope } from "../scheduledPostingScope";
 import { isRentalPostingAccountCode } from "../unifiedAccountingFoundation";
+import { ledgerPostingLeafCondition } from "../postableLedgerAccountPolicy";
+import {
+  PREPAID_EXPENSE_ACCOUNT_CODE,
+  isGeneralPrepaidLegacyName,
+  isUsableGeneralPrepaidAccount,
+} from "./prepaidExpenseSystemAccount";
 import { statusForSameNamedSystemAccount } from "./systemAccountNameStatus";
 import type { SystemAccountDefinition } from "./systemAccountsTypes";
 export type { SystemAccountDefinition } from "./systemAccountsTypes";
@@ -77,6 +83,9 @@ interface ExistingRow {
   name: string;
   account_type: string;
   deleted: boolean;
+  active: boolean;
+  sub_type: string | null;
+  posting_leaf: boolean;
   role_names?: string[];
 }
 
@@ -89,7 +98,10 @@ export type SystemAccountStatus =
   | { code: string; state: "missing" };
 
 async function existingAccounts(executor: Executor, companyId: number): Promise<ExistingRow[]> {
-  const names = sql.join(SYSTEM_ACCOUNTS.map((definition) => sql`${definition.name}`), sql`, `);
+  const names = sql.join(
+    SYSTEM_ACCOUNTS.map((definition) => sql`${definition.name}`),
+    sql`, `
+  );
   const result = await executor.execute<ExistingRow & Record<string, unknown>>(sql`
     WITH rename_roles AS (
       SELECT record_id, array_agg(DISTINCT changes->'name'->>'old') AS role_names
@@ -98,14 +110,19 @@ async function existingAccounts(executor: Executor, companyId: number): Promise<
         AND changes->'name'->>'old' IN (${names})
       GROUP BY record_id
     )
-    SELECT l.id, l.code, l.name, l.account_type, (l.deleted_at IS NOT NULL) AS deleted, r.role_names
-      FROM ledger_accounts l
-      LEFT JOIN rename_roles r ON r.record_id = l.id
-     WHERE l.company_id = ${companyId}
-       AND (l.code IN (${sql.join(
+    SELECT ledger_accounts.id, ledger_accounts.code, ledger_accounts.name, ledger_accounts.account_type,
+           (ledger_accounts.deleted_at IS NOT NULL) AS deleted, ledger_accounts.active, ledger_accounts.sub_type,
+           (${ledgerPostingLeafCondition(companyId)}) AS posting_leaf, r.role_names
+      FROM ledger_accounts
+      LEFT JOIN rename_roles r ON r.record_id = ledger_accounts.id
+     WHERE ledger_accounts.company_id = ${companyId}
+       AND (ledger_accounts.code IN (${sql.join(
          SYSTEM_ACCOUNTS.map((definition) => sql`${definition.code}`),
          sql`, `
-       )}) OR (l.deleted_at IS NULL AND (l.name IN (${names}) OR r.record_id IS NOT NULL)))
+       )}) OR (ledger_accounts.deleted_at IS NULL AND (
+       ledger_accounts.name IN (${names}) OR r.record_id IS NOT NULL
+       OR LOWER(TRIM(ledger_accounts.name)) IN ('prepaid expense', 'prepaid expenses')
+     )))
   `);
   return result.rows;
 }
@@ -125,12 +142,22 @@ function statusFor(definition: SystemAccountDefinition, rows: ExistingRow[]): Sy
     }
     return { code: definition.code, state: "ok", accountId: byCode.id };
   }
-  const byName = rows.filter((row) => !row.deleted &&
-    (row.name === definition.name || row.role_names?.includes(definition.name)));
+  const byName = rows.filter(
+    (row) => !row.deleted && (row.name === definition.name || row.role_names?.includes(definition.name))
+  );
   if (byName.length > 1) {
-    throw new Error(`Multiple ledgers match system account role ${definition.code}; refusing to create another account.`);
+    throw new Error(
+      `Multiple ledgers match system account role ${definition.code}; refusing to create another account.`
+    );
   }
   if (byName[0]) return statusForSameNamedSystemAccount(definition, byName[0]);
+  if (definition.code === PREPAID_EXPENSE_ACCOUNT_CODE) {
+    const legacy = rows.filter((row) => isGeneralPrepaidLegacyName(row.name) && isUsableGeneralPrepaidAccount(row));
+    if (legacy.length > 1)
+      throw new Error("Multiple general prepaid expense ledgers exist; select the correct account explicitly.");
+    if (legacy.length === 1) return statusForSameNamedSystemAccount(definition, legacy[0]);
+    // A dedicated supplier-partner container reserve is not a general prepaid expense account.
+  }
   return { code: definition.code, state: "missing" };
 }
 

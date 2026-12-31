@@ -1,98 +1,122 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import type { SplitVoucherPlan } from "@shared/schema";
-import {
-  buildSplitVoucherSchedule,
-  splitVoucherInputSchema,
-  type SplitVoucherInput,
-  type SplitVoucherPeriod,
-} from "@shared/splitVoucherSchedule";
+import { addMonths, endOfMonth, format, parseISO } from "date-fns";
+import type { AuthMe } from "@shared/apiTypes";
+import type { SplitVoucherInput } from "@shared/splitVoucherSchedule";
+import { buildSplitEditorInput, type Workspace, type SplitEditorOptions } from "./splitVoucherPlanInput";
 import { API } from "@/lib/api/endpoints";
 import { apiRequest } from "@/lib/queryClient";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { vouchersCatalog } from "@/i18n/catalog/vouchers";
-const ENDPOINT = "/api/split-voucher-plans";
-export type AccountOption = { id: number; name: string; code: string; accountType?: string };
-export type Workspace = { plans: SplitVoucherPlan[]; ledgers: AccountOption[]; banks: AccountOption[]; today: string };
+import { useToast } from "@/hooks/use-toast";
+import type { SplitEditorSource } from "./splitVoucherEditorSource";
 
-function schedulePreview(input: Pick<SplitVoucherInput, "startDate" | "endDate" | "total">): SplitVoucherPeriod[] {
-  try {
-    return buildSplitVoucherSchedule(input);
-  } catch {
-    return [];
-  }
+const ENDPOINT = "/api/split-voucher-plans";
+export function defaultSplitEnd(start: string, months: number) {
+  return format(endOfMonth(addMonths(parseISO(start), months - 1)), "yyyy-MM-dd");
 }
 
-export function useSplitVoucherForm(
-  companyId: number,
-  voucherType: "Payment" | "Journal",
-  requestId: string,
-  resetRequest: () => void,
-  open: boolean
-) {
+function useSplitScheduleState(date: string) {
+  const [enabled, setEnabled] = useState(false);
+  const [history, setHistory] = useState(false);
   const [mode, setMode] = useState<SplitVoucherInput["mode"]>("prepaid");
-  const [paymentDate, setPaymentDate] = useState("");
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
-  const [total, setTotal] = useState("");
-  const [description, setDescription] = useState("");
-  const [cash, setCash] = useState("");
-  const [expense, setExpense] = useState("");
+  const [start, setStart] = useState("");
+  const [end, setEnd] = useState("");
+  const [months, setMonths] = useState(12);
   const [prepaid, setPrepaid] = useState("");
+  const [requestId, setRequestId] = useState(() => crypto.randomUUID());
+  const startDate = start || date;
+  const endDate = end || defaultSplitEnd(startDate, months);
+  function reset() {
+    setEnabled(false);
+    setStart("");
+    setEnd("");
+    setMonths(12);
+    setPrepaid("");
+    setRequestId(crypto.randomUUID());
+  }
+  return {
+    enabled,
+    setEnabled,
+    history,
+    setHistory,
+    mode,
+    setMode,
+    startDate,
+    setStart: (value: string) => {
+      setStart(value);
+      setEnd("");
+    },
+    endDate,
+    setEnd,
+    months,
+    setMonths: (value: number) => {
+      setMonths(value);
+      setEnd("");
+    },
+    prepaid,
+    setPrepaid,
+    requestId,
+    reset,
+  };
+}
+
+export function useSplitVoucherForm(options: SplitEditorOptions) {
+  const { companyId, voucherType, editId, source, available, supported, onSaved } = options;
+  const { t } = useModuleTranslation(vouchersCatalog);
+  const { toast } = useToast();
+  const state = useSplitScheduleState(source.date);
+  const { allowed, queryKey, workspace } = useSplitWorkspace(companyId, available, state.enabled || state.history);
+  const preview = buildSplitEditorInput(options, state, workspace.data, source);
+  const canSave = allowed && !editId && supported && !!preview.readyInput && !workspace.isError;
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const { save, cancel } = useSplitVoucherActions(companyId, queryKey, () => {
+    if (!mounted.current) return;
+    state.reset();
+    onSaved();
+  });
+  function submit(current: SplitEditorSource) {
+    const checked = buildSplitEditorInput(options, state, workspace.data, current);
+    if (!canSave || !checked.readyInput || save.isPending) {
+      toast({ title: t("vouchers.saveFailed"), description: t("vouchers.splitEditorInvalid"), variant: "destructive" });
+      return;
+    }
+    save.mutate(checked.readyInput);
+  }
+  return {
+    ...state,
+    ...preview,
+    workspace,
+    allowed,
+    canSave,
+    save,
+    cancel,
+    submit,
+    editId,
+    voucherType,
+    supported,
+    source,
+  };
+}
+
+function useSplitWorkspace(companyId: number, available: boolean, open: boolean) {
+  const { data: user } = useQuery<AuthMe>({ queryKey: [API.auth.me.path] });
+  const role = user?.currentRole ?? user?.role;
+  const allowed = available && companyId > 0 && (role === "Admin" || role === "Developer");
   const queryKey = [ENDPOINT, companyId];
   const workspace = useQuery<Workspace>({
     queryKey,
-    queryFn: async () => (await apiRequest("GET", `${ENDPOINT}?companyId=${companyId}`)).json(),
-    refetchInterval: 30_000,
-    enabled: open,
+    queryFn: async () => (await apiRequest("GET", ENDPOINT + "?companyId=" + companyId)).json(),
+    enabled: allowed && open,
   });
-  const input = splitVoucherInputSchema.safeParse({
-    companyId,
-    voucherType,
-    requestId,
-    mode,
-    paymentDate: mode === "prepaid" ? paymentDate || workspace.data?.today || "" : null,
-    startDate,
-    endDate,
-    total,
-    description,
-    cashAccountType: cash.split(":")[0],
-    cashAccountId: Number(cash.split(":")[1]),
-    expenseAccountId: Number(expense),
-    prepaidAccountId: mode === "prepaid" ? Number(prepaid) : null,
-  });
-  const periods = schedulePreview({ startDate, endDate, total });
-  const { save, cancel } = useSplitVoucherActions(companyId, queryKey, () => {
-    resetRequest();
-    setTotal("");
-    setDescription("");
-  });
-  return {
-    workspace,
-    input,
-    periods,
-    save,
-    cancel,
-    mode,
-    setMode,
-    paymentDate,
-    setPaymentDate,
-    startDate,
-    setStartDate,
-    endDate,
-    setEndDate,
-    total,
-    setTotal,
-    description,
-    setDescription,
-    cash,
-    setCash,
-    expense,
-    setExpense,
-    prepaid,
-    setPrepaid,
-  };
+  return { allowed, queryKey, workspace };
 }
 
 function useSplitVoucherActions(companyId: number, queryKey: readonly unknown[], onSaved: () => void) {

@@ -66,7 +66,7 @@ export function PaymentReceiptSourceAccountFields({
           accentHsl={m.accentHsl}
           balance={accountBalance}
           projected={m.projected}
-          total={total}
+          total={tab.splitEnabled ? 0 : total}
           meterPct={m.meterPct}
           currencyBalances={accountCurrencyBalances}
           onChange={() => m.setEditingSource(true)}

@@ -14,7 +14,10 @@ import {
   PROFIT_AND_LOSS_ACCOUNT_TYPES,
 } from "../server/services/accounting/account/accountClassification";
 import { runWithDatabaseMaintenanceScope } from "../server/services/security/databaseScopeRuntimeContext";
-import { diagnoseSystemAccounts, ensureSystemAccounts } from "../server/services/accounting/system-accounts/systemAccounts";
+import {
+  diagnoseSystemAccounts,
+  ensureSystemAccounts,
+} from "../server/services/accounting/system-accounts/systemAccounts";
 
 const PREFIX = `sar${Date.now().toString(36)}`;
 let fresh: number;
@@ -37,7 +40,7 @@ beforeAll(async () => {
     // "Opening Balance Equity" account exists under another code.
     await pool.query(
       `INSERT INTO ledger_accounts (company_id, code, name, account_type)
-       VALUES ($1, 'RETAINED_EARNINGS', 'Old Retained', 'Profit'), ($1, 'OBE-OLD', 'Opening Balance Equity', 'Equity')`,
+       VALUES ($1, 'RETAINED_EARNINGS', 'Old Retained', 'Profit'), ($1, 'OBE-OLD', 'Opening Balance Equity', 'Equity'), ($1, 'PREPAID-OLD', 'Prepaid Expenses', 'Asset')`,
       [legacy]
     );
   });
@@ -54,13 +57,13 @@ describe("ensureSystemAccounts", () => {
   it("creates the required accounts once, and a second run creates nothing", async () => {
     const first = await asMaintenance(() => db.transaction((tx) => ensureSystemAccounts(tx, fresh)));
     // Phase 22 A: ROUNDING is required as well (engine rounding remainder).
-    expect(first.map((status) => status.state)).toEqual(["created", "created", "created"]);
+    expect(first.map((status) => status.state)).toEqual(["created", "created", "created", "created"]);
     const second = await asMaintenance(() => db.transaction((tx) => ensureSystemAccounts(tx, fresh)));
-    expect(second.map((status) => status.state)).toEqual(["ok", "ok", "ok"]);
+    expect(second.map((status) => status.state)).toEqual(["ok", "ok", "ok", "ok"]);
     const count = await asMaintenance(() =>
       pool.query(`SELECT COUNT(*)::int AS n FROM ledger_accounts WHERE company_id = $1`, [fresh])
     );
-    expect(count.rows[0].n).toBe(3);
+    expect(count.rows[0].n).toBe(4);
   });
 
   it("leaves an existing account untouched and reuses a same-named one", async () => {
@@ -69,12 +72,14 @@ describe("ensureSystemAccounts", () => {
       expect.objectContaining({ code: "RETAINED_EARNINGS", state: "type_differs", actualType: "Profit" }),
       expect.objectContaining({ code: "OPENING_BALANCE_EQUITY", state: "reused_by_name", actualCode: "OBE-OLD" }),
       expect.objectContaining({ code: "ROUNDING", state: "created" }),
+      expect.objectContaining({ code: "PREPAID_EXPENSES", state: "reused_by_name", actualCode: "PREPAID-OLD" }),
     ]);
     const rows = await asMaintenance(() =>
       pool.query(`SELECT code, name, account_type FROM ledger_accounts WHERE company_id = $1 ORDER BY code`, [legacy])
     );
     expect(rows.rows).toEqual([
       { code: "OBE-OLD", name: "Opening Balance Equity", account_type: "Equity" },
+      { code: "PREPAID-OLD", name: "Prepaid Expenses", account_type: "Asset" },
       { code: "RETAINED_EARNINGS", name: "Old Retained", account_type: "Profit" },
       { code: "ROUNDING", name: "Rounding Differences", account_type: "Indirect Expense" },
     ]);

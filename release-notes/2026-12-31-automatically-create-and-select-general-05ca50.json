@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-31T07:02:20.008Z",
+  "changes": [
+    "Automatically create and select general prepaid expense accounts in every company for monthly split vouchers."
+  ]
+}

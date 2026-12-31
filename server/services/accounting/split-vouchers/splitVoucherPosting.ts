@@ -152,6 +152,13 @@ function journalLegs(input: SplitVoucherInput, amount: string, upfront: boolean)
   ];
 }
 
+function usesPaymentVoucher(input: SplitVoucherInput, upfront: boolean) {
+  return (
+    input.voucherType === "Payment" &&
+    (upfront || (input.mode === "scheduled" && input.scheduledPaymentVoucher === true))
+  );
+}
+
 async function buildSplitPosting(plan: PostingPlan, period: SplitVoucherPeriod, upfront: boolean) {
   const { input } = plan;
   const key = `split-${plan.id}-${upfront ? "upfront" : period.date}`;
@@ -163,14 +170,20 @@ async function buildSplitPosting(plan: PostingPlan, period: SplitVoucherPeriod, 
     clientRequestId: key,
     actor: { userId: plan.createdBy, username: "split-voucher", reason: key },
   };
-  const isPayment = upfront && input.voucherType === "Payment";
+  const isPayment = usesPaymentVoucher(input, upfront);
   const built = isPayment
     ? await buildPaymentReceiptPostingRequest({
         ...common,
         voucherType: "Payment",
         paymentAccountType: input.cashAccountType,
         paymentAccountId: input.cashAccountId,
-        entries: [{ accountType: "ledger", accountId: prepaidId(input), amount: period.amount }],
+        entries: [
+          {
+            accountType: "ledger",
+            accountId: upfront ? prepaidId(input) : input.expenseAccountId,
+            amount: period.amount,
+          },
+        ],
         resolveTarget: async (type, id) => (type === "bank" ? { bankAccountId: id } : { ledgerAccountId: id }),
       })
     : buildManualJournalPostingRequest({ ...common, entries: journalLegs(input, period.amount, upfront) });
@@ -196,7 +209,7 @@ export async function postSplitVoucher(
       await tx.insert(factoryDaybookEntries).values({
         companyId: plan.input.companyId,
         txDate: voucher.voucherDate,
-        txType: upfront && plan.input.voucherType === "Payment" ? "PAYMENT" : "JOURNAL",
+        txType: usesPaymentVoucher(plan.input, upfront) ? "PAYMENT" : "JOURNAL",
         referenceId: voucher.id,
         referenceTable: "vouchers",
         description: voucher.description || plan.input.description,

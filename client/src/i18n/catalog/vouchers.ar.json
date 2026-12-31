@@ -660,5 +660,17 @@
   "vouchers.splitUpfrontReference": "معرّف سند الدفع المسبق: {id}",
   "vouchers.splitPending": "مجدول",
   "vouchers.splitCancelConfirm": "إلغاء جميع القيود المتبقية؟ ستبقى السندات المرحلة في الدفاتر.",
-  "vouchers.splitCancelRemaining": "إلغاء القيود المتبقية"
+  "vouchers.splitCancelRemaining": "إلغاء القيود المتبقية",
+  "vouchers.splitAutoPrepaidAccount": "تلقائي — المصاريف المدفوعة مقدماً",
+  "vouchers.splitMonthly": "تقسيم شهري",
+  "vouchers.splitLinkedSchedules": "الجداول المرتبطة",
+  "vouchers.splitPayNow": "ادفع الآن ووزّع المصروف",
+  "vouchers.splitMonthlyJournals": "قيود شهرية",
+  "vouchers.splitDuration": "المدة",
+  "vouchers.splitMonths": "{count} شهر",
+  "vouchers.splitPostingPreview": "معاينة الترحيل",
+  "vouchers.splitMonth": "شهر",
+  "vouchers.splitMonthlyHelp": "في كل تاريخ محدد، يسجل النظام القسط على حساب الصندوق أو البنك المختار. لا يتم تحويل أموال إلى البنك.",
+  "vouchers.splitUpfront": "دفعة مسبقة",
+  "vouchers.splitEditorInvalid": "استخدم بند مصروف واحد بالدولار وحساب صندوق أو بنك، من دون سند اختياري أو تاريخ فعلي. في القيد، أدخل مبلغين متساويين للمدين والدائن. تحقق من التواريخ والمبلغ."
 }
