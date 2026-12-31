@@ -13,6 +13,9 @@ export interface PendingBarcode {
   createdAt: string;
 }
 
+/** Longest wait for the barcode images before the print dialog opens anyway. */
+export const LABEL_IMAGES_WAIT_MS = 10_000;
+
 export function barcodeLabelDocument(toPrint: PendingBarcode[]) {
   return `
       <!DOCTYPE html>
@@ -33,11 +36,6 @@ export function barcodeLabelDocument(toPrint: PendingBarcode[]) {
         `
           )
           .join("")}
-        <script>
-          window.onload = function() {
-            setTimeout(function() { window.print(); }, 500);
-          };
-        </script>
       </body>
       </html>
     `;

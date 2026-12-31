@@ -8,6 +8,7 @@ const harness = vi.hoisted(() => ({
   apiRequest: vi.fn(),
   write: vi.fn(),
   close: vi.fn(),
+  printButtons: vi.fn((_selector: string): Element[] => []),
   aoaToSheet: vi.fn(() => ({})),
   bookNew: vi.fn(() => ({})),
   bookAppendSheet: vi.fn(),
@@ -141,7 +142,11 @@ describe("ERP payroll model positive paths", () => {
         })
     );
     const printWindow: object = {
-      document: { write: (...markup: string[]) => harness.write(...markup), close: () => harness.close() },
+      document: {
+        write: (...markup: string[]) => harness.write(...markup),
+        close: () => harness.close(),
+        querySelectorAll: (selector: string) => harness.printButtons(selector),
+      },
       focus: vi.fn(),
       addEventListener: vi.fn(),
       print: vi.fn(),
@@ -223,6 +228,10 @@ describe("ERP payroll model positive paths", () => {
     expect(harness.write).toHaveBeenCalledWith(expect.stringContaining("-USD\u00a030.00"));
     expect(harness.write).toHaveBeenCalledWith(expect.stringContaining("August payroll"));
     expect(harness.close).toHaveBeenCalledOnce();
+    // The Print button is wired from outside the page: an inline onclick is blocked in production.
+    expect(harness.write).toHaveBeenCalledWith(expect.stringContaining("<button data-print-button"));
+    expect(harness.write).not.toHaveBeenCalledWith(expect.stringContaining("onclick"));
+    expect(harness.printButtons).toHaveBeenCalledWith("[data-print-button]");
 
     await result.current.exportRunExcel(payrollRun);
     expect(harness.aoaToSheet).toHaveBeenCalled();

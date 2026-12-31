@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-31T18:33:02.511Z",
+  "changes": [
+    "Barcode labels open the print dialog again, the Print button on a payroll run's print page works, server errors are logged with their real cause, and build tools with known security issues are updated."
+  ]
+}

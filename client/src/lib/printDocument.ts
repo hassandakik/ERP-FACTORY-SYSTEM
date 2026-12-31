@@ -16,6 +16,11 @@ export interface PrintDocumentOptions {
   onBlocked?: () => void;
   /** Closes the window once the print dialog returns (one-off documents). */
   closeAfterPrint?: boolean;
+  /**
+   * Makes every element marked `data-print-button` reopen the print dialog.
+   * The security policy blocks an inline `onclick`, so the page cannot do it.
+   */
+  printButtons?: boolean;
 }
 
 const DEFAULT_FALLBACK_MS = 1000;
@@ -38,6 +43,11 @@ export function printDocument(html: string, options: PrintDocumentOptions = {}):
   }
   win.document.write(html);
   win.document.close();
+  if (options.printButtons) {
+    for (const button of win.document.querySelectorAll("[data-print-button]")) {
+      button.addEventListener("click", () => win.print());
+    }
+  }
   const accent = applyPrintAccent(win, html);
   if (options.print === false) return win;
 

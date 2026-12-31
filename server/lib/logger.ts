@@ -32,9 +32,14 @@ const outputFormat: LogFormat =
 const redactionEnabled = process.env.NODE_ENV === "production" || process.env.LOG_REDACT_SENSITIVE !== "false";
 const MAX_STRING_LENGTH = 2_000;
 
+/** A logged value that is not an Error: a plain object as redacted JSON, never "[object Object]". */
+function nonErrorText(err: unknown): string {
+  return typeof err === "object" ? JSON.stringify(sanitiseValue(err)) : String(err);
+}
+
 function safeError(err: unknown, depth = 0): Record<string, unknown> | undefined {
   if (err == null) return undefined;
-  if (!(err instanceof Error)) return { message: redactLogString(String(err)).slice(0, MAX_STRING_LENGTH) };
+  if (!(err instanceof Error)) return { message: redactLogString(nonErrorText(err)).slice(0, MAX_STRING_LENGTH) };
   const value = err as Error & { code?: unknown; detail?: unknown; cause?: unknown };
   const out: Record<string, unknown> = { message: redactLogString(value.message).slice(0, MAX_STRING_LENGTH) };
   if (isDev) out.stack = redactLogString(value.stack || "");
