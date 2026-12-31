@@ -7,7 +7,7 @@
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
-import { getClientDate } from "../../../lib/dateUtils";
+import { getClientDate, businessDayOf } from "../../../lib/dateUtils";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth, requireRole } from "../../../auth";
@@ -256,9 +256,7 @@ export function registerFactoryContainerOtherChargesCurrencyAdminRoutes(app: Exp
               }
 
               const today = getClientDate(req);
-              const containerCreatedDate = container.createdAt
-                ? new Date(container.createdAt).toISOString().slice(0, 10)
-                : today;
+              const containerCreatedDate = container.createdAt ? businessDayOf(container.createdAt) : today;
               const voucherDate = container.arrivalDate || containerCreatedDate;
 
               for (const charge of tableCharges) {

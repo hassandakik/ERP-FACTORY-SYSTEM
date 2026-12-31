@@ -1,5 +1,5 @@
 // Extracted from ./registerRentalReaccrueRoutes.ts
-import { utcToday } from "../../lib/dateUtils";
+import { companyBusinessDate } from "../../services/accounting/companyBusinessDate";
 import type { Request, Response } from "express";
 import {
   HADI_HISTORICAL_ACCRUAL_GUARD,
@@ -57,7 +57,7 @@ export async function prepareRentalReaccrue(req: Request, res: Response, module:
 
   // Do not post new corrective journals for months whose accrual links
   // point to deleted vouchers. Such months may already be fully expensed.
-  const audit = await runRentalReconciliation(companyId, module, utcToday());
+  const audit = await runRentalReconciliation(companyId, module, await companyBusinessDate(companyId));
   if (audit.mismatches.some((m) => m.type === "D")) {
     return {
       done: true as const,
@@ -222,7 +222,7 @@ export async function prepareRentalReaccrue(req: Request, res: Response, module:
           await postErpVoucherTx(tx, {
             companyId,
             voucherType: "Journal",
-            voucherDate: utcToday(),
+            voucherDate: await companyBusinessDate(companyId),
             description: phantomDescription,
             sourceModule: module,
             lines: phantomToPost.flatMap((p) => [

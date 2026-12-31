@@ -1,4 +1,6 @@
 // Extracted from ./schemaCompatibilityReportCases.ts
+import { addDays } from "@shared/factoryIntelligence/calendar";
+import { businessDayOf } from "../../../lib/dateUtils";
 import { db, sql } from "./reportShardSupport";
 import type { DataQueryContext } from "../types";
 
@@ -12,7 +14,7 @@ export async function runSchemaCompatibilityUpcomingArrivals({
   rowLimit: DataQueryContext["rowLimit"];
 }) {
   const daysAhead = 30;
-  const futureDate = new Date(todayDate.getTime() + daysAhead * 86400000).toISOString().slice(0, 10);
+  const futureDate = addDays(businessDayOf(todayDate), daysAhead);
   const rows = await db.execute<{
     container_number: string;
     status: string;

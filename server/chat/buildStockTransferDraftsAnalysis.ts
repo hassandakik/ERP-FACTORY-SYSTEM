@@ -1,5 +1,6 @@
 // Extracted from ./buildStockTransferDrafts.ts
-import { utcToday } from "../lib/dateUtils";
+import { addDays } from "@shared/factoryIntelligence/calendar";
+import { companyBusinessDate } from "../services/accounting/companyBusinessDate";
 import { db } from "../db";
 import * as schema from "@shared/schema";
 import { and, eq, isNull } from "drizzle-orm";
@@ -30,7 +31,7 @@ export async function buildStockTransferDraftsAnalysis(args: {
     .where(and(eq(schema.locations.companyId, companyId), isNull(schema.locations.deletedAt)))
     .limit(50);
 
-  const today = utcToday();
+  const today = await companyBusinessDate(companyId);
   const analysisPrompt = `You are a stock-transfer analysis request parser.
 User message: "${userMessage}"
 Today: ${today}
@@ -80,9 +81,7 @@ If this is not a two-location stock-transfer analysis request, respond with exac
     } else if (sourceMatch.matched && destMatch.matched) {
       const days = Math.min(365, Math.max(1, Number(parsedAnalysis.days) || 30));
       const dateTo = today;
-      const dateFromObj = new Date();
-      dateFromObj.setDate(dateFromObj.getDate() - (days - 1));
-      const dateFrom = dateFromObj.toISOString().slice(0, 10);
+      const dateFrom = addDays(today, 1 - days);
       const resolveAggressiveness = () =>
         ["conservative", "normal", "aggressive"].includes(parsedAnalysis.aggressiveness)
           ? parsedAnalysis.aggressiveness

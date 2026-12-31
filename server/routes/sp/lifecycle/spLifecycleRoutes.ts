@@ -30,7 +30,7 @@ export function registerSpLifecycleRoutes(app: Express) {
         const saleId = validatedInput(req, reverseSaleInput).params.id;
 
         const reason = normalizeSpLifecycleReason(req.body?.reason, "reverse this Supplier Partner sale");
-        const reversalDate = lifecycleDate(req.body?.reversalDate);
+        const reversalDate = await lifecycleDate(req.body?.reversalDate, companyId);
 
         const result = await db.transaction(async (tx) =>
           reverseSpSaleTx(tx, { req, companyId, saleId, reason, reversalDate })

@@ -190,7 +190,7 @@ export async function updateStockTransfer(
     await postTransferResidualTx(tx, {
       companyId: voucher.companyId,
       transferId: id,
-      date: reversalDate(),
+      date: await reversalDate(tx, voucher.companyId),
       reference: voucher.voucherNumber,
       deltas: transferDeltas,
     });

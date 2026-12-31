@@ -1,3 +1,5 @@
+import { addDays, weekdayOf } from "@shared/factoryIntelligence/calendar";
+import { companyBusinessDate } from "../services/accounting/companyBusinessDate";
 import {
   draftAmountFor,
   loadChatDraftAccountBalances,
@@ -10,6 +12,8 @@ import { and, eq, isNull } from "drizzle-orm";
 import { callAIWithFallback, type AIProvider } from "./aiProviders";
 import { RE_STOCK_ADJ, RE_VOUCHER } from "./intent";
 import { toMoney } from "../lib/money";
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
 export async function buildVoucherAndStockDrafts(params: {
   userMessage: string;
   companyId: number;
@@ -43,7 +47,7 @@ export async function buildVoucherAndStockDrafts(params: {
         .where(and(eq(schema.ledgerAccounts.companyId, companyId), isNull(schema.ledgerAccounts.deletedAt)))
         .limit(120);
 
-      const today = new Date().toISOString().slice(0, 10);
+      const today = await companyBusinessDate(companyId);
       const extractionPrompt = `You are a voucher extraction assistant for an accounting system.
 User message: "${userMessage}"
 Today's date: ${today}
@@ -59,7 +63,7 @@ RULES:
    - "Journal" = any other adjustment — determine debit/credit from context.
    - NEVER swap these directions. "FROM" is always the credit side for payments, debit side for receipts.
 5. Both sides MUST balance: sum of all debits must equal sum of all credits.
-6. Date resolution — always output a real YYYY-MM-DD date. Today is ${today} (${new Date().toLocaleDateString("en-US", { weekday: "long" })}). Resolve ALL relative references: "Monday" → the most recent or upcoming Monday, "yesterday" → ${new Date(Date.now() - 86400000).toISOString().slice(0, 10)}, "last week" → approx 7 days ago, "next Friday" → the coming Friday, specific dates like "May 10" → current year. Never leave the date field as a word or relative expression.
+6. Date resolution — always output a real YYYY-MM-DD date. Today is ${today} (${WEEKDAYS[weekdayOf(today)]}). Resolve ALL relative references: "Monday" → the most recent or upcoming Monday, "yesterday" → ${addDays(today, -1)}, "last week" → approx 7 days ago, "next Friday" → the coming Friday, specific dates like "May 10" → current year. Never leave the date field as a word or relative expression.
 7. CALCULATE percentages automatically. If the user says "$20,000 with 2.5% transfer charges", compute: main amount = 20000, charges = 20000 * 0.025 = 500. Create separate entries for each — e.g. one line for the 20000 payment and one line for the 500 charges — each going to the account the user specifies. The credit side (source, e.g. bank) should equal the total (20500). Do the math yourself, never ask the user to calculate.
 8. If the user says "optional", "mark as optional", "put as optional", or similar, set "optional": true in the JSON. Otherwise omit it or set false.
 
@@ -89,7 +93,7 @@ If the intent is unclear or amounts/accounts are too ambiguous to resolve, respo
 
   if (RE_STOCK_ADJ.test(userMessage)) {
     try {
-      const today = new Date().toISOString().slice(0, 10);
+      const today = await companyBusinessDate(companyId);
       const [items, locs] = await Promise.all([
         db
           .select({ id: schema.stockItems.id, name: schema.stockItems.name, code: schema.stockItems.code })

@@ -1,3 +1,4 @@
+import { addDays, monthEnd, monthStart } from "@shared/factoryIntelligence/calendar";
 import { allBaleGrades } from "@shared/baleArticleCodes";
 /**
  * Pure helpers and lookup tables for the ProductionComparison page.
@@ -14,27 +15,20 @@ export function todayStr() {
 }
 
 export function yesterdayStr() {
-  const d = new Date();
-  d.setDate(d.getDate() - 1);
-  return d.toISOString().slice(0, 10);
+  return addDays(todayStr(), -1);
 }
 
 export function thisMonthRange(): [string, string] {
-  const d = new Date();
-  const first = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`;
-  const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().slice(0, 10);
-  return [first, last];
+  return [monthStart(todayStr()), monthEnd(todayStr())];
 }
 
 export function lastMonthRange(): [string, string] {
-  const d = new Date();
-  const first = new Date(d.getFullYear(), d.getMonth() - 1, 1).toISOString().slice(0, 10);
-  const last = new Date(d.getFullYear(), d.getMonth(), 0).toISOString().slice(0, 10);
-  return [first, last];
+  const last = addDays(monthStart(todayStr()), -1);
+  return [monthStart(last), last];
 }
 
 export function thisYearRange(): [string, string] {
-  const y = new Date().getFullYear();
+  const y = todayStr().slice(0, 4);
   return [`${y}-01-01`, `${y}-12-31`];
 }
 

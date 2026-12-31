@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-31T18:57:05.997Z",
+  "changes": [
+    "Dates follow Beirut time everywhere: just after midnight, automatic vouchers, reports and default dates use the new day, and This month ends on the last day of the month."
+  ]
+}

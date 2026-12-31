@@ -1,4 +1,6 @@
 // Extracted from ./weekly-report.ts: a stage of weekly-report.
+import { monthStart } from "@shared/factoryIntelligence/calendar";
+import { companyBusinessDate } from "../../../services/accounting/companyBusinessDate";
 import { db } from "../../../db";
 import {
   factorySuppliers,
@@ -54,14 +56,13 @@ export async function weeklyReportStep({ req, res }: { req: Request; res: Respon
     return `${dd}/${mm}`;
   }
   // Compute period filter boundary (inclusive start date, or null = no filter)
-  const today = new Date();
-  const todayStr = today.toISOString().slice(0, 10);
+  const todayStr = await companyBusinessDate(companyId);
   const resolvePeriodStart = (): string | null => {
     if (period === "week") return mondayOfWeek(todayStr);
     if (period === "month") {
-      return `${today.getUTCFullYear()}-${String(today.getUTCMonth() + 1).padStart(2, "0")}-01`;
+      return monthStart(todayStr);
     }
-    return period === "year" ? `${today.getUTCFullYear()}-01-01` : null;
+    return period === "year" ? `${todayStr.slice(0, 4)}-01-01` : null;
   };
   const periodStart = resolvePeriodStart();
 

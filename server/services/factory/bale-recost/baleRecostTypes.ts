@@ -1,5 +1,4 @@
 // Extracted from ./baleRecost.ts to keep that module under the source-size cap.
-import { utcToday } from "../../../lib/dateUtils";
 import type Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../../db";
@@ -75,8 +74,6 @@ export class BaleRecostRefusal extends Error {
     this.name = "BaleRecostRefusal";
   }
 }
-
-export const todayUtc = () => utcToday();
 
 export const fixed = (value: Decimal) => value.toDecimalPlaces(FACTORY_COST_SCALE).toFixed(FACTORY_COST_SCALE);
 

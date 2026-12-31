@@ -6,7 +6,7 @@
  * finalizing pressing is NOT the same as finalizing a sale (finalized_at on
  * factory_bales may be present even for IN_STOCK stock).
  */
-import { utcToday } from "../../../lib/dateUtils";
+import { businessToday } from "../../../lib/dateUtils";
 import Decimal from "decimal.js";
 import { pool } from "../../../db";
 import type {
@@ -81,7 +81,7 @@ export function summarizePhase5MixDownstream(
   const active = batches.filter((b) => !b.deleted);
   const consumedWithoutLineage = active.filter((b) => b.classification === "NO_RECORDED_PRODUCTION_LINEAGE");
   const effectiveFrom = ledger.effective_from?.slice(0, 10) ?? null;
-  const activeCutover = ledger.status === "ACTIVE" && !!effectiveFrom && effectiveFrom <= utcToday();
+  const activeCutover = ledger.status === "ACTIVE" && !!effectiveFrom && effectiveFrom <= businessToday();
   return {
     companyId,
     generatedAt: new Date().toISOString(),

@@ -12,7 +12,8 @@
  * already reversed, an intercompany or trip-owned voucher, a closed period or
  * any other refusal of the correction policy can only be rejected.
  */
-import { utcToday } from "../lib/dateUtils";
+import { companyBusinessDate } from "../services/accounting/companyBusinessDate";
+import { businessToday } from "../lib/dateUtils";
 import type { PoolClient } from "pg";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { createDatabasePostingDependencies } from "../services/accounting/database-posting-dependencies/databasePostingDependencies";
@@ -153,7 +154,7 @@ async function apply(client: Queryable, event: Phase9VoucherReversalEvent, conte
           companyId: event.companyId,
           originalVoucherId: originalId,
           reversalVoucherNumber: `REV-${originalId}`,
-          reversalDate: date ?? utcToday(),
+          reversalDate: date ?? (await companyBusinessDate(event.companyId, tx)),
           description: p.reversal.description,
           actor,
         },
@@ -168,7 +169,7 @@ async function apply(client: Queryable, event: Phase9VoucherReversalEvent, conte
   return {
     outcome: "cloud-applied",
     cloudRef: reversalId,
-    businessDate: date ?? utcToday(),
+    businessDate: date ?? businessToday(),
   };
 }
 

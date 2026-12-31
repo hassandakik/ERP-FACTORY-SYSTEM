@@ -127,13 +127,13 @@ export function _testOnly_setRedirectFn(fn: ((href: string) => void) | null) {
  * Returns today's date string (YYYY-MM-DD) in the configured company timezone.
  * A company with no timezone set works on Beirut time.
  */
-export function getAppDate(): string {
+export function getAppDate(moment: Date = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: _appTimezone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).format(new Date());
+  }).format(moment);
 }
 
 export function isNetworkError(error: unknown): boolean {

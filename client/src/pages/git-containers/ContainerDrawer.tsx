@@ -1,3 +1,4 @@
+import { addDays } from "@shared/factoryIntelligence/calendar";
 import { defined } from "@shared/defined";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useState, useEffect } from "react";
@@ -16,11 +17,9 @@ import { gitContainersCatalog, gitContainersText } from "@/i18n/catalog/git-cont
 
 function computeMaxOffload(form: DrawerForm | null): string | null {
   if (!form?.borderDate) return null;
-  const d = new Date(form.borderDate);
   const t = (form.transporter ?? "").toUpperCase();
   const days = t.includes("FARHAT") || t.includes("CONTINENTAL") ? 11 : 14;
-  d.setDate(d.getDate() + days);
-  return d.toISOString().slice(0, 10);
+  return addDays(form.borderDate.slice(0, 10), days);
 }
 
 function computeDaysDelayed(form: DrawerForm | null): number | null {

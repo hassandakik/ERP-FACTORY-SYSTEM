@@ -1,5 +1,5 @@
 // Extracted from ./buildStockTransferDrafts.ts
-import { utcToday } from "../lib/dateUtils";
+import { companyBusinessDate } from "../services/accounting/companyBusinessDate";
 import { db } from "../db";
 import * as schema from "@shared/schema";
 import { and, eq, isNull } from "drizzle-orm";
@@ -42,7 +42,7 @@ export async function buildStockTransferDraftsMultiSource(args: {
     .where(and(eq(schema.locations.companyId, companyId), isNull(schema.locations.deletedAt)))
     .limit(80);
 
-  const today = utcToday();
+  const today = await companyBusinessDate(companyId);
 
   // ── Deterministic pass first — grounded in the real location list. ──
   const deterministic = deterministicParseMultiSourceTransfer(userMessage, locRows);

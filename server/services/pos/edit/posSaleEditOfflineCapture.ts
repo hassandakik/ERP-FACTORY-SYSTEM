@@ -1,4 +1,4 @@
-import { utcToday } from "../../../lib/dateUtils";
+import { businessToday } from "../../../lib/dateUtils";
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { vouchers } from "@shared/schema";
@@ -32,7 +32,7 @@ export async function capturePosSaleEditOfflineTx(tx: DbTransaction, params: Upd
     actorUserId: String(params.userId),
     actorUsername: params.username,
     requestId: randomUUID(),
-    businessDate: day(body.voucherDate) ?? day(voucher?.voucherDate) ?? utcToday(),
+    businessDate: day(body.voucherDate) ?? day(voucher?.voucherDate) ?? businessToday(),
     voucherRef: { clientSaleId: voucher?.clientSaleId ?? null, voucherId: params.voucherId },
     edit: {
       description: typeof body.description === "string" && body.description ? body.description : null,

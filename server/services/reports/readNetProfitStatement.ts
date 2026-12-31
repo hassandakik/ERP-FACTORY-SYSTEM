@@ -1,3 +1,4 @@
+import { companyBusinessDate } from "../accounting/companyBusinessDate";
 import type { Request } from "express";
 import { pool } from "../../db";
 import { runWithPinnedDbClient } from "../../lib/pinnedDbClient";
@@ -30,7 +31,7 @@ export async function readNetProfitStatement(req: Request, scope: Scope) {
         periodLabel: scope.startDate || scope.endDate ? `${scope.startDate ?? ""}:${scope.endDate ?? ""}` : "All Time",
       });
 
-      const today = isoDate(new Date());
+      const today = await companyBusinessDate(scope.companyId);
       const { openingStockValue, closingStockValue } = await readNetProfitStockValues(figures);
       const context = {
         companyAccounts: figures.companyAccounts,
@@ -54,7 +55,12 @@ export async function readNetProfitStatement(req: Request, scope: Scope) {
         capturedAt: new Date().toISOString(),
         netPosition: netPosition.netPosition,
       });
-      const sales = sectionDetails(context, computeBalancesFromEntries(figures.allPeriodEntries), "salesAccount", "credit");
+      const sales = sectionDetails(
+        context,
+        computeBalancesFromEntries(figures.allPeriodEntries),
+        "salesAccount",
+        "credit"
+      );
       return {
         ...projected,
         netProfit: stats.netProfit,

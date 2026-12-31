@@ -1,7 +1,7 @@
 // Extracted from ./gitImportRoutes.ts to keep that module under the source-size cap.
 import { solidFill } from "../../lib/excelSheet";
 import { sendWorkbook } from "../../excelHelper";
-import { utcToday } from "../../lib/dateUtils";
+import { businessToday } from "../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
 import ExcelJS from "exceljs";
 import { sendHttpError } from "../../lib/httpHandlers";
@@ -88,7 +88,7 @@ export function registerGitImportTemplateRoutes(app: Express) {
         // ── Freeze header rows ──────────────────────────────────────────────
         ws.views = [{ state: "frozen", ySplit: 2 }];
 
-        const today = utcToday().replace(/-/g, "");
+        const today = businessToday().replace(/-/g, "");
         await sendWorkbook(res, wb, `eta_update_${today}.xlsx`);
       } catch (err: unknown) {
         logger.error("[ETA template]", { error: err });

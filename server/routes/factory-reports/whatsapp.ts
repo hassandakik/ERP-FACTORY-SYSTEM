@@ -1,5 +1,5 @@
 import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
-import { utcToday } from "../../lib/dateUtils";
+import { businessToday } from "../../lib/dateUtils";
 import { sendFactoryImageInput } from "./factoryImageInput";
 /**
  * factoryReportRoutes: FactoryMixBatchWhatsapp endpoints.
@@ -47,7 +47,7 @@ async function sendProductionTargetsImage(req: Request, res: Response, db: Datab
 
   const base64Data = String(imageBase64).replace(/^data:image\/\w+;base64,/, "");
   const buffer = Buffer.from(base64Data, "base64");
-  const today = date || utcToday();
+  const today = date || businessToday();
   const finalFileName = String(fileName || `Production_${today}.png`).slice(0, 180);
   const prepareCaption = async () => {
     const finalCaption = String(caption || `Production Targets — ${today}`)
@@ -189,7 +189,7 @@ export function registerFactoryMixBatchWhatsappRoutes(app: Express, requireAuth:
 
         const base64Data = String(imageBase64).replace(/^data:image\/\w+;base64,/, "");
         const buffer = Buffer.from(base64Data, "base64");
-        const today = date || utcToday();
+        const today = date || businessToday();
         const finalFileName = String(fileName || `MixBatch_${today}.png`).slice(0, 180);
         const finalCaption = String(caption || `Mix Batch Details — ${today}`)
           .trim()

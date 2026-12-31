@@ -4,6 +4,8 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { savedCompanyTimeZone } from "../../../services/accounting/companyBusinessDate";
+import { businessDayOf } from "../../../lib/dateUtils";
 import { PDF } from "@shared/reportColors";
 import { loadFileDates } from "../../../lib/fileDates";
 import type { Express, Request, Response } from "express";
@@ -18,6 +20,7 @@ import { factoryPayrolls, factoryWorkerAdvances } from "@shared/schema";
 import { getFactoryCompanyId } from "./_helpers";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import {
+  loadPaidPayrolls,
   loadWorkerAdvanceReceipts,
   loadWorkerStatementData,
   type WorkerStatementQuery,
@@ -56,19 +59,8 @@ export function registerWorkerStatementReadRoutes(app: Express) {
         .where(and(...advanceConditions))
         .orderBy(factoryWorkerAdvances.advanceDate);
 
-      const payrollConditions = [
-        eq(factoryPayrolls.workerId, workerId),
-        eq(factoryPayrolls.companyId, companyId),
-        eq(factoryPayrolls.status, "PAID"),
-      ];
-      if (startDate) payrollConditions.push(sql`${factoryPayrolls.paidAt}::date >= ${startDate}`);
-      if (endDate) payrollConditions.push(sql`${factoryPayrolls.paidAt}::date <= ${endDate}`);
-
-      const payrolls = await db
-        .select()
-        .from(factoryPayrolls)
-        .where(and(...payrollConditions))
-        .orderBy(factoryPayrolls.paidAt);
+      const timezone = await savedCompanyTimeZone(companyId);
+      const payrolls = await loadPaidPayrolls({ companyId, workerId, startDate, endDate }, timezone);
 
       type WorkerStatementEntry = {
         entryId: number;
@@ -121,7 +113,7 @@ export function registerWorkerStatementReadRoutes(app: Express) {
       }
 
       for (const pr of payrolls) {
-        const paidDate = pr.paidAt ? new Date(pr.paidAt).toISOString().split("T")[0] : pr.periodEnd;
+        const paidDate = pr.paidAt ? businessDayOf(pr.paidAt, timezone) : pr.periodEnd;
         entries.push({
           entryId: 100000 + pr.id,
           voucherId: 100000 + pr.id,

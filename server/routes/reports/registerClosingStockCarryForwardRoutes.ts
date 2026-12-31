@@ -1,4 +1,5 @@
 // Extracted from ./reportsClosingStockRoutes.ts
+import { companyBusinessDate } from "../../services/accounting/companyBusinessDate";
 import type { Express } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -50,7 +51,7 @@ export function registerClosingStockCarryForwardRoutes(app: Express) {
         await assertNoInventoryCutoverTx(db, companyId, "carryforward-closing-stock");
 
         const { asOfDate } = req.body;
-        const targetDate = asOfDate ? new Date(asOfDate) : new Date();
+        const targetDate = new Date(asOfDate || (await companyBusinessDate(companyId)));
         const targetDateStr = targetDate.toISOString().split("T")[0];
 
         // Current inventory of every non-deleted location, by stock item, valued

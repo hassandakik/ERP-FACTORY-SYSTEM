@@ -1,5 +1,6 @@
 // POS drafts: the shop's saved drafts, today's draft auto-attach, the 3-second
 // autosave, manual "Update draft", and loading a draft back into the grid.
+import { getAppDate } from "@/lib/queryClientGetAppDate";
 import { useEffect, useRef, useState } from "react";
 import { API } from "@/lib/api/endpoints";
 import { useQuery } from "@tanstack/react-query";
@@ -135,13 +136,13 @@ function useAttachTodaysDraft(
   useEffect(() => {
     if (!enabled || currentDraftId !== null) return;
     if (!Array.isArray(drafts) || drafts.length === 0) return;
-    const todayUTC = new Date().toISOString().slice(0, 10);
+    const today = getAppDate();
     const todayDraft = drafts.find((d) => {
       const rawDate = d.updatedAt || d.createdAt;
       if (!rawDate) return false;
       const dateObj = new Date(rawDate);
       if (isNaN(dateObj.getTime())) return false;
-      return dateObj.toISOString().slice(0, 10) === todayUTC;
+      return getAppDate(dateObj) === today;
     });
     if (todayDraft) setCurrentDraftId(todayDraft.id);
   }, [currentDraftId, drafts, setCurrentDraftId, enabled]);

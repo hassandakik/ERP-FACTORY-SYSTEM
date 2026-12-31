@@ -1,4 +1,4 @@
-import { utcToday } from "../../lib/dateUtils";
+import { businessToday } from "../../lib/dateUtils";
 import type { Express, Request } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -186,7 +186,7 @@ export function registerStatsDataRoutes(app: Express) {
       // Closing stock: the one stock valuation (stockValuation.ts, wave 11),
       // SUM(total_value), not quantity × the rounded average rate.
       const closingStock = dec(await companyStockValue(db, companyId));
-      const perpetualInventoryActive = await isPerpetualInventoryActive(db, companyId, utcToday());
+      const perpetualInventoryActive = await isPerpetualInventoryActive(db, companyId, businessToday());
       const totalSales = dec(row?.total_sales);
       const storedCogs = dec(row?.stored_cogs);
       const reconciledCogs = openingStock

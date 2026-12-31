@@ -1,4 +1,4 @@
-import { utcToday } from "../../lib/dateUtils";
+import { businessToday } from "../../lib/dateUtils";
 
 export const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -12,9 +12,9 @@ export interface StatementWindow {
   businessDate: string;
 }
 
-/** The server's business date (UTC today), never the browser's. */
+/** The server's business date (Beirut today), never the browser's. */
 export function serverBusinessDate(): string {
-  return utcToday();
+  return businessToday();
 }
 
 function dateKey(value: unknown): string {

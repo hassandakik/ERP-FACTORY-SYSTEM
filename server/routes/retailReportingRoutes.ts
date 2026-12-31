@@ -1,5 +1,5 @@
 import { contentDisposition } from "../lib/contentDisposition";
-import { utcToday } from "../lib/dateUtils";
+import { businessToday } from "../lib/dateUtils";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request, Response } from "express";
 import { and, eq } from "drizzle-orm";
@@ -95,7 +95,7 @@ function variantReportFilters(req: Request, companyId: number): RetailVariantRep
 
 function sendCsv(res: Response, name: string, csv: string) {
   res.setHeader("Content-Type", "text/csv; charset=utf-8");
-  res.setHeader("Content-Disposition", contentDisposition(`${name}-${utcToday()}.csv`));
+  res.setHeader("Content-Disposition", contentDisposition(`${name}-${businessToday()}.csv`));
   res.send(csv);
 }
 

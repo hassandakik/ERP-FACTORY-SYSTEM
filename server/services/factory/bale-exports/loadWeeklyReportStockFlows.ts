@@ -1,4 +1,6 @@
 // Extracted from ./_helpers.ts
+import { monthStart } from "@shared/factoryIntelligence/calendar";
+import { companyBusinessDate } from "../../accounting/companyBusinessDate";
 import { db } from "../../../db";
 import {
   factorySuppliers,
@@ -46,13 +48,11 @@ export function _wrDateOnly(value: string | Date): string {
 }
 
 export async function loadWeeklyReportStockFlows(companyId: number, period: string) {
-  const today = new Date();
-  const todayStr = today.toISOString().slice(0, 10);
+  const todayStr = await companyBusinessDate(companyId);
   let periodStart: string | null = null;
   if (period === "week") periodStart = _wrMondayOfWeek(todayStr);
-  else if (period === "month")
-    periodStart = `${today.getUTCFullYear()}-${String(today.getUTCMonth() + 1).padStart(2, "0")}-01`;
-  else if (period === "year") periodStart = `${today.getUTCFullYear()}-01-01`;
+  else if (period === "month") periodStart = monthStart(todayStr);
+  else if (period === "year") periodStart = `${todayStr.slice(0, 4)}-01-01`;
 
   const rawStockRows = await db
     .select({

@@ -273,12 +273,14 @@ describe("3. Golden Coast Phase 10 Fresh Start payment", () => {
 describe("4. Golden Coast Phase 3 clock gate", () => {
   // Faking the clock over HTTP would also invalidate the login session, so the
   // gate's input is checked directly: it is the server's UTC day, not a client date.
-  it("reads the cutover business date from the server clock", () => {
+  it("reads the cutover business date from the server clock, on Beirut time", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-08-30T23:30:00Z"));
+    vi.setSystemTime(new Date("2026-08-30T20:59:00Z"));
     try {
       expect(businessDate()).toBe("2026-08-30");
       expect(businessDate() < GOLDEN_COAST_PHASE3_CUTOVER_DATE).toBe(true);
+      vi.setSystemTime(new Date("2026-08-30T21:00:00Z"));
+      expect(businessDate()).toBe("2026-08-31");
     } finally {
       vi.useRealTimers();
     }

@@ -1,9 +1,14 @@
 // Extracted from ./statsCountryActivityRoutes.ts
+import { addDays } from "@shared/factoryIntelligence/calendar";
+import { getClientDate } from "../../lib/dateUtils";
 import { pool } from "../../db";
 import type { Request } from "express";
 import { authorizedWholeCompanyAnalyticsIds } from "../../services/security/filterReportReadAccess";
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
-import { createTenantDatabaseScope, runWithDatabaseScopeRuntimeContext } from "../../services/security/databaseScopeRuntimeContext";
+import {
+  createTenantDatabaseScope,
+  runWithDatabaseScopeRuntimeContext,
+} from "../../services/security/databaseScopeRuntimeContext";
 
 export async function loadCountryActivityCompanies(_req: Request) {
   let startDateStr: string;
@@ -19,29 +24,34 @@ export async function loadCountryActivityCompanies(_req: Request) {
   } else {
     const rawDays = parseInt((_req.query.days as string) || "14");
     days = Math.min(Math.max(rawDays, 1), 90);
-    const today = new Date();
-    endDateStr = today.toISOString().substring(0, 10);
-    const start = new Date(today);
-    start.setDate(start.getDate() - (days - 1));
-    startDateStr = start.toISOString().substring(0, 10);
+    endDateStr = getClientDate(_req);
+    startDateStr = addDays(endDateStr, 1 - days);
   }
 
   // Membership alone is not permission to read another company’s analytics.
   const context = await getActiveCompanyPermissionContext(_req);
   const allowed = await authorizedWholeCompanyAnalyticsIds(_req, false);
-  if (!allowed.length) return { startDateStr, endDateStr, days, companies: [] as { id: number; name: string; code: string }[] };
-  const companiesResult = await runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(context.companyId, allowed, "authorized-companies"), () => pool.query<{
-    id: number;
-    name: string;
-    code: string;
-  }>(`
+  if (!allowed.length)
+    return { startDateStr, endDateStr, days, companies: [] as { id: number; name: string; code: string }[] };
+  const companiesResult = await runWithDatabaseScopeRuntimeContext(
+    createTenantDatabaseScope(context.companyId, allowed, "authorized-companies"),
+    () =>
+      pool.query<{
+        id: number;
+        name: string;
+        code: string;
+      }>(
+        `
         SELECT id, name, code
         FROM companies
         WHERE company_type = 'erp'
           AND active = true
           AND id = ANY($1::int[])
         ORDER BY name ASC
-      `, [allowed]));
+      `,
+        [allowed]
+      )
+  );
   const companies = companiesResult.rows;
   return { startDateStr, endDateStr, days, companies };
 }

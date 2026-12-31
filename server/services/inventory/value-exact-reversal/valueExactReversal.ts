@@ -42,7 +42,7 @@
  * cut-over (or for a supplier partner) that journal is a no-op, as every
  * INV-MOVE journal is.
  */
-import { utcToday } from "../../../lib/dateUtils";
+import { companyBusinessDate } from "../../accounting/companyBusinessDate";
 import type Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 
@@ -235,9 +235,9 @@ export async function inventoryLedgerNetTx(
   return toMoney(rows[0]?.amount).toDecimalPlaces(2);
 }
 
-/** The business date of a reversal made now. */
-export function reversalDate(): string {
-  return utcToday();
+/** The company's business date of a reversal made now. */
+export function reversalDate(tx: DbTransaction, companyId: number): Promise<string> {
+  return companyBusinessDate(companyId, tx);
 }
 
 /**
@@ -264,7 +264,7 @@ export async function postReversalResidualTx(
     companyId: params.companyId,
     sourceType: params.sourceType,
     sourceId: params.sourceId,
-    date: reversalDate(),
+    date: await reversalDate(tx, params.companyId),
     reference: params.reference,
     lines: [{ valueDelta: params.subLedgerDelta.minus(params.ledgerDelta).toDecimalPlaces(2).toFixed(2) }],
     offsetAccountCode: "INVENTORY_ADJUSTMENT",

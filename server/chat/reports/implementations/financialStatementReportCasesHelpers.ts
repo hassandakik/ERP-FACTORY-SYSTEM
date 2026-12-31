@@ -1,4 +1,6 @@
 // Extracted from ./financialStatementReportCases.ts
+import { addDays } from "@shared/factoryIntelligence/calendar";
+import { businessDayOf } from "../../../lib/dateUtils";
 import { db, sql } from "./reportShardSupport";
 import type { DataQueryContext } from "../types";
 import { toMoney } from "../../../lib/money";
@@ -15,7 +17,7 @@ export async function runPhase5WorkerDocumentExpiry({
   todayStr: DataQueryContext["todayStr"];
 }) {
   const daysWindow = 60;
-  const futureDoc = new Date(todayDate.getTime() + daysWindow * 86400000).toISOString().slice(0, 10);
+  const futureDoc = addDays(businessDayOf(todayDate), daysWindow);
   const rows = await db.execute<{
     full_name: string;
     employee_code: string | null;

@@ -1,5 +1,5 @@
 import type { Request } from "express";
-import { getClientDate } from "../../../lib/dateUtils";
+import { getClientDate, businessDayOf } from "../../../lib/dateUtils";
 
 import { parseMoneyInput } from "../../../lib/money";
 import { z } from "zod";
@@ -44,7 +44,7 @@ type PreparedCharge = {
 
 export function prepareVoucherCharges(req: Request, container: { createdAt: Date; arrivalDate: string | null }) {
   const today = getClientDate(req);
-  const containerCreatedDate = container.createdAt ? new Date(container.createdAt).toISOString().slice(0, 10) : today;
+  const containerCreatedDate = container.createdAt ? businessDayOf(container.createdAt) : today;
   const voucherDate = container.arrivalDate || containerCreatedDate;
 
   // Resolve every external dependency before the destructive portion starts.

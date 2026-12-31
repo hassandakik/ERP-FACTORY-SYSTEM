@@ -1,4 +1,5 @@
 // Extracted from ./purchase-orders.ts
+import { companyBusinessDate } from "../../services/accounting/companyBusinessDate";
 import {
   postFactoryPartyLineVoucherTx,
   postFactoryVoucherTx,
@@ -37,7 +38,7 @@ export async function postPurchaseOrderVouchers(
   po: InsertPurchaseOrder,
   tx: DbTransaction
 ) {
-  const voucherDate = voucherDateOverride || new Date().toISOString().split("T")[0];
+  const voucherDate = voucherDateOverride || (await companyBusinessDate(po.companyId, tx));
 
   // supplier_partner companies own their supplier relationships directly —
   // they must NOT go through the intercompany branch; the supplier credit

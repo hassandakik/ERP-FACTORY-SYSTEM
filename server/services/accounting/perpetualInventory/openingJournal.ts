@@ -1,4 +1,4 @@
-import { utcToday } from "../../../lib/dateUtils";
+import { businessToday } from "../../../lib/dateUtils";
 import { sql } from "drizzle-orm";
 
 import { db, type DatabaseOrTransaction, type DbTransaction } from "../../../db";
@@ -158,7 +158,7 @@ export async function applyOpeningInventoryJournal(
     );
   }
   if (!ISO_DATE.test(effectiveFrom)) throw new OpeningJournalRefusal("INVALID_DATE", "Invalid date");
-  const today = options.today ?? utcToday();
+  const today = options.today ?? businessToday();
   if (effectiveFrom > today) {
     throw new OpeningJournalRefusal("CUTOVER_IN_FUTURE", "The cut-over can be applied on or after its date");
   }

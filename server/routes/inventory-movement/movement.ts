@@ -4,7 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
-import { utcToday } from "../../lib/dateUtils";
+import { companyBusinessDate } from "../../services/accounting/companyBusinessDate";
 import type { Express } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { requireAuth } from "../../auth";
@@ -39,13 +39,12 @@ function resolveDrillDates({
   const monthStart = `${year}-${String(month).padStart(2, "0")}-01`;
   const lastDay = new Date(year, month, 0).getDate();
   const monthEnd = `${year}-${String(month).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
-  const today = utcToday();
 
   const mStart = typeof startDate === "string" && startDate > monthStart ? startDate : monthStart;
   const mEnd = typeof endDate === "string" && endDate < monthEnd ? endDate : monthEnd;
   if (mStart > mEnd) return null;
 
-  return { mStart, mEnd, today };
+  return { mStart, mEnd };
 }
 
 export function registerInventoryMovementReportRoutes(app: Express) {
@@ -96,7 +95,8 @@ export function registerInventoryMovementReportRoutes(app: Express) {
 
       const bounds = resolveDrillDates({ year, month, startDate, endDate });
       if (!bounds) return res.status(400).json({ message: "Invalid inventory movement date range" });
-      const { mStart, mEnd, today } = bounds;
+      const { mStart, mEnd } = bounds;
+      const today = await companyBusinessDate(companyId);
 
       const openingBalance = await getInventoryMovementBalanceAsOf(
         companyId,

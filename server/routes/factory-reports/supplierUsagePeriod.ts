@@ -1,3 +1,4 @@
+import { businessDayOf } from "../../lib/dateUtils";
 import { toMoney } from "../../lib/money";
 import type Decimal from "decimal.js";
 import { factoryMixBatches, factoryBales } from "@shared/schema";
@@ -25,14 +26,14 @@ export function groupMaterials({ allMixSources, allContainers }: Usage) {
   }
   return { mixBatchIdsByContainer, supplierGroups };
 }
-export function receivedStock(sRawStock: Usage["relevantRawStock"], startDate: string, endDate: string) {
+export function receivedStock(sRawStock: Usage["relevantRawStock"], { startDate, endDate, timezone }: Usage) {
   const openingReceived: Decimal[] = [];
   const openingUsed: Decimal[] = [];
   const periodPurchased: Decimal[] = [];
   const costsPerKg: Decimal[] = [];
 
   for (const rs of sRawStock) {
-    const rsDate = receivedDate(rs, startDate);
+    const rsDate = receivedDate(rs, startDate, timezone);
 
     const receivedKg = toMoney(rs.receivedKg);
     const usedKg = toMoney(rs.usedKg);
@@ -51,7 +52,7 @@ export function receivedStock(sRawStock: Usage["relevantRawStock"], startDate: s
   return { openingReceived, openingUsed, periodPurchased, costsPerKg };
 }
 export function consumedStock(
-  { allMixSources, startDate, endDate }: Usage,
+  { allMixSources, startDate, endDate, timezone }: Usage,
   sContainerIds: number[],
   mixBatchMap: Map<number, typeof factoryMixBatches.$inferSelect>
 ) {
@@ -61,7 +62,7 @@ export function consumedStock(
   for (const ms of sMixSources) {
     const mb = mixBatchMap.get(ms.mixBatchId);
     if (mb) {
-      const mbDate = mb.createdAt ? new Date(mb.createdAt).toISOString().split("T")[0] : "";
+      const mbDate = mb.createdAt ? businessDayOf(mb.createdAt, timezone) : "";
       if (mbDate >= startDate && mbDate <= endDate) {
         periodUsed.push(ms.weightKg || "0");
       }
@@ -70,7 +71,7 @@ export function consumedStock(
   return periodUsed;
 }
 export function producedBales(
-  { startDate, endDate }: Usage,
+  { startDate, endDate, timezone }: Usage,
   sContainerIds: number[],
   mixBatchIdsByContainer: Map<number, Set<number>>,
   allBales: Bale[]
@@ -86,25 +87,25 @@ export function producedBales(
   const sBales = allBales.filter((b) => b.mixBatchId && sMixBatchIds.has(b.mixBatchId));
 
   const periodBales = sBales.filter((b) => {
-    const bDate = baleDate(b);
+    const bDate = baleDate(b, timezone);
     return bDate >= startDate && bDate <= endDate;
   });
   return periodBales;
 }
-export function baleDate(b: Bale) {
+export function baleDate(b: Bale, timezone: Usage["timezone"]) {
   const bDate = b.finalizedAt
-    ? new Date(b.finalizedAt).toISOString().split("T")[0]
+    ? businessDayOf(b.finalizedAt, timezone)
     : b.createdAt
-      ? new Date(b.createdAt).toISOString().split("T")[0]
+      ? businessDayOf(b.createdAt, timezone)
       : "";
   return bDate;
 }
 
-function receivedDate(rs: Usage["relevantRawStock"][number], startDate: string) {
+function receivedDate(rs: Usage["relevantRawStock"][number], startDate: string, timezone: Usage["timezone"]) {
   const rsDate = rs.offloadedAt
-    ? new Date(rs.offloadedAt).toISOString().split("T")[0]
+    ? businessDayOf(rs.offloadedAt, timezone)
     : rs.createdAt
-      ? new Date(rs.createdAt).toISOString().split("T")[0]
+      ? businessDayOf(rs.createdAt, timezone)
       : startDate;
   return rsDate;
 }

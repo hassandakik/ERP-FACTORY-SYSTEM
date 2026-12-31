@@ -176,7 +176,7 @@ async function reverseAppliedTransfer(
   await postTransferResidualTx(tx, {
     companyId,
     transferId: Number(transfer.id),
-    date: reversalDate(),
+    date: await reversalDate(tx, companyId),
     reference: lockedVoucher.voucherNumber,
     deltas,
   });

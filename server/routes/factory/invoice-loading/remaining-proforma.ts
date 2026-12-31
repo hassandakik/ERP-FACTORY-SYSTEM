@@ -4,7 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
-import { utcToday } from "../../../lib/dateUtils";
+import { businessToday } from "../../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
 import { sendHttpError } from "../../../lib/httpHandlers";
@@ -53,7 +53,7 @@ export function registerInvoiceRemainingProformaRoutes(app: Express) {
 
         const inv = summary.invoice;
         const invoiceLabel = inv.invoiceNumber || `Order #${inv.id}`;
-        const today = utcToday();
+        const today = businessToday();
         const proformaName = `Remaining - ${invoiceLabel} - ${today}`;
 
         const result = await createRemainingProforma({ companyId, inv, proformaName, summary, pendingLines });

@@ -6,7 +6,7 @@
  */
 import { z } from "zod";
 import { callAIWithFallback, getSelectedAIProvider, type VendorCallDeps } from "../../chat/aiProviders";
-import { utcToday } from "../../lib/dateUtils";
+import { businessToday } from "../../lib/dateUtils";
 import { AGENT_READ_DESCRIPTIONS } from "./agentReads";
 import { AGENT_REPLY, USER_REPLY, type PlanStep, type TaskPlan } from "./agentTypes";
 import { MASTER_DATA_ACTIONS } from "./masterDataActions";
@@ -129,7 +129,7 @@ export async function askNextStep(
   // The job is repeated last, unmasked, so phone numbers and e-mail addresses the user typed can be saved.
   const typed = plan.steps.filter((step) => step.tool === USER_REPLY).map((step) => step.name);
   const job = [instruction, ...typed].join("\n");
-  const prompt = `Today is ${utcToday()}.\nThe user's job:\n${job}${attachmentSummary(plan)}\n\nGive the next step as JSON.`;
+  const prompt = `Today is ${businessToday()}.\nThe user's job:\n${job}${attachmentSummary(plan)}\n\nGive the next step as JSON.`;
   const provider = await getSelectedAIProvider();
   const { response } = await withTimeout(callAIWithFallback(provider, SYSTEM_PROMPT, history, prompt, vendor));
   return parseNextStep(response);

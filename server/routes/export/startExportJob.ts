@@ -1,7 +1,7 @@
 // Extracted from ./registerExportRecipientAndJobRoutes.ts
 import type { Request, Response } from "express";
 import { logger } from "../../lib/logger";
-import { utcToday } from "../../lib/dateUtils";
+import { businessToday } from "../../lib/dateUtils";
 import { getSessionUserId } from "../../lib/requestContext";
 import { createExportJob } from "../../services/exportJobs";
 import { invalidExportDateRange } from "../../services/export-excel/workbook";
@@ -20,7 +20,7 @@ export async function startExportJob(req: Request, res: Response) {
     startedBy: getSessionUserId(req),
     kind: "all-companies",
     mode,
-    fileName: `DailyExport_${utcToday()}.zip`,
+    fileName: `DailyExport_${businessToday()}.zip`,
     contentType: "application/zip",
   });
   res.json({ jobId: job.id });

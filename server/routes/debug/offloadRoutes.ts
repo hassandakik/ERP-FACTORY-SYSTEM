@@ -10,7 +10,7 @@
  * locks are transaction-owned; this file only resolves the caller identity and
  * maps the outcome onto a response.
  */
-import { utcToday } from "../../lib/dateUtils";
+import { businessDayOf, businessToday } from "../../lib/dateUtils";
 import type { Express } from "express";
 import { logger } from "../../lib/logger";
 import { getErrorMessage } from "../../lib/httpHandlers";
@@ -134,8 +134,7 @@ function registerOffloadDetailRoutes(app: Express) {
             const description: string = row.description || "Post-offload charge";
             const amount = toMoney(row.amount);
             const chargeCcy: string = row.currency_code || "USD";
-            const formatCreationDate = () =>
-              row.created_at ? new Date(row.created_at).toISOString().slice(0, 10) : utcToday();
+            const formatCreationDate = () => (row.created_at ? businessDayOf(row.created_at) : businessToday());
             const voucherDate: string = formatCreationDate();
 
             if (amount.lessThanOrEqualTo(0)) {

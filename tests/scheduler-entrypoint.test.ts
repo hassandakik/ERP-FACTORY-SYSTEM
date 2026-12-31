@@ -193,13 +193,13 @@ describe("scheduler entrypoint", () => {
       ["* * * * *", undefined],
       ["* * * * *", undefined],
       ["* * * * *", undefined],
-      ["45 23 * * *", { timezone: "UTC" }],
+      ["45 23 * * *", { timezone: "Asia/Beirut" }],
       ["*/15 * * * *", undefined],
       ["35 1 * * *", { timezone: "UTC" }],
     ]);
     expect(logger.info).toHaveBeenCalledWith(
       "Location stock WhatsApp scheduler registered",
-      expect.objectContaining({ jobs: expect.arrayContaining(["factoryStockJournal(23:45 UTC daily)"]) })
+      expect.objectContaining({ jobs: expect.arrayContaining(["factoryStockJournal(23:45 Beirut daily)"]) })
     );
 
     // Each tick loads its job module lazily and runs it. The idempotency claim

@@ -112,7 +112,7 @@ export async function approveImmutableStockTransferRevision(
     await postTransferResidualTx(tx, {
       companyId,
       transferId,
-      date: reversalDate(),
+      date: await reversalDate(tx, companyId),
       reference: `Transfer ${transferId}`,
       deltas,
     });
@@ -303,8 +303,8 @@ export async function beginDraftRevision(tx: Transaction, transferId: number, vo
       optional: vouchers.optional,
     })
     .from(stockTransferVouchers)
-    .innerJoin(vouchers, eq(vouchers.id, stockTransferVouchers.voucherId))
-    .where(and(eq(stockTransferVouchers.id, transferId), eq(vouchers.id, voucherId), eq(vouchers.companyId, companyId)));
+    .innerJoin(vouchers, and(eq(vouchers.id, stockTransferVouchers.voucherId), eq(vouchers.companyId, companyId)))
+    .where(and(eq(stockTransferVouchers.id, transferId), eq(vouchers.id, voucherId)));
   if (!order) throw new Error("Stock transfer not found");
   if (order.state == null && order.journal == null && order.posting == null) return null;
   const draft = stockChargeState(order.state);
