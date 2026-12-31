@@ -56,7 +56,7 @@ export function periodMovementSql(companyId: number, locationIds: number[], star
       SELECT 'offload', i.id, o.location_id, i.stock_item_id,
         COALESCE(c.offload_date,o.offloaded_at::date), i.quantity,
         CASE WHEN i.quantity < 0 THEN -1 ELSE 1 END * ABS(COALESCE(i.value_moved,i.total_value,i.quantity*i.rate,0)),
-        CASE WHEN i.value_moved IS NOT NULL THEN 'posted' WHEN i.total_value IS NOT NULL THEN 'stored-total' ELSE 'rate' END,
+        CASE WHEN i.value_moved IS NOT NULL THEN 'posted' WHEN i.total_value IS NOT NULL THEN 'stored-total' WHEN i.rate IS NOT NULL THEN 'rate' ELSE 'missing' END,
         i.total_value,NULL::int,NULL::numeric,NULL::numeric
       FROM container_offload_items i JOIN container_offloads o ON o.id=i.offload_id
       JOIN containers c ON c.id=o.container_id
@@ -66,14 +66,14 @@ export function periodMovementSql(companyId: number, locationIds: number[], star
       UNION ALL
       SELECT 'transfer-in', i.id, t.destination_location_id, i.stock_item_id, v.day, i.quantity,
         ABS(COALESCE(i.value_moved,i.total_amount,i.quantity*i.rate,0)),
-        CASE WHEN i.value_moved IS NOT NULL THEN 'posted' WHEN i.total_amount IS NOT NULL THEN 'stored-total' ELSE 'rate' END,
+        CASE WHEN i.value_moved IS NOT NULL THEN 'posted' WHEN i.total_amount IS NOT NULL THEN 'stored-total' WHEN i.rate IS NOT NULL THEN 'rate' ELSE 'missing' END,
         i.total_amount,v.id,NULL,NULL
       FROM stock_transfer_items i JOIN stock_transfer_vouchers t ON t.id=i.transfer_id
       JOIN posted v ON v.id=t.voucher_id WHERE t.destination_location_id IN ${locationIds}
       UNION ALL
       SELECT 'transfer-out', i.id, COALESCE(i.source_location_id,t.source_location_id), i.stock_item_id, v.day, -i.quantity,
         -ABS(COALESCE(i.value_moved,i.total_amount,i.quantity*i.rate,0)),
-        CASE WHEN i.value_moved IS NOT NULL THEN 'posted' WHEN i.total_amount IS NOT NULL THEN 'stored-total' ELSE 'rate' END,
+        CASE WHEN i.value_moved IS NOT NULL THEN 'posted' WHEN i.total_amount IS NOT NULL THEN 'stored-total' WHEN i.rate IS NOT NULL THEN 'rate' ELSE 'missing' END,
         -i.total_amount,v.id,NULL,NULL
       FROM stock_transfer_items i JOIN stock_transfer_vouchers t ON t.id=i.transfer_id
       JOIN posted v ON v.id=t.voucher_id WHERE COALESCE(i.source_location_id,t.source_location_id) IN ${locationIds}
@@ -82,7 +82,7 @@ export function periodMovementSql(companyId: number, locationIds: number[], star
         WHEN 'consumption' THEN 'consumption' ELSE 'adjustment' END,
         i.id,a.location_id,i.stock_item_id,v.day,d.qty,
         CASE WHEN d.inward THEN 1 ELSE -1 END * ABS(COALESCE(i.value_moved,i.total_amount,i.quantity*i.rate,0)),
-        CASE WHEN i.value_moved IS NOT NULL THEN 'posted' WHEN i.total_amount IS NOT NULL THEN 'stored-total' ELSE 'rate' END,
+        CASE WHEN i.value_moved IS NOT NULL THEN 'posted' WHEN i.total_amount IS NOT NULL THEN 'stored-total' WHEN i.rate IS NOT NULL THEN 'rate' ELSE 'missing' END,
         CASE WHEN d.inward THEN 1 ELSE -1 END * ABS(i.total_amount),v.id,NULL,NULL
       FROM stock_adjustment_items i JOIN stock_adjustment_vouchers a ON a.id=i.adjustment_id
       JOIN posted v ON v.id=a.voucher_id
@@ -95,13 +95,13 @@ export function periodMovementSql(companyId: number, locationIds: number[], star
         i.id,i.location_id,i.stock_item_id,v.day,
         i.quantity * CASE WHEN v.voucher_type='Credit Note' THEN 1 ELSE -1 END,
         ABS(COALESCE(i.value_moved,i.quantity*i.inventory_cost,0)) * CASE WHEN v.voucher_type='Credit Note' THEN 1 ELSE -1 END,
-        CASE WHEN i.value_moved IS NOT NULL THEN 'posted' ELSE 'rate' END, NULL,
+        CASE WHEN i.value_moved IS NOT NULL THEN 'posted' WHEN i.inventory_cost IS NOT NULL THEN 'rate' ELSE 'missing' END, NULL,
         v.id,i.total_value,i.quantity*i.inventory_cost
       FROM credit_note_items i JOIN posted v ON v.id=i.voucher_id WHERE i.location_id IN ${locationIds}
       UNION ALL
       SELECT 'sale',i.id,v.location_id,i.stock_item_id,v.day,-i.quantity,
         -COALESCE(i.value_moved,ABS(COALESCE(i.total_cost,i.quantity*i.cost_price,0))),
-        CASE WHEN i.value_moved IS NOT NULL THEN 'posted' WHEN i.total_cost IS NOT NULL THEN 'stored-total' ELSE 'rate' END,NULL,v.id,i.total_sales,i.total_cost
+        CASE WHEN i.value_moved IS NOT NULL THEN 'posted' WHEN i.total_cost IS NOT NULL THEN 'stored-total' WHEN i.cost_price IS NOT NULL THEN 'rate' ELSE 'missing' END,NULL,v.id,i.total_sales,i.total_cost
       FROM sales_items i JOIN posted v ON v.id=i.voucher_id WHERE v.location_id IN ${locationIds}
       UNION ALL
       SELECT 'supplier-return',r.id,r.location_id,r.stock_item_id,v.day,-r.quantity,-r.inventory_reduction_usd,'posted',NULL,v.id,r.supplier_credit_usd,NULL

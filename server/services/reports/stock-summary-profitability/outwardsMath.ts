@@ -46,7 +46,7 @@ function sumDocumentField(rows: ScopedMovement[], field: DocumentField): string 
   return sumMoney(rows.map((row) => row[field])).toFixed();
 }
 
-function salesEvidence(rows: ScopedMovement[]) {
+export function salesEvidence(rows: ScopedMovement[]) {
   const sales = rows.filter((row) => row.source === "sale");
   const returns = rows.filter((row) => row.source === "customer-return");
   const debitNotes = rows.filter((row) => row.source === "debit-note");
