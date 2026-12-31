@@ -1,5 +1,5 @@
 // Extracted from ./registerCompanyCrudRoutes.ts
-import type { Express } from "express";
+import type { Express, Response } from "express";
 import { z } from "zod";
 import { requireAuth, requireRole } from "../../auth";
 import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
@@ -85,6 +85,12 @@ async function updateCompanyRecord(
   return updated;
 }
 
+function refuseCompanyChange(res: Response, error: unknown) {
+  if (error instanceof CompanyAccessError) return sendCompanyAccessError(res, error);
+  if (error instanceof HttpError) return sendHttpError(res, error);
+  return res.status(400).json({ message: getErrorMessage(error) });
+}
+
 export function registerCompanyRecordRoutes(app: Express) {
   app.post(
     "/api/companies",
@@ -124,9 +130,7 @@ export function registerCompanyRecordRoutes(app: Express) {
         const updated = await updateCompanyRecord(companyId, req.body, req.session.currentRole);
         res.json(updated);
       } catch (error: unknown) {
-        if (error instanceof CompanyAccessError) return sendCompanyAccessError(res, error);
-        if (error instanceof HttpError) return sendHttpError(res, error);
-        res.status(400).json({ message: getErrorMessage(error) });
+        return refuseCompanyChange(res, error);
       }
     }
   );

@@ -1,6 +1,4 @@
-import { companyHasRule } from "../../services/company-rules/companyRuleRegistry";
-import type { CompanyRuleKey } from "@shared/companyRules";
-import type { Company } from "@shared/schema";
+import { reconcilesErpBooks } from "./reconcilesErpBooks";
 import { sendManagementBaselineOpening } from "./sendManagementBaselineOpening";
 import { readMaliNetPositionBasis } from "../../services/accounting/readMaliNetPositionBasis";
 import { readBeiraNetPositionBasis } from "../../services/accounting/readBeiraNetPositionBasis";
@@ -51,12 +49,6 @@ export function registerStatsNetProfitRoutes(app: Express) {
       return sendNetPositionResult(req, res, projectOfflineNetPositionSummary);
     }
   );
-}
-
-/** The full ERP report of a company whose books need this rule's reconciliation. */
-function reconcilesErpBooks(req: Request, company: Company | undefined, rule: CompanyRuleKey) {
-  if (company?.companyType !== "erp" || req.query.stockAdjustments !== "1") return false;
-  return companyHasRule(company.id, rule);
 }
 
 async function sendNetPositionResult(req: Request, res: Response, project?: NetPositionProjector) {
