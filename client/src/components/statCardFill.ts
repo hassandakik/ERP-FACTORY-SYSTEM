@@ -24,7 +24,7 @@ export function statCardLook(filled: boolean, tone: StatTone, plain: { bg: strin
       card: "",
       row: "justify-between",
       value: "",
-      title: "text-[11px] font-semibold uppercase tracking-wider",
+      titleClass: "text-[11px] font-semibold uppercase tracking-wider",
       icon: `${plain.bg} ${plain.fg}`,
     };
   }
@@ -34,7 +34,7 @@ export function statCardLook(filled: boolean, tone: StatTone, plain: { bg: strin
     row: "flex-row-reverse justify-end max-sm:gap-2",
     // Hugs the title in Arabic too, where a figure would otherwise align to the far side.
     value: "max-w-full self-start",
-    title: "text-xs font-medium",
+    titleClass: "text-xs font-medium",
     icon: `max-sm:h-7 max-sm:w-7 ${look.icon}`,
   };
 }

@@ -179,7 +179,7 @@ function StatCardComponent({
 
   const renderSkeleton = () => (
     <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-      <span className={cn("min-w-0 wrap-break-word text-muted-foreground", look.title)}>
+      <span className={cn("min-w-0 wrap-break-word text-muted-foreground", look.titleClass)}>
         {title}
         {spokenName && " "}
       </span>
