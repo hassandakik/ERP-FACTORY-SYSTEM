@@ -135,11 +135,9 @@ function registerLinkedRentRoutes(app: Express, urlPrefix: string) {
           !context.developerBypass &&
           !roles.some((row) => Number(row.companyId) === 13 && isPrivilegedRole(row.role))
         ) {
-          return res
-            .status(403)
-            .json({
-              message: "Administrator, Owner or Developer access to the source Properties company is required.",
-            });
+          return res.status(403).json({
+            message: "Administrator, Owner or Developer access to the source Properties company is required.",
+          });
         }
         const result = await applyHadiRentalUnlink(context.companyId, req.body.planHash, {
           userId: context.userId,

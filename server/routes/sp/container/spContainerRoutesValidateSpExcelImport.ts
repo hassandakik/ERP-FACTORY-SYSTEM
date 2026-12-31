@@ -1,7 +1,7 @@
 // Extracted from ./spContainerRoutes.ts to keep that module under the source-size cap.
 import { db } from "../../../db";
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
-import { ledgerAccounts, spContainers, stockItems } from "@shared/schema";
+import { and, eq, inArray, sql } from "drizzle-orm";
+import { spContainers, stockItems } from "@shared/schema";
 import { supplierService } from "../../suppliers/supplierService";
 import { isGoldenCoastCompany } from "../../../services/sp/goldenCoastCompany";
 import { FRESH_START_OTW_SOURCE_NAME } from "@shared/goldenCoastOtwSource";

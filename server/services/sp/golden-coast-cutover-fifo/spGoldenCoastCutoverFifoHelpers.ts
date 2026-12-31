@@ -1,6 +1,4 @@
-import { sql } from "drizzle-orm";
 import { db } from "../../../db";
-import { resultRows } from "../../../lib/queryResult";
 
 export type DbLike = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
 

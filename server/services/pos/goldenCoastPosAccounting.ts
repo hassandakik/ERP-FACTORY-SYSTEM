@@ -1,6 +1,6 @@
 import Decimal from "decimal.js";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
-import { accountingPostingRequests, ledgerAccounts, vouchers } from "@shared/schema";
+import { accountingPostingRequests, vouchers } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import { getGoldenCoastAccountDefinition } from "../accounting/golden-coast-accounts/goldenCoastAccounts";

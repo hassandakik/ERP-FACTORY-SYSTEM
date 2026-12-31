@@ -1,4 +1,4 @@
-import { AlertCircle, ArrowLeftRight, CheckCircle2, Landmark, Loader2, ShieldCheck } from "lucide-react";
+import { AlertCircle, ArrowLeftRight, CheckCircle2, Landmark, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -85,6 +85,7 @@ function ProvisionButton({
   mutation,
 }: Pick<Readiness, "mutation"> & { ready: boolean; parentCompanyId: number | undefined }) {
   const { t } = useModuleTranslation(spCatalog);
+  const label = ready ? t("sp.reVerifyGoldenCoast") : t("sp.provisionRepairGoldenCoast");
   return (
     <Button
       onClick={voidAsync(async () => {
@@ -94,11 +95,12 @@ function ProvisionButton({
         );
         if (payload) mutation.mutate(payload);
       })}
-      disabled={mutation.isPending || !parentCompanyId}
+      isLoading={mutation.isPending && label}
+      disabled={!parentCompanyId}
       data-testid="button-gc-setup"
     >
-      {mutation.isPending ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <Landmark className="h-4 w-4 me-2" />}
-      {ready ? t("sp.reVerifyGoldenCoast") : t("sp.provisionRepairGoldenCoast")}
+      <Landmark className="h-4 w-4 me-2" />
+      {label}
     </Button>
   );
 }

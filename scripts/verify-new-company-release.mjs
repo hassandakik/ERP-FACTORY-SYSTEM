@@ -150,7 +150,7 @@ async function waitForPageReads(page) {
     await page.waitForFunction(settled, { timeout: PAGE_TIMEOUT_MS, polling: 100 }, QUIET_MS);
   } catch (error) {
     const waiting = await page.evaluate(() => [...window.__pageReads.waiting.values()].join(", ")).catch(() => "");
-    throw new Error(`${error.message}; still waiting for ${waiting}`);
+    throw new Error(`${error.message}; still waiting for ${waiting}`, { cause: error });
   }
 }
 
