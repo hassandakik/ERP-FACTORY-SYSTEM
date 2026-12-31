@@ -170,9 +170,11 @@ describe("keyboard shortcuts", () => {
     pressInGrid({ key: "h", altKey: true }, { key: "Alt" });
     await pause(1600);
     pressInGrid({ key: "d" }, { key: "r" });
-    await pause(1600);
+    // The loose letters change nothing, so only a real edit is sure to be saved.
+    autoSum();
+    await waitFor(() => expect(savedCells(page.sent("PATCH", SHEET).at(-1))).toHaveProperty("0,0", "=SUM()"));
     await leaveSheet(page);
-    // Both rows are still there; the loose letters were ordinary typing in the selected cell.
+    // Both rows are still there.
     expect(savedCells(page.sent("PATCH", SHEET).at(-1))).toMatchObject({ "1,0": 5 });
   });
 });
