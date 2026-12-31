@@ -1,6 +1,6 @@
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { useState, useMemo } from "react";
-import { formatNumber, formatDate } from "@/lib/format";
+import { formatNumber } from "@/lib/format";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { SupplierMixBatchHistoryDialog } from "./SupplierMixBatchHistoryDialog";
@@ -14,6 +14,9 @@ import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { rawStockColumns } from "./rawStockColumns";
 import { renderTableHeader } from "./rawStockTableHeadings";
+import { RawStockSourceCell } from "./RawStockSourceCell";
+import { RawStockTotals } from "./RawStockTotals";
+import { BLUE_HEAD_CLASS } from "@/components/pageLook";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
 export type { RawStockRow } from "./RawStockTableHeader";
@@ -65,6 +68,12 @@ export function RawStockTable({ rawStock, onAdjust, onDeduct, onAddToBatch }: Ra
 
   const categories = useMemo(() => Object.keys(groupedStock).sort(), [groupedStock]);
 
+  const emptyText = columnRules.noMatches
+    ? t("factory-raw.noSourcesMatchThe")
+    : zeroBalanceCount > 0
+      ? t("factory-raw.allSourcesCurrentlyHave")
+      : t("factory-raw.noRawStockAvailable");
+
   const toggleCategory = (cat: string) => {
     setExpandedCategories((prev) => ({ ...prev, [cat]: !prev[cat] }));
   };
@@ -88,11 +97,7 @@ export function RawStockTable({ rawStock, onAdjust, onDeduct, onAddToBatch }: Ra
         <div className="space-y-3 md:hidden phone-land:block" data-testid="raw-stock-mobile-list">
           {categories.length === 0 ? (
             <div className="rounded-2xl border border-border/70 bg-card px-4 py-8 text-center text-sm text-muted-foreground shadow-sm">
-              {columnRules.noMatches
-                ? t("factory-raw.noSourcesMatchThe")
-                : zeroBalanceCount > 0
-                  ? t("factory-raw.allSourcesCurrentlyHave")
-                  : t("factory-raw.noRawStockAvailable")}
+              {emptyText}
             </div>
           ) : (
             categories.map((cat) => {
@@ -179,17 +184,13 @@ export function RawStockTable({ rawStock, onAdjust, onDeduct, onAddToBatch }: Ra
         </div>
 
         <div className="hidden overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm md:block phone-land:hidden">
-          <Table mobileLayout="cards" stickyFirstColumn>
+          <Table mobileLayout="cards" stickyFirstColumn className={BLUE_HEAD_CLASS}>
             {renderTableHeader()}
             <TableBody>
               {categories.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={6} className="h-32 text-center text-muted-foreground">
-                    {columnRules.noMatches
-                      ? t("factory-raw.noSourcesMatchThe")
-                      : zeroBalanceCount > 0
-                        ? t("factory-raw.allSourcesCurrentlyHave")
-                        : t("factory-raw.noRawStockAvailable")}
+                    {emptyText}
                   </TableCell>
                 </TableRow>
               ) : (
@@ -219,11 +220,11 @@ export function RawStockTable({ rawStock, onAdjust, onDeduct, onAddToBatch }: Ra
                         rows.map((row, idx) => (
                           <TableRow
                             key={`${cat}-${idx}`}
-                            className="group even:bg-muted/15 transition-colors hover:bg-blue-50/50 dark:hover:bg-blue-400/5"
+                            className="group even:bg-muted/15 transition-colors hover:bg-primary/5"
                             data-testid={`row-raw-stock-${row.supplierId}`}
                           >
                             <TableCell className="ps-12 py-3">
-                              <LastOffloadSection openHistory={openHistory} row={row} />
+                              <RawStockSourceCell openHistory={openHistory} row={row} />
                             </TableCell>
                             <TableCell className="text-end font-mono text-xs text-muted-foreground py-3">
                               {formatNumber(parseFloat(row.receivedKg))}
@@ -262,6 +263,7 @@ export function RawStockTable({ rawStock, onAdjust, onDeduct, onAddToBatch }: Ra
                 })
               )}
             </TableBody>
+            <RawStockTotals rows={shownStock} />
           </Table>
         </div>
       </div>
@@ -275,33 +277,5 @@ export function RawStockTable({ rawStock, onAdjust, onDeduct, onAddToBatch }: Ra
         />
       )}
     </>
-  );
-}
-
-function LastOffloadSection({ openHistory, row }: { openHistory: (row: RawStockRow) => void; row: RawStockRow }) {
-  const { tNode } = useModuleTranslation(factoryRawCatalog);
-  return (
-    <div className="flex flex-col">
-      <button
-        className="w-fit cursor-pointer text-start text-sm font-semibold text-foreground hover:text-blue-600 hover:underline dark:hover:text-blue-400"
-        onClick={(e) => {
-          e.stopPropagation();
-          openHistory(row);
-        }}
-        data-testid={`link-supplier-name-${row.supplierId}`}
-      >
-        {row.supplierName}
-      </button>
-      <span className="text-[11px] text-muted-foreground flex items-center gap-2 mt-0.5">
-        {tNode("factory-raw.lastOffload", {
-          toLocaleDateString: formatDate(row.lastOffloaded),
-        })}
-        {row.sourceType === "OPENING_BALANCE" && (
-          <span className="inline-flex items-center px-1.5 rounded-sm bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-800 font-medium">
-            OB
-          </span>
-        )}
-      </span>
-    </div>
   );
 }

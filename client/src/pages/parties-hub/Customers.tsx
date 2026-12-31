@@ -1,12 +1,12 @@
 import { Button } from "@/components/ui/button";
 import { useCompany } from "@/contexts/CompanyContext";
-import { Plus, Users, Wallet, TrendingUp, TrendingDown, EyeOff, Eye } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Plus, EyeOff, Eye } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { ErpListFilters } from "@/erp-core";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useCompanyCustomersState } from "./useCompanyCustomersState";
 import { CompanyCustomersDialogSection } from "./CompanyCustomersDialogSection";
+import { CustomerSummaryCards } from "./CustomerSummaryCards";
 import { CompanyCustomersContent } from "./CompanyCustomersContent";
 import { customerDirectoryColumns } from "./customerColumns";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
@@ -69,9 +69,7 @@ function CompanyCustomers({ embedded }: { embedded: boolean }) {
   return (
     <div className="flex flex-col h-full gap-5 py-3 sm:p-6">
       {/* Header */}
-      {embedded ? (
-        <div className="flex flex-wrap justify-end gap-2">{headerActions}</div>
-      ) : (
+      {!embedded && (
         <PageHeader
           title={t("parties-hub.customers")}
           subtitle={t("parties-hub.manageCustomerAccountsAnd")}
@@ -81,32 +79,11 @@ function CompanyCustomers({ embedded }: { embedded: boolean }) {
         </PageHeader>
       )}
 
-      {/* Stats pills: a two-column grid on phones so no pill is orphaned on its own row. */}
-      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-3 [&>*]:min-w-0">
-        {isLoading ? (
-          <>
-            <Skeleton className="h-10 w-40 rounded-lg" />
-            <Skeleton className="h-10 w-40 rounded-lg" />
-            <Skeleton className="h-10 w-44 rounded-lg" />
-            <Skeleton className="h-10 w-44 rounded-lg" />
-          </>
-        ) : (
-          <>
-            <TotalCustomersSection totalCustomers={totalCustomers} />
-            <WithBalanceSection withBalance={withBalance} />
-            <div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-4 py-2 text-sm">
-              <TrendingUp className="h-4 w-4 text-blue-500" />
-              <span className="text-muted-foreground">{t("parties-hub.receivable")}</span>
-              <span className="font-semibold font-mono">{formatHistoricalBaseAmount(totalReceivable)}</span>
-            </div>
-            <div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-4 py-2 text-sm">
-              <TrendingDown className="h-4 w-4 text-destructive-soft-foreground" />
-              <span className="text-muted-foreground">{t("parties-hub.payable")}</span>
-              <span className="font-semibold font-mono">{formatHistoricalBaseAmount(totalPayable)}</span>
-            </div>
-          </>
-        )}
-      </div>
+      <CustomerSummaryCards
+        isLoading={isLoading}
+        formatAmount={formatHistoricalBaseAmount}
+        {...{ totalCustomers, withBalance, totalReceivable, totalPayable }}
+      />
 
       {/* Shared search and phone filter sheet; original persisted filters remain unchanged. */}
       <ErpListFilters
@@ -130,11 +107,14 @@ function CompanyCustomers({ embedded }: { embedded: boolean }) {
           </Button>
         }
         actions={
-          hasActiveFilters ? (
-            <Button variant="outline" type="button" onClick={resetFilters} data-testid="button-reset-filters">
-              {t("parties-hub.resetFilters")}
-            </Button>
-          ) : undefined
+          <>
+            {hasActiveFilters && (
+              <Button variant="outline" type="button" onClick={resetFilters} data-testid="button-reset-filters">
+                {t("parties-hub.resetFilters")}
+              </Button>
+            )}
+            {embedded && headerActions}
+          </>
         }
       />
 
@@ -191,36 +171,6 @@ function CompanyCustomers({ embedded }: { embedded: boolean }) {
         statementCustomer={statementCustomer}
         txnsLoading={txnsLoading}
       />
-    </div>
-  );
-}
-
-function TotalCustomersSection({
-  totalCustomers,
-}: {
-  totalCustomers: ReturnType<typeof useCompanyCustomersState>["totalCustomers"];
-}) {
-  const { t } = useModuleTranslation(partiesHubCatalog);
-  return (
-    <div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-4 py-2 text-sm">
-      <Users className="h-4 w-4 text-muted-foreground" />
-      <span className="text-muted-foreground">{t("parties-hub.totalCustomers")}</span>
-      <span className="font-semibold">{totalCustomers}</span>
-    </div>
-  );
-}
-
-function WithBalanceSection({
-  withBalance,
-}: {
-  withBalance: ReturnType<typeof useCompanyCustomersState>["withBalance"];
-}) {
-  const { t } = useModuleTranslation(partiesHubCatalog);
-  return (
-    <div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-4 py-2 text-sm">
-      <Wallet className="h-4 w-4 text-muted-foreground" />
-      <span className="text-muted-foreground">{t("parties-hub.withBalance")}</span>
-      <span className="font-semibold">{withBalance}</span>
     </div>
   );
 }

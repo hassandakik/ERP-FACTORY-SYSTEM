@@ -777,5 +777,8 @@
   "factory-raw.youAreAboutTo": "You are about to remove the selected bales from stock as waste.",
   "factory-raw.zebraFailed": "Zebra failed",
   "factory-raw.zebraRawIsMonochrome": "Zebra RAW is monochrome; use a color printer to retain the logo panel and priority markings.",
-  "factory-raw.zeroCostSources": "Zero-cost sources"
+  "factory-raw.zeroCostSources": "Zero-cost sources",
+  "factory-raw.checksAndAuditFiles": "Checks and audit files",
+  "factory-raw.checksAndAuditFilesHint": "Cost, weight and stock checks, with their CSV files",
+  "factory-raw.automaticCheckOverdue": "Automatic check overdue"
 }

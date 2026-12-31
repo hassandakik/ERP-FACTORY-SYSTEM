@@ -1,6 +1,7 @@
 import { DaybookLinkedVoucherPreview } from "@/pages/daybook/DaybookVoucherPreview";
 import {
   DaybookHeader,
+  DaybookLedger,
   DaybookPage,
   DaybookResults,
   DaybookShowHiddenButton,
@@ -76,7 +77,7 @@ export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
         ]}
       >
         {m.recordChanges.canCreate("POST", API.vouchers.root.path) && (
-          <Button onClick={() => m.navigate(m.vouchersBase)} className="daybook-new-voucher gap-2">
+          <Button onClick={() => m.navigate(m.vouchersBase)} className="gap-2">
             <Plus className="w-4 h-4" />
             {t("daybook.addVoucher")}
           </Button>
@@ -84,114 +85,103 @@ export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
       </DaybookHeader>
 
       <DaybookLinkedVoucherPreview />
-      <DaybookOverview stats={m.overviewStats} hideAmounts={m.hideAmounts} formatAmount={m.formatAmount} />
-
       <DaybookTabs value={m.activeDaybookTab} onValueChange={m.setActiveDaybookTab} tabs={DAYBOOK_TABS}>
-        <DaybookFilters
-          periodFilter={m.periodFilter}
-          setPeriodFilter={m.setPeriodFilter}
-          filters={m.filters}
-          setFilters={m.setFilters}
-          hasActiveFilters={m.hasActiveDaybookFilters}
-          onResetFilters={m.resetDaybookFilters}
-        />
-
-        <DaybookResults
-          description={t("daybook.allAccounting")}
-          tools={
-            <>
-              <DaybookShowHiddenButton
-                showHidden={m.showHidden}
-                onToggle={() => m.setShowHidden(!m.showHidden)}
-                hiddenCount={m.hiddenRowIds.size}
-              />
-              <div className="flex flex-wrap gap-1 sm:hidden" data-testid="daybook-mobile-column-filters">
-                {columnHeader("date", "mobile")}
-                {columnHeader("type", "mobile")}
-                {columnHeader("description", "mobile")}
-                {!m.hideAmounts && columnHeader("amount", "mobile")}
-              </div>
-              {m.headerFilterQuery && (
-                <Button variant="ghost" size="sm" onClick={() => m.setHeaderFilterQuery("")}>
-                  {t("daybook.clearColumnFilters")}
-                </Button>
-              )}
-              <ToggleGroup aria-label={t("daybook.transactionLayout")}>
-                <DetailedSection m={m} />
-                <ToggleGroupItem
-                  pressed={m.viewMode === "condensed"}
-                  onClick={() => {
-                    m.setViewMode("condensed");
-                    saveDaybookState({ viewMode: "condensed" });
-                  }}
-                  data-testid="button-view-condensed"
-                  data-remote-control-safe="true"
-                  data-remote-control-action="toggle-view"
-                >
-                  <Layers className="w-4 h-4" />
-                  {t("daybook.condensed")}
-                </ToggleGroupItem>
-              </ToggleGroup>
-            </>
-          }
-          footer={
-            m.viewMode === "detailed" ? (
-              <PaginationBar
-                {...m.pager}
-                totalPages={m.voucherPageResponse?.totalPages ?? 0}
-                total={m.voucherPageResponse?.total ?? 0}
-                pageSize={m.voucherPageResponse?.pageSize ?? m.VOUCHER_PAGE_SIZE}
-                noun={t("daybook.transactions")}
-              />
-            ) : (
-              <span className="text-xs text-muted-foreground">
-                {tNode("daybook.matchingTransactions", { count: m.visibleRows.length })}
-              </span>
-            )
-          }
-        >
-          <DaybookTable
-            visibleRows={m.visibleRows}
-            offloadAlphabetical={m.filters.voucherType === "Offload"}
-            viewMode={m.viewMode}
-            selectedRowId={m.selectedRowId}
-            setSelectedRowId={m.setSelectedRowId}
-            hiddenRowIds={m.hiddenRowIds}
-            setHiddenRowIds={m.setHiddenRowIds}
-            showHidden={m.showHidden}
-            expandedVoucherId={m.expandedVoucherId}
-            setExpandedVoucherId={m.setExpandedVoucherId}
-            expandedCondensedGroups={m.expandedCondensedGroups}
-            setExpandedCondensedGroups={m.setExpandedCondensedGroups}
-            hideAmounts={m.hideAmounts}
-            accountNameCache={m.accountNameCache}
-            expandedLoading={m.expandedLoading}
-            expandedEntries={m.expandedEntries}
-            formatAmount={m.formatAmount}
-            formatTransactionAmount={m.formatTransactionAmount}
-            formatDisplayDate={m.formatDisplayDate}
-            formatDisplayTime={m.formatDisplayTime}
-            handleView={m.handleView}
-            handleEdit={m.handleEdit}
-            handleDelete={(v) => {
-              m.setVoucherToDelete(v);
-              m.setDeleteDialogOpen(true);
-            }}
-            canEdit={m.canEdit}
-            canDelete={m.canDelete}
-            linkedVoucherIds={m.linkedVoucherIds}
-            navigate={m.navigate}
-            isLoading={m.isLoading}
-            errorMessage={m.daybookErrorMessage}
-            onRetry={() => void m.refetchVouchers()}
-            columnHeaders={{
-              date: columnHeader("date", "desktop"),
-              type: columnHeader("type", "desktop"),
-              description: columnHeader("description", "desktop"),
-              amount: columnHeader("amount", "desktop"),
-            }}
+        <DaybookOverview stats={m.overviewStats} hideAmounts={m.hideAmounts} formatAmount={m.formatAmount} />
+        <DaybookLedger>
+          <DaybookFilters
+            periodFilter={m.periodFilter}
+            setPeriodFilter={m.setPeriodFilter}
+            filters={m.filters}
+            setFilters={m.setFilters}
+            hasActiveFilters={m.hasActiveDaybookFilters}
+            onResetFilters={m.resetDaybookFilters}
           />
-        </DaybookResults>
+
+          <DaybookResults
+            description={t("daybook.allAccounting")}
+            tools={
+              <>
+                <DaybookShowHiddenButton
+                  showHidden={m.showHidden}
+                  onToggle={() => m.setShowHidden(!m.showHidden)}
+                  hiddenCount={m.hiddenRowIds.size}
+                />
+                <div className="flex flex-wrap gap-1 sm:hidden" data-testid="daybook-mobile-column-filters">
+                  {columnHeader("date", "mobile")}
+                  {columnHeader("type", "mobile")}
+                  {columnHeader("description", "mobile")}
+                  {!m.hideAmounts && columnHeader("amount", "mobile")}
+                </div>
+                {m.headerFilterQuery && (
+                  <Button variant="ghost" size="sm" onClick={() => m.setHeaderFilterQuery("")}>
+                    {t("daybook.clearColumnFilters")}
+                  </Button>
+                )}
+                <ToggleGroup aria-label={t("daybook.transactionLayout")}>
+                  <DetailedSection m={m} />
+                  <CondensedSection m={m} />
+                </ToggleGroup>
+              </>
+            }
+            footer={
+              m.viewMode === "detailed" ? (
+                <PaginationBar
+                  {...m.pager}
+                  totalPages={m.voucherPageResponse?.totalPages ?? 0}
+                  total={m.voucherPageResponse?.total ?? 0}
+                  pageSize={m.voucherPageResponse?.pageSize ?? m.VOUCHER_PAGE_SIZE}
+                  noun={t("daybook.transactions")}
+                />
+              ) : (
+                <span className="text-xs text-muted-foreground">
+                  {tNode("daybook.matchingTransactions", { count: m.visibleRows.length })}
+                </span>
+              )
+            }
+          >
+            <DaybookTable
+              visibleRows={m.visibleRows}
+              offloadAlphabetical={m.filters.voucherType === "Offload"}
+              viewMode={m.viewMode}
+              selectedRowId={m.selectedRowId}
+              setSelectedRowId={m.setSelectedRowId}
+              hiddenRowIds={m.hiddenRowIds}
+              setHiddenRowIds={m.setHiddenRowIds}
+              showHidden={m.showHidden}
+              expandedVoucherId={m.expandedVoucherId}
+              setExpandedVoucherId={m.setExpandedVoucherId}
+              expandedCondensedGroups={m.expandedCondensedGroups}
+              setExpandedCondensedGroups={m.setExpandedCondensedGroups}
+              hideAmounts={m.hideAmounts}
+              accountNameCache={m.accountNameCache}
+              expandedLoading={m.expandedLoading}
+              expandedEntries={m.expandedEntries}
+              formatAmount={m.formatAmount}
+              formatTransactionAmount={m.formatTransactionAmount}
+              formatDisplayDate={m.formatDisplayDate}
+              formatDisplayTime={m.formatDisplayTime}
+              handleView={m.handleView}
+              handleEdit={m.handleEdit}
+              handleDelete={(v) => {
+                m.setVoucherToDelete(v);
+                m.setDeleteDialogOpen(true);
+              }}
+              canEdit={m.canEdit}
+              canDelete={m.canDelete}
+              linkedVoucherIds={m.linkedVoucherIds}
+              navigate={m.navigate}
+              isLoading={m.isLoading}
+              errorMessage={m.daybookErrorMessage}
+              onRetry={() => void m.refetchVouchers()}
+              columnHeaders={{
+                date: columnHeader("date", "desktop"),
+                type: columnHeader("type", "desktop"),
+                description: columnHeader("description", "desktop"),
+                amount: columnHeader("amount", "desktop"),
+              }}
+            />
+          </DaybookResults>
+        </DaybookLedger>
 
         {m.retailTransfer && (
           <RetailTransferVoucherDialog
@@ -278,6 +268,25 @@ function DetailedSection({ m }: { m: ReturnType<typeof useDaybookModel> }) {
     >
       <LayoutList className="w-4 h-4" />
       {t("daybook.detailed")}
+    </ToggleGroupItem>
+  );
+}
+
+function CondensedSection({ m }: { m: ReturnType<typeof useDaybookModel> }) {
+  const { t } = useModuleTranslation(daybookCatalog);
+  return (
+    <ToggleGroupItem
+      pressed={m.viewMode === "condensed"}
+      onClick={() => {
+        m.setViewMode("condensed");
+        saveDaybookState({ viewMode: "condensed" });
+      }}
+      data-testid="button-view-condensed"
+      data-remote-control-safe="true"
+      data-remote-control-action="toggle-view"
+    >
+      <Layers className="w-4 h-4" />
+      {t("daybook.condensed")}
     </ToggleGroupItem>
   );
 }

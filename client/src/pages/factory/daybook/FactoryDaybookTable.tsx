@@ -184,9 +184,9 @@ export function FactoryDaybookTable({ model }: { model: FactoryDaybookModel }) {
           mobileLayout="cards"
           wrapperClassName="max-h-(--workspace-table-max-height)"
         >
-          <TableHeader className="sticky top-0 z-20 bg-muted [&_th]:bg-muted [&_th]:text-foreground/90">
+          <TableHeader className="sticky top-0 z-20">
             <TableRow>
-              <TableHead className="sticky start-0 z-10 bg-muted ps-4">
+              <TableHead className="sticky start-0 z-10 ps-4">
                 <span className="inline-flex items-center gap-1">
                   {model.columnHeaders?.render("date", "desktop") ?? t("factory-books.date")} /{" "}
                   {model.columnHeaders?.render("type", "desktop") ?? t("factory-books.type")}

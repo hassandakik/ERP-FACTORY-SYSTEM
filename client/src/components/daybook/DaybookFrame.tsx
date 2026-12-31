@@ -8,8 +8,9 @@
  */
 import { ErrorText } from "@/components/error-help/ErrorText";
 import type { ReactNode } from "react";
-import { BookOpen, ClipboardList, EyeOff, History, type LucideIcon } from "lucide-react";
+import { ClipboardList, EyeOff, History, type LucideIcon } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
+import { QUIET_HEADER_CLASS } from "@/components/pageLook";
 import { ReportExportMenu, type ReportExportOption } from "@/components/export/ReportExportMenu";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -56,17 +57,11 @@ export function DaybookHeader({
 }: DaybookHeaderProps) {
   const { t } = useModuleTranslation(daybookCatalog);
   return (
-    <section className="daybook-hero" aria-label={t("daybook.daybookHeading")}>
-      <PageHeader
-        title={title}
-        subtitle={subtitle}
-        meta={meta}
-        icon={<BookOpen className="h-6 w-6" />}
-        showBackButton={showBackButton}
-      >
+    <section className={QUIET_HEADER_CLASS} aria-label={t("daybook.daybookHeading")}>
+      <PageHeader title={title} subtitle={subtitle} meta={meta} showBackButton={showBackButton}>
         {exportOptions && exportOptions.length > 0 && (
           <ReportExportMenu
-            className="daybook-export gap-2"
+            className="gap-2"
             busy={exportBusy}
             disabled={exportDisabled}
             options={exportOptions}
@@ -75,52 +70,6 @@ export function DaybookHeader({
         )}
         {children}
       </PageHeader>
-    </section>
-  );
-}
-
-export interface DaybookKpi {
-  id: string;
-  label: string;
-  value: ReactNode;
-  caption?: ReactNode;
-  icon: LucideIcon;
-  /** Accent colour of the card. */
-  tone: "count" | "value" | "active" | "optional";
-  testId?: string;
-}
-
-export function DaybookKpiStrip({
-  items,
-  label = daybookText("daybook.daybookOverview"),
-  "data-testid": testId = "daybook-overview",
-}: {
-  items: readonly DaybookKpi[];
-  label?: string;
-  "data-testid"?: string;
-}) {
-  // Subscribes so the default texts above follow the language.
-  useModuleTranslation(daybookCatalog);
-  return (
-    <section
-      className={cn("daybook-overview", items.length === 3 && "daybook-overview--restricted")}
-      aria-label={label}
-      data-testid={testId}
-    >
-      {items.map(({ id, label: kpiLabel, value, caption, icon: Icon, tone, testId: valueTestId }) => (
-        <div key={id} className={`daybook-kpi daybook-kpi--${tone}`}>
-          <span className="daybook-kpi__icon">
-            <Icon className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <div className="daybook-kpi__label">{kpiLabel}</div>
-            <div className="daybook-kpi__value" data-testid={valueTestId}>
-              {value}
-            </div>
-            {caption ? <div className="daybook-kpi__caption">{caption}</div> : null}
-          </div>
-        </div>
-      ))}
     </section>
   );
 }
@@ -174,7 +123,7 @@ export function DaybookTabs({
         })}
       </TabsList>
       {tabs.includes("transactions") && (
-        <TabsContent value="transactions" className="mt-0 space-y-4">
+        <TabsContent value="transactions" className="mt-4 space-y-4">
           {children}
         </TabsContent>
       )}
@@ -185,6 +134,11 @@ export function DaybookTabs({
       )}
     </Tabs>
   );
+}
+
+/** One white box holding a Daybook's filters and its transactions. */
+export function DaybookLedger({ children }: { children: ReactNode }) {
+  return <div className="daybook-ledger">{children}</div>;
 }
 
 /** "Transactions" title row, its right-hand tools, and the bordered table shell. */
@@ -207,7 +161,7 @@ export function DaybookResults({
   useModuleTranslation(daybookCatalog);
   return (
     <section aria-label={title}>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <div className="daybook-results-bar mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <h2 className="daybook-results-title flex items-center gap-2">
             {title}
@@ -222,7 +176,7 @@ export function DaybookResults({
         {tools ? <div className="flex flex-wrap items-center gap-2">{tools}</div> : null}
       </div>
       <div className="daybook-table-shell">{children}</div>
-      {footer}
+      {footer ? <div className="daybook-results-footer">{footer}</div> : null}
     </section>
   );
 }

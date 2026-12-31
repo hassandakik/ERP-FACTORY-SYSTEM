@@ -1,10 +1,10 @@
 import { ContainersLoadError, ContainersLoading } from "./ContainersPageStates";
 import { HiddenFileInput } from "@/components/ui/hidden-file-input";
 import type { TrackingColumnField } from "@shared/trackingColumnHeaders";
+import { TrackingColumnFilterRow } from "./TrackingColumnFilterRow";
 import { TrackingColumnFilter, TrackingRowsExport, visibleTrackingHeaderFields } from "./TrackingColumnFilters";
 import { ChangeEvent } from "react";
 import { Redirect } from "wouter";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Ship } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
@@ -161,24 +161,20 @@ export default function GITContainers(props: { embedded?: boolean }) {
         <GITContainersSummaryCards state={state} />
 
         {/* ── Search + Filters Toggle ── (narrow phones: search row, then paired controls) */}
-        <GITContainersToolbar state={state} gitFilterCount={gitFilterCount} sendToWhatsApp={sendToWhatsApp} />
-
-        <div className="flex shrink-0 flex-wrap items-center gap-1" aria-label={t("git-containers.trackingColumn")}>
-          <div className="flex w-full min-w-0 gap-1 overflow-x-auto sm:hidden phone-land:flex [&>button]:shrink-0">
-            {fields.map((field) => headerMenu(field, "mobile"))}
-          </div>
-          {headerFilterQuery && (
-            <Button type="button" variant="outline" size="sm" onClick={() => setHeaderFilterQuery(null)}>
-              {t("git-containers.clearColumnFilters")}
-            </Button>
-          )}
+        <GITContainersToolbar state={state} gitFilterCount={gitFilterCount} sendToWhatsApp={sendToWhatsApp}>
           <TrackingRowsExport
             rows={filteredContainers}
             fields={fields}
             ready={canExportCompleteRows}
             allCompanies={allCompanies}
           />
-        </div>
+        </GITContainersToolbar>
+
+        <TrackingColumnFilterRow
+          filtered={Boolean(headerFilterQuery)}
+          onClear={() => setHeaderFilterQuery(null)}
+          menus={fields.map((field) => headerMenu(field, "mobile"))}
+        />
 
         {activeFilterChips.length > 0 && (
           <GITContainersActiveFilterChips
@@ -212,6 +208,7 @@ export default function GITContainers(props: { embedded?: boolean }) {
             onOpenDrawer={voidAsync(drawer.openDrawer)}
             renderColumnHeader={(field) => headerMenu(field, "desktop")}
             printRef={printRef}
+            totals={{ cost: state.totalCost, transportFee: state.totalTransport, dutyFee: state.totalDuty }}
           />
         </div>
       </div>
