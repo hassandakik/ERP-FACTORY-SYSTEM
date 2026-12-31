@@ -4,6 +4,7 @@
  * has no trading setup with Properties yet. Everything the move of purchasing
  * to Properties starts from.
  */
+import { getCompanyBusinessDate } from "../../server/lib/dateUtils";
 import type { PoolClient } from "pg";
 import { expect } from "vitest";
 import { seedHistoricalOtw, type HistoricalOtwMode } from "./historicalOtwRehearsal/context";
@@ -79,7 +80,7 @@ export const MOVE_API = "/api/intercompany-container-trading";
 
 /** The reviewer's answers for the whole group, taken from a fresh baseline. */
 export async function reviewedMove(g: PurchasingGroup) {
-  const asOf = new Date().toISOString().slice(0, 10);
+  const asOf = getCompanyBusinessDate(null);
   const scope = { erpCompanyId: g.seed.erp, asOf };
   const captured = await g.agent.get(`${MOVE_API}/cutover-baseline`).query({ ...scope, compact: 1 });
   expect(captured.status, captured.text).toBe(200);
