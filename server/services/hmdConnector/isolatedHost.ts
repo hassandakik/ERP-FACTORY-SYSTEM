@@ -18,6 +18,7 @@ import { isolatedIdentity, type IsolatedGrant } from "./isolatedIdentity";
 import { isolatedBrowser, personalSession } from "./isolatedBrowser";
 import { isolatedRegistry, selectedRules } from "./isolatedRegistry";
 import { isolatedPolicy } from "./isolatedPolicy";
+import { CONNECTOR_VERSION } from "./connectorVersion";
 
 export interface IsolatedHostConfig {
   environment: "isolated";
@@ -64,7 +65,7 @@ function hostRuntime(config: IsolatedHostConfig) {
   };
   const isEnabled = config.enabled;
   const identity = isolatedIdentity(config.grants, () => process.env.NODE_ENV === "test" && isEnabled() === true);
-  const browser = isolatedBrowser(store, crypto, identity, issuer);
+  const browser = isolatedBrowser(store, crypto, identity, (req) => req.headers.origin === issuer);
 
   return { identity, clock, current, crypto, pool, browser, issuer, store, isEnabled };
 }
@@ -162,7 +163,7 @@ export function createIsolatedHmdHost(config: IsolatedHostConfig) {
   const host = createIsolatedMcpHost<PoolClient>({
     environment: "isolated",
     issuer,
-    version: "0.40.2",
+    version: CONNECTOR_VERSION,
     tools: registry.tools,
     wire: createNodeMcpWire(),
     security: {

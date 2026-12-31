@@ -1,10 +1,10 @@
 # HMD connector hosted read-only test service
 
-A separate web service for trying the connector from Claude and ChatGPT. It uses made-up data and offers 35 look-up tools. It cannot create, change, delete, approve or export anything. It is not the live ERP, does not share an address, login, database or setting with it, and does not switch the connector on in production (`productionEnabled` stays `false`).
+A separate web service for trying the connector from Claude and ChatGPT. It uses made-up data and offers 35 look-up tools. It cannot create, change, delete, approve or export anything. It is not the live ERP, does not share an address, login, database or setting with it, and has nothing to do with the connector on the real ERP, which is described in [hmd-connector-live.md](hmd-connector-live.md).
 
 ## What keeps it apart from the live ERP
 
-- The service is its own program, `server/services/hmdConnector/staging/main.ts`. The live server never imports it.
+- The service is its own program, `server/services/hmdConnector/staging/main.ts`. The live server never imports anything from `staging/`.
 - It uses the isolated connector host unchanged, so the same guards apply. The process must be a test process (`NODE_ENV=test`) and the database must be on the same machine with an `hmd_` test name. A live database address is refused at start.
 - The database is created inside the container image, filled there with one invented company and listens only inside the container. The service refuses a database that holds any other company.
 - The tools come from the `observe` rollout stage: one company and plain views only. That stage rejects any grant for a write, preview or export.

@@ -80,6 +80,8 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   // A separate catalog navigation must never replace the offline ERP shell.
   if (url.pathname.startsWith("/catalog/") || url.pathname === "/shared-stock/data") return;
+  // Nor may the page where an AI assistant asks for permission.
+  if (url.pathname.startsWith("/oauth/")) return;
 
   if (/^\/api\/retail\/media\/\d+\/?$/.test(url.pathname)) {
     // Private HTTP cache only: never serve a stored photo before server authorization.

@@ -20,6 +20,7 @@ import {
   Snowflake,
   FileSpreadsheet,
   Gauge,
+  Bot,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { INTELLIGENCE_SETTINGS_ROUTE } from "@shared/factoryIntelligence/features";
@@ -118,6 +119,12 @@ const userItems = () => [
     key: "sessions-hub",
     label: settingsNavigationText("settings-navigation.sessionsUsers"),
     icon: Shield,
+    systemAdminOnly: true,
+  },
+  {
+    key: "ai-assistant",
+    label: settingsNavigationText("settings-navigation.aiAssistant"),
+    icon: Bot,
     systemAdminOnly: true,
   },
 ];

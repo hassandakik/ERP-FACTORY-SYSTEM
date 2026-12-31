@@ -1,3 +1,4 @@
+import { signInDestination } from "@/lib/signInDestination";
 import type { BiometryType as NativeBiometry } from "@aparajita/capacitor-biometric-auth";
 // Extracted from ./Login.tsx to keep that module under the source-size cap.
 import { getErrorDetails } from "@shared/errorUtils";
@@ -175,7 +176,7 @@ export function useLoginState() {
       resetCsrfToken();
       pendingUserData.current = null;
       markChristmasLoginEntrancePending();
-      window.location.href = "/";
+      window.location.href = signInDestination();
     }
   };
 
@@ -185,7 +186,7 @@ export function useLoginState() {
     resetCsrfToken();
     pendingUserData.current = null;
     markChristmasLoginEntrancePending();
-    window.location.href = "/";
+    window.location.href = signInDestination();
   };
 
   const handlePasskeyLogin = async () => {
@@ -201,7 +202,7 @@ export function useLoginState() {
       await apiRequest("POST", "/api/auth/passkey/authenticate/verify", assertion);
       resetCsrfToken();
       markChristmasLoginEntrancePending();
-      window.location.href = "/";
+      window.location.href = signInDestination();
     } catch (err) {
       if (getErrorDetails(err).name === "NotAllowedError") return;
       toast({

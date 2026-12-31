@@ -14,6 +14,10 @@ import { createBrowserProofService } from "hmd-system-connector/security/browser
 import { createIsolatedBrowserConsent, type BrowserSession } from "hmd-system-connector/mcp/browser-consent";
 import type { isolatedIdentity } from "./isolatedIdentity";
 
+type BrowserIdentity = Pick<ReturnType<typeof isolatedIdentity>, "readEmployee">;
+/** Whether the page that sent this confirmation belongs to the ERP. */
+export type OriginCheck = (req: Request, purpose: BrowserPurpose) => boolean;
+
 function deny(): never {
   throw Error("Personal ERP session and confirmation required");
 }
@@ -53,8 +57,8 @@ function personalLoginMatches(row: SessionData, request: Request) {
 function browserProofs(
   store: SecurityStore<PoolClient>,
   crypto: SecurityCrypto,
-  identity: ReturnType<typeof isolatedIdentity>,
-  origin: string
+  identity: BrowserIdentity,
+  allowsOrigin: OriginCheck
 ) {
   const clock = { now: Date.now };
   const contexts = new WeakMap<object, Request>();
@@ -82,7 +86,7 @@ function browserProofs(
     return store.transaction((tx) => live(tx.context, req));
   }
   function token(req: Request, purpose: BrowserPurpose, binding: Json, session: Omit<BrowserSession, "active">) {
-    if (req.method !== "POST" || req.headers.origin !== origin) deny();
+    if (req.method !== "POST" || !allowsOrigin(req, purpose)) deny();
     const id = {};
     confirmations.set(id, { req, purpose, digest: crypto.sha256(canonical(binding)), session });
     return id;
@@ -116,10 +120,15 @@ function browserProofs(
 export function isolatedBrowser(
   store: SecurityStore<PoolClient>,
   crypto: SecurityCrypto,
-  identity: ReturnType<typeof isolatedIdentity>,
-  origin: string
+  identity: BrowserIdentity,
+  allowsOrigin: OriginCheck
 ) {
-  const { clock, context, request, proofs, token, read, reviewed } = browserProofs(store, crypto, identity, origin);
+  const { clock, context, request, proofs, token, read, reviewed } = browserProofs(
+    store,
+    crypto,
+    identity,
+    allowsOrigin
+  );
   const consent = createIsolatedBrowserConsent({
     clock,
     crypto,
@@ -146,12 +155,17 @@ export function isolatedBrowser(
       deny();
     return { session, proof: (await proofs.issue(purpose, binding, token(req, purpose, binding, session))).proof };
   }
-  function administration(admin: Pick<SecurityKernel, "setEnrollment" | "reviewApproval" | "decideApproval">) {
+  function enrollment(admin: Pick<SecurityKernel, "setEnrollment">) {
     return Object.freeze({
       async setEnrollment(req: Request, employeeId: string, enabled: boolean) {
         const binding = { employeeId, enabled };
         return admin.setEnrollment(binding, (await confirmed(req, "enrollment_change", binding)).proof);
       },
+    });
+  }
+  function administration(admin: Pick<SecurityKernel, "setEnrollment" | "reviewApproval" | "decideApproval">) {
+    return Object.freeze({
+      ...enrollment(admin),
       async review(req: Request, approvalId: string) {
         const { session, proof } = await confirmed(req, "approval_review", { approvalId });
         const result = await admin.reviewApproval(approvalId, proof);
@@ -174,5 +188,5 @@ export function isolatedBrowser(
       },
     });
   }
-  return { consent, context, administration, verifyBrowserProof: proofs.consume };
+  return { consent, context, enrollment, administration, verifyBrowserProof: proofs.consume };
 }

@@ -13,6 +13,7 @@ import { registerDeletedItemsRoutes } from "./deleted-items";
 import { registerSecurityAnomalyRoutes } from "./securityAnomalyRoutes";
 import { registerSecurityPermissionRoutes } from "./securityPermissionRoutes";
 import { registerGlobalForceRefreshRoutes } from "./globalForceRefreshRoutes";
+import { registerAiConnectorRoutes } from "./registerAiConnectorRoutes";
 import { registerSchemaDiagnosticRoutes } from "./schemaDiagnosticRoutes";
 import { registerConvergenceReconciliationRoutes } from "./convergenceReconciliationRoutes";
 import { registerIdempotencyClaimRoutes } from "./idempotencyClaimRoutes";
@@ -58,6 +59,7 @@ export function registerAdminRoutes(app: Express) {
   registerSecurityAnomalyRoutes(app);
   registerSecurityPermissionRoutes(app);
   registerGlobalForceRefreshRoutes(app);
+  registerAiConnectorRoutes(app);
   registerSchemaDiagnosticRoutes(app);
   registerConvergenceReconciliationRoutes(app);
   registerIdempotencyClaimRoutes(app);

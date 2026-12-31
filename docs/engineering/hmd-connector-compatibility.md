@@ -126,6 +126,16 @@ API, permission declaration, company scope, device enablement or tool contract
 changes. Terminal provisioning and attendance review remain browser-only,
 under the existing attendance exclusions in the pinned connector audit.
 
+### Read-only connector on the live ERP (2026-12-30)
+
+The live ERP can serve the connector's look-ups to people an administrator has named. See
+[hmd-connector-live.md](../hmd-connector-live.md) for the owner's decisions, the stop switch and the rollback. The three
+routes behind Settings, AI assistant (`GET /api/admin/ai-connector` and the `switch` and `access` posts) are a reviewed
+non-tool exclusion: an AI must never be able to open or widen its own access. The connector records them in
+`audit/connector-administration-exclusion.json` and this repository pins that commit. The check removes exactly these
+rows and requires the previously reviewed bytes of the access manifest. No other route, permission or page changed. The
+live tools reuse the reviewed read operations and add none that writes, previews or exports.
+
 ### Split voucher plans (2026-12-31)
 
 The three split voucher planning routes are a non-tool exclusion. A signed-in Administrator or Developer can create, list and cancel monthly schedules within the selected company and existing accounting permissions. A plan may post a payment now and journals later, so no connector tool is exposed or activated. The connector review records the exact three manifest entries and preserves the prior audit bytes when removed. Any AI activation would require a separate approval-bound financial contract and qualification.

@@ -28,6 +28,7 @@ export default async function setup(project) {
     const owner = new Client({ connectionString: env.DATABASE_URL });
     await owner.connect();
     try {
+      if (created.includes("hmd_ci_live")) await owner.query("DROP DATABASE hmd_ci_live WITH (FORCE)");
       if (created.includes("hmd_ci_staging")) await owner.query("DROP DATABASE hmd_ci_staging WITH (FORCE)");
       if (created.includes("hmd_ci_modules")) await owner.query("DROP DATABASE hmd_ci_modules WITH (FORCE)");
       if (created.includes("hmd_ci_periodic")) await owner.query("DROP DATABASE hmd_ci_periodic WITH (FORCE)");
@@ -58,11 +59,15 @@ export default async function setup(project) {
       // The hosted test service refuses a database that holds any company but its own.
       await provisioner.query("CREATE DATABASE hmd_ci_staging TEMPLATE hmd_backend_ci");
       created.push("hmd_ci_staging");
+      // The live connector is tried as the restricted runtime login, with sample records of its own.
+      await provisioner.query("CREATE DATABASE hmd_ci_live TEMPLATE hmd_backend_ci");
+      created.push("hmd_ci_live");
       for (const [suite, name] of Object.entries({
         "linked-receipt-reversal": "hmd_ci_linked",
         "periodic-reversal": "hmd_ci_periodic",
         modules: "hmd_ci_modules",
         staging: "hmd_ci_staging",
+        live: "hmd_ci_live",
       })) {
         const isolated = new URL(url.href);
         isolated.pathname = "/" + name;
