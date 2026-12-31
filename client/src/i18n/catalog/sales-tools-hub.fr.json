@@ -41,5 +41,7 @@
   "sales-tools-hub.transfers": "Transferts",
   "sales-tools-hub.tryAdjustingYourSearch": "Ajustez la recherche ou la période",
   "sales-tools-hub.tryAgain": "Réessayer",
-  "sales-tools-hub.voucher": "Pièce"
+  "sales-tools-hub.voucher": "Pièce",
+  "sales-tools-hub.quantity": "Quantité",
+  "sales-tools-hub.quantityMoved": "Quantité transférée"
 }

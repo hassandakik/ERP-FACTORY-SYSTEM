@@ -1,8 +1,6 @@
 {
   "net-profit-report.account": "Account",
   "net-profit-report.accountBreakdown": "Account Breakdown",
-  "net-profit-report.accounts_one": "{count} account",
-  "net-profit-report.accounts_other": "{count} accounts",
   "net-profit-report.allTime": "All Time",
   "net-profit-report.closingStock": "Closing Stock",
   "net-profit-report.credit": "Credit",
@@ -27,7 +25,6 @@
   "net-profit-report.noAccountsWithTransactions": "No accounts with transactions in this category.",
   "net-profit-report.openingStock": "Opening Stock",
   "net-profit-report.pleaseTryAgain": "Please try again.",
-  "net-profit-report.profitLoss": "Profit & Loss — {periodLabel}",
   "net-profit-report.purchases": "Purchases",
   "net-profit-report.reportCompanyChanged": "Report company changed",
   "net-profit-report.retryReport": "Retry report",
@@ -40,8 +37,16 @@
   "net-profit-report.thisYear": "This Year",
   "net-profit-report.today": "Today",
   "net-profit-report.totalExpenses": "Total Expenses",
-  "net-profit-report.totalIncome": "Total Income",
   "net-profit-report.totalRevenue": "Total Revenue",
   "net-profit-report.until": "Until {customToDate}",
-  "net-profit-report.yesterday": "Yesterday"
+  "net-profit-report.yesterday": "Yesterday",
+  "net-profit-report.type": "Type",
+  "net-profit-report.accountsHeading": "Accounts",
+  "net-profit-report.amount": "Amount",
+  "net-profit-report.showAccounts": "Show accounts",
+  "net-profit-report.purchasesDirectAndIndirect": "Purchases, direct and indirect",
+  "net-profit-report.shareOfRevenue": "{share} of revenue",
+  "net-profit-report.month": "Month",
+  "net-profit-report.year": "Year",
+  "net-profit-report.period": "Period"
 }

@@ -25,3 +25,6 @@ export const BLUE_HEAD_CLASS = [
   "[&_thead_th]:border-primary-foreground/15 [&_thead_th]:text-xs [&_thead_th]:normal-case [&_thead_th]:tracking-normal",
   "[&_thead_th_button]:text-primary-foreground",
 ].join(" ");
+
+/** Room around the "Rows" choice of an ERP list table that sits edge to edge in a surface. */
+export const TABLE_OPTIONS_CLASS = "[&_[data-erp-table-options]]:px-3 [&_[data-erp-table-options]]:pt-2";

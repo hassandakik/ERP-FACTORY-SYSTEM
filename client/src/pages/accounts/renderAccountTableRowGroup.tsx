@@ -4,15 +4,24 @@ import { ChevronDown, ChevronRight, FolderClosed, Pencil, Wallet } from "lucide-
 import type { Account } from "./accountTypes";
 import { FxAgentNativeBalance } from "./FxAgentNativeBalance";
 import { cn } from "@/lib/utils";
+import {
+  AccountNumberCell as NumberCell,
+  AccountOpenCell as OpenCell,
+  AccountSideCell as SideCell,
+} from "./AccountRowCells";
+import { accountSide } from "./accountSide";
 import type { useAccountTableState } from "./useAccountTableState";
-import { type AccountTableProps } from "./useAccountTableState";
+import type { AccountOrderControls, AccountTableProps } from "./useAccountTableState";
 import { accountsText, AccountsMessage } from "@/i18n/catalog/accounts";
 
 type RowActions = Pick<
   ReturnType<typeof useAccountTableState>,
   "childMap" | "layoutKey" | "setDragging" | "dragging" | "moveButtons" | "fmtBalance"
 > &
-  Pick<AccountTableProps, "toggleParent" | "handleAccountChange" | "onEdit" | "onMove" | "hideBalances" | "arranging">;
+  Pick<AccountTableProps, "toggleParent" | "handleAccountChange" | "onEdit" | "hideBalances"> & {
+    arranging: boolean;
+    onMove: AccountOrderControls["move"];
+  };
 
 // 32px on touch (p-2.5 around the 12px icon) instead of the global 44px button floor:
 // the whole row is already the tap target, and 44px squeezed the account name.
@@ -44,7 +53,7 @@ export function renderAccountTableParent(
   const kids = childMap.get(account.accountId) || [];
   const hasKids = kids.length > 0;
   const isGroup = account.subType === "Group" || hasKids;
-  const balanceSide = account.balanceSide || (account.balance >= 0 ? "Dr" : "Cr");
+  const balanceSide = accountSide(account);
   const renderChevronRight = () => (
     <div className="flex items-center gap-2.5 min-w-0 max-sm:gap-1.5">
       {hasKids ? (
@@ -70,11 +79,6 @@ export function renderAccountTableParent(
       <span className="truncate text-sm max-sm:min-w-0 max-sm:flex-1 max-sm:whitespace-normal max-sm:line-clamp-2 max-sm:wrap-break-word">
         {account.name}
       </span>
-      {account.accountId && !isGroup && (
-        <span className="shrink-0 rounded-md bg-muted/70 px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground max-sm:hidden dark:bg-blue-950/60">
-          #{account.accountId}
-        </span>
-      )}
       {moveButtons(account)}
       {onEdit && account.type === "ledger" && (
         <button
@@ -110,10 +114,10 @@ export function renderAccountTableParent(
         e.preventDefault();
         const key = dragging || e.dataTransfer.getData("text/plain");
         const target = layoutKey(account);
-        if (key && target) onMove?.(key, target);
+        if (key && target) onMove(key, target);
         setDragging(null);
       }}
-      className="group/row cursor-pointer border-b border-border/60 bg-white transition-colors hover:bg-blue-50/70 dark:border-slate-700/50 dark:bg-card dark:hover:bg-card"
+      className="group/row cursor-pointer border-b border-border/60 transition-colors hover:bg-muted/40"
       onClick={() => {
         if (hasKids) toggleParent(account.id);
         else handleAccountChange(account.id);
@@ -121,11 +125,14 @@ export function renderAccountTableParent(
       data-testid={`row-account-${account.id}`}
     >
       <TableCell className={cn("py-2.5 ps-4 max-sm:ps-2", isGroup && "font-medium")}>{renderChevronRight()}</TableCell>
+      <NumberCell number={isGroup ? null : account.accountId} />
+      {!hideBalances && <SideCell side={isGroup && account.type !== "displayGroup" ? null : balanceSide} />}
       {!hideBalances && (
-        <TableCell className="py-2.5 pe-5 text-end max-sm:w-28 max-sm:pe-3">
+        <TableCell className="py-2.5 pe-5 text-end whitespace-nowrap max-sm:w-32 max-sm:pe-3">
           {getAccountFxWallet(account, hasKids, kids, balanceSide, fmtBalance)}
         </TableCell>
       )}
+      <OpenCell show={!hasKids} />
     </TableRow>
   );
 }
@@ -145,7 +152,7 @@ export function renderAccountTableChild(
     arranging,
   }: RowActions
 ) {
-  const childSide = child.balanceSide || (child.balance >= 0 ? "Dr" : "Cr");
+  const childSide = accountSide(child);
   return (
     <TableRow
       key={child.id}
@@ -168,7 +175,7 @@ export function renderAccountTableChild(
         e.stopPropagation();
         const key = dragging || e.dataTransfer.getData("text/plain");
         const target = layoutKey(child);
-        if (key && target) onMove?.(key, target);
+        if (key && target) onMove(key, target);
         setDragging(null);
       }}
       className="group/child cursor-pointer border-b border-border/50 bg-slate-50/40 transition-colors hover:bg-blue-50/70 dark:border-slate-700/50 dark:bg-card dark:hover:bg-card"
@@ -184,11 +191,6 @@ export function renderAccountTableChild(
             <Wallet className="h-3.5 w-3.5" />
           </span>
           <span className="truncate text-sm text-muted-foreground">{child.name}</span>
-          {child.accountId && (
-            <span className="shrink-0 rounded-md bg-muted/70 px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground/80 dark:bg-blue-950/60">
-              #{child.accountId}
-            </span>
-          )}
           {moveButtons(child)}
           {onEdit && child.type === "ledger" && (
             <button
@@ -205,25 +207,26 @@ export function renderAccountTableChild(
           )}
         </div>
       </TableCell>
+      <NumberCell number={child.accountId} />
+      {!hideBalances && <SideCell side={childSide} />}
       {!hideBalances && (
-        <TableCell className="py-2.5 pe-5 text-end">
+        <TableCell className="py-2.5 pe-5 text-end whitespace-nowrap max-sm:pe-3">
           {child.fxWallet ? (
             <FxAgentNativeBalance wallet={child.fxWallet} />
           ) : (
             <span
               className={cn(
-                "font-mono tabular-nums text-sm",
-                childSide === "Dr"
-                  ? "text-emerald-600/80 dark:text-emerald-400/80"
-                  : "text-amber-600/80 dark:text-amber-400/80"
+                "tabular-nums text-sm font-semibold",
+                childSide === "Dr" ? "text-success-soft-foreground" : "text-warning-soft-foreground"
               )}
             >
               {fmtBalance(Math.abs(child.balance), child.type)}
-              <span className="ms-1 text-[11px] opacity-60">{childSide}</span>
+              <span className="ms-1 text-[11px] opacity-60 sm:hidden">{childSide}</span>
             </span>
           )}
         </TableCell>
       )}
+      <OpenCell show />
     </TableRow>
   );
 }
@@ -249,12 +252,12 @@ function getAccountFxWallet(
   ) : (
     <span
       className={cn(
-        "font-mono tabular-nums text-sm font-medium",
+        "tabular-nums text-sm font-semibold",
         balanceSide === "Dr" ? "text-success-soft-foreground" : "text-warning-soft-foreground"
       )}
     >
       {fmtBalance(Math.abs(account.balance), account.type)}
-      <span className="ms-1 text-[11px] opacity-60">{balanceSide}</span>
+      <span className="ms-1 text-[11px] opacity-60 sm:hidden">{balanceSide}</span>
     </span>
   );
 }

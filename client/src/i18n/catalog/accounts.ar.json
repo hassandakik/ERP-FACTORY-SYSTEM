@@ -485,5 +485,9 @@
   "accounts.zmwUsd": "ZMW ← دولار",
   "accounts.currencyHandoverRow": "{currency} {native} (USD {base}، {lines} قيود)",
   "accounts.selectAccountEllipsis": "اختر حسابًا...",
-  "accounts.accountGroupsLoadFailed": "تعذّر تحميل مجموعات الحسابات"
+  "accounts.accountGroupsLoadFailed": "تعذّر تحميل مجموعات الحسابات",
+  "accounts.debitBalances": "أرصدة مدينة",
+  "accounts.creditBalances": "أرصدة دائنة",
+  "accounts.side": "الجانب",
+  "accounts.openAccount": "فتح الحساب"
 }

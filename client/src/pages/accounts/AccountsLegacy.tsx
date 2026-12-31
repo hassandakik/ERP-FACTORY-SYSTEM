@@ -8,7 +8,7 @@
  * AccountDialogs bundle are unchanged.
  */
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { ChevronDown, Layers, Wallet } from "lucide-react";
+import { ChevronDown, Layers } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,11 +17,13 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/PageHeader";
+import { QUIET_HEADER_CLASS } from "@/components/pageLook";
 import { RestrictedTabsState } from "@/components/RestrictedTabsState";
 import { AccountDialogs } from "./AccountDialogs";
 import { EditAccountDialog } from "../accountslegacy/EditAccountDialog";
 import { AccountsConfirmDialogs } from "../accountslegacy/AccountsConfirmDialogs";
 import { useAccountsState } from "./useAccountsState";
+import { AccountFigures } from "./AccountFigures";
 import { AccountsTabs } from "./AccountsTabs";
 import { CreateAccountButton } from "./CreateAccountButton";
 import { FactoryHubAccessState } from "../factory/FactoryHubAccessState";
@@ -48,60 +50,43 @@ export default function Accounts() {
     presentedSelectedAccount,
     presentedStatement,
     presentedSearchModel,
-    totalAccounts,
-    accountsWithBalance,
+    accountCounts,
     closeSelectedAccount,
     unifiedAccountingLinks,
   } = useAccountsState();
 
   const showAccountActions = showViewAccounts && !phoneStatementOpen;
-  const countsAvailable = canDisplayCounts(model);
   return (
-    <div className="relative space-y-6 pb-6" data-testid="accounts-overview">
-      <PageHeader
-        title={t("accounts.accountsOverview")}
-        subtitle={t("accounts.viewAllAccountsBalances")}
-        icon={
-          <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-blue-200 bg-blue-50 text-blue-700 shadow-sm shadow-blue-500/10 dark:border-blue-400/25 dark:bg-blue-600/30 dark:text-blue-200">
-            <Layers className="h-5 w-5" aria-hidden="true" />
-          </span>
-        }
-      >
-        {showAccountActions && hasRolePermission(model.currentUser?.role, "system.developer") && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" data-testid="button-unified-accounting-menu">
-                {t("accounts.unifiedAccounting")}
-                <ChevronDown className="ms-1 h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              {unifiedAccountingLinks.map((link) => (
-                <DropdownMenuItem
-                  key={link.testId}
-                  data-testid={link.testId}
-                  onSelect={() => model.navigate(`${model.modePrefix}/accounting/${link.path}`)}
-                >
-                  {link.label}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
-        {showAccountActions && hasRolePermission(model.currentUser?.role, "system.admin") && (
-          <AccountGroupsButton model={model} />
-        )}
-        {showAccountActions && <CreateAccountButton model={model} />}
-      </PageHeader>
-
-      {showAccountActions && activeAccountTab === "view" && !selectedAccount && (
-        <AccountFigures
-          countsAvailable={countsAvailable}
-          totalAccounts={totalAccounts}
-          accountsWithBalance={accountsWithBalance}
-          hideBalances={model.hideBalances}
-        />
-      )}
+    <div className="relative space-y-4 pb-6" data-testid="accounts-overview">
+      <div className={QUIET_HEADER_CLASS}>
+        <PageHeader title={t("accounts.accountsOverview")} subtitle={t("accounts.viewAllAccountsBalances")}>
+          {showAccountActions && hasRolePermission(model.currentUser?.role, "system.developer") && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" data-testid="button-unified-accounting-menu">
+                  {t("accounts.unifiedAccounting")}
+                  <ChevronDown className="ms-1 h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {unifiedAccountingLinks.map((link) => (
+                  <DropdownMenuItem
+                    key={link.testId}
+                    data-testid={link.testId}
+                    onSelect={() => model.navigate(`${model.modePrefix}/accounting/${link.path}`)}
+                  >
+                    {link.label}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+          {showAccountActions && hasRolePermission(model.currentUser?.role, "system.admin") && (
+            <AccountGroupsButton model={model} />
+          )}
+          {showAccountActions && <CreateAccountButton model={model} />}
+        </PageHeader>
+      </div>
 
       {showViewAccounts && (
         <AccountDialogs
@@ -125,6 +110,15 @@ export default function Accounts() {
         <AccountsTabs
           accountOrder={accountOrder}
           activeAccountTab={activeAccountTab}
+          figures={
+            <AccountFigures
+              model={model}
+              counts={accountCounts}
+              visible={showAccountActions}
+              activeAccountTab={activeAccountTab}
+              selectedAccount={selectedAccount}
+            />
+          }
           canChangeExistingRecords={canChangeExistingRecords}
           closeSelectedAccount={closeSelectedAccount}
           displayLayout={displayLayout}
@@ -162,55 +156,5 @@ function AccountGroupsButton({ model }: { model: ReturnType<typeof useAccountsSt
     >
       <Layers className="w-4 h-4 me-2" /> {t("accounts.accountGroups")}
     </Button>
-  );
-}
-
-function canDisplayCounts(model: ReturnType<typeof useAccountsState>["model"]) {
-  return !model.accountsLoading && !model.accountsError && Boolean(model.selectedCompany);
-}
-
-function AccountFigures({
-  countsAvailable,
-  totalAccounts,
-  accountsWithBalance,
-  hideBalances,
-}: {
-  countsAvailable: boolean;
-  totalAccounts: number;
-  accountsWithBalance: number;
-  hideBalances: boolean;
-}) {
-  const { t } = useModuleTranslation(accountsCatalog);
-  return (
-    <section
-      className="grid gap-3 sm:grid-cols-2"
-      aria-label={t("accounts.accountsOverviewFigures")}
-      data-testid="accounts-summary"
-    >
-      <div className="flex items-center gap-4 rounded-2xl border border-emerald-200/70 bg-white p-4 shadow-sm dark:border-emerald-500/20 dark:bg-card ">
-        <span className="rounded-xl bg-success-soft p-3 text-success-soft-foreground">
-          <Layers className="h-6 w-6" aria-hidden="true" />
-        </span>
-        <div>
-          <p className="text-sm text-muted-foreground">{t("accounts.totalAccounts")}</p>
-          <p className="text-2xl font-bold tabular-nums" data-testid="accounts-total-count">
-            {countsAvailable ? totalAccounts.toLocaleString() : "—"}
-          </p>
-        </div>
-      </div>
-      {!hideBalances && (
-        <div className="flex items-center gap-4 rounded-2xl border border-blue-200/70 bg-white p-4 shadow-sm dark:border-blue-500/20 dark:bg-card ">
-          <span className="rounded-xl bg-blue-500/15 p-3 text-blue-600 dark:text-sky-300">
-            <Wallet className="h-6 w-6" aria-hidden="true" />
-          </span>
-          <div>
-            <p className="text-sm text-muted-foreground">{t("accounts.accountsBalance")}</p>
-            <p className="text-2xl font-bold tabular-nums" data-testid="accounts-with-balance-count">
-              {countsAvailable ? accountsWithBalance.toLocaleString() : "—"}
-            </p>
-          </div>
-        </div>
-      )}
-    </section>
   );
 }

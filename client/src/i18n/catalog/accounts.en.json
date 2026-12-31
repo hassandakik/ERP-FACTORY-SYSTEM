@@ -485,5 +485,9 @@
   "accounts.zmwUsd": "ZMW → USD",
   "accounts.currencyHandoverRow": "{currency} {native} (USD {base}, {lines} lines)",
   "accounts.selectAccountEllipsis": "Select account...",
-  "accounts.accountGroupsLoadFailed": "Cannot load account groups"
+  "accounts.accountGroupsLoadFailed": "Cannot load account groups",
+  "accounts.debitBalances": "Debit balances",
+  "accounts.creditBalances": "Credit balances",
+  "accounts.side": "Side",
+  "accounts.openAccount": "Open account"
 }

@@ -1,4 +1,6 @@
 import { useMemo } from "react";
+import { BLUE_HEAD_CLASS, TABLE_OPTIONS_CLASS } from "@/components/pageLook";
+import { cn } from "@/lib/utils";
 import { DirectoryChunks } from "@/components/DirectoryChunks";
 import { ErpListTable } from "@/erp-core";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -8,6 +10,9 @@ import { useAccountTableState, type AccountTableProps } from "./useAccountTableS
 import { renderAccountTableParent, renderAccountTableChild } from "./renderAccountTableRowGroup";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { accountsCatalog } from "@/i18n/catalog/accounts";
+
+/** Name, number and the open arrow; the side and the balance only where balances may be seen. */
+const accountColumns = (hideBalances: boolean) => (hideBalances ? 3 : 5);
 
 function AccountTableBody({
   tableProps,
@@ -29,11 +34,12 @@ function AccountTableBody({
       }),
     [parents, childMap, searchActive, expandedParents]
   );
-  const actions = { ...tableProps, ...tableState };
+  const { arranging, move } = tableProps.order;
+  const actions = { ...tableProps, ...tableState, arranging, onMove: move };
   return rows.length > 0 ? (
     <DirectoryChunks
       table
-      columns={hideBalances ? 1 : 2}
+      columns={accountColumns(hideBalances)}
       count={rows.length}
       render={(start, end) =>
         rows
@@ -48,7 +54,7 @@ function AccountTableBody({
   ) : (
     <TableBody>
       <TableRow>
-        <TableCell colSpan={hideBalances ? 1 : 2}>
+        <TableCell colSpan={accountColumns(hideBalances)}>
           <EmptyState title={t("accounts.noAccountsFoundLabel")} />
         </TableCell>
       </TableRow>
@@ -58,30 +64,23 @@ function AccountTableBody({
 
 export function AccountTable(props: AccountTableProps) {
   const { t, tNode } = useModuleTranslation(accountsCatalog);
-  const { arranging = false, canArrange = false, isSavingOrder = false, hideBalances } = props;
-  const tableState = useAccountTableState(
-    arranging,
-    canArrange,
-    isSavingOrder,
-    props.onSwap,
-    props.displayLayout,
-    props.filteredAccounts,
-    props.filterScope
-  );
+  const { order, hideBalances } = props;
+  const tableState = useAccountTableState(order, props.displayLayout, props.filteredAccounts, props.filterScope);
   const { headers } = tableState;
   return (
-    <div className="space-y-3">
+    // Its parts sit beside the page's search box in one wrapping row.
+    <div className="contents">
       <AccountTableToolbar
-        canArrange={canArrange}
-        arranging={arranging}
-        isSavingOrder={isSavingOrder}
-        onArrangeChange={props.onArrangeChange}
+        canArrange={order.canArrange}
+        arranging={order.arranging}
+        isSavingOrder={order.isSaving}
+        onArrangeChange={order.setArranging}
         showZeroBalances={tableState.showZeroBalances}
         setShowZeroBalances={tableState.setShowZeroBalances}
       />
 
       {headers.active && (
-        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+        <div className="flex w-full flex-wrap items-center gap-2 px-4 text-xs text-muted-foreground">
           <span>{tNode("accounts.showingMatching", { count: headers.filteredRows.length })}</span>
           <button type="button" className="underline" onClick={headers.clear}>
             {t("accounts.clearColumnFilters")}
@@ -89,30 +88,30 @@ export function AccountTable(props: AccountTableProps) {
         </div>
       )}
 
-      <div className="flex flex-wrap gap-1 sm:hidden" aria-label={t("accounts.accountDirectory")}>
+      <div className="flex w-full flex-wrap gap-1 px-3 sm:hidden" aria-label={t("accounts.accountDirectory")}>
         {headers.render("name", "mobile")}
         {headers.render("accountId", "mobile")}
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-card shadow-sm dark:border-border dark:bg-card">
+      <div className={cn("w-full min-w-0", BLUE_HEAD_CLASS, TABLE_OPTIONS_CLASS)}>
         {/* Fixed layout on phones so long account names truncate instead of pushing balances off-screen.
             A fixed table takes its column widths from the first row, so the balance width sits on the
             header cell too; on the body cell alone the columns split 50/50 and squeezed the names. */}
         <ErpListTable pageKey="account-list" className="max-sm:table-fixed" scrollLabel={t("accounts.erpAccounts")}>
           <TableHeader>
-            <TableRow className="border-b border-slate-200/80 bg-slate-100/80 hover:bg-slate-100/80 dark:border-blue-800/60 dark:bg-card dark:hover:bg-card">
-              <TableHead className="h-10 ps-5 text-xs font-semibold text-foreground">
+            <TableRow>
+              <TableHead className="h-10 ps-5">
                 <span className="sm:hidden">{t("accounts.accountNameCode")}</span>
-                <div className="hidden flex-wrap items-center gap-1 sm:flex">
-                  {headers.render("name", "desktop")}
-                  {headers.render("accountId", "desktop")}
-                </div>
+                <div className="hidden sm:block">{headers.render("name", "desktop")}</div>
               </TableHead>
+              <TableHead className="h-10 max-sm:hidden">{headers.render("accountId", "desktop")}</TableHead>
+              {!hideBalances && <TableHead className="h-10 max-sm:hidden">{t("accounts.side")}</TableHead>}
               {!hideBalances && (
-                <TableHead className="h-10 text-end pe-5 text-xs font-semibold text-foreground max-sm:w-28 max-sm:pe-3">
-                  {t("accounts.balance")}
-                </TableHead>
+                <TableHead className="h-10 text-end pe-5 max-sm:w-32 max-sm:pe-3">{t("accounts.balance")}</TableHead>
               )}
+              <TableHead className="h-10 w-10 max-sm:hidden">
+                <span className="sr-only">{t("accounts.openAccount")}</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <AccountTableBody tableProps={props} tableState={tableState} />

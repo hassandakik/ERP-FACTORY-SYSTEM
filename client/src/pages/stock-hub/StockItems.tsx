@@ -19,7 +19,9 @@ import {
 import { StockItemRecordDialogs, useStockItemRecordDialogs } from "../stockitems/StockItemRecordDialogs";
 import { StockItemsFilterBar, type StockItemsViewMode } from "../stockitems/StockItemsFilterBar";
 import { StockItemsToolbar } from "../stockitems/StockItemsToolbar";
-import { StockItemsListContent, StockItemsMetrics } from "../stockitems/StockItemsView";
+import { StockItemsListContent } from "../stockitems/StockItemsView";
+import { StockItemsMetrics } from "../stockitems/StockItemsMetrics";
+import { SURFACE_CLASS } from "@/components/pageLook";
 import type {
   StockItemsListProps,
   StockItemsToolbarActions,
@@ -27,6 +29,7 @@ import type {
   StockItemLookups,
 } from "../stockitems/stockItemsFeatureTypes";
 import {
+  useInactiveStockItemCount,
   useStockItemLookups,
   useStockItemSelection,
   useStockItemsPage,
@@ -50,6 +53,7 @@ export default function StockItems() {
   const rates = useStockRateVisibility(companyId);
   const filters = useStockItemsFilters(companyId);
   const page = useStockItemsPage(companyId, filters);
+  const inactiveItems = useInactiveStockItemCount(companyId, filters);
   const lookups = useStockItemLookups();
   const selection = useStockItemSelection(page.displayItems);
 
@@ -79,21 +83,29 @@ export default function StockItems() {
         actions={actions}
         exports={exports}
       />
-      <StockItemsMetrics totalItems={page.totalItems} categoryCount={lookups.stockCategories.length} />
-      <StockItemsFilterBar
-        companyId={companyId}
-        filters={filters}
-        lookups={lookups}
-        viewMode={viewMode}
-        setViewMode={setViewMode}
+      <StockItemsMetrics
+        totalItems={page.totalItems}
+        inactiveItems={inactiveItems}
+        categoryCount={lookups.stockCategories.length}
       />
-      <StockItemsListContent
-        list={list}
-        companyId={companyId}
-        viewMode={viewMode}
-        formatAmount={formatAmount}
-        hideStockRates={rates.hideStockRates}
-      />
+      <div className={SURFACE_CLASS}>
+        <div className="flex flex-col gap-3 border-b p-3 sm:p-4">
+          <StockItemsFilterBar
+            companyId={companyId}
+            filters={filters}
+            lookups={lookups}
+            viewMode={viewMode}
+            setViewMode={setViewMode}
+          />
+        </div>
+        <StockItemsListContent
+          list={list}
+          companyId={companyId}
+          viewMode={viewMode}
+          formatAmount={formatAmount}
+          hideStockRates={rates.hideStockRates}
+        />
+      </div>
 
       <StockItemRecordDialogs {...records.dialogProps} financialFields={rates.financialFields} companyId={companyId} />
       <DeleteStockItemsDialog {...deleteDialog.dialogProps} />

@@ -1,6 +1,5 @@
 import { formatDate } from "@/lib/format";
 // Extracted from ./JournalVoucherList.tsx
-import { Fragment } from "react";
 import { Eye, EyeOff, Pencil } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,29 +11,6 @@ import type { TransactionJournalModel } from "../useTransactionJournalModel";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { transactionJournalCatalog, transactionJournalText } from "@/i18n/catalog/transaction-journal";
-
-// The API sorts before pagination. These headers make each contiguous company
-// and voucher-type run easy to scan without changing row actions or totals.
-export function voucherGroupLabel(type: string): string {
-  const normalized = type.trim().toLowerCase().replace(/\s+/g, "");
-  if (normalized === "stocktransfer") return "Stock Transfer";
-  if (normalized === "sale" || normalized === "sales") return "Sales";
-  return type.trim() || "Other";
-}
-
-export function typeGroupKey(type: string): string {
-  return voucherGroupLabel(type).toLowerCase().replace(/\s+/g, "-");
-}
-
-export function groupBreaks(vouchers: JournalVoucher[], index: number) {
-  const current = vouchers[index];
-  const previous = vouchers[index - 1];
-  const newCompany = !previous || previous.companyId !== current.companyId;
-  return {
-    newCompany,
-    newType: newCompany || typeGroupKey(previous.voucherType) !== typeGroupKey(current.voucherType),
-  };
-}
 
 export function emptyStateText(model: TransactionJournalModel): string {
   return model.allVouchers.length > 0 && model.hiddenRowIds.size > 0
@@ -127,77 +103,53 @@ export function MobileCards({ model }: { model: TransactionJournalModel }) {
         <div className="text-center py-12 text-muted-foreground text-sm px-4">{emptyStateText(model)}</div>
       ) : (
         <div className="divide-y">
-          {visibleVouchers.map((v, index) => {
+          {visibleVouchers.map((v) => {
             const isHidden = model.hiddenRowIds.has(v.id);
-            const { newCompany, newType } = groupBreaks(visibleVouchers, index);
             return (
-              <Fragment key={`${v.entryType || "voucher"}-${v.id}`}>
-                {newCompany && (
-                  <div
-                    className="border-t border-violet-200 bg-violet-100/80 px-3 py-2 dark:border-violet-400/20 dark:bg-violet-500/15"
-                    data-testid={`card-company-group-${v.companyId}`}
-                  >
-                    <span
-                      className={`inline-block text-xs font-semibold px-2 py-0.5 rounded-sm ${companyColor(v.companyId)}`}
-                    >
-                      {v.companyName}
-                    </span>
-                  </div>
-                )}
-                {newType && (
-                  <div
-                    className="bg-muted px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-muted-foreground dark:bg-white/[0.035]"
-                    data-testid={`card-type-group-${v.companyId}-${typeGroupKey(v.voucherType)}`}
-                  >
-                    {voucherGroupLabel(v.voucherType)}
-                  </div>
-                )}
-                <div
-                  className={`px-3 py-3 transition-colors hover:bg-violet-50/60 dark:hover:bg-violet-400/[0.08] ${isHidden && model.showHidden ? "opacity-50" : ""}`}
-                  data-testid={`card-voucher-${v.id}`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5 flex-wrap mb-1">
-                        <VoucherTypeBadge
-                          type={v.voucherType}
-                          label={v.isImportedPo ? t("transaction-journal.importPo") : undefined}
-                        />
-                        {v.optional && (
-                          <Badge variant="outline" className="text-xs">
-                            {t("transaction-journal.optional")}
-                          </Badge>
-                        )}
-                        {v.deletedAt && (
-                          <Badge variant="destructive" className="text-xs">
-                            {t("transaction-journal.deleted")}
-                          </Badge>
-                        )}
-                        <span
-                          className={`inline-block text-xs font-medium px-2 py-0.5 rounded-sm ${companyColor(v.companyId)}`}
-                        >
-                          {v.companyName}
-                        </span>
-                      </div>
-                      <div className="text-xs text-muted-foreground truncate">
-                        {v.description || v.narration || "—"}
-                      </div>
-                      <div className="text-xs text-muted-foreground mt-0.5">{formatDate(v.voucherDate)}</div>
-                    </div>
-                    <div className="text-end shrink-0">
-                      {!hideAmounts && (
-                        <div className="font-mono text-sm font-medium">
-                          <span className="text-xs text-muted-foreground me-0.5">{v.currency}</span>
-                          {formatAmount(v.totalAmount)}
-                        </div>
+              <div
+                key={`${v.entryType || "voucher"}-${v.id}`}
+                className={`px-3 py-3 transition-colors hover:bg-muted/40 ${isHidden && model.showHidden ? "opacity-50" : ""}`}
+                data-testid={`card-voucher-${v.id}`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 flex-wrap mb-1">
+                      <VoucherTypeBadge
+                        type={v.voucherType}
+                        label={v.isImportedPo ? t("transaction-journal.importPo") : undefined}
+                      />
+                      {v.optional && (
+                        <Badge variant="outline" className="text-xs">
+                          {t("transaction-journal.optional")}
+                        </Badge>
                       )}
-                      <div className="flex items-center justify-end gap-0.5 mt-1">
-                        <RowActions voucher={v} model={model} suffix="-mobile" />
+                      {v.deletedAt && (
+                        <Badge variant="destructive" className="text-xs">
+                          {t("transaction-journal.deleted")}
+                        </Badge>
+                      )}
+                      <span
+                        className={`inline-block text-xs font-medium px-2 py-0.5 rounded-sm ${companyColor(v.companyId)}`}
+                      >
+                        {v.companyName}
+                      </span>
+                    </div>
+                    <div className="text-xs text-muted-foreground truncate">{v.description || v.narration || "—"}</div>
+                    <div className="text-xs text-muted-foreground mt-0.5">{formatDate(v.voucherDate)}</div>
+                  </div>
+                  <div className="text-end shrink-0">
+                    {!hideAmounts && (
+                      <div className="font-mono text-sm font-medium">
+                        <span className="text-xs text-muted-foreground me-0.5">{v.currency}</span>
+                        {formatAmount(v.totalAmount)}
                       </div>
+                    )}
+                    <div className="flex items-center justify-end gap-0.5 mt-1">
+                      <RowActions voucher={v} model={model} suffix="-mobile" />
                     </div>
                   </div>
                 </div>
-              </Fragment>
+              </div>
             );
           })}
         </div>

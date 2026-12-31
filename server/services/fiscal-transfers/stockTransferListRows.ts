@@ -151,6 +151,7 @@ export function transferListRow(context: TransferListContext, r: TransferVoucher
     destinationLocationId: r.destinationLocationId,
     destinationLocationName: locationMap.get(r.destinationLocationId) ?? "Unknown",
     itemCount: myItems.length,
+    quantity: sumMoney(myItems.map((i) => i.quantity)).toNumber(),
     totalAmount: isPosUserList
       ? 0
       : r.chargeVoucherId === r.voucherId

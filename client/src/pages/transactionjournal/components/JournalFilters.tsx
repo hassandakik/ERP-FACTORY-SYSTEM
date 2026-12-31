@@ -5,9 +5,8 @@
  * Split out of TransactionJournal.tsx unchanged — every control still resets
  * pagination to page 1 exactly where it did before.
  */
-import { Filter, X } from "lucide-react";
+import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { NavigablePeriodFilter } from "@/components/ui/navigable-period-filter";
 import { ErpMobileFilters } from "@/components/ui/erp-mobile-filters";
@@ -98,40 +97,24 @@ export function JournalFilters({ model }: { model: TransactionJournalModel }) {
         layout === "sheet" ? (
           <div className="grid gap-3">{advancedControls}</div>
         ) : (
-          <Card className="overflow-hidden rounded-2xl border-slate-200/80 bg-white/80 shadow-sm dark:border-violet-400/20 dark:bg-slate-900/60">
-            <CardHeader className="px-4 pb-1.5 pt-3 sm:px-5">
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <div className="flex items-center gap-2">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-violet-100 text-violet-700 dark:bg-violet-400/15 dark:text-violet-300">
-                    <Filter className="h-3.5 w-3.5" />
-                  </span>
-                  <CardTitle className="text-sm font-semibold tracking-tight">
-                    {t("transaction-journal.filters")}
-                  </CardTitle>
-                </div>
-                {model.hasActiveFilters && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="gap-1.5 text-muted-foreground"
-                    onClick={model.resetFilters}
-                    data-testid="button-reset-filters"
-                  >
-                    <X className="h-4 w-4" />
-                    {t("transaction-journal.resetFilters")}
-                  </Button>
-                )}
-              </div>
-            </CardHeader>
-            <CardContent className="px-4 pb-4 pt-1 sm:px-5">
-              <div className="flex flex-wrap items-end gap-x-3 gap-y-3">
-                {periodControl}
-                {advancedControls}
-                {searchControl}
-              </div>
-            </CardContent>
-          </Card>
+          <div className="flex flex-wrap items-end gap-3">
+            {periodControl}
+            {advancedControls}
+            {searchControl}
+            {model.hasActiveFilters && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="gap-1.5 text-muted-foreground"
+                onClick={model.resetFilters}
+                data-testid="button-reset-filters"
+              >
+                <X className="h-4 w-4" />
+                {t("transaction-journal.resetFilters")}
+              </Button>
+            )}
+          </div>
         )
       }
     </ErpMobileFilters>

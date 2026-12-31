@@ -1,6 +1,8 @@
 // Extracted from ./StockInSalesReport.tsx
 import { ChevronRight, TrendingDown } from "lucide-react";
+import { BLUE_HEAD_CLASS, TABLE_OPTIONS_CLASS } from "@/components/pageLook";
 import { ErpListTable } from "@/erp-core";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -18,101 +20,101 @@ export function StockInSalesReportPeriodTable({ m }: { m: ReturnType<typeof useS
   const { t } = useModuleTranslation(stockInSalesReportCatalog);
   const { complete, rules } = usePeriodFilters(m);
   return (
-    <div className="space-y-2">
-      {rules.controls}
-      <p className="mb-3 text-xs text-muted-foreground">
-        {m.grouping === "daily"
-          ? t("stock-in-sales-report.dailyStockMovementAnd")
-          : m.grouping === "yearly"
-            ? t("stock-in-sales-report.yearlyStockMovementAnd")
-            : t("stock-in-sales-report.monthlyStockMovementAnd")}
-      </p>
-      <div className="overflow-hidden rounded-xl border max-sm:overflow-visible max-sm:border-0">
-        <div className="overflow-x-auto">
-          <ErpListTable
-            pageKey="stock-in-sales-report"
-            companyId={m.selectedCompany?.id}
-            className="min-w-[900px]"
-            mobileLayout="cards"
-            scrollLabel={t("stock-in-sales-report.stockAndSalesReporting")}
-          >
-            <TableHeader>
-              <TableRow className="bg-muted/40 hover:bg-muted/40">
-                <TableHead>{m.periodColumnLabel}</TableHead>
-                <TableHead className="text-end">{t("stock-in-sales-report.opening")}</TableHead>
-                <TableHead className="text-end">{t("stock-in-sales-report.stockIn")}</TableHead>
-                <TableHead className="text-end">{t("stock-in-sales-report.stockOut")}</TableHead>
-                <TableHead className="text-end">{t("stock-in-sales-report.stockInHand")}</TableHead>
-                <TableHead className="text-end">{t("stock-in-sales-report.stockValue")}</TableHead>
-                <TableHead className="text-end">{t("stock-in-sales-report.sales")}</TableHead>
-                <TableHead className="text-end">{t("stock-in-sales-report.grossProfit")}</TableHead>
-                <TableHead className="w-8">
-                  <span className="sr-only">{t("stock-in-sales-report.openDetails")}</span>
-                </TableHead>
+    <div>
+      <div className="space-y-2 px-3 py-2 sm:px-4 print:hidden">
+        {rules.controls}
+        <p className="text-xs text-muted-foreground">
+          {m.grouping === "daily"
+            ? t("stock-in-sales-report.dailyStockMovementAnd")
+            : m.grouping === "yearly"
+              ? t("stock-in-sales-report.yearlyStockMovementAnd")
+              : t("stock-in-sales-report.monthlyStockMovementAnd")}
+        </p>
+      </div>
+      <div className={cn("max-sm:p-3", BLUE_HEAD_CLASS, TABLE_OPTIONS_CLASS)}>
+        <ErpListTable
+          pageKey="stock-in-sales-report"
+          companyId={m.selectedCompany?.id}
+          className="min-w-[900px]"
+          mobileLayout="cards"
+          scrollLabel={t("stock-in-sales-report.stockAndSalesReporting")}
+        >
+          <TableHeader>
+            <TableRow>
+              <TableHead>{m.periodColumnLabel}</TableHead>
+              <TableHead className="text-end">{t("stock-in-sales-report.opening")}</TableHead>
+              <TableHead className="text-end">{t("stock-in-sales-report.stockIn")}</TableHead>
+              <TableHead className="text-end">{t("stock-in-sales-report.stockOut")}</TableHead>
+              <TableHead className="text-end">{t("stock-in-sales-report.stockInHand")}</TableHead>
+              <TableHead className="text-end">{t("stock-in-sales-report.stockValue")}</TableHead>
+              <TableHead className="text-end">{t("stock-in-sales-report.sales")}</TableHead>
+              <TableHead className="text-end">{t("stock-in-sales-report.grossProfit")}</TableHead>
+              <TableHead className="w-8">
+                <span className="sr-only">{t("stock-in-sales-report.openDetails")}</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {m.isLoading ? (
+              Array.from({ length: 6 }).map((_, index) => renderTableRow(index))
+            ) : m.isError ? (
+              <TableRow>
+                <TableCell colSpan={9}>
+                  <PeriodLoadError message={m.error?.message} onRetry={voidAsync(() => m.refetch())} />
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {m.isLoading ? (
-                Array.from({ length: 6 }).map((_, index) => renderTableRow(index))
-              ) : m.isError ? (
-                <TableRow>
-                  <TableCell colSpan={9}>
-                    <PeriodLoadError message={m.error?.message} onRetry={voidAsync(() => m.refetch())} />
+            ) : m.rows.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={9} className="py-10 text-center text-sm text-muted-foreground">
+                  {t("stock-in-sales-report.noStockOrSales")}
+                </TableCell>
+              </TableRow>
+            ) : (
+              <>
+                {rules.noMatches && <NoMatches colSpan={9} />}
+                {(complete ? rules.filteredRows : m.rows).map((row) => {
+                  const profitClass = buildProfitClass(row);
+                  return (
+                    <TableRow
+                      key={row.periodKey}
+                      className="cursor-pointer hover:bg-muted/40"
+                      onClick={() => m.openDetail(row)}
+                    >
+                      <TableCell className="py-3 font-medium">{m.formatPeriodLabel(row)}</TableCell>
+                      <TableCell className="text-end font-mono">{formatQuantity(row.openingStockQty, 0)}</TableCell>
+                      <TableCell className="text-end font-mono">{formatQuantity(row.stockInQty, 0)}</TableCell>
+                      <TableCell className="text-end font-mono">{formatQuantity(row.stockOutQty, 0)}</TableCell>
+                      <TableCell className="text-end font-mono font-semibold">
+                        {formatQuantity(row.closingStockQty, 0)}
+                      </TableCell>
+                      <TableCell className="text-end font-mono">{m.formatAmount(row.closingStockValue)}</TableCell>
+                      <TableCell className="text-end font-mono">{m.formatAmount(row.totalSales)}</TableCell>
+                      <TableCell className={`text-end font-mono font-semibold ${profitClass}`}>
+                        {m.formatSignedAmount(row.costProfit)}
+                      </TableCell>
+                      <TableCell>
+                        <ChevronRight className="h-4 w-4 text-muted-foreground rtl:-scale-x-100" />
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+                <TableRow className="bg-muted/40 font-semibold hover:bg-muted/40">
+                  <TableCell className="text-xs uppercase tracking-wide text-muted-foreground">
+                    {t("stock-in-sales-report.total")}
                   </TableCell>
+                  <TableCell className="text-end font-mono">{formatQuantity(m.summary.openingStockQty, 0)}</TableCell>
+                  <TableCell className="text-end font-mono">{formatQuantity(m.summary.stockInQty, 0)}</TableCell>
+                  <TableCell className="text-end font-mono">{formatQuantity(m.summary.stockOutQty, 0)}</TableCell>
+                  <TableCell className="text-end font-mono">{formatQuantity(m.summary.closingStockQty, 0)}</TableCell>
+                  <TableCell className="text-end font-mono">{m.formatAmount(m.summary.closingStockValue)}</TableCell>
+                  <TableCell className="text-end font-mono">{m.formatAmount(m.summary.totalSales)}</TableCell>
+                  <TableCell className="text-end font-mono">{m.formatSignedAmount(m.summary.costProfit)}</TableCell>
+                  <TableCell />
                 </TableRow>
-              ) : m.rows.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={9} className="py-10 text-center text-sm text-muted-foreground">
-                    {t("stock-in-sales-report.noStockOrSales")}
-                  </TableCell>
-                </TableRow>
-              ) : (
-                <>
-                  {rules.noMatches && <NoMatches colSpan={9} />}
-                  {(complete ? rules.filteredRows : m.rows).map((row) => {
-                    const profitClass = buildProfitClass(row);
-                    return (
-                      <TableRow
-                        key={row.periodKey}
-                        className="cursor-pointer hover:bg-muted/40"
-                        onClick={() => m.openDetail(row)}
-                      >
-                        <TableCell className="py-3 font-medium">{m.formatPeriodLabel(row)}</TableCell>
-                        <TableCell className="text-end font-mono">{formatQuantity(row.openingStockQty, 0)}</TableCell>
-                        <TableCell className="text-end font-mono">{formatQuantity(row.stockInQty, 0)}</TableCell>
-                        <TableCell className="text-end font-mono">{formatQuantity(row.stockOutQty, 0)}</TableCell>
-                        <TableCell className="text-end font-mono font-semibold">
-                          {formatQuantity(row.closingStockQty, 0)}
-                        </TableCell>
-                        <TableCell className="text-end font-mono">{m.formatAmount(row.closingStockValue)}</TableCell>
-                        <TableCell className="text-end font-mono">{m.formatAmount(row.totalSales)}</TableCell>
-                        <TableCell className={`text-end font-mono font-semibold ${profitClass}`}>
-                          {m.formatSignedAmount(row.costProfit)}
-                        </TableCell>
-                        <TableCell>
-                          <ChevronRight className="h-4 w-4 text-muted-foreground rtl:-scale-x-100" />
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                  <TableRow className="bg-muted/40 font-semibold hover:bg-muted/40">
-                    <TableCell className="text-xs uppercase tracking-wide text-muted-foreground">
-                      {t("stock-in-sales-report.total")}
-                    </TableCell>
-                    <TableCell className="text-end font-mono">{formatQuantity(m.summary.openingStockQty, 0)}</TableCell>
-                    <TableCell className="text-end font-mono">{formatQuantity(m.summary.stockInQty, 0)}</TableCell>
-                    <TableCell className="text-end font-mono">{formatQuantity(m.summary.stockOutQty, 0)}</TableCell>
-                    <TableCell className="text-end font-mono">{formatQuantity(m.summary.closingStockQty, 0)}</TableCell>
-                    <TableCell className="text-end font-mono">{m.formatAmount(m.summary.closingStockValue)}</TableCell>
-                    <TableCell className="text-end font-mono">{m.formatAmount(m.summary.totalSales)}</TableCell>
-                    <TableCell className="text-end font-mono">{m.formatSignedAmount(m.summary.costProfit)}</TableCell>
-                    <TableCell />
-                  </TableRow>
-                </>
-              )}
-            </TableBody>
-          </ErpListTable>
-        </div>
+              </>
+            )}
+          </TableBody>
+        </ErpListTable>
       </div>
     </div>
   );

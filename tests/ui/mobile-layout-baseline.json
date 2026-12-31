@@ -63,7 +63,6 @@
     "client/src/pages/pos/RetailScanFeedback.tsx",
     "client/src/pages/settings/RemoteSupportWatchDialog.tsx",
     "client/src/pages/settings/ScreenFeedDialogSection.tsx",
-    "client/src/pages/transactionjournal/components/JournalOverview.tsx",
     "client/src/pages/vouchers/VoucherActionBar.tsx"
   ],
   "bottomBars": [],

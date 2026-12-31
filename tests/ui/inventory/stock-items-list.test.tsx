@@ -25,6 +25,18 @@ describe("Stock Items – list", () => {
     expect(page.api.callsTo("GET", "/api/stock-items")[0].url).toBe("/api/stock-items?page=1&pageSize=100");
   });
 
+  it("splits the found items into active and inactive ones", async () => {
+    openStockItems({
+      api: (api) =>
+        api.get("/api/stock-items", ({ query }) =>
+          query.get("active") === "false" ? { ...itemsPage([BANANA]), total: 7 } : { ...itemsPage([APPLE]), total: 248 }
+        ),
+    });
+    await waitFor(() => expect(screen.getByTestId("stock-active-count")).toHaveTextContent("241"));
+    expect(screen.getByTestId("stock-inactive-count")).toHaveTextContent("7");
+    expect(screen.getByTestId("stock-total-items")).toHaveTextContent("248");
+  });
+
   it("offers a retry when the items cannot load", async () => {
     const page = openStockItems({ api: (api) => api.get("/api/stock-items", respond(500, { message: "down" })) });
     expect(await screen.findByTestId("stock-items-error")).toBeInTheDocument();
@@ -44,7 +56,10 @@ describe("Stock Items – list", () => {
     await choose(page, "Grade", "Grade A");
     await choose(page, "Category", "Winter");
     await waitFor(() => {
-      const last = page.api.callsTo("GET", "/api/stock-items").at(-1);
+      const last = page.api
+        .callsTo("GET", "/api/stock-items")
+        .filter((call) => call.query.get("active") === null)
+        .at(-1);
       expect(Object.fromEntries(last?.query ?? [])).toEqual({
         page: "1",
         pageSize: "100",

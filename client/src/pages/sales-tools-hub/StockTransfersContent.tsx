@@ -3,9 +3,12 @@ import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { ArrowRight, ExternalLink, Pencil } from "lucide-react";
+import { BLUE_HEAD_CLASS, TABLE_OPTIONS_CLASS } from "@/components/pageLook";
 import { ErpListTable } from "@/erp-core";
+import { formatQuantity } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { TransferItemNames } from "./TransferItemNames";
 import { type StockTransferRow, useStockTransfersState } from "./useStockTransfersState";
 import { activationProps } from "@/lib/keyboardActivation";
 import { StopRowActivation } from "@/components/StopRowActivation";
@@ -35,7 +38,8 @@ export function StockTransfersContent({
   | "selectedCompany"
   | "startEdit"
 >) {
-  const { t: mt, tNode: mtNode } = useModuleTranslation(salesToolsHubCatalog);
+  const { t: mt } = useModuleTranslation(salesToolsHubCatalog);
+  const quantity = formatQuantity(sumRows(filtered, (transfer) => transfer.quantity));
   const total = formatAmount(sumRows(filtered, (transfer) => transfer.totalAmount));
   function renderActions(t: (typeof filtered)[number]) {
     return (
@@ -67,7 +71,7 @@ export function StockTransfersContent({
   return (
     <>
       {/* Desktop table */}
-      <div className="hidden md:block phone-land:hidden border rounded-xl overflow-hidden">
+      <div className={cn("hidden md:block phone-land:hidden", BLUE_HEAD_CLASS, TABLE_OPTIONS_CLASS)}>
         <div className="table-responsive">
           <ErpListTable
             pageKey="stock-transfers"
@@ -83,49 +87,28 @@ export function StockTransfersContent({
                   onClick={() => openVoucher(t.voucherId)}
                   data-testid={`row-transfer-${t.transferId}`}
                 >
-                  {!hideVoucherNotes && (
-                    <TableCell className="font-mono text-sm font-medium whitespace-nowrap">{t.voucherNumber}</TableCell>
-                  )}
                   <TableCell className="whitespace-nowrap text-sm">{formatVoucherDate(t.voucherDate)}</TableCell>
-                  <TableCell className="whitespace-nowrap text-sm">
+                  {!hideVoucherNotes && (
+                    <TableCell className="text-sm text-muted-foreground whitespace-nowrap">{t.voucherNumber}</TableCell>
+                  )}
+                  <TableCell className="whitespace-nowrap text-sm">{t.sourceLocationName}</TableCell>
+                  <TableCell className="whitespace-nowrap text-sm font-semibold">
                     <span className="flex items-center gap-1.5">
-                      <span>{t.sourceLocationName}</span>
                       <ArrowRight className="h-3 w-3 text-muted-foreground shrink-0 rtl:-scale-x-100" />
                       <span>{t.destinationLocationName}</span>
                     </span>
                   </TableCell>
                   <TableCell className="text-sm max-w-52">
-                    <TooltipProvider>
-                      {(t.stockItemNames ?? []).length === 0 ? (
-                        <span className="text-muted-foreground/50 italic">—</span>
-                      ) : (t.stockItemNames ?? []).length <= 2 ? (
-                        <span>{(t.stockItemNames ?? []).join(", ")}</span>
-                      ) : (
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <span className="cursor-default underline decoration-dotted underline-offset-2">
-                              {(t.stockItemNames ?? [])[0]}{" "}
-                              <span className="text-muted-foreground text-xs">
-                                {mtNode("sales-tools-hub.more", { value: (t.stockItemNames ?? []).length - 1 })}
-                              </span>
-                            </span>
-                          </TooltipTrigger>
-                          <TooltipContent side="top" className="max-w-xs">
-                            <ul className="text-xs space-y-0.5">
-                              {(t.stockItemNames ?? []).map((n, i) => (
-                                <li key={i}>{n}</li>
-                              ))}
-                            </ul>
-                          </TooltipContent>
-                        </Tooltip>
-                      )}
-                    </TooltipProvider>
+                    <TransferItemNames names={t.stockItemNames ?? []} />
                   </TableCell>
-                  <TableCell className="text-end font-mono text-sm tabular-nums whitespace-nowrap">
+                  <TableCell className="text-end text-sm tabular-nums whitespace-nowrap">
+                    {formatQuantity(t.quantity)}
+                  </TableCell>
+                  <TableCell className="text-end text-sm font-semibold tabular-nums whitespace-nowrap">
                     {formatAmount(t.totalAmount)}
                   </TableCell>
                   <TableCell>
-                    <Badge variant={t.inventoryApplied ? "default" : "secondary"} className="text-xs whitespace-nowrap">
+                    <Badge variant={t.inventoryApplied ? "success" : "warning"} className="text-xs whitespace-nowrap">
                       {t.inventoryApplied ? mt("sales-tools-hub.applied") : mt("sales-tools-hub.pending")}
                     </Badge>
                   </TableCell>
@@ -161,13 +144,17 @@ export function StockTransfersContent({
                 </TableRow>
               ))}
             </TableBody>
-            <TableTotals labelSpan={hideVoucherNotes ? 3 : 4} totals={[total]} trailing={hideVoucherNotes ? 2 : 3} />
+            <TableTotals
+              labelSpan={hideVoucherNotes ? 4 : 5}
+              totals={[quantity, total]}
+              trailing={hideVoucherNotes ? 2 : 3}
+            />
           </ErpListTable>
         </div>
       </div>
 
       {/* Mobile cards */}
-      <div className="md:hidden phone-land:block space-y-2">
+      <div className="md:hidden phone-land:block space-y-2 p-3">
         {filtered.map((t) => {
           const showDetails = Boolean(t.stockItemNames?.length || (!hideVoucherNotes && t.notes));
           return (
@@ -221,13 +208,16 @@ export function StockTransfersContent({
 }
 
 function TransfersTableHeader({ hideVoucherNotes }: { hideVoucherNotes: boolean }) {
+  const { t } = useModuleTranslation(salesToolsHubCatalog);
   return (
     <TableHeader>
-      <TableRow className="bg-muted/40 hover:bg-muted/40">
-        {!hideVoucherNotes && <TableHead className="text-xs whitespace-nowrap">{uiLabel("voucher")}</TableHead>}
+      <TableRow>
         <TableHead className="text-xs whitespace-nowrap">{uiLabel("date")}</TableHead>
-        <TableHead className="text-xs whitespace-nowrap">{uiLabel("route")}</TableHead>
+        {!hideVoucherNotes && <TableHead className="text-xs whitespace-nowrap">{uiLabel("voucher")}</TableHead>}
+        <TableHead className="text-xs whitespace-nowrap">{t("sales-tools-hub.from")}</TableHead>
+        <TableHead className="text-xs whitespace-nowrap">{t("sales-tools-hub.to")}</TableHead>
         <TableHead className="text-xs whitespace-nowrap">{uiLabel("items")}</TableHead>
+        <TableHead className="text-xs whitespace-nowrap text-end">{t("sales-tools-hub.quantity")}</TableHead>
         <TableHead className="text-xs whitespace-nowrap text-end">{uiLabel("total")}</TableHead>
         <TableHead className="text-xs whitespace-nowrap">{uiLabel("status")}</TableHead>
         {!hideVoucherNotes && <TableHead className="text-xs whitespace-nowrap">{uiLabel("notes")}</TableHead>}
@@ -246,7 +236,7 @@ function TransferStatusBadges({ t }: { t: StockTransferRow }) {
           {t.itemCount} {t.itemCount === 1 ? mt("sales-tools-hub.item") : mt("sales-tools-hub.items2")}
         </span>
       )}
-      <Badge variant={t.inventoryApplied ? "default" : "secondary"} className="text-xs">
+      <Badge variant={t.inventoryApplied ? "success" : "warning"} className="text-xs">
         {t.inventoryApplied ? mt("sales-tools-hub.applied") : mt("sales-tools-hub.pending")}
       </Badge>
     </div>

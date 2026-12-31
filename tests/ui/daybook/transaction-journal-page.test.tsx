@@ -31,12 +31,10 @@ describe("All Daybook (Transaction Journal)", () => {
     expect(within(table()).getByText("Receipt for 102").closest("tr")).toHaveTextContent("CFA150,000.00");
     expect(screen.getByText("3 total")).toBeInTheDocument();
 
-    const lshi = screen.getByRole("button", { name: "Filter transactions for GC Lshi" });
-    expect(lshi).toHaveTextContent("USD Dr: 660");
-    expect(lshi).toHaveTextContent("2Transactions");
-    expect(screen.getByRole("button", { name: "Filter transactions for GC Kitwe" })).toHaveTextContent(
-      "CFA Dr: 150,000"
-    );
+    const lshi = screen.getByRole("button", { name: /^GC Lshi/ });
+    expect(lshi).toHaveTextContent("USD 660");
+    expect(lshi).toHaveTextContent("2entries");
+    expect(screen.getByRole("button", { name: /^GC Kitwe/ })).toHaveTextContent("CFA 150,000");
 
     expect(lastQuery(view)).toMatchObject({
       voucherType: "all",
@@ -51,12 +49,9 @@ describe("All Daybook (Transaction Journal)", () => {
 
   it("narrows the request by company, type and search", async () => {
     const view = open(journalApi(JOURNAL));
-    await view.user.click(await screen.findByRole("button", { name: "Filter transactions for GC Kitwe" }));
+    await view.user.click(await screen.findByRole("button", { name: /^GC Kitwe/ }));
     await waitFor(() => expect(lastQuery(view).companyIds).toBe("5"));
-    expect(screen.getByRole("button", { name: "Filter transactions for GC Kitwe" })).toHaveAttribute(
-      "aria-pressed",
-      "true"
-    );
+    expect(screen.getByRole("button", { name: /^GC Kitwe/ })).toHaveAttribute("aria-pressed", "true");
 
     await view.user.click(within(screen.getByTestId("type-chips")).getByRole("button", { name: "Receipt" }));
     await waitFor(() => expect(lastQuery(view).voucherType).toBe("Receipt"));

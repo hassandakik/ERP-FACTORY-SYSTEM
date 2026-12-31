@@ -40,6 +40,30 @@ const itemsOf = (response: PagedStockItemsResponse) => response.data;
 const itemKey = (item: StockItem) => item.id;
 const mergeItems = (first: PagedStockItemsResponse, data: StockItem[]): PagedStockItemsResponse => ({ ...first, data });
 
+/** The request for one page of the items the filters find. */
+function pageParams(filters: StockItemsFilterState, page: number, pageSize: number) {
+  const { debouncedSearch, headerFilterQuery, selectedGroupFilter, selectedGradeFilter } = filters;
+  const { selectedCategoryFilter } = filters;
+  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  if (debouncedSearch.trim()) params.set("search", debouncedSearch.trim());
+  if (selectedGroupFilter !== null) params.set("stockGroupId", String(selectedGroupFilter));
+  if (selectedGradeFilter !== null) params.set("gradeId", String(selectedGradeFilter));
+  if (selectedCategoryFilter !== null) params.set("categoryId", String(selectedCategoryFilter));
+  if (headerFilterQuery) params.set("headerFilters", headerFilterQuery);
+  return params;
+}
+
+/** How many of the items the filters find are inactive: the total of a one-row read. */
+export function useInactiveStockItemCount(companyId: number | undefined, filters: StockItemsFilterState) {
+  const params = pageParams(filters, 1, 1);
+  params.set("active", "false");
+  const { data } = useQuery({
+    queryKey: [API.stockItems.list.path, { companyId, inactiveCount: params.toString() }],
+    queryFn: () => fetchStockItemsPage<PagedStockItemsResponse>(params),
+  });
+  return data?.total;
+}
+
 /** The items loaded so far for the current filters, and every item's alias codes. */
 export function useStockItemsPage(companyId: number | undefined, filters: StockItemsFilterState): StockItemsPage {
   const { debouncedSearch, headerFilterQuery, selectedGroupFilter, selectedGradeFilter } = filters;
@@ -55,15 +79,7 @@ export function useStockItemsPage(companyId: number | undefined, filters: StockI
   };
   const pageQuery = (page: number) => ({
     queryKey: [API.stockItems.list.path, { page, ...scope }],
-    queryFn: async () => {
-      const params = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) });
-      if (debouncedSearch.trim()) params.set("search", debouncedSearch.trim());
-      if (selectedGroupFilter !== null) params.set("stockGroupId", String(selectedGroupFilter));
-      if (selectedGradeFilter !== null) params.set("gradeId", String(selectedGradeFilter));
-      if (selectedCategoryFilter !== null) params.set("categoryId", String(selectedCategoryFilter));
-      if (headerFilterQuery) params.set("headerFilters", headerFilterQuery);
-      return fetchStockItemsPage<PagedStockItemsResponse>(params);
-    },
+    queryFn: () => fetchStockItemsPage<PagedStockItemsResponse>(pageParams(filters, page, PAGE_SIZE)),
   });
   const { data, isLoading, isError, error, refetch, pager } = useLoadedPages({
     page: filters.currentPage,

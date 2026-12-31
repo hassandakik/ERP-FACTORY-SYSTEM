@@ -2,9 +2,10 @@
  * Compact transaction-type filters and clickable per-company summaries.
  * Selection and amounts are sourced from the original journal model.
  */
-import { Building2, Check } from "lucide-react";
+import { Building2 } from "lucide-react";
+import { StatCard } from "@/components/StatCard";
 import { formatCount, formatNumber } from "@/lib/format";
-import { companyColor } from "../utils";
+import { companyCardTone } from "../utils";
 import type { TransactionJournalModel } from "../useTransactionJournalModel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { transactionJournalCatalog, transactionJournalText } from "@/i18n/catalog/transaction-journal";
@@ -84,12 +85,6 @@ const TYPE_CHIPS = [
   },
 ];
 
-const COMPANY_STYLES = [
-  "border-violet-200/80 bg-blue-50 text-violet-700 dark:border-violet-400/25 dark:bg-blue-950/70 dark:text-violet-200",
-  "border-emerald-200/80 bg-success-soft text-success-soft-foreground dark:border-emerald-400/25  ",
-  "border-fuchsia-200/80 bg-blue-50 text-fuchsia-700 dark:border-fuchsia-400/25 dark:bg-blue-950/65 dark:text-fuchsia-200",
-] as const;
-
 export function JournalTypeChips({ model }: { model: TransactionJournalModel }) {
   const { t } = useModuleTranslation(transactionJournalCatalog);
   return (
@@ -107,11 +102,11 @@ export function JournalTypeChips({ model }: { model: TransactionJournalModel }) 
             aria-pressed={active}
             onClick={() => model.setVoucherType(chip.value)}
             data-testid={`chip-type-${chip.value.replace(/\s+/g, "-").toLowerCase()}`}
-            className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2
+            className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2
               ${
                 active
                   ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-white/85 text-muted-foreground hover:border-violet-300 hover:bg-violet-50 hover:text-violet-700 dark:border-white/15 dark:bg-white/[0.04] dark:hover:border-violet-400/40 dark:hover:bg-violet-400/10 dark:hover:text-white"
+                  : "border-border bg-background text-muted-foreground hover:border-primary/40 hover:bg-primary/8 hover:text-primary"
               }`}
           >
             {chip.label}
@@ -122,77 +117,44 @@ export function JournalTypeChips({ model }: { model: TransactionJournalModel }) 
   );
 }
 
+/** One coloured card per company; pressing it lists only that company. */
 export function JournalSummaryCards({ model }: { model: TransactionJournalModel }) {
-  const { t, tNode } = useModuleTranslation(transactionJournalCatalog);
+  const { t } = useModuleTranslation(transactionJournalCatalog);
   if (model.isLoading || Object.keys(model.summaryByCompany).length === 0) return null;
   return (
     <div
-      className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3"
+      className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 xl:grid-cols-3"
+      role="group"
       aria-label={t("transaction-journal.companyTransactionSummaries")}
     >
-      {Object.entries(model.summaryByCompany).map(([id, row], index) => {
-        const selected = model.selectedCos.includes(Number(id));
-        return (
-          <button
-            key={id}
-            type="button"
-            onClick={() => model.toggleCompanySelection(Number(id))}
-            aria-pressed={selected}
-            aria-label={t("transaction-journal.filterTransactionsFor", { name: row.name })}
-            data-testid={`card-company-summary-${id}`}
-            className={`relative flex min-h-[106px] w-full items-center gap-3 overflow-hidden rounded-2xl border p-4 text-start shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2 ${COMPANY_STYLES[index % COMPANY_STYLES.length]} ${selected ? "ring-2 ring-violet-500 ring-offset-2 dark:ring-offset-slate-950" : ""}`}
-          >
-            <div
-              aria-hidden="true"
-              className="absolute -bottom-14 -start-5 h-28 w-40 rounded-full bg-current opacity-[0.06] blur-2xl"
-            />
-            <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/75 shadow-sm dark:bg-white/10">
-              <Building2 className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div className="relative min-w-0 flex-1">
-              <div className="flex items-center gap-1.5">
-                <span
-                  className={`max-w-full truncate text-xs font-bold tracking-wide ${companyColor(Number(id))} rounded-md px-1.5 py-0.5`}
-                >
-                  {row.name}
-                </span>
-                {selected && <Check className="h-4 w-4 shrink-0" aria-hidden="true" />}
-              </div>
-              <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground">
-                {row.usdDr > 0 && (
-                  <span>
-                    {tNode("transaction-journal.usdDr", {
-                      usdDr: (
-                        <strong className="font-semibold tabular-nums">
-                          {formatNumber(row.usdDr, { maximumFractionDigits: 0 })}
-                        </strong>
-                      ),
-                    })}
-                  </span>
-                )}
-                {row.cfaDr > 0 && (
-                  <span>
-                    {tNode("transaction-journal.cfaDr", {
-                      cfaDr: (
-                        <strong className="font-semibold tabular-nums">
-                          {formatNumber(row.cfaDr, { maximumFractionDigits: 0 })}
-                        </strong>
-                      ),
-                    })}
-                  </span>
-                )}
-                {row.usdDr <= 0 && row.cfaDr <= 0 && <span>{t("transaction-journal.companyActivity")}</span>}
-              </div>
-            </div>
-            <div className="relative shrink-0 border-s border-current/20 ps-3 text-center">
-              <div className="text-xl font-extrabold leading-none tabular-nums">{formatCount(row.count)}</div>
-              <div className="mt-1 text-[10px] font-medium text-muted-foreground">
-                {t("transaction-journal.transactions")}
-              </div>
-            </div>
-          </button>
-        );
-      })}
+      {Object.entries(model.summaryByCompany).map(([id, row]) => (
+        <StatCard
+          key={id}
+          filled
+          compact
+          title={row.name}
+          value={formatCount(row.count)}
+          unit={t("transaction-journal.entries", { count: row.count })}
+          hint={companyAmounts(row)}
+          icon={Building2}
+          tone={companyCardTone(Number(id))}
+          selected={model.selectedCos.includes(Number(id))}
+          onClick={() => model.toggleCompanySelection(Number(id))}
+          data-testid={`card-company-summary-${id}`}
+        />
+      ))}
     </div>
   );
+}
+
+/** "USD 14,830 · CFA 12,000"; nothing for a company without amounts. */
+function companyAmounts({ usdDr, cfaDr }: { usdDr: number; cfaDr: number }) {
+  const amounts = [
+    ["USD", usdDr],
+    ["CFA", cfaDr],
+  ] as const;
+  return amounts
+    .filter(([, amount]) => amount > 0)
+    .map(([currency, amount]) => `${currency} ${formatNumber(amount, { maximumFractionDigits: 0 })}`)
+    .join(" · ");
 }

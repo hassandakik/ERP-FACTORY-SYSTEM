@@ -1,16 +1,13 @@
 // Extracted from ./AccountsLegacy.tsx
-import { SearchField } from "@/components/ui/search-field";
+import type { ReactNode } from "react";
 import { FileSearch, Layers } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ErrorState, LoadingState } from "@/components/ui/page-state";
-import { AccountTable } from "./AccountTable";
+import { AccountsListCard } from "./AccountsListCard";
 import { AccountStatementView } from "./AccountStatementView";
 import { ZambiaCashCurrencyTransfer } from "./ZambiaCashCurrencyTransfer";
-import { AccountSearchResults } from "../accountslegacy/AccountSearchResults";
 import { FindVoucherTab } from "../accountslegacy/FindVoucherTab";
 import { useAccountsState } from "./useAccountsState";
-import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { accountsCatalog, accountsText, AccountsMessage } from "@/i18n/catalog/accounts";
+import { accountsText, AccountsMessage } from "@/i18n/catalog/accounts";
 
 export function AccountsTabs({
   accountOrder,
@@ -18,6 +15,7 @@ export function AccountsTabs({
   canChangeExistingRecords,
   closeSelectedAccount,
   displayLayout,
+  figures,
   model,
   phoneStatementOpen,
   presentedSearchModel,
@@ -47,54 +45,32 @@ export function AccountsTabs({
   | "showFindVoucher"
   | "showViewAccounts"
   | "visibleFilteredAccounts"
->) {
-  const { t } = useModuleTranslation(accountsCatalog);
-  const onEdit = canChangeExistingRecords ? model.openEditAccountDialog : undefined;
-  const renderAccountSearchResults = () =>
-    model.accountsError && model.allAccounts.length === 0 ? null : model.searchTerm && !displayLayout?.nodes?.length ? (
-      <AccountSearchResults model={presentedSearchModel} />
-    ) : (
-      /* The grouped account table also powers search, showing group headings. */
-      <AccountTable
-        filteredAccounts={visibleFilteredAccounts}
-        expandedParents={model.expandedParents}
-        toggleParent={model.toggleParent}
-        handleAccountChange={model.handleAccountChange}
-        hideBalances={model.hideBalances}
-        formatAmount={(amt) => model.formatAmountForAccount(amt, undefined)}
-        onEdit={onEdit}
-        displayLayout={displayLayout}
-        searchActive={!!model.searchTerm}
-        canArrange={canChangeExistingRecords && accountOrder.canArrange}
-        arranging={accountOrder.arranging}
-        onArrangeChange={accountOrder.setArranging}
-        onSwap={accountOrder.swap}
-        onMove={accountOrder.move}
-        isSavingOrder={accountOrder.isSaving}
-        filterScope={`${model.selectedCompany?.id ?? "none"}:${model.currentUser?.role ?? "viewer"}:${model.appMode}`}
-      />
-    );
+> & {
+  /** The cards under the tabs. */
+  figures: ReactNode;
+}) {
   return (
     <Tabs
       value={activeAccountTab}
       onValueChange={(value) => setRequestedAccountTab(value as "view" | "find")}
-      className="space-y-5"
+      className="space-y-4"
     >
       {renderAccountsSections(phoneStatementOpen, showViewAccounts, showFindVoucher)}
+      {figures}
 
       {showViewAccounts && (
         <TabsContent value="view" className="space-y-4">
           {!selectedAccount ? (
             <div className="space-y-4">
               <ZambiaCashCurrencyTransfer />
-              {/* Search — command-palette style */}
-              <AccountSearchField value={model.searchTerm} onValueChange={model.setSearchTerm} />
-              <AccountLoadError model={model} />
-              {model.accountsLoading ? (
-                <LoadingState title={t("accounts.loadingAccounts")} />
-              ) : (
-                renderAccountSearchResults()
-              )}
+              <AccountsListCard
+                accountOrder={accountOrder}
+                canChangeExistingRecords={canChangeExistingRecords}
+                displayLayout={displayLayout}
+                model={model}
+                presentedSearchModel={presentedSearchModel}
+                visibleFilteredAccounts={visibleFilteredAccounts}
+              />
             </div>
           ) : (
             <>
@@ -176,36 +152,6 @@ function renderAccountsSections(phoneStatementOpen: boolean, showViewAccounts: b
 
 type AccountsState = ReturnType<typeof useAccountsState>;
 
-function AccountLoadError({ model }: Pick<AccountsState, "model">) {
-  const { t } = useModuleTranslation(accountsCatalog);
-  if (!model.accountsError) return null;
-  return (
-    <ErrorState
-      title={t("accounts.couldNotLoadAccounts")}
-      description={
-        model.allAccounts.length > 0 ? t("accounts.showingTheLastLoaded") : model.accountsQueryError?.message
-      }
-      actionLabel={t("accounts.tryAgain")}
-      onAction={() => void model.refetchAccounts()}
-      actionPending={model.accountsFetching}
-      data-testid="accounts-error"
-    />
-  );
-}
-
 function statementScope(model: AccountsState["model"], selectedAccount: NonNullable<AccountsState["selectedAccount"]>) {
   return `${model.selectedCompany?.id ?? "none"}:${selectedAccount.type}:${selectedAccount.accountId}:${model.periodFilter.fromDate || "start"}:${model.periodFilter.toDate || "end"}`;
-}
-
-function AccountSearchField({ value, onValueChange }: { value: string; onValueChange: (value: string) => void }) {
-  return (
-    <SearchField
-      value={value}
-      onValueChange={onValueChange}
-      placeholder={accountsText("accounts.searchAccountsByName")}
-      className="h-12 rounded-2xl border-border bg-white/90 text-sm shadow-sm transition-colors focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500/30 dark:bg-card dark:focus-visible:border-blue-500"
-      data-testid="input-accounts-search"
-      clearTestId="button-accounts-search-clear"
-    />
-  );
 }

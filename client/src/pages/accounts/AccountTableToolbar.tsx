@@ -23,7 +23,7 @@ export function AccountTableToolbar({
 }) {
   const { t } = useModuleTranslation(accountsCatalog);
   return (
-    <div className="flex flex-wrap items-center justify-end gap-2">
+    <div className="flex flex-wrap items-center justify-end gap-2 px-3 sm:pe-4 sm:ps-0">
       {canArrange && (
         <Button
           size="sm"

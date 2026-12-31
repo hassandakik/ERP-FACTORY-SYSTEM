@@ -121,6 +121,7 @@ vi.mock("@/pages/daybook/VoucherDetailsDialog", () => ({
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: harness.toast }) }));
 vi.mock("@/pages/transactionjournal/utils", () => ({
   companyColor: () => "company-color",
+  companyCardTone: () => "primary",
   fmtDate: (value: string) => `D:${value}`,
   formatAmount: (value: unknown) => Number(value).toLocaleString("en-US"),
 }));
@@ -255,15 +256,13 @@ describe("transaction journal page behavior", () => {
     expect(screen.getByRole("heading", { name: /All Daybook/ })).toBeInTheDocument();
     expect(screen.getByTestId("card-company-summary-4")).toHaveTextContent("GC Lshi");
     expect(screen.getByTestId("card-company-summary-4")).toHaveTextContent("2");
-    expect(screen.getByTestId("card-company-summary-4")).toHaveTextContent("USD Dr: 250");
-    expect(screen.getByTestId("card-company-summary-5")).toHaveTextContent("CFA Dr: 12,000");
+    expect(screen.getByTestId("card-company-summary-4")).toHaveTextContent("USD 250");
+    expect(screen.getByTestId("card-company-summary-5")).toHaveTextContent("CFA 12,000");
     expect(screen.getByTestId("row-voucher-101")).toHaveTextContent("Supplier payment");
     expect(screen.getByTestId("row-voucher-102")).toHaveTextContent("Customer receipt");
   });
 
-  it("renders one company heading and one type heading for adjacent vouchers of the same type", async () => {
-    // The server groups globally before paging; each page only introduces a
-    // heading when its visible company/type changes.
+  it("names the company and type on every row, without heading rows between them", async () => {
     const secondPayment = {
       ...journalData.vouchers[0],
       id: 103,
@@ -277,18 +276,9 @@ describe("transaction journal page behavior", () => {
         .map((row) => row.getAttribute("data-testid"))
         .filter(Boolean);
 
-      expect(rows).toEqual([
-        "row-company-group-4",
-        "row-type-group-4-payment",
-        "row-voucher-101",
-        "row-voucher-103",
-        "row-company-group-5",
-        "row-type-group-5-receipt",
-        "row-voucher-102",
-      ]);
-      expect(screen.getByTestId("card-company-group-4")).toHaveTextContent("GC Lshi");
-      expect(screen.getByTestId("card-type-group-4-payment")).toHaveTextContent("Payment");
-      expect(screen.getByTestId("card-voucher-103")).toHaveTextContent("Second supplier payment");
+      expect(rows).toEqual(["row-voucher-101", "row-voucher-103", "row-voucher-102"]);
+      expect(screen.getByTestId("row-voucher-103")).toHaveTextContent("GC LshiPaymentSecond supplier payment");
+      expect(screen.getByTestId("card-voucher-103")).toHaveTextContent("PaymentGC LshiSecond supplier payment");
     } finally {
       journalData.vouchers.splice(1, 1);
     }
