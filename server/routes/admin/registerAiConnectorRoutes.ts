@@ -39,8 +39,8 @@ export function registerAiConnectorRoutes(app: Express): void {
     "/api/admin/ai-connector/switch",
     requireAuth,
     requireRole("Admin"),
-    validateRequest(switchInput),
     requirePasswordToOpen,
+    validateRequest(switchInput),
     async (req, res) => {
       try {
         const { enabled } = validatedInput(req, switchInput).body;
@@ -56,8 +56,8 @@ export function registerAiConnectorRoutes(app: Express): void {
     "/api/admin/ai-connector/access",
     requireAuth,
     requireRole("Admin"),
-    validateRequest(accessInput),
     requirePasswordToOpen,
+    validateRequest(accessInput),
     async (req, res) => {
       try {
         const { employeeId, enabled } = validatedInput(req, accessInput).body;
