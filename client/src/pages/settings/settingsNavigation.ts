@@ -16,13 +16,14 @@ import {
   Printer,
   Images,
   Clock,
+  ScanFace,
   Snowflake,
   FileSpreadsheet,
   Gauge,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { INTELLIGENCE_SETTINGS_ROUTE } from "@shared/factoryIntelligence/features";
-import type { SettingsAccess } from "./useSettingsAccess";
+import { canOpenFactoryAttendanceSettings, type SettingsAccess } from "./useSettingsAccess";
 import { settingsNavigationText } from "@/i18n/catalog/settings-navigation";
 
 interface SettingsSidebarItem {
@@ -40,6 +41,12 @@ const factoryItems = (canManageCompanyTimezone: boolean): SettingsSidebarItem[] 
     key: "automatic-priority-printing",
     label: settingsNavigationText("settings-navigation.automaticPriorityPrinting"),
     icon: Printer,
+    adminOnly: true,
+  },
+  {
+    key: "attendance-devices",
+    label: settingsNavigationText("settings-navigation.attendanceDevices"),
+    icon: ScanFace,
     adminOnly: true,
   },
   {
@@ -207,14 +214,13 @@ export function settingsGroups(
   ];
 }
 
-export function allowedSettingsItems(
-  { isDeveloperMode, canAccessAdminSections, canAccessSystemTools }: SettingsAccess,
-  items: SettingsSidebarItem[]
-) {
+export function allowedSettingsItems(access: SettingsAccess, items: SettingsSidebarItem[]) {
+  const { isDeveloperMode, canAccessAdminSections, canAccessSystemTools } = access;
   return items.filter(
     (item) =>
       (!item.devOnly || isDeveloperMode) &&
       (!item.adminOnly || canAccessAdminSections) &&
-      (!item.systemAdminOnly || canAccessSystemTools)
+      (!item.systemAdminOnly || canAccessSystemTools) &&
+      (item.key !== "attendance-devices" || canOpenFactoryAttendanceSettings(access))
   );
 }

@@ -117,3 +117,11 @@ are browser UI endpoints, not HMD connector operations. No connector tool may
 activate or extend the global access pause. While active, all non-Developer
 interactive ERP traffic is temporarily refused; existing role and tenant checks
 remain unchanged. No production setting is activated by this change.
+
+### Factory Attendance Devices settings (2026-12-31)
+
+Existing attendance management and human-reviewed machine attendance cards are
+also reachable from the regular Factory Settings section. No page route,
+API, permission declaration, company scope, device enablement or tool contract
+changes. Terminal provisioning and attendance review remain browser-only,
+under the existing attendance exclusions in the pinned connector audit.

@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-30T23:14:57.222Z",
+  "changes": [
+    "Show Attendance Devices and Machine Attendance in Factory Settings."
+  ]
+}
