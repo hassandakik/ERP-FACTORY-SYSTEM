@@ -14,6 +14,7 @@ import { getCompanyId } from "../shared";
 import { listFormerTenants } from "../../../services/rental/formerTenantReads";
 import { eq, and, inArray, isNull, or } from "drizzle-orm";
 import { propertyUnits, propertyContracts, propertyMonthlyLedger, companies } from "@shared/schema";
+import { loadRentalCoveragePayments, rentalCoverageFromTotals } from "./rentalPaymentCoverage";
 import { contractBillingSchedule, expectedDueAsOf } from "./contractBillingSchedule";
 import { isPropertiesInternalSourceReference, sharedRentalDisplayTab } from "./internalProjection";
 import { toMoney } from "../../../lib/money";
@@ -126,6 +127,7 @@ export function registerRentalUnitsReadRoutes(app: Express, ctx: RentalRoutesCon
                 const sharedScheduled = new Map<number, number>();
 
                 const sharedLedgerByContract = await ledgerRowsByContract(sharedContractIds);
+                const coveragePayments = await loadRentalCoveragePayments(sharedContractIds, asOf);
                 for (const c of sharedContracts) {
                   const expected = expectedDueAsOf(c, sharedLedgerByContract.get(c.id) ?? [], asOf);
                   // Will set outstanding after loading paid
@@ -182,6 +184,7 @@ export function registerRentalUnitsReadRoutes(app: Express, ctx: RentalRoutesCon
                       prepaidCredit,
                       billingDay,
                       nextBillingDate,
+                      ...rentalCoverageFromTotals(c, sharedLedgerByContract.get(c.id) ?? [], coveragePayments.get(c.id)),
                       guaranteeRemaining,
                       isShared: true,
                       // Properties is a read-only reference to ERP/Factory accounting.
