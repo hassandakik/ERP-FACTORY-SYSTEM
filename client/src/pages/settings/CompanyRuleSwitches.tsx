@@ -5,6 +5,7 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { API } from "@/lib/api/endpoints";
+import { companyRecordPath } from "@/lib/api/companyRecordPath";
 import { apiRequest } from "@/lib/queryClient";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -44,9 +45,9 @@ export function CompanyRuleSwitches({ company }: { company: Company }) {
   const [change, setChange] = useState<{ key: CompanyRuleKey; on: boolean } | null>(null);
   const save = useSaveAction({
     mutationFn: ({ key, on }: { key: CompanyRuleKey; on: boolean }) =>
-      apiRequest("PATCH", `/api/companies/${company.id}`, { specialRules: { [key]: on } }),
+      apiRequest("PATCH", companyRecordPath(company.id), { specialRules: { [key]: on } }),
     // The open screens read the rules from these company lists.
-    invalidate: [[API.companies.list.path], ["/api/user/companies"], [`/api/companies/${company.id}`]],
+    invalidate: [[API.companies.list.path], [API.user.companies.path], [companyRecordPath(company.id)]],
     waitForRefresh: true,
     success: { title: t("settings-system.ruleSaved") },
     onSaved: () => setChange(null),

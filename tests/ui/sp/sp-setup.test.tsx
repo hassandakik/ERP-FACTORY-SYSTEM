@@ -62,6 +62,7 @@ const golden = (configured: boolean, fields: object = {}) => ({
 const open = (options: RenderPageOptions = {}) =>
   renderPage(<SpSetup />, {
     confirmHost: true,
+    company: { specialRules: { golden_coast: true } },
     ...options,
     api: (api) => {
       api.get(STATUS, {
@@ -103,6 +104,13 @@ describe("Supplier Partner setup", () => {
     expect(screen.getByTestId("gc-phase13-intercompany-readiness")).toHaveTextContent(
       /HADI.*Due from HADI.*needs parent-company authorization.*Parent not authorized/
     );
+  });
+
+  it("shows nothing about Golden Coast to a company without the module", async () => {
+    const page = open({ company: { specialRules: {} } });
+    expect(await screen.findByText("Not set up")).toBeInTheDocument();
+    expect(screen.queryByTestId("button-gc-setup")).toBeNull();
+    expect(page.api.callsTo("GET", GOLDEN)).toHaveLength(0);
   });
 
   it("initializes with a recorded reason and lists what was created", async () => {

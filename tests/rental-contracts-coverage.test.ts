@@ -264,7 +264,7 @@ describe("edit contract info", () => {
         .patch(`${BASE}/contracts/${id}/info`)
         .send({ tenantName: "Renamed", startDate: "2026-03-01" });
       expect(res.status).toBe(409);
-      expect(res.body.message).toMatch(/reconciliation/);
+      expect(res.body.message).toMatch(/^Review the earlier month's payment/);
       expect(await snapshot()).toEqual(before);
       const [row] = await w.q("SELECT tenant_name, start_date::text AS start FROM property_contracts WHERE id=$1", [
         id,
