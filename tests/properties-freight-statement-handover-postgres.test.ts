@@ -348,13 +348,13 @@ describe("Converted trade freight after a statement handover", () => {
           await rehearseHistoricalLinkedTradeEditTx(tx, edit, w.identity(erp, "Developer"), verifiedTrade)
         ).toMatchObject({ revisionId: edited.revisionId, replayed: true });
         await assertTransactionCompanyScope(tx, properties);
-        const parentAfter = await collectCutoverCompanyControls(tx, properties, "2026-12-31");
+        const parentAfter = await collectCutoverCompanyControls(tx, properties, reviewed.data.handoverDate);
         expect(
           parentAfter.ledger.find((l) => l.kind === "ledger" && l.id === receipt.successorAccountId)
             ?.historicalBaseClosing
         ).toBe("-21.00");
         await assertTransactionCompanyScope(tx, erp);
-        const erpAfter = await collectCutoverCompanyControls(tx, erp, "2026-12-31");
+        const erpAfter = await collectCutoverCompanyControls(tx, erp, reviewed.data.handoverDate);
         expect(
           erpAfter.ledger.find((l) => l.kind === "ledger" && l.id === freightAccount)?.historicalBaseClosing ?? "0.00"
         ).toBe("0.00");
