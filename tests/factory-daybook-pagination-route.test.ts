@@ -130,7 +130,7 @@ describe("factory Daybook pagination route", () => {
     expect(query).toContain("COALESCE(b.stock_entry_date, b.created_at::date)");
     expect(query).toContain("DISTINCT ON (b.id)");
     expect(query).toContain("b.event_id IS NOT NULL");
-    expect(query).toContain("pg_input_is_valid");
+    expect(query).toContain("unnest(f.stock_entry_bale_ids)");
     expect(query).toContain("f.created_by =");
     expect(query).toContain("LEFT JOIN factory_raw_stock offload_raw_stock");
     expect(query).toContain("LEFT JOIN factory_containers offload_container");
