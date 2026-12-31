@@ -120,7 +120,7 @@ async function replayInventory(
 
   const transfersOutAfterDate = await executor
     .select({
-      locationId: stockTransferItems.sourceLocationId,
+      locationId: sql<number>`COALESCE(${stockTransferItems.sourceLocationId}, ${stockTransferVouchers.sourceLocationId})`,
       stockItemId: stockTransferItems.stockItemId,
       quantity: stockTransferItems.quantity,
       rate: stockTransferItems.rate,
@@ -133,7 +133,10 @@ async function replayInventory(
     .where(
       and(
         eq(vouchers.companyId, companyId),
-        inArray(stockTransferItems.sourceLocationId, locationIds),
+        inArray(
+          sql<number>`COALESCE(${stockTransferItems.sourceLocationId}, ${stockTransferVouchers.sourceLocationId})`,
+          locationIds
+        ),
         eq(vouchers.optional, false),
         isNull(vouchers.deletedAt),
         sql`COALESCE(${vouchers.effectiveDate}, ${vouchers.voucherDate}) > ${cutoffDateStr}`
@@ -162,6 +165,7 @@ async function replayInventory(
     .where(
       and(
         eq(containers.companyId, companyId),
+        isNull(containers.deletedAt),
         inArray(containerOffloads.locationId, locationIds),
         // A suspended (optional) offload's stock is already out of inventory.
         eq(containerOffloads.optional, false),
@@ -235,7 +239,9 @@ async function replayInventory(
   const stockItemIdList = [...new Set(Array.from(stock.values()).flatMap((items) => Array.from(items.keys())))];
   if (stockItemIdList.length === 0) return new Map(locationIds.map((id) => [id, []]));
 
-  const itemDetails = await loadHistoricalItems(executor).where(inArray(stockItemsTable.id, stockItemIdList));
+  const itemDetails = await loadHistoricalItems(executor).where(
+    and(eq(stockItemsTable.companyId, companyId), inArray(stockItemsTable.id, stockItemIdList))
+  );
 
   const detailMap = new Map(itemDetails.map((d) => [d.id, d]));
 
