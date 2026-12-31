@@ -6,6 +6,7 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { RentalUnitCards } from "@/pages/properties/property-rental/components/RentalUnitCards";
+import { formatDate } from "@/lib/format";
 import type { Unit } from "@/pages/properties/property-rental/types";
 import { renderPage, type RenderPageOptions } from "../pageHarness";
 import { contract, unit } from "./rentalPage";
@@ -42,13 +43,15 @@ describe("units the company rents", () => {
         totalPaid: 400,
         prepaidCredit: 75,
         scheduledAmount: 200,
-        nextBillingDate: "2026-04-05",
+        paidThrough: "2026-04-04",
+        nextPaymentDueDate: "2026-04-05",
         contract: contract(1, { guaranteePostedToStatement: true, guaranteePostedAmount: "600.00" }),
       }),
     ]);
     expect(card(1)).toHaveTextContent(/Paid\$0/);
     expect(card(1)).toHaveTextContent(/Paid · \$600/);
-    expect(card(1)).toHaveTextContent("5 Apr");
+    expect(card(1)).toHaveTextContent(`Paid through${formatDate("2026-04-04")}`);
+    expect(card(1)).toHaveTextContent(`Next payment due${formatDate("2026-04-05")}`);
     const open = await details(page, 1);
     expect(open).toHaveTextContent(/Prepaid Credit\$75/);
     expect(open).toHaveTextContent(/Scheduled\$200/);

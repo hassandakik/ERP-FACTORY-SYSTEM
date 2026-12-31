@@ -8,6 +8,7 @@ import { ErpMobileRecordCard, ErpMobileRecordGroup, ErpMobileRecordList } from "
 import type { Unit } from "../types";
 import { useRentalDisplayMoney } from "../rentalDisplayCurrency";
 import { NoteCell } from "./NoteCell";
+import { coverageFields } from "./RentalPaymentCoverage";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { propertyRentalCatalog, propertyRentalText } from "@/i18n/catalog/property-rental";
@@ -160,11 +161,7 @@ function RentalUnitCard({
             value: fmtMoneyCurrency(contract.rentalAmount, currency),
             numeric: true,
           },
-          {
-            label: t("property-rental.nextPaymentDue"),
-            value: (unit.nextPaymentDueDate === undefined ? unit.nextBillingDate : unit.nextPaymentDueDate) ? formatDate((unit.nextPaymentDueDate === undefined ? unit.nextBillingDate : unit.nextPaymentDueDate)!) : "—",
-          },
-          ...(unit.paidThrough ? [{ label: t("property-rental.paidThrough"), value: formatDate(unit.paidThrough) }] : []),
+          ...coverageFields(unit),
           guaranteeField(landlordView, contract, guarantee, fmtMoneyCurrency, currency),
           { label: t("property-rental.start"), value: formatDate(contract.startDate) },
         ]

@@ -1,0 +1,8 @@
+{
+  "bump": "patch",
+  "created": "2026-12-31T06:04:16.944Z",
+  "changes": [
+    "A company with no time zone saved in Settings now works on Beirut time instead of UTC, on the server and in the browser. A company that saved its own time zone keeps it.",
+    "The Browser / Device local time choice is gone from Company Timezone, so everyone in a company sees the same day."
+  ]
+}

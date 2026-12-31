@@ -312,14 +312,14 @@ describe("POS sale", () => {
       voucherDate: getCompanyBusinessDate(null),
       clientSaleId,
     };
-    const first = await agent.post("/api/pos/sales").send(body);
+    const first = await agent.post("/api/pos/sales").set("X-Client-Date", body.voucherDate).send(body);
     expect(first.status, JSON.stringify(first.body)).toBe(200);
     engineNumber(first.body.voucherNumber, "SV");
     expect(first.body.voucher.voucherNumber).toBe(first.body.voucherNumber);
     await expectBalanced(first.body.voucher.id, "0.30");
     expect(first.body.voucher.clientSaleId).toBe(clientSaleId);
 
-    const replay = await agent.post("/api/pos/sales").send(body);
+    const replay = await agent.post("/api/pos/sales").set("X-Client-Date", body.voucherDate).send(body);
     expect(replay.status).toBe(200);
     expect(replay.body._idempotent).toBe(true);
     expect(replay.body.voucher.id).toBe(first.body.voucher.id);

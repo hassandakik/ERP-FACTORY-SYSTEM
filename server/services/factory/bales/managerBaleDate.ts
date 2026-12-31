@@ -1,5 +1,6 @@
 import type { Request } from "express";
 import { sql } from "drizzle-orm";
+import { DEFAULT_COMPANY_TIME_ZONE } from "@shared/companyTimeZone";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { DbTransaction } from "../../../db";
 import { authorizeFactoryPageAccess } from "../../../lib/factoryAccessControl";
@@ -9,7 +10,7 @@ import { productionBaleEligibleSql } from "../productionBaleScope";
 
 // Stock Entry stores UTC clock values. Both the physical press and the
 // currently assigned entry date must be today in the factory's timezone.
-const zone = "COALESCE((SELECT NULLIF(timezone, '') FROM company_settings WHERE company_id = fb.company_id), 'UTC')";
+const zone = `COALESCE((SELECT NULLIF(timezone, '') FROM company_settings WHERE company_id = fb.company_id), '${DEFAULT_COMPANY_TIME_ZONE}')`;
 const today = `(statement_timestamp() AT TIME ZONE ${zone})::date`;
 const eligible = `(
   fb.stock_entry_date = ${today}

@@ -6,7 +6,8 @@ import { getClientDate } from "../../../lib/dateUtils";
 import { db } from "../../../db";
 import { eq, and, sql, inArray } from "drizzle-orm";
 import { propertyUnits, propertyContracts, propertyMonthlyLedger } from "@shared/schema";
-import { loadRentalCoveragePayments, rentalCoverageFromTotals } from "./rentalPaymentCoverage";
+import { rentalCoverageFromTotals } from "./rentalPaymentCoverage";
+import { loadRentalCoveragePayments } from "../../../services/rental/rentalCoveragePayments";
 import { contractBillingSchedule, expectedDueAsOf } from "./contractBillingSchedule";
 import { toMoney } from "../../../lib/money";
 import type { RentalModule } from "../../../services/rental/shared/rentalLedgerAccounts";
@@ -127,7 +128,11 @@ export async function listRentalUnits(req: Request, res: Response, module: Renta
       ledgerByContract.set(row.contractId, arr);
     }
     const coveragePayments = await loadRentalCoveragePayments(contractIds, asOf);
-    for (const c of contracts) coverageByContract.set(c.id, rentalCoverageFromTotals(c, ledgerByContract.get(c.id) ?? [], coveragePayments.get(c.id)));
+    for (const c of contracts)
+      coverageByContract.set(
+        c.id,
+        rentalCoverageFromTotals(c, ledgerByContract.get(c.id) ?? [], coveragePayments.get(c.id))
+      );
     const expectedAsOfByContract = new Map<number, number>();
     for (const c of contracts) {
       const resolveExpectedContractIdDue = () =>

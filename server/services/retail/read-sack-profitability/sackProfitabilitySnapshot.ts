@@ -1,5 +1,6 @@
 import { sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
+import { DEFAULT_COMPANY_TIME_ZONE } from "@shared/companyTimeZone";
 import type { DbTransaction } from "../../../db";
 import { resultRows } from "../../../lib/queryResult";
 import { type ProfitFilters, requireEvidence } from "./sackProfitabilityFilters";
@@ -22,7 +23,7 @@ const shortage = z.object({
 });
 export type ProfitSackRecord = z.infer<typeof sackRow>;
 const importDay = sql`((COALESCE((s.metadata->>'confirmedAt')::timestamptz,s.created_at AT TIME ZONE 'UTC'))
-    AT TIME ZONE COALESCE(NULLIF(cs.timezone,''),'UTC'))::date`;
+    AT TIME ZONE COALESCE(NULLIF(cs.timezone,''),${DEFAULT_COMPANY_TIME_ZONE}))::date`;
 function receiptConditions(companyId: number, f: ProfitFilters) {
   const conditions: SQL[] = [
     sql`s.company_id=${companyId} AND s.operation_type='pending_sack' AND (s.metadata->>'status' IN ('pending','submitted')

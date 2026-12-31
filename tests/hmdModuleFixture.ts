@@ -45,6 +45,9 @@ export async function fixture(
       [actor.employeeId, type]
     );
     await db.query("select set_config('app.current_company_id',$1,true)", [String(c)]);
+    // Invoice journals are dated by the database's UTC day, and the connector refuses to post when that is not
+    // also the company's day. A company on UTC keeps the two the same at any hour.
+    await db.query("insert into company_settings(company_id,timezone) values($1,'UTC')", [c]);
     await db.query("insert into users(id,username,password) values($1::text,$1::text,'unused')", [actor.employeeId]);
     await db.query("insert into user_company_roles(company_id,user_id,role) values($1,$2,'Admin')", [
       c,

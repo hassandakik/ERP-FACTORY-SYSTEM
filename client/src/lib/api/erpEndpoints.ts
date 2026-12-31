@@ -19,6 +19,7 @@ export const erpEndpoints = {
   balePicker: "/api/factory/bale-products?profile=picker",
   marketAnalysis: "/api/reports/item-market-analysis?",
   voucherEntries: (journalId: string | number | null | undefined) => `/api/vouchers/${journalId}/view-entries`,
+  splitVoucherPlans: "/api/split-voucher-plans",
   voucherSidebar: "/api/accounts/voucher-sidebar",
   accountStatementExcel: (query: URLSearchParams) => `/api/accounts/statement/export-excel?${query.toString()}`,
   brands: "/api/retail/brands",

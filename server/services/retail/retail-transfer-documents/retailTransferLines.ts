@@ -8,6 +8,7 @@ import {
   locations,
   companySettings,
 } from "@shared/schema";
+import { companyTimeZone } from "@shared/companyTimeZone";
 import type { DbTransaction } from "../../../db";
 import { HttpError } from "../../../lib/httpError";
 import { toMoney } from "../../../lib/money";
@@ -42,16 +43,12 @@ async function transferDate(tx: DbTransaction, op: Operation) {
     .select({ timezone: companySettings.timezone })
     .from(companySettings)
     .where(eq(companySettings.companyId, op.companyId));
-  try {
-    return new Intl.DateTimeFormat("en-CA", {
-      timeZone: setting?.timezone || "UTC",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).format(op.createdAt);
-  } catch {
-    return op.createdAt.toISOString().slice(0, 10);
-  }
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: companyTimeZone(setting?.timezone),
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(op.createdAt);
 }
 
 /** Current net units come from the stock movement ledger, including audited

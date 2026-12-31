@@ -6,7 +6,8 @@ import { calculateCompanyMonthlyPayroll } from "../server/services/payroll/month
 import { rowInserter } from "./helpers/insertRow";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 
-const MONTH_END = new Date("2025-03-31T23:10:00Z");
+// 23:10 in Beirut, the clock of a company with no timezone saved.
+const MONTH_END = new Date("2025-03-31T20:10:00Z");
 const NEXT_WEEK = new Date("2025-04-03T10:00:00Z");
 
 function staff(w: FactoryWorld) {
@@ -60,7 +61,7 @@ describe("month-end payroll tick", () => {
       expect(await s.tick(new Date("2025-03-15T12:00:00Z"))).toMatchObject({ due: [], posted: [] });
       expect(await s.tick(MONTH_END)).toMatchObject({
         enabled: false,
-        due: [{ payrollMonth: "2025-03", businessDate: "2025-03-31", timezone: "UTC", trigger: "month-end" }],
+        due: [{ payrollMonth: "2025-03", businessDate: "2025-03-31", timezone: "Asia/Beirut", trigger: "month-end" }],
         posted: [],
       });
       expect(await s.entries()).toEqual([]);
@@ -103,7 +104,7 @@ describe("month-end payroll tick", () => {
       vi.stubEnv("AUTO_MONTHLY_PAYROLL_POSTING_ENABLED", "true");
       await s.insert("company_settings", { company_id: w.companyId, timezone: "Mars/Base" });
       const held = await s.tick(MONTH_END);
-      expect(held.due).toMatchObject([{ timezone: "UTC", timezoneFallback: true }]);
+      expect(held.due).toMatchObject([{ timezone: "Asia/Beirut", timezoneFallback: true }]);
       expect(held.posted).toMatchObject([{ status: "held", payrollMonth: "2025-03" }]);
       expect(await s.entries()).toEqual([]);
     });

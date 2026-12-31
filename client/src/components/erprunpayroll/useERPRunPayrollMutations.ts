@@ -10,13 +10,13 @@ import { payrollCatalog, payrollText } from "@/i18n/catalog/payroll";
 
 function invalidatePaidPayrollQueries() {
   void queryClient.invalidateQueries({ queryKey: ["/api/salary-advances"] });
-  void queryClient.invalidateQueries({ queryKey: ["/api/payroll/runs"] });
+  void queryClient.invalidateQueries({ queryKey: [API.payroll.runs.path] });
   void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
   void queryClient.invalidateQueries({ queryKey: ["/api/payroll/worker-deductions"] });
 }
 
 function invalidateUndonePayrollQueries() {
-  void queryClient.invalidateQueries({ queryKey: ["/api/payroll/runs"] });
+  void queryClient.invalidateQueries({ queryKey: [API.payroll.runs.path] });
   void queryClient.invalidateQueries({ queryKey: ["/api/salary-advances"] });
   void queryClient.invalidateQueries({ queryKey: ["/api/payroll/worker-deductions"] });
   void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
@@ -65,7 +65,7 @@ export function useERPRunPayrollMutations(printRun: (run: PayrollRun) => void) {
       if (!hs.recordChanges.allowed) throw new Error(hs.recordChanges.reason ?? "");
       await apiRequest("DELETE", `/api/payroll/runs/${runId}`, undefined);
     },
-    invalidate: [["/api/payroll/runs"]],
+    invalidate: [[API.payroll.runs.path]],
     success: t("payroll.draftDeleted"),
     onSaved: () => {
       hs.setDeleteRunId(null);

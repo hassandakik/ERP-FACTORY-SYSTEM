@@ -72,7 +72,7 @@ These have no agreed shared version yet. Each gets one, then a rule.
 | Item | Shared version | Left on purpose |
 |---|---|---|
 | Company name, logo and colours on PDF, Excel and printed files | The design saved in Settings, else the company's own name | Labels, receipts and scanner screens keep their own layout |
-| Failed loads, the business day and containers on the way | `FailedLoadBanner`, `companyBusinessDate`, `FACTORY_CONTAINERS_ON_THE_WAY` | A company with no time zone still uses the UTC day |
+| Failed loads, the business day and containers on the way | `FailedLoadBanner`, `companyBusinessDate`, `FACTORY_CONTAINERS_ON_THE_WAY` | A company with no time zone uses Beirut time: `companyTimeZone` in `shared/companyTimeZone.ts` |
 | Currency signs, charge currencies and avatar colours | `shared/currencyCatalog.ts`, `client/src/lib/avatars.ts` | Nothing |
 | Status, type and role badges | `client/src/lib/statusColors.ts` | Solid fills and chart categories |
 | Colours in the stylesheet of one page | `hsl(var(--shell-hue) ...)`, which follows the module | The stylesheets themselves: 32 hold layout as well as colour. Move one page at a time |

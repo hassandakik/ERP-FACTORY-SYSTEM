@@ -3,10 +3,11 @@ import { randomUUID } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { loadingWithBales, postedTrip } from "./helpers/dispatchFlowFixture";
+import { getCompanyBusinessDate } from "../server/lib/dateUtils";
 
 const SACK = "/api/retail/sack-intake";
 const FLAGS = ["CONFIRMATION", "SUBMISSION", "OFFLOAD", "PAIRED_PAYMENT", "REVERSAL"];
-const today = new Date().toISOString().slice(0, 10);
+const today = getCompanyBusinessDate(null);
 
 beforeEach(() => FLAGS.forEach((flag) => vi.stubEnv(`RETAIL_SACK_${flag}_ENABLED`, "true")));
 afterEach(() => vi.unstubAllEnvs());

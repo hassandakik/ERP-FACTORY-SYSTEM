@@ -15,7 +15,7 @@ export interface FactoryNetPositionAsOf {
   asOf: string;
   /** Today's date in the same company timezone. */
   businessToday: string;
-  /** Validated IANA timezone, or UTC when none is configured. */
+  /** Validated IANA timezone, or Beirut when none is configured. */
   timeZone: string;
   isHistorical: boolean;
   historyBasis: FactoryNetPositionHistoryBasis;
@@ -25,16 +25,6 @@ export function isValidNetPositionDate(value: unknown): value is string {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const parsed = new Date(value + "T12:00:00.000Z");
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
-}
-
-export function isValidNetPositionTimezone(value: unknown): value is string {
-  if (typeof value !== "string" || !value || value === "browser") return false;
-  try {
-    new Intl.DateTimeFormat("en-US", { timeZone: value });
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 /** No locale-dependent en-CA date formatting or UTC-day rollover. */
