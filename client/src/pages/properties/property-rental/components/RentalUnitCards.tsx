@@ -1,5 +1,5 @@
 import { formatDate } from "@/lib/format";
-import { rentPaid } from "../paidStatus";
+import { guaranteePaid, rentPaid } from "../paidStatus";
 import { Trash2, Pencil } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -7,8 +7,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ErpMobileRecordCard, ErpMobileRecordGroup, ErpMobileRecordList } from "@/components/ui/erp-mobile-records";
 import type { Unit } from "../types";
 import { useRentalDisplayMoney } from "../rentalDisplayCurrency";
-import { guaranteeField, nextPaymentDue, prepaidCreditField, scheduledField } from "./rentalUnitCardFields";
 import { NoteCell } from "./NoteCell";
+import { coverageFields } from "./RentalPaymentCoverage";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { propertyRentalCatalog, propertyRentalText } from "@/i18n/catalog/property-rental";
@@ -84,6 +84,17 @@ export function RentalUnitCards({
   );
 }
 
+/** Rent paid ahead. */
+const prepaidCreditField = (
+  fmtMoneyCurrency: (amount: string | number | null | undefined, currency?: string | null) => string,
+  credit: number,
+  currency: string | undefined
+) => ({
+  label: propertyRentalText("property-rental.prepaidCredit"),
+  value: fmtMoneyCurrency(Math.max(credit, 0), currency),
+  numeric: true,
+});
+
 /** Says the unit belongs to another module or is shared. */
 const sharingBadge = (unit: Unit) =>
   unit.isInternalLeaseProjection ? (
@@ -95,6 +106,26 @@ const sharingBadge = (unit: Unit) =>
   ) : unit.isShared ? (
     <Badge className="text-xs">{propertyRentalText("property-rental.shared")}</Badge>
   ) : null;
+
+/** Guarantee held or paid. */
+const guaranteeField = (
+  landlordView: boolean,
+  contract: NonNullable<Unit["contract"]>,
+  guarantee: string | number | undefined,
+  fmtMoneyCurrency: (amount: string | number | null | undefined, currency?: string | null) => string,
+  currency: string | undefined
+) => ({
+  label: landlordView
+    ? propertyRentalText("property-rental.guaranteeHeld2")
+    : propertyRentalText("property-rental.guarantee"),
+  value:
+    !landlordView && guaranteePaid(contract) && Number(guarantee) === Number(contract.guaranteeAmount)
+      ? `Paid · ${fmtMoneyCurrency(guarantee, currency)}`
+      : guarantee != null
+        ? fmtMoneyCurrency(guarantee, currency)
+        : "—",
+  numeric: true,
+});
 
 function RentalUnitCard({
   unit,
@@ -122,7 +153,6 @@ function RentalUnitCard({
   const selectable = !!contract && !unit.isShared && !unit.isInternalLeaseProjection;
   const dimensions = unit.dimensions || unit.size;
   const balance = rentalUnitBalance(unit, landlordView, fmtMoneyCurrency);
-  const nextDue = nextPaymentDue(unit);
   const buildContractFields = () =>
     contract
       ? [
@@ -131,13 +161,7 @@ function RentalUnitCard({
             value: fmtMoneyCurrency(contract.rentalAmount, currency),
             numeric: true,
           },
-          {
-            label: t("property-rental.nextPaymentDue"),
-            value: nextDue ? formatDate(nextDue) : "—",
-          },
-          ...(unit.paidThrough
-            ? [{ label: t("property-rental.paidThrough"), value: formatDate(unit.paidThrough) }]
-            : []),
+          ...coverageFields(unit),
           guaranteeField(landlordView, contract, guarantee, fmtMoneyCurrency, currency),
           { label: t("property-rental.start"), value: formatDate(contract.startDate) },
         ]
@@ -180,7 +204,11 @@ function RentalUnitCard({
     contract
       ? [
           ...(!landlordView ? [prepaidCreditField(fmtMoneyCurrency, credit, currency)] : []),
-          scheduledField(t("property-rental.scheduled"), unit, fmtMoneyCurrency),
+          {
+            label: t("property-rental.scheduled"),
+            value: (unit.scheduledAmount ?? 0) > 0 ? fmtMoneyCurrency(unit.scheduledAmount, currency) : "—",
+            numeric: true,
+          },
         ]
       : [];
   const renderSharingBadge = () => sharingBadge(unit);

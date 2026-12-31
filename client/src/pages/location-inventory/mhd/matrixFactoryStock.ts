@@ -35,10 +35,7 @@ export function matrixFactoryStock(rows: readonly MatrixRow[], links: Links) {
   return values;
 }
 
-export function matrixFactoryTotal(
-  rows: readonly Pick<MatrixRow, "key">[],
-  values: ReadonlyMap<string, MhdFactoryLink>
-) {
+export function matrixFactoryTotal(rows: readonly Pick<MatrixRow, "key">[], values: ReadonlyMap<string, MhdFactoryLink>) {
   let matched = 0;
   let quantity = 0;
   const seen = new Set<number>();

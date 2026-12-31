@@ -1,4 +1,5 @@
 import { and, eq } from "drizzle-orm";
+import { DEFAULT_COMPANY_TIME_ZONE } from "@shared/companyTimeZone";
 import { vouchers } from "@shared/schema";
 import { db } from "../../db";
 import { logger } from "../../lib/logger";
@@ -33,7 +34,7 @@ export async function bootstrapRecurringJournalFromEnvironment(): Promise<void> 
     return;
   }
 
-  const timezone = process.env[BOOTSTRAP_TIMEZONE_ENV]?.trim() || "UTC";
+  const timezone = process.env[BOOTSTRAP_TIMEZONE_ENV]?.trim() || DEFAULT_COMPANY_TIME_ZONE;
 
   try {
     // Phase 19 (B): in the named company's tenant scope (never maintenance), so

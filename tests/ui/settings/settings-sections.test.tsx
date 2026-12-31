@@ -117,6 +117,8 @@ describe("Settings sections", () => {
     async (role) => {
       const given = attendanceAccess({ effectiveRole: role, selectedCompany: { ...factoryCompany, role } });
       expect(visibleKeys(given)).toContain("attendance-devices");
+      // Loaded first: this is about who sees the section, not how fast its code arrives.
+      await settingsSectionImports["attendance-devices"]();
       openSection("attendance-devices", given);
       expect(await screen.findByTestId("factory-attendance-devices")).toBeInTheDocument();
       expect(screen.getByTestId("factory-machine-attendance")).toBeInTheDocument();

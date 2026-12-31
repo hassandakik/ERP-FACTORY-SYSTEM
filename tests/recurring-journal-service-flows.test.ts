@@ -222,7 +222,7 @@ describe("upsertRecurringJournalFromVoucher", () => {
     expect(sets()[0]).toMatchObject({
       name: "Recurring JV-40",
       descriptionTemplate: null,
-      timezone: "UTC",
+      timezone: "Asia/Beirut",
       currency: "USD",
       endDate: null,
     });

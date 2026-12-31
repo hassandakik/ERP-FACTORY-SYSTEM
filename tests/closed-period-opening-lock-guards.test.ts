@@ -807,14 +807,17 @@ describe("PE2: rental reads, roles, business date, actor and rate", () => {
 
   it("a non-USD payment posts at the recorded dated rate, never the client's, and is refused without one", async () => {
     const payment = (body: Record<string, unknown>) =>
-      agent.post("/api/erp/rental/payments").send({
-        contractId,
-        cashAccountId: ctx.cashAccountId,
-        amount: "6000",
-        paymentDate: today,
-        currency: "XOF",
-        ...body,
-      });
+      agent
+        .post("/api/erp/rental/payments")
+        .set("X-Client-Date", today)
+        .send({
+          contractId,
+          cashAccountId: ctx.cashAccountId,
+          amount: "6000",
+          paymentDate: today,
+          currency: "XOF",
+          ...body,
+        });
     const refused = await payment({ exchangeRate: "1" });
     expect(refused.status).toBe(409);
     expect(refused.body).toMatchObject({ code: "RENTAL_RATE_REQUIRED", currency: "XOF", date: today });

@@ -13,6 +13,7 @@ import request from "supertest";
 import { pool } from "../server/db";
 import * as microcache from "../server/routes/performance/readMicrocache";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { getCompanyBusinessDate } from "../server/lib/dateUtils";
 
 const PREFIX = "brwsync";
 const DEVICE = randomUUID();
@@ -134,9 +135,16 @@ describe("Browser offline sync: exactly once", () => {
   });
 
   it("rejects a missing or stale owner and a changed key even on the device's first submission", async () => {
-    const body = op("stock.quick-adjust.v1", {
-      stockItemId: ctx.stockItemIds[0], locationId: ctx.locationId, quantity: "1", type: "add",
-    }, { deviceId: randomUUID() });
+    const body = op(
+      "stock.quick-adjust.v1",
+      {
+        stockItemId: ctx.stockItemIds[0],
+        locationId: ctx.locationId,
+        quantity: "1",
+        type: "add",
+      },
+      { deviceId: randomUUID() }
+    );
     const before = await quantity(ctx.stockItemIds[0]);
     for (const route of [OPERATIONS, OPERATIONS + "/discard"]) {
       const headers = {
@@ -163,7 +171,10 @@ describe("Browser offline sync: exactly once", () => {
   it("serializes two submissions and refuses to reuse the device reference or move a receipt", async () => {
     const before = await quantity(ctx.stockItemIds[0]);
     const body = op("stock.quick-adjust.v1", {
-      stockItemId: ctx.stockItemIds[0], locationId: ctx.locationId, quantity: "1", type: "add",
+      stockItemId: ctx.stockItemIds[0],
+      locationId: ctx.locationId,
+      quantity: "1",
+      type: "add",
     });
     const pair = await Promise.all([deliver(body), deliver(body)]);
     for (const res of pair) {
@@ -180,7 +191,10 @@ describe("Browser offline sync: exactly once", () => {
     }
     expect(pair.filter((res) => res.body.replayed)).toHaveLength(1);
     expect(pair[0].body.cloudRef).toBe(pair[1].body.cloudRef);
-    for (const other of [{ ...body, operationId: randomUUID() }, { ...body, deviceId: randomUUID() }]) {
+    for (const other of [
+      { ...body, operationId: randomUUID() },
+      { ...body, deviceId: randomUUID() },
+    ]) {
       const collision = await deliver(other);
       expect(collision.status).toBe(409);
       expect(collision.body.code).toBe("OFFLINE_BROWSER_DIVERGENT_REPLAY");
@@ -194,7 +208,11 @@ describe("Browser offline sync: exactly once", () => {
     const before = await quantity(ctx.stockItemIds[0]);
     for (const spoof of [{ actorUserId: "other" }, { targetCompanyId: ctx.companyId + 1 }, { voucherId: 42 }]) {
       const body = op("stock.quick-adjust.v1", {
-        stockItemId: ctx.stockItemIds[0], locationId: ctx.locationId, quantity: "1", type: "add", ...spoof,
+        stockItemId: ctx.stockItemIds[0],
+        locationId: ctx.locationId,
+        quantity: "1",
+        type: "add",
+        ...spoof,
       });
       const res = await deliver(body);
       expect(res.status).toBe(422);
@@ -325,7 +343,7 @@ describe("Browser offline sync: money and sales", () => {
     );
     const body = op("voucher.payment-receipt.v1", {
       voucherType: "Payment",
-      voucherDate: new Date().toISOString().slice(0, 10),
+      voucherDate: getCompanyBusinessDate(null),
       paymentAccountType: "supplier",
       paymentAccountId: Number(supplier.rows[0].id),
       entries: [{ accountType: "bank", accountId: Number(bank.rows[0].id), amount: "37.50" }],
@@ -366,7 +384,7 @@ describe("Browser offline sync: money and sales", () => {
       clientSaleId,
       locationId: ctx.locationId,
       cashAccountId: ctx.cashAccountId,
-      voucherDate: new Date().toISOString().slice(0, 10),
+      voucherDate: getCompanyBusinessDate(null),
       items: [{ stockItemId: ctx.stockItemIds[0], quantity: 1, rate: 10 }],
     };
     // The independent sale service committed, but there is no offline receipt.
@@ -393,7 +411,10 @@ describe("Browser offline sync: money and sales", () => {
   it("rechecks view-only status after the operation was captured", async () => {
     const before = await quantity(ctx.stockItemIds[0]);
     const body = op("stock.quick-adjust.v1", {
-      stockItemId: ctx.stockItemIds[0], locationId: ctx.locationId, quantity: "1", type: "add",
+      stockItemId: ctx.stockItemIds[0],
+      locationId: ctx.locationId,
+      quantity: "1",
+      type: "add",
     });
     const change = "UPDATE user_company_roles SET pos_view_only = $3 WHERE user_id = $1 AND company_id = $2";
     await pool.query(change, [ctx.userId, ctx.companyId, true]);
@@ -472,10 +493,13 @@ describe("Production browser POS cash pilot", () => {
     delete process.env.OFFLINE_BROWSER_SYNC_ENABLED;
     try {
       const call = (body: ReturnType<typeof op>, session = agent) =>
-        session.post(OPERATIONS)
+        session
+          .post(OPERATIONS)
+          .set("X-Client-Date", getCompanyBusinessDate(null))
           .set("X-Offline-Company-Id", String(ctx.companyId))
           .set("X-Offline-User-Id", String(ctx.userId))
-          .set("X-Idempotency-Key", String(body.operationId)).send(body);
+          .set("X-Idempotency-Key", String(body.operationId))
+          .send(body);
       const unsupported = await call(op("stock.quick-adjust.v1", {}));
       expect(unsupported.status).toBe(422);
       const id = randomUUID();
@@ -485,7 +509,7 @@ describe("Production browser POS cash pilot", () => {
         paymentAccountId: ctx.cashAccountId,
         paymentAccountType: "cash",
         currency: "USD",
-        voucherDate: new Date().toISOString().slice(0, 10),
+        voucherDate: getCompanyBusinessDate(null),
         items: [{ stockItemId: ctx.stockItemIds[0], quantity: 1, rate: 25 }],
       };
       const operation = op("pos.sale.v1", input, { operationId: id });
@@ -514,10 +538,13 @@ describe("Production browser POS cash pilot", () => {
 
       const tomorrow = new Date(Date.parse(input.voucherDate) + 86_400_000).toISOString().slice(0, 10);
       const nextDay = (body: typeof operation) =>
-        cashier.post(OPERATIONS).set("X-Client-Date", tomorrow)
+        cashier
+          .post(OPERATIONS)
+          .set("X-Client-Date", tomorrow)
           .set("X-Offline-Company-Id", String(ctx.companyId))
           .set("X-Offline-User-Id", String(ctx.userId))
-          .set("X-Idempotency-Key", String(body.operationId)).send(body);
+          .set("X-Idempotency-Key", String(body.operationId))
+          .send(body);
       const recovered = await nextDay(operation);
       expect(recovered.status, JSON.stringify(recovered.body)).toBe(200);
       expect(recovered.body).toMatchObject({ replayed: true, cloudRef: first.body.cloudRef });
@@ -543,4 +570,3 @@ describe("Production browser POS cash pilot", () => {
     }
   });
 });
-

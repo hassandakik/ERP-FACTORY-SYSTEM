@@ -13,6 +13,15 @@ const companies: Company[] = [
   { id: 2, name: "Kolwezi", code: "KO", active: true, companyType: "erp", role: "Admin" },
 ];
 
+const companyContext: ComponentProps<typeof CompanyContext.Provider>["value"] = {
+  companies,
+  selectedCompany: companies[0],
+  isLoading: false,
+  isCheckingCompanySession: false,
+  error: null,
+  selectCompany: () => Promise.resolve(true),
+};
+
 function sample(companyId: number, quantity: string): StockSlice {
   return {
     companyId,
@@ -37,9 +46,7 @@ function renderComparison(slices: StockSlice[]) {
   });
   render(
     <QueryClientProvider client={client}>
-      <CompanyContext.Provider
-        value={{ selectedCompany: companies[0] } as ComponentProps<typeof CompanyContext.Provider>["value"]}
-      >
+      <CompanyContext.Provider value={companyContext}>
         <CompanyStockComparison companies={companies} activeId={1} />
       </CompanyContext.Provider>
     </QueryClientProvider>

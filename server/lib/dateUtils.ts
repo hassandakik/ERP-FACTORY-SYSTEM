@@ -1,4 +1,5 @@
 import type { Request } from "express";
+import { companyTimeZone } from "@shared/companyTimeZone";
 import { logger } from "./logger";
 
 const WRITE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
@@ -57,22 +58,15 @@ export function getClientDate(req: Request, now: Date = new Date()): string {
  * This MUST be the source of truth for anything shared company-wide and date-scoped
  * (e.g. "has today's exchange rate been set for this company"), so that two users in
  * different timezones/devices always agree on what date "today" is for that company.
- * Falls back to UTC today if the company has no timezone configured.
+ * A company with no timezone configured works on Beirut time.
  */
 export function getCompanyBusinessDate(timezone: string | null | undefined): string {
-  if (timezone) {
-    try {
-      return new Intl.DateTimeFormat("en-CA", {
-        timeZone: timezone,
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-      }).format(new Date());
-    } catch {
-      // Invalid timezone string — fall through to UTC.
-    }
-  }
-  return utcToday();
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: companyTimeZone(timezone),
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
 }
 
 /**

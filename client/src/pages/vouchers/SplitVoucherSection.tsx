@@ -97,20 +97,12 @@ function SplitScheduleControls({ model }: { model: SplitVoucherFormModel }) {
         </Label>
         <Label className="space-y-1">
           {t("vouchers.splitDuration")}
-          <Select
-            value={custom ? "custom" : String(duration)}
-            onValueChange={(v) => setMonths(Number(v))}
-            disabled={model.save.isPending}
-          >
+          <Select value={custom ? "custom" : String(duration)} onValueChange={(v) => setMonths(Number(v))} disabled={model.save.isPending}>
             <SelectTrigger data-testid="split-monthly-duration">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {custom && (
-                <SelectItem value="custom" disabled>
-                  {t("vouchers.splitCustomRange")}
-                </SelectItem>
-              )}
+              {custom && <SelectItem value="custom" disabled>{t("vouchers.splitCustomRange")}</SelectItem>}
               {durationOptions.map((n) => (
                 <SelectItem key={n} value={String(n)}>
                   {t("vouchers.splitMonths", { count: n })}
@@ -140,18 +132,18 @@ function SplitScheduleControls({ model }: { model: SplitVoucherFormModel }) {
         </Label>
       </div>
       {mode === "prepaid" && <PrepaidAccountPicker model={model} />}
-      <p className="text-sm">{t(custom ? "vouchers.splitCustomHelp" : "vouchers.splitCoverageHelp")}</p>
+      <p className="text-sm">
+        {t(custom ? "vouchers.splitCustomHelp" : "vouchers.splitCoverageHelp")}
+      </p>
       <SplitPostingPreview model={model} />
       {mode === "prepaid" && model.periods.length > 0 && model.source.date > model.periods[0].date ? (
         <p className="text-sm text-destructive" role="alert">
           {t("vouchers.splitDateConflict", { date: formatDate(model.periods[0].date) })}
         </p>
-      ) : (
-        !model.canSave && (
-          <p className="text-sm text-muted-foreground" role="status">
-            {t("vouchers.splitEditorInvalid")}
-          </p>
-        )
+      ) : !model.canSave && (
+        <p className="text-sm text-muted-foreground" role="status">
+          {t("vouchers.splitEditorInvalid")}
+        </p>
       )}
     </fieldset>
   );

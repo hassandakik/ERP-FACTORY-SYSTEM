@@ -55,7 +55,7 @@ describe("integrated monthly split voucher", () => {
     expect(page.sent("POST", "/api/vouchers/payment-receipt")).toHaveLength(0);
     await waitFor(() => expect(screen.getByTestId("split-monthly-toggle")).not.toBeChecked());
   });
-  it("uses the selected start day each month and saves future monthly payments without an upfront voucher", async () => {
+  it("uses the selected month end and saves future monthly payments without an upfront voucher", async () => {
     const page = openVouchers({
       api: (api) => {
         api.get(PATH, workspace([CASH, RENT]));

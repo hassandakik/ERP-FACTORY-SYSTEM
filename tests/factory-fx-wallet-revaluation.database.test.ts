@@ -82,6 +82,7 @@ beforeAll(async () => {
   const selected = await agent.post("/api/auth/set-company").send({ companyId: ctx.companyId });
   expect(selected.status, selected.text).toBe(200);
   date = await companyBusinessDate(ctx.companyId);
+  agent.set("X-Client-Date", date); // as the browser does
   walletLedgerId = await ledger("EUR", "100");
   beneficiaryId = await ledger("BENEF", "0");
   const created = await agent.post("/api/factory/fx-agent-wallets").send({

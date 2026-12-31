@@ -7,9 +7,26 @@ function conflict(message: string): never {
   throw Object.assign(new Error(message), { status: 409 });
 }
 
-/** The accrual to retire for an unpaid month before the new start, or null when
- * none was posted. Refuses a month that carries anything else. */
-async function earlierMonthAccrual(tx: DbTransaction, companyId: number, row: Record<string, unknown>) {
+type Row = Record<string, unknown>;
+
+const yearMonth = (date: string) => Number(date.slice(0, 4)) * 100 + Number(date.slice(5, 7));
+
+/** Refuses a move that would change posted months or leave a payment before the new start. */
+function assertScheduleCanMove(contract: Row, start: string, rows: Row[], payments: Row[]) {
+  const cutoff = yearMonth(start);
+  const sameSchedule =
+    contract.billing_policy === "ANNIVERSARY" && String(contract.old_start).slice(8) === start.slice(8);
+  if (
+    !sameSchedule &&
+    (payments.length || rows.some((r) => r.accrual_voucher_id || r.voucher_id || Number(r.paid_amount)))
+  )
+    conflict("Changing the billing day requires reviewing the posted months first.");
+  if (payments.some((p) => !p.for_year || !p.for_month || Number(p.for_year) * 100 + Number(p.for_month) < cutoff))
+    conflict("Move or reverse payments for months before the new start date first.");
+}
+
+/** The accrual of a month before the new start, or null when it has none. Refuses one that is paid, noted or shared. */
+async function earlierAccrualVoucher(tx: DbTransaction, companyId: number, row: Row): Promise<number | null> {
   if (
     row.company_id !== companyId ||
     row.voucher_id ||
@@ -22,14 +39,14 @@ async function earlierMonthAccrual(tx: DbTransaction, companyId: number, row: Re
   if (!row.accrual_voucher_id) return null;
   const voucher = Number(row.accrual_voucher_id);
   const live = await tx.execute(sql`
-    SELECT v.id FROM vouchers v WHERE v.id=${voucher} AND v.company_id=${companyId}
-      AND v.deleted_at IS NULL AND NOT v.optional AND v.voucher_type='Journal'
-      AND v.description LIKE 'Rent accrual - %' AND v.total_amount=${row.expected_amount}::numeric
-      AND NOT EXISTS (SELECT 1 FROM property_monthly_ledger m WHERE m.id<>${row.id}
-        AND (m.accrual_voucher_id=v.id OR m.voucher_id=v.id))
-      AND NOT EXISTS (SELECT 1 FROM property_payments p WHERE p.voucher_id=v.id)
-    FOR UPDATE
-  `);
+      SELECT v.id FROM vouchers v WHERE v.id=${voucher} AND v.company_id=${companyId}
+        AND v.deleted_at IS NULL AND NOT v.optional AND v.voucher_type='Journal'
+        AND v.description LIKE 'Rent accrual - %' AND v.total_amount=${row.expected_amount}::numeric
+        AND NOT EXISTS (SELECT 1 FROM property_monthly_ledger m WHERE m.id<>${row.id}
+          AND (m.accrual_voucher_id=v.id OR m.voucher_id=v.id))
+        AND NOT EXISTS (SELECT 1 FROM property_payments p WHERE p.voucher_id=v.id)
+      FOR UPDATE
+    `);
   if (!live.rows.length) conflict("This accrual is shared or changed. Reconcile it before moving the start date.");
   return voucher;
 }
@@ -50,9 +67,8 @@ export async function reconcileRentalStart(
   `)
   ).rows[0];
   if (!contract || contract.expired) conflict("Check the lease and its end date.");
-  const old = String(contract.old_start);
-  if (old === start) return;
-  const cutoff = Number(start.slice(0, 4)) * 100 + Number(start.slice(5, 7));
+  if (String(contract.old_start) === start) return;
+  const cutoff = yearMonth(start);
   const rows = (
     await tx.execute(sql`
     SELECT * FROM property_monthly_ledger WHERE contract_id=${id} ORDER BY id FOR UPDATE
@@ -63,18 +79,11 @@ export async function reconcileRentalStart(
     SELECT for_year, for_month FROM property_payments WHERE contract_id=${id} FOR UPDATE
   `)
   ).rows;
-  const sameSchedule = contract.billing_policy === "ANNIVERSARY" && old.slice(8) === start.slice(8);
-  if (
-    !sameSchedule &&
-    (payments.length || rows.some((r) => r.accrual_voucher_id || r.voucher_id || Number(r.paid_amount)))
-  )
-    conflict("Changing the billing day requires reviewing the posted months first.");
-  if (payments.some((p) => !p.for_year || !p.for_month || Number(p.for_year) * 100 + Number(p.for_month) < cutoff))
-    conflict("Move or reverse payments for months before the new start date first.");
+  assertScheduleCanMove(contract, start, rows, payments);
   const retire: number[] = [];
   for (const row of rows) {
     if (Number(row.year) * 100 + Number(row.month) >= cutoff) continue;
-    const voucher = await earlierMonthAccrual(tx, companyId, row);
+    const voucher = await earlierAccrualVoucher(tx, companyId, row);
     if (voucher !== null) retire.push(voucher);
   }
   if (retire.length)

@@ -5,19 +5,18 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { PayrollRun } from "./types";
 import { useERPRunPayrollStateModel } from "./useERPRunPayrollStateModel";
 import { API } from "@/lib/api/endpoints";
-import { payrollRunPath } from "@/lib/api/payrollRunPaths";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { payrollCatalog, payrollText } from "@/i18n/catalog/payroll";
 
 function invalidatePaidPayrollQueries() {
   void queryClient.invalidateQueries({ queryKey: ["/api/salary-advances"] });
-  void queryClient.invalidateQueries({ queryKey: ["/api/payroll/runs"] });
+  void queryClient.invalidateQueries({ queryKey: [API.payroll.runs.path] });
   void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
   void queryClient.invalidateQueries({ queryKey: ["/api/payroll/worker-deductions"] });
 }
 
 function invalidateUndonePayrollQueries() {
-  void queryClient.invalidateQueries({ queryKey: ["/api/payroll/runs"] });
+  void queryClient.invalidateQueries({ queryKey: [API.payroll.runs.path] });
   void queryClient.invalidateQueries({ queryKey: ["/api/salary-advances"] });
   void queryClient.invalidateQueries({ queryKey: ["/api/payroll/worker-deductions"] });
   void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
@@ -36,7 +35,7 @@ export function useERPRunPayrollMutations(printRun: (run: PayrollRun) => void) {
       exchangeRate,
     }: { runId: number; accountId: string } & PayrollPaymentFx) => {
       if (!hs.recordChanges.allowed) throw new Error(hs.recordChanges.reason ?? "");
-      const res = await apiRequest("PATCH", payrollRunPath(runId), {
+      const res = await apiRequest("PATCH", `/api/payroll/runs/${runId}`, {
         action: "pay",
         advanceReview: hs.payDialogRun?.id === runId ? hs.payDialogRun.advanceReview : undefined,
         currency,
@@ -64,9 +63,9 @@ export function useERPRunPayrollMutations(printRun: (run: PayrollRun) => void) {
   const deleteRunMutation = useSaveAction({
     mutationFn: async (runId: number) => {
       if (!hs.recordChanges.allowed) throw new Error(hs.recordChanges.reason ?? "");
-      await apiRequest("DELETE", payrollRunPath(runId), undefined);
+      await apiRequest("DELETE", `/api/payroll/runs/${runId}`, undefined);
     },
-    invalidate: [["/api/payroll/runs"]],
+    invalidate: [[API.payroll.runs.path]],
     success: t("payroll.draftDeleted"),
     onSaved: () => {
       hs.setDeleteRunId(null);

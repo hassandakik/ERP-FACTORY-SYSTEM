@@ -47,9 +47,12 @@ import { registerPosSaleWriteRoutes } from "../server/routes/factory/employee-po
 import { registerPosSaleDeleteRoutes } from "../server/routes/factory/employee-pos/pos-financial/sale-delete";
 import { registerFactoryStockRemovalRoutes } from "../server/routes/factory/stock/stockRemovalRoutes";
 import { registerEmployeeNetPositionRoutes } from "../server/routes/factory/employee-pos/employeeNetPositionRoutes";
+import { getCompanyBusinessDate } from "../server/lib/dateUtils";
 
 const PREFIX = "w11fcb";
+/** Stock value changes and their daily journal are kept by UTC day. */
 const today = new Date().toISOString().slice(0, 10);
+const businessDate = getCompanyBusinessDate(null);
 
 // Route harness: the fake app records handlers; call() runs them with this fixture's session.
 const { app: fakeApp, call } = createFakeRouteApp(() => ({ companyId, today }));
@@ -798,7 +801,7 @@ describe("factory net position", () => {
   it("refuses to value stock in a currency with no confirmed USD rate", async () => {
     // #2216: the AUD containers need a manual AUD rate; none is configured yet.
     await pool.query(`DELETE FROM factory_fx_rates WHERE company_id = $1`, [companyId]);
-    const { statusCode, body } = await call("GET /api/factory/net-position", { query: { asOf: today } });
+    const { statusCode, body } = await call("GET /api/factory/net-position", { query: { asOf: businessDate } });
     expect({ statusCode, message: body?.message }).toEqual({
       statusCode: 500,
       message: "Missing confirmed USD exchange rate for AUD",
@@ -842,7 +845,7 @@ describe("factory net position", () => {
           AND NOT EXISTS (SELECT 1 FROM customer_order_bales cob WHERE cob.bale_id = b.id)`,
       [companyId]
     );
-    const { statusCode, body } = await call("GET /api/factory/net-position", { query: { asOf: today } });
+    const { statusCode, body } = await call("GET /api/factory/net-position", { query: { asOf: businessDate } });
     expect({ statusCode, message: body?.message }).toEqual({ statusCode: 200, message: undefined });
     expect(Number(expected.value)).toBeGreaterThan(0);
     expect(body.inventoryValue).toBeCloseTo(Number(expected.value), 2);

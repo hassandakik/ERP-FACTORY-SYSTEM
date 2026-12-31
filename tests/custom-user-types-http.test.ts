@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { closeTestServer } from "./setup";
+import { getCompanyBusinessDate } from "../server/lib/dateUtils";
 
 afterAll(() => closeTestServer());
 
@@ -88,7 +89,7 @@ describe("shared custom user types", () => {
       };
       const result = await save(world, 0, entry);
       expect(result.status, result.text).toBe(200);
-      const today = new Date().toISOString().slice(0, 10);
+      const today = getCompanyBusinessDate(null);
       const seed = (date: string, suffix: string) =>
         world.one(
           "INSERT INTO factory_mix_batches (company_id, batch_code, batch_number, batch_date, total_weight_kg, used_kg, status) VALUES ($1, $2::varchar, $2::text, $3, 20, 0, 'OPEN') RETURNING id",
@@ -142,7 +143,7 @@ describe("shared custom user types", () => {
         "INSERT INTO customers (company_id, code, legal_name) VALUES ($1, $2, 'Buyer') RETURNING id",
         [world.companyId, world.tag + "C"]
       );
-      const today = new Date().toISOString().slice(0, 10);
+      const today = getCompanyBusinessDate(null);
       const seed = (date: string, status: string) =>
         world.one(
           "INSERT INTO customer_orders (company_id, customer_id, order_date, status) VALUES ($1, $2, $3, $4) RETURNING id",

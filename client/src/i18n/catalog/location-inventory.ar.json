@@ -1,8 +1,4 @@
 {
-  "location-inventory.beirutFactory": "مصنع بيروت",
-  "location-inventory.beirutFactoryBl": "مصنع بيروت · BL",
-  "location-inventory.beirutFactoryHelp": "البالات المتاحة حاليًا في مصنع بيروت",
-  "location-inventory.beirutStockUnavailable": "مخزون مصنع بيروت غير متاح.",
   "location-inventory.companyOnly": "هذه الشركة فقط",
   "location-inventory.companyChoose": "اختيار الشركات",
   "location-inventory.companyAll": "كل شركات ERP",
@@ -225,7 +221,6 @@
   "location-inventory.manualAutomaticAndRetry": "محاولات الإرسال اليدوية والتلقائية والمعادة للموقع {name}.",
   "location-inventory.matched": "مطابق",
   "location-inventory.matchedCompaniesOnly": "الشركات المطابقة فقط",
-  "location-inventory.matchedItemsOf": "الأصناف المطابقة: {matched} / {count}",
   "location-inventory.mhdSalesPeriod": "فترة مبيعات MHD",
   "location-inventory.mhdView": "عرض MHD",
   "location-inventory.mon": "الاثنين",
@@ -418,7 +413,6 @@
   "location-inventory.stockGroupsViewHeader.totalValue": "{totalValue} القيمة الإجمالية",
   "location-inventory.stockHasNotBeen": "لم يُسجل أي مخزون في أي موقع بعد.",
   "location-inventory.stockIn": "إدخال مخزون",
-  "location-inventory.stockInHandBl": "المخزون المتوفر (BL)",
   "location-inventory.stockQuery": "استعلام المخزون",
   "location-inventory.stockMovement": "حركة المخزون",
   "location-inventory.stockMovementTransactionColumn": "أدوات أعمدة معاملات حركة المخزون",
@@ -509,5 +503,11 @@
   "location-inventory.notLinked": "غير مرتبط",
   "location-inventory.stockReport": "تقرير المخزون",
   "location-inventory.reportOn": "مفعّل",
-  "location-inventory.reportOff": "متوقف"
+  "location-inventory.reportOff": "متوقف",
+  "location-inventory.beirutFactory": "مصنع بيروت",
+  "location-inventory.beirutFactoryBl": "مصنع بيروت · BL",
+  "location-inventory.beirutFactoryAvailable": "البالات المتوفرة حاليًا في مصنع بيروت",
+  "location-inventory.beirutFactoryStockBl": "المخزون المتوفر (BL)",
+  "location-inventory.beirutFactoryUnavailable": "مخزون مصنع بيروت غير متوفر.",
+  "location-inventory.matchedItemsOf": "الأصناف المطابقة: {matched} / {total}"
 }

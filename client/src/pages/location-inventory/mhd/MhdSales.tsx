@@ -7,7 +7,6 @@ import type { MhdMatches, MhdPerformance } from "@shared/mhdInventory";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { locationInventoryText, locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
-import { BeirutStockCell, BeirutStockHeader, BeirutStockTotalCell } from "./BeirutStock";
 
 export type Comparison = {
   companies: { id: number; name: string }[];
@@ -185,32 +184,89 @@ export function SoldHeader() {
     </>
   ) : null;
 }
-/** What the compared companies sold of one item; partial when some of them have no match. */
-function soldAcross(view: Comparison, id: number) {
-  const metrics = view.companies.flatMap((company) => {
-    const link = view.data?.items[id]?.[company.id];
-    const found = typeof link === "number" ? view.data?.performance?.[link] : undefined;
-    return found ? [found] : [];
+export function BeirutStockHeader() {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
+  return (
+    <th className="px-3 text-end whitespace-nowrap" title={t("location-inventory.beirutFactoryAvailable")} scope="col">
+      {t("location-inventory.beirutFactory")}
+      <span className="block text-xs font-normal">{t("location-inventory.beirutFactoryStockBl")}</span>
+    </th>
+  );
+}
+
+export function BeirutStockCell({
+  value,
+  total,
+  partial,
+  title,
+}: {
+  value?: number | "conflict";
+  total?: number;
+  partial?: boolean;
+  title?: string;
+}) {
+  return (
+    <td
+      title={
+        title ??
+        (value === "conflict"
+          ? locationInventoryText("location-inventory.conflictingCodes")
+          : value === undefined
+            ? locationInventoryText("location-inventory.noMatch")
+            : locationInventoryText("location-inventory.beirutFactoryBl"))
+      }
+      className="px-3 text-end font-semibold tabular-nums text-primary"
+    >
+      {total !== undefined
+        ? formatQuantity(total) + (partial ? "*" : "")
+        : typeof value === "number"
+          ? formatQuantity(value)
+          : "—"}
+    </td>
+  );
+}
+
+function FactoryCell({ id, rows }: { id?: number; rows?: { stockItemId: number }[] }) {
+  const stock = useContext(MhdSales)?.data?.beirutStock;
+  if (!stock) return null;
+  const value = id === undefined ? undefined : stock[id];
+  const counts = rows?.flatMap((row) => {
+    const qty = stock[row.stockItemId];
+    return typeof qty === "number" ? [qty] : [];
   });
-  return {
-    sold: metrics.length ? metrics.reduce((sum, m) => sum + m.sold, 0) : null,
-    partial: metrics.length < view.companies.length,
-  };
+  const total = counts?.length ? counts.reduce((a, b) => a + b, 0) : undefined;
+  const title = rows
+    ? locationInventoryText("location-inventory.matchedItemsOf", { matched: counts?.length ?? 0, total: rows.length })
+    : value === "conflict"
+      ? locationInventoryText("location-inventory.conflictingCodes")
+      : value === undefined
+        ? locationInventoryText("location-inventory.noMatch")
+        : locationInventoryText("location-inventory.beirutFactoryBl");
+  return <BeirutStockCell value={value} total={total} partial={counts?.length !== rows?.length} title={title} />;
 }
 
 export function SoldCell({ id, rows }: { id?: number; rows?: { stockItemId: number }[] }) {
   const { t } = useModuleTranslation(locationInventoryCatalog);
   const view = useContext(MhdSales);
   if (!view) return null;
-  const beirut = view.data?.beirutStock;
   if (!id)
     return (
       <>
         <td />
-        {beirut && <BeirutStockTotalCell stock={beirut} rows={rows ?? []} />}
+        <FactoryCell rows={rows} />
       </>
     );
-  const d = soldAcross(view, id);
+  let sold = 0,
+    matched = 0;
+  for (const company of view.companies) {
+    const link = view.data?.items[id]?.[company.id];
+    const m = typeof link === "number" ? view.data?.performance?.[link] : undefined;
+    if (m) {
+      sold += m.sold;
+      matched++;
+    }
+  }
+  const d = { sold: matched ? sold : null, partial: matched < view.companies.length };
   return (
     <>
       <td
@@ -219,7 +275,7 @@ export function SoldCell({ id, rows }: { id?: number; rows?: { stockItemId: numb
       >
         {d.sold === null ? "—" : formatQuantity(d.sold) + (d.partial ? "*" : "")}
       </td>
-      {beirut && <BeirutStockCell value={beirut[id]} />}
+      <FactoryCell id={id} />
     </>
   );
 }

@@ -42,29 +42,18 @@ test("keeps actual zero stock, adds repeated lines, and excludes unselected comp
   assert.deepEqual(companyStockRows([]), []);
 });
 
-import {
-  matrixFactoryStock,
-  matrixFactoryTotal,
-} from "../client/src/pages/location-inventory/mhd/matrixFactoryStock.ts";
+import { matrixFactoryStock, matrixFactoryTotal } from "../client/src/pages/location-inventory/mhd/matrixFactoryStock.ts";
 
 test("factory counts appear once for an article shared across companies and preserve ERP quantity", () => {
-  const rows = companyStockRows(
-    [stock(1, "001", "4"), stock(2, "001", "5"), stock(2, "002", "3")].map((s, i) => {
-      if (i === 2) s.rows[0].itemId = 10;
-      return s;
-    })
-  );
-  const links = {
-    1: { 9: { productId: 40, quantity: 8 } },
-    2: { 9: { productId: 40, quantity: 8 }, 10: { productId: 41, quantity: 0 } },
-  };
+  const rows = companyStockRows([stock(1, "001", "4"), stock(2, "001", "5"), stock(2, "002", "3")].map((s, i) => {
+    if (i === 2) s.rows[0].itemId = 10;
+    return s;
+  }));
+  const links = { 1: { 9: { productId: 40, quantity: 8 } }, 2: { 9: { productId: 40, quantity: 8 }, 10: { productId: 41, quantity: 0 } } };
   const available = matrixFactoryStock(rows, links);
   assert.deepEqual(available.get(rows[0].key), { productId: 40, quantity: 8 });
   assert.deepEqual(available.get(rows[1].key), { productId: 41, quantity: 0 });
-  assert.equal(
-    [...rows[0].quantities.values()].reduce((a, b) => a + b, 0),
-    9
-  );
+  assert.equal([...rows[0].quantities.values()].reduce((a,b) => a+b,0), 9);
   assert.deepEqual(matrixFactoryTotal(rows, available), { quantity: 8, matched: 2, partial: false });
   assert.deepEqual(matrixFactoryTotal([rows[1]], available), { quantity: 0, matched: 1, partial: false });
 });

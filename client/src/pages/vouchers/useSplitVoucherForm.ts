@@ -1,13 +1,13 @@
 import { retryVoucherRead } from "./retryVoucherRead";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { monthlyAnniversary } from "@shared/splitCoverage";
 import type { AuthMe } from "@shared/apiTypes";
 import type { SplitVoucherInput } from "@shared/splitVoucherSchedule";
 import { buildSplitEditorInput, type Workspace, type SplitEditorOptions } from "./splitVoucherPlanInput";
 import { API } from "@/lib/api/endpoints";
-import { splitVoucherPaths } from "@/lib/api/splitVoucherPaths";
+import { erpEndpoints } from "@/lib/api/erpEndpoints";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { apiRequest } from "@/lib/queryClient";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -15,6 +15,7 @@ import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 import { useToast } from "@/hooks/use-toast";
 import type { SplitEditorSource } from "./splitVoucherEditorSource";
 
+const ENDPOINT = erpEndpoints.splitVoucherPlans;
 export function defaultSplitEnd(start: string, months: number) {
   return monthlyAnniversary(start, months);
 }
@@ -117,10 +118,10 @@ function useSplitWorkspace(companyId: number, available: boolean, open: boolean)
   const { data: user } = useQuery<AuthMe>({ queryKey: [API.auth.me.path] });
   const role = user?.currentRole ?? user?.role;
   const allowed = available && companyId > 0 && hasRolePermission(role, "system.admin");
-  const queryKey = [splitVoucherPaths.plans, companyId];
+  const queryKey = [ENDPOINT, companyId];
   const workspace = useQuery<Workspace>({
     queryKey,
-    queryFn: async () => (await apiRequest("GET", splitVoucherPaths.ofCompany(companyId))).json(),
+    queryFn: async () => (await apiRequest("GET", ENDPOINT + "?companyId=" + companyId)).json(),
     retry: retryVoucherRead,
     enabled: allowed && open,
   });
@@ -130,7 +131,7 @@ function useSplitWorkspace(companyId: number, available: boolean, open: boolean)
 function useSplitVoucherActions(companyId: number, queryKey: readonly unknown[], onSaved: () => void) {
   const { t } = useModuleTranslation(vouchersCatalog);
   const save = useSaveAction({
-    mutationFn: async (data: SplitVoucherInput) => (await apiRequest("POST", splitVoucherPaths.plans, data)).json(),
+    mutationFn: async (data: SplitVoucherInput) => (await apiRequest("POST", ENDPOINT, data)).json(),
     invalidate: [
       queryKey,
       [API.vouchers.root.path],
@@ -147,7 +148,7 @@ function useSplitVoucherActions(companyId: number, queryKey: readonly unknown[],
     onSaved,
   });
   const cancel = useSaveAction({
-    mutationFn: async (id: number) => (await apiRequest("POST", splitVoucherPaths.cancel, { companyId, id })).json(),
+    mutationFn: async (id: number) => (await apiRequest("POST", ENDPOINT + "/cancel", { companyId, id })).json(),
     invalidate: [queryKey],
     waitForRefresh: true,
     success: t("vouchers.cancelled"),
