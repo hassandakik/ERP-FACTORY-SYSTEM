@@ -21,6 +21,7 @@ export const ONLINE_ONLY_REASONS = Object.freeze({
   REPAIR: "Company-wide recalculation, repair or one-off migration: runs online against the full data.",
   INTERCOMPANY: "Changes two companies' books together: run online, where both are complete.",
   REPORT_BUILDER: "The report builder keeps its templates and files in the cloud only.",
+  SCHEDULED_POSTING: "Plans future vouchers that the cloud posts on their dates; made and cancelled online only.",
   EMAIL_EXPORT: "Sends exports by email from the cloud.",
   DRAFT_TRANSFER: "Saves and approves a draft transfer together, against the charges the cloud holds at that moment.",
   REFSAC:

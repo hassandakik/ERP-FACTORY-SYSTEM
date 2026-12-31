@@ -126,7 +126,7 @@ describe("the unit directory", () => {
   it("pays ERP's Total Paid tile from the rent expense ledger", async () => {
     openRentals({
       module: "ERP",
-      company: { id: 1 },
+      company: { id: 1, specialRules: { linked_shop_rent: true } },
       api: (api) => api.get("/api/reports/ledger-monthly-summary/1007", { grandTotal: { closingBalance: -4321 } }),
     });
     expect(await screen.findByText("$4,321")).toBeInTheDocument();
@@ -151,6 +151,7 @@ describe("unlinking the shared shop rentals", () => {
     let plan = 0;
     const { page } = openRentals({
       module: "ERP",
+      company: { specialRules: { linked_shop_rent: true } },
       units: shared,
       api: (api) => {
         api.get(CONTROL, () => ({
@@ -178,6 +179,7 @@ describe("unlinking the shared shop rentals", () => {
   it("cannot be confirmed when the evidence does not match", async () => {
     const { page } = openRentals({
       module: "ERP",
+      company: { specialRules: { linked_shop_rent: true } },
       units: shared,
       api: (api) =>
         api.get(CONTROL, { unlinkPreview: { canApply: false, reason: "Vouchers do not match", contracts: [] } }),

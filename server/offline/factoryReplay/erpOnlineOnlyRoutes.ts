@@ -192,6 +192,8 @@ export const ERP_ONLINE_ONLY_ROUTES: readonly OnlineOnlyRoute[] = Object.freeze(
   online("POST", "/api/tickets/:id/seen", WHY.LIVE_PEOPLE),
   online("POST", "/api/tickets/:id/start", WHY.LIVE_PEOPLE),
   online("PUT", "/api/tickets/notification-settings", WHY.LIVE_PEOPLE),
+  online("POST", "/api/split-voucher-plans", WHY.SCHEDULED_POSTING),
+  online("POST", "/api/split-voucher-plans/cancel", WHY.SCHEDULED_POSTING),
   online("POST", "/api/tracking-defaults/backfill", WHY.TRACKING),
   online("POST", "/api/user-company-roles", WHY.SECURITY),
   online("DELETE", "/api/user-company-roles/:id", WHY.SECURITY),

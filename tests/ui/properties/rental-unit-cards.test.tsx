@@ -48,7 +48,7 @@ describe("units the company rents", () => {
     ]);
     expect(card(1)).toHaveTextContent(/Paid\$0/);
     expect(card(1)).toHaveTextContent(/Paid · \$600/);
-    expect(card(1)).toHaveTextContent("5 Apr");
+    expect(card(1)).toHaveTextContent(/Next payment due05\/04\/2026/);
     const open = await details(page, 1);
     expect(open).toHaveTextContent(/Prepaid Credit\$75/);
     expect(open).toHaveTextContent(/Scheduled\$200/);
