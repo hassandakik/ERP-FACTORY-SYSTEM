@@ -528,6 +528,10 @@
     {
       "id": "0132_receipt_amendment_any_container",
       "checksum": "2771f454cf710e705332b30c66fa858d77455bc789a34dc24db676f4e5a73f68"
+    },
+    {
+      "id": "0133_hmd_connector_storage",
+      "checksum": "ff48fa3aef44e6df5d55345eddf52f54caff9f1a92178d5331d845b0d412b9be"
     }
   ]
 }
