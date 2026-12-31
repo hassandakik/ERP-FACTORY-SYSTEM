@@ -1,4 +1,4 @@
-import { formatDate, formatDayMonth } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import { ChevronRight, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -128,10 +128,13 @@ function PrepaidRentCell({ u }: { u: RentalUnit }) {
 
 /** When rent is next due and when the contract began. */
 function ContractDateCells({ u }: { u: RentalUnit }) {
+  const { t } = useModuleTranslation(propertyRentalCatalog);
+  const due = u.nextPaymentDueDate === undefined ? u.nextBillingDate : u.nextPaymentDueDate;
   return (
     <>
       <TableCell className="whitespace-nowrap text-muted-foreground">
-        {u.nextBillingDate ? formatDayMonth(u.nextBillingDate) : "—"}
+        {due ? formatDate(due) : "—"}
+        {u.paidThrough && <span className="block text-xs text-success-soft-foreground">{t("property-rental.paidThrough")} {formatDate(u.paidThrough)}</span>}
       </TableCell>
       <TableCell className="whitespace-nowrap text-muted-foreground">
         {u.contract ? formatDate(u.contract.startDate) : "—"}

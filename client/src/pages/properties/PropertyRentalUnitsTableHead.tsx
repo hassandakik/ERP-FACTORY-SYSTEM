@@ -45,7 +45,7 @@ export function PropertyRentalUnitsTableHead({
         </TableHead>
         {!isPropertiesRental && <TableHead className="text-end">{t("property-rental.prepaidCredit")}</TableHead>}
         <TableHead className="text-end">{t("property-rental.scheduled")}</TableHead>
-        <TableHead>{t("property-rental.nextBilling")}</TableHead>
+        <TableHead>{t("property-rental.nextPaymentDue")}</TableHead>
         <TableHead>{t("property-rental.start")}</TableHead>
         <TableHead className="text-end">{t("property-rental.actions")}</TableHead>
       </TableRow>

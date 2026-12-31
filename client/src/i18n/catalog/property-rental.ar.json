@@ -393,5 +393,7 @@
   "property-rental.stmtFor": "عن شهر",
   "property-rental.stmtAmount": "المبلغ",
   "property-rental.stmtUnverified": "عملة غير مؤكدة",
-  "property-rental.noCurrencyRecorded": "غير متحقق منه"
+  "property-rental.noCurrencyRecorded": "غير متحقق منه",
+  "property-rental.paidThrough": "مدفوع حتى",
+  "property-rental.nextPaymentDue": "موعد الدفعة التالية"
 }

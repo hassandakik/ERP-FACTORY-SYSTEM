@@ -393,5 +393,7 @@
   "property-rental.stmtFor": "For",
   "property-rental.stmtAmount": "Amount",
   "property-rental.stmtUnverified": "Unverified currency",
-  "property-rental.noCurrencyRecorded": "Unverified"
+  "property-rental.noCurrencyRecorded": "Unverified",
+  "property-rental.paidThrough": "Paid through",
+  "property-rental.nextPaymentDue": "Next payment due"
 }
