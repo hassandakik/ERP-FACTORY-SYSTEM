@@ -6,6 +6,8 @@ import type { AuthMe } from "@shared/apiTypes";
 import type { SplitVoucherInput } from "@shared/splitVoucherSchedule";
 import { buildSplitEditorInput, type Workspace, type SplitEditorOptions } from "./splitVoucherPlanInput";
 import { API } from "@/lib/api/endpoints";
+import { erpEndpoints } from "@/lib/api/erpEndpoints";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { apiRequest } from "@/lib/queryClient";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -13,7 +15,7 @@ import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 import { useToast } from "@/hooks/use-toast";
 import type { SplitEditorSource } from "./splitVoucherEditorSource";
 
-const ENDPOINT = "/api/split-voucher-plans";
+const ENDPOINT = erpEndpoints.splitVoucherPlans;
 export function defaultSplitEnd(start: string, months: number) {
   return format(endOfMonth(addMonths(parseISO(start), months - 1)), "yyyy-MM-dd");
 }
@@ -110,7 +112,7 @@ export function useSplitVoucherForm(options: SplitEditorOptions) {
 function useSplitWorkspace(companyId: number, available: boolean, open: boolean) {
   const { data: user } = useQuery<AuthMe>({ queryKey: [API.auth.me.path] });
   const role = user?.currentRole ?? user?.role;
-  const allowed = available && companyId > 0 && (role === "Admin" || role === "Developer");
+  const allowed = available && companyId > 0 && hasRolePermission(role, "system.admin");
   const queryKey = [ENDPOINT, companyId];
   const workspace = useQuery<Workspace>({
     queryKey,
@@ -131,7 +133,7 @@ function useSplitVoucherActions(companyId: number, queryKey: readonly unknown[],
       [API.daybook.root.path],
       [API.factory.daybook.path],
       [API.accounts.all.path],
-      ["/api/stats/net-profit"],
+      [API.stats.netProfit.path],
       [API.ledgerAccounts.list.path],
       [API.bankAccounts.list.path],
     ],

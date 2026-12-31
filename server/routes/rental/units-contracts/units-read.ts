@@ -184,7 +184,11 @@ export function registerRentalUnitsReadRoutes(app: Express, ctx: RentalRoutesCon
                       prepaidCredit,
                       billingDay,
                       nextBillingDate,
-                      ...rentalCoverageFromTotals(c, sharedLedgerByContract.get(c.id) ?? [], coveragePayments.get(c.id)),
+                      ...rentalCoverageFromTotals(
+                        c,
+                        sharedLedgerByContract.get(c.id) ?? [],
+                        coveragePayments.get(c.id)
+                      ),
                       guaranteeRemaining,
                       isShared: true,
                       // Properties is a read-only reference to ERP/Factory accounting.

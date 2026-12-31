@@ -198,7 +198,11 @@ export function registerRentalUnitDetailRoutes(
       res.json({
         unit,
         contract: contract
-          ? { ...contract, ...rentalPaymentCoverage(contract, ledger), ...(receiptFingerprint ? { offlineReceiptFingerprint: receiptFingerprint } : {}) }
+          ? {
+              ...contract,
+              ...rentalPaymentCoverage(contract, ledger),
+              ...(receiptFingerprint ? { offlineReceiptFingerprint: receiptFingerprint } : {}),
+            }
           : null,
         ledger,
         postedPayments,

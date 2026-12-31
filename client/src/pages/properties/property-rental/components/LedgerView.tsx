@@ -104,14 +104,21 @@ function LedgerView(props: {
     <div className="space-y-3 pt-3">
       {renderCalendarDays()}
       {!props.formerStatement && contract.nextPaymentDueDate !== undefined && (
-        <div className="flex flex-wrap gap-x-8 gap-y-2 rounded-md border bg-muted/30 px-3 py-2 text-sm" data-testid="rental-payment-coverage">
+        <div
+          className="flex flex-wrap gap-x-8 gap-y-2 rounded-md border bg-muted/30 px-3 py-2 text-sm"
+          data-testid="rental-payment-coverage"
+        >
           <div>
             <div className="text-xs text-muted-foreground">{propertyRentalText("property-rental.paidThrough")}</div>
-            <div className="font-semibold text-success-soft-foreground">{contract.paidThrough ? formatDate(contract.paidThrough) : "—"}</div>
+            <div className="font-semibold text-success-soft-foreground">
+              {contract.paidThrough ? formatDate(contract.paidThrough) : "—"}
+            </div>
           </div>
           <div>
             <div className="text-xs text-muted-foreground">{propertyRentalText("property-rental.nextPaymentDue")}</div>
-            <div className="font-semibold">{contract.nextPaymentDueDate ? formatDate(contract.nextPaymentDueDate) : "—"}</div>
+            <div className="font-semibold">
+              {contract.nextPaymentDueDate ? formatDate(contract.nextPaymentDueDate) : "—"}
+            </div>
           </div>
         </div>
       )}

@@ -152,6 +152,7 @@ function RentalUnitCard({
   const selectable = !!contract && !unit.isShared && !unit.isInternalLeaseProjection;
   const dimensions = unit.dimensions || unit.size;
   const balance = rentalUnitBalance(unit, landlordView, fmtMoneyCurrency);
+  const due = unit.nextPaymentDueDate === undefined ? unit.nextBillingDate : unit.nextPaymentDueDate;
   const buildContractFields = () =>
     contract
       ? [
@@ -162,9 +163,11 @@ function RentalUnitCard({
           },
           {
             label: t("property-rental.nextPaymentDue"),
-            value: (unit.nextPaymentDueDate === undefined ? unit.nextBillingDate : unit.nextPaymentDueDate) ? formatDate((unit.nextPaymentDueDate === undefined ? unit.nextBillingDate : unit.nextPaymentDueDate)!) : "—",
+            value: due ? formatDate(due) : "—",
           },
-          ...(unit.paidThrough ? [{ label: t("property-rental.paidThrough"), value: formatDate(unit.paidThrough) }] : []),
+          ...(unit.paidThrough
+            ? [{ label: t("property-rental.paidThrough"), value: formatDate(unit.paidThrough) }]
+            : []),
           guaranteeField(landlordView, contract, guarantee, fmtMoneyCurrency, currency),
           { label: t("property-rental.start"), value: formatDate(contract.startDate) },
         ]

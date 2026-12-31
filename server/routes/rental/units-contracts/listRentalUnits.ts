@@ -127,7 +127,11 @@ export async function listRentalUnits(req: Request, res: Response, module: Renta
       ledgerByContract.set(row.contractId, arr);
     }
     const coveragePayments = await loadRentalCoveragePayments(contractIds, asOf);
-    for (const c of contracts) coverageByContract.set(c.id, rentalCoverageFromTotals(c, ledgerByContract.get(c.id) ?? [], coveragePayments.get(c.id)));
+    for (const c of contracts)
+      coverageByContract.set(
+        c.id,
+        rentalCoverageFromTotals(c, ledgerByContract.get(c.id) ?? [], coveragePayments.get(c.id))
+      );
     const expectedAsOfByContract = new Map<number, number>();
     for (const c of contracts) {
       const resolveExpectedContractIdDue = () =>
