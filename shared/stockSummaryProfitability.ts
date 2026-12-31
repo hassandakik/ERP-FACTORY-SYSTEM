@@ -143,8 +143,16 @@ export interface StockSummaryProfitabilityReport {
   companies: StockReportCompany[];
   locations: StockReportLocation[];
   groups: StockReportGroup[];
+  /** Every group of the chosen companies and locations, whatever the filter shows. */
+  groupOptions: { key: string; name: string }[];
 }
 
 /** Groups the factory has no name for; the screen and the exports translate them. */
 export const STOCK_REPORT_RAW_GROUP = "factory:raw-material";
 export const STOCK_REPORT_WIP_GROUP = "factory:work-in-progress";
+
+/** What the user may choose from. */
+export interface StockReportOptions {
+  activeCompanyId: number;
+  companies: { companyId: number; name: string; companyType: string; locations: { id: number; name: string }[] }[];
+}

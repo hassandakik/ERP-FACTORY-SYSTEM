@@ -11,6 +11,7 @@ import { registerAgingReportRoutes } from "./agingReportRoutes";
 import { registerStatsCountryActivityRoutes } from "./statsCountryActivityRoutes";
 import { registerStatsMultiCurrencyRoutes } from "./statsMultiCurrencyRoutes";
 import { registerStockInSalesReportRoutes } from "./stockInSalesReportRoutes";
+import { registerStockSummaryRoutes } from "./stock-summary-profitability/registerStockSummaryRoutes";
 import { registerItemMarketAnalysisRoutes } from "./itemMarketAnalysisRoutes";
 import { registerGoldenCoastResidualEquityProjection } from "./goldenCoastResidualEquityProjection";
 
@@ -36,6 +37,7 @@ export function registerStatsRoutes(app: Express) {
   registerStatsDataRoutes(app);
   registerStatsSalesRoutes(app);
   registerStockInSalesReportRoutes(app);
+  registerStockSummaryRoutes(app);
   registerItemMarketAnalysisRoutes(app);
   registerStatsReportsRoutes(app);
   registerAgingReportRoutes(app);

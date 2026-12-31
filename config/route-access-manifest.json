@@ -1,7 +1,7 @@
 {
   "formatVersion": 2,
   "description": "Access rule for every registered Express route, in registration order. The access boundary (server/security/access/manifestAccessBoundary.ts) enforces these rules; tests/route-access-manifest.test.ts fails when a route has no rule or a rule no longer matches its route. See docs/security/manifest-driven-access-consolidation.md before editing.",
-  "routeCount": 2700,
+  "routeCount": 2702,
   "routes": [
     {"id":"POST /api/stock-transfer-order/wa-approval/webhook#1","guards":"validateRequest > stockTransferOrderWaWebhookHandler","auth":"service-token","companyScope":"none","roles":"any","permission":"none"},
     {"id":"GET /iclock/cdata#1","guards":"limitAttendancePush > handlePush","auth":"service-token","companyScope":"none","roles":"any","permission":"none"},
@@ -2013,6 +2013,8 @@
     {"id":"GET /api/reports/stock-in-sales/detail#1","guards":"requireAuth > requireNonPOS > <anonymous> > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"deny":["POS"]}},"permission":["mod_analytics","page_sales_report"]},
     {"id":"GET /api/reports/stock-in-sales/movements#1","guards":"requireAuth > requireNonPOS > <anonymous> > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"deny":["POS"]}},"permission":["mod_analytics","page_sales_report"]},
     {"id":"GET /api/reports/stock-in-sales/comparison#1","guards":"requireAuth > requireNonPOS > <anonymous> > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"deny":["POS"]}},"permission":["mod_analytics","page_sales_report"]},
+    {"id":"GET /api/reports/stock-summary-profitability/options#1","guards":"requireAuth > requireNonPOS > <anonymous> > <anonymous>","auth":"session","companyScope":"active-company","crossCompany":["authorized-companies"],"roles":{"session":{"deny":["POS"]}},"permission":["mod_analytics","page_sales_report"]},
+    {"id":"GET /api/reports/stock-summary-profitability#1","guards":"requireAuth > requireNonPOS > <anonymous> > <anonymous>","auth":"session","companyScope":"active-company","crossCompany":["authorized-companies"],"roles":{"session":{"deny":["POS"]}},"permission":["mod_analytics","page_sales_report"]},
     {"id":"GET /api/reports/item-market-analysis/sale-prices#1","guards":"requireAuth > requireNonPOS > <anonymous> > <anonymous>","auth":"session","companyScope":"active-company","crossCompany":["authorized-companies"],"roles":{"session":{"deny":["POS"]}},"permission":["mod_analytics","page_sales_report"]},
     {"id":"POST /api/reports/item-market-analysis/export-sale-prices#1","guards":"requireAuth > requireNonPOS > <anonymous> > validateRequest > <anonymous>","auth":"session","companyScope":"active-company","crossCompany":["authorized-companies"],"roles":{"session":{"deny":["POS"]}},"permission":["mod_analytics","exp_excel","page_sales_report"]},
     {"id":"GET /api/reports/item-market-analysis#1","guards":"requireAuth > requireNonPOS > <anonymous> > <anonymous>","auth":"session","companyScope":"active-company","crossCompany":["authorized-companies"],"roles":{"session":{"deny":["POS"]}},"permission":["mod_analytics","page_sales_report"]},

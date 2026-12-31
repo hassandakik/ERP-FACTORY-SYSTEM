@@ -87,6 +87,16 @@ function companyReport(outcome: CompanyOutcome, rows: ReportRow[], lines: Report
   };
 }
 
+function groupOptions(outcomes: readonly CompanyOutcome[]) {
+  const names = new Map<string, string>();
+  for (const { data } of outcomes) {
+    for (const { place } of [...(data?.opening ?? []), ...(data?.lines ?? [])]) {
+      names.set(groupKey(place), place.groupName.trim());
+    }
+  }
+  return [...names].map(([key, name]) => ({ key, name })).sort((a, b) => a.name.localeCompare(b.name));
+}
+
 export function buildReport(request: ReportRequest, outcomes: readonly CompanyOutcome[]) {
   const currency = outcomes[0]?.company.currency ?? "USD";
   if (outcomes.some((outcome) => outcome.company.currency !== currency)) {
@@ -114,5 +124,6 @@ export function buildReport(request: ReportRequest, outcomes: readonly CompanyOu
     companies,
     locations: parts.flatMap((part) => locationTotals(part.rows)),
     groups: groupReportRows(rows),
+    groupOptions: groupOptions(outcomes),
   } satisfies StockSummaryProfitabilityReport;
 }
