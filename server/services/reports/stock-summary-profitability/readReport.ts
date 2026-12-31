@@ -4,6 +4,7 @@ import { db, type DbTransaction } from "../../../db";
 import { assertTransactionCompanyScope } from "../../security/transactionCompanyScope";
 import type { CompanyOutcome, ReportCompany } from "./buildReport";
 import { readFactoryCompany } from "./readFactoryCompany";
+import { readGroupSales } from "./readTradeBetweenCompanies";
 import { readRetailCompany } from "./readRetailCompany";
 import { readTradingCompany } from "./readTradingCompany";
 import { readErpCompany, type CompanyPeriod } from "./readErpCompany";
@@ -48,6 +49,17 @@ async function readCompanyOutcome(tx: DbTransaction, period: CompanyPeriod): Pro
   }
 }
 
+async function addGroupSales(tx: DbTransaction, outcomes: readonly CompanyOutcome[]) {
+  const companyIds = outcomes.map((outcome) => outcome.company.companyId);
+  for (const { company, data } of outcomes) {
+    if (!data) continue;
+    const orderIds = data.lines.flatMap((line) =>
+      line.sales && line.document?.kind === "factory-order" ? [line.document.id] : []
+    );
+    data.groupSales = await readGroupSales(tx, company.companyId, [...new Set(orderIds)], companyIds);
+  }
+}
+
 /**
  * Every company is read in the same repeatable-read, read-only transaction, so
  * a sale saved meanwhile is either in all of the figures or in none of them.
@@ -57,6 +69,7 @@ export function readCompanyOutcomes(periods: readonly CompanyPeriod[]): Promise<
     async (tx) => {
       const outcomes: CompanyOutcome[] = [];
       for (const period of periods) outcomes.push(await readCompanyOutcome(tx, period));
+      await addGroupSales(tx, outcomes);
       return outcomes;
     },
     { isolationLevel: "repeatable read", accessMode: "read only" }

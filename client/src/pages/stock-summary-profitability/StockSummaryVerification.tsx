@@ -18,12 +18,14 @@ export const STATUS_LABELS: Record<Status, StockSummaryProfitabilityMessageKey> 
   discrepancy: "stock-summary-profitability.status.discrepancy",
   incomplete: "stock-summary-profitability.status.incomplete",
   "not-applicable": "stock-summary-profitability.status.notApplicable",
+  information: "stock-summary-profitability.status.information",
 };
 const STATUS_TONES = {
   verified: "success",
   discrepancy: "warning",
   incomplete: "warning",
   "not-applicable": "muted",
+  information: "muted",
 } as const;
 
 export function StatusBadge({ status }: { status: Status }) {

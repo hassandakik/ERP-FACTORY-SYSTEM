@@ -40,7 +40,7 @@ const company = (companyId: number, name: string, over: Partial<StockReportCompa
 });
 const report = (over: Partial<StockSummaryProfitabilityReport> = {}): StockSummaryProfitabilityReport => ({
   ...{ startDate: "2026-12-01", endDate: "2026-12-31", generatedAt: "2026-12-31T10:00:00Z", currency: "USD" },
-  ...{ status: "verified", totals: totals("20"), profitExcludedCompanyIds: [], includesTradeBetweenCompanies: false },
+  ...{ status: "verified", totals: totals("20"), profitExcludedCompanyIds: [], tradeBetweenCompanies: null },
   companies: [company(1, "North")],
   locations: [{ companyId: 1, locationId: 5, name: "Main", totals: totals("20") }],
   groups: [
@@ -130,13 +130,14 @@ describe("stock summary report notes", () => {
         }),
       ],
       profitExcludedCompanyIds: [10],
-      includesTradeBetweenCompanies: true,
+      tradeBetweenCompanies: { netSales: "1200", grossProfit: "200", documents: 2 },
       totals: { ...base, sales: { ...base.sales, missingCostLines: 1 } },
     });
     const notes = reportNotes(data, "locations");
     expect(notes).toHaveLength(5);
     expect(notes[0]).toContain("left out of the total");
     expect(notes[1]).toMatch(/Factory: .*11\/04\/2026/);
+    expect(notes[3]).toMatch(/\$1,200\.00.*\$200\.00/);
     expect(notes[2]).toBe("1 sold line has no cost. The real profit is lower.");
   });
 });

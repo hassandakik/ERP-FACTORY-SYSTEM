@@ -6,6 +6,7 @@ import { sumMoney, toMoney } from "../../../lib/money";
 import { erpOpening, erpReportLines, type ErpNames } from "./erpReportLines";
 import type { ScopedMovement } from "./inwardsMath";
 import { readClosingBalanceTx } from "./readClosingBalance";
+import { inventoryLedgerCheck, lateEntriesCheck } from "./readErpAccountingBasis";
 import { readErpLedgerChecks } from "./readErpLedgerEvidence";
 import { compareAmounts, compareRounded, coverageCheck, notApplicable } from "./reportChecks";
 import type { CompanyReportData } from "./reportRow";
@@ -60,6 +61,12 @@ export function costOfSalesCheck(movements: readonly ScopedMovement[]): StockRep
   return compareRounded("cost-of-sales", sumMoney(sold.map(documentCost)), sumMoney(sold.map(relief)), beyondRounding);
 }
 
+/** Goods sold before they were received: their cost is provisional until the receipt is entered. */
+export function negativeStockCheck(rows: readonly { quantity: string; carryingValue: string }[]): StockReportCheck {
+  const negative = rows.filter((row) => toMoney(row.quantity).lt(0));
+  return coverageCheck("negative-stock", negative.length, sumMoney(negative.map((row) => row.carryingValue)));
+}
+
 function stockChecks(closing: Closing): StockReportCheck[] {
   const { rows } = closing;
   const total = (values: string[]) => sumMoney(values.map((value) => toMoney(value)));
@@ -94,6 +101,7 @@ function stockChecks(closing: Closing): StockReportCheck[] {
       rows.filter((row) => row.calculated.quality.includes("valuation_anomaly")).length,
       toMoney(closing.calculatedTotals.anomalyValue)
     ),
+    negativeStockCheck(rows.map((row) => row.calculated)),
   ];
 }
 
@@ -101,6 +109,9 @@ function stockChecks(closing: Closing): StockReportCheck[] {
 export async function readErpCompany(tx: DbTransaction, input: CompanyPeriod): Promise<CompanyReportData> {
   const closing = await readClosingBalanceTx(tx, { ...input, authorizedLocationIds: input.locationIds });
   if (closing.status === "unsupported") throw new Error("STOCK_REPORT_WRONG_COMPANY_SOURCE");
+  const scope = { ...input, companyType: closing.companyType };
+  const closingValue = sumMoney(closing.rows.map((row) => row.calculated.carryingValue));
+  const voucherIds = [...new Set(closing.rawMovements.flatMap((row) => row.voucherId ?? []))];
   const names = await readNames(tx, input.companyId, [...new Set(closing.rows.map((row) => row.stockItemId))]);
   return {
     source: "erp",
@@ -111,7 +122,9 @@ export async function readErpCompany(tx: DbTransaction, input: CompanyPeriod): P
     lines: erpReportLines(closing.rawMovements, names),
     checks: [
       ...stockChecks(closing),
-      ...(await readErpLedgerChecks(tx, { ...input, companyType: closing.companyType })),
+      ...(await readErpLedgerChecks(tx, scope)),
+      await inventoryLedgerCheck(tx, scope, closingValue),
+      await lateEntriesCheck(tx, scope, voucherIds),
     ],
     warnings: closing.evidenceWarnings,
   };

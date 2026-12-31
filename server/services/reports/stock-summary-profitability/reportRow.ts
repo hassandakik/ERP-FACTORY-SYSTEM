@@ -69,5 +69,7 @@ export interface CompanyReportData {
   opening: { place: ReportPlace; amount: ReportAmount }[];
   lines: ReportLine[];
   checks: StockReportCheck[];
+  /** Invoices to other chosen companies, with those companies: goods that stay inside the selection. */
+  groupSales?: ReadonlyMap<number, ReadonlySet<number>>;
   warnings: string[];
 }

@@ -1,6 +1,7 @@
 import type { StockReportCompany, StockSummaryProfitabilityReport } from "@shared/stockSummaryProfitability";
 import { stockSummaryProfitabilityText as text } from "@/i18n/catalog/stock-summary-profitability";
 import { formatDate } from "@/lib/format";
+import { moneyText } from "./stockSummaryColumns";
 
 function companyNotes(company: StockReportCompany, excluded: ReadonlySet<number>): string[] {
   const name = { company: company.name };
@@ -30,11 +31,19 @@ function companyNotes(company: StockReportCompany, excluded: ReadonlySet<number>
 /** What a reader must know before using the figures. Shown on the page and written in every export. */
 export function reportNotes(report: StockSummaryProfitabilityReport, view: "groups" | "locations"): string[] {
   const excluded = new Set(report.profitExcludedCompanyIds);
+  const trade = report.tradeBetweenCompanies;
   const missing = report.totals.sales.missingCostLines;
   return [
     ...report.companies.flatMap((company) => companyNotes(company, excluded)),
     ...(missing ? [text("stock-summary-profitability.notes.missingCost", { count: missing })] : []),
-    ...(report.includesTradeBetweenCompanies ? [text("stock-summary-profitability.notes.betweenCompanies")] : []),
+    ...(trade
+      ? [
+          text("stock-summary-profitability.notes.betweenCompanies", {
+            sales: moneyText(trade.netSales, report.currency),
+            profit: moneyText(trade.grossProfit, report.currency),
+          }),
+        ]
+      : []),
     ...(view === "locations" ? [text("stock-summary-profitability.notes.transfers")] : []),
   ];
 }

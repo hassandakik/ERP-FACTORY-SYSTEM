@@ -91,11 +91,15 @@ export type StockReportCheckKey =
   | "valuation-anomalies"
   | "factory-live-stock"
   | "trading-ledger"
-  | "history-coverage";
+  | "history-coverage"
+  | "inventory-ledger"
+  | "negative-stock"
+  | "late-entries";
 
 export interface StockReportCheck {
   key: StockReportCheckKey;
-  status: StockReportStatus | "not-applicable";
+  /** "information" is a fact to know that is neither right nor wrong. */
+  status: StockReportStatus | "not-applicable" | "information";
   /** What the report shows, and what the other source says. */
   expected: string | null;
   actual: string | null;
@@ -140,8 +144,11 @@ export interface StockSummaryProfitabilityReport {
   totals: StockReportTotals;
   /** Companies whose margin was left out of `totals.sales`. */
   profitExcludedCompanyIds: number[];
-  /** Several companies are added up, and what one sold to another was not taken out. */
-  includesTradeBetweenCompanies: boolean;
+  /**
+   * Proven sales from one chosen company to another. They are part of the
+   * totals. Null when there are none.
+   */
+  tradeBetweenCompanies: { netSales: string | null; grossProfit: string | null; documents: number } | null;
   companies: StockReportCompany[];
   locations: StockReportLocation[];
   groups: StockReportGroup[];

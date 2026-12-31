@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { denySalesReport, erpWorld, secondCompany } from "./helpers/itemMarketFixture";
 import { item } from "./helpers/voucherReadFixture";
+import { readGroupSales } from "../server/services/reports/stock-summary-profitability/readTradeBetweenCompanies";
 
 const REPORT = "/api/reports/stock-summary-profitability";
 const PERIOD = { startDate: "2026-12-01", endDate: "2026-12-31" };
@@ -93,6 +94,57 @@ describe("GET /api/reports/stock-summary-profitability", () => {
         { available: false, unavailableReason: "history-not-recorded", source: "factory" },
       ]);
       expect(res.body.status).toBe("incomplete");
+    });
+  });
+});
+
+describe("sales between chosen companies", () => {
+  it("recognises a buyer by the container and by the company's own name", async () => {
+    await erpWorld(async (w) => {
+      const trader = await secondCompany(w, "Owner");
+      const buyer = await secondCompany(w, "Owner");
+      const [{ name }] = await w.q<{ name: string }>(`SELECT name FROM companies WHERE id = $1`, [buyer]);
+      const customer = async (legalName: string) =>
+        (
+          await w.q<{ id: number }>(
+            `INSERT INTO customers (company_id, code, legal_name) VALUES ($1, $2, $3) RETURNING id`,
+            [w.companyId, `C-${legalName}`.slice(0, 40), legalName]
+          )
+        )[0].id;
+      const [client, namesake] = [await customer("Some client"), await customer(` ${name.toLowerCase()} `)];
+      const order = async (customerId: number, container: string | null) =>
+        (
+          await w.q<{ id: number }>(
+            `INSERT INTO customer_orders (company_id, customer_id, order_date, container_number, status)
+             VALUES ($1, $2, '2026-12-01', $3, 'FINALIZED') RETURNING id`,
+            [w.companyId, customerId, container]
+          )
+        )[0].id;
+      const supplier = (
+        await w.q<{ id: number }>(
+          `INSERT INTO suppliers (company_id, code, legal_name, email) VALUES ($1, 'S-T', 'S-T', 's@example.test') RETURNING id`,
+          [trader]
+        )
+      )[0].id;
+      await w.q(
+        `INSERT INTO containers (company_id, container_number, supplier_id, import_date)
+         VALUES ($1, 'ABCU 1234567', $2, '2026-12-02')`,
+        [trader, supplier]
+      );
+      const shipped = await order(client, "abcu1234567");
+      const named = await order(namesake, null);
+      const outside = await order(client, "ZZZU7654321");
+      const { db } = await import("../server/db");
+      const ids = [shipped, named, outside];
+      const found = await db.transaction((tx) => readGroupSales(tx, w.companyId, ids, [w.companyId, trader, buyer]));
+      expect([...found].map(([id, buyers]) => [id, [...buyers]]).sort()).toEqual(
+        [
+          [shipped, [trader]],
+          [named, [buyer]],
+        ].sort()
+      );
+      const alone = await db.transaction((tx) => readGroupSales(tx, w.companyId, ids, [w.companyId]));
+      expect(alone.size).toBe(0);
     });
   });
 });

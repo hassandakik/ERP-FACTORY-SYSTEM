@@ -2,8 +2,12 @@ import { describe, expect, it } from "vitest";
 import type { StockReportCheck } from "@shared/stockSummaryProfitability";
 import { MoneyDecimal } from "../server/lib/money";
 import { buildReport, type CompanyOutcome } from "../server/services/reports/stock-summary-profitability/buildReport";
-import { costOfSalesCheck } from "../server/services/reports/stock-summary-profitability/readErpCompany";
+import {
+  costOfSalesCheck,
+  negativeStockCheck,
+} from "../server/services/reports/stock-summary-profitability/readErpCompany";
 import { compareVouchers } from "../server/services/reports/stock-summary-profitability/readErpLedgerEvidence";
+import { information, overallStatus } from "../server/services/reports/stock-summary-profitability/reportChecks";
 import { saleAmounts } from "../server/services/reports/stock-summary-profitability/profitabilityMath";
 import type { ReportLine, ReportPlace } from "../server/services/reports/stock-summary-profitability/reportRow";
 
@@ -82,6 +86,21 @@ describe("ledger evidence", () => {
   });
 });
 
+describe("negative stock", () => {
+  it("leaves the figures incomplete and gives its value", () => {
+    const rows = [
+      { quantity: "-2", carryingValue: "-160.89" },
+      { quantity: "4", carryingValue: "10" },
+    ];
+    expect(negativeStockCheck(rows)).toMatchObject({ status: "incomplete", count: 1, actual: "-160.89" });
+    expect(negativeStockCheck(rows.slice(1)).status).toBe("verified");
+  });
+
+  it("never lets information change the status", () => {
+    expect(overallStatus([information("late-entries", 3).status, "verified"])).toBe("verified");
+  });
+});
+
 describe("stock summary report", () => {
   const own = company(8, "erp", [sale(1, "AJ", "15", "10"), sale(2, "GCC", "20", "12")]);
   const partner = company(10, "supplier_partner", [sale(1, "aj ", "100", "40")]);
@@ -96,12 +115,27 @@ describe("stock summary report", () => {
     expect(report.totals.closing.value).toBe("30");
   });
 
+  it("states what one company sold to another without taking it out of the total", () => {
+    const invoice = (id: number, line: ReportLine): ReportLine => ({
+      ...line,
+      document: { kind: "factory-order", id, label: `INV-${id}` },
+    });
+    const factory = company(12, "factory", [
+      invoice(1, sale(1, "AJ", "15", "10")),
+      invoice(2, sale(2, "AJ", "9", "4")),
+    ]);
+    const outcome: CompanyOutcome = { ...factory, data: { ...factory.data, groupSales: new Map([[1, new Set([8])]]) } };
+    const report = buildReport(request(), [outcome, own]);
+    expect(report.tradeBetweenCompanies).toEqual({ netSales: "15", grossProfit: "5", documents: 1 });
+    expect(report.totals.sales.netSales).toBe("59");
+  });
+
   it("keeps a supplier's sales out of a combined profit but shows them for the partner alone", () => {
     const combined = buildReport(request(), [own, partner]);
     expect(combined.totals.sales.grossProfit).toBe("13");
     expect(combined.groups[0].totals.sales.grossProfit).toBe("5");
     expect(combined.profitExcludedCompanyIds).toEqual([10]);
-    expect(combined.includesTradeBetweenCompanies).toBe(true);
+    expect(combined.tradeBetweenCompanies).toBeNull();
     expect(combined.companies[1]).toMatchObject({
       profitBasis: "supplier-partner",
       totals: { sales: { grossProfit: "60" } },

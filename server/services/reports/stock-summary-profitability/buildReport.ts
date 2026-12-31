@@ -14,7 +14,7 @@ import {
   reportRows,
   totalRows,
 } from "./reportTotals";
-import { addSales } from "./profitabilityMath";
+import { addSales, totalSales } from "./profitabilityMath";
 
 export interface ReportCompany {
   companyId: number;
@@ -87,6 +87,21 @@ function companyReport(outcome: CompanyOutcome, rows: ReportRow[], lines: Report
   };
 }
 
+/**
+ * What the chosen companies sold to each other, already inside the total. It is
+ * stated, not taken out: how much of it the buyer has sold on is not recorded.
+ */
+function tradeBetweenCompanies(parts: readonly { outcome: CompanyOutcome; lines: ReportLine[] }[]) {
+  const sold = parts.flatMap(({ outcome, lines }) =>
+    lines.filter((line) => line.document && line.sales && outcome.data?.groupSales?.has(line.document.id))
+  );
+  if (!sold.length) return null;
+  const { netSales, grossProfit } = totalSales(
+    sold.flatMap((line) => (line.sales ? [{ uom: line.place.uom, sales: line.sales }] : []))
+  );
+  return { netSales, grossProfit, documents: new Set(sold.map((line) => line.document?.label)).size };
+}
+
 function groupOptions(outcomes: readonly CompanyOutcome[]) {
   const names = new Map<string, string>();
   for (const { data } of outcomes) {
@@ -120,7 +135,7 @@ export function buildReport(request: ReportRequest, outcomes: readonly CompanyOu
     status: overallStatus(companies.map((company) => company.status)),
     totals: totalRows(rows),
     profitExcludedCompanyIds: [...excluded],
-    includesTradeBetweenCompanies: outcomes.filter((outcome) => outcome.data).length > 1,
+    tradeBetweenCompanies: tradeBetweenCompanies(parts),
     companies,
     locations: parts.flatMap((part) => locationTotals(part.rows)),
     groups: groupReportRows(rows),

@@ -42,6 +42,11 @@ export function notApplicable(key: StockReportCheckKey): StockReportCheck {
   return { key, status: "not-applicable", expected: null, actual: null, difference: null, count: 0 };
 }
 
+/** A fact to know that is neither right nor wrong; it never changes the status of the report. */
+export function information(key: StockReportCheckKey, count: number): StockReportCheck {
+  return { ...notApplicable(key), status: "information", count };
+}
+
 /** A difference outweighs a gap: it is something to look into, not something still missing. */
 export function overallStatus(statuses: readonly StockReportCheck["status"][]): StockReportStatus {
   if (statuses.includes("discrepancy")) return "discrepancy";
