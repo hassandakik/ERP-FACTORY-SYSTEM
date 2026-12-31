@@ -172,14 +172,17 @@ describe("PageHeader ERP mobile contract", () => {
     );
 
     const more = screen.getByTestId("button-page-header-more");
-    const extra = screen.getByTestId("page-header-more-actions");
-    // Phones: the four secondary actions wait behind "More"; from `sm` the wrapper is `contents`.
-    expect(extra.className).toContain("hidden");
-    expect(extra.className).toContain("sm:contents");
-    expect(extra.querySelectorAll("button")).toHaveLength(4);
+    const extras = screen.getAllByTestId("page-header-more-actions");
+    // Phones: the four secondary actions wait behind "More"; from `sm` the wrappers are `contents`.
+    expect(extras).toHaveLength(4);
+    for (const extra of extras) {
+      expect(extra.className).toMatch(/(^|\s)hidden(\s|$)/);
+      expect(extra.className).toContain("sm:contents");
+      expect(extra.querySelectorAll("button")).toHaveLength(1);
+    }
     expect(more.className).toContain("sm:hidden");
     expect(more.getAttribute("aria-expanded")).toBe("false");
-    expect(more.getAttribute("aria-controls")).toBe(extra.id);
+    expect(more.getAttribute("aria-controls")).toBe(extras.map((extra) => extra.id).join(" "));
     // Source order is unchanged, so desktop shows the actions exactly as before.
     const labels = Array.from(screen.getByTestId("page-header-actions").querySelectorAll("button")).map(
       (b) => b.textContent
@@ -188,8 +191,29 @@ describe("PageHeader ERP mobile contract", () => {
 
     fireEvent.click(more);
     expect(more.getAttribute("aria-expanded")).toBe("true");
-    expect(extra.className).not.toMatch(/(^|\s)hidden(\s|$)/);
-    expect(extra.className).toContain("grid");
+    for (const extra of extras) {
+      expect(extra.className).not.toMatch(/(^|\s)hidden(\s|$)/);
+      expect(extra.className).toContain("grid");
+    }
+  });
+
+  it("keeps the same buttons in the page when another action appears after loading", () => {
+    const header = (loaded: boolean) => (
+      <PageHeader title="Profit check">
+        <>
+          <Button variant="outline">Add item</Button>
+          <Button variant="outline">Import</Button>
+          {loaded && <Button>Create proforma</Button>}
+        </>
+      </PageHeader>
+    );
+    const page = render(header(false));
+    const before = [screen.getByText("Add item"), screen.getByText("Import")];
+    page.rerender(header(true));
+
+    expect(hiddenLabels()).toEqual(["Add item", "Import"]);
+    expect([screen.getByText("Add item"), screen.getByText("Import")]).toEqual(before);
+    expect(before.every((button) => button.isConnected)).toBe(true);
   });
 
   it.each(["factory", "properties", "pos"])("uses the shared phone header in the %s shell", (mode) => {

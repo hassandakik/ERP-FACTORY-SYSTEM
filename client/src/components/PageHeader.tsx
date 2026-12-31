@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { PageHeaderActions } from "@/components/PageHeaderActions";
+import { PageHeaderActions, PHONE_ACTION_ROW } from "@/components/PageHeaderActions";
 import { headerActionList } from "@/components/pageHeaderActionList";
 import { PageHeadingContext } from "@/components/pageHeaderLevel";
 import { VisitContext } from "@/lib/workspace-visit";
@@ -277,9 +277,7 @@ function PageActions({ titleRow, children }: { titleRow: string; children: React
       className={cn(
         "col-span-2 flex min-w-0 flex-wrap items-center gap-2 sm:col-span-1 sm:col-start-2 sm:justify-end sm:self-end",
         titleRow,
-        // Phone: fill each wrapped row evenly; each action keeps its full label.
-        "*:min-w-0 *:flex-auto sm:*:flex-none",
-        "[&>button]:justify-center *:data-slot:justify-center"
+        PHONE_ACTION_ROW
       )}
       data-testid="page-header-actions"
     >

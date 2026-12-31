@@ -46,22 +46,21 @@ function mainAction(actions: Action[]): Action | undefined {
   );
 }
 
-export interface PhoneActionRun {
+export interface PhoneAction {
+  /** Whether a phone keeps this action behind More. */
   hidden: boolean;
-  actions: Action[];
+  action: Action;
+  /** Follows the action, not its place among the visible ones, so a new neighbour never remounts it. */
+  key: string;
 }
 
-/** Neighbouring actions grouped by whether a phone keeps them behind More; the order never changes. */
-export function phoneActionRuns(actions: Action[], visibleLimit: number): PhoneActionRun[] {
+/** Marks what a phone keeps behind More; the order never changes. */
+export function phoneActions(actions: Action[], visibleLimit: number): PhoneAction[] {
   const real = actions.filter((action) => !isStatus(action));
-  if (real.length <= visibleLimit) return [{ hidden: false, actions }];
-  const main = mainAction(real);
-  const runs: PhoneActionRun[] = [];
-  for (const action of actions) {
-    const hidden = action !== main && !isStatus(action);
-    const run = runs.at(-1);
-    if (run?.hidden === hidden) run.actions.push(action);
-    else runs.push({ hidden, actions: [action] });
-  }
-  return runs;
+  const main = real.length > visibleLimit ? mainAction(real) : undefined;
+  return actions.map((action, index) => ({
+    hidden: main !== undefined && action !== main && !isStatus(action),
+    action,
+    key: keyOf(action) ?? `text-${index}`,
+  }));
 }
