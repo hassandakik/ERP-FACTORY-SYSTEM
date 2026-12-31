@@ -42,6 +42,7 @@ export default defineConfig({
     setupFiles: [
       "./tests/helpers/hmdCiBinding.mjs",
       "./tests/codeAgentTestDefault.mjs",
+      "./tests/companyRulesTestDefault.mjs",
       "./tests/supertestXlsxParser.mjs",
       "./tests/voucherRequestIdentityTestBridge.mjs",
       "./tests/vitestSequentialCompatibility.mjs",

@@ -20,6 +20,8 @@ export const ERP_ONLINE_ONLY_COMPANY_ROUTES: readonly OnlineOnlyRoute[] = Object
   online("POST", "/api/admin/account-migration/statement-handover/execute", WHY.REPAIR),
   online("POST", "/api/admin/account-migration/statement-handover/preview", WHY.REPAIR),
   online("POST", "/api/admin/account-migration/undo", WHY.REPAIR),
+  online("POST", "/api/admin/ai-connector/access", WHY.SECURITY),
+  online("POST", "/api/admin/ai-connector/switch", WHY.SECURITY),
   online("POST", "/api/admin/apply-missing-migrations", WHY.REPAIR),
   online("POST", "/api/admin/backfill-postoffload-vouchers", WHY.REPAIR),
   online("POST", "/api/admin/company-data-reset", WHY.COMPANY),

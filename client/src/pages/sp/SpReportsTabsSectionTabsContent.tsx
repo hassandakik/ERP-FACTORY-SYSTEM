@@ -1,3 +1,4 @@
+import { hasCompanyRule } from "@shared/companyRules";
 import type { SpProfitReport } from "./useSpReportsState";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 // Extracted from ./SpReportsTabsSection.tsx
@@ -21,6 +22,32 @@ function ProfitLossHeading({ activeProfit }: { activeProfit: SpProfitReport }) {
         {tNode("sp.salesInPeriod", { saleCount: activeProfit.saleCount })}
       </CardDescription>
     </div>
+  );
+}
+
+/** The monthly profit split, part of the Golden Coast module. */
+function GoldenCoastProfitSplit({
+  endDate,
+  company,
+}: {
+  endDate: string;
+  company: ReturnType<typeof useSpReportsState>["selectedCompany"];
+}) {
+  const { t } = useModuleTranslation(spCatalog);
+  if (!hasCompanyRule(company, "golden_coast")) return null;
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-sm">{t("sp.profitSplit")}</CardTitle>
+        <CardDescription className="text-xs">{t("sp.chooseTheReportMonth")}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <QuickMonthlyClose
+          periodMonth={endDate.length >= 7 ? endDate.slice(0, 7) : ""}
+          companyKey={company?.id ?? "no-company"}
+        />
+      </CardContent>
+    </Card>
   );
 }
 
@@ -183,18 +210,7 @@ export function SpReportsTabsSectionTabsContent({
         <>
           {renderCardDescription(profit)}
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-sm">{t("sp.profitSplit")}</CardTitle>
-              <CardDescription className="text-xs">{t("sp.chooseTheReportMonth")}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <QuickMonthlyClose
-                periodMonth={endDate.length >= 7 ? endDate.slice(0, 7) : ""}
-                companyKey={selectedCompany?.id ?? "no-company"}
-              />
-            </CardContent>
-          </Card>
+          <GoldenCoastProfitSplit endDate={endDate} company={selectedCompany} />
         </>
       ) : null}
 

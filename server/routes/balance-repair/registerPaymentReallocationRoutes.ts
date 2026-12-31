@@ -1,5 +1,5 @@
 // Extracted from ./undo.ts
-import { COMPANY } from "@shared/knownCompanies";
+import { companyHasRule } from "../../services/company-rules/companyRuleRegistry";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -113,7 +113,7 @@ export function registerPaymentReallocationRoutes(app: Express) {
           .limit(1);
         if (
           inherited ||
-          (companyId === COMPANY.HASSAN_PROPERTIES &&
+          (companyHasRule(companyId, "properties_rent_history") &&
             contract.linkedCompanyId === null &&
             HADI_UNLINK_CONTRACT_IDS.some((id) => id === contractId))
         ) {

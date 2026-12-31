@@ -30,7 +30,7 @@ async function openNote(type: string, reply: FakeHandler, code = "JNAH") {
   });
   const view = renderPage(<Daybook user={ADMIN} />, {
     route: "/daybook",
-    company: { code },
+    company: { code, specialRules: { debit_note_items: code === "JNAH" } },
     api: daybookApi(page([v]), (api) => {
       api.get("/api/vouchers/:id/view-entries", entries);
       api.get(noteUrl, reply);

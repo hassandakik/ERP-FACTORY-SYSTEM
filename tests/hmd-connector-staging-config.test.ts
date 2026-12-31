@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { build } from "esbuild";
 import { readStagingConfig } from "../server/services/hmdConnector/staging/stagingConfig";
-import { dropProxyHeaders } from "../server/services/hmdConnector/staging/stagingHttp";
+import { dropProxyHeaders } from "../server/services/hmdConnector/connectorHttp";
 
 const valid = {
   HMD_STAGING_ISSUER: "https://connector.example.invalid",

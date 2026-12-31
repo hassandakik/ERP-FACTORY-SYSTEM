@@ -1,0 +1,7 @@
+{
+  "bump": "minor",
+  "created": "2026-12-31T08:31:55.109Z",
+  "changes": [
+    "Special rules and the partner name are now settings of each company. A new company starts without them, Golden Coast shows only where it is switched on, and every release is tested with brand-new companies."
+  ]
+}

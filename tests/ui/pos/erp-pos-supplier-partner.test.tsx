@@ -21,7 +21,7 @@ const lot = (overrides: Record<string, unknown>) => ({
 
 function openPartnerPos(readiness: unknown, options: RenderPageOptions = {}) {
   return openErpPos({
-    company: { companyType: "supplier_partner" },
+    company: { companyType: "supplier_partner", specialRules: { golden_coast: true } },
     ...options,
     api: (api) => {
       api.get(READINESS, readiness as object);

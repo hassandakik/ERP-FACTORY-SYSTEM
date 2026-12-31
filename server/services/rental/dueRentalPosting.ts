@@ -19,7 +19,7 @@
  * - every voucher it posts has an audit row in its posting transaction, with
  *   the actor and the trigger.
  */
-import { COMPANY } from "@shared/knownCompanies";
+import { companyHasRule } from "../company-rules/companyRuleRegistry";
 import { runMaliBookedRent } from "./maliBookedRent";
 import { logger } from "../../lib/logger";
 import { companyBusinessDate } from "../accounting/companyBusinessDate";
@@ -57,6 +57,10 @@ export interface DueRentalPostingResult {
 
 const SCHEDULER_ACTOR = { userId: "system", username: "rental-accrual-scheduler" } as const;
 
+async function postBookedRent(companyId: number, module: RentalModule) {
+  return companyHasRule(companyId, "mali_booked_rent") && module === "ERP" ? runMaliBookedRent("due") : 0;
+}
+
 /** Posts the company's due scheduled payments and accruals for one module, in its tenant scope. */
 export function postDueRentalForCompany(
   companyId: number,
@@ -93,7 +97,7 @@ export function postDueRentalForCompany(
     const scheduledPaymentsFailed = payments.failed;
     const skipped = scheduledSkips(companyId, payments.skipped);
 
-    const booked = companyId === COMPANY.MALI && module === "ERP" ? await runMaliBookedRent("due") : 0;
+    const booked = await postBookedRent(companyId, module);
     let accrued = 0;
     let alreadyAccrued = 0;
     // The accrual vouchers are dated on the business date.

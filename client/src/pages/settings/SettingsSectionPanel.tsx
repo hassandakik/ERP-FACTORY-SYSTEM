@@ -7,6 +7,7 @@ import { canOpenFactoryAttendanceSettings, type SettingsAccess } from "./useSett
 const SECTIONS: Record<SettingsSectionKey, ComponentType> = {
   "users-permissions": lazyRetry(settingsSectionImports["users-permissions"]),
   "sessions-hub": lazyRetry(settingsSectionImports["sessions-hub"]),
+  "ai-assistant": lazyRetry(settingsSectionImports["ai-assistant"]),
   companies: lazyRetry(settingsSectionImports.companies),
   "appearance-seasonal": lazyRetry(settingsSectionImports["appearance-seasonal"]),
   preferences: lazyRetry(settingsSectionImports.preferences),
@@ -37,6 +38,7 @@ const REQUIRES: Partial<Record<SettingsSectionKey, (access: SettingsAccess) => b
   "excel-appearance": (access) => access.isDeveloperMode,
   "supplier-tracking-defaults": (access) => access.isDeveloperMode && access.showSupplierTrackingDefaults,
   "sessions-hub": (access) => access.canAccessSystemTools,
+  "ai-assistant": (access) => access.canAccessSystemTools,
   "recurring-journals": (access) => access.canAccessSystemTools,
   "scheduled-whatsapp-messages": (access) => access.canAccessSystemTools,
   system: (access) => access.canAccessSystemTools,

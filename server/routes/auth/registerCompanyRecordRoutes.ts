@@ -1,8 +1,8 @@
 // Extracted from ./registerCompanyCrudRoutes.ts
-import type { Express } from "express";
+import type { Express, Response } from "express";
 import { z } from "zod";
 import { requireAuth, requireRole } from "../../auth";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { stringIdParams, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import {
   CompanyAccessError,
@@ -17,7 +17,20 @@ import {
 import { storage } from "../../storage";
 import { CompanyHasHistoryError } from "../../storage/company-deletion";
 import { prepareCompanyPayload } from "./prepareCompanyPayload";
+import { COMPANY_RULE_KEYS } from "@shared/companyRules";
+import { HttpError } from "../../lib/httpError";
+import { refreshCompanyRulesEverywhere } from "../../services/accounting/invalidateCompanyFxRateCaches";
+import { changedCompanyRules } from "../../services/company-rules/changedCompanyRules";
 import { apiError } from "@shared/i18n/serverMessages";
+
+// Empty text clears the name, and the reports say "Partner" again.
+const partnerNameInput = z
+  .string()
+  .trim()
+  .max(40)
+  .transform((name) => name || null)
+  .nullable()
+  .optional();
 
 // The companies columns a caller may write. prepareCompanyPayload normalizes
 // parentCompanyId (number, numeric string, "", "none" or null) and checks the
@@ -32,13 +45,20 @@ const companyFields = {
   displayCurrency: z.string().nullable().optional(),
   transferWaGroupChatId: z.string().nullable().optional(),
   rentalBillingDefault: z.enum(["ANNIVERSARY", "CALENDAR_MONTH"]).optional(),
+  partnerName: partnerNameInput,
+  partnerNameAr: partnerNameInput,
 };
 
 const createCompanyInput = { body: z.strictObject(companyFields) } satisfies RequestSchemas;
 
 const updateCompanyInput = {
   params: stringIdParams,
-  body: z.strictObject(companyFields).partial(),
+  body: z
+    .strictObject({
+      ...companyFields,
+      specialRules: z.partialRecord(z.enum(COMPANY_RULE_KEYS), z.boolean()),
+    })
+    .partial(),
 } satisfies RequestSchemas;
 
 const deleteCompanyInput = {
@@ -51,6 +71,25 @@ const deleteCompanyInput = {
     }),
   ]),
 } satisfies RequestSchemas;
+
+/** Saves the changed columns; a changed rule applies on every server at once. */
+async function updateCompanyRecord(
+  companyId: number,
+  { specialRules, ...fields }: z.infer<typeof updateCompanyInput.body>,
+  role: string | undefined
+) {
+  const payload = await prepareCompanyPayload(fields, companyId);
+  if (specialRules) payload.specialRules = await changedCompanyRules(companyId, specialRules, role);
+  const updated = await storage.updateCompany(companyId, payload as Parameters<typeof storage.updateCompany>[1]);
+  if (specialRules) await refreshCompanyRulesEverywhere(companyId);
+  return updated;
+}
+
+function refuseCompanyChange(res: Response, error: unknown) {
+  if (error instanceof CompanyAccessError) return sendCompanyAccessError(res, error);
+  if (error instanceof HttpError) return sendHttpError(res, error);
+  return res.status(400).json({ message: getErrorMessage(error) });
+}
 
 export function registerCompanyRecordRoutes(app: Express) {
   app.post(
@@ -88,11 +127,10 @@ export function registerCompanyRecordRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = await resolveAuthorizedCompanyId(req, req.params.id);
-        const payload = await prepareCompanyPayload(req.body, companyId);
-        res.json(await storage.updateCompany(companyId, payload as Parameters<typeof storage.updateCompany>[1]));
+        const updated = await updateCompanyRecord(companyId, req.body, req.session.currentRole);
+        res.json(updated);
       } catch (error: unknown) {
-        if (error instanceof CompanyAccessError) return sendCompanyAccessError(res, error);
-        res.status(400).json({ message: getErrorMessage(error) });
+        return refuseCompanyChange(res, error);
       }
     }
   );

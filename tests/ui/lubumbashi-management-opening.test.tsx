@@ -12,7 +12,7 @@ afterEach(() => {
 });
 
 const props = {
-  company: { id: 1, companyType: "erp" },
+  company: { id: 1, companyType: "erp", specialRules: { gc_lshi_position: true } },
   period: { fromDate: "2026-12-09", toDate: "", preset: "custom" as const },
   setPeriod: vi.fn(),
   formatAmount: (value: number) => value.toFixed(2),
@@ -41,7 +41,7 @@ it("does not show a management opening before the cutoff, outside Lubumbashi ERP
   const period = { ...props.period, fromDate: "" };
   for (const company of [
     { id: 8, companyType: "erp" },
-    { id: 1, companyType: "factory" },
+    { id: 1, companyType: "factory", specialRules: { gc_lshi_position: true } },
   ]) {
     rerender(<LubumbashiManagementOpening {...props} company={company} period={period} />);
     expect(container.childElementCount).toBe(0);

@@ -5,6 +5,7 @@ import { getErrorDetails } from "@shared/errorUtils";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import { hasCompanyRule } from "@shared/companyRules";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
@@ -127,7 +128,7 @@ export function useSpReportsState() {
   const correctionUrl = `/api/sp/golden-coast/profit-correction?periodMonth=${encodeURIComponent(selectedMonth)}`;
   const { data: developerCorrection } = useQuery<DeveloperProfitCorrection>({
     queryKey: [correctionUrl, selectedCompany?.id],
-    enabled: isDeveloper && completeMonth,
+    enabled: isDeveloper && completeMonth && hasCompanyRule(selectedCompany, "golden_coast"),
     retry: false,
   });
   useEffect(() => {

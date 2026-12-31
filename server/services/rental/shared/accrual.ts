@@ -1,4 +1,4 @@
-import { COMPANY } from "@shared/knownCompanies";
+import { companyHasRule } from "../../company-rules/companyRuleRegistry";
 import { db } from "../../../db";
 import { propertyUnits, propertyContracts } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
@@ -69,7 +69,7 @@ export async function postRentAccrualForCompany(
   const acx = await loadRentAccrualContext({ asOfDate, companyId, moduleParam });
   const { totals, effectiveAsOf } = acx;
   await runTenantPasses(acx, companyId, shopExpenseAccountName, moduleParam, options);
-  if (companyId === COMPANY.ZAMBIA && moduleParam === "ERP" && isKitweCalendarMonthContract(52)) {
+  if (companyHasRule(companyId, "kitwe_calendar_rent") && moduleParam === "ERP" && isKitweCalendarMonthContract(52)) {
     const kitwe = await runKitweTenantPasses(effectiveAsOf, shopExpenseAccountName, options);
     totals.accrued += kitwe.accrued;
     totals.alreadyDone += kitwe.skipped;

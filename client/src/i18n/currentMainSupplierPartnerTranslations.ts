@@ -72,6 +72,11 @@ export const currentMainSupplierPartnerTranslations = [
     fr: "L’état du report est indisponible",
   },
   {
+    en: "The Golden Coast module is switched off for this company",
+    ar: "وحدة غولدن كوست غير مفعّلة لهذه الشركة",
+    fr: "Le module Golden Coast est désactivé pour cette société",
+  },
+  {
     en: "Golden Coast account setup is not configured for this company",
     ar: "إعداد حسابات غولدن كوست غير مهيأ لهذه الشركة",
     fr: "La configuration des comptes Golden Coast n’est pas définie pour cette société",

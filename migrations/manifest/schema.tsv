@@ -553,7 +553,10 @@ column	public.companies.logo_url	{"type":"text","notNull":false,"default":null,"
 column	public.companies.name	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.companies.parent_company_id	{"type":"integer","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.companies.parent_credit_account_id	{"type":"integer","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.companies.partner_name	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.companies.partner_name_ar	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.companies.rental_billing_default	{"type":"text","notNull":true,"default":"'ANNIVERSARY'::text","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.companies.special_rules	{"type":"jsonb","notNull":true,"default":"'{}'::jsonb","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.companies.transfer_wa_group_chat_id	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.company_settings.allow_negative_inventory	{"type":"boolean","notNull":false,"default":"false","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.company_settings.company_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
@@ -6737,6 +6740,7 @@ constraint	public.code_patch_history.code_patch_history_pkey	{"type":"p","def":"
 constraint	public.companies.companies_code_unique	{"type":"u","def":"UNIQUE (code)","validated":true}
 constraint	public.companies.companies_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.companies.companies_rental_billing_default_check	{"type":"c","def":"CHECK (rental_billing_default = ANY (ARRAY['ANNIVERSARY'::text, 'CALENDAR_MONTH'::text]))","validated":true}
+constraint	public.companies.companies_special_rules_object	{"type":"c","def":"CHECK (jsonb_typeof(special_rules) = 'object'::text)","validated":true}
 constraint	public.company_settings.company_settings_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id)","validated":true}
 constraint	public.company_settings.company_settings_company_id_key	{"type":"u","def":"UNIQUE (company_id)","validated":true}
 constraint	public.company_settings.company_settings_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}

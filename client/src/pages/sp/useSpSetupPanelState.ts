@@ -1,5 +1,7 @@
 // Extracted from ./SpSetupPanel.tsx
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { hasCompanyRule } from "@shared/companyRules";
+import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -29,12 +31,14 @@ function setupChanges(data: SetupResult) {
   return messages.join(" ");
 }
 
-export function useSpSetupPanelState() {
-  const { t } = useModuleTranslation(spCatalog);
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
-  const spStatus = useQuery<SpSetupStatus>({ queryKey: ["/api/sp/setup/status"] });
-  const goldenCoastStatus = useQuery<GoldenCoastSetupStatus>({ queryKey: ["/api/sp/setup/golden-coast/status"] });
+/** Readiness of the Golden Coast module; asked only where the module is on. */
+function useGoldenCoastStatus() {
+  const selectedCompany = useOptionalCompany()?.selectedCompany;
+  const hasGoldenCoast = hasCompanyRule(selectedCompany, "golden_coast");
+  const goldenCoastStatus = useQuery<GoldenCoastSetupStatus>({
+    queryKey: ["/api/sp/setup/golden-coast/status"],
+    enabled: hasGoldenCoast,
+  });
   const goldenCoastBase = goldenCoastStatus.data;
   const parentCompanyId = Number(goldenCoastBase?.phase13?.parentCompanyId ?? 0);
   const scopedGoldenCoastStatusUrl =
@@ -44,6 +48,16 @@ export function useSpSetupPanelState() {
     enabled: parentCompanyId > 0,
     retry: false,
   });
+  return { hasGoldenCoast, goldenCoastStatus, goldenCoastBase, scopedGoldenCoastStatusUrl, goldenCoastScoped };
+}
+
+export function useSpSetupPanelState() {
+  const { t } = useModuleTranslation(spCatalog);
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const spStatus = useQuery<SpSetupStatus>({ queryKey: ["/api/sp/setup/status"] });
+  const { hasGoldenCoast, goldenCoastStatus, goldenCoastBase, scopedGoldenCoastStatusUrl, goldenCoastScoped } =
+    useGoldenCoastStatus();
 
   const setupMutation = useSaveAction({
     mutationFn: async (payload: SetupConfirmationPayload) => {
@@ -93,11 +107,12 @@ export function useSpSetupPanelState() {
     onError: saveErrorToast(toast, { title: t("sp.saveFailed") }),
   });
   return {
+    hasGoldenCoast,
     isSpStatusLoading: spStatus.isLoading,
     status: spStatus.data,
     isGoldenCoastStatusLoading: goldenCoastStatus.isLoading,
     isStatusError: spStatus.isLoadingError || goldenCoastStatus.isLoadingError,
-    refetchStatus: () => Promise.all([spStatus.refetch(), goldenCoastStatus.refetch()]),
+    refetchStatus: () => Promise.all([spStatus.refetch(), ...(hasGoldenCoast ? [goldenCoastStatus.refetch()] : [])]),
     goldenCoastBase,
     goldenCoastScoped,
     setupMutation,

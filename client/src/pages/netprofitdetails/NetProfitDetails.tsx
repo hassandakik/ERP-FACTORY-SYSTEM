@@ -1,3 +1,4 @@
+import { hasCompanyRule } from "@shared/companyRules";
 import { LubumbashiManagementOpening } from "./LubumbashiManagementOpening";
 import { type SetStateAction, type Dispatch, useState } from "react";
 import { ErpOperatingReconciliation } from "./ErpOperatingReconciliation";
@@ -75,7 +76,7 @@ export default function NetProfitDetails() {
   const { selectedCompany, isDeveloperMode, roleReady } = access;
   const state = useNetProfitDetailsState(
     selectedCompany?.id,
-    isDeveloperMode || isLubumbashiErp(selectedCompany) || selectedCompany?.id === 8,
+    isDeveloperMode || isLubumbashiErp(selectedCompany) || hasCompanyRule(selectedCompany, "kinshasa_profit_basis"),
     roleReady
   );
 

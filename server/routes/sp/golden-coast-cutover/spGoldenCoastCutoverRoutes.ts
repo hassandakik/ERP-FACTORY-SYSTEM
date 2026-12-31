@@ -15,7 +15,7 @@ import {
   GoldenCoastPhase3CutoverError,
   buildGoldenCoastPhase3CutoverPlan,
 } from "../../../services/accounting/golden-coast-cutover/goldenCoastCutover";
-import { requireSpCompany } from "../spHelpers";
+import { requireGoldenCoastModule } from "../requireGoldenCoastCompany";
 import {
   loadGoldenCoastAccounts,
   loadGoldenCoastSettings,
@@ -44,7 +44,7 @@ const respondKnownError = knownErrorReply([
 
 async function handleStatus(req: Request, res: Response): Promise<void> {
   try {
-    const companyId = await requireSpCompany(req, res);
+    const companyId = await requireGoldenCoastModule(req, res);
     if (!companyId) return;
     res.json(await readiness(db, companyId));
   } catch (error) {
@@ -56,7 +56,7 @@ async function handleStatus(req: Request, res: Response): Promise<void> {
 
 async function handlePreview(req: Request, res: Response): Promise<void> {
   try {
-    const companyId = await requireSpCompany(req, res);
+    const companyId = await requireGoldenCoastModule(req, res);
     if (!companyId) return;
     const [accounts, settings] = await Promise.all([
       loadGoldenCoastAccounts(db, companyId),
@@ -97,7 +97,7 @@ async function handlePost(req: Request, res: Response): Promise<void> {
   const startedAt = Date.now();
   let companyId: number | null = null;
   try {
-    companyId = await requireSpCompany(req, res);
+    companyId = await requireGoldenCoastModule(req, res);
     if (!companyId) return;
 
     const requestDate = businessDate();

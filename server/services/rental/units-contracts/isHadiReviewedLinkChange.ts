@@ -1,3 +1,4 @@
+import { companyHasRule } from "../../company-rules/companyRuleRegistry";
 import { COMPANY } from "@shared/knownCompanies";
 import { HADI_UNLINK_CONTRACT_IDS } from "../hadiRentalUnlinkPolicy";
 import { type RentalModule } from "../../../routes/rental/shared";
@@ -41,7 +42,7 @@ export function isHadiReviewedLinkChange(
   currentLinkedCompanyId: number | null
 ): boolean {
   return (
-    companyId === COMPANY.HASSAN_PROPERTIES &&
+    companyHasRule(companyId, "properties_rent_history") &&
     module === "PROPERTIES" &&
     HADI_UNLINK_CONTRACT_IDS.some((reviewed) => reviewed === id) &&
     linkedCompanyId !== undefined &&

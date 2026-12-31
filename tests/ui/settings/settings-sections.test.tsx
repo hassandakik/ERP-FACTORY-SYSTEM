@@ -83,6 +83,7 @@ describe("Settings sections", () => {
     "excel-appearance",
     "supplier-tracking-defaults",
     "sessions-hub",
+    "ai-assistant",
     "recurring-journals",
     "scheduled-whatsapp-messages",
     "system",

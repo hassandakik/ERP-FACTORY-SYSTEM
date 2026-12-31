@@ -18,7 +18,13 @@ import {
 } from "../client/src/pages/properties/property-rental/historicalRentSnapshot";
 import { hasHassanPropertiesHistoricalReportingPolicy } from "../client/src/pages/properties/config/historicalRentReportingPolicy";
 
-const hp = { id: 13, code: "HP", companyType: "properties" as const, role: "Admin" };
+const hp = {
+  id: 13,
+  code: "HP",
+  companyType: "properties" as const,
+  role: "Admin",
+  specialRules: { properties_rent_history: true },
+};
 const staleDeveloper = { role: "Developer", currentRole: "Developer" };
 
 describe("Phase 14 selected-company frontend capability parity", () => {

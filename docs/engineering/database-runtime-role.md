@@ -190,8 +190,9 @@ because the Arabic name fill looked the article code up again for each of 20,000
   customer_order_bales_history, factory_daybook_entry_edits, factory_production_plan_entries,
   intercompany_link_recipients, intercompany_payment_allocations, intercompany_reconciliation_findings,
   intercompany_shared_charge_allocations and intercompany_trade_line_links.
-- **AI connector readers** (not rolled out): `retailSaleBindings.ts` and `retailStockCountBindings.ts` read without a
-  scope, so `erp_app` refuses them. Give them the caller's tenant scope before the connector is enabled.
+- **AI connector**: the live connector pins the caller's company before its first read. `retailSaleBindings.ts` and
+  `retailStockCountBindings.ts` read without a scope, so `erp_app` refuses them. The live connector does not offer them;
+  give them the caller's tenant scope before it does.
 - **No tenant link** (global tables, sessions, users, settings, migration
   bookkeeping, edge cursors and counters): left as they are.
 

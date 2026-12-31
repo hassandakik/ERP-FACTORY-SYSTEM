@@ -2,6 +2,7 @@ import { Edit, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { settingsSystemCatalog } from "@/i18n/catalog/settings-system";
+import { CompanyRulesDialog } from "./CompanyRulesDialog";
 import type { Company } from "@shared/schema";
 
 export function CompanyDirectoryRow({
@@ -52,6 +53,7 @@ export function CompanyDirectoryRow({
           <Edit className="h-4 w-4" aria-hidden="true" />
           {t("settings-system.editCompany2")}
         </Button>
+        {company.active && <CompanyRulesDialog company={company} />}
         {!company.active && (
           <Button
             size="sm"

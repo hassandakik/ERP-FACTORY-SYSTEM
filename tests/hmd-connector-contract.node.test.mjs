@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
@@ -30,6 +29,7 @@ import {
   splitVouchers,
   transferConfirmation,
 } from "./helpers/hmdConnectorReviews.mjs";
+import { readBeforeAdministration as readCurrent } from "./helpers/hmdConnectorLaterReviews.mjs";
 
 const sha = "a".repeat(40);
 const paths = [
@@ -128,7 +128,6 @@ for (const [name, mutate] of [
     assert.throws(() => checkConnectorContract(input));
   });
 
-const readCurrent = (file) => readFileSync(new URL("../" + file, import.meta.url), "utf8");
 const readBeforeSplitVouchers = verifySplitVoucherDelta(splitVouchers, [transferConfirmation], readCurrent).read;
 const beforeTransferConfirmation = verifyTransferConfirmationDelta(
   transferConfirmation,
