@@ -35,5 +35,7 @@ export async function runBootDataOperations() {
     await maybeRunJnahDispatch27RepairFromEnv();
     const { maybeRunJnahFoldedReceiptRepair } = await import("./services/intercompany/jnahFoldedReceiptRepairStartup");
     await maybeRunJnahFoldedReceiptRepair();
+    const { correctFactoryLease62 } = await import("./services/rental/correctFactoryLease62");
+    await correctFactoryLease62();
   }
 }
