@@ -208,8 +208,12 @@ export function registerRentalUnitDetailRoutes(
             }
           : null,
         ledger,
-        postedPayments: contract ? postedPayments.map(p => ({...p, ...rentalPeriodDates(contract, p.forYear, p.forMonth)})) : postedPayments,
-        scheduledPayments: contract ? scheduledPayments.map(p => ({...p, ...rentalPeriodDates(contract, p.forYear, p.forMonth)})) : scheduledPayments,
+        postedPayments: contract
+          ? postedPayments.map((p) => ({ ...p, ...rentalPeriodDates(contract, p.forYear, p.forMonth) }))
+          : postedPayments,
+        scheduledPayments: contract
+          ? scheduledPayments.map((p) => ({ ...p, ...rentalPeriodDates(contract, p.forYear, p.forMonth) }))
+          : scheduledPayments,
         guaranteePayments,
         pastContracts,
         isShared,
