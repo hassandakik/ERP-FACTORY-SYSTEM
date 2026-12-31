@@ -2,7 +2,6 @@ import { CheckCircle2, FileClock, MapPin, PackageSearch, Snowflake, Truck } from
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
-import { PhoneFilterRow } from "@/components/ui/phone-filter-row";
 import "@/styles/palette/pos.css";
 import "@/styles/pos-container-premium.css";
 import { COLUMN_DEFS, supplierLabel, type PosContainerRow, type PosUserContext } from "./usePOSContainerTrackingState";
@@ -251,11 +250,11 @@ function ColumnFilters({
         {t("pos.pOSContainerTracking.columnFilters")}
         {headers.active ? ` ${t("pos.active")}` : ""}
       </summary>
-      <PhoneFilterRow>
+      <div className="flex flex-wrap gap-1">
         {COLUMN_DEFS.filter((column) => isColumnVisible(column.key)).map(({ key }) => (
           <span key={key}>{headers.render(key, "mobile")}</span>
         ))}
-      </PhoneFilterRow>
+      </div>
     </details>
   );
 }

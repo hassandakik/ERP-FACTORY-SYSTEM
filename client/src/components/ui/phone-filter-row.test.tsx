@@ -13,11 +13,11 @@ const row = () =>
   );
 
 describe("PhoneFilterRow", () => {
-  it("folds the filters behind one Filters button on phones and opens them on demand", () => {
+  it("folds the filters behind one button on phones and opens them on demand", () => {
     row();
     const toggle = screen.getByTestId("button-phone-filters");
     const panel = screen.getByRole("button", { name: "Date" }).parentElement!;
-    expect(toggle.textContent).toContain("Filters");
+    expect(toggle.textContent).toContain("Column filters");
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(toggle.getAttribute("aria-controls")).toBe(panel.id);
     expect(panel.className).toBe("hidden sm:contents phone-land:hidden");
@@ -29,7 +29,7 @@ describe("PhoneFilterRow", () => {
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
   });
 
-  it("shows no Filters button from tablets up, where the filters lay out in the row as before", () => {
+  it("shows no such button from tablets up, where the filters lay out in the row as before", () => {
     row();
     expect(screen.getByTestId("button-phone-filters").className).toContain("sm:hidden");
     const toolbar = screen.getByRole("toolbar", { name: "Voucher filters" });

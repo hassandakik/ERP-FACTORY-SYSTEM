@@ -1,5 +1,5 @@
 import { useId, useState, type ComponentPropsWithoutRef, type ReactNode } from "react";
-import { SlidersHorizontal } from "lucide-react";
+import { ListFilter, MoreHorizontal, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useApplicationLanguageCode } from "@/contexts/ApplicationLanguageContext";
 import { translateApplicationText } from "@/i18n/applicationTranslations";
@@ -7,14 +7,21 @@ import { panelsCatalog } from "@/i18n/catalog/panels";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { cn } from "@/lib/utils";
 
+interface PhoneFoldProps {
+  icon: LucideIcon;
+  label: string;
+  size?: "default" | "sm";
+  testId: string;
+  children: ReactNode;
+}
+
 /**
- * Column filters on a phone: one Filters button that opens them, instead of a row of buttons above
- * the list. A dot on the button says a filter or sort is active while they are folded. From `sm` up
- * the button is gone and the filters lay out as direct children of the row, as before.
+ * One phone button that opens the controls after it. From `sm` up the button is gone and the
+ * controls lay out as direct children of the row they are in, as if this were not here. A dot on
+ * the button says a column filter or sort is active while the controls are folded.
  */
-export function PhoneFilterMenus({ children }: { children: ReactNode }) {
+function PhoneFold({ icon: Icon, label, size, testId, children }: PhoneFoldProps) {
   const [open, setOpen] = useState(false);
-  const language = useApplicationLanguageCode();
   const { t } = useModuleTranslation(panelsCatalog);
   const id = useId();
   return (
@@ -22,15 +29,15 @@ export function PhoneFilterMenus({ children }: { children: ReactNode }) {
       <Button
         type="button"
         variant="outline"
-        size="sm"
+        size={size}
         className="gap-2 sm:hidden phone-land:inline-flex print:hidden [&:has(+div_[data-column-filtered])>[data-dot]]:block"
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((shown) => !shown)}
-        data-testid="button-phone-filters"
+        data-testid={testId}
       >
-        <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-        {translateApplicationText("mobileFilters.open", language)}
+        <Icon className="h-4 w-4" aria-hidden="true" />
+        {label}
         <span data-dot="" className="hidden h-2 w-2 rounded-full bg-primary">
           <span className="sr-only">{t("panels.columnFiltered")}</span>
         </span>
@@ -39,6 +46,30 @@ export function PhoneFilterMenus({ children }: { children: ReactNode }) {
         {children}
       </div>
     </>
+  );
+}
+
+/** Column filters behind one button on phones, instead of a row of buttons above the list. */
+export function PhoneFilterMenus({ children }: { children: ReactNode }) {
+  const { t } = useModuleTranslation(panelsCatalog);
+  return (
+    <PhoneFold icon={ListFilter} label={t("panels.columnFilters")} size="sm" testId="button-phone-filters">
+      {children}
+    </PhoneFold>
+  );
+}
+
+/** Second-rank toolbar actions (columns, export, print) behind More on phones. */
+export function PhoneMoreActions({ children }: { children: ReactNode }) {
+  const language = useApplicationLanguageCode();
+  return (
+    <PhoneFold
+      icon={MoreHorizontal}
+      label={translateApplicationText("mobileNav.more", language)}
+      testId="button-phone-more-actions"
+    >
+      {children}
+    </PhoneFold>
   );
 }
 

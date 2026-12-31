@@ -15,6 +15,7 @@ import {
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { FACTORY_PINNED_PAGES } from "@/app/factoryAccessRegistry";
 import { dailyMenuSections } from "@/components/sidebar/dailyMenu";
+import { QUICK_ENTRY_LABEL, quickEntryItems } from "@/components/sidebar/quickEntry";
 import { NAV_COLOR } from "@/components/sidebar/sidebarPrimitives";
 import { ShellMobileBottomNav, pathUnder, type ShellMobileTab } from "@/components/shell/ShellMobileBottomNav";
 import type { ShellNavSheetGroup, ShellNavSheetItem } from "@/components/shell/ShellMobileNavSheet";
@@ -106,7 +107,8 @@ const FACTORY_TABS: FactoryTabDefinition[] = [
 export function FactoryMobileNav({ user }: { user?: FactorySidebarUser }) {
   const [open, setOpen] = useState(false);
   const { t } = useApplicationLanguage();
-  const { sections, isPinnedVisible, isAdmin, isDeveloper } = useFactoryVisibleSections(user);
+  const { sections, isPinnedVisible, isAdmin, isDeveloper, hiddenTabFields, seesAllTabs } =
+    useFactoryVisibleSections(user);
 
   const tabs = useMemo<ShellMobileTab[]>(
     () =>
@@ -151,7 +153,9 @@ export function FactoryMobileNav({ user }: { user?: FactorySidebarUser }) {
     if (isAdmin || isDeveloper) tools.push({ title: "Settings", url: "/factory/settings", icon: Settings });
     if (isDeveloper) tools.push({ title: "Intel Settings", url: "/factory/intelligence/settings", icon: Settings });
 
+    const entries = quickEntryItems("factory", user?.role, isPinnedVisible, seesAllTabs ? [] : hiddenTabFields);
     return [
+      { label: QUICK_ENTRY_LABEL, color: NAV_COLOR.pinned, items: entries },
       { label: "Workspace", color: NAV_COLOR.pinned, items: pinned.filter(keep) },
       ...dailyMenuSections(sections, user?.role).map((section) => ({
         label: section.label,
@@ -160,7 +164,7 @@ export function FactoryMobileNav({ user }: { user?: FactorySidebarUser }) {
       })),
       { label: "Tools", color: NAV_COLOR.utility, items: tools.filter(keep) },
     ];
-  }, [tabs, sections, isAdmin, isDeveloper, user?.role, isPinnedVisible]);
+  }, [tabs, sections, isAdmin, isDeveloper, user?.role, isPinnedVisible, hiddenTabFields, seesAllTabs]);
 
   return (
     <>

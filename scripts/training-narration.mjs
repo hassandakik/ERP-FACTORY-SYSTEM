@@ -63,6 +63,10 @@ const SECTION_HINTS = Object.freeze({
   "rentals": "property rentals, tenants and rental income",
   "intelligence": "analytics, forecasts and AI-assisted reviews",
   "analytics": "charts, trends and performance analysis",
+  "reports": "sales, stock, comparison and performance reports",
+  "tools": "spreadsheets, imports, tickets and maintenance tools",
+  "daily pages": "the pages you use in your everyday work",
+  "more pages": "the other pages you can open",
   "ai tools": "AI-assisted validation and command tools",
 });
 
