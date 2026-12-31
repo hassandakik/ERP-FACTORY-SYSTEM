@@ -44,6 +44,11 @@ async function enforceCredentialAwareSession(
   return enforceRuntimeSession(req.session as Parameters<typeof enforceRuntimeSession>[0], options);
 }
 
+/** Whether the session is a sign-in that still counts, for pages that answer with their own reply. */
+export async function hasValidLogin(req: Request): Promise<boolean> {
+  return (await enforceCredentialAwareSession(req, { requireCompanyContext: false })).valid;
+}
+
 export async function requireLogin(req: Request, res: Response, next: NextFunction) {
   try {
     const result = await enforceCredentialAwareSession(req, {

@@ -11,6 +11,7 @@ import type { PoolClient } from "pg";
 import manifest from "./hmd-isolated-erp-reads.json";
 import { connectorTransaction } from "./connectorTransaction";
 import { erpRows, type QueryInput } from "./isolatedErpQueries";
+import { mayOpenErpPage } from "./erpPageAccess";
 import { canAccess } from "../../lib/permissionHelpers";
 import { readLegacyFeatureMap } from "../security/effectivePermissionStore";
 import type { isolatedIdentity } from "./isolatedIdentity";
@@ -41,7 +42,11 @@ export async function allowErpPage(client: PoolClient, access: Access, intent: I
     return false;
   if (!b.additionalResources.every((resource) => access.can(resource, "view") && access.can(resource, intent.action)))
     return false;
-  return allowErpFeatures(client, access, b.features);
+  return allowSavedPage(client, access, b);
+}
+
+async function allowSavedPage(client: PoolClient, access: Access, b: Review) {
+  return (await mayOpenErpPage(client, access, b)) && allowErpFeatures(client, access, b.features);
 }
 
 export async function allowErpFeatures(
@@ -73,6 +78,19 @@ export async function allowErpFeatures(
   );
 }
 
+/** Runs a page query where PostgreSQL itself refuses any write or a slow query. The rollback ends both limits. */
+async function readOnly<T>(client: PoolClient, work: () => Promise<T>): Promise<T> {
+  await client.query("SAVEPOINT hmd_page_read");
+  try {
+    await client.query("SET TRANSACTION READ ONLY");
+    await client.query("SET LOCAL statement_timeout = '7s'");
+    return await work();
+  } finally {
+    await client.query("ROLLBACK TO SAVEPOINT hmd_page_read");
+    await client.query("RELEASE SAVEPOINT hmd_page_read");
+  }
+}
+
 async function readPage(context: unknown, b: Review, intent: Intent): Promise<ReadPage> {
   if (!context || typeof (context as PoolClient).query !== "function") throw Error("ERP transaction required");
   const input = intent.input as QueryInput;
@@ -85,9 +103,12 @@ async function readPage(context: unknown, b: Review, intent: Intent): Promise<Re
     )
       throw Error("Invalid daybook date");
   }
-  const rows = b.key.startsWith("business_")
-    ? await businessRows(context as PoolClient, b.key, intent.companyId, input, b.parent)
-    : await erpRows(connectorTransaction(context as PoolClient), b.key, intent.companyId, input);
+  const client = context as PoolClient;
+  const rows = await readOnly(client, () =>
+    b.key.startsWith("business_")
+      ? businessRows(client, b.key, intent.companyId, input, b.parent)
+      : erpRows(connectorTransaction(client), b.key, intent.companyId, input)
+  );
   return {
     companyId: intent.companyId,
     hasMore: rows.length > input.limit,
@@ -131,14 +152,16 @@ function binding(b: Review): ReviewedReadBinding<unknown, Projection> {
   };
 }
 
-export function isolatedErpReads() {
+/** The live site reads the same pages as the test host, but never gets the exports. */
+export function isolatedErpReads(mode: "isolated" | "live-read-only" = "isolated") {
   if (manifest.productionEnabled !== false || byOperation.size !== allBindings.length)
     throw Error("Invalid ERP read contracts");
   const layer = createPhase5ReadLayer<unknown, Projection>({
-    environment: "isolated",
-    productionEnabled: false,
+    ...(mode === "isolated"
+      ? { environment: mode, productionEnabled: false }
+      : { environment: mode, productionEnabled: true }),
     erpCommit: manifest.erpCommit,
-    bindings: allBindings.map(binding),
+    bindings: allBindings.filter((b) => mode === "isolated" || b.action === "view").map(binding),
     canonicalServices: {
       projectAuthorizedRead: (_context, _access, _intent, raw) => JSON.parse(canonical(raw, 512000)) as Json,
     },

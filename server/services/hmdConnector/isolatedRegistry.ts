@@ -171,3 +171,5 @@ export function isolatedRegistry(
   }
   return { reports, tools: [...registered.values()], match, valid, project, projectPage: reads.project };
 }
+/** What the policy needs from a host's list of operations. */
+export type PolicyRegistry = Pick<ReturnType<typeof isolatedRegistry>, "match" | "valid" | "project" | "projectPage">;

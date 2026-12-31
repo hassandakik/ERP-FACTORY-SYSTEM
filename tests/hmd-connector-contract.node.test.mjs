@@ -1,6 +1,11 @@
-import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import test from "node:test";
+import {
+  administrationDelta,
+  administrationReview,
+  beforeAdministrationReview,
+  readErp,
+} from "./helpers/hmdConnectorAdministration.mjs";
 import {
   checkConnectorContract,
   reconcileRoutes,
@@ -14,6 +19,7 @@ import {
   verifyPrintSettingsAuthorizationDelta,
   verifyRouteGuardTightening,
   verifyChatAttachmentDelta,
+  verifyConnectorAdministrationDelta,
   verifyCompanyReach,
   verifyShopTillRefusals,
   verifySignInDelta,
@@ -118,7 +124,7 @@ for (const [name, mutate] of [
     assert.throws(() => checkConnectorContract(input));
   });
 
-const readCurrent = (file) => readFileSync(new URL("../" + file, import.meta.url), "utf8");
+const readCurrent = administrationDelta.read;
 const accessPath = "config/route-access-manifest.json";
 const historicalBase = "5a48dff5533d58a62ae341d3f5b3c86d89ba3191";
 const artworkAccess = {
@@ -237,6 +243,21 @@ test("transfer confirmation review accepts only its exact routes and guard steps
     () => undefined,
     (file) => readCurrent(file).replace("transferConfirmation", "unverifiedHandler")
   );
+});
+
+test("the connector's own switch and named people stay outside the connector", () => {
+  const lock = { sources: structuredClone(beforeAdministrationReview.sources) };
+  const reconciliation = { ...structuredClone(lock), reviewedAdditions: 37, accessRegistrations: 2697 };
+  administrationDelta.apply(lock, reconciliation);
+  assert.deepEqual(lock.sources, administrationReview.sources);
+  assert.deepEqual([reconciliation.reviewedAdditions, reconciliation.accessRegistrations], [40, 2700]);
+  const refuses = (edit, read = readErp) =>
+    assert.throws(() =>
+      verifyConnectorAdministrationDelta({ ...administrationReview, ...edit }, beforeAdministrationReview, read)
+    );
+  refuses({ enabled: true });
+  refuses({ ids: administrationReview.ids.slice(1) });
+  refuses({}, (file) => readErp(file).replace("requirePasswordToOpen > ", ""));
 });
 
 test("private Jnah own-role read rejects any unreviewed route or enabled connector action", () => {

@@ -14,6 +14,7 @@
  * specific message keeps its own message.
  */
 import type { ApplicationLanguage } from "../applicationLanguageContract";
+import { AI_CONNECTOR_MESSAGES } from "./aiConnectorMessages";
 import { AI_WORKER_MESSAGES } from "./aiWorkerMessages";
 import { OFFLINE_COPY_MESSAGES } from "./offlineCopyMessages";
 import { formatMessage, type MessageParams } from "./messageFormat";
@@ -31,6 +32,7 @@ function ticketNotice(en: string, ar: string, fr: string): ServerMessage {
 
 export const SERVER_MESSAGES = {
   ...AI_WORKER_MESSAGES,
+  ...AI_CONNECTOR_MESSAGES,
   SYSTEM_TEMPORARILY_OFFLINE: {
     en: "Please check your internet connection.",
     ar: "يرجى التحقق من اتصالك بالإنترنت.",

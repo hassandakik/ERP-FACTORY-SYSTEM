@@ -79,7 +79,10 @@
         "POST /api/factory/intelligence-suite/balance-control/observations [requireAuth > validateRequest > <anonymous>]",
         "DELETE /api/factory/intelligence-suite/balance-control/observations/:id [requireAuth > validateRequest > <anonymous>]",
         "GET /api/factory/intelligence-suite/:feature/report [requireAuth > validateRequest > <anonymous>]",
-        "GET /api/factory/intelligence-suite/:feature/details [requireAuth > validateRequest > <anonymous>]"
+        "GET /api/factory/intelligence-suite/:feature/details [requireAuth > validateRequest > <anonymous>]",
+        "GET /api/admin/ai-connector [requireAuth > <anonymous> > <anonymous>]",
+        "POST /api/admin/ai-connector/switch [requireAuth > <anonymous> > validateRequest > requirePasswordToOpen > <anonymous>]",
+        "POST /api/admin/ai-connector/access [requireAuth > <anonymous> > validateRequest > requirePasswordToOpen > <anonymous>]"
       ],
       "routeManifestMountAdditions": [],
       "routeManifestReplacements": [

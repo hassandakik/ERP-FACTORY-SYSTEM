@@ -135,6 +135,14 @@ describe("service worker", () => {
     expect(await offline.text()).toBe("<html>shell</html>");
   });
 
+  it("leaves the page where an AI assistant asks for permission to the browser", async () => {
+    const sw = loadServiceWorker();
+    const request = navigationRequest("/oauth/authorize?client_id=claude");
+    expect(await sw.fire("fetch", { request, preloadResponse: Promise.resolve(undefined) })).toBeUndefined();
+    expect(sw.fetch).not.toHaveBeenCalled();
+    expect(sw.stores.size).toBe(0);
+  });
+
   it("keeps a prepared public app shell separate from ordinary cache eviction", async () => {
     const sw = loadServiceWorker();
     const entry = "/assets/index-abcdef.js";

@@ -406,85 +406,63 @@ export function verifyFactoryIntelligenceDelta(review,attendance,read) {
   };
 }
 
-// Private, default-disabled read-only diagnostic, never a connector tool.
-const RETURN_REPLAY_PREVIEW_ID="GET /api/intercompany-container-trading/linked-trades/:tradeId/partial-return-replay-preview#1";
-
-export function verifyPartialReturnReplayPreviewDelta(review,earlier,read){
+// Routes the ERP added that must never become a connector tool. Their rows are pinned
+// here in full, and removing exactly those rows must restore the earlier reviewed bytes.
+function verifyExcludedRoutes(review,earlier,read,base,rows){
   assert.equal(review.enabled,false);
-  assert.equal(review.base,earlier.base);
-  assert.deepEqual(review.ids,[RETURN_REPLAY_PREVIEW_ID]);
+  assert.equal(review.base,base);
+  const ids=rows.map(row=>row.id);
+  assert.deepEqual(review.ids,ids);
   assert.deepEqual(review.sources.map(entry=>entry.path),[ACCESS_MANIFEST]);
   const text=read(ACCESS_MANIFEST);
   assert.equal(blob(text),review.sources[0].blobSha);
-  assert.deepEqual(JSON.parse(text).routes.filter(row=>row.id===RETURN_REPLAY_PREVIEW_ID),[{
-    id:RETURN_REPLAY_PREVIEW_ID,
-    guards:"requireAuth > <anonymous> > <anonymous> > validateRequest > handlePreview",
-    auth:"session",companyScope:"active-company",roles:{session:{allow:["Developer","Owner"]}},permission:"none"
-  }]);
+  assert.deepEqual(JSON.parse(text).routes.filter(row=>ids.includes(row.id)),rows);
   const prior=undoRouteDelta(text,true,{additions:review.ids,guardChanges:[]});
   assert.equal(blob(prior),sourceBlob(earlier,ACCESS_MANIFEST));
   return {
     read:file=>file===ACCESS_MANIFEST?prior:read(file),
     apply(lock,reconciliation){
       for(const evidence of [lock,reconciliation])evidence.sources.find(entry=>entry.path===ACCESS_MANIFEST).blobSha=review.sources[0].blobSha;
-      reconciliation.accessRegistrations+=1;
-      reconciliation.reviewedAdditions+=1;
+      reconciliation.accessRegistrations+=rows.length;
+      reconciliation.reviewedAdditions+=rows.length;
     },
   };
 }
 
-// Private, default-disabled mutation, not a connector tool or exposed action.
-const RETURN_REPLAY_APPLY_ID="POST /api/intercompany-container-trading/linked-trades/:tradeId/partial-return-replay-apply#1";
-export function verifyPartialReturnReplayApplyDelta(review,earlier,read){
-  assert.equal(review.enabled,false);
-  assert.equal(review.base,earlier.base);
-  assert.deepEqual(review.ids,[RETURN_REPLAY_APPLY_ID]);
-  assert.deepEqual(review.sources.map(entry=>entry.path),[ACCESS_MANIFEST]);
-  const text=read(ACCESS_MANIFEST);
-  assert.equal(blob(text),review.sources[0].blobSha);
-  assert.deepEqual(JSON.parse(text).routes.filter(row=>row.id===RETURN_REPLAY_APPLY_ID),[{
-    id:RETURN_REPLAY_APPLY_ID,
-    guards:"requireAuth > <anonymous> > <anonymous> > <anonymous> > <anonymous> > <anonymous> > <anonymous> > <anonymous> > validateRequest > handleApply",
-    auth:"session",companyScope:"active-company",roles:{session:{allow:["Developer","Owner"]}},
-    permission:["mod_accounting","act_create_voucher","act_adjust_stock","fld_cost_price"]
-  }]);
-  const prior=undoRouteDelta(text,true,{additions:review.ids,guardChanges:[]});
-  assert.equal(blob(prior),sourceBlob(earlier,ACCESS_MANIFEST));
-  return {
-    read:file=>file===ACCESS_MANIFEST?prior:read(file),
-    apply(lock,reconciliation){
-      for(const evidence of [lock,reconciliation])evidence.sources.find(entry=>entry.path===ACCESS_MANIFEST).blobSha=review.sources[0].blobSha;
-      reconciliation.accessRegistrations+=1;
-      reconciliation.reviewedAdditions+=1;
-    }
-  };
-}
+// Private, default-disabled read-only diagnostic.
+const RETURN_REPLAY_PREVIEW={
+  id:"GET /api/intercompany-container-trading/linked-trades/:tradeId/partial-return-replay-preview#1",
+  guards:"requireAuth > <anonymous> > <anonymous> > validateRequest > handlePreview",
+  auth:"session",companyScope:"active-company",roles:{session:{allow:["Developer","Owner"]}},permission:"none"
+};
+export const verifyPartialReturnReplayPreviewDelta=(review,earlier,read)=>verifyExcludedRoutes(review,earlier,read,earlier.base,[RETURN_REPLAY_PREVIEW]);
 
-// Exact self-only identity check, never a connector tool or role mutation.
-const JNAH_SELF_ROLE_READ_ID="GET /api/auth/me/jnah-correction-memberships#1";
-export function verifyJnahSelfRoleReadDelta(review,earlier,read){
-  assert.equal(review.enabled,false);
-  assert.equal(review.base,"e0c712077443f5f70c45c0f2657d236311d5b734");
-  assert.deepEqual(review.ids,[JNAH_SELF_ROLE_READ_ID]);
-  assert.deepEqual(review.sources.map(entry=>entry.path),[ACCESS_MANIFEST]);
-  const text=read(ACCESS_MANIFEST);
-  assert.equal(blob(text),review.sources[0].blobSha);
-  assert.deepEqual(JSON.parse(text).routes.filter(row=>row.id===JNAH_SELF_ROLE_READ_ID),[{
-    id:JNAH_SELF_ROLE_READ_ID,
-    guards:"requireAuth > <anonymous> > validateRequest > readOwnCorrectionMemberships",
-    auth:"session",companyScope:"context-optional",roles:{session:{allow:["Developer"]}},permission:"none"
-  }]);
-  const prior=undoRouteDelta(text,true,{additions:review.ids,guardChanges:[]});
-  assert.equal(blob(prior),sourceBlob(earlier,ACCESS_MANIFEST));
-  return {
-    read:file=>file===ACCESS_MANIFEST?prior:read(file),
-    apply(lock,reconciliation){
-      for(const evidence of [lock,reconciliation])evidence.sources.find(entry=>entry.path===ACCESS_MANIFEST).blobSha=review.sources[0].blobSha;
-      reconciliation.accessRegistrations+=1;
-      reconciliation.reviewedAdditions+=1;
-    }
-  };
-}
+// Private, default-disabled mutation.
+const RETURN_REPLAY_APPLY={
+  id:"POST /api/intercompany-container-trading/linked-trades/:tradeId/partial-return-replay-apply#1",
+  guards:"requireAuth > <anonymous> > <anonymous> > <anonymous> > <anonymous> > <anonymous> > <anonymous> > <anonymous> > validateRequest > handleApply",
+  auth:"session",companyScope:"active-company",roles:{session:{allow:["Developer","Owner"]}},
+  permission:["mod_accounting","act_create_voucher","act_adjust_stock","fld_cost_price"]
+};
+export const verifyPartialReturnReplayApplyDelta=(review,earlier,read)=>verifyExcludedRoutes(review,earlier,read,earlier.base,[RETURN_REPLAY_APPLY]);
+
+// Exact self-only identity check, no role mutation.
+const JNAH_SELF_ROLE_READ={
+  id:"GET /api/auth/me/jnah-correction-memberships#1",
+  guards:"requireAuth > <anonymous> > validateRequest > readOwnCorrectionMemberships",
+  auth:"session",companyScope:"context-optional",roles:{session:{allow:["Developer"]}},permission:"none"
+};
+const LATER_BASE="e0c712077443f5f70c45c0f2657d236311d5b734";
+export const verifyJnahSelfRoleReadDelta=(review,earlier,read)=>verifyExcludedRoutes(review,earlier,read,LATER_BASE,[JNAH_SELF_ROLE_READ]);
+
+// The connector's own switch and named people: an AI must never be able to open its own access.
+const connectorAdministration=(id,guards,scope={})=>({id,guards:"requireAuth > <anonymous> > "+guards,auth:"session",companyScope:"active-company",...scope,roles:{session:{allow:["Developer","Admin"]}},permission:"none"});
+const CONNECTOR_ADMINISTRATION=[
+  connectorAdministration("GET /api/admin/ai-connector#1","<anonymous>"),
+  connectorAdministration("POST /api/admin/ai-connector/switch#1","validateRequest > requirePasswordToOpen > <anonymous>"),
+  connectorAdministration("POST /api/admin/ai-connector/access#1","validateRequest > requirePasswordToOpen > <anonymous>",{crossCompany:["authorized-companies"]}),
+];
+export const verifyConnectorAdministrationDelta=(review,earlier,read)=>verifyExcludedRoutes(review,earlier,read,LATER_BASE,CONNECTOR_ADMINISTRATION);
 
 // The transfer shortage question, the draft-charge revision route, the developer
 // offline switch and an earlier request limit: one reviewed record, never a tool.
