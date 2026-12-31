@@ -195,7 +195,7 @@ No files in the existing web app (`client/`, `server/`, `shared/`) were changed.
 | `npm run icons` | Re-generate all icon sizes from source logo |
 | `npm run build:unsigned` | Build MSIX without local signing — use for Store upload |
 | `npm run build:msix` | Build MSIX with local code-signing certificate (sideload/enterprise) |
-| `npm run build:installer` | Build `.exe` NSIS installer for direct distribution |
+| `npm run build:installer` | Build the NSIS payload locally for testing |
 
 ---
 
@@ -225,7 +225,7 @@ The app can keep a copy of your companies on the PC and open it when the interne
 is down. Work saved there is sent to the cloud when the internet is back (a PC with
 `"entries": false` in `offline-pc.json` can only view; `"offlineCopy": false` keeps no
 copy). It is part of every build that includes the staged
-server. The `build-msix` job uploads such an installer (`.exe`, unsigned) next to
+server. The `build-msix` job uploads such an installer (`.exe`, signed with the internal DAKZO identity) next to
 the online-only Store package. To build it yourself
 (on Windows, copy `dist/` from a Linux or CI build instead of running the first
 command: some source file names differ only in upper and lower case):
@@ -240,3 +240,86 @@ npm run build:all            # Windows, or: npm run build:mac
 Then sign in as usual. Clicking the status in the top bar
 shows the last sync and any failure (details in `offline-pc.log`). Details and limits are in
 `docs/operations/factory-offline-operations-runbook.md` (Full offline mode).
+
+## DAKZO Windows releases
+
+The Windows download at `/windows/index.html` points to `DAKZO-Setup.exe`.
+Run it again at the same version for repair, reinstallation or removal.
+Repair and reinstall both replay the verified application package. Neither
+requests deletion of user data. The installed updater consumes the smaller
+versioned NSIS payload and block map. Keep the existing app ID and update URL.
+
+### Owner setup before the first signed release
+
+These steps are for internally managed Windows PCs. Windows does not recognize
+this certificate on other PCs. SmartScreen and administrator prompts can still
+appear. Leave Windows security settings enabled.
+
+1. In GitHub Settings → Environments create **windows-signing**. Under Deployment
+   branches and tags choose **Selected branches and tags**, add just the branch
+   `main` and no tags. Protect main and review workflow changes. Anyone who can
+   modify trusted release code can potentially use the signing key.
+2. On a private admin PC use PowerShell 7 and the GitHub CLI. From the reviewed
+   repository checkout run the commands below. The scripts never need your
+   password in a command argument. They use your GitHub account's environment
+   secret and variable permissions.
+
+```powershell
+gh auth login
+./desktop/signing/create-identity.ps1
+./desktop/signing/configure-github.ps1
+```
+
+3. Keep the encrypted `$HOME/DAKZO-Signing/PRIVATE.pfx` offline and back up the
+   password separately. Do not commit either. Record the printed SHA-256
+   fingerprint separately from the PC folder. To retry upload run only
+   `configure-github.ps1`. It rewraps the same key under a new random password,
+   sets environment secrets `DAKZO_PFX_BASE64` and `DAKZO_PFX_PASSWORD`, and sets
+   the public variable `DAKZO_CERT_SHA256`. Never create a key per release.
+4. Enroll managed PCs before enabling the signed feed. For qualification,
+   run Native Builds → desktop-release from main with a numeric three-part
+   version. Test fresh installs, upgrades and removal with offline data on a
+   Windows test PC. A desktop-update dispatch or a matching main push publishes
+   automatically after checks. Store builds keep Microsoft's separate signing.
+
+### One-time PC enrollment
+
+Copy only the **PC** folder from the owner through a trusted channel. It contains
+`DAKZO.cer`, `identity.ps1` and `enroll-pc.ps1`. Check that the scripts are the
+reviewed copies. Obtain the 64-character fingerprint separately from the owner.
+Place the first signed `DAKZO-Setup.exe` in that folder if available.
+
+In an administrator PowerShell window opened in the PC folder, run
+
+```powershell
+./enroll-pc.ps1 -Fingerprint (Read-Host 'Owner SHA-256')
+```
+
+The script checks the fingerprint, identity, validity and code-signing-only
+extensions. It trusts this public certificate for all users in Local Machine
+Trusted Root Certification Authorities and Trusted Publishers. This is a
+machine-wide trust decision for software signed with this key. If setup is
+present, the script checks its signature and timestamp. If setup was absent,
+rerun with setup present before first launch. Stop on any error.
+
+Close the elevated window and open the verified setup normally. Existing
+unsigned installations cannot authenticate the first transition. Use the
+verified setup directly. Later installs check the pinned certificate automatically.
+The setup, application, update and uninstaller use the same certificate.
+A failed signing or verification step blocks publication.
+
+### Renewal and removal
+
+The certificate lasts five years. Monitor its expiry and plan a supervised
+replacement before expiry, or immediately if the key is compromised. Pause
+publishing, rotate the GitHub secrets and pin, enroll each PC with the new public
+certificate, and install the independently verified replacement setup manually.
+The old client intentionally rejects a new key. From the old PC folder remove
+the old trust, including after expiry, with
+
+```powershell
+./enroll-pc.ps1 -Remove -Fingerprint (Read-Host 'Old owner SHA-256')
+```
+
+The removal command targets only the matching certificate. Application
+uninstallation does not change machine trust.

@@ -1,0 +1,204 @@
+@import url("installer.css");
+* {
+  box-sizing: border-box;
+}
+:root {
+  font:
+    clamp(15px, 1.8vw, 24px)/1.4 "Segoe UI",
+    Arial,
+    sans-serif;
+  color: #0f172a;
+}
+body {
+  margin: 0;
+  --navy: #0f172a;
+}
+header,
+aside {
+  background: var(--navy);
+  color: white;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+}
+header {
+  padding: 1.2vw 3vw;
+  gap: 1rem;
+  font-size: 1.55rem;
+}
+i {
+  display: block;
+  width: 2.5em;
+  aspect-ratio: 1;
+  background: center/240% url(dakzo-icon-512-v2.png);
+}
+nav {
+  margin-left: auto;
+  display: flex;
+  gap: 3vw;
+  font-size: 1rem;
+}
+nav a {
+  color: white;
+  text-decoration: none;
+}
+main {
+  padding: 3vw;
+  display: flex;
+  flex-direction: column;
+}
+.hero {
+  display: grid;
+  grid-template-columns: 44% 56%;
+  align-items: center;
+  min-height: 70vh;
+}
+.hero h1 {
+  font-size: 4.65vw;
+}
+h1 {
+  font-size: 2.35em;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  margin: 0.25em 0;
+}
+p {
+  color: #465063;
+  margin: 0.6em 0;
+}
+a {
+  color: #005abe;
+  font-weight: 600;
+}
+button,
+.primary {
+  font:
+    600 1em "Segoe UI",
+    Arial,
+    sans-serif;
+  cursor: pointer;
+  color: inherit;
+  background: white;
+  border: 1px solid #a6afbd;
+  border-radius: 0.42em;
+  padding: 0.65em 1.25em;
+  transition:
+    transform 0.18s,
+    filter 0.18s;
+}
+.primary {
+  background: linear-gradient(110deg, #ff8008, #ffa01a);
+  border-color: transparent;
+  text-decoration: none;
+  font-weight: 700;
+}
+.hero .primary {
+  display: inline-block;
+  margin-top: 1.2em;
+  font-size: 1.42rem;
+}
+button:hover,
+.primary:hover {
+  filter: brightness(0.95);
+  transform: translateY(-2px);
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+footer {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1em;
+  border-top: 1px solid #c5cbd1;
+  padding-top: 1em;
+}
+footer a,
+footer .link {
+  margin-right: auto;
+}
+#notes {
+  margin-top: 5rem;
+  white-space: pre-line;
+}
+.art {
+  background-size: var(--size);
+  background-position: var(--pos);
+  background-repeat: no-repeat;
+  width: 100%;
+  margin: auto;
+  animation: arrive 0.6s ease-out;
+}
+.download {
+  background-image: url(art/download.webp);
+  --size: 183.73205741626793%;
+  --pos: 100% 51.207729468599034%;
+  aspect-ratio: 836/610;
+}
+.welcome {
+  background-image: url(art/welcome.webp);
+  --size: 144.9056603773585%;
+  --pos: 94.53781512605042% 59.02439024390244%;
+  aspect-ratio: 1060/614;
+}
+.progress {
+  background-image: url(art/progress.webp);
+  --size: 160%;
+  --pos: 84.375% 35.95959595959596%;
+  aspect-ratio: 960/529;
+}
+.complete {
+  background-image: url(art/complete.webp);
+  --size: 168.7912087912088%;
+  --pos: 82.26837060702876% 44.68937875751503%;
+  aspect-ratio: 910/525;
+}
+[hidden] {
+  display: none !important;
+}
+@keyframes flow {
+  to {
+    background-position: 200%;
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  progress::-webkit-progress-value {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media (max-width: 720px) {
+  .hero {
+    display: block;
+  }
+  .hero h1 {
+    font-size: 3rem;
+  }
+  nav {
+    display: none;
+  }
+  .hero .primary {
+    font-size: 1.1rem;
+  }
+  .native {
+    grid-template-columns: 0 100%;
+  }
+  .native aside {
+    overflow: hidden;
+  }
+  .row {
+    flex-wrap: wrap;
+  }
+  .native main > .art {
+    max-width: 100%;
+  }
+}

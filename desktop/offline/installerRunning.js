@@ -3,7 +3,7 @@
 const { execFile } = require('child_process');
 
 /** Matches artifactName in electron-builder.config.js. */
-const INSTALLER = 'HMD-ERP-Setup';
+const INSTALLER = 'DAKZO-Update';
 const LONGEST_WAIT_MS = 5 * 60 * 1000;
 
 /** Whether an installer of this app runs on this PC. */

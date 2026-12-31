@@ -28,6 +28,12 @@ function loadUpdater({ app }) {
     }
   };
   autoUpdater.logger = { info: log('info'), warn: log('warn'), error: log('error') };
+  const { dakzoFingerprint } = require('./package.json');
+  if (!/^[a-f0-9]{64}$/i.test(dakzoFingerprint || '')) {
+    log('error')('The installed app has no signing fingerprint. Automatic updates are disabled.');
+    return null;
+  }
+  require('./setup/signature').pinUpdates(autoUpdater, dakzoFingerprint);
   autoUpdater.disableWebInstaller = true;
   return autoUpdater;
 }
@@ -56,7 +62,9 @@ function createQuestion({ updater, localMode, dialog, getMainWindow, now }) {
     open = true;
     askedAt = now();
     updater.logger?.info(`Asking to install ${info.version}`);
-    const { response } = await dialog.showMessageBox(getMainWindow(), {
+    const { response } = await (dialog.askUpdate
+      ? dialog.askUpdate(getMainWindow(), info)
+      : dialog.showMessageBox(getMainWindow(), {
       type: 'info',
       title: 'Update ready',
       message: `Version ${info.version} is ready to install.`,
@@ -64,9 +72,9 @@ function createQuestion({ updater, localMode, dialog, getMainWindow, now }) {
       buttons: ['Restart and update', 'When I close the app'],
       defaultId: 0,
       cancelId: 1,
-    });
+    }));
     open = false;
-    if (response !== 0) return;
+    if (response !== 0 || !mayInstall(info, localMode)) return;
     // The local database must be closed before the installer replaces its files.
     await localMode.stop();
     updater.quitAndInstall(true, true);

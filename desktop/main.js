@@ -15,6 +15,12 @@ const APP_URL = 'https://www.hmdinternationalgroup.com';
 const APP_NAME = 'ERP Warehouse';
 const ICON_PATH = path.join(__dirname, 'icons', 'icon.ico');
 
+// Keep the original profile and offline PostgreSQL cluster across the display-name change.
+if (process.platform === 'win32' && app.isPackaged && !app.commandLine.hasSwitch('user-data-dir')) {
+  const previous = path.join(app.getPath('appData'), 'HMD ERP + FACTORY SYSTEM');
+  if (require('node:fs').existsSync(previous)) app.setPath('userData', previous);
+}
+
 // The window with its top bar, the ERP page in it, and `show` for the bar (frame/frame.js).
 let frame = null;
 const getMainWindow = () => frame && frame.window;
@@ -78,7 +84,12 @@ const cloudWatch = createCloudWatch({
   onChange: showStatus,
 });
 
-const updates = createUpdates({ app, updater: loadUpdater({ app }), localMode, dialog, getMainWindow });
+const updates = createUpdates({ app, updater: loadUpdater({ app }), localMode,
+  dialog: {
+    showMessageBox: (...args) => dialog.showMessageBox(...args),
+    askUpdate: (parent, info) => require('./setup/window').askUpdate(parent, info, app.getVersion()),
+  },
+  getMainWindow });
 
 function copyReady() {
   if (office.copy.ready()) cloudWatch.copyReady();
