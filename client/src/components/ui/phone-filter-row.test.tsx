@@ -16,7 +16,7 @@ describe("PhoneFilterRow", () => {
   it("folds the filters behind one button on phones and opens them on demand", () => {
     row();
     const toggle = screen.getByTestId("button-phone-filters");
-    const panel = screen.getByRole("button", { name: "Date" }).parentElement!;
+    const panel = screen.getByRole("button", { name: "Date" }).parentElement as HTMLElement;
     expect(toggle.textContent).toContain("Column filters");
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(toggle.getAttribute("aria-controls")).toBe(panel.id);

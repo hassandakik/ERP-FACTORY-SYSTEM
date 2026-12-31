@@ -1,31 +1,33 @@
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Truck } from "lucide-react";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
+import { shellText, type ShellMessageKey } from "@/i18n/catalog/shell";
 import type { NavItem } from "@/components/sidebar/SidebarSectionGroup";
 
 /** The heading of the first group in the phone page menu. */
 export const QUICK_ENTRY_LABEL = "New entry";
 
-interface QuickEntry extends NavItem {
+interface QuickEntry extends Omit<NavItem, "title"> {
+  titleKey: ShellMessageKey;
   /** The Factory setting that hides this voucher form from a user. */
   hideKey?: string;
 }
 
 const ERP_ENTRIES: readonly QuickEntry[] = [
-  { title: "New payment", url: "/vouchers?tab=payment", icon: ArrowUpRight },
-  { title: "New receipt", url: "/vouchers?tab=receipt", icon: ArrowDownLeft },
-  { title: "New stock transfer", url: "/vouchers?tab=transfer", icon: ArrowLeftRight },
+  { titleKey: "shell.nav.newPayment", url: "/vouchers?tab=payment", icon: ArrowUpRight },
+  { titleKey: "shell.nav.newReceipt", url: "/vouchers?tab=receipt", icon: ArrowDownLeft },
+  { titleKey: "shell.nav.newStockTransfer", url: "/vouchers?tab=transfer", icon: ArrowLeftRight },
 ];
 
 const FACTORY_ENTRIES: readonly QuickEntry[] = [
-  { title: "New loading", url: "/factory/sales/loading/new", icon: Truck },
+  { titleKey: "shell.nav.newLoading", url: "/factory/sales/loading/new", icon: Truck },
   {
-    title: "New payment",
+    titleKey: "shell.nav.newPayment",
     url: "/factory/vouchers?tab=payment",
     icon: ArrowUpRight,
     hideKey: "hide_tab_vouchers_payment",
   },
   {
-    title: "New receipt",
+    titleKey: "shell.nav.newReceipt",
     url: "/factory/vouchers?tab=receipt",
     icon: ArrowDownLeft,
     hideKey: "hide_tab_vouchers_receipt",
@@ -45,6 +47,6 @@ export function quickEntryItems(
   if (hasRolePermission(role, "restricted.view_only")) return [];
   return (shell === "erp" ? ERP_ENTRIES : FACTORY_ENTRIES)
     .filter((entry) => !entry.hideKey || !hiddenKeys.includes(entry.hideKey))
-    .filter((entry) => isVisible({ ...entry, url: entry.url.split("?")[0] ?? entry.url }))
-    .map(({ title, url, icon }) => ({ title, url, icon }));
+    .filter((entry) => isVisible({ title: "", icon: entry.icon, url: entry.url.split("?")[0] ?? entry.url }))
+    .map(({ titleKey, url, icon }) => ({ title: shellText(titleKey), url, icon }));
 }

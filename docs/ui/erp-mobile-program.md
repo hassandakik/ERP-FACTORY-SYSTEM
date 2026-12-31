@@ -41,7 +41,10 @@ actions beside it.
 ERP layout:
 
 - **Phones:** a lone Back control sits inline before the title; actions wrap
-  into evenly filled rows under the title and keep their full labels.
+  into evenly filled rows under the title and keep their full labels. With more than two
+  actions, one main action and a **More** button show; More opens the rest below. The main
+  action is the one marked `data-phone-primary`, else the filled button, else the last one
+  that does not delete. Status badges always stay in view.
 - **`sm` and up:** navigation sits on its own row, and the title and actions
   share a row with actions aligned to the end (unchanged desktop layout).
 - **Factory, Properties and POS:** these modes keep the established header
@@ -55,6 +58,18 @@ Pages that intentionally keep a panel-owned heading instead of a page header:
 | `/agents` | Master/detail ledger tool with a panel-owned heading. On phones it shows the agent list and the statement as separate screens (R2). |
 | `/chat` | Messaging workspace with a fixed-height conversation layout. |
 | `/spreadsheet` (open workbook) | Full-bleed editor toolbar; the library view uses `PageHeader`. |
+
+### Column filters and toolbars (`client/src/components/ui/phone-filter-row.tsx`)
+
+- Column filters above a card list sit in `PhoneFilterRow` (or `PhoneFilterMenus` inside an
+  existing row): one **Column filters** button on phones, with a dot while a rule is active.
+- Second-rank toolbar controls (columns, export, print) sit in `PhoneMoreActions`.
+- Both render their children in place from `sm` up, so the desktop layout does not change.
+
+### Page menu (`client/src/components/sidebar/quickEntry.ts`)
+
+The phone menu starts with **New entry**: the forms staff open every day, shown only when the
+person may open the page.
 
 ### Dialogs and forms (`client/src/styles/mobile/erp-mobile-operations.css`)
 
