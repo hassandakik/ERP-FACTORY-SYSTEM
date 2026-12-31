@@ -459,8 +459,8 @@ export const verifyJnahSelfRoleReadDelta=(review,earlier,read)=>verifyExcludedRo
 const connectorAdministration=(id,guards,scope={})=>({id,guards:"requireAuth > <anonymous> > "+guards,auth:"session",companyScope:"active-company",...scope,roles:{session:{allow:["Developer","Admin"]}},permission:"none"});
 const CONNECTOR_ADMINISTRATION=[
   connectorAdministration("GET /api/admin/ai-connector#1","<anonymous>"),
-  connectorAdministration("POST /api/admin/ai-connector/switch#1","validateRequest > requirePasswordToOpen > <anonymous>"),
-  connectorAdministration("POST /api/admin/ai-connector/access#1","validateRequest > requirePasswordToOpen > <anonymous>",{crossCompany:["authorized-companies"]}),
+  connectorAdministration("POST /api/admin/ai-connector/switch#1","requirePasswordToOpen > validateRequest > <anonymous>"),
+  connectorAdministration("POST /api/admin/ai-connector/access#1","requirePasswordToOpen > validateRequest > <anonymous>",{crossCompany:["authorized-companies"]}),
 ];
 export const verifyConnectorAdministrationDelta=(review,earlier,read)=>verifyExcludedRoutes(review,earlier,read,LATER_BASE,CONNECTOR_ADMINISTRATION);
 
