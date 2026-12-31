@@ -1,0 +1,7 @@
+{
+  "bump": "minor",
+  "created": "2026-12-31T12:36:55.610Z",
+  "changes": [
+    "Select several locations in View All Stock to see their combined quantities and values and export the selection."
+  ]
+}

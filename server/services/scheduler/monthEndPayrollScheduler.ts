@@ -1,3 +1,4 @@
+import { DEFAULT_COMPANY_TIME_ZONE } from "@shared/companyTimeZone";
 import { pool } from "../../db";
 import { logger } from "../../lib/logger";
 
@@ -25,7 +26,7 @@ type LocalDateTime = {
 };
 
 function localDateTime(now: Date, configuredTimezone: string | null | undefined): LocalDateTime {
-  const requestedTimezone = configuredTimezone?.trim() || "UTC";
+  const requestedTimezone = configuredTimezone?.trim() || DEFAULT_COMPANY_TIME_ZONE;
   let timezone = requestedTimezone;
   let timezoneFallback = false;
   let formatter: Intl.DateTimeFormat;
@@ -41,10 +42,10 @@ function localDateTime(now: Date, configuredTimezone: string | null | undefined)
       hourCycle: "h23",
     });
   } catch {
-    timezone = "UTC";
+    timezone = DEFAULT_COMPANY_TIME_ZONE;
     timezoneFallback = true;
     formatter = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "UTC",
+      timeZone: DEFAULT_COMPANY_TIME_ZONE,
       year: "numeric",
       month: "2-digit",
       day: "2-digit",
@@ -117,7 +118,7 @@ export function monthEndPayrollPeriodAt(
 /**
  * Discover active ERP companies dynamically on every tick. There is deliberately
  * no company allowlist or one-time enrollment step: ERP companies created later
- * are picked up automatically, and a missing company_settings row means UTC,
+ * are picked up automatically, and a missing company_settings row means Beirut time,
  * matching companyBusinessDate's existing fallback.
  *
  * Salary expense accounts are not pre-created during discovery. The existing
@@ -226,20 +227,18 @@ export async function runMonthEndPayrollSchedulerTick(now: Date = new Date()): P
 
   if (postingEnabled) {
     const { postMonthEndPayrollCalculations } = await import("../payroll/monthlyPayrollPostingService");
-    const invalidTimezoneSet = new Set(invalidTimezoneCompanies);
-    const safeCalculations = result.calculations.filter((calculation) => !invalidTimezoneSet.has(calculation.companyId));
+    const isHeld = (item: { companyId: number }) => invalidTimezoneCompanies.includes(item.companyId);
+    const safeCalculations = result.calculations.filter((calculation) => !isHeld(calculation));
     postingResults = await postMonthEndPayrollCalculations(safeCalculations);
     postingResults.push(
-      ...result.calculations
-        .filter((calculation) => invalidTimezoneSet.has(calculation.companyId))
-        .map((calculation) => ({
-          companyId: calculation.companyId,
-          payrollMonth: calculation.payrollMonth,
-          status: "held",
-          employeeCount: calculation.calculatedEmployees,
-          totalSalary: calculation.totalBaseSalary,
-          heldReasons: { INVALID_COMPANY_TIMEZONE: 1 },
-        }))
+      ...result.calculations.filter(isHeld).map((calculation) => ({
+        companyId: calculation.companyId,
+        payrollMonth: calculation.payrollMonth,
+        status: "held",
+        employeeCount: calculation.calculatedEmployees,
+        totalSalary: calculation.totalBaseSalary,
+        heldReasons: { INVALID_COMPANY_TIMEZONE: 1 },
+      }))
     );
   }
 
@@ -251,7 +250,9 @@ export async function runMonthEndPayrollSchedulerTick(now: Date = new Date()): P
     }, {});
     const posting = postingByCompany.get(calculation.companyId);
     logger.info(
-      postingEnabled ? "Monthly payroll calculation and posting attempt completed" : "Monthly payroll calculation completed; posting remains disabled",
+      postingEnabled
+        ? "Monthly payroll calculation and posting attempt completed"
+        : "Monthly payroll calculation completed; posting remains disabled",
       {
         module: "scheduler",
         action: "automaticMonthlyPayroll",

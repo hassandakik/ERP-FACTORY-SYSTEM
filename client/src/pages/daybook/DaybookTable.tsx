@@ -184,9 +184,9 @@ function DateTimeTableHeader({
 }) {
   const { t } = useModuleTranslation(daybookCatalog);
   return (
-    <TableHeader className="sticky top-0 z-20 bg-muted [&_th]:bg-muted [&_th]:text-foreground/90">
+    <TableHeader className="sticky top-0 z-20 bg-primary">
       <TableRow>
-        <TableHead className="sticky start-0 bg-muted z-10">
+        <TableHead className="sticky start-0 z-10">
           <span className="flex items-center gap-1">{columnHeaders.date ?? t("daybook.dateTime")}</span>
         </TableHead>
         <TableHead>

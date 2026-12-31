@@ -2,6 +2,8 @@ import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 // Extracted from ./Customers.tsx
 import { drCrClass } from "@/lib/balanceSide";
 import { Building2, Pencil } from "lucide-react";
+import { BLUE_HEAD_CLASS } from "@/components/pageLook";
+import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErpListTable, ErpRecordAction } from "@/erp-core";
@@ -50,7 +52,7 @@ export function CompanyCustomersContent({
 >) {
   const { t } = useModuleTranslation(partiesHubCatalog);
   return (
-    <div className="border rounded-xl overflow-hidden">
+    <div className={cn("overflow-hidden rounded-2xl border bg-card", BLUE_HEAD_CLASS)}>
       <ErpListTable
         pageKey="customers"
         companyId={selectedCompany?.id}
@@ -184,7 +186,7 @@ function EditCustomerSection({
 function renderTableHeader() {
   return (
     <TableHeader>
-      <TableRow className="bg-muted/40 hover:bg-muted/40">
+      <TableRow>
         <TableHead className="text-xs h-9 font-semibold">{uiLabel("customer")}</TableHead>
         <TableHead className="text-xs h-9 font-semibold text-end">{uiLabel("balance")}</TableHead>
         <TableHead className="text-xs h-9 font-semibold w-[60px]">

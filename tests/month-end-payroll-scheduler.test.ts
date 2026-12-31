@@ -44,15 +44,15 @@ describe("month-end payroll period resolver", () => {
     expect(monthEndPayrollPeriodAt(new Date("2027-02-28T23:30:00.000Z"), "UTC")?.payrollMonth).toBe("2027-02");
   });
 
-  it("falls back to UTC when a company timezone is missing or invalid", () => {
-    expect(monthEndPayrollPeriodAt(new Date("2026-12-31T23:00:00.000Z"), null)).toMatchObject({
+  it("falls back to Beirut when a company timezone is missing or invalid", () => {
+    expect(monthEndPayrollPeriodAt(new Date("2026-12-31T21:00:00.000Z"), null)).toMatchObject({
       payrollMonth: "2026-12",
-      timezone: "UTC",
+      timezone: "Asia/Beirut",
       timezoneFallback: false,
     });
-    expect(monthEndPayrollPeriodAt(new Date("2026-12-31T23:00:00.000Z"), "Not/A_Timezone")).toMatchObject({
+    expect(monthEndPayrollPeriodAt(new Date("2026-12-31T21:00:00.000Z"), "Not/A_Timezone")).toMatchObject({
       payrollMonth: "2026-12",
-      timezone: "UTC",
+      timezone: "Asia/Beirut",
       timezoneFallback: true,
     });
   });

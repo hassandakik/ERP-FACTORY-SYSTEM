@@ -1,5 +1,5 @@
-import { format } from "date-fns";
 import Decimal from "decimal.js";
+import { toIsoLocalDate } from "@/lib/format/dates";
 import type { VoucherFormData } from "./voucherTypes";
 import type { JournalFormData } from "./journalform/types";
 
@@ -27,7 +27,7 @@ export function paymentSplitSource(data: VoucherFormData): SplitEditorSource {
   const entries = data.entries.filter(entered);
   const line = entries[0];
   return {
-    date: format(data.voucherDate, "yyyy-MM-dd"),
+    date: toIsoLocalDate(data.voucherDate),
     total: line?.amount ?? "",
     cashAccountType: data.paymentAccountType,
     cashAccountId: data.paymentAccountId,
@@ -50,7 +50,7 @@ export function journalSplitSource(data: JournalFormData): SplitEditorSource {
   const debit = entries.find((line) => line.type === "DR");
   const credit = entries.find((line) => line.type === "CR");
   return {
-    date: format(data.voucherDate, "yyyy-MM-dd"),
+    date: toIsoLocalDate(data.voucherDate),
     total: debit?.amount ?? "",
     cashAccountType: credit?.accountType ?? "",
     cashAccountId: credit?.accountId ?? 0,

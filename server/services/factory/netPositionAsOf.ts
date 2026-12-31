@@ -1,17 +1,17 @@
 import { eq, sql, type SQL } from "drizzle-orm";
 import { companySettings } from "@shared/schema";
 import {
-  isValidNetPositionTimezone,
   netPositionBusinessDay,
   resolveFactoryNetPositionDay,
   type FactoryNetPositionAsOf,
 } from "@shared/factoryNetPositionAsOf";
+import { companyTimeZone } from "@shared/companyTimeZone";
 import { db, type DatabaseOrTransaction } from "../../db";
 
 /**
  * Resolve the report's date exactly once AFTER the factory company has been
  * resolved. The requesting browser's X-Client-Date header does not define a
- * shared financial cutoff. An unconfigured/invalid timezone falls back to UTC.
+ * shared financial cutoff. An unconfigured/invalid timezone falls back to Beirut.
  */
 export async function resolveFactoryNetPositionAsOf(
   companyId: number,
@@ -24,8 +24,7 @@ export async function resolveFactoryNetPositionAsOf(
     .from(companySettings)
     .where(eq(companySettings.companyId, companyId))
     .limit(1);
-  const configuredTimezone = settings?.timezone;
-  const timeZone = isValidNetPositionTimezone(configuredTimezone) ? configuredTimezone : "UTC";
+  const timeZone = companyTimeZone(settings?.timezone);
   const businessToday = netPositionBusinessDay(now, timeZone);
   const asOf = resolveFactoryNetPositionDay(requestedAsOf, businessToday);
   return {

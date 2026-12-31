@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   FactoryNetPositionDateError,
   isValidNetPositionDate,
-  isValidNetPositionTimezone,
   netPositionBusinessDay,
   resolveFactoryNetPositionDay,
 } from "../shared/factoryNetPositionAsOf";
@@ -24,14 +23,6 @@ describe("Factory Net Position business-day contract", () => {
     expect(netPositionBusinessDay(instant, "America/New_York")).toBe("2026-10-20");
     expect(netPositionBusinessDay(instant, "UTC")).toBe("2026-10-21");
     expect(netPositionBusinessDay(new Date("2026-10-20T22:30:00Z"), "Asia/Beirut")).toBe("2026-10-21");
-  });
-
-  it("only accepts configured IANA time zones, never browser as a shared business timezone", () => {
-    expect(isValidNetPositionTimezone("Asia/Beirut")).toBe(true);
-    expect(isValidNetPositionTimezone("Africa/Lubumbashi")).toBe(true);
-    expect(isValidNetPositionTimezone("browser")).toBe(false);
-    expect(isValidNetPositionTimezone("Not/AZone")).toBe(false);
-    expect(isValidNetPositionTimezone(null)).toBe(false);
   });
 
   it("includes the full chosen day and refuses future or impossible dates", () => {

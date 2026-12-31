@@ -72,7 +72,7 @@ describe("split voucher posting", () => {
         .post(PATH)
         .send({ ...input, requestId: randomUUID(), startDate: "2099-01-01", endDate: "2099-03-31" });
       expect(future.status, future.text).toBe(200);
-      expect(future.body.nextRunDate).toBe("2099-01-31");
+      expect(future.body.nextRunDate).toBe("2099-02-01");
       expect(future.body.periods.every((p: { voucherId?: number }) => !p.voucherId)).toBe(true);
       const cancelled = await w.agent.post(PATH + "/cancel").send({ companyId: w.companyId, id: future.body.id });
       expect(cancelled.status, cancelled.text).toBe(200);

@@ -495,5 +495,19 @@
   "location-inventory.withoutCost2": "without cost",
   "location-inventory.yourInventoryLocations": "Your inventory locations",
   "location-inventory.yourLocations": "Your locations",
-  "location-inventory.yourRoleDoesNot": "Your role does not have permission to send cost price and total inventory value."
+  "location-inventory.yourRoleDoesNot": "Your role does not have permission to send cost price and total inventory value.",
+  "location-inventory.negativeItems_one": "{count} negative item",
+  "location-inventory.negativeItems_other": "{count} negative items",
+  "location-inventory.noNegativeStock": "No negative stock",
+  "location-inventory.linked": "Linked",
+  "location-inventory.notLinked": "Not linked",
+  "location-inventory.stockReport": "Stock report",
+  "location-inventory.reportOn": "On",
+  "location-inventory.reportOff": "Off",
+  "location-inventory.beirutFactory": "Beirut Factory",
+  "location-inventory.beirutFactoryBl": "Beirut Factory · BL",
+  "location-inventory.beirutFactoryAvailable": "Current available bales across Beirut Factory",
+  "location-inventory.beirutFactoryStockBl": "Stock in hand (BL)",
+  "location-inventory.beirutFactoryUnavailable": "Beirut Factory stock unavailable.",
+  "location-inventory.matchedItemsOf": "Matched items: {matched} / {total}"
 }

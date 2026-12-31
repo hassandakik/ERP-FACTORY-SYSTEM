@@ -777,5 +777,8 @@
   "factory-raw.youAreAboutTo": "Vous êtes sur le point de retirer les balles sélectionnées du stock comme déchets.",
   "factory-raw.zebraFailed": "Échec de Zebra",
   "factory-raw.zebraRawIsMonochrome": "Zebra RAW est monochrome ; utilisez une imprimante couleur pour conserver le logo et les marques de priorité.",
-  "factory-raw.zeroCostSources": "Sources à coût nul"
+  "factory-raw.zeroCostSources": "Sources à coût nul",
+  "factory-raw.checksAndAuditFiles": "Contrôles et fichiers d'audit",
+  "factory-raw.checksAndAuditFilesHint": "Contrôles des coûts, des poids et du stock, avec leurs fichiers CSV",
+  "factory-raw.automaticCheckOverdue": "Contrôle automatique en retard"
 }

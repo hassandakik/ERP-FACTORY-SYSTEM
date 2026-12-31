@@ -126,14 +126,13 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
         isProperties={isProperties}
         navigate={navigate}
         recordChanges={recordChanges}
+        totalWeOwe={state.summary.balanceSides.weOwe}
         sortedSuppliers={shownSuppliers}
       />
     );
   return (
     <div className="space-y-5 py-3 sm:p-6">
-      {embedded ? (
-        <div className="flex flex-wrap justify-end gap-2">{headerActions}</div>
-      ) : (
+      {!embedded && (
         <PageHeader title={t("suppliers.suppliers")} subtitle={t("suppliers.subtitle")} showBackButton={false}>
           {headerActions}
         </PageHeader>
@@ -163,11 +162,9 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
           </Button>
         }
         actions={
-          hasActiveFilters ? (
-            <Button variant="outline" type="button" onClick={resetFilters} data-testid="button-reset-filters">
-              {t("suppliers.resetFilters")}
-            </Button>
-          ) : undefined
+          <SupplierListActions showReset={hasActiveFilters} onReset={resetFilters} embedded={embedded}>
+            {headerActions}
+          </SupplierListActions>
         }
       />
       {/* Supplier list */}
@@ -235,5 +232,30 @@ function NoMatchingSuppliers() {
         <p className="text-xs text-muted-foreground mt-0.5">{t("suppliers.tryAdjustingYourSearch")}</p>
       </div>
     </div>
+  );
+}
+
+/** Reset while a filter is on, then the page's own actions when the hub shows the heading. */
+function SupplierListActions({
+  showReset,
+  onReset,
+  embedded,
+  children,
+}: {
+  showReset: boolean;
+  onReset: () => void;
+  embedded?: boolean;
+  children: React.ReactNode;
+}) {
+  const { t } = useModuleTranslation(suppliersCatalog);
+  return (
+    <>
+      {showReset && (
+        <Button variant="outline" type="button" onClick={onReset} data-testid="button-reset-filters">
+          {t("suppliers.resetFilters")}
+        </Button>
+      )}
+      {embedded && children}
+    </>
   );
 }

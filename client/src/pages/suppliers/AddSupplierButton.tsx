@@ -22,7 +22,7 @@ export function AddSupplierButton({ label, propertiesRole, navigate, onCreated }
   return (
     <Button
       type="button"
-      variant="outline"
+      variant="default"
       onClick={() => navigate("/properties/master-data?entity=supplier")}
       data-testid="button-properties-add-supplier"
     >
@@ -37,7 +37,7 @@ function ErpAddSupplier({ label, onCreated }: Pick<AddSupplierButtonProps, "labe
   if (!canCreate("POST", API.suppliers.list.path)) return null;
   return (
     <>
-      <Button type="button" variant="outline" onClick={() => setOpen(true)} data-testid="button-add-supplier">
+      <Button type="button" onClick={() => setOpen(true)} data-testid="button-add-supplier">
         <Plus className="h-4 w-4 me-2" /> {label}
       </Button>
       <MasterDataCreateDialog entityType="supplier" open={open} onOpenChange={setOpen} onCreated={onCreated} />

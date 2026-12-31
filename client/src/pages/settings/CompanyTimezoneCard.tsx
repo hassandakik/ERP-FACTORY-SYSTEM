@@ -7,12 +7,12 @@ import { queryClient } from "@/lib/queryClient";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import { useCompany } from "@/contexts/CompanyContext";
+import { DEFAULT_COMPANY_TIME_ZONE } from "@shared/companyTimeZone";
 import { Clock } from "lucide-react";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { settingsSystemCatalog } from "@/i18n/catalog/settings-system";
 
 const TIMEZONE_OPTIONS = [
-  { value: "browser", label: "Browser / Device local time" },
   { value: "UTC", label: "UTC — Coordinated Universal Time (UTC+0)" },
   { value: "Africa/Maputo", label: "Africa/Maputo (UTC+2)" },
   { value: "Africa/Lusaka", label: "Africa/Lusaka — Zambia (UTC+2)" },
@@ -51,11 +51,11 @@ export function CompanyTimezoneCard() {
   });
 
   const section = useSectionSave<{ timezone: string }>({
-    saved: { timezone: companySettings?.timezone || "browser" },
+    saved: { timezone: companySettings?.timezone || DEFAULT_COMPANY_TIME_ZONE },
     save: async ({ timezone }) => {
       await modeApiRequest("POST", "/api/company-settings", {
         companyId: selectedCompany?.id,
-        timezone: timezone === "browser" ? null : timezone,
+        timezone,
       });
       void queryClient.invalidateQueries({ queryKey: ["/api/company-settings"] });
       void queryClient.invalidateQueries({ queryKey: ["/api/company-settings", selectedCompany?.id] });

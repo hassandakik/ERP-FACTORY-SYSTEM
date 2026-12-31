@@ -1,8 +1,9 @@
 import { Suspense } from "react";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Truck } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
+import { QUIET_HEADER_CLASS } from "@/components/pageLook";
+import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import { trackingHubTabImports } from "./trackingHubTabImports";
@@ -37,12 +38,8 @@ export default function TrackingHub() {
 
   return (
     <div className="flex flex-col h-full overflow-hidden bg-background">
-      <div className="shrink-0 px-3 pt-2 sm:px-4">
-        <PageHeader
-          title={t("tracking-hub.tracking")}
-          subtitle={t("tracking-hub.containersShipmentsAndOffload")}
-          icon={<Truck className="h-5 w-5" aria-hidden="true" />}
-        />
+      <div className={cn("shrink-0 px-3 pt-2 sm:px-4", QUIET_HEADER_CLASS)}>
+        <PageHeader title={t("tracking-hub.tracking")} subtitle={t("tracking-hub.containersShipmentsAndOffload")} />
       </div>
 
       <div className="flex-1 overflow-hidden flex flex-col pb-4 sm:px-4">

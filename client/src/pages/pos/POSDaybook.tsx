@@ -2,7 +2,8 @@ import { ArrowRight, ReceiptText, Snowflake, DollarSign, Package } from "lucide-
 import "@/styles/palette/pos.css";
 import "@/styles/pos-daybook-modern.css";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
-import { DaybookHeader, DaybookKpiStrip, DaybookPage } from "@/components/daybook/DaybookFrame";
+import { DaybookHeader, DaybookPage } from "@/components/daybook/DaybookFrame";
+import { DaybookKpiStrip } from "@/components/daybook/DaybookKpiStrip";
 import { DaybookFilterBar } from "@/components/daybook/DaybookFilterBar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { usePOSDaybookState } from "./usePOSDaybookState";

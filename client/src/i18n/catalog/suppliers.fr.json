@@ -119,5 +119,7 @@
   "suppliers.weOwe": "Nous devons",
   "suppliers.zeroBalancesHidden_one": "{count} fournisseur à solde nul est masqué",
   "suppliers.zeroBalancesHidden_other": "{count} fournisseurs à solde nul sont masqués",
-  "suppliers.unknown": "Inconnu"
+  "suppliers.unknown": "Inconnu",
+  "suppliers.shareOfWhatWeOwe": "Part de ce que nous devons",
+  "suppliers.actions": "Actions"
 }

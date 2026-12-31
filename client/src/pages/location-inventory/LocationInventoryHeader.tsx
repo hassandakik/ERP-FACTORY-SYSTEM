@@ -1,6 +1,8 @@
-import { AlertCircle, ChevronDown, Loader2, MessageCircle, Warehouse, MapPin } from "lucide-react";
+import { AlertCircle, ChevronDown, Loader2, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/PageHeader";
+import { QUIET_HEADER_CLASS } from "@/components/pageLook";
+import { StatCard } from "@/components/StatCard";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,7 +12,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { LocationWhatsappScheduleDialog } from "./LocationWhatsappScheduleDialog";
 import { LocationWhatsappDeliveryHistoryDialog } from "./LocationWhatsappDeliveryHistoryDialog";
-import { WarehouseScene } from "./WarehouseScene";
 import { useLocationInventoryHeaderState, type LocationInventoryHeaderProps } from "./useLocationInventoryHeaderState";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -94,119 +95,71 @@ export function LocationInventoryHeader({
     );
   return (
     <div className="shrink-0 p-2 sm:px-6 sm:pt-5">
-      <div
-        className={
-          landing
-            ? "relative isolate overflow-hidden rounded-[24px] border border-violet-200/80 bg-blue-50 shadow-[0_16px_40px_-32px_rgba(45,97,180,.5)] dark:border-violet-300/20 dark:bg-card  "
-            : undefined
-        }
-      >
-        {landing && (
-          <>
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -end-4 -top-8 h-[240px] w-[65%] opacity-[.16] dark:opacity-[.68] sm:w-[54%]"
-            >
-              <WarehouseScene />
-            </div>
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-white/75 dark:bg-card/90  " />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -start-16 -top-16 h-52 w-60 rounded-full bg-purple-400/15 blur-3xl dark:bg-fuchsia-600/20"
-            />
-          </>
-        )}
-        <div
-          className={
-            landing
-              ? "relative z-10 px-4 pt-4 sm:px-6 sm:pt-5 [&_[data-testid=page-header]]:!border-b-0 [&_[data-testid=page-header]]:!mb-0"
-              : ""
+      <div className={QUIET_HEADER_CLASS}>
+        <PageHeader
+          title={t("location-inventory.locationInventory")}
+          meta={
+            <span className="min-w-0 truncate">
+              {landing
+                ? t("location-inventory.manageInventoryAcrossAll")
+                : selectedLocation
+                  ? t("location-inventory.manageInventoryFor", { name: selectedLocation.name })
+                  : t("location-inventory.manageInventoryAcrossAll")}
+            </span>
           }
         >
-          <PageHeader
-            title={t("location-inventory.locationInventory")}
-            icon={
-              landing ? (
-                <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-blue-500 text-white shadow-md shadow-violet-500/20">
-                  <Warehouse className="h-5 w-5" />
-                </span>
-              ) : (
-                <MapPin className="h-5 w-5" aria-hidden="true" />
-              )
-            }
-            meta={
-              <span className="min-w-0 truncate">
-                {landing
-                  ? t("location-inventory.manageInventoryAcrossAll")
-                  : selectedLocation
-                    ? t("location-inventory.manageInventoryFor", { name: selectedLocation.name })
-                    : t("location-inventory.manageInventoryAcrossAll")}
-              </span>
-            }
-          >
-            {!posUser && (
-              <>
-                {canManageWhatsapp && !landing && selectedLocation && (
-                  <>
-                    {getRecordChangesAllowed()}
+          {!posUser && (
+            <>
+              {canManageWhatsapp && !landing && selectedLocation && (
+                <>
+                  {getRecordChangesAllowed()}
 
-                    <LocationWhatsappScheduleDialog
-                      location={selectedLocation}
-                      companyId={companyId}
-                      canSendWithCost={canSendWithCost}
-                    />
+                  <LocationWhatsappScheduleDialog
+                    location={selectedLocation}
+                    companyId={companyId}
+                    canSendWithCost={canSendWithCost}
+                  />
 
-                    <LocationWhatsappDeliveryHistoryDialog
-                      location={selectedLocation}
-                      companyId={companyId}
-                      canSendWithCost={canSendWithCost}
-                    />
-                  </>
-                )}
+                  <LocationWhatsappDeliveryHistoryDialog
+                    location={selectedLocation}
+                    companyId={companyId}
+                    canSendWithCost={canSendWithCost}
+                  />
+                </>
+              )}
 
-                {!landing && (
-                  <Button
-                    variant={showNegativeStock ? "destructive" : "outline"}
-                    className="gap-2"
-                    onClick={() => setShowNegativeStock(!showNegativeStock)}
-                    data-testid="button-negative-stock"
-                  >
-                    <AlertCircle className="h-4 w-4" />
-                    <span>{t("location-inventory.negativeStock")}</span>
-                  </Button>
-                )}
-              </>
-            )}
-          </PageHeader>
-        </div>
-        {landing && (
-          <div className="relative z-10 grid grid-cols-2 gap-2.5 px-4 pb-4 pt-1 sm:gap-3 sm:px-6 sm:pb-6 lg:grid-cols-4">
-            {overviewStats
-              .filter((stat) => !posUser || stat.id !== "negative")
-              .map((stat) => {
-                const Icon = stat.icon;
-                return (
-                  <div
-                    key={stat.id}
-                    className={`flex min-w-0 items-center gap-3 rounded-[18px] border px-3 py-3 shadow-sm backdrop-blur-sm transition-transform hover:-translate-y-0.5 sm:px-4 ${stat.tone}`}
-                  >
-                    <div
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[13px] sm:h-11 sm:w-11 ${stat.iconTone}`}
-                    >
-                      <Icon className="h-5 w-5" aria-hidden="true" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-xl font-extrabold leading-none tabular-nums sm:text-2xl">
-                        {stat.value ?? "—"}
-                      </div>
-                      <div className="mt-1 truncate text-[11px] font-medium sm:text-xs">{stat.label}</div>
-                    </div>
-                  </div>
-                );
-              })}
-          </div>
-        )}
+              {!landing && (
+                <Button
+                  variant={showNegativeStock ? "destructive" : "outline"}
+                  className="gap-2"
+                  onClick={() => setShowNegativeStock(!showNegativeStock)}
+                  data-testid="button-negative-stock"
+                >
+                  <AlertCircle className="h-4 w-4" />
+                  <span>{t("location-inventory.negativeStock")}</span>
+                </Button>
+              )}
+            </>
+          )}
+        </PageHeader>
       </div>
+      {landing && (
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+          {overviewStats
+            .filter((stat) => !posUser || stat.id !== "negative")
+            .map((stat) => (
+              <StatCard
+                key={stat.id}
+                filled
+                compact
+                title={stat.label}
+                value={stat.value ?? "—"}
+                icon={stat.icon}
+                tone={stat.tone}
+              />
+            ))}
+        </div>
+      )}
     </div>
   );
 }

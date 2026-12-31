@@ -1,3 +1,4 @@
+import { StockLocationsMenu } from "./StockLocationsMenu";
 import { renderStockGroup } from "./renderStockGroup";
 import { sumFinancialInventoryRows } from "@shared/financialErpStockValue";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -10,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { StockFilterBar, StockLocationPicker, StockStats, ZeroStockToggle } from "./stockViewPresentation";
+import { StockFilterBar, StockStats, ZeroStockToggle } from "./stockViewPresentation";
 import { SearchField } from "@/components/ui/search-field";
 import type { CombinedStockViewProps } from "./CombinedStockViewTypes";
 import { useCombinedInventoryHeaderFilters } from "./useCombinedInventoryHeaderFilters";
@@ -32,10 +33,7 @@ function CombinedStockViewScoped({
   allInventoryLoading,
   filteredCombinedRows: baseRows,
   allInventoryData,
-  allInventoryLocations,
   allInventoryGroups,
-  allLocations,
-  categoriesList,
   allStockSearchTerm,
   setAllStockSearchTerm,
   allStockGroupFilter,
@@ -49,10 +47,13 @@ function CombinedStockViewScoped({
   formatAmount,
   posUser,
   allStockTableRef,
+  ...locationOptions
 }: CombinedStockViewProps) {
   const { t } = useModuleTranslation(locationInventoryCatalog);
-  const { mobileCards, uniqueLocationNames, dropdownLocations, uniqueCategories, visibleLocations } =
-    useCombinedStockViewState({ allInventoryLocations, allLocations, categoriesList, allStockLocationFilter });
+  const { mobileCards, dropdownLocations, uniqueCategories, visibleLocations } = useCombinedStockViewState({
+    ...locationOptions,
+    allStockLocationFilter,
+  });
 
   const costFields = useErpCostFields();
   const canFilterCost = !posUser && costFields !== undefined && !areErpExportCostsHidden(costFields, "stock_rates");
@@ -61,7 +62,7 @@ function CombinedStockViewScoped({
     visibleLocations,
     uniqueCategories.length > 0,
     canFilterCost,
-    JSON.stringify([allStockGroupFilter, allStockLocationFilter, allStockCategoryFilter]),
+    JSON.stringify([allStockGroupFilter, allStockLocationFilter, allStockCategoryFilter])
   );
 
   const renderCombinedStockViewContent = () =>
@@ -104,7 +105,7 @@ function CombinedStockViewScoped({
       {!allInventoryLoading && filteredCombinedRows.length > 0 && (
         <CombinedStockStatsBar
           rows={filteredCombinedRows}
-          locationCount={uniqueLocationNames.length}
+          locationCount={visibleLocations.length}
           posUser={posUser}
           formatAmount={formatAmount}
           filtersActive={filtersActive}
@@ -133,11 +134,10 @@ function CombinedStockViewScoped({
             data-testid="input-all-stock-search"
           />
           {renderStockGroup(allStockGroupFilter, setAllStockGroupFilter, allInventoryGroups)}
-          <StockLocationPicker
+          <StockLocationsMenu
             value={allStockLocationFilter}
             onChange={setAllStockLocationFilter}
-            options={dropdownLocations.map((loc) => ({ key: loc.name, name: loc.name }))}
-            testId="select-all-stock-location"
+            options={dropdownLocations}
           />
           {uniqueCategories.length > 0 && (
             <Popover>
@@ -154,9 +154,9 @@ function CombinedStockViewScoped({
                         {...activationProps(
                           () =>
                             setAllStockCategoryFilter((prev) =>
-                              checked ? prev.filter((v) => v !== val) : [...prev, val],
+                              checked ? prev.filter((v) => v !== val) : [...prev, val]
                             ),
-                          { role: null },
+                          { role: null }
                         )}
                       >
                         <Checkbox checked={checked} />
@@ -188,7 +188,7 @@ function CombinedStockViewScoped({
             groups={allInventoryGroups}
             search={allStockSearchTerm}
             groupFilter={allStockGroupFilter}
-            locationFilter={allStockLocationFilter}
+            locationFilter={allStockLocationFilter.join(", ")}
             categoryFilter={allStockCategoryFilter}
             headerFilterActive={filtersActive}
             hideCost={!!posUser}
@@ -203,7 +203,7 @@ function CombinedStockViewScoped({
 
 function renderSelectAllStockCategory(
   allStockCategoryFilter: string[],
-  uniqueCategories: ReturnType<typeof useCombinedStockViewState>["uniqueCategories"],
+  uniqueCategories: ReturnType<typeof useCombinedStockViewState>["uniqueCategories"]
 ) {
   return (
     <PopoverTrigger asChild>

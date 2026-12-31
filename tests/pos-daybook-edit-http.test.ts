@@ -3,6 +3,7 @@ import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { pool } from "../server/db";
 import { cleanupTestData, closeTestServer, getInventoryQty, seedTestData, type TestContext } from "./setup";
+import { getCompanyBusinessDate } from "../server/lib/dateUtils";
 
 const PREFIX = `p3pos${Date.now().toString(36)}`;
 let ctx: TestContext;
@@ -10,7 +11,7 @@ let cashier: ReturnType<typeof request.agent>;
 let cashierId = "";
 let voucherId = 0;
 let shiftId = 0;
-const today = new Date().toISOString().slice(0, 10);
+const today = getCompanyBusinessDate(null);
 const oldDate = new Date(Date.now() - 6 * 86_400_000).toISOString().slice(0, 10);
 
 const editBody = () => ({
@@ -37,10 +38,11 @@ beforeAll(async () => {
        VALUES ($1, $2, 'POS', $3, $4, 2)`,
     [cashierId, ctx.companyId, ctx.locationId, ctx.cashAccountId]
   );
-  await pool.query(
-    "INSERT INTO user_locations (user_id, company_id, location_id) VALUES ($1, $2, $3)",
-    [cashierId, ctx.companyId, ctx.locationId]
-  );
+  await pool.query("INSERT INTO user_locations (user_id, company_id, location_id) VALUES ($1, $2, $3)", [
+    cashierId,
+    ctx.companyId,
+    ctx.locationId,
+  ]);
 
   cashier = request.agent(ctx.app) as ReturnType<typeof request.agent>;
   const login = await cashier.post("/api/auth/login").send({ username, password: "testpassword123" });
@@ -57,16 +59,19 @@ beforeAll(async () => {
   expect(opened.status, opened.text).toBe(200);
   shiftId = Number(opened.body.id);
 
-  const sale = await cashier.post("/api/pos/sales").send({
-    locationId: ctx.locationId,
-    shiftId,
-    clientSaleId: randomUUID(),
-    voucherDate: today,
-    paymentAccountType: "cash",
-    paymentAccountId: ctx.cashAccountId,
-    isCreditSale: false,
-    items: [{ stockItemId: ctx.stockItemIds[0], quantity: "2", rate: "20" }],
-  });
+  const sale = await cashier
+    .post("/api/pos/sales")
+    .set("X-Client-Date", today)
+    .send({
+      locationId: ctx.locationId,
+      shiftId,
+      clientSaleId: randomUUID(),
+      voucherDate: today,
+      paymentAccountType: "cash",
+      paymentAccountId: ctx.cashAccountId,
+      isCreditSale: false,
+      items: [{ stockItemId: ctx.stockItemIds[0], quantity: "2", rate: "20" }],
+    });
   expect(sale.status, sale.text).toBe(200);
   voucherId = Number(sale.body.voucher.id);
 }, 120_000);
@@ -194,10 +199,10 @@ describe("Phase 3 Zambia POS Daybook sale editing HTTP", () => {
   });
 
   it("revokes editing immediately for PUT and PATCH, even without another login", async () => {
-    await pool.query(
-      "UPDATE user_company_roles SET daybook_edit_days = 0 WHERE user_id = $1 AND company_id = $2",
-      [cashierId, ctx.companyId]
-    );
+    await pool.query("UPDATE user_company_roles SET daybook_edit_days = 0 WHERE user_id = $1 AND company_id = $2", [
+      cashierId,
+      ctx.companyId,
+    ]);
     const liveStatus = await cashier.get("/api/pos/daybook-edit-status");
     expect(liveStatus.status).toBe(200);
     expect(liveStatus.body.daybookEditDays).toBe(0);

@@ -9,7 +9,7 @@ interface UseCombinedStockRowsParams {
   allInventoryData: InventoryItem[];
   allStockGroupFilter: string;
   allStockCategoryFilter: string[];
-  allStockLocationFilter: string;
+  allStockLocationFilter: string[];
   allStockSearchTerm: string;
 }
 
@@ -46,10 +46,8 @@ function matchesCombinedFilters(row: CombinedStockRow, filters: CombinedRowFilte
     const rowCatId = row.categoryId == null ? "none" : String(row.categoryId);
     if (!allStockCategoryFilter.includes(rowCatId)) return false;
   }
-  if (allStockLocationFilter) {
-    const quantity = row.qtyByLocationName[allStockLocationFilter];
-    if (quantity == null || (!showZeroStock && quantity === 0)) return false;
-  }
+  if (allStockLocationFilter.length && !showZeroStock && !Object.values(row.qtyByLocationName).some(Boolean))
+    return false;
   if (allStockSearchTerm) {
     return searchAny(allStockSearchTerm, row.stockItemName, row.stockItemCode);
   }
@@ -77,7 +75,9 @@ export function useCombinedStockRows({
 
   const combinedStockRows = useMemo(() => {
     const itemMap = new Map<number, CombinedStockAccumulator>();
+    const selected = new Set(allStockLocationFilter);
     allInventoryData.forEach((item) => {
+      if (selected.size && !selected.has(item.locationName || "")) return;
       const qty = parseFloat(item.quantity || "0");
       if (!showZeroStock && qty === 0) return;
       let row = itemMap.get(item.stockItemId);
@@ -98,7 +98,7 @@ export function useCombinedStockRows({
       ...row,
       avgCost: row.totalQty > 0 ? row.weightedCostSum / row.totalQty : 0,
     }));
-  }, [allInventoryData, showZeroStock]);
+  }, [allInventoryData, showZeroStock, allStockLocationFilter]);
 
   const filteredCombinedRows = useMemo(() => {
     return combinedStockRows

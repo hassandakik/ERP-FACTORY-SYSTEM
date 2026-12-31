@@ -2,6 +2,7 @@
 import React from "react";
 import type { TrackingColumnField } from "@shared/trackingColumnHeaders";
 import { TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import type { ContainerColumnTotals } from "./ContainerTableTotals";
 import { EnrichedContainerRow, OtwColId } from "./gitContainerTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { gitContainersCatalog, GitContainersMessage } from "@/i18n/catalog/git-containers";
@@ -15,6 +16,8 @@ export interface ContainerTableProps {
   onOpenDrawer: (c: EnrichedContainerRow) => void;
   renderColumnHeader?: (field: TrackingColumnField) => React.ReactNode;
   printRef: React.RefObject<HTMLDivElement | null>;
+  /** Totals of the whole list, shown under the last row. */
+  totals?: ContainerColumnTotals;
 }
 
 export function ContainerTableHeader({
@@ -23,8 +26,8 @@ export function ContainerTableHeader({
 }: Pick<ContainerTableProps, "colVis" | "renderColumnHeader">) {
   const { t } = useModuleTranslation(gitContainersCatalog);
   return (
-    <TableHeader className="sticky top-0 z-50 bg-violet-700 dark:bg-card">
-      <TableRow className="bg-transparent! hover:bg-transparent! border-b border-violet-500/40 dark:border-violet-400/20">
+    <TableHeader className="sticky top-0 z-50 bg-primary">
+      <TableRow className="bg-transparent! hover:bg-transparent! border-b border-primary">
         <TableHead className="w-[40px] font-bold h-9 text-white text-center">#</TableHead>
         <TableHead className="w-[110px] font-bold h-9 text-white">
           {renderColumnHeader?.("container") ?? t("git-containers.container")}

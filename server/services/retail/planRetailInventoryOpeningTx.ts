@@ -1,6 +1,7 @@
 // Extracted from ./retailInventoryJournal.ts to keep that module under the source-size cap.
 import type Decimal from "decimal.js";
 import { eq, sql } from "drizzle-orm";
+import { DEFAULT_COMPANY_TIME_ZONE } from "@shared/companyTimeZone";
 import { retailInventoryOpenings } from "@shared/schema";
 import type { DatabaseOrTransaction, DbTransaction } from "../../db";
 import { HttpError } from "../../lib/httpHandlers";
@@ -134,7 +135,7 @@ async function movementsAfter(executor: DatabaseOrTransaction, companyId: number
           FROM retail_stock_movements m
           LEFT JOIN company_settings cs ON cs.company_id = m.company_id
          WHERE m.company_id = ${companyId}
-           AND (m.created_at AT TIME ZONE 'UTC' AT TIME ZONE COALESCE(NULLIF(cs.timezone, ''), 'UTC'))::date > ${dateISO}::date`
+           AND (m.created_at AT TIME ZONE 'UTC' AT TIME ZONE COALESCE(NULLIF(cs.timezone, ''), ${DEFAULT_COMPANY_TIME_ZONE}))::date > ${dateISO}::date`
   );
   return row?.count ?? 0;
 }
