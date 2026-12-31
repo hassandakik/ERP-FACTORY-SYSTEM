@@ -1,0 +1,93 @@
+import { randomUUID } from "node:crypto";
+import { describe, expect, it } from "vitest";
+import type { SplitVoucherInput } from "../shared/splitVoucherSchedule";
+import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
+import { ledgerOf, linesOf } from "./helpers/money99aVoucher";
+
+const PATH = "/api/split-voucher-plans";
+const world = (run: (w: FactoryWorld) => Promise<void>) => withFactoryWorld(run, { companyType: "erp" });
+
+async function setup(
+  w: FactoryWorld,
+  mode: SplitVoucherInput["mode"],
+  endDate = "2024-03-31"
+): Promise<SplitVoucherInput> {
+  const cash = await ledgerOf(w, "CASH", "Cash");
+  const expense = await ledgerOf(w, "RENT", "Indirect Expense");
+  const prepaid = mode === "prepaid" ? await ledgerOf(w, "PREPAID", "Asset") : null;
+  return {
+    companyId: w.companyId,
+    requestId: randomUUID(),
+    mode,
+    voucherType: "Payment",
+    paymentDate: mode === "prepaid" ? "2024-01-01" : null,
+    startDate: "2024-01-01",
+    endDate,
+    total: "100.00",
+    expenseAccountId: expense,
+    prepaidAccountId: prepaid,
+    cashAccountId: cash,
+    cashAccountType: "ledger",
+    description: "Rental expense",
+  };
+}
+
+describe("split voucher posting", () => {
+  it("posts prepaid cash once and recognizes the exact total monthly, including a replay", async () => {
+    await world(async (w) => {
+      const input = await setup(w, "prepaid");
+      const created = await w.agent.post(PATH).send(input);
+      expect(created.status, created.text).toBe(200);
+      expect(await linesOf(w, created.body.upfrontVoucherId)).toEqual([
+        [input.prepaidAccountId, "100.00", "0.00"],
+        [input.cashAccountId, "0.00", "100.00"],
+      ]);
+      expect(created.body.periods.map((p: { amount: string }) => p.amount)).toEqual(["33.33", "33.33", "33.34"]);
+      for (const p of created.body.periods) {
+        expect(await linesOf(w, p.voucherId)).toEqual([
+          [input.expenseAccountId, p.amount, "0.00"],
+          [input.prepaidAccountId, "0.00", p.amount],
+        ]);
+      }
+      const replay = await w.agent.post(PATH).send(input);
+      expect(replay.body.id).toBe(created.body.id);
+      expect((await w.q("SELECT id FROM vouchers WHERE company_id = $1", [w.companyId])).length).toBe(4);
+    });
+  });
+
+  it("posts scheduled journals without an upfront payment, and leaves future journals pending", async () => {
+    await world(async (w) => {
+      const input = await setup(w, "scheduled");
+      const created = await w.agent.post(PATH).send(input);
+      expect(created.status, created.text).toBe(200);
+      expect(created.body.upfrontVoucherId).toBeNull();
+      for (const p of created.body.periods) {
+        expect(await linesOf(w, p.voucherId)).toEqual([
+          [input.expenseAccountId, p.amount, "0.00"],
+          [input.cashAccountId, "0.00", p.amount],
+        ]);
+      }
+      const future = await w.agent
+        .post(PATH)
+        .send({ ...input, requestId: randomUUID(), startDate: "2099-01-01", endDate: "2099-03-31" });
+      expect(future.status, future.text).toBe(200);
+      expect(future.body.nextRunDate).toBe("2099-01-31");
+      expect(future.body.periods.every((p: { voucherId?: number }) => !p.voucherId)).toBe(true);
+      const cancelled = await w.agent.post(PATH + "/cancel").send({ companyId: w.companyId, id: future.body.id });
+      expect(cancelled.status, cancelled.text).toBe(200);
+      expect(cancelled.body.cancelled).toBe(true);
+      expect(cancelled.body.nextRunDate).toBeNull();
+      expect((await w.q("SELECT id FROM vouchers WHERE company_id = $1", [w.companyId])).length).toBe(3);
+    });
+  });
+
+  it("refuses a company switch and unauthorized role without posting", async () => {
+    await world(async (w) => {
+      const input = await setup(w, "prepaid");
+      expect((await w.agent.post(PATH).send({ ...input, companyId: w.companyId + 1000 })).status).toBe(403);
+      const manager = await w.agentFor("Manager");
+      expect((await manager.post(PATH).send(input)).status).toBe(403);
+      expect((await w.q("SELECT id FROM vouchers WHERE company_id = $1", [w.companyId])).length).toBe(0);
+    });
+  });
+});

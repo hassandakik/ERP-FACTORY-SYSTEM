@@ -3,6 +3,7 @@ import { CreditNoteTab } from "@/components/vouchers/CreditNoteTab";
 import StockTransferOrder from "@/pages/stock-transfer-order/StockTransferOrder.tsx";
 import { StockTransferForm } from "@/pages/vouchers/StockTransferForm";
 import { StockAdjustmentForm } from "@/pages/vouchers/StockAdjustmentForm";
+import { SplitVoucherButton } from "@/pages/vouchers/SplitVoucherDialog";
 import { JournalForm } from "@/pages/vouchers/JournalForm";
 import { VoucherDesktopNav } from "@/pages/vouchers/VoucherTabNav";
 import { PaymentReceiptVoucherPanel } from "@/pages/vouchers/PaymentReceiptVoucherPanel";
@@ -37,6 +38,7 @@ export function VouchersWorkspace({
         {!shell.isPOS && shell.isFactoryMode && shell.visibleVoucherTabs.length === 0 && (
           <div className="rounded-md border p-6 text-sm text-muted-foreground">{t("vouchers.noVoucherTabsAre")}</div>
         )}
+        {renderSplitVoucher(shell)}
         {renderVoucherShell(shell, editor)}
 
         {!shell.isPOS && shell.canShowVoucherTab("journal") && shell.activeTab === "journal" && (
@@ -100,5 +102,18 @@ function renderVoucherTab(shell: VoucherWorkspaceShell, editor: PaymentReceiptEd
         />
       </div>
     )
+  );
+}
+
+function renderSplitVoucher(shell: VoucherWorkspaceShell) {
+  if (shell.isPOS || shell.isRetailCompany || shell.voucherIdToEdit || !shell.selectedCompany) return null;
+  const tab = shell.activeTab;
+  if ((tab !== "payment" && tab !== "journal") || !shell.canShowVoucherTab(tab)) return null;
+  return (
+    <SplitVoucherButton
+      key={shell.selectedCompany.id + ":" + tab}
+      companyId={shell.selectedCompany.id}
+      voucherType={tab === "payment" ? "Payment" : "Journal"}
+    />
   );
 }

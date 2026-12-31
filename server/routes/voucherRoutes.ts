@@ -30,7 +30,7 @@ import { registerSmartTransferPreviewRoutes } from "./vouchers/smartTransferPrev
 import { registerStockTransferLifecycleRoutes } from "./vouchers/stockTransferLifecycleRoutes";
 import { registerImmutableStockTransferRevisionRoutes } from "./vouchers/immutableStockTransferRevisionRoutes";
 import { registerAdminPostUpdateStockTransferRevisionRoute } from "./vouchers/adminPostUpdateStockTransferRevisionRoute";
-import { registerRecurringJournalRoutes } from "./vouchers/recurringJournalRoutes";
+import { registerScheduledVoucherRoutes } from "./vouchers/scheduledVoucherRoutes";
 
 function registerVoucherDetailCompatibility(app: Express) {
   app.get("/api/vouchers/:id", (_req, res, next) => {
@@ -141,7 +141,7 @@ export function registerVoucherRoutes(app: Express) {
 
   registerCentralJournalCreateRoute(app);
   registerCentralJournalLifecycleRoutes(app);
-  registerRecurringJournalRoutes(app);
+  registerScheduledVoucherRoutes(app);
   registerVoucherJournalRoutes(app);
 
   // Stock Transfer deletion must run before the generic voucher delete routes,

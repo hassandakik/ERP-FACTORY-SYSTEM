@@ -125,3 +125,7 @@ also reachable from the regular Factory Settings section. No page route,
 API, permission declaration, company scope, device enablement or tool contract
 changes. Terminal provisioning and attendance review remain browser-only,
 under the existing attendance exclusions in the pinned connector audit.
+
+### Split voucher plans (2026-12-31)
+
+The three split voucher planning routes are a non-tool exclusion. A signed-in Administrator or Developer can create, list and cancel monthly schedules within the selected company and existing accounting permissions. A plan may post a payment now and journals later, so no connector tool is exposed or activated. The connector review records the exact three manifest entries and preserves the prior audit bytes when removed. Any AI activation would require a separate approval-bound financial contract and qualification.

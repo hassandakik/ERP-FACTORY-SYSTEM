@@ -18,6 +18,7 @@
     "direct_message_clears": "Which private messages each person has cleared; kept with direct_messages in the cloud.",
     "uploaded_images": "Uploaded pictures stay in the cloud; offline PCs never held them.",
     "temporary_server_data": "Files and list pages kept for minutes by the cloud servers; never replicated.",
+    "split_voucher_plans": "Cloud-scheduled accounting plans; only posted vouchers replicate to offline PCs.",
     "export_jobs": "Short-lived cloud export files; never replicated.",
     "import_undo_snapshots": "Two-hour undo of a cloud tracking import; never replicated.",
     "hmd_connector_security_records": "AI connector sign-in state, including token hashes; never leaves the cloud.",
