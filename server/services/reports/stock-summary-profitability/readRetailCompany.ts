@@ -7,7 +7,8 @@ import { sumMoney, toMoney } from "../../../lib/money";
 import { resultRows } from "../../../lib/queryResult";
 import { retailStockSubLedgerValue } from "../../retail/planRetailInventoryOpeningTx";
 import type { CompanyPeriod } from "./readErpCompany";
-import { compareVouchers, type VoucherEvidence } from "./readErpLedgerEvidence";
+import { readRetailSaleVouchers } from "../../accounting/integrity/salesLedgerEvidence";
+import { compareVouchers } from "./readErpLedgerEvidence";
 import { compareRounded, coverageCheck, notApplicable } from "./reportChecks";
 import type { CompanyReportData, ReportPlace } from "./reportRow";
 import { reportRows } from "./reportTotals";
@@ -102,20 +103,7 @@ async function readPlaces(tx: DbTransaction, scope: Scope) {
 
 /** Each sale of the period against the income its voucher booked. */
 async function salesCheck(tx: DbTransaction, scope: Scope): Promise<StockReportCheck> {
-  const evidence = resultRows<VoucherEvidence & Record<string, unknown>>(
-    await tx.execute(sql`
-      SELECT COALESCE(s.accounting_voucher_id, 0) AS "voucherId", COUNT(i.id)::int AS lines,
-             COALESCE(SUM(ROUND(i.quantity * i.unit_price, 2)), 0)::text AS document,
-             COALESCE((SELECT SUM(e.credit_amount - e.debit_amount) FROM voucher_entries e
-                         JOIN vouchers v ON v.id = e.voucher_id AND v.deleted_at IS NULL AND NOT v.optional
-                         JOIN ledger_accounts a ON a.id = e.ledger_account_id AND a.company_id = ${scope.companyId}
-                        WHERE v.id = s.accounting_voucher_id AND a.account_type ILIKE '%income%'), 0)::text AS ledger
-        FROM retail_pos_sales s LEFT JOIN retail_pos_sale_items i ON i.sale_id = s.id AND i.company_id = s.company_id
-       WHERE s.company_id = ${scope.companyId} AND s.status = 'completed' AND s.location_id ${inLocations(scope)}
-         AND ${localDay(scope, sql`s.created_at`)} BETWEEN ${scope.startDate}::date AND ${scope.endDate}::date
-       GROUP BY s.id
-    `)
-  );
+  const evidence = await readRetailSaleVouchers(tx, scope);
   return compareVouchers("sales-ledger", evidence);
 }
 

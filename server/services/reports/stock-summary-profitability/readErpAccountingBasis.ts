@@ -6,7 +6,7 @@ import { resultRows } from "../../../lib/queryResult";
 import { isPerpetualInventoryActive } from "../../accounting/perpetualInventory/cutover";
 import { ledgerBalancesByCode } from "../../accounting/perpetualInventory/linkedJournal";
 import { compareAmounts, information, notApplicable } from "./reportChecks";
-import type { LedgerScope } from "./readErpLedgerEvidence";
+import type { LedgerScope } from "../../accounting/integrity/salesLedgerEvidence";
 
 /**
  * The stock account of the ledger against the closing stock. It can only agree

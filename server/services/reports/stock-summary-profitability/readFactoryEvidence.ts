@@ -5,7 +5,8 @@ import { sumMoney, toMoney } from "../../../lib/money";
 import { resultRows } from "../../../lib/queryResult";
 import type { PosBaleSale } from "./factoryBaleLines";
 import type { FactoryScope } from "./readFactoryHistory";
-import { compareVouchers, type VoucherEvidence } from "./readErpLedgerEvidence";
+import { readFactorySalesIncome, type VoucherEvidence } from "../../accounting/integrity/salesLedgerEvidence";
+import { compareVouchers } from "./readErpLedgerEvidence";
 import type { ReportLine } from "./reportRow";
 
 /** Bales sold over the factory's own counter, by the sale that recorded them. */
@@ -40,32 +41,6 @@ async function readOrderTotals(tx: DbTransaction, scope: FactoryScope, orderIds:
   return new Map(rows.map((row) => [row.orderId, row.amount]));
 }
 
-type SalesVoucher = { voucherId: number; orderId: number | null; amount: string; inPeriod: boolean };
-
-/** Bale sales income by the order that a voucher was posted for: INV-GL-<company>-<order> or FDINV-<company>-<order>. */
-async function readSalesIncome(tx: DbTransaction, scope: FactoryScope, orderIds: readonly number[]) {
-  return resultRows<SalesVoucher>(
-    await tx.execute(sql`
-      WITH income AS (
-        SELECT v.id AS "voucherId", COALESCE(v.effective_date, v.voucher_date) AS day,
-               SUBSTRING(v.voucher_number FROM ${`^(?:INV-GL|FDINV)-${scope.companyId}-(\\d+)`})::int AS "orderId",
-               SUM(e.credit_amount - e.debit_amount) AS amount
-          FROM vouchers v
-          JOIN voucher_entries e ON e.voucher_id = v.id
-          JOIN ledger_accounts a ON a.id = e.ledger_account_id AND a.company_id = ${scope.companyId}
-         WHERE v.company_id = ${scope.companyId} AND NOT v.optional AND v.deleted_at IS NULL
-           AND a.code = 'FACTORY_BALE_SALES_INCOME'
-         GROUP BY v.id
-      )
-      SELECT "voucherId", "orderId", amount::text,
-             day BETWEEN ${scope.startDate}::date AND ${scope.endDate}::date AS "inPeriod"
-        FROM income
-       WHERE day BETWEEN ${scope.startDate}::date AND ${scope.endDate}::date
-          OR "orderId" IN (SELECT value::int FROM jsonb_array_elements_text(${JSON.stringify(orderIds)}::jsonb))
-    `)
-  );
-}
-
 /**
  * Each invoiced order against the income posted for it. A bale added later to
  * an old invoice is a sale of this period while its journal covers the whole
@@ -85,7 +60,7 @@ export async function readFactoryLedger(
     if (line.document) sold.set(line.document.id, [...(sold.get(line.document.id) ?? []), line]);
     else counterSales.push(line);
   }
-  const income = await readSalesIncome(tx, scope, [...sold.keys()]);
+  const income = await readFactorySalesIncome(tx, scope, [...sold.keys()]);
   const orderTotals = await readOrderTotals(tx, scope, [...sold.keys()]);
   const total = (sales: readonly ReportLine[]) => sumMoney(sales.map((line) => line.sales?.grossSales)).toFixed();
   const evidence: VoucherEvidence[] = [...sold].map(([orderId, sales]) => {
