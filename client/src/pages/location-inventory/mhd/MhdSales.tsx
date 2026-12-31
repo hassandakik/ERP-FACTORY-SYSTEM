@@ -185,6 +185,19 @@ export function SoldHeader() {
     </>
   ) : null;
 }
+/** What the compared companies sold of one item; partial when some of them have no match. */
+function soldAcross(view: Comparison, id: number) {
+  const metrics = view.companies.flatMap((company) => {
+    const link = view.data?.items[id]?.[company.id];
+    const found = typeof link === "number" ? view.data?.performance?.[link] : undefined;
+    return found ? [found] : [];
+  });
+  return {
+    sold: metrics.length ? metrics.reduce((sum, m) => sum + m.sold, 0) : null,
+    partial: metrics.length < view.companies.length,
+  };
+}
+
 export function SoldCell({ id, rows }: { id?: number; rows?: { stockItemId: number }[] }) {
   const { t } = useModuleTranslation(locationInventoryCatalog);
   const view = useContext(MhdSales);
@@ -197,17 +210,7 @@ export function SoldCell({ id, rows }: { id?: number; rows?: { stockItemId: numb
         {beirut && <BeirutStockTotalCell stock={beirut} rows={rows ?? []} />}
       </>
     );
-  let sold = 0,
-    matched = 0;
-  for (const company of view.companies) {
-    const link = view.data?.items[id]?.[company.id];
-    const m = typeof link === "number" ? view.data?.performance?.[link] : undefined;
-    if (m) {
-      sold += m.sold;
-      matched++;
-    }
-  }
-  const d = { sold: matched ? sold : null, partial: matched < view.companies.length };
+  const d = soldAcross(view, id);
   return (
     <>
       <td

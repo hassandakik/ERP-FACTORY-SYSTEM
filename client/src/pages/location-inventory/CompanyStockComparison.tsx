@@ -1,18 +1,14 @@
 import { MhdSales } from "./mhd/MhdSales";
-import { BeirutStockCell } from "./mhd/BeirutStock";
-import { mhdQuery } from "./mhd/mhdFilters";
+import { BeirutMatrixTotalCell, BeirutStockUnavailable } from "./mhd/BeirutStock";
+import { useBeirutStockLinks } from "./mhd/useBeirutStockLinks";
 import { matrixFactoryStock, matrixFactoryTotal } from "./mhd/matrixFactoryStock";
 import type { MhdFactoryLink, MhdMatches } from "@shared/mhdInventory";
-import { getAppDate } from "@/lib/queryClient";
-import { erpCompanyDataKey } from "@/erp-core/erpData";
-import { useAuthenticatedUser } from "@/app/useAuthenticatedUser";
-import { useCompany } from "@/contexts/CompanyContext";
 import { Fragment, useContext, useMemo, useState } from "react";
 import Decimal from "decimal.js";
 import { PaginationBar } from "@/components/PaginationBar";
 import { useClientTablePagination } from "@/hooks/use-client-table-pagination";
 import { useFormatters } from "@/lib/format";
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { useQueries } from "@tanstack/react-query";
 import { searchAny } from "@shared/searchNormalization";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
@@ -47,20 +43,7 @@ import {
 export function CompanyStockComparison({ companies, activeId }: { companies: Company[]; activeId: number }) {
   const { t } = useModuleTranslation(locationInventoryCatalog);
   const mhd = useContext(MhdSales);
-  const { user } = useAuthenticatedUser();
-  const { selectedCompany } = useCompany();
-  const today = getAppDate();
-  const ids = companies.map((company) => company.id);
-  const url = mhdQuery(ids, "30", today, today, today);
-  const factory = useQuery<MhdMatches>({
-    queryKey: erpCompanyDataKey(url ?? "mhd-disabled", activeId, ids, user?.id, selectedCompany?.role),
-    enabled: !!mhd && !!url && selectedCompany?.id === activeId,
-    staleTime: 60000,
-    refetchInterval: 60000,
-    retry: false,
-  });
-  const factoryLinks =
-    mhd && !factory.isError && factory.data?.sourceCompanyId === activeId ? factory.data.beirutStockLinks : undefined;
+  const { links: factoryLinks, unavailable, retry } = useBeirutStockLinks(companies, activeId, !!mhd);
   const results = useQueries({
     queries: companies.map((company) => ({
       queryKey: [LOCATION_INVENTORY_PATHS.inventory, activeId, "company-stock", company.id, company.role],
@@ -84,14 +67,7 @@ export function CompanyStockComparison({ companies, activeId }: { companies: Com
           </Button>
         </div>
       )}
-      {mhd && factory.isError && (
-        <p className="mb-3 text-muted-foreground" role="status">
-          {t("location-inventory.beirutStockUnavailable")}{" "}
-          <Button size="sm" variant="outline" onClick={() => void factory.refetch()}>
-            {t("location-inventory.retry")}
-          </Button>
-        </p>
-      )}
+      {unavailable && <BeirutStockUnavailable retry={retry} />}
       {slices.length > 0 && (
         <StockMatrix companies={companies} slices={slices} complete={!failed.length} factoryLinks={factoryLinks} />
       )}
@@ -313,13 +289,7 @@ function QuantityTable({
                   <td className="px-4 py-2.5 text-end font-mono whitespace-nowrap">{showMoney(grandValue)}</td>
                 </>
               )}
-              {factoryTotal && (
-                <BeirutStockCell
-                  total={factoryTotal.matched ? factoryTotal.quantity : undefined}
-                  partial={factoryTotal.partial}
-                  title={`Matched items: ${factoryTotal.matched} / ${allRows.length}`}
-                />
-              )}
+              {factoryTotal && <BeirutMatrixTotalCell total={factoryTotal} count={allRows.length} />}
             </tr>
           </tfoot>
         </MobileCardsTable>
