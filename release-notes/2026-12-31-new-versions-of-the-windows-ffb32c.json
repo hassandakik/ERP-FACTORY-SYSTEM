@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-31T05:57:20.396Z",
+  "changes": [
+    "New versions of the Windows app can be built again."
+  ]
+}
