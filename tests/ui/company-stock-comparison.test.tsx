@@ -1,21 +1,26 @@
+import type { ComponentProps } from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Company } from "@/contexts/CompanyContext";
+import { afterEach, describe, expect, it } from "vitest";
+import { CompanyContext, type Company } from "@/contexts/CompanyContext";
 import { LOCATION_INVENTORY_PATHS, type StockSlice } from "@/lib/api/locationInventoryReads";
 import { CompanyStockComparison } from "@/pages/location-inventory/CompanyStockComparison";
 import { APPLICATION_LANGUAGE_STORAGE_KEY } from "@shared/applicationLanguageContract";
 import { setInterfaceLanguage } from "@/i18n/interfaceLanguageStore";
 
-vi.mock("@/contexts/CompanyContext", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/contexts/CompanyContext")>()),
-  useCompany: () => ({ selectedCompany: companies[0] }),
-}));
-
 const companies: Company[] = [
   { id: 1, name: "Lubumbashi", code: "LU", active: true, companyType: "erp", role: "Admin" },
   { id: 2, name: "Kolwezi", code: "KO", active: true, companyType: "erp", role: "Admin" },
 ];
+
+const companyContext: ComponentProps<typeof CompanyContext.Provider>["value"] = {
+  companies,
+  selectedCompany: companies[0],
+  isLoading: false,
+  isCheckingCompanySession: false,
+  error: null,
+  selectCompany: () => Promise.resolve(true),
+};
 
 function sample(companyId: number, quantity: string): StockSlice {
   return {
@@ -41,7 +46,9 @@ function renderComparison(slices: StockSlice[]) {
   });
   render(
     <QueryClientProvider client={client}>
-      <CompanyStockComparison companies={companies} activeId={1} />
+      <CompanyContext.Provider value={companyContext}>
+        <CompanyStockComparison companies={companies} activeId={1} />
+      </CompanyContext.Provider>
     </QueryClientProvider>
   );
 }
