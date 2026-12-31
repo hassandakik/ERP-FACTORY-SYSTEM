@@ -125,6 +125,8 @@ function registerAccountingPostingCrons(): void {
     createSchedulerTick("recurringJournals", async () => {
       const { runDueRecurringJournals } = await import("../accounting/recurring-journal/recurringJournalService");
       await runDueRecurringJournals();
+      const { runDueSplitVoucherPlans } = await import("../accounting/split-vouchers/splitVoucherScheduler");
+      await runDueSplitVoucherPlans();
     }),
     { timezone: "UTC" }
   );

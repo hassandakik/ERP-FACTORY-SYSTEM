@@ -1,4 +1,6 @@
 {
+  "payroll.refreshAdvances": "Actualiser les avances",
+  "payroll.reviewAdvances": "Vérifiez les retenues et le salaire net avant de confirmer. Aucun paiement effectué.",
   "payroll.accountType": "Type de compte",
   "payroll.actions": "Actions",
   "payroll.active": "Actif",

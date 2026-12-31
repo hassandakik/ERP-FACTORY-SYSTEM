@@ -1,3 +1,4 @@
+import { reviewedPaymentItems, saveReviewedItems } from "./draftAdvanceReview";
 import { runHasNativeItems } from "./runHasNativeItems";
 /**
  * ERP payroll run updates (PATCH /api/payroll/runs/:id).
@@ -47,6 +48,7 @@ export interface PayErpPayrollRunInput {
   paymentAccountId: string | number | null | undefined;
   currency?: "USD" | "ZMW";
   exchangeRate?: string | number | null;
+  advanceReview?: string;
   actor: PostingActor;
 }
 
@@ -198,7 +200,8 @@ export async function payErpPayrollRun(input: PayErpPayrollRunInput): Promise<Pa
     throw new PayrollServiceError(404, "Payment account not found");
   }
 
-  const runItems = await db.select().from(erpPayrollRunItems).where(eq(erpPayrollRunItems.runId, runId));
+  const original = await db.select().from(erpPayrollRunItems).where(eq(erpPayrollRunItems.runId, runId));
+  const runItems = await reviewedPaymentItems(run, original, input.advanceReview);
   const totalAmount = sumMoney(runItems.map((i) => i.netPay));
   if (totalAmount.lte(0)) throw new PayrollServiceError(400, "Total net pay must be > 0");
 
@@ -218,7 +221,8 @@ export async function payErpPayrollRun(input: PayErpPayrollRunInput): Promise<Pa
   // through the central engine (one payment per run; a repeated pay request
   // returns it), the run marked PAID in the same transaction.
   const { voucher, updated } = await db.transaction(async (tx) => {
-    const orderedItems = await lockUnchangedDraftRunTx(tx, companyId, run, runItems);
+    const locked = await lockUnchangedDraftRunTx(tx, companyId, run, original);
+    const orderedItems = input.advanceReview ? await saveReviewedItems(tx, locked, runItems) : locked;
     const deductionIdsByEmployee = await pendingDeductionIdsByEmployee(tx, companyId, orderedItems);
     const generation = await nextPaymentGenerationTx(tx, companyId, runId);
     const { voucher } = await postErpVoucherTx(tx, {

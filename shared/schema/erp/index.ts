@@ -8,6 +8,7 @@
 export * from "./parties";
 export * from "./vouchers";
 export * from "./recurring-journals";
+export * from "./split-voucher-plans";
 export * from "./accounting-posting-requests";
 export * from "./stock-movements";
 export * from "./stock-transfer-order-approvals";

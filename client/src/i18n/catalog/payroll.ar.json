@@ -1,4 +1,6 @@
 {
+  "payroll.refreshAdvances": "تحديث السلف",
+  "payroll.reviewAdvances": "راجع الحسومات وصافي الأجر قبل التأكيد. لم يتم الدفع بعد.",
   "payroll.accountType": "نوع الحساب",
   "payroll.actions": "الإجراءات",
   "payroll.active": "نشط",
