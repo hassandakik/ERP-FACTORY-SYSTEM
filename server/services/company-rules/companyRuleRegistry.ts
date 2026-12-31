@@ -16,7 +16,7 @@ export function setCompanyRuleLookup(lookup: RuleLookup): void {
 /** Refuses until the rules are loaded: a guess would change posted figures. */
 export function companyRules(companyId: number): CompanyRules {
   const lookup = store[LOOKUP];
-  if (!lookup) throw new Error("Company rules are not loaded. Call loadCompanyRules() first.");
+  if (!lookup) throw new Error("company-rules-not-loaded");
   return lookup(companyId);
 }
 

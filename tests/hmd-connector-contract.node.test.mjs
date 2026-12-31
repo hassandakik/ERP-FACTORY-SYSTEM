@@ -16,6 +16,7 @@ import {
   verifyChatAttachmentDelta,
   verifyCompanyReach,
   verifyShopTillRefusals,
+  verifySplitVoucherDelta,
   verifySignInDelta,
   verifyFactoryIntelligenceDelta,
   verifyTransferConfirmationDelta,
@@ -120,6 +121,7 @@ for (const [name, mutate] of [
 
 const readCurrent = (file) => readFileSync(new URL("../" + file, import.meta.url), "utf8");
 const accessPath = "config/route-access-manifest.json";
+const routePath = "config/route-manifest.json";
 const historicalBase = "5a48dff5533d58a62ae341d3f5b3c86d89ba3191";
 const artworkAccess = {
   base: historicalBase,
@@ -194,6 +196,24 @@ const transferConfirmation = {
     { path: accessPath, blobSha: "25c401e7b8b93fda4ee7d1f924c96145f84cfd12" },
   ],
 };
+const splitVoucherRoutes = [
+  "GET /api/split-voucher-plans#1",
+  "POST /api/split-voucher-plans#1",
+  "POST /api/split-voucher-plans/cancel#1",
+];
+const splitVoucher = {
+  base: ownRoleRead.base,
+  enabled: false,
+  additions: splitVoucherRoutes,
+  guardChanges: [],
+  sources: [
+    { path: routePath, blobSha: "dd1bf6496543a92bce970bc66ef8171f1dce6cb5" },
+    { path: accessPath, blobSha: "05af3da50e518d30565118738fad356d01cfc5a7" },
+  ],
+};
+// The newest review is undone first, so the transfer review sees its own bytes.
+const beforeSplitVoucher = verifySplitVoucherDelta(splitVoucher, [transferConfirmation], readCurrent);
+const readTransfer = beforeSplitVoucher.read;
 const beforeTransferSources = [
   { path: "config/route-manifest.json", blobSha: "a1b51c45bea17cf74271cd4071fc2b6b359d3a02" },
   ...ownRoleRead.sources,
@@ -201,13 +221,28 @@ const beforeTransferSources = [
 const beforeTransferConfirmation = verifyTransferConfirmationDelta(
   transferConfirmation,
   [{ sources: beforeTransferSources }],
-  readCurrent
+  readTransfer
 );
 const beforeOwnRole = verifyJnahSelfRoleReadDelta(ownRoleRead, replayApply, beforeTransferConfirmation.read);
 const beforeApply = verifyPartialReturnReplayApplyDelta(replayApply, replayPreview, beforeOwnRole.read);
 // Older exact fixtures operate against their verified prior bytes, after undoing
 // each subsequently reviewed non-tool route in reverse order.
 const read = verifyPartialReturnReplayPreviewDelta(replayPreview, artworkAccess, beforeApply.read).read;
+test("split voucher review accepts only its three non-tool routes", () => {
+  const refuses = (change, readFile = readCurrent) => {
+    const review = structuredClone(splitVoucher);
+    change(review);
+    assert.throws(() => verifySplitVoucherDelta(review, [transferConfirmation], readFile));
+  };
+  refuses((review) => (review.enabled = true));
+  refuses((review) => review.additions.push("GET /api/users#1"));
+  refuses((review) => (review.additions[0] = "GET /api/users#1"));
+  refuses(
+    () => undefined,
+    (file) => readCurrent(file).replace("/api/split-voucher-plans/cancel", "/api/split-voucher-plans/post")
+  );
+});
+
 test("transfer confirmation review accepts only its exact routes and guard steps", () => {
   const earlier = [{ sources: beforeTransferSources }];
   const lock = { sources: structuredClone(beforeTransferSources) };
@@ -224,7 +259,7 @@ test("transfer confirmation review accepts only its exact routes and guard steps
   assert.deepEqual(Object.values(counts), [2660, 2697, 37, 46]);
   // Any other earlier page source is unreviewed.
   assert.throws(() => beforeTransferConfirmation.apply(lock, reconciliation, [[{ path, blobSha: sha }]]));
-  const refuses = (change, readFile = readCurrent) => {
+  const refuses = (change, readFile = readTransfer) => {
     const review = structuredClone(transferConfirmation);
     change(review);
     assert.throws(() => verifyTransferConfirmationDelta(review, earlier, readFile));
@@ -235,7 +270,7 @@ test("transfer confirmation review accepts only its exact routes and guard steps
   refuses((review) => (review.guardChanges[0].id = "PUT /api/ledger-accounts/:id#1"));
   refuses(
     () => undefined,
-    (file) => readCurrent(file).replace("transferConfirmation", "unverifiedHandler")
+    (file) => readTransfer(file).replace("transferConfirmation", "unverifiedHandler")
   );
 });
 
