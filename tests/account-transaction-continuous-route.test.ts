@@ -4,11 +4,14 @@ import { captureRoutes, routeHandler, type RegisteredHandler, type RequestDouble
 
 const harness = vi.hoisted(() => ({
   poolQuery: vi.fn(),
+  /** The amount brought forward from before the period. */
+  netBefore: vi.fn(),
 }));
 
 vi.mock("../server/auth", () => ({ requireAuth: (_req: unknown, _res: unknown, next: () => void) => next() }));
 vi.mock("../server/db", () => ({
   db: {
+    execute: harness.netBefore,
     select: () => ({
       from: () => ({
         where: () => ({
@@ -132,8 +135,8 @@ describe("account transaction continuous chunks", () => {
           },
         ],
       })
-      .mockResolvedValueOnce({ rows: [{ total: 3, debitTotal: "10", creditTotal: "4" }] })
-      .mockResolvedValueOnce({ rows: [{ net: "25" }] });
+      .mockResolvedValueOnce({ rows: [{ total: 3, debitTotal: "10", creditTotal: "4" }] });
+    harness.netBefore.mockResolvedValueOnce({ rows: [{ net: "25" }] });
 
     const params: Request["params"] = { id: "55" };
     const query: Request["query"] = {
@@ -166,10 +169,10 @@ describe("account transaction continuous chunks", () => {
       closingNetBalance: 31,
     });
     expect(firstPayload.nextCursor).toEqual(expect.any(String));
-    expect(harness.poolQuery).toHaveBeenCalledTimes(3);
+    expect(harness.poolQuery).toHaveBeenCalledTimes(2);
+    expect(harness.netBefore).toHaveBeenCalledTimes(1);
     expect(String(harness.poolQuery.mock.calls[0][0])).not.toContain(" OFFSET ");
     expect(String(harness.poolQuery.mock.calls[1][0])).toContain("COUNT(*)::int AS total");
-    expect(String(harness.poolQuery.mock.calls[2][0])).toContain("< $3::date");
 
     harness.poolQuery.mockResolvedValueOnce({
       rows: [
@@ -200,9 +203,10 @@ describe("account transaction continuous chunks", () => {
       vi.fn()
     );
 
-    expect(harness.poolQuery).toHaveBeenCalledTimes(4);
-    const secondSql = String(harness.poolQuery.mock.calls[3][0]);
-    const secondValues = harness.poolQuery.mock.calls[3][1];
+    expect(harness.poolQuery).toHaveBeenCalledTimes(3);
+    expect(harness.netBefore).toHaveBeenCalledTimes(1);
+    const secondSql = String(harness.poolQuery.mock.calls[2][0]);
+    const secondValues = harness.poolQuery.mock.calls[2][1];
     expect(secondSql).toContain("sort_id =");
     expect(secondSql).toContain("sort_entry_id >");
     expect(secondSql).not.toContain(" OFFSET ");

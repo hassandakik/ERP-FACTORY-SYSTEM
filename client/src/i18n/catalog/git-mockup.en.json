@@ -205,5 +205,6 @@
   "git-mockup.colCleared": "CLEARED",
   "git-mockup.colRemaining": "REMAINING",
   "git-mockup.colStatus": "STATUS",
-  "git-mockup.selectAnInTransit": "Select an in-transit container to swap in place of {containerNumber} ({duty} duty)."
+  "git-mockup.selectAnInTransit": "Select an in-transit container to swap in place of {containerNumber} ({duty} duty).",
+  "git-mockup.balanceAfterEntries": "Balance after manual entries"
 }

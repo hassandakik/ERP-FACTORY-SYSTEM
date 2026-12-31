@@ -1,9 +1,9 @@
-import type { AgentDutyCompanySection, AgentDutySummary } from "./types";
+import type { AgentCompanyPart, AgentDutyCompanySection, AgentDutySummary } from "./types";
 
 const CONF_RANK: Record<AgentDutySummary["matchConfidence"], number> = { exact: 0, fuzzy: 1, unmapped: 2 };
 
 function groupAgentsByName(sections: AgentDutyCompanySection[]) {
-  const agentMap = new Map<string, AgentDutySummary[]>();
+  const agentMap = new Map<string, AgentCompanyPart[]>();
   for (const section of sections) {
     for (const agent of section.agents) {
       const key = agent.agentName.trim().toLowerCase();
@@ -12,7 +12,7 @@ function groupAgentsByName(sections: AgentDutyCompanySection[]) {
         group = [];
         agentMap.set(key, group);
       }
-      group.push(agent);
+      group.push({ companyName: section.companyName, agent });
     }
   }
   return agentMap;
@@ -48,7 +48,8 @@ function mergeAgentGroup(group: AgentDutySummary[]): AgentDutySummary {
 export function mergeAgentsAcrossCompanies(sections: AgentDutyCompanySection[]): AgentDutyCompanySection[] {
   const merged: AgentDutySummary[] = [];
   for (const [, group] of groupAgentsByName(sections)) {
-    merged.push(group.length === 1 ? group[0] : mergeAgentGroup(group));
+    const agents = group.map((part) => part.agent);
+    merged.push({ ...(agents.length === 1 ? agents[0] : mergeAgentGroup(agents)), companyParts: group });
   }
   merged.sort((a, b) => a.agentName.localeCompare(b.agentName));
   return [{ companyId: 0, companyName: "All Companies", agents: merged }];

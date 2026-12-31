@@ -1,6 +1,7 @@
 // Extracted from ./useAgentCardState.ts
 import { useCallback, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
+import { agentOrderStorageKey, savedAgentOrder } from "./agentCardParts";
 import type { AgentDutySummary } from "./types";
 
 export function useAgentCardUiState(
@@ -32,15 +33,8 @@ export function useAgentCardUiState(
   const [pendingGraduationIds, setPendingGraduationIds] = useState<number[]>([]);
 
   // ── Custom order (localStorage) ───────────────────────────────────────────
-  const storageKey = `agent-order-${agent.agentName}`;
-  const [customOrder, setCustomOrder] = useState<number[] | null>(() => {
-    try {
-      const s = localStorage.getItem(storageKey);
-      return s ? JSON.parse(s) : null;
-    } catch {
-      return null;
-    }
-  });
+  const storageKey = agentOrderStorageKey(agent.agentName);
+  const [customOrder, setCustomOrder] = useState<number[] | null>(() => savedAgentOrder(agent.agentName));
   const saveOrder = useCallback(
     (order: number[] | null) => {
       if (order === null) localStorage.removeItem(storageKey);

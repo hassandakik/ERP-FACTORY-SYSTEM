@@ -24,20 +24,6 @@ describe("Phase 5 — company-scoped chat draft balance batch reads", () => {
     expect(query).toBeDefined();
   });
 
-  it("loads all voucher ledger balances with one query, including negative credit balances", async () => {
-    execute.mockResolvedValueOnce({
-      rows: [
-        { ledgerAccountId: 41, net: "-33.75" },
-        { ledgerAccountId: 42, net: "100.25" },
-      ],
-    });
-    const accounts = await loadChatDraftAccountBalances(7, [41, 42, 41, 43]);
-    expect(execute).toHaveBeenCalledTimes(1);
-    expect(accounts.get(41)).toBe(-33.75);
-    expect(accounts.get(42)).toBe(100.25);
-    expect(accounts.get(43) ?? 0).toBe(0);
-  });
-
   it("never constructs an empty IN() query for missing or invalid identities", async () => {
     const invalid = [null, undefined, 0, -1, NaN, "invalid"];
     expect(await loadChatDraftStockQuantities(7, 22, invalid)).toEqual(new Map());

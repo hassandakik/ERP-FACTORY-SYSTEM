@@ -258,10 +258,13 @@ test("the shared nightly file keeps each schedule and manual selector on its own
   // Audit jobs run only on the 02:15 cron and their explicit manual selectors,
   // never on a push, pull request or the mutation / rehearsal crons.
   const audit = "github.event.schedule == '15 2 * * *'";
-  for (const name of ["plan", "transactions", "backend", "frontend", "audits", "rendered-pages", "notify-transaction-failure"]) {
+  for (const name of ["transactions", "backend", "frontend", "audits", "rendered-pages", "notify-transaction-failure"]) {
     assert.ok(job(name).includes(audit), name);
     assert.ok(!job(name).includes("github.event_name != 'pull_request'"), name);
   }
+  // The owner stopped the nightly training videos: only a manual run plans, records or publishes them.
+  assert.ok(!/github\.event\.schedule/.test(job("plan")));
+  assert.ok(job("plan").includes("github.event_name == 'workflow_dispatch' && inputs.only == 'audit'"));
   assert.ok(job("mutation-testing").includes("github.event.schedule == '17 0 * * *'"));
   assert.ok(job("backup-restore-rehearsal").includes("github.event.schedule == '17 1 * * 0'"));
   // No automatic PR or push event remains. Preserve manual specialist checks.

@@ -2,6 +2,7 @@
 import { db, sql, nonPartyAccountTypesSql, schema, eq, and, desc, isNull, ilike } from "./reportShardSupport";
 import type { DataQueryContext } from "../types";
 import { plusMoney, toMoney } from "../../../lib/money";
+import { loadCashAndBankBalances, loadLastPostedDates, loadOutstandingParties } from "../chatPartyBalances";
 export {
   runPhase1OutstandingSuppliers,
   runPhase1CustomerStatement,
@@ -166,43 +167,14 @@ export async function runPhase1OverduePayments({
   rowLimit: DataQueryContext["rowLimit"];
   fmt: DataQueryContext["fmt"];
 }) {
-  const rows = await db.execute<{
-    name: string;
-    opening_balance: string | null;
-    opening_balance_side: string | null;
-    total_debit: string;
-    total_credit: string;
-    last_tx: string | null;
-  }>(sql`
-        SELECT la.name, la.opening_balance, la.opening_balance_side,
-          COALESCE(SUM(CASE WHEN v.deleted_at IS NULL AND v.optional = false THEN CAST(ve.debit_amount AS numeric) ELSE 0 END), 0) AS total_debit,
-          COALESCE(SUM(CASE WHEN v.deleted_at IS NULL AND v.optional = false THEN CAST(ve.credit_amount AS numeric) ELSE 0 END), 0) AS total_credit,
-          MAX(CASE WHEN v.deleted_at IS NULL AND v.optional = false THEN v.voucher_date END) AS last_tx
-        FROM ledger_accounts la
-        LEFT JOIN voucher_entries ve ON ve.ledger_account_id = la.id
-        LEFT JOIN vouchers v ON v.id = ve.voucher_id
-        WHERE la.company_id = ${companyId} AND la.active = true AND la.deleted_at IS NULL
-          AND LOWER(TRIM(la.account_type)) NOT IN (${nonPartyAccountTypesSql()})
-        GROUP BY la.id, la.name, la.opening_balance, la.opening_balance_side
-        HAVING (
-          CASE WHEN la.opening_balance_side = 'Cr' THEN -CAST(la.opening_balance AS numeric) ELSE CAST(la.opening_balance AS numeric) END
-          + COALESCE(SUM(CASE WHEN v.deleted_at IS NULL AND v.optional = false THEN CAST(ve.debit_amount AS numeric) ELSE 0 END), 0)
-          - COALESCE(SUM(CASE WHEN v.deleted_at IS NULL AND v.optional = false THEN CAST(ve.credit_amount AS numeric) ELSE 0 END), 0)
-        ) > 100
-        ORDER BY (
-          CASE WHEN la.opening_balance_side = 'Cr' THEN -CAST(la.opening_balance AS numeric) ELSE CAST(la.opening_balance AS numeric) END
-          + COALESCE(SUM(CASE WHEN v.deleted_at IS NULL AND v.optional = false THEN CAST(ve.debit_amount AS numeric) ELSE 0 END), 0)
-          - COALESCE(SUM(CASE WHEN v.deleted_at IS NULL AND v.optional = false THEN CAST(ve.credit_amount AS numeric) ELSE 0 END), 0)
-        ) DESC
-        LIMIT ${rowLimit}
-      `);
-  const tableRows = rows.rows.map((row) => {
-    const ob = toMoney(row.opening_balance).toNumber();
-    const obAdj = row.opening_balance_side === "Cr" ? -ob : ob;
-    const bal = plusMoney(obAdj, toMoney(row.total_debit).minus(toMoney(row.total_credit)));
-    const lastTx = row.last_tx ? String(row.last_tx).slice(0, 10) : "—";
-    return [row.name, fmt(bal), lastTx];
-  });
+  const owing = await loadOutstandingParties(companyId, { owesUs: true, minimum: 100, limit: rowLimit });
+  const parties = owing.map(({ party }) => party);
+  const lastDates = await loadLastPostedDates(companyId, parties);
+  const tableRows = owing.map(({ party, amount }) => [
+    party.name,
+    fmt(amount),
+    lastDates.get(`${party.kind}:${party.id}`) ?? "—",
+  ]);
   return {
     queryType: "overdue_payments",
     title: "Outstanding Receivables",
@@ -221,32 +193,12 @@ export async function runPhase1CashPosition({
   fmt: DataQueryContext["fmt"];
   todayStr: DataQueryContext["todayStr"];
 }) {
-  const rows = await db.execute<{
-    name: string;
-    account_type: string;
-    opening_balance: string | null;
-    opening_balance_side: string | null;
-    total_debit: string;
-    total_credit: string;
-  }>(sql`
-        SELECT la.name, la.account_type, la.opening_balance, la.opening_balance_side,
-          COALESCE(SUM(CASE WHEN v.deleted_at IS NULL AND v.optional = false THEN CAST(ve.debit_amount AS numeric) ELSE 0 END), 0) AS total_debit,
-          COALESCE(SUM(CASE WHEN v.deleted_at IS NULL AND v.optional = false THEN CAST(ve.credit_amount AS numeric) ELSE 0 END), 0) AS total_credit
-        FROM ledger_accounts la
-        LEFT JOIN voucher_entries ve ON ve.ledger_account_id = la.id
-        LEFT JOIN vouchers v ON v.id = ve.voucher_id
-        WHERE la.company_id = ${companyId} AND LOWER(TRIM(la.account_type)) IN ('cash', 'bank') AND la.active = true AND la.deleted_at IS NULL
-        GROUP BY la.id, la.name, la.account_type, la.opening_balance, la.opening_balance_side
-        ORDER BY la.account_type, la.name
-      `);
   let grandTotal = 0;
-  const stats = rows.rows.map((row) => {
-    const ob = toMoney(row.opening_balance).toNumber();
-    const obAdj = row.opening_balance_side === "Cr" ? -ob : ob;
-    const bal = plusMoney(obAdj, toMoney(row.total_debit).minus(toMoney(row.total_credit)));
-    grandTotal += bal;
+  const stats = (await loadCashAndBankBalances(companyId)).map((party) => {
+    const bal = toMoney(party.closing).toNumber();
+    grandTotal = plusMoney(grandTotal, bal);
     return {
-      label: `${row.name} (${row.account_type})`,
+      label: `${party.name} (${party.accountType})`,
       value: fmt(bal),
       highlight: bal >= 0 ? "positive" : "negative",
     };

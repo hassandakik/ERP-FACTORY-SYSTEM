@@ -1,18 +1,18 @@
 import { PRINT } from "@shared/printStyles";
 import { REPORT_CARD_WIDTH, captureReportCard, reportCardFooter } from "@/lib/reportCard";
 import { getErrorDetails } from "@shared/errorUtils";
-import type { AgentDutySummary } from "./types";
+import type { AgentCardPart } from "./agentCardParts";
+import { combineAgentCardWaRows } from "./combineAgentCardWaRows";
 import { loadAgentCardWaContext } from "./loadAgentCardWaContext";
-import { buildAgentCardWaRows, type AdjEntry } from "./buildAgentCardWaRows";
+import { buildAgentCardWaRows } from "./buildAgentCardWaRows";
 import { adjustmentsHtml, balanceRowHtml, openRowsHtml, transitHtml } from "./agentCardWaHtml";
 import { getAppDate } from "@/lib/queryClientGetAppDate";
 import { gitMockupText } from "@/i18n/catalog/git-mockup";
 
 export interface SendAgentDutyWaParams {
-  agent: AgentDutySummary;
-  customOrder: number[] | null;
-  dbPrepaidIds: number[];
-  adjustments: AdjEntry[];
+  agentName: string;
+  /** One card per company; a card of one company alone has a single part. */
+  parts: AgentCardPart[];
   transitTransporterFilter: string | null;
   toast: (opts: { title: string; description?: string; variant?: "destructive" | "default" }) => void;
   setWaSending: (b: boolean) => void;
@@ -82,18 +82,15 @@ async function renderAgentCardImage(
 }
 
 export async function sendAgentCardToWhatsApp(params: SendAgentDutyWaParams): Promise<void> {
-  const { agent, customOrder, dbPrepaidIds, adjustments, transitTransporterFilter, toast, setWaSending } = params;
+  const { agentName, parts, transitTransporterFilter, toast, setWaSending } = params;
   setWaSending(true);
   try {
-    const waContext = loadAgentCardWaContext(agent, customOrder);
-    const { esc, today, agentName, ledgerBalance, hasBalance, activePreviewRows, cbAllOpenPartial, openAndPartial } =
-      waContext;
-
-    const waRows = buildAgentCardWaRows(
-      { openAndPartial, ledgerBalance, hasBalance, activePreviewRows, cbAllOpenPartial },
-      adjustments,
-      dbPrepaidIds,
-      agent
+    const contexts = parts.map((part) => loadAgentCardWaContext(part.agent, part.customOrder));
+    const { esc, today } = contexts[0];
+    const hasBalance = contexts.every((context) => context.hasBalance);
+    const adjustments = parts.flatMap((part) => part.adjustments);
+    const waRows = combineAgentCardWaRows(
+      parts.map((part, index) => buildAgentCardWaRows(contexts[index], part.adjustments, part.prepaidIds, part.agent))
     );
     const cardSections = {
       openRowsHtml: openRowsHtml(waRows, esc, params.formatDisplayAmount),
@@ -107,10 +104,10 @@ export async function sendAgentCardToWhatsApp(params: SendAgentDutyWaParams): Pr
       thOpen: waRows.thOpen,
     });
     const todayStr = getAppDate();
-    const fileName = `AgentDuty_${agent.agentName}_${todayStr}.jpg`;
+    const fileName = `AgentDuty_${agentName}_${todayStr}.jpg`;
     const formData = new FormData();
     formData.append("image", imageBlob, fileName);
-    formData.append("agentName", agent.agentName);
+    formData.append("agentName", agentName);
     formData.append("fileName", fileName);
 
     const response = await fetch("/api/git/send-agent-duty-whatsapp", {
@@ -123,7 +120,7 @@ export async function sendAgentCardToWhatsApp(params: SendAgentDutyWaParams): Pr
 
     toast({
       title: gitMockupText("git-mockup.sent"),
-      description: gitMockupText("git-mockup.balanceAllocationSentTo", { agentName: String(agent.agentName) }),
+      description: gitMockupText("git-mockup.balanceAllocationSentTo", { agentName: String(agentName) }),
     });
   } catch (err) {
     toast({

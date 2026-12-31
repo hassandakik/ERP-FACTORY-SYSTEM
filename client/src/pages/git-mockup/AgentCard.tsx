@@ -1,5 +1,6 @@
+import { SendAgentCardButton } from "./SendAgentCardButton";
 import { Badge } from "@/components/ui/badge";
-import { RotateCcw, MessageCircle, CheckCircle2, ArrowUp, Building2 } from "lucide-react";
+import { RotateCcw, CheckCircle2, ArrowUp, Building2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AgentCardTable } from "./AgentCardTable";
 import { AgentCardTransit } from "./AgentCardTransit";
@@ -9,7 +10,6 @@ import { useAgentCardState } from "./useAgentCardState";
 import { AgentCardSection, AgentCardStats } from "./AgentCardSection";
 import { AgentCardNote } from "./AgentCardNote";
 import { ReplacePrepaidContainerDialog } from "./ReplacePrepaidContainerDialog";
-import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { gitMockupCatalog } from "@/i18n/catalog/git-mockup";
 
@@ -103,25 +103,7 @@ export function AgentCard(props: { agent: AgentDutySummary; companyId: number; w
   return (
     <>
       <div className="space-y-2" data-testid={`agent-card-${agentName}`}>
-        {waGroupChatId && (
-          <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={voidAsync(sendToWhatsApp)}
-              disabled={waSending}
-              title={t("git-mockup.sendBalanceToWhatsapp", { agentName: String(agentName) })}
-              data-testid={`button-wa-send-${agentName}`}
-              className="inline-flex min-h-9 items-center gap-2 rounded-xl border border-success-soft-border bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-sm shadow-emerald-900/15 transition-colors hover:bg-emerald-500 disabled:opacity-60"
-            >
-              {waSending ? (
-                <span className="animate-spin inline-block w-3 h-3 border-2 border-white border-t-transparent rounded-full" />
-              ) : (
-                <MessageCircle className="h-3.5 w-3.5" />
-              )}
-              {waSending ? t("git-mockup.sending") : t("git-mockup.sendToWhatsapp")}
-            </button>
-          </div>
-        )}
+        {waGroupChatId && <SendAgentCardButton agentName={agentName} sending={waSending} onSend={sendToWhatsApp} />}
 
         <div className="overflow-hidden rounded-2xl border border-violet-200/70 bg-card shadow-[0_10px_32px_-22px_rgba(29,75,149,0.4)] dark:border-violet-400/20 dark:shadow-[0_18px_48px_-22px_rgba(0,0,0,0.7)]">
           <div className="relative grid min-h-16 grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] items-center gap-2 border-b border-violet-300/20 bg-blue-950 px-3 py-3 text-white sm:px-5">

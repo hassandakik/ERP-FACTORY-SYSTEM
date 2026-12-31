@@ -205,5 +205,6 @@
   "git-mockup.colCleared": "المسدَّد",
   "git-mockup.colRemaining": "المتبقي",
   "git-mockup.colStatus": "الحالة",
-  "git-mockup.selectAnInTransit": "اختر حاوية في الطريق لتحل محل {containerNumber} (رسوم جمركية {duty})."
+  "git-mockup.selectAnInTransit": "اختر حاوية في الطريق لتحل محل {containerNumber} (رسوم جمركية {duty}).",
+  "git-mockup.balanceAfterEntries": "الرصيد بعد القيود اليدوية"
 }
