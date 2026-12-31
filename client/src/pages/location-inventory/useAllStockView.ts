@@ -33,9 +33,9 @@ export function useAllStockView(companyId: number | undefined, showAllStock: boo
   const [showZeroStock, setShowZeroStock] = useLocationInventoryView("allStockShowZeroStock", false);
   const [allStockGroupFilter, setAllStockGroupFilter] = useLocationInventoryView<string>("allStockGroupFilter", "");
   const [allStockSearchTerm, setAllStockSearchTerm] = useLocationInventoryView("allStockSearchTerm", "");
-  const [allStockLocationFilter, setAllStockLocationFilter] = useLocationInventoryView<string>(
-    "allStockLocationFilter",
-    ""
+  const [allStockLocationFilter, setAllStockLocationFilter] = useLocationInventoryView<string[]>(
+    `allStockLocations-${companyId}`,
+    []
   );
   const [allStockCategoryFilter, setAllStockCategoryFilter] = useLocationInventoryView<string[]>(
     "allStockCategoryFilter",

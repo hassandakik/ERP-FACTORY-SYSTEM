@@ -25,8 +25,8 @@ export interface CombinedStockViewProps {
   setAllStockSearchTerm: (s: string) => void;
   allStockGroupFilter: string;
   setAllStockGroupFilter: (s: string) => void;
-  allStockLocationFilter: string;
-  setAllStockLocationFilter: (s: string) => void;
+  allStockLocationFilter: string[];
+  setAllStockLocationFilter: (s: string[]) => void;
   allStockCategoryFilter: string[];
   setAllStockCategoryFilter: (cats: string[] | ((prev: string[]) => string[])) => void;
   allStockSelectedRowIndex: number;
