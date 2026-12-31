@@ -1,3 +1,4 @@
+import { previewDraftAdvances } from "../server/services/payroll/draftAdvanceReview";
 import { describe, expect, it } from "vitest";
 import { db } from "../server/db";
 import { payErpPayrollRun, updateErpPayrollRunDraft } from "../server/services/payroll/erpPayrollRunUpdate";
@@ -75,6 +76,35 @@ const inErpCompany = (work: (w: FactoryWorld, p: Awaited<ReturnType<typeof payro
   withFactoryWorld(async (w) => work(w, await payrollWorld(w)), { companyType: "erp" });
 
 describe("paying a payroll run", () => {
+  it(
+    "reviews a stale advance without posting and requires the reviewed amounts at payment",
+    inErpCompany(async (w, p) => {
+      const id = await p.employee("Amal");
+      const run = await p.run();
+      await p.item(run, id, { deduction: 20, net_pay: 80 });
+      const preview = () => previewDraftAdvances(p.companyId, run);
+      const first = await preview();
+      expect(first.totalNet).toBe("100.00");
+      await expect(p.pay(run)).rejects.toThrow("Outstanding salary advances changed");
+      await p.insert("salary_advances", {
+        company_id: p.companyId,
+        employee_id: id,
+        amount: 10,
+        remaining_balance: 10,
+        advance_date: PAY_DATE,
+        fully_paid: false,
+      });
+      await expect(p.pay(run, { advanceReview: first.advanceReview })).rejects.toThrow("Payroll changed");
+      const next = await preview();
+      expect(next.totalNet).toBe("90.00");
+      const paid = await p.pay(run, { advanceReview: next.advanceReview });
+      expect(paid.updated.status).toBe("PAID");
+      expect(await w.q("SELECT deduction, net_pay FROM erp_payroll_run_items WHERE run_id=$1", [run])).toEqual([
+        { deduction: "10.00", net_pay: "90.00" },
+      ]);
+      await expect(p.pay(run, { advanceReview: next.advanceReview })).rejects.toThrow("Already paid");
+    })
+  );
   it(
     "posts one voucher by group and settles the advances and deductions it withheld",
     inErpCompany(async (w, p) => {

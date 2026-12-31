@@ -1,6 +1,7 @@
 // Extracted from ./systemAccounts.ts
 import { ACCOUNTING_CONTROL_ACCOUNTS } from "../unifiedAccountingFoundation";
 import { type SystemAccountDefinition } from "./systemAccountsTypes";
+import { PREPAID_EXPENSE_ACCOUNT } from "./prepaidExpenseSystemAccount";
 
 export const SYSTEM_ACCOUNTS: readonly SystemAccountDefinition[] = [
   {
@@ -27,6 +28,7 @@ export const SYSTEM_ACCOUNTS: readonly SystemAccountDefinition[] = [
     required: true,
     purpose: "Base-currency rounding remainder of vouchers converted line by line (a credit balance is a gain).",
   },
+  PREPAID_EXPENSE_ACCOUNT,
   {
     code: ACCOUNTING_CONTROL_ACCOUNTS.ERP.purchases,
     name: "Purchases",

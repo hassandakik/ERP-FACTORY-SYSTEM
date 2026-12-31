@@ -1,5 +1,6 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
@@ -48,6 +49,11 @@ test("direct setup requires an identity and bundles the matching updater with a 
     },
   };
   assert.throws(() => vm.runInNewContext(source, { ...context }), /identity is required/);
+  context.process.env.DAKZO_UNSIGNED = "true";
+  vm.runInNewContext(source, { ...context });
+  assert.equal(context.module.exports.forceCodeSigning, false);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(folder, "payload.json"), "utf8")).unsigned, true);
+  delete context.process.env.DAKZO_UNSIGNED;
   context.process.env.DAKZO_CERT_SHA256 = "b".repeat(64);
   context.process.env.DAKZO_CERT_SHA1 = "a".repeat(40);
   vm.runInNewContext(source, { ...context });
@@ -64,6 +70,59 @@ test("direct setup requires an identity and bundles the matching updater with a 
   assert.equal(config.win.verifyUpdateCodeSignature, true);
   assert.equal(config.nsis.artifactName, "DAKZO-Update-${version}.${ext}");
 });
+
+test("without a certificate the build says so, and only such an app skips the signature", async () => {
+  const { verify, verifierFor } = (await import("../desktop/setup/signature.js")).default;
+  assert.equal(verifierFor({ fingerprint: "a".repeat(64) }), verify);
+  assert.equal(verifierFor({}), verify);
+  await verifierFor({ unsigned: true })("any.exe");
+
+  const load = (unsigned) =>
+    JSON.parse(
+      execFileSync(process.execPath, ["-p", 'JSON.stringify(require("./desktop/electron-builder.config.js"))'], {
+        env: { ...process.env, DAKZO_UNSIGNED: unsigned, DAKZO_CERT_SHA256: "c".repeat(64) },
+      }).toString()
+    );
+  const plain = load("true");
+  assert.equal(plain.win.verifyUpdateCodeSignature, false);
+  assert.equal(plain.extraMetadata.dakzoUnsigned, true);
+  assert.equal(plain.extraMetadata.dakzoFingerprint, undefined);
+  const signed = load("");
+  assert.equal(signed.win.verifyUpdateCodeSignature, true);
+  assert.equal(signed.extraMetadata.dakzoUnsigned, undefined);
+  assert.equal(signed.extraMetadata.dakzoFingerprint, "c".repeat(64));
+});
+
+test("the installed app updates itself only when it is pinned or was built without a certificate", (t) => {
+  const file = new URL("../desktop/updates.js", import.meta.url);
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "dakzo-updates-"));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(folder, "app-update.yml"), "");
+  const load = (metadata) => {
+    const pins = [];
+    const context = {
+      module: {},
+      process: { platform: "win32", resourcesPath: folder },
+      setImmediate,
+      setInterval,
+      require(name) {
+        if (name === "electron-updater") return { autoUpdater: {} };
+        if (name === "./package.json") return metadata;
+        if (name === "./setup/signature") return { pinUpdates: (_updater, pin) => pins.push(pin) };
+        return createRequire(file)(name);
+      },
+    };
+    vm.runInNewContext(fs.readFileSync(file, "utf8"), context);
+    return { updater: context.module.exports.loadUpdater({ app: { isPackaged: true, getPath: () => folder } }), pins };
+  };
+  assert.ok(load({ dakzoUnsigned: true }).updater);
+  assert.equal(load({}).updater, null);
+  assert.equal(load({ dakzoUnsigned: "true" }).updater, null);
+  const pinned = load({ dakzoFingerprint: "d".repeat(64) });
+  assert.ok(pinned.updater);
+  assert.deepEqual(pinned.pins, ["d".repeat(64)]);
+});
+
 test("progress estimates count large files recursively and ignore small ones", (t) => {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "dakzo-progress-"));
   t.after(() => fs.rmSync(folder, { recursive: true, force: true }));

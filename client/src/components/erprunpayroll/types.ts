@@ -59,6 +59,7 @@ export interface WorkerDeductionRow {
 }
 
 export interface PayrollRun {
+  advanceReview?: string;
   id: number;
   status: string;
   date: string;

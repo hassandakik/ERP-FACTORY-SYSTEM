@@ -142,6 +142,10 @@ export const updatePayrollRunInput = {
   query: emptyQuery,
   body: z.strictObject({
     ...paymentFx,
+    advanceReview: z
+      .string()
+      .regex(/^[a-f0-9]{64}$/)
+      .optional(),
     action: z.string().nullable().optional(),
     expectedRevision: z.number().int().nonnegative().optional(),
     correctionItems: z

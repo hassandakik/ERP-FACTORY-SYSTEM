@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-31T07:01:26.856Z",
+  "changes": [
+    "Refresh salary advances on an existing payroll draft and review the revised net pay before confirming payment."
+  ]
+}

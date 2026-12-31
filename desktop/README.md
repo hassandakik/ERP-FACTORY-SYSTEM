@@ -225,7 +225,7 @@ The app can keep a copy of your companies on the PC and open it when the interne
 is down. Work saved there is sent to the cloud when the internet is back (a PC with
 `"entries": false` in `offline-pc.json` can only view; `"offlineCopy": false` keeps no
 copy). It is part of every build that includes the staged
-server. The `build-msix` job uploads such an installer (`.exe`, signed with the internal DAKZO identity) next to
+server. The `build-msix` job uploads such an installer (`.exe`, signed with the internal DAKZO identity once that is turned on) next to
 the online-only Store package. To build it yourself
 (on Windows, copy `dist/` from a Linux or CI build instead of running the first
 command: some source file names differ only in upper and lower case):
@@ -248,6 +248,18 @@ Run it again at the same version for repair, reinstallation or removal.
 Repair and reinstall both replay the verified application package. Neither
 requests deletion of user data. The installed updater consumes the smaller
 versioned NSIS payload and block map. Keep the existing app ID and update URL.
+
+### Releases without a certificate (now) and with one
+
+Main builds the DAKZO setup and its updates without a certificate. Nothing has to
+be installed on a PC first. Windows can warn about an unknown publisher: **More
+info → Run anyway**. The app checks the hash of an update, not who made it.
+
+To sign releases later, finish the steps below, enroll **every** PC, and only then
+set the variable `DAKZO_SIGNED_RELEASES` to `true` in the **windows-signing**
+environment. A PC without the certificate stops updating at the first signed
+version. A PC that has a signed version refuses unsigned ones, so do not turn
+signing off again.
 
 ### Owner setup before the first signed release
 

@@ -28,13 +28,16 @@ function loadUpdater({ app }) {
     }
   };
   autoUpdater.logger = { info: log('info'), warn: log('warn'), error: log('error') };
-  const { dakzoFingerprint } = require('./package.json');
+  const { dakzoFingerprint, dakzoUnsigned } = require('./package.json');
+  autoUpdater.disableWebInstaller = true;
+  // Only a build made without a certificate skips the signature. An app that was
+  // installed signed keeps its own pin and never takes an unsigned update.
+  if (dakzoUnsigned === true) return autoUpdater;
   if (!/^[a-f0-9]{64}$/i.test(dakzoFingerprint || '')) {
     log('error')('The installed app has no signing fingerprint. Automatic updates are disabled.');
     return null;
   }
   require('./setup/signature').pinUpdates(autoUpdater, dakzoFingerprint);
-  autoUpdater.disableWebInstaller = true;
   return autoUpdater;
 }
 

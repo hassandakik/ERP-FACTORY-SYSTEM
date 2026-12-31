@@ -32,27 +32,15 @@ try {
     foreach ($store in 'Root','TrustedPublisher') {
         [void](Import-Certificate -FilePath $public -CertStoreLocation "Cert:\LocalMachine\$store")
     }
-    $note = git -C .. show --pretty=format: --name-only HEAD -- 'release-notes/*.json' | Where-Object { $_ } | Select-Object -First 1
-    if ($note -and (Test-Path "../$note")) {
-      $env:DAKZO_NOTES = (Get-Content "../$note" -Raw | ConvertFrom-Json).changes -join "`n"
-    }
-    npm run build:installer -- --publish never
-    if ($LASTEXITCODE) { throw 'NSIS build failed' }
+    ./scripts/build-release.ps1
     Assert-Signed "dist/DAKZO-Update-$env:APP_VERSION.exe"
     Assert-Signed 'dist/win-unpacked/DAKZO ERP + Factory.exe'
     $feed = Get-Content 'dist/win-unpacked/resources/app-update.yml' -Raw
     if ($feed -notmatch 'publisherName:' -or !$feed.Contains($env:DAKZO_PUBLISHER)) { throw 'Missing update publisher' }
-    & .\node_modules\.bin\electron-builder.cmd --config setup/builder.js --win portable --x64 --publish never
-    if ($LASTEXITCODE) { throw 'Setup build failed' }
     Assert-Signed 'dist-setup/DAKZO-Setup.exe'
     Assert-Signed 'dist-setup/win-unpacked/DAKZO Setup.exe'
-    Copy-Item dist-setup/DAKZO-Setup.exe dist/
-    $env:APP_VERSION = '0.9.0'
-    npm run build:installer -- --publish never --config.directories.output=dist-older
-    if ($LASTEXITCODE) { throw 'Update fixture build failed' }
 } finally {
     $my.Close()
     $cert.Dispose()
-    Remove-Item setup/payload.json -Force -ErrorAction SilentlyContinue
     if ($added) { Remove-Item -LiteralPath $privatePath -DeleteKey -Force }
 }
