@@ -106,6 +106,16 @@ const sharingBadge = (unit: Unit) =>
     <Badge className="text-xs">{propertyRentalText("property-rental.shared")}</Badge>
   ) : null;
 
+/** The next unpaid period, or the next billing day when coverage was not read. */
+const nextPaymentDue = (unit: Unit) =>
+  unit.nextPaymentDueDate === undefined ? unit.nextBillingDate : unit.nextPaymentDueDate;
+
+const scheduledField = (label: string, unit: Unit, money: ReturnType<typeof useRentalDisplayMoney>) => ({
+  label,
+  value: (unit.scheduledAmount ?? 0) > 0 ? money(unit.scheduledAmount, unit.contract?.currency) : "—",
+  numeric: true,
+});
+
 /** Guarantee held or paid. */
 const guaranteeField = (
   landlordView: boolean,
@@ -152,6 +162,7 @@ function RentalUnitCard({
   const selectable = !!contract && !unit.isShared && !unit.isInternalLeaseProjection;
   const dimensions = unit.dimensions || unit.size;
   const balance = rentalUnitBalance(unit, landlordView, fmtMoneyCurrency);
+  const nextDue = nextPaymentDue(unit);
   const buildContractFields = () =>
     contract
       ? [
@@ -162,9 +173,11 @@ function RentalUnitCard({
           },
           {
             label: t("property-rental.nextPaymentDue"),
-            value: (unit.nextPaymentDueDate === undefined ? unit.nextBillingDate : unit.nextPaymentDueDate) ? formatDate((unit.nextPaymentDueDate === undefined ? unit.nextBillingDate : unit.nextPaymentDueDate)!) : "—",
+            value: nextDue ? formatDate(nextDue) : "—",
           },
-          ...(unit.paidThrough ? [{ label: t("property-rental.paidThrough"), value: formatDate(unit.paidThrough) }] : []),
+          ...(unit.paidThrough
+            ? [{ label: t("property-rental.paidThrough"), value: formatDate(unit.paidThrough) }]
+            : []),
           guaranteeField(landlordView, contract, guarantee, fmtMoneyCurrency, currency),
           { label: t("property-rental.start"), value: formatDate(contract.startDate) },
         ]
@@ -207,11 +220,7 @@ function RentalUnitCard({
     contract
       ? [
           ...(!landlordView ? [prepaidCreditField(fmtMoneyCurrency, credit, currency)] : []),
-          {
-            label: t("property-rental.scheduled"),
-            value: (unit.scheduledAmount ?? 0) > 0 ? fmtMoneyCurrency(unit.scheduledAmount, currency) : "—",
-            numeric: true,
-          },
+          scheduledField(t("property-rental.scheduled"), unit, fmtMoneyCurrency),
         ]
       : [];
   const renderSharingBadge = () => sharingBadge(unit);

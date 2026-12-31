@@ -1,5 +1,6 @@
 import type { Dispatch, SetStateAction } from "react";
 import { useSaveAction } from "@/hooks/use-save-action";
+import { payrollRunPath } from "@/lib/api/payrollRunPaths";
 import { apiRequest } from "@/lib/queryClient";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { payrollCatalog } from "@/i18n/catalog/payroll";
@@ -9,7 +10,7 @@ export function useAdvanceReview(setRun: Dispatch<SetStateAction<PayrollRun | nu
   const { t } = useModuleTranslation(payrollCatalog);
   return useSaveAction({
     mutationFn: async (draft: PayrollRun): Promise<PayrollRun> => {
-      const response = await apiRequest("PATCH", `/api/payroll/runs/${draft.id}`, { action: "preview-advances" });
+      const response = await apiRequest("PATCH", payrollRunPath(draft.id), { action: "preview-advances" });
       const review = await response.json();
       if (!response.ok || !review.advanceReview) throw new Error(review.message || t("payroll.updateFailed"));
       return review;

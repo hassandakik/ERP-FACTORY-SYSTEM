@@ -5,6 +5,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { PayrollRun } from "./types";
 import { useERPRunPayrollStateModel } from "./useERPRunPayrollStateModel";
 import { API } from "@/lib/api/endpoints";
+import { payrollRunPath } from "@/lib/api/payrollRunPaths";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { payrollCatalog, payrollText } from "@/i18n/catalog/payroll";
 
@@ -35,7 +36,7 @@ export function useERPRunPayrollMutations(printRun: (run: PayrollRun) => void) {
       exchangeRate,
     }: { runId: number; accountId: string } & PayrollPaymentFx) => {
       if (!hs.recordChanges.allowed) throw new Error(hs.recordChanges.reason ?? "");
-      const res = await apiRequest("PATCH", `/api/payroll/runs/${runId}`, {
+      const res = await apiRequest("PATCH", payrollRunPath(runId), {
         action: "pay",
         advanceReview: hs.payDialogRun?.id === runId ? hs.payDialogRun.advanceReview : undefined,
         currency,
@@ -63,7 +64,7 @@ export function useERPRunPayrollMutations(printRun: (run: PayrollRun) => void) {
   const deleteRunMutation = useSaveAction({
     mutationFn: async (runId: number) => {
       if (!hs.recordChanges.allowed) throw new Error(hs.recordChanges.reason ?? "");
-      await apiRequest("DELETE", `/api/payroll/runs/${runId}`, undefined);
+      await apiRequest("DELETE", payrollRunPath(runId), undefined);
     },
     invalidate: [["/api/payroll/runs"]],
     success: t("payroll.draftDeleted"),
