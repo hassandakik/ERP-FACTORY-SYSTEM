@@ -1,8 +1,7 @@
-import { coverageDates } from "./splitCoverage";
+import { anniversaryDates, coverageDates, monthlyAnniversary } from "./splitCoverage";
 import Decimal from "decimal.js";
 import { z } from "zod";
 import { companyRateDateSchema } from "./companyRatePolicy";
-import { addDays, monthEnd } from "./factoryIntelligence/calendar";
 
 export const splitVoucherInputSchema = z.strictObject({
   companyId: z.number().int().positive(),
@@ -38,14 +37,13 @@ export function buildSplitVoucherSchedule(
     throw new Error("Invalid split voucher date range");
   }
   if (!splitVoucherInputSchema.shape.total.safeParse(total).success) throw new Error("Invalid amount");
-  const dates = input.coverageMonths === undefined ? [] : coverageDates(startDate, endDate, input.coverageMonths);
-  for (let date = startDate; input.coverageMonths === undefined && date <= endDate;) {
-    const end = monthEnd(date);
-    dates.push(end < endDate ? end : endDate);
-    if (dates.length > 120) throw new Error("A split voucher can cover at most 120 months");
-    if (end >= endDate) break;
-    date = addDays(end, 1);
-  }
+  // Accept inclusive-end presets prepared by older clients without changing saved periods.
+  const dates =
+    input.coverageMonths === undefined
+      ? anniversaryDates(startDate, endDate)
+      : monthlyAnniversary(startDate, input.coverageMonths) === endDate
+        ? anniversaryDates(startDate, endDate)
+        : coverageDates(startDate, endDate, input.coverageMonths);
   const cents = new Decimal(total).times(100);
   if (cents.lt(dates.length)) throw new Error("Each journal must have a positive amount");
   const regular = cents.div(dates.length).floor();
