@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import request from "supertest";
 
 import { pool } from "../server/db";
@@ -102,6 +102,8 @@ async function payment(input: {
 }
 
 beforeAll(async () => {
+  // Rent falls due by the business date, so the day of this story is fixed.
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date(`${AS_OF}T12:00:00Z`) });
   ctx = await seedTestData(PREFIX);
   agent = request.agent(ctx.app);
   const login = await agent.post("/api/auth/login").send({
@@ -114,6 +116,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await cleanupTestData(PREFIX);
   closeTestServer();
+  vi.useRealTimers();
 }, 120_000);
 
 describe("new-company calendar rental flow", () => {
