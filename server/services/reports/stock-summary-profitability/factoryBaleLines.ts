@@ -88,51 +88,60 @@ function saleDay(period: BaleWork, sale: BaleSale): string {
   return day > period.endDate ? period.endDate : day;
 }
 
+type BaleSaleChange = ReturnType<typeof baleSales>;
+interface BaleChange extends BaleSaleChange {
+  held: { before: boolean; after: boolean };
+  opened: FactoryState | undefined;
+  closed: FactoryState | undefined;
+  cost: Decimal;
+  lastDay: string;
+}
+
+function baleArrival(period: BaleWork, bale: BaleChange, firstDay: string): Move {
+  const { cancelled, opened, cost } = bale;
+  const category = cancelled ? "sale-cancelled" : opened ? "back-in-stock" : "production";
+  return {
+    direction: "inwards",
+    category,
+    day: opened ? bale.lastDay : firstDay,
+    cost,
+    sales: cancelled && returnAmounts({ quantity: one, amount: cancelled.price, cost: baleCost(opened) }),
+    document: cancelled && orderDocument(period, cancelled),
+  };
+}
+
+function baleDeparture(period: BaleWork, { sold, pos, cost, closed, lastDay }: BaleChange): Move {
+  const sale = (price: Decimal | null): ReportSales => saleAmounts({ quantity: one, amount: price, cost });
+  const left = { direction: "outwards", cost } as const;
+  if (sold) {
+    const document = orderDocument(period, sold);
+    return { ...left, category: "sale", day: saleDay(period, sold), document, sales: sale(sold.price) };
+  }
+  if (pos) return { ...left, category: "sale", day: pos.day, sales: sale(pos.price) };
+  return { ...left, category: leftBecause(closed), day: lastDay };
+}
+
+function costChange({ held, opened, cost, lastDay }: BaleChange): Move[] {
+  const change = held.before ? cost.minus(baleCost(opened)) : new MoneyDecimal(0);
+  if (change.isZero()) return [];
+  const quantity = new MoneyDecimal(0);
+  return [{ direction: "adjustments", category: "cost-change", day: lastDay, cost: change, quantity }];
+}
+
 function baleMoves(period: BaleWork, id: number, days: readonly string[]): Move[] {
   const held = { before: period.opening.isStock(id), after: period.closing.isStock(id) };
-  const { sold, cancelled, pos } = baleSales(period, id, held.before && !held.after);
   const opened = period.opening.bales.get(id);
   const closed = period.closing.bales.get(id);
   const cost = baleCost(closed ?? opened);
-  const sale = (price: Decimal | null): ReportSales => saleAmounts({ quantity: one, amount: price, cost });
-  const lastDay = days.at(-1) ?? period.endDate;
+  const sales = baleSales(period, id, held.before && !held.after);
+  const bale: BaleChange = { ...sales, held, opened, closed, cost, lastDay: days.at(-1) ?? period.endDate };
   const moves: Move[] = [];
 
-  const leaves = sold !== null || (held.before && !held.after) || (cancelled !== null && !held.after);
+  const leaves = sales.sold !== null || (!held.after && (held.before || sales.cancelled !== null));
   const arrivals = Number(held.after) - Number(held.before) + Number(leaves);
-  if (arrivals > 0) {
-    const category = cancelled ? "sale-cancelled" : opened ? "back-in-stock" : "production";
-    const refund = cancelled && returnAmounts({ quantity: one, amount: cancelled.price, cost: baleCost(opened) });
-    moves.push({
-      direction: "inwards",
-      category,
-      day: opened ? lastDay : (days[0] ?? period.startDate),
-      cost,
-      sales: refund,
-      document: cancelled && orderDocument(period, cancelled),
-    });
-  }
-  if (sold) {
-    const document = orderDocument(period, sold);
-    moves.push({
-      direction: "outwards",
-      category: "sale",
-      day: saleDay(period, sold),
-      cost,
-      document,
-      sales: sale(sold.price),
-    });
-  } else if (leaves && pos) {
-    moves.push({ direction: "outwards", category: "sale", day: pos.day, cost, sales: sale(pos.price) });
-  } else if (leaves) {
-    moves.push({ direction: "outwards", category: leftBecause(closed), day: lastDay, cost });
-  }
-  const change = held.before ? cost.minus(baleCost(opened)) : new MoneyDecimal(0);
-  if (!change.isZero()) {
-    const quantity = new MoneyDecimal(0);
-    moves.push({ direction: "adjustments", category: "cost-change", day: lastDay, cost: change, quantity });
-  }
-  return moves;
+  if (arrivals > 0) moves.push(baleArrival(period, bale, days[0] ?? period.startDate));
+  if (leaves) moves.push(baleDeparture(period, bale));
+  return [...moves, ...costChange(bale)];
 }
 
 /**

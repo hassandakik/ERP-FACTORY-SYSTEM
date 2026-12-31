@@ -17,12 +17,12 @@ export const stockSummaryReview = {
     {
       path: "client/src/components/FactoryPartiesAndAdminRoutes.tsx",
       previousBlobSha: "fd24dd85ad23b1a4f5241f843e4e9f851befc05b",
-      blobSha: "14aeb2a516d2a49c8060141cf69205586f7d5aa2",
+      blobSha: "d82f41d7a1e402d94928ca6b0983de5e72e3348f",
     },
     {
       path: "client/src/routes/erpStockReportAndAdminRoutes.tsx",
       previousBlobSha: "864d245feb4ff27d51912fb199d0e864aa091940",
-      blobSha: "944bcc804bf1ebf527fdf1a27a123c7dee21344e",
+      blobSha: "a3a9fa413a6c8da95b5b7cb4b60a63e278639df1",
     },
     {
       path: "shared/factoryAccessPagesFinanceOther.ts",

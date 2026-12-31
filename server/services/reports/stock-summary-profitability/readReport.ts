@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { companies } from "@shared/schema";
-import type { StockReportSource } from "@shared/stockSummaryProfitability";
+import type { StockReportSource, StockReportUnavailableReason } from "@shared/stockSummaryProfitability";
 import { db, type DbTransaction } from "../../../db";
 import { companyBusinessDate } from "../../accounting/companyBusinessDate";
 import { assertTransactionCompanyScope } from "../../security/transactionCompanyScope";
@@ -32,30 +32,39 @@ async function readCompany(tx: DbTransaction, companyId: number): Promise<Report
   };
 }
 
+function whyNotReadable(company: ReportCompany, period: CompanyPeriod): StockReportUnavailableReason | null {
+  const located = !["factory", "factory_v2", "properties"].includes(company.companyType);
+  if (located && !period.locationIds.length) return "no-location";
+  return period.startDate > company.today ? "not-started" : null;
+}
+
+async function readFactoryOutcome(
+  tx: DbTransaction,
+  period: CompanyPeriod,
+  company: ReportCompany
+): Promise<CompanyOutcome> {
+  const data = await readFactoryCompany(tx, period, company.name);
+  if ("opening" in data) return { company, data };
+  return { company, data: null, source: "factory", unavailableReason: "history-not-recorded", ...data };
+}
+
 /** Companies can stand in time zones where the last chosen day has not come yet, so each stops at its own today. */
 async function readCompanyOutcome(tx: DbTransaction, asked: CompanyPeriod): Promise<CompanyOutcome> {
   const company = await readCompany(tx, asked.companyId);
   const { today } = company;
   const period = asked.endDate > today ? { ...asked, endDate: today } : asked;
-  const located = !["factory", "factory_v2", "properties"].includes(company.companyType);
-  if (located && !period.locationIds.length) {
-    const source = SOURCES[company.companyType] ?? "erp";
-    return { company, data: null, source, unavailableReason: "no-location", availableFrom: null };
-  }
-  if (period.startDate > today) {
+  const unavailableReason = whyNotReadable(company, period);
+  if (unavailableReason) {
     const source = SOURCES[company.companyType] ?? "trading";
-    return { company, data: null, source, unavailableReason: "not-started", availableFrom: null };
+    return { company, data: null, source, unavailableReason, availableFrom: null };
   }
   switch (company.companyType) {
     case "erp":
     case "supplier_partner":
       return { company, data: await readErpCompany(tx, period) };
     case "factory":
-    case "factory_v2": {
-      const data = await readFactoryCompany(tx, period, company.name);
-      if ("opening" in data) return { company, data };
-      return { company, data: null, source: "factory", unavailableReason: "history-not-recorded", ...data };
-    }
+    case "factory_v2":
+      return readFactoryOutcome(tx, period, company);
     case "retail":
       return { company, data: await readRetailCompany(tx, period) };
     default:

@@ -96,37 +96,48 @@ function calculatedRow(bucket: ClosingBucket, quantity: string, value: string): 
   });
 }
 
-function reconcileBucket(bucket: ClosingBucket) {
+function byDirection(movements: readonly ScopedMovement[]) {
   const receipts: ScopedMovement[] = [];
   const issues: ScopedMovement[] = [];
   const bridge: ScopedMovement[] = [];
-  for (const row of bucket.movements) {
+  for (const row of movements) {
     const category = classifyMovement(row);
     if (category === "outward") issues.push(row);
     else if (category === "bridge") bridge.push(row);
     else receipts.push(row);
   }
-  const inward = movementTotal(receipts);
-  const outward = movementTotal(issues, true);
-  const corrections = movementTotal(bridge);
-  const openingQty = exactStockNumber(bucket.opening?.quantity ?? "0");
-  const openingCost = exactStockNumber(bucket.opening?.carryingValue ?? "0");
-  const qty = openingQty.plus(inward.quantity).minus(outward.quantity).plus(corrections.quantity);
-  const value = openingCost.plus(inward.value).minus(outward.value).plus(corrections.value);
-  const closing = calculatedRow(bucket, qty.toFixed(), value.toFixed());
-  const historicalQuantity = exactStockNumber(bucket.historical?.quantity ?? "0");
-  const historicalValue = exactStockNumber(bucket.historical?.carryingValue ?? "0");
-  const quantityDifference = qty.minus(historicalQuantity);
-  const valueDifference = value.minus(historicalValue);
+  return { receipts, issues, bridge };
+}
+
+const heldStock = (row: OpeningRow | null) => ({
+  quantity: exactStockNumber(row?.quantity ?? "0"),
+  value: exactStockNumber(row?.carryingValue ?? "0"),
+});
+
+/** The unit or group of the item is not the same everywhere it was read. */
+function unitOrGroupDiffers({ opening, historical, movements }: ClosingBucket, groupId: number | null) {
   const uoms = new Set(
-    [bucket.opening?.uom, bucket.historical?.uom, ...bucket.movements.map((row) => row.uom)]
+    [opening?.uom, historical?.uom, ...movements.map((row) => row.uom)]
       .filter((uom): uom is string => uom !== undefined)
       .map((uom) => uom.trim().toUpperCase())
   );
-  const metadataMismatch =
-    uoms.size > 1 ||
-    (bucket.opening !== null && bucket.historical !== null && bucket.opening.groupId !== bucket.historical.groupId) ||
-    bucket.movements.some((row) => row.stockGroupId !== closing.groupId);
+  if (uoms.size > 1 || movements.some((row) => row.stockGroupId !== groupId)) return true;
+  return opening !== null && historical !== null && opening.groupId !== historical.groupId;
+}
+
+function reconcileBucket(bucket: ClosingBucket) {
+  const { receipts, issues, bridge } = byDirection(bucket.movements);
+  const inward = movementTotal(receipts);
+  const outward = movementTotal(issues, true);
+  const corrections = movementTotal(bridge);
+  const { quantity: openingQty, value: openingCost } = heldStock(bucket.opening);
+  const qty = openingQty.plus(inward.quantity).minus(outward.quantity).plus(corrections.quantity);
+  const value = openingCost.plus(inward.value).minus(outward.value).plus(corrections.value);
+  const closing = calculatedRow(bucket, qty.toFixed(), value.toFixed());
+  const { quantity: historicalQuantity, value: historicalValue } = heldStock(bucket.historical);
+  const quantityDifference = qty.minus(historicalQuantity);
+  const valueDifference = value.minus(historicalValue);
+  const metadataMismatch = unitOrGroupDiffers(bucket, closing.groupId);
   const matches = quantityDifference.isZero() && valueDifference.isZero() && !metadataMismatch;
   return {
     locationId: bucket.locationId,

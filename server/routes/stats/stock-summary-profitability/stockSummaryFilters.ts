@@ -26,19 +26,23 @@ const invalidFilters = () => HttpError.coded(400, "STOCK_REPORT_FILTERS_INVALID"
 
 export type StockSummaryFilters = z.infer<typeof filterSchema>;
 
-const wholeNumber = (text: string | undefined) => (text !== undefined && /^\d{1,9}$/.test(text) ? Number(text) : NaN);
+const ROW_NAMES: ReadonlyArray<[RegExp, (id: number, rest: string) => DetailRow]> = [
+  [/^item:([1-9]\d{0,8}):(.+)$/su, (companyId, rest) => ({ kind: "item", companyId, key: `${companyId}:${rest}` })],
+  [/^company:([1-9]\d{0,8})$/u, (companyId) => ({ kind: "company", companyId })],
+  [
+    /^location:([1-9]\d{0,8}):([1-9]\d{0,8})$/u,
+    (companyId, rest) => ({ kind: "location", companyId, locationId: Number(rest) }),
+  ],
+];
 
 /** The row as the page names it: `group:AJ`, `item:1:item:9`, `company:1`, `location:1:5`, or nothing for the total. */
 export function parseDetailRow(text: string | undefined): DetailRow {
   if (!text) return { kind: "total" };
-  const [kind, ...rest] = text.split(":");
-  const key = rest.join(":");
-  const [companyId, locationId] = rest.map(wholeNumber);
-  if (kind === "group") return { kind, key };
-  if (kind === "item" && rest.length > 1 && companyId > 0) return { kind, companyId, key };
-  if (kind === "company" && rest.length === 1 && companyId > 0) return { kind, companyId };
-  if (kind === "location" && rest.length === 2 && companyId > 0 && locationId > 0)
-    return { kind, companyId, locationId };
+  if (text.startsWith("group:")) return { kind: "group", key: text.slice("group:".length) };
+  for (const [pattern, row] of ROW_NAMES) {
+    const match = pattern.exec(text);
+    if (match) return row(Number(match[1]), match[2] ?? "");
+  }
   throw invalidFilters();
 }
 

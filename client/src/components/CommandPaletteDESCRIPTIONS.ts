@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { getAccountingToolLinks, getDeveloperMaintenanceLinks } from "@/lib/accountingToolboxNavigation";
 import type { NavItem } from "@/components/sidebar/sidebarPrimitives";
+import { ERP_STOCK_REPORT_ITEMS } from "@/components/commandPaletteStockReports";
 import { panelsText, type PanelsMessageKey } from "@/i18n/catalog/panels";
 
 interface CommandPaletteUser {
@@ -216,27 +217,7 @@ export const ERP_CONTEXT_ITEMS: NavItem[] = [
     url: "/pos-item-replacement",
     icon: Archive,
   },
-  {
-    get title() {
-      return panelsText("panels.stockSalesReport");
-    },
-    url: "/stock-in-sales-report",
-    icon: BarChart3,
-  },
-  {
-    get title() {
-      return panelsText("panels.stockSummaryProfitability");
-    },
-    url: "/stock-summary-profitability",
-    icon: BarChart3,
-  },
-  {
-    get title() {
-      return panelsText("panels.marketPriceAnalysis");
-    },
-    url: "/item-market-analysis",
-    icon: BarChart3,
-  },
+  ...ERP_STOCK_REPORT_ITEMS,
 ];
 
 // Keep every original developer accounting destination searchable after collapsing the sidebar.

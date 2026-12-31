@@ -21,6 +21,11 @@ const FLOWS = [
   { key: "closing", icon: PackageCheck },
 ] as const;
 
+const TRENDS = {
+  loss: { icon: TrendingDown, tone: "destructive", valueTone: "destructive" },
+  profit: { icon: TrendingUp, tone: "success", valueTone: "default" },
+} as const;
+
 export function StockSummaryCards({ report, loading }: { report?: StockSummaryProfitabilityReport; loading: boolean }) {
   const { t } = useModuleTranslation(stockSummaryProfitabilityCatalog);
   // A phone card has no room for both an icon and a whole amount on one line.
@@ -28,8 +33,7 @@ export function StockSummaryCards({ report, loading }: { report?: StockSummaryPr
   const currency = report?.currency ?? "USD";
   const value = (flow: StockFlow | undefined) => (flow ? moneyText(flow.value, currency) : "—");
   const sales = report?.totals.sales;
-  const loss = isNegative(sales?.grossProfit ?? null);
-  const tone = loss ? "destructive" : "success";
+  const trend = isNegative(sales?.grossProfit ?? null) ? TRENDS.loss : TRENDS.profit;
   return (
     <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-3 2xl:grid-cols-6" aria-busy={loading}>
       {FLOWS.map(({ key, icon }) => (
@@ -55,9 +59,9 @@ export function StockSummaryCards({ report, loading }: { report?: StockSummaryPr
             </>
           )
         }
-        icon={phone ? undefined : loss ? TrendingDown : TrendingUp}
-        tone={tone}
-        valueTone={loss ? "destructive" : "default"}
+        icon={phone ? undefined : trend.icon}
+        tone={trend.tone}
+        valueTone={trend.valueTone}
         loading={loading}
         data-testid="card-stock-summary-profit"
       />
@@ -66,8 +70,8 @@ export function StockSummaryCards({ report, loading }: { report?: StockSummaryPr
         title={t("stock-summary-profitability.margin")}
         value={percentText(sales?.marginPercent ?? null)}
         icon={phone ? undefined : Percent}
-        tone={tone}
-        valueTone={loss ? "destructive" : "default"}
+        tone={trend.tone}
+        valueTone={trend.valueTone}
         loading={loading}
         data-testid="card-stock-summary-margin"
       />

@@ -24,6 +24,21 @@ import { StockSummaryTable } from "./StockSummaryTable";
 import { StatusBadge, StockSummaryVerification } from "./StockSummaryVerification";
 import { useStockSummaryReport, type StockSummaryModel } from "./useStockSummaryReport";
 
+function ReportNotes({ notes }: { notes: readonly string[] }) {
+  if (!notes.length) return null;
+  return (
+    <Alert data-testid="stock-summary-notes">
+      <AlertDescription>
+        <ul className="list-disc space-y-1 ps-4">
+          {notes.map((note) => (
+            <li key={note}>{note}</li>
+          ))}
+        </ul>
+      </AlertDescription>
+    </Alert>
+  );
+}
+
 function ReportBody({ m }: { m: StockSummaryModel }) {
   const { t } = useModuleTranslation(stockSummaryProfitabilityCatalog);
   const [view, setView] = useState<ReportView>("groups");
@@ -43,20 +58,9 @@ function ReportBody({ m }: { m: StockSummaryModel }) {
     );
   }
   if (!report) return <LoadingState />;
-  const notes = reportNotes(report, view);
   return (
     <div className={cn("space-y-4", m.report.isPlaceholderData && "opacity-60")} aria-busy={m.report.isFetching}>
-      {notes.length > 0 && (
-        <Alert data-testid="stock-summary-notes">
-          <AlertDescription>
-            <ul className="list-disc space-y-1 ps-4">
-              {notes.map((note) => (
-                <li key={note}>{note}</li>
-              ))}
-            </ul>
-          </AlertDescription>
-        </Alert>
-      )}
+      <ReportNotes notes={reportNotes(report, view)} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <ToggleGroup aria-label={t("stock-summary-profitability.title")}>
           <ToggleGroupItem pressed={view === "groups"} onClick={() => setView("groups")}>

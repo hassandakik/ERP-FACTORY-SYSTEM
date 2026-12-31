@@ -15,12 +15,11 @@ export type PeriodMovementRow = {
   commercialCost?: string | null;
 };
 
-// Match the historical replay's exact direction and cost basis. Both transfer
-// legs are retained: location reports need them even when company net is zero.
-// Negative movements here are retained for the next phase, not counted as receipts.
-export function periodMovementSql(companyId: number, locationIds: number[], startDate: string, endDate: string) {
-  return sql`
-    WITH posted AS NOT MATERIALIZED (
+type MovementScope = { companyId: number; locationIds: number[]; startDate: string; endDate: string };
+
+/** The posted vouchers and dated stock evidence of the period, and the linked receipts that were voided in full. */
+const periodEvidenceSql = ({ companyId, locationIds, startDate, endDate }: MovementScope) => sql`
+    posted AS NOT MATERIALIZED (
       SELECT v.*, COALESCE(v.effective_date, v.voucher_date) AS day
       FROM vouchers v
       WHERE v.company_id=${companyId} AND NOT v.optional AND v.deleted_at IS NULL
@@ -51,8 +50,10 @@ export function periodMovementSql(companyId: number, locationIds: number[], star
         AND BOOL_OR(e.source_type IN ('intercompany-receipt-settlement-reversal','intercompany-periodic-stock-hold')
           AND e.quantity_delta<0)
         AND (r.accounting_basis<>'git' OR COUNT(*)=2)
-    ),
-    movements(source, line_id, location_id, stock_item_id, day, qty, value, basis, declared, voucher_id, document_value, commercial_cost) AS (
+    )`;
+
+/** Container receipts and both legs of transfers. */
+const receiptAndTransferSql = ({ companyId, locationIds, startDate, endDate }: MovementScope) => sql`
       SELECT 'offload', i.id, o.location_id, i.stock_item_id,
         COALESCE(c.offload_date,o.offloaded_at::date), i.quantity,
         CASE WHEN i.quantity < 0 THEN -1 ELSE 1 END * ABS(COALESCE(i.value_moved,i.total_value,i.quantity*i.rate,0)),
@@ -76,8 +77,10 @@ export function periodMovementSql(companyId: number, locationIds: number[], star
         CASE WHEN i.value_moved IS NOT NULL THEN 'posted' WHEN i.total_amount IS NOT NULL THEN 'stored-total' WHEN i.rate IS NOT NULL THEN 'rate' ELSE 'missing' END,
         -i.total_amount,v.id,NULL,NULL
       FROM stock_transfer_items i JOIN stock_transfer_vouchers t ON t.id=i.transfer_id
-      JOIN posted v ON v.id=t.voucher_id WHERE COALESCE(i.source_location_id,t.source_location_id) IN ${locationIds}
-      UNION ALL
+      JOIN posted v ON v.id=t.voucher_id WHERE COALESCE(i.source_location_id,t.source_location_id) IN ${locationIds}`;
+
+/** Adjustments, notes, sales, supplier returns and dated evidence. */
+const adjustmentAndSaleSql = ({ companyId, locationIds }: MovementScope) => sql`
       SELECT CASE LOWER(TRIM(a.adjustment_type)) WHEN 'production' THEN 'production'
         WHEN 'consumption' THEN 'consumption' ELSE 'adjustment' END,
         i.id,a.location_id,i.stock_item_id,v.day,d.qty,
@@ -113,7 +116,18 @@ export function periodMovementSql(companyId: number, locationIds: number[], star
       FROM dated_evidence e LEFT JOIN voided_receipts x ON x.source_id=e.source_id AND x.location_id=e.location_id
         AND x.stock_item_id=e.stock_item_id AND x.movement_date=e.movement_date
         AND e.source_type IN ('intercompany-receipt-settlement','intercompany-receipt-settlement-reversal',
-          'linked-periodic-original','intercompany-periodic-stock-hold','intercompany-periodic-stock-hold-restore')
+          'linked-periodic-original','intercompany-periodic-stock-hold','intercompany-periodic-stock-hold-restore')`;
+
+// Match the historical replay's exact direction and cost basis. Both transfer
+// legs are retained: location reports need them even when company net is zero.
+// Negative movements here are retained for the next phase, not counted as receipts.
+export function periodMovementSql(scope: MovementScope) {
+  return sql`
+    WITH ${periodEvidenceSql(scope)},
+    movements(source, line_id, location_id, stock_item_id, day, qty, value, basis, declared, voucher_id, document_value, commercial_cost) AS (
+      ${receiptAndTransferSql(scope)}
+      UNION ALL
+      ${adjustmentAndSaleSql(scope)}
     )
     SELECT source,line_id AS "lineId",location_id AS "locationId",stock_item_id AS "stockItemId",
       day::text,qty::text AS quantity,value::text,basis,declared::text AS "declaredValue",voucher_id AS "voucherId",

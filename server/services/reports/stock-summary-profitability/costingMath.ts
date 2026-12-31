@@ -75,6 +75,36 @@ function valuation(rows: ScopedMovement[]) {
   };
 }
 
+type CostQuality = ReturnType<typeof quality>;
+type CostWarnings = Record<"missing" | "estimated" | "zero" | "sign", string>;
+const SALE_COST_WARNINGS: CostWarnings = {
+  missing: "MISSING_HISTORICAL_STOCK_COST",
+  estimated: "LEGACY_HISTORICAL_COST_ESTIMATE",
+  zero: "ZERO_SALE_COST_REVIEW",
+  sign: "SALE_COST_SIGN_REVIEW",
+};
+const MOVEMENT_COST_WARNINGS: CostWarnings = {
+  missing: "MISSING_MOVEMENT_COST",
+  estimated: "MOVEMENT_COST_FALLBACK",
+  zero: "ZERO_MOVEMENT_COST_REVIEW",
+  sign: "MOVEMENT_COST_SIGN_REVIEW",
+};
+const BASIS_WARNINGS: Record<CostAccountingBasis, readonly string[]> = {
+  periodic: ["PERIODIC_COGS_BRIDGE_REQUIRED"],
+  perpetual: ["PERPETUAL_COGS_JOURNAL_RECONCILIATION_REQUIRED"],
+  "supplier-partner": ["SUPPLIER_PARTNER_COST_NOT_ERP_COGS"],
+  "unsupported-commercial": ["SPECIALIZED_COMMERCIAL_COST_SOURCE_REQUIRED"],
+};
+
+function costWarnings(evidence: CostQuality, warnings: CostWarnings): string[] {
+  return [
+    ...(evidence.missingCostLines ? [warnings.missing] : []),
+    ...(evidence.storedTotalLines || evidence.historicalRateLines ? [warnings.estimated] : []),
+    ...(evidence.zeroCostLines ? [warnings.zero] : []),
+    ...(evidence.signMismatchLines ? [warnings.sign] : []),
+  ];
+}
+
 function commercialCosting(rows: ScopedMovement[], basis: CostAccountingBasis) {
   const sales = salesEvidence(rows);
   const saleRows = rows.filter(isSaleCost);
@@ -114,17 +144,7 @@ function commercialCosting(rows: ScopedMovement[], basis: CostAccountingBasis) {
       // A unit cost is derived from this UOM's own source evidence.
       ...unitCostForUom(saleRows, row.uom, row.saleLessCreditNoteQuantity),
     })),
-    evidenceWarnings: [
-      ...sales.evidenceWarnings,
-      ...(q.missingCostLines ? ["MISSING_HISTORICAL_STOCK_COST"] : []),
-      ...(q.storedTotalLines || q.historicalRateLines ? ["LEGACY_HISTORICAL_COST_ESTIMATE"] : []),
-      ...(q.zeroCostLines ? ["ZERO_SALE_COST_REVIEW"] : []),
-      ...(q.signMismatchLines ? ["SALE_COST_SIGN_REVIEW"] : []),
-      ...(basis === "periodic" ? ["PERIODIC_COGS_BRIDGE_REQUIRED"] : []),
-      ...(basis === "perpetual" ? ["PERPETUAL_COGS_JOURNAL_RECONCILIATION_REQUIRED"] : []),
-      ...(basis === "supplier-partner" ? ["SUPPLIER_PARTNER_COST_NOT_ERP_COGS"] : []),
-      ...(basis === "unsupported-commercial" ? ["SPECIALIZED_COMMERCIAL_COST_SOURCE_REQUIRED"] : []),
-    ],
+    evidenceWarnings: [...sales.evidenceWarnings, ...costWarnings(q, SALE_COST_WARNINGS), ...BASIS_WARNINGS[basis]],
   };
 }
 
@@ -155,8 +175,7 @@ function costSummary(rows: ScopedMovement[], context: CostingContext) {
   return { ...valuation(rows), commercialByBasis: byBasis };
 }
 
-/** Source-linked receipt/issue valuation and COGS candidates; no GL mutations. */
-export function summarizeCosting(rows: ScopedMovement[], context: CostingContext) {
+function checkMovements(rows: readonly ScopedMovement[], context: CostingContext) {
   const seen = new Set<string>();
   for (const row of rows) {
     const key = `${row.source}:${row.lineId}`;
@@ -164,6 +183,11 @@ export function summarizeCosting(rows: ScopedMovement[], context: CostingContext
     seen.add(key);
     if (row.day < context.startDate || row.day > context.endDate) throw new Error("STOCK_COSTING_DAY_OUT_OF_SCOPE");
   }
+}
+
+/** Source-linked receipt/issue valuation and COGS candidates; no GL mutations. */
+export function summarizeCosting(rows: ScopedMovement[], context: CostingContext) {
+  checkMovements(rows, context);
   const itemRows = bucketRows(rows, (row) =>
     JSON.stringify([row.locationId, row.stockItemId, row.stockGroupId, row.uom])
   ).map((bucket) => {
@@ -192,15 +216,9 @@ export function summarizeCosting(rows: ScopedMovement[], context: CostingContext
     evidenceWarnings: [
       ...new Set([
         ...totals.commercialByBasis.flatMap((row) => row.evidenceWarnings),
-        ...(totals.costEvidence.missingCostLines ? ["MISSING_MOVEMENT_COST"] : []),
-        ...(totals.costEvidence.storedTotalLines || totals.costEvidence.historicalRateLines
-          ? ["MOVEMENT_COST_FALLBACK"]
-          : []),
-        ...(totals.costEvidence.zeroCostLines ? ["ZERO_MOVEMENT_COST_REVIEW"] : []),
-        ...(totals.costEvidence.signMismatchLines ? ["MOVEMENT_COST_SIGN_REVIEW"] : []),
+        ...costWarnings(totals.costEvidence, MOVEMENT_COST_WARNINGS),
         ...(startBasis !== endBasis ? ["ACCOUNTING_CUTOVER_SPLIT"] : []),
-        ...(startBasis === "supplier-partner" ? ["SUPPLIER_PARTNER_COST_NOT_ERP_COGS"] : []),
-        ...(startBasis === "unsupported-commercial" ? ["SPECIALIZED_COMMERCIAL_COST_SOURCE_REQUIRED"] : []),
+        ...(startBasis === "periodic" || startBasis === "perpetual" ? [] : BASIS_WARNINGS[startBasis]),
         "COSTING_NOT_LEDGER_CERTIFIED",
       ]),
     ],

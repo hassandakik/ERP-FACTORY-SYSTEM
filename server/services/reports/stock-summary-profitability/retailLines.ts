@@ -55,6 +55,13 @@ type Valued = { movement: RetailMovement; value: Decimal; costKnown: boolean; re
 const keyOf = (row: { variantId: number; locationId: number }) => `${row.variantId}:${row.locationId}`;
 const cents = (value: Decimal) => value.toDecimalPlaces(2);
 
+/** Signed like the quantity. */
+function movedValue({ totalCost, unitCost }: RetailMovement, quantity: Decimal, averageCost: Decimal): Decimal {
+  if (totalCost === null) return quantity.times(unitCost === null ? averageCost : toMoney(unitCost));
+  const cost = toMoney(totalCost).abs();
+  return quantity.isNegative() ? cost.negated() : cost;
+}
+
 /**
  * Walks back from today's stock. Each movement took its own recorded cost with
  * it; one that recorded none moved at the average cost the item had then. An
@@ -75,13 +82,7 @@ export function rewindRetailStock(period: Pick<RetailPeriod, "stock" | "movement
     const balance = balances.get(keyOf(movement)) ?? { quantity: zero, value: zero, averageCost: zero };
     if (!balance.quantity.eq(toMoney(movement.quantityAfter))) brokenChains += 1;
     const quantity = toMoney(movement.quantity);
-    const unitCost = movement.unitCost === null ? balance.averageCost : toMoney(movement.unitCost);
-    const value =
-      movement.totalCost === null
-        ? quantity.times(unitCost)
-        : toMoney(movement.totalCost)
-            .abs()
-            .times(quantity.isNegative() ? -1 : 1);
+    const value = movedValue(movement, quantity, balance.averageCost);
     const quantityBefore = balance.quantity.minus(quantity);
     const left = balance.value.minus(value);
     const recost = quantityBefore.isZero() ? left : new MoneyDecimal(0);

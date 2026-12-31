@@ -1,15 +1,29 @@
 import { toMoney, sumMoney } from "../../../lib/money";
 import type { PeriodMovementRow } from "./inwardsMovementSql";
 
-const receiptEvidence = new Set([
-  "evidence:intercompany-receipt-settlement",
-  "evidence:linked-periodic-original",
-  "legacy-linked-receipt",
+export type ReceiptCategory =
+  | "container-offload"
+  | "linked-receipt"
+  | "transfer-in"
+  | "customer-return"
+  | "production"
+  | "positive-adjustment"
+  | "other-receipt";
+const RECEIPT_KINDS: ReadonlyMap<string, ReceiptCategory> = new Map([
+  ["offload", "container-offload"],
+  ["evidence:intercompany-receipt-settlement", "linked-receipt"],
+  ["evidence:linked-periodic-original", "linked-receipt"],
+  ["legacy-linked-receipt", "linked-receipt"],
+  ["transfer-in", "transfer-in"],
+  ["customer-return", "customer-return"],
+  ["sale", "customer-return"],
+  ["production", "production"],
+  ["adjustment", "positive-adjustment"],
 ]);
 const lifecycleEvidence =
   /^(evidence:)(intercompany-periodic-stock-hold(?:-restore)?|intercompany-receipt-settlement-reversal|linked-receipt-partial-return|ic-return-reopen|ic-receipt-amendment-.*)$/;
 
-export function classifyMovement(row: PeriodMovementRow) {
+export function classifyMovement(row: PeriodMovementRow): ReceiptCategory | "bridge" | "outward" {
   const qty = toMoney(row.quantity);
   if (
     qty.isZero() ||
@@ -19,17 +33,9 @@ export function classifyMovement(row: PeriodMovementRow) {
     lifecycleEvidence.test(row.source)
   )
     return "bridge";
-  if (qty.lt(0)) return "outward";
-  if (row.source === "offload") return "container-offload";
-  if (receiptEvidence.has(row.source)) return "linked-receipt";
-  if (row.source === "transfer-in") return "transfer-in";
-  if (row.source === "customer-return" || row.source === "sale") return "customer-return";
-  if (row.source === "production") return "production";
-  if (row.source === "adjustment") return "positive-adjustment";
-  return "other-receipt";
+  return qty.lt(0) ? "outward" : (RECEIPT_KINDS.get(row.source) ?? "other-receipt");
 }
 
-export type ReceiptCategory = Exclude<ReturnType<typeof classifyMovement>, "bridge" | "outward">;
 export type InwardItem = { stockItemId: number; stockGroupId: number | null; uom: string };
 export type ScopedMovement = PeriodMovementRow & InwardItem;
 
@@ -41,6 +47,17 @@ function amount(rows: PeriodMovementRow[]) {
     legacyCostLines: rows.filter((r) => r.basis !== "posted").length,
     negativeValueLines: rows.filter((r) => toMoney(r.quantity).gt(0) && toMoney(r.value).lt(0)).length,
   };
+}
+
+function receiptWarnings(rows: readonly ScopedMovement[]): string[] {
+  const found = (test: (row: ScopedMovement) => boolean, warning: string) => (rows.some(test) ? [warning] : []);
+  return [
+    ...found((row) => row.basis !== "posted", "LEGACY_COST_FALLBACK"),
+    ...found((row) => toMoney(row.value).lt(0), "NEGATIVE_RECEIPT_COST"),
+    ...found((row) => toMoney(row.value).isZero(), "ZERO_RECEIPT_COST_REVIEW"),
+    ...found((row) => !row.uom, "UNKNOWN_RECEIPT_UOM"),
+    ...found((row) => classifyMovement(row) === "other-receipt", "OTHER_RECEIPTS_REQUIRE_SOURCE_REVIEW"),
+  ];
 }
 
 export function summarizeInwards(rows: ScopedMovement[]) {
@@ -87,14 +104,6 @@ export function summarizeInwards(rows: ScopedMovement[]) {
     bridge,
     bridgeValue: sumMoney(bridge.map((r) => r.value)).toFixed(),
     outward,
-    evidenceWarnings: [
-      ...(inwardRows.some((r) => r.basis !== "posted") ? ["LEGACY_COST_FALLBACK"] : []),
-      ...(inwardRows.some((r) => toMoney(r.value).lt(0)) ? ["NEGATIVE_RECEIPT_COST"] : []),
-      ...(inwardRows.some((r) => toMoney(r.value).isZero()) ? ["ZERO_RECEIPT_COST_REVIEW"] : []),
-      ...(inwardRows.some((r) => !r.uom) ? ["UNKNOWN_RECEIPT_UOM"] : []),
-      ...(inwardRows.some((r) => classifyMovement(r) === "other-receipt")
-        ? ["OTHER_RECEIPTS_REQUIRE_SOURCE_REVIEW"]
-        : []),
-    ],
+    evidenceWarnings: receiptWarnings(inwardRows),
   };
 }

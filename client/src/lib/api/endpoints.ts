@@ -19,6 +19,7 @@
 import { PRINT_SETTINGS_AUTHORIZATION_PATH } from "@shared/printSettingsAuthorization";
 import type { ApiListRow, AuthMe, FactoryMyAccess, Serialized } from "@shared/apiTypes";
 import type { Company, Location } from "@shared/schema";
+import { STOCK_REPORT_API } from "./stockReports";
 
 /** A GET-able API path and the JSON its response carries. */
 export interface ApiEndpoint<TPath extends string = string, TResponse = unknown> {
@@ -288,11 +289,7 @@ export const API = {
     itemMarketAnalysis: resource("/api/reports/item-market-analysis"),
     netProfitStatement: resource("/api/reports/net-profit-statement"),
     openingStockSummary: resource("/api/reports/opening-stock-summary"),
-    stockInSales: resource("/api/reports/stock-in-sales"),
-    stockInSalesDetail: resource("/api/reports/stock-in-sales/detail"),
-    stockSummaryProfitability: resource("/api/reports/stock-summary-profitability"),
-    stockSummaryProfitabilityDetail: resource("/api/reports/stock-summary-profitability/detail"),
-    stockSummaryProfitabilityOptions: resource("/api/reports/stock-summary-profitability/options"),
+    ...STOCK_REPORT_API,
     netProfitIndirectExpenses: resource("/api/reports/net-profit-statement/indirect-expenses"),
   },
   /** Read families a cost revaluation can change; invalidation prefixes only. */

@@ -28,6 +28,15 @@ interface MobileSection {
 const mobileNavButtonClassName =
   "flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1.5 text-[11px] font-medium transition-colors touch-manipulation";
 
+const SALES_PAGES = [
+  "/pos",
+  "/sales-tools",
+  "/sales-report",
+  "/stock-in-sales-report",
+  "/stock-summary-profitability",
+  "/pos-item-replacement",
+];
+
 const mobileSections: MobileSection[] = [
   {
     id: "tracking",
@@ -55,18 +64,7 @@ const mobileSections: MobileSection[] = [
     labelKey: "mobileNav.sales",
     icon: ShoppingCart,
     destinations: erpPrimaryGroupDestinations("sales"),
-    isActive: (path) =>
-      path === "/pos" ||
-      path.startsWith("/pos/") ||
-      path === "/sales-tools" ||
-      path.startsWith("/sales-tools/") ||
-      path === "/sales-report" ||
-      path.startsWith("/sales-report/") ||
-      path === "/stock-in-sales-report" ||
-      path.startsWith("/stock-in-sales-report/") ||
-      path === "/stock-summary-profitability" ||
-      path === "/pos-item-replacement" ||
-      path.startsWith("/pos-item-replacement/"),
+    isActive: (path) => SALES_PAGES.some((page) => path === page || path.startsWith(`${page}/`)),
   },
   {
     id: "accounts",

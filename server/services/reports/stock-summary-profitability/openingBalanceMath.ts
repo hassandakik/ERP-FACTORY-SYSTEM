@@ -45,23 +45,32 @@ export function exactStockNumber(value: string) {
   return result;
 }
 
+const OPENING_QUALITIES: readonly OpeningQuality[] = [
+  "missing_item_metadata",
+  "missing_cost",
+  "missing_weight",
+  "valuation_anomaly",
+  "shortage",
+];
+
 export function projectOpeningRow(locationId: number, row: HistoricalLocationInventoryRow): OpeningRow {
   const qty = exactStockNumber(row.quantity);
   const value = exactStockNumber(row.totalValue);
   const hasStock = qty.gt(0);
-  const shortage = qty.lt(0) && value.lt(0);
-  const ownedValue = hasStock && value.gte(0) ? value : new MoneyDecimal(0);
-  const shortageValue = shortage ? value : new MoneyDecimal(0);
+  const ownedValue = hasStock ? MoneyDecimal.max(value, 0) : new MoneyDecimal(0);
+  const shortageValue = qty.lt(0) ? MoneyDecimal.min(value, 0) : new MoneyDecimal(0);
   const anomalyValue = value.minus(ownedValue).minus(shortageValue);
-  const quality: OpeningQuality[] = [];
   const uom = row.stockItemUom.trim().toUpperCase();
   // KG is exact; a bale/PCS name or category is not historical weight evidence.
-  const weightKg = uom === "KG" || uom === "KGS" ? qty.toFixed() : qty.isZero() ? "0" : null;
-  if (!row.stockItemCode || !row.stockItemName || !uom) quality.push("missing_item_metadata");
-  if (hasStock && !value.gt(0)) quality.push("missing_cost");
-  if (weightKg === null) quality.push("missing_weight");
-  if (!anomalyValue.isZero()) quality.push("valuation_anomaly");
-  if (qty.lt(0)) quality.push("shortage");
+  const weightKg = qty.isZero() ? "0" : ["KG", "KGS"].includes(uom) ? qty.toFixed() : null;
+  const costed = hasStock && value.gt(0);
+  const flags: Record<OpeningQuality, boolean> = {
+    missing_item_metadata: [row.stockItemCode, row.stockItemName, uom].some((text) => !text),
+    missing_cost: hasStock && !costed,
+    missing_weight: weightKg === null,
+    valuation_anomaly: !anomalyValue.isZero(),
+    shortage: qty.lt(0),
+  };
   return {
     locationId,
     stockItemId: row.stockItemId,
@@ -78,8 +87,8 @@ export function projectOpeningRow(locationId: number, row: HistoricalLocationInv
     ownedValue: ownedValue.toFixed(),
     shortageValue: shortageValue.toFixed(),
     anomalyValue: anomalyValue.toFixed(),
-    averageCost: hasStock && value.gt(0) ? value.div(qty).toDecimalPlaces(6).toFixed() : null,
-    quality,
+    averageCost: costed ? value.div(qty).toDecimalPlaces(6).toFixed() : null,
+    quality: OPENING_QUALITIES.filter((flag) => flags[flag]),
   };
 }
 

@@ -64,16 +64,7 @@ export async function readOpeningBalanceTx(
   return readHistoricalBalanceTx(tx, input, openingCutoff(input.startDate));
 }
 
-/** Shared snapshot at an explicit inclusive business date. Unlike opening,
- * closing today never needs to pretend the report starts tomorrow. */
-export async function readHistoricalBalanceTx(
-  tx: DbTransaction,
-  input: OpeningBalanceScope,
-  asOf: string
-): Promise<OpeningBalanceResult> {
-  openingCutoff(input.startDate);
-  openingCutoff(asOf);
-  const companyId = await assertTransactionCompanyScope(tx, input.companyId);
+async function openedCompany(tx: DbTransaction, companyId: number, days: readonly string[]) {
   const [company] = await tx
     .select({
       type: companies.companyType,
@@ -84,7 +75,42 @@ export async function readHistoricalBalanceTx(
     .limit(1);
   if (!company) throw new Error("STOCK_OPENING_COMPANY_NOT_FOUND");
   const businessDate = await companyBusinessDate(companyId, tx);
-  if (input.startDate > businessDate || asOf > businessDate) throw new Error("STOCK_OPENING_FUTURE_START_DATE");
+  if (days.some((day) => day > businessDate)) throw new Error("STOCK_OPENING_FUTURE_START_DATE");
+  return company;
+}
+
+/** The chosen items of every location, with the factory's mirror items set apart. */
+function openingRows(
+  historical: Awaited<ReturnType<typeof calculateHistoricalInventoryByLocation>>,
+  mirrors: ReadonlySet<number>,
+  { stockGroupIds = [], stockItemIds = [] }: OpeningBalanceScope
+) {
+  const groups = new Set<number | null>(stockGroupIds);
+  const items = new Set(stockItemIds);
+  const chosen = [...historical].flatMap(([locationId, sources]) =>
+    sources
+      .filter((source) => !items.size || items.has(source.stockItemId))
+      .filter((source) => !groups.size || groups.has(source.stockGroupId))
+      .map((source) => projectOpeningRow(locationId, source))
+  );
+  chosen.sort((a, b) => a.locationId - b.locationId || a.stockItemId - b.stockItemId);
+  return {
+    rows: chosen.filter((row) => !mirrors.has(row.stockItemId)),
+    excluded: chosen.filter((row) => mirrors.has(row.stockItemId)),
+  };
+}
+
+/** Shared snapshot at an explicit inclusive business date. Unlike opening,
+ * closing today never needs to pretend the report starts tomorrow. */
+export async function readHistoricalBalanceTx(
+  tx: DbTransaction,
+  input: OpeningBalanceScope,
+  asOf: string
+): Promise<OpeningBalanceResult> {
+  openingCutoff(input.startDate);
+  openingCutoff(asOf);
+  const companyId = await assertTransactionCompanyScope(tx, input.companyId);
+  const company = await openedCompany(tx, companyId, [input.startDate, asOf]);
   // These workspaces have their own stock subledgers. Do not mistake ERP
   // bale mirrors or an empty ERP inventory for real factory/retail stock.
   if (company.type === "factory" || company.type === "factory_v2" || company.type === "retail") {
@@ -99,22 +125,7 @@ export async function readHistoricalBalanceTx(
   const locationIds = await validatedLocations(tx, input);
   const historical = await calculateHistoricalInventoryByLocation(locationIds, companyId, asOf, tx);
   const mirrors = await factoryBaleMirrorStockItemIds(tx, companyId);
-  const filters = {
-    groups: new Set(input.stockGroupIds ?? []),
-    items: new Set(input.stockItemIds ?? []),
-  };
-  const rows: OpeningRow[] = [];
-  const excluded: OpeningRow[] = [];
-  for (const locationId of locationIds) {
-    for (const source of historical.get(locationId) ?? []) {
-      if (filters.items.size && !filters.items.has(source.stockItemId)) continue;
-      if (filters.groups.size && (source.stockGroupId === null || !filters.groups.has(source.stockGroupId))) continue;
-      const row = projectOpeningRow(locationId, source);
-      if (mirrors.has(row.stockItemId)) excluded.push(row);
-      else rows.push(row);
-    }
-  }
-  rows.sort((a, b) => a.locationId - b.locationId || a.stockItemId - b.stockItemId);
+  const { rows, excluded } = openingRows(historical, mirrors, input);
   const unitemizedHistoricalValue = await readUnitemizedValue(tx, input, asOf, locationIds);
   return {
     status: "calculated_unverified",

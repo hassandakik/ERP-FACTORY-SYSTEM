@@ -56,6 +56,11 @@ export async function calculateHistoricalInventoryByLocation(
   return replayInventory(locationIds, companyId, asOfDate, executor, false);
 }
 
+/** A line leaves from its own location, or from its transfer's when it names none. */
+const transferSourceLocation = sql<number>`COALESCE(${stockTransferItems.sourceLocationId}, ${stockTransferVouchers.sourceLocationId})`;
+/** The column is maintained in the database but not declared on the Drizzle table. */
+const containerNotDeleted = sql`${containers}.deleted_at IS NULL`;
+
 async function replayInventory(
   locationIds: number[],
   companyId: number,
@@ -120,7 +125,7 @@ async function replayInventory(
 
   const transfersOutAfterDate = await executor
     .select({
-      locationId: sql<number>`COALESCE(${stockTransferItems.sourceLocationId}, ${stockTransferVouchers.sourceLocationId})`,
+      locationId: transferSourceLocation,
       stockItemId: stockTransferItems.stockItemId,
       quantity: stockTransferItems.quantity,
       rate: stockTransferItems.rate,
@@ -133,10 +138,7 @@ async function replayInventory(
     .where(
       and(
         eq(vouchers.companyId, companyId),
-        inArray(
-          sql<number>`COALESCE(${stockTransferItems.sourceLocationId}, ${stockTransferVouchers.sourceLocationId})`,
-          locationIds
-        ),
+        inArray(transferSourceLocation, locationIds),
         eq(vouchers.optional, false),
         isNull(vouchers.deletedAt),
         sql`COALESCE(${vouchers.effectiveDate}, ${vouchers.voucherDate}) > ${cutoffDateStr}`
@@ -165,8 +167,7 @@ async function replayInventory(
     .where(
       and(
         eq(containers.companyId, companyId),
-        // The column is maintained in the database but not declared on the Drizzle table.
-        sql`${containers}.deleted_at IS NULL`,
+        containerNotDeleted,
         inArray(containerOffloads.locationId, locationIds),
         // A suspended (optional) offload's stock is already out of inventory.
         eq(containerOffloads.optional, false),
@@ -240,10 +241,7 @@ async function replayInventory(
   const stockItemIdList = [...new Set(Array.from(stock.values()).flatMap((items) => Array.from(items.keys())))];
   if (stockItemIdList.length === 0) return new Map(locationIds.map((id) => [id, []]));
 
-  const itemDetails = await loadHistoricalItems(executor).where(
-    and(eq(stockItemsTable.companyId, companyId), inArray(stockItemsTable.id, stockItemIdList))
-  );
-
+  const itemDetails = await loadHistoricalItems(executor, companyId, stockItemIdList);
   const detailMap = new Map(itemDetails.map((d) => [d.id, d]));
 
   return new Map(Array.from(stock, ([locationId, items]) => [locationId, historicalRows(items, detailMap)]));
@@ -275,7 +273,7 @@ function historicalRows(
   });
 }
 
-function loadHistoricalItems(executor: DatabaseOrTransaction) {
+function loadHistoricalItems(executor: DatabaseOrTransaction, companyId: number, itemIds: number[]) {
   return executor
     .select({
       id: stockItemsTable.id,
@@ -291,5 +289,6 @@ function loadHistoricalItems(executor: DatabaseOrTransaction) {
     })
     .from(stockItemsTable)
     .leftJoin(stockGroupsTable, eq(stockItemsTable.stockGroupId, stockGroupsTable.id))
-    .leftJoin(stockCategoriesTable, eq(stockItemsTable.categoryId, stockCategoriesTable.id));
+    .leftJoin(stockCategoriesTable, eq(stockItemsTable.categoryId, stockCategoriesTable.id))
+    .where(and(eq(stockItemsTable.companyId, companyId), inArray(stockItemsTable.id, itemIds)));
 }

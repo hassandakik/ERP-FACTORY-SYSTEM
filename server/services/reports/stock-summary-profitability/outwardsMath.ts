@@ -46,6 +46,11 @@ function sumDocumentField(rows: ScopedMovement[], field: DocumentField): string 
   return sumMoney(rows.map((row) => row[field])).toFixed();
 }
 
+/** Unknown as soon as one side is. */
+const knownDifference = (amount: string | null, less: string | null) =>
+  amount === null || less === null ? null : toMoney(amount).minus(less).toFixed();
+const lacksDocumentAmount = (row: ScopedMovement) => row.documentValue == null || row.commercialCost == null;
+
 export function salesEvidence(rows: ScopedMovement[]) {
   const sales = rows.filter((row) => row.source === "sale");
   const returns = rows.filter((row) => row.source === "customer-return");
@@ -70,18 +75,11 @@ export function salesEvidence(rows: ScopedMovement[]) {
     saleDocumentValue,
     commercialCost,
     inventoryRelief: inventoryRelief.toFixed(),
-    commercialCostLessInventoryRelief:
-      commercialCost === null ? null : toMoney(commercialCost).minus(inventoryRelief).toFixed(),
+    commercialCostLessInventoryRelief: knownDifference(commercialCost, inventoryRelief.toFixed()),
     creditNoteDocumentValue,
     creditNoteDocumentCost,
-    saleLessCreditNoteDocumentValue:
-      saleDocumentValue === null || creditNoteDocumentValue === null
-        ? null
-        : toMoney(saleDocumentValue).minus(creditNoteDocumentValue).toFixed(),
-    saleCostLessCreditNoteDocumentCost:
-      commercialCost === null || creditNoteDocumentCost === null
-        ? null
-        : toMoney(commercialCost).minus(creditNoteDocumentCost).toFixed(),
+    saleLessCreditNoteDocumentValue: knownDifference(saleDocumentValue, creditNoteDocumentValue),
+    saleCostLessCreditNoteDocumentCost: knownDifference(commercialCost, creditNoteDocumentCost),
     creditNoteInventoryRestored: sumMoney(returns.map((row) => row.value)).toFixed(),
     debitNoteDocumentValue: sumDocumentField(debitNotes, "documentValue"),
     supplierCreditValue: sumDocumentField(supplierReturns, "documentValue"),
@@ -91,12 +89,8 @@ export function salesEvidence(rows: ScopedMovement[]) {
     // Debit notes and supplier credits are deliberately not netted into sale
     // revenue. Accounting basis and note purpose must be reconciled separately.
     evidenceWarnings: [
-      ...(sales.some((row) => row.documentValue == null || row.commercialCost == null)
-        ? ["MISSING_SALE_DOCUMENT_AMOUNT"]
-        : []),
-      ...(returns.some((row) => row.documentValue == null || row.commercialCost == null)
-        ? ["MISSING_CREDIT_NOTE_DOCUMENT_AMOUNT"]
-        : []),
+      ...(sales.some(lacksDocumentAmount) ? ["MISSING_SALE_DOCUMENT_AMOUNT"] : []),
+      ...(returns.some(lacksDocumentAmount) ? ["MISSING_CREDIT_NOTE_DOCUMENT_AMOUNT"] : []),
       ...(commercialCost !== null && !toMoney(commercialCost).eq(inventoryRelief)
         ? ["COMMERCIAL_COST_DIFFERS_FROM_STOCK_RELIEF"]
         : []),
