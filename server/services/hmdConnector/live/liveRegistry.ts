@@ -18,10 +18,10 @@ function liveRules() {
   for (const rule of [...operationPolicy.operations, ...businessRules]) {
     if (!liveOperations.includes(rule.id)) continue;
     if (rules.has(rule.id) || rule.risk !== "read" || rule.action !== "view" || rule.requires !== "view")
-      throw new Error("Not a plain view: " + rule.id);
+      throw new Error("live_page_not_a_view", { cause: rule.id });
     rules.set(rule.id, rule);
   }
-  if (rules.size !== liveOperations.length) throw new Error("Missing rule for a live page");
+  if (rules.size !== liveOperations.length) throw new Error("live_page_without_rule");
   return rules;
 }
 
@@ -30,11 +30,11 @@ export function liveRegistry(): PolicyRegistry & Pick<ReturnType<typeof isolated
   const rules = liveRules();
   const reads = isolatedErpReads(MODE);
   const operations = new Map(reads.tools.map(({ operation }) => [operation.id, operation]));
-  if (operations.size !== rules.size) throw new Error("Live pages and rules differ");
+  if (operations.size !== rules.size) throw new Error("live_page_without_rule");
   for (const [id, operation] of operations) {
     const rule = rules.get(id);
     if (!rule || operation.resource !== rule.resource || operation.action !== rule.action || operation.risk !== "read")
-      throw new Error("Live page differs from its rule: " + id);
+      throw new Error("live_page_differs_from_rule", { cause: id });
   }
 
   function match(intent: Intent) {
@@ -49,7 +49,7 @@ export function liveRegistry(): PolicyRegistry & Pick<ReturnType<typeof isolated
   }
   function project(): Json {
     // Pages are projected by projectPage. No other operation exists on the live site.
-    throw new Error("Not a live page");
+    throw new Error("live_page_unknown");
   }
   return { tools: reads.tools, match, valid: () => true, project, projectPage: reads.project };
 }

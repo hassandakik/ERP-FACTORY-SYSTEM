@@ -54,6 +54,14 @@ All are optional on Render.
 | `HMD_CONNECTOR_CHATGPT_CALLBACK_URL` | The callback ChatGPT shows when the connection is created. Without it only Claude can connect. |
 | `HMD_CONNECTOR_DISABLED` | `1` is the emergency stop. |
 
+If the connector cannot start, the ERP runs without it and logs "Could not start" with one of these codes:
+
+| Code | Meaning |
+| --- | --- |
+| `live_public_address` | `HMD_CONNECTOR_PUBLIC_URL` is not a public https address without a path. |
+| `live_chatgpt_callback` | `HMD_CONNECTOR_CHATGPT_CALLBACK_URL` is not a ChatGPT address. |
+| `live_page_…` | The list of pages and its rules disagree. This is a fault in the release. |
+
 Changing the address disconnects everyone. They connect again with the new one.
 
 ## Limits

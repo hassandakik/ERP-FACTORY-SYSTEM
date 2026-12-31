@@ -9,13 +9,14 @@ export interface LiveConnectorConfig {
 
 const PUBLIC_ADDRESS = /^https:\/\/[a-z0-9][a-z0-9.-]*[a-z0-9]$/;
 
+// Start-up refusals are operator codes, explained in docs/hmd-connector-live.md.
 /** Null when this server has no public address, as on a developer's computer. */
 export function readLiveConnectorConfig(env: NodeJS.ProcessEnv = process.env): LiveConnectorConfig | null {
   const issuer = env.HMD_CONNECTOR_PUBLIC_URL || env.RENDER_EXTERNAL_URL;
   if (!issuer) return null;
-  if (!PUBLIC_ADDRESS.test(issuer)) throw new Error("The connector needs a public https address without a path");
+  if (!PUBLIC_ADDRESS.test(issuer)) throw new Error("live_public_address");
   const clients = connectorClients(env.HMD_CONNECTOR_CHATGPT_CALLBACK_URL);
-  if (!clients) throw new Error("HMD_CONNECTOR_CHATGPT_CALLBACK_URL is not a ChatGPT address");
+  if (!clients) throw new Error("live_chatgpt_callback");
   return { issuer, clients };
 }
 

@@ -18,7 +18,7 @@ describe("live connector settings", () => {
       "https://erp.example.invalid/",
       "https://erp.example.invalid/mcp",
     ])
-      expect(() => readLiveConnectorConfig({ HMD_CONNECTOR_PUBLIC_URL: wrong })).toThrow(/public https address/);
+      expect(() => readLiveConnectorConfig({ HMD_CONNECTOR_PUBLIC_URL: wrong })).toThrow("live_public_address");
   });
 
   it("knows Claude, and ChatGPT only with the callback it shows", () => {
@@ -27,7 +27,7 @@ describe("live connector settings", () => {
     const callback = "https://chatgpt.com/connector/oauth/abc_123";
     expect(ids({ ...RENDER, HMD_CONNECTOR_CHATGPT_CALLBACK_URL: callback })).toEqual(["claude", "chatgpt"]);
     const wrong = { ...RENDER, HMD_CONNECTOR_CHATGPT_CALLBACK_URL: "https://attacker.invalid/callback" };
-    expect(() => readLiveConnectorConfig(wrong)).toThrow(/ChatGPT/);
+    expect(() => readLiveConnectorConfig(wrong)).toThrow("live_chatgpt_callback");
   });
 
   it("has an emergency stop, and names the installed package", () => {

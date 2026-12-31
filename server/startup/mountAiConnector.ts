@@ -32,6 +32,11 @@ function notice(req: Request, res: Response, status: number, name: NoticeName) {
   pageHeaders(req, res, () => res.status(status).type("html").send(noticePage(req, name)));
 }
 
+/** An AI service reads the code; no person sees it. */
+function refuse(res: Response, status: number, code: string): void {
+  res.status(status).set("Cache-Control", "no-store").json({ error: code });
+}
+
 /** Asks for the ERP sign-in first, and tells a person who cannot connect why, before the consent page. */
 async function beforeConsent(req: Request, res: Response, next: NextFunction) {
   const userId = req.session.userId;
@@ -41,8 +46,8 @@ async function beforeConsent(req: Request, res: Response, next: NextFunction) {
     if (req.originalUrl.length > LONGEST_REQUEST) return res.sendStatus(400);
     return res.redirect(303, "/login?next=" + encodeURIComponent(req.originalUrl));
   }
-  if (!(await readConnectorSwitch()).enabled) return notice(req, res, 503, "switchedOff");
-  if (!(await mayConnectAssistant(userId))) return notice(req, res, 403, "notNamed");
+  if (!(await readConnectorSwitch()).enabled) return notice(req, res, 503, "AI_CONNECTOR_SWITCHED_OFF");
+  if (!(await mayConnectAssistant(userId))) return notice(req, res, 403, "AI_CONNECTOR_NOT_NAMED");
   return next();
 }
 
@@ -54,7 +59,7 @@ function connectorRouter(connector: LiveConnector, session: RequestHandler) {
   router.use((error: unknown, _req: Request, res: Response, next: NextFunction) => {
     if (res.headersSent) return next(error);
     logger.error("[AiConnector] Request failed", { error });
-    res.status(500).json({ error: "internal_error" });
+    refuse(res, 500, "internal_error");
   });
   return router;
 }
@@ -76,7 +81,7 @@ function mountPaths(app: Express, session: RequestHandler): void {
   const router: RequestHandler =
     state.status === "ready"
       ? connectorRouter(state.connector, session)
-      : (_req, res) => void res.status(503).set("Cache-Control", "no-store").json({ error: "connector_disabled" });
+      : (_req, res) => refuse(res, 503, "connector_disabled");
   const paths = new Set([
     "/mcp",
     CONSENT,
@@ -88,6 +93,6 @@ function mountPaths(app: Express, session: RequestHandler): void {
   ]);
   app.use((req, res, next) => {
     if (paths.has(req.path)) return router(req, res, next);
-    return DISCOVERY.test(req.path) ? void res.status(404).json({ error: "not_found" }) : next();
+    return DISCOVERY.test(req.path) ? refuse(res, 404, "not_found") : next();
   });
 }
