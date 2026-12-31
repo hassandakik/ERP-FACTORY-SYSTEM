@@ -14,7 +14,7 @@ import { getClientDate } from "../../lib/dateUtils";
 import { MoneyDecimal, toMoney } from "../../lib/money";
 import { registerRentalPaymentRoutes } from "./registerRentalPaymentRoutes";
 import { rentalPaymentCoverage } from "./units-contracts/rentalPaymentCoverage";
-import { contractBillingSchedule } from "./units-contracts/contractBillingSchedule";
+import { contractBillingSchedule, rentalPeriodDates } from "./units-contracts/contractBillingSchedule";
 import { loadBrowserRentalReceiptFingerprint } from "../../offline/browserSync/browserRentalReceiptSnapshot";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { loadRentalDetailUnit } from "./loadRentalDetailUnit";
@@ -78,6 +78,8 @@ export function registerRentalUnitDetailRoutes(
       type PropertyPaymentRow = typeof propertyPayments.$inferSelect;
       type RentalLedgerRow = typeof propertyMonthlyLedger.$inferSelect & {
         dueDate: string;
+        periodStart: string | null;
+        periodEnd: string | null;
         isDue: boolean;
         expectedAsOf: number;
         effectivePaidAmount: number;
@@ -166,6 +168,7 @@ export function registerRentalUnitDetailRoutes(
           return {
             ...r,
             dueDate,
+            ...rentalPeriodDates(contract, r.year, r.month),
             isDue,
             expectedAsOf,
             effectivePaidAmount,
@@ -205,8 +208,8 @@ export function registerRentalUnitDetailRoutes(
             }
           : null,
         ledger,
-        postedPayments,
-        scheduledPayments,
+        postedPayments: contract ? postedPayments.map(p => ({...p, ...rentalPeriodDates(contract, p.forYear, p.forMonth)})) : postedPayments,
+        scheduledPayments: contract ? scheduledPayments.map(p => ({...p, ...rentalPeriodDates(contract, p.forYear, p.forMonth)})) : scheduledPayments,
         guaranteePayments,
         pastContracts,
         isShared,

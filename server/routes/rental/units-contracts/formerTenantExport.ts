@@ -13,7 +13,7 @@ export async function sendFormerRentalWorkbook(res: Response, statement: FormerR
     sheet.addRow(table.headers);
     for (const row of table.rows) sheet.addRow(row);
     sheet.columns = table.headers.map((header) => ({
-      width: /note|description|value/i.test(header) ? 46 : 21,
+      width: /note|description|value/i.test(header) ? 46 : header === "Period" ? 42 : 21,
     }));
     return { name: sheet.name, headerRow: 2 };
   });

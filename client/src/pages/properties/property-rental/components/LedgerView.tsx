@@ -1,3 +1,4 @@
+import { rentalPeriodRange } from "../rentalPeriodRange";
 import { monthShortName, formatDate } from "@/lib/format/dates";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -153,6 +154,7 @@ function LedgerView(props: {
                   <td className="px-2 py-1">{formatDate(p.paymentDate)}</td>
                   <td className="px-2 py-1">
                     {monthShortName(p.forMonth)} {p.forYear}
+                    {rentalPeriodRange(p) && <div className="text-xs text-muted-foreground">{rentalPeriodRange(p)}</div>}
                   </td>
                   <RentalPaymentAmountCell payment={p} />
                   <td className="px-2 py-1 text-muted-foreground" data-mobile-cell={p.notes ? undefined : "hidden"}>
@@ -196,6 +198,7 @@ function LedgerView(props: {
                   <td className="px-2 py-1">{formatDate(p.paymentDate)}</td>
                   <td className="px-2 py-1">
                     {monthShortName(p.forMonth)} {p.forYear}
+                    {rentalPeriodRange(p) && <div className="text-xs text-muted-foreground">{rentalPeriodRange(p)}</div>}
                   </td>
                   <RentalPaymentAmountCell payment={p} emphasized />
                   <td className="px-2 py-1 text-muted-foreground" data-mobile-cell={p.notes ? undefined : "hidden"}>
@@ -235,6 +238,7 @@ function LedgerView(props: {
                   <td className="px-2 py-1">{formatDate(p.paymentDate)}</td>
                   <td className="px-2 py-1">
                     {monthShortName(p.forMonth)} {p.forYear}
+                    {rentalPeriodRange(p) && <div className="text-xs text-muted-foreground">{rentalPeriodRange(p)}</div>}
                   </td>
                   <RentalPaymentAmountCell payment={p} emphasized />
                   <td className="px-2 py-1 text-muted-foreground" data-mobile-cell={p.notes ? undefined : "hidden"}>
