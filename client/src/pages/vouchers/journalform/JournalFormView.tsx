@@ -1,3 +1,4 @@
+import { useJournalSplitEditor } from "./useJournalSplitEditor";
 import { format } from "date-fns";
 import { BookOpen } from "lucide-react";
 import { ExchangeRateInput } from "@/components/ExchangeRateInput";
@@ -34,12 +35,12 @@ export function JournalFormView({ model }: { model: Model }) {
     restoreJournalDraft,
     discardJournalDraft,
     journalForm,
-    onJournalSubmit,
     voucherToEdit,
     journalEffectiveDate,
     setJournalEffectiveDate,
   } = model;
   const { baseCurrency, displayCurrency } = useCurrencyContext();
+  const { split, submit, editorModel } = useJournalSplitEditor(model);
 
   return (
     <div className="space-y-4">
@@ -89,7 +90,7 @@ export function JournalFormView({ model }: { model: Model }) {
             <Form {...journalForm}>
               <form
                 noValidate
-                onSubmit={voidAsync(journalForm.handleSubmit(onJournalSubmit))}
+                onSubmit={voidAsync(journalForm.handleSubmit(submit))}
                 className="voucher-journal-form space-y-5"
               >
                 <div className="voucher-journal-meta flex items-center justify-between gap-4 flex-wrap">
@@ -138,7 +139,7 @@ export function JournalFormView({ model }: { model: Model }) {
                   </div>
                 </div>
 
-                <JournalEntriesGate model={model} />
+                <JournalEntriesGate model={editorModel} split={split} />
               </form>
             </Form>
           </CardContent>

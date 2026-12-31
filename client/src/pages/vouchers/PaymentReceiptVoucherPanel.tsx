@@ -1,3 +1,6 @@
+import { SplitVoucherSection } from "./SplitVoucherSection";
+import { useSplitVoucherForm } from "./useSplitVoucherForm";
+import { paymentSplitSource } from "./splitVoucherEditorSource";
 import { FxWalletFundingPanel } from "./FxWalletFundingPanel";
 // One panel for the Payment and Receipt tabs: the draft/rate bar and the shared
 // Payment/Receipt form, fed from the editor's groups.
@@ -56,11 +59,13 @@ export function paymentReceiptTabProps(kind: PaymentReceiptKind, editor: Payment
 }
 
 export function PaymentReceiptVoucherPanel({
+  companyId,
   kind,
   editor,
   isEditMode,
   isFactoryCompany,
 }: {
+  companyId: number;
   kind: PaymentReceiptKind;
   editor: PaymentReceiptEditor;
   isEditMode: boolean;
@@ -68,6 +73,22 @@ export function PaymentReceiptVoucherPanel({
 }) {
   const { t } = useModuleTranslation(vouchersCatalog);
   const { rate } = editor;
+  const split = useSplitVoucherForm({
+    companyId,
+    voucherType: "Payment",
+    editId: isEditMode ? editor.editVoucherId : null,
+    available: kind === "payment",
+    supported: editor.money.currency === "USD" && !editor.fx.fxWallet && !rate.effectiveDate,
+    source: paymentSplitSource(editor.form.watch()),
+    onSaved: () => {
+      editor.form.reset();
+      editor.draft.discard();
+    },
+  });
+  const tab = paymentReceiptTabProps(kind, editor);
+  const submit: PaymentReceiptTabProps["onSubmit"] = (data) =>
+    split.enabled ? split.submit(paymentSplitSource(data)) : tab.onSubmit(data);
+
   // The bar shows the currency the voucher posts in (a historical voucher keeps its own).
   const barRate = rate.postingCurrency === "ZMW" ? rate.postingRate : rate.transactionRate;
   return (
@@ -92,7 +113,12 @@ export function PaymentReceiptVoucherPanel({
         setTransactionRate={rate.setTransactionRate}
       />
       <PaymentReceiptTab
-        {...paymentReceiptTabProps(kind, editor)}
+        {...tab}
+        onSubmit={submit}
+        isPending={tab.isPending || split.save.isPending}
+        splitSection={<SplitVoucherSection model={split} pending={tab.isPending} />}
+        splitDisabled={split.enabled && !split.canSave}
+        splitEnabled={split.enabled}
         isEditMode={isEditMode}
         isFactoryCompany={isFactoryCompany}
       />

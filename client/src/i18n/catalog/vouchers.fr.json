@@ -661,5 +661,16 @@
   "vouchers.splitPending": "Programmé",
   "vouchers.splitCancelConfirm": "Annuler les écritures restantes ? Les bons déjà comptabilisés resteront dans les comptes.",
   "vouchers.splitCancelRemaining": "Annuler les écritures restantes",
-  "vouchers.splitAutoPrepaidAccount": "Automatique — Charges payées d’avance"
+  "vouchers.splitAutoPrepaidAccount": "Automatique — Charges payées d’avance",
+  "vouchers.splitMonthly": "Répartir par mois",
+  "vouchers.splitLinkedSchedules": "Échéanciers liés",
+  "vouchers.splitPayNow": "Payer maintenant, répartir la charge",
+  "vouchers.splitMonthlyJournals": "Journaux mensuels",
+  "vouchers.splitDuration": "Durée",
+  "vouchers.splitMonths": "{count} mois",
+  "vouchers.splitPostingPreview": "Aperçu des écritures",
+  "vouchers.splitMonth": "mois",
+  "vouchers.splitMonthlyHelp": "À chaque date indiquée, le système comptabilise l’échéance sur le compte de caisse ou bancaire choisi. Aucun virement bancaire n’est effectué.",
+  "vouchers.splitUpfront": "Paiement initial",
+  "vouchers.splitEditorInvalid": "Utilisez une ligne de charges en USD et un compte de caisse ou bancaire, sans option ni date d’effet. Pour un journal, saisissez des débits et crédits égaux. Vérifiez les dates et le montant."
 }
