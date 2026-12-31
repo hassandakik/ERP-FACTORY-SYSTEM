@@ -1,4 +1,5 @@
 // Extracted from ./factorySackSettlement.ts
+import { hasRolePermissionIgnoringCase } from "@shared/accessControlV2RolePermissions";
 import { type DbTransaction } from "../../db";
 import { getCompanyRequestRuntimeContext } from "../security/companyRequestRuntimeContext";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
@@ -11,7 +12,7 @@ import {
 
 export async function prepare(tx: DbTransaction, companyId: number, sackId: number) {
   const request = getCompanyRequestRuntimeContext();
-  if (request?.companyId !== companyId || !["owner", "developer"].includes(request.role.toLowerCase()))
+  if (request?.companyId !== companyId || !hasRolePermissionIgnoringCase(request.role, "company.owner_or_developer"))
     throw new SackCompanyAccessError("Paired cash posting requires an authorized Retail finance owner");
   if (!sackPaymentEnabled()) throw Error("Paired sack payments are disabled");
   const source = await resolveFactorySackTripForIntakeTx(tx, companyId, sackId);

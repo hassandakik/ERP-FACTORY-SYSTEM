@@ -25,7 +25,7 @@ export function RawStockMobileCategoryHeader({
   return (
     <button
       type="button"
-      className="flex min-h-11 w-full items-center justify-between gap-3 bg-slate-50 px-3 py-3 text-start dark:bg-slate-800/65 "
+      className="flex min-h-11 w-full items-center justify-between gap-3 bg-muted px-3 py-3 text-start "
       onClick={() => toggleCategory(cat)}
       data-testid={`button-mobile-raw-stock-category-${cat}`}
     >

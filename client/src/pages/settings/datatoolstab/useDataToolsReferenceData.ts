@@ -48,7 +48,7 @@ export function useDataToolsReferenceData(): DataToolsReferenceData {
 /** What the signed-in role may do on the Data Tools tab. */
 export function dataToolsAccess(role: string | undefined, appMode: DataToolsAppMode) {
   return {
-    canManageData: ["Admin", "Owner", "Developer"].includes(role || ""),
+    canManageData: hasRolePermission(role, "company.privileged"),
     isDeveloperWorkspace: hasRolePermission(role, "system.developer") && appMode !== "factory",
   };
 }

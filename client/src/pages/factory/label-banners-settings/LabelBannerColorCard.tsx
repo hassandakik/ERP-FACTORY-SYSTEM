@@ -166,16 +166,13 @@ function BannerDownloadButton({ c, disabled }: { c: BannerColor; disabled: boole
       type="button"
       size="sm"
       variant="outline"
-      disabled={disabled || downloading || !c.hasCustom}
+      disabled={disabled || !c.hasCustom}
+      isLoading={downloading && t("factory-stock.downloading")}
       onClick={voidAsync(handleDownload)}
       data-testid={`button-download-banner-${c.slug}`}
     >
-      {downloading ? (
-        <Loader2 className="h-3.5 w-3.5 me-1.5 animate-spin" />
-      ) : (
-        <Download className="h-3.5 w-3.5 me-1.5" />
-      )}
-      {downloading ? t("factory-stock.downloading") : t("factory-stock.download")}
+      <Download className="h-3.5 w-3.5 me-1.5" />
+      {t("factory-stock.download")}
     </Button>
   );
 }

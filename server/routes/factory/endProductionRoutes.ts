@@ -195,7 +195,7 @@ export function registerEndProductionRoutes(app: Express, requireAuth: RequestHa
         if (!chatId) return res.status(400).json({ message: "No production WhatsApp group configured." });
 
         const companyName = await getCompanyName(companyId);
-        const pdfBuffer = await generateBilingualWorkerBalesPdf(groups, date, companyName, language);
+        const pdfBuffer = await generateBilingualWorkerBalesPdf(groups, date, companyName, language, companyId);
         const fileName = safeFileName(companyName, date, language);
         const waResult = await sendWhatsAppFileByUploadPos(
           chatId,

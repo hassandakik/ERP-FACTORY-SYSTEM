@@ -1,4 +1,5 @@
 {
+  "intercompany.reopenReturned": "Annuler le stock net et rouvrir les deux commandes apr\u00e8s retour. Les avoirs et les ventes restent comptabilis\u00e9s. Une \u00e9criture ajuste les marchandises en transit. Ne d\u00e9duisez pas le retour une seconde fois.",
   "intercompany.accountingNormalizationRefused": "Normalisation comptable refusée",
   "intercompany.aConfirmedSharedInvoice": "Une facture partagée confirmée affecte encore un coût à ce conteneur. Un éditeur de frais partagés doit d’abord redistribuer ce montant sur d’autres conteneurs liés actifs en conservant le total de la facture.",
   "intercompany.actions": "Actions",

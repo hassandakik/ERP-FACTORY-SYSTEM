@@ -205,5 +205,6 @@
   "git-mockup.colCleared": "RÉGLÉ",
   "git-mockup.colRemaining": "RESTANT",
   "git-mockup.colStatus": "STATUT",
-  "git-mockup.selectAnInTransit": "Sélectionnez un conteneur en transit pour remplacer {containerNumber} ({duty} de droits de douane)."
+  "git-mockup.selectAnInTransit": "Sélectionnez un conteneur en transit pour remplacer {containerNumber} ({duty} de droits de douane).",
+  "git-mockup.balanceAfterEntries": "Solde après les écritures manuelles"
 }

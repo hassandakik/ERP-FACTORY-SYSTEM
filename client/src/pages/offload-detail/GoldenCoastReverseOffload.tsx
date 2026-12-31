@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { API } from "@/lib/api/endpoints";
 import { useRef } from "react";
 import { useLocation } from "wouter";
@@ -44,7 +45,7 @@ export function GoldenCoastReverseOffload({ offload }: { offload: OffloadDetailD
     onSaved: () => navigate("/tracking"),
     errorTitle: t("offload-detail.offloadNotReversed"),
   });
-  if (sourceId === null || !["Admin", "Developer"].includes(role ?? "")) return null;
+  if (sourceId === null || !hasRolePermission(role, "system.admin")) return null;
   const reverse = async () => {
     if (submitting.current) return;
     submitting.current = true;

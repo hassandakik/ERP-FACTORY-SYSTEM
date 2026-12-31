@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
-import { Loader2, Plus, Trash2, TrendingUp } from "lucide-react";
+import { Plus, Trash2, TrendingUp } from "lucide-react";
 import { DataTable } from "@/components/ui/data-table";
 
 import { authenticatedUserQueryOptions } from "@/contracts/sessionQueryContracts";
@@ -231,12 +231,12 @@ export function FxRatesCard() {
               min="0"
               data-testid="input-fxrate-rate"
             />
-            <Button onClick={handleAdd} disabled={saveMutation.isPending} data-testid="button-add-fxrate">
-              {saveMutation.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin me-2" />
-              ) : (
-                <Plus className="h-4 w-4 me-2" />
-              )}
+            <Button
+              onClick={handleAdd}
+              isLoading={saveMutation.isPending && t("settings-preferences.addUpdateRate")}
+              data-testid="button-add-fxrate"
+            >
+              <Plus className="h-4 w-4 me-2" />
               {t("settings-preferences.addUpdateRate")}
             </Button>
             <Button
@@ -247,10 +247,9 @@ export function FxRatesCard() {
                   return toast({ title: t("settings-preferences.enterAValidCurrency"), variant: "destructive" });
                 saveFetchedMutation.mutate(cc);
               }}
-              disabled={saveFetchedMutation.isPending}
+              isLoading={saveFetchedMutation.isPending && t("settings-preferences.saveTodaySMarket")}
               data-testid="button-save-fetched-fxrate"
             >
-              {saveFetchedMutation.isPending && <Loader2 className="h-4 w-4 animate-spin me-2" />}
               {t("settings-preferences.saveTodaySMarket")}
             </Button>
           </div>

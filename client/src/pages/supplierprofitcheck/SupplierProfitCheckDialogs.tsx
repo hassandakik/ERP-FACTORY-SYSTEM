@@ -296,11 +296,11 @@ function ConfirmProformaDialog({ model }: { model: ProfitModel }) {
           </Button>
           <Button
             onClick={voidAsync(model.handleSaveProforma)}
-            disabled={model.isSaving}
+            isLoading={model.isSaving && t("supplierprofitcheck.saving")}
             data-testid="button-confirm-save"
           >
-            {model.isSaving ? <Loader2 className="w-4 h-4 me-2 animate-spin" /> : <Save className="w-4 h-4 me-2" />}
-            {model.isSaving ? t("supplierprofitcheck.saving") : t("supplierprofitcheck.saveProforma")}
+            <Save className="w-4 h-4 me-2" />
+            {t("supplierprofitcheck.saveProforma")}
           </Button>
         </DialogFooter>
       </DialogContent>

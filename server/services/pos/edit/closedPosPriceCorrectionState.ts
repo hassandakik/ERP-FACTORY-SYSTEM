@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { and, eq, sql } from "drizzle-orm";
 import { voucherEntries } from "@shared/schema";
 import { db, type DatabaseOrTransaction } from "../../../db";
@@ -15,7 +16,7 @@ import type { VoucherRow } from "./posEditSaleTypes";
 import type { PosLineTarget } from "../saleAccountingLines";
 
 export function canCorrectClosedPosPrice(role: string | undefined) {
-  return ["Admin", "Owner", "Developer"].includes(role ?? "");
+  return hasRolePermission(role, "company.privileged");
 }
 type VoucherEntryRow = typeof voucherEntries.$inferSelect;
 function isPlainEntry(e: VoucherEntryRow) {

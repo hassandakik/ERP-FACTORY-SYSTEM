@@ -1,3 +1,4 @@
+import { PDF } from "@shared/reportColors";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { brotliDecompressSync } from "node:zlib";
@@ -13,7 +14,7 @@ const bidiControl = /\p{Bidi_Control}/gu;
 const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 const bodyPadding = 4;
 const lineHeight = 13;
-const navy = "#1e3a5f";
+const navy = PDF.brand;
 
 type Font = "DejaVuSans" | "NotoSansCJK" | "DejaVuSans-Bold";
 type Run = { font: Font; rtl: boolean; text: string; width: number };
@@ -210,7 +211,7 @@ export function writeReportTable(
   for (const [index, row] of [headings, ...rows].entries()) {
     const cells = row.map((value) => wrapCell(doc, String(value), cellWidth - bodyPadding * 2, index === 0));
     const totalLines = Math.max(...cells.map((cell) => cell.length));
-    const color = index === 0 ? "#dbeafe" : index % 2 ? "#ffffff" : "#f8fafc";
+    const color = index === 0 ? PDF.brandSoft : index % 2 ? PDF.white : PDF.panel;
     let lineIndex = 0;
     while (lineIndex < totalLines) {
       const bottom = doc.page.height - doc.page.margins.bottom;
@@ -227,8 +228,8 @@ export function writeReportTable(
       const top = doc.y;
       for (const [column, cell] of cells.entries()) {
         const x = left + column * cellWidth;
-        doc.rect(x, top, cellWidth, height).lineWidth(0.5).fillAndStroke(color, "#dbe3ed");
-        doc.fillColor("#111827");
+        doc.rect(x, top, cellWidth, height).lineWidth(0.5).fillAndStroke(color, PDF.line);
+        doc.fillColor(PDF.ink);
         cell.slice(lineIndex, lineIndex + linesOnPage).forEach((line, offset) => {
           const y = top + bodyPadding + 9 + offset * lineHeight;
           const alignRight = numericColumns.includes(column) || line.rtl;

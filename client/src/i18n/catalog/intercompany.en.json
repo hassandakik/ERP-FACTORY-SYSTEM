@@ -1,4 +1,5 @@
 {
+  "intercompany.reopenReturned": "Reverse only the net stock and reopen both orders after returns. Existing supplier credits and sales stay posted. A journal moves the returned stock cost back to goods in transit. Do not subtract the returns again.",
   "intercompany.accountingNormalizationRefused": "Accounting normalization refused",
   "intercompany.aConfirmedSharedInvoice": "A confirmed shared invoice still allocates cost to this container. A dedicated Shared Charge Editor must first redistribute that amount to other active linked containers while preserving the invoice total.",
   "intercompany.actions": "Actions",

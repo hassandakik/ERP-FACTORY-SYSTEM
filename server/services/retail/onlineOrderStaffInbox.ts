@@ -1,3 +1,4 @@
+import { isRoleIn, ADMIN_OR_OWNER_ROLES } from "@shared/roleGroups";
 import type { Pool } from "pg";
 import type { StaffOrder, StaffOrderPage, StaffOrderQuery } from "@shared/retailOnlineOrderStaffContract";
 
@@ -16,7 +17,7 @@ export function mayManageOnlineOrders(
     context.companyId === company &&
     context.assignedLocationId === null &&
     !context.posViewOnly &&
-    ["Owner", "Admin"].includes(context.role)
+    isRoleIn(ADMIN_OR_OWNER_ROLES, context.role)
   );
 }
 

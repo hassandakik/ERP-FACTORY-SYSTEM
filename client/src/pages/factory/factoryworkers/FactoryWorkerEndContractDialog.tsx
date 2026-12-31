@@ -213,10 +213,10 @@ function SaveEndDateButton({
     <Button
       className="flex-1"
       onClick={voidAsync(() => handleEndContract(false))}
-      disabled={endSubmitting}
+      isLoading={endSubmitting && t("factory-staff.processing")}
       data-testid="button-end-contract-confirm"
     >
-      {endSubmitting ? t("factory-staff.processing") : t("factory-staff.endContract2")}
+      {t("factory-staff.endContract2")}
     </Button>
   );
 }

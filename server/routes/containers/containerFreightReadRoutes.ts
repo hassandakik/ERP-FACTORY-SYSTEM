@@ -1,4 +1,5 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
+import { activePurchaseLines } from "../../services/intercompany/activePurchaseLines";
 import { activeLinkedReceipt } from "../../services/intercompany/activeLinkedReceipt";
 import { parseId } from "../../lib/parseId";
 import { sendHttpError } from "../../lib/httpHandlers";
@@ -82,7 +83,7 @@ function registerPurchaseOrderDetailRoutes(app: Express) {
         });
       }
       // Get line items for this PO
-      const lineItems = await db.query.poLineItems.findMany({
+      let lineItems = await db.query.poLineItems.findMany({
         where: eq(poLineItems.poId, id),
       });
 
@@ -154,15 +155,8 @@ function registerPurchaseOrderDetailRoutes(app: Express) {
         if (unique.length > 1) return res.status(409).json({ message: "Ambiguous linked PO identity" });
         if (unique.length === 1) {
           const trade = unique[0];
-          const links = await db
-            .select()
-            .from(intercompanyTradeLineLinks)
-            .where(eq(intercompanyTradeLineLinks.tradeId, trade.id));
-          const source = po.companyId === trade.sourceCompanyId;
-          const localIds = new Set(lineItems.map((item) => item.id));
-          const rows = links
-            .map((l) => ({ lineLinkId: l.id, localLineId: source ? l.sourceLineId : l.destinationLineId }))
-            .filter((l) => localIds.has(l.localLineId));
+          const { rows, links, localIds, lines, source } = await editorRows(trade.id, po.companyId === trade.sourceCompanyId, lineItems);
+          lineItems = lines;
           const identity = {
             initiatingCompanyId: Number(req.session.currentCompanyId),
             actorUserId: String(req.session.userId),
@@ -227,4 +221,18 @@ function purchaseOrderHeader(
 }
 function displayItemsTotal(value: typeof purchaseOrders.$inferSelect.itemsTotal) {
   return value?.toString() || "0";
+}
+
+async function editorRows(tradeId: number, source: boolean, lineItems: (typeof poLineItems.$inferSelect)[]) {
+  const allLinks = await db
+    .select()
+    .from(intercompanyTradeLineLinks)
+    .where(eq(intercompanyTradeLineLinks.tradeId, tradeId));
+  const { links, lines } = await activePurchaseLines(db, tradeId, lineItems, allLinks, source);
+  lineItems = lines;
+  const localIds = new Set(lineItems.map((item) => item.id));
+  const rows = links
+    .map((l) => ({ lineLinkId: l.id, localLineId: source ? l.sourceLineId : l.destinationLineId }))
+    .filter((l) => localIds.has(l.localLineId));
+  return { rows, links, localIds, lines, source };
 }

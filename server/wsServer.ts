@@ -25,6 +25,7 @@ import {
   type SessionResolver,
   type BroadcastOptions,
 } from "./wsServerHelpers";
+import { isCachedSystemOfflineForRole } from "./services/globalSystemAvailability";
 import { sessionCompanyResolver } from "./sessionCompanyResolver";
 export type { BroadcastOptions } from "./wsServerHelpers";
 
@@ -144,7 +145,7 @@ export function setupWS(server: Server, sessionMiddleware?: RequestHandler, opti
                 }
               }
               const context = socketRemoteContexts.get(ws);
-              if (!context) return;
+              if (!context || isCachedSystemOfflineForRole(context.role)) return;
               void handleAuthenticatedSocketMessage(ws, context, data, isBinary).catch((error) => {
                 logger.warn("[WS] Remote-support message failed.", { error });
               });
@@ -185,6 +186,7 @@ export function setupWS(server: Server, sessionMiddleware?: RequestHandler, opti
 }
 
 function shouldDeliver(client: WebSocket, options: BroadcastOptions): boolean {
+  if (isCachedSystemOfflineForRole(socketRemoteContexts.get(client)?.role)) return false;
   if (!shouldDeliverBroadcastToCompanies(socketCompanies.get(client), options.companyId)) return false;
   if (!shouldDeliverBroadcastToUser(socketUsers.get(client), options.userIds)) return false;
   if (options.excludeRealtimeClientId && socketRealtimeClientIds.get(client) === options.excludeRealtimeClientId) {

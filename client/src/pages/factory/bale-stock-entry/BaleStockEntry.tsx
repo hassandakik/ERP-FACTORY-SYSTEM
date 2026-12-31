@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import {
   pressingTab,
   dailyScanTab,
@@ -88,7 +89,7 @@ export default function BaleStockEntry() {
     const role = session?.currentRole ?? session?.role;
     const isPressingOnlyWorker =
       !!session &&
-      !["Admin", "Owner", "Developer"].includes(role || "") &&
+      !hasRolePermission(role, "company.privileged") &&
       showPressingMachines &&
       !showEntry &&
       !showHistory &&
@@ -208,7 +209,7 @@ export default function BaleStockEntry() {
     <FactoryMobilePage className="bale-entry-refresh bale-stock-entry-modern">
       <FactoryMobileHeader className="bale-entry-header bale-stock-entry-hero">
         <div className="bale-stock-entry-hero-title flex min-w-0 items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-success-soft-border bg-emerald-500/30 ">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-success-soft-border bg-success-soft ">
             <ScanLine className="h-5 w-5 text-success-soft-foreground" />
           </div>
           <div className="min-w-0">

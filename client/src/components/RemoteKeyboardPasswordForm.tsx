@@ -1,5 +1,4 @@
 // Extracted from ./RemoteKeyboardControllerOverlayView.tsx
-import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { translateRemoteSupportPhase5Text } from "@/i18n/remoteSupportPhase5Translations";
@@ -43,8 +42,12 @@ export function RemoteKeyboardPasswordForm({
           className="h-9"
           data-testid="input-remote-keyboard-password"
         />
-        <Button type="submit" disabled={!password || busy}>
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : translateRemoteSupportPhase5Text("Confirm", language)}
+        <Button
+          type="submit"
+          disabled={!password}
+          isLoading={busy && translateRemoteSupportPhase5Text("Confirm", language)}
+        >
+          {translateRemoteSupportPhase5Text("Confirm", language)}
         </Button>
       </div>
     </form>

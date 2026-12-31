@@ -1,17 +1,18 @@
+import { XL } from "@shared/reportColors";
 import { solidFill } from "../lib/excelSheet";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import type ExcelJS from "exceljs";
 
 export const C = {
-  DARK_BLUE: "FF1E3A5F",
-  MID_BLUE: "FF2D5F8A",
-  GREEN: "FF16A34A",
-  RED: "FFDC2626",
-  GREEN_BG: "FFD1FAE5",
-  RED_BG: "FFFEE2E2",
-  GRAY_BG: "FFF3F4F6",
-  WHITE: "FFFFFFFF",
-  MUTED: "FF6B7280",
+  DARK_BLUE: XL.brand,
+  MID_BLUE: XL.brandMid,
+  GREEN: XL.success,
+  RED: XL.danger,
+  GREEN_BG: XL.successSoft,
+  RED_BG: XL.dangerSoft,
+  GRAY_BG: XL.panel,
+  WHITE: XL.white,
+  MUTED: XL.muted,
 };
 
 export const currencyFmt = excelNumberFormat("money", { currencyCode: "USD" });
@@ -20,7 +21,7 @@ export function hdr(cell: ExcelJS.Cell, bgArgb = C.DARK_BLUE) {
   cell.font = { bold: true, color: { argb: C.WHITE }, size: 10 };
   cell.fill = solidFill(bgArgb);
   cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
-  cell.border = { bottom: { style: "thin", color: { argb: "FFAAAAAA" } } };
+  cell.border = { bottom: { style: "thin", color: { argb: XL.faint } } };
 }
 
 export function subHdr(cell: ExcelJS.Cell) {

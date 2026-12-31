@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { StockReportColumnControls, useStockReportColumnMenus } from "@/pages/stock-ledger/stockReportColumnMenus";
 import type { AgentDutySummary } from "./types";
 import { ViewUsd, ViewUsdText } from "@/components/ViewUsd";
@@ -19,7 +20,7 @@ function ViewOnlyBadge() {
 }
 
 /** A projection only: do not mount AgentCard's mutations or prepaid repair effects for viewers. */
-export function AgentCardReadOnly({ agent }: { agent: AgentDutySummary }) {
+export function AgentCardReadOnly({ agent, children }: { agent: AgentDutySummary; children?: ReactNode }) {
   const { t } = useModuleTranslation(gitMockupCatalog);
   const pending = [...agent.partialRows, ...agent.openRows];
   const rows = [
@@ -70,6 +71,7 @@ export function AgentCardReadOnly({ agent }: { agent: AgentDutySummary }) {
           <strong>{agent.openBalance === null ? "—" : <ViewUsd value={agent.openBalance} />}</strong>
         </div>
       </div>
+      {children}
       <div className="mx-3 mb-3 overflow-x-auto rounded-xl border border-border/70 dark:border-violet-500/20">
         <StockReportColumnControls menus={menus} phoneBreakpoint="sm" note={gitMockupText("git-mockup.filterNote")} />
         <MobileCardsTable className="w-full text-xs text-start">

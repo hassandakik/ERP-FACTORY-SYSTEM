@@ -1,3 +1,5 @@
+import { registerDraftRevisionRoute } from "./draftRevisionRoute";
+import { recordRevisionApproved, recordRevisionCreated, revisionInputItems } from "./stockTransferRevisionRecords";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { z } from "zod";
@@ -10,14 +12,10 @@ import {
   rejectImmutableStockTransferRevision,
   resolveTransferIdByVoucher,
 } from "../../services/immutable-stock-transfer-revision-lifecycle/immutableStockTransferRevisionLifecycle";
-import {
-  captureStockTransferRevisionReviewTx,
-  captureStockTransferRevisionTx,
-} from "../../services/inventory/stockTransferWorkflowCapture";
+import { captureStockTransferRevisionReviewTx } from "../../services/inventory/stockTransferWorkflowCapture";
 import {
   userId,
   sendError,
-  revisionItemsForAudit,
   queueRevisedTransferWhatsApp,
   auditRevision,
 } from "./immutableStockTransferRevisionRoutesHelpers";
@@ -34,6 +32,8 @@ import { sendAuthorizedRevisionHistory } from "./sendAuthorizedRevisionHistory";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerImmutableStockTransferRevisionRoutes(app: Express) {
+  registerDraftRevisionRoute(app);
+
   app.post(
     "/api/stock-transfers/:transferId/revisions",
     requireAuth,
@@ -66,49 +66,13 @@ export function registerImmutableStockTransferRevisionRoutes(app: Express) {
             note: parsed.note,
             pending: parsed.optional,
             sourceLocationIdLimit: assignedLocationId,
-            items: parsed.items.map((item) => ({
-              stockItemId: item.stockItemId,
-              stockItemName: item.stockItemName,
-              sourceLocationId: item.sourceLocationId,
-              sourceLocationName: item.sourceLocationName,
-              originalQuantity: item.originalQuantity,
-              newQuantity: item.newQuantity,
-            })),
+            items: revisionInputItems(parsed.items),
           },
-          async (tx, written) => {
-            // Factory LAN server: the revision is recorded for the cloud in this transaction.
-            await captureStockTransferRevisionTx(req, tx, written, {
-              note: parsed.note ?? null,
-              pending: parsed.optional,
-              sourceLocationIdLimit: assignedLocationId,
-              items: parsed.items.map((item) => ({
-                stockItemId: item.stockItemId,
-                stockItemName: item.stockItemName,
-                sourceLocationId: item.sourceLocationId,
-                sourceLocationName: item.sourceLocationName ?? null,
-                originalQuantity: item.originalQuantity,
-                newQuantity: item.newQuantity,
-              })),
-            });
-            await auditRevision(
-              req,
-              companyId,
-              written.revisionId,
-              `transfer-${written.transferId}-revision-${written.revisionNumber}`,
-              "create",
-              {
-                revisionNumber: { new: written.revisionNumber },
-                status: { new: written.status },
-                note: { new: parsed.note?.trim() || null },
-                itemCount: { new: written.itemCount },
-                route: {
-                  new: `${written.sourceLocationName} -> ${written.destinationLocationName}`,
-                },
-                items: { new: revisionItemsForAudit(written.items) },
-              },
-              tx
-            );
-          }
+          recordRevisionCreated(req, companyId, {
+            ...parsed,
+            pending: parsed.optional,
+            sourceLocationIdLimit: assignedLocationId,
+          })
         );
 
         queueRevisedTransferWhatsApp(result);
@@ -180,26 +144,7 @@ export function registerImmutableStockTransferRevisionRoutes(app: Express) {
           companyId,
           revisionId,
           actorId,
-          async (tx, written) => {
-            await captureStockTransferRevisionReviewTx(req, tx, written, "approve", null);
-            await auditRevision(
-              req,
-              companyId,
-              revisionId,
-              `transfer-${written.transferId}-revision-${written.revisionNumber}`,
-              "approve",
-              {
-                revisionNumber: { new: written.revisionNumber },
-                // A repeated approval is a no-op and never reaches this audit.
-                status: { old: "pending", new: "approved" },
-                changedItemCount: { new: written.changedItemCount },
-                appliedRevisionCount: { new: written.appliedRevisionCount ?? 1 },
-                totalAmount: { new: written.totalAmount },
-                items: { new: written.items },
-              },
-              tx
-            );
-          }
+          recordRevisionApproved(req, companyId, revisionId)
         );
         return res.json({ success: true, ...result });
       } catch (error) {

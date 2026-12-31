@@ -1,3 +1,4 @@
+import { pressingToday } from "@shared/pressingTimeZone";
 import { sql } from "drizzle-orm";
 import { db, type DatabaseOrTransaction } from "../../../db";
 import { resultRows } from "../../../lib/queryResult";
@@ -7,16 +8,6 @@ import { calculateWeeklyFlatBonus, type WeeklyFlatDayEvidence } from "@shared/pr
 import { loadProductionBonusCategoryEvidence } from "../productionBonusCategoryEvidenceService";
 
 export const guard = requireFactoryTabAccess("factory/stock-entry", "hide_tab_stockentry_production_targets");
-export function todayBeirut(): string {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "Asia/Beirut",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date());
-  const part = (type: string) => parts.find((item) => item.type === type)?.value ?? "";
-  return part("year") + "-" + part("month") + "-" + part("day");
-}
 function addDays(date: string, count: number): string {
   const d = new Date(date + "T12:00:00.000Z");
   d.setUTCDate(d.getUTCDate() + count);
@@ -32,7 +23,7 @@ export async function loadWeeklyFlatBonusProposal(
   weekStart: string,
   executor: DatabaseOrTransaction = db
 ) {
-  const today = todayBeirut();
+  const today = pressingToday();
   const weekEnd = addDays(weekStart, 6);
   // Resolve the correct historical method independently of history-list limits.
   const [methodResult, activityResult, reviewResult, payrollResult, duplicateResult] = await Promise.all([

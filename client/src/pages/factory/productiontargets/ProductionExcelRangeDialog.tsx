@@ -1,3 +1,4 @@
+import { pressingToday } from "@shared/pressingTimeZone";
 import { formatDate } from "@/lib/format";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState } from "react";
@@ -21,7 +22,7 @@ import {
   type FactoryStaffTrackingTranslationKey,
 } from "@/i18n/factoryStaffTrackingTranslations";
 import { localDateStr, parseLocalDate, periodFor } from "../factoryProductionTargetsModel";
-import { factoryProductionToday, getProductionRangeDates, ProductionDateRangeError } from "./productionWeeklyExcel";
+import { getProductionRangeDates, ProductionDateRangeError } from "./productionWeeklyExcel";
 
 export interface ProductionExportDates {
   start: string;
@@ -95,8 +96,8 @@ export function ProductionExcelRangeDialog({
   const { language } = useApplicationLanguage();
   const tr = (key: FactoryStaffTrackingTranslationKey) => translateFactoryStaffTrackingText(key, language);
   const isMobile = useIsMobile();
-  const today = factoryProductionToday();
-  const [dates, setDates] = useState<ProductionExportDates>(() => selectPreset("this", factoryProductionToday()));
+  const today = pressingToday();
+  const [dates, setDates] = useState<ProductionExportDates>(() => selectPreset("this", pressingToday()));
   const [draftStart, setDraftStart] = useState<string | null>(null);
   const [rangeError, setRangeError] = useState<ProductionDateRangeError["code"] | null>(null);
 

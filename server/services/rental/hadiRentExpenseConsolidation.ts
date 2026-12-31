@@ -16,6 +16,17 @@ export const HADI_ERP_RENT_MERGE = Object.freeze({
   legacyName: "Rent Expense Lubumbashi - ERP Shops",
 });
 
+/** The retired rent account is archived, so its lines are shown on the account it was merged into. */
+export const HADI_RETIRED_RENT_ARCHIVED = `EXISTS (
+      SELECT 1 FROM ledger_accounts merged_source
+      WHERE merged_source.id = ${HADI_ERP_RENT_MERGE.legacyLedgerId}
+        AND merged_source.company_id = ${HADI_ERP_RENT_MERGE.companyId}
+        AND merged_source.is_hidden = true
+        AND merged_source.active = false
+        AND merged_source.deleted_at IS NULL
+        AND COALESCE(merged_source.opening_balance,0) = 0
+    )`;
+
 /** Bound voucher-statement predicate, never supplied by an HTTP client. */
 export function consolidatedHadiRentLedgerPredicate(
   column: string,
@@ -32,15 +43,7 @@ export function consolidatedHadiRentLedgerPredicate(
   // The EXISTS condition prevents reporting two live, separate accounts as one
   // if the one-time opening transfer was refused or never enabled.
   return `(${column} = ${parameter} OR
-    (${column} = ${HADI_ERP_RENT_MERGE.legacyLedgerId} AND EXISTS (
-      SELECT 1 FROM ledger_accounts merged_source
-      WHERE merged_source.id = ${HADI_ERP_RENT_MERGE.legacyLedgerId}
-        AND merged_source.company_id = ${HADI_ERP_RENT_MERGE.companyId}
-        AND merged_source.is_hidden = true
-        AND merged_source.active = false
-        AND merged_source.deleted_at IS NULL
-        AND COALESCE(merged_source.opening_balance,0) = 0
-    )))`;
+    (${column} = ${HADI_ERP_RENT_MERGE.legacyLedgerId} AND ${HADI_RETIRED_RENT_ARCHIVED}))`;
 }
 
 /** Future old-name rental postings must use the surviving account. */

@@ -1,3 +1,4 @@
+import { XL } from "@shared/reportColors";
 import { allSheets } from "@shared/universal-excel/sheetLayouts";
 import type { UniversalExcelAppearance } from "@shared/universal-excel/design";
 import { solidFill } from "../../../../lib/excelSheet";
@@ -60,12 +61,12 @@ function makeSheet(
   }));
   const header = ws.getRow(1);
   header.height = 25;
-  header.font = { bold: true, color: { argb: "FFFFFFFF" } };
-  header.fill = solidFill("FF18365C");
+  header.font = { bold: true, color: { argb: XL.white } };
+  header.fill = solidFill(XL.brand);
   header.alignment = { vertical: "middle", wrapText: true };
   for (let i = 1; i <= headers.length; i++) {
     const cell = header.getCell(i);
-    cell.border = { bottom: { style: "thin", color: { argb: "FF4B75A5" } } };
+    cell.border = { bottom: { style: "thin", color: { argb: XL.info } } };
   }
   ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: Math.max(1, ws.rowCount), column: headers.length } };
   const countFmt = excelNumberFormat("count", { negativeStyle: "parentheses" }).replace(";(", ";[Red](");
@@ -75,7 +76,7 @@ function makeSheet(
   for (let i = 2; i <= ws.rowCount; i++) {
     const row = ws.getRow(i);
     if (i % 2 === 0) {
-      row.fill = solidFill("FFF1F6FC");
+      row.fill = solidFill(XL.panel);
     }
     row.alignment = { vertical: "middle" };
   }

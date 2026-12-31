@@ -26,14 +26,11 @@ export function FactorySettingsAdminToolsCardFixOcCurrency({
           <Button
             variant="outline"
             onClick={() => ocPreviewMutation.mutate()}
-            disabled={ocPreviewMutation.isPending || ocFixMutation.isPending}
+            disabled={ocFixMutation.isPending}
+            isLoading={ocPreviewMutation.isPending && t("factory-setup.preview")}
             data-testid="button-oc-currency-preview"
           >
-            {ocPreviewMutation.isPending ? (
-              <Loader2 className="h-4 w-4 me-2 animate-spin" />
-            ) : (
-              <Search className="h-4 w-4 me-2" />
-            )}
+            <Search className="h-4 w-4 me-2" />
             {t("factory-setup.preview")}
           </Button>
           {ocPreview && ocPreview.length > 0 && (

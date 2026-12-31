@@ -2,6 +2,7 @@ import { DraftCell } from "./mhd/MhdDraftEditor";
 import { MhdName, SoldCell } from "./mhd/MhdSales";
 import { sumFinancialInventoryRows } from "@shared/financialErpStockValue";
 // Extracted from ./CombinedStockViewContent.tsx
+import { StockGroupHeading } from "./stockViewPresentation";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { CombinedStockViewProps } from "./CombinedStockViewTypes";
@@ -26,28 +27,17 @@ export function CombinedStockGroupRow({
   colSpan: number;
   formatAmount: CombinedStockViewProps["formatAmount"];
 }) {
-  const { tNode } = useModuleTranslation(locationInventoryCatalog);
   const groupTotal = groupRows.reduce((s, r) => s + r.totalQty, 0);
   const groupValue = sumFinancialInventoryRows(groupRows);
   return (
-    <tr className="bg-muted/30">
-      <td colSpan={colSpan} className="px-4 py-1.5 sticky start-0 bg-muted/30 z-10">
-        <div className="flex items-center justify-between gap-4">
-          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-            {groupName}
-            <span className="ms-2 font-normal normal-case text-muted-foreground/70">
-              {tNode("location-inventory.items2", { count: groupRows.length })}
-            </span>
-          </span>
-          <span className="text-xs font-mono text-muted-foreground whitespace-nowrap">
-            {tNode("location-inventory.units", {
-              groupTotal: formatNumber(groupTotal, { minimumFractionDigits: 0, maximumFractionDigits: 2 }),
-            })}
-            {groupValue !== 0 && <span className="ms-3">{formatAmount(groupValue)}</span>}
-          </span>
-        </div>
-      </td>
-    </tr>
+    <StockGroupHeading
+      groupName={groupName}
+      count={groupRows.length}
+      colSpan={colSpan}
+      quantity={formatNumber(groupTotal, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+    >
+      {groupValue !== 0 && <span className="ms-3">{formatAmount(groupValue)}</span>}
+    </StockGroupHeading>
   );
 }
 
@@ -71,7 +61,7 @@ function CombinedStockLocationCell({
           e.stopPropagation();
           openMovement(loc.id, loc.name, row.stockItemId, row.stockItemName);
         },
-        { role: null }
+        { role: null },
       )}
     >
       {cellQty !== 0 ? (
@@ -107,7 +97,7 @@ export function CombinedStockItemRow({
     <tr
       className={cn(
         "transition-colors has-[td[data-mhd-selected=true]]:bg-success/10",
-        isSelected ? "bg-accent text-accent-foreground" : "hover-elevate"
+        isSelected ? "bg-accent text-accent-foreground" : "hover-elevate",
       )}
       data-testid={`row-allstock-${row.stockItemId}`}
       data-allstock-row-index={rowIndex}
@@ -115,7 +105,7 @@ export function CombinedStockItemRow({
       <td
         className={cn(
           "px-4 py-2 font-medium whitespace-nowrap sticky start-0 z-10 transition-colors cursor-pointer",
-          isSelected ? "bg-accent" : "bg-background"
+          isSelected ? "bg-accent" : "bg-background",
         )}
         title={t("location-inventory.viewStockMovementAcross")}
         {...activationProps(() => openMovement(null, null, row.stockItemId, row.stockItemName), {

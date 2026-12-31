@@ -1,3 +1,4 @@
+import { XL } from "@shared/reportColors";
 import ExcelJS from "exceljs";
 import type { CompanyExportData } from "../export-data";
 
@@ -10,7 +11,7 @@ export function addSummarySheet(wb: ExcelJS.Workbook, data: CompanyExportData) {
   ws.getColumn(2).width = 18;
 
   const title = ws.addRow([`Full Data Export — ${data.company?.name || ""}`]);
-  title.getCell(1).font = { bold: true, size: 14, color: { argb: "FF1E3A5F" } };
+  title.getCell(1).font = { bold: true, size: 14, color: { argb: XL.brand } };
   ws.addRow(["Generated at", new Date().toISOString()]);
   ws.addRow([]);
 

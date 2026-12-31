@@ -8,7 +8,7 @@ import { evaluateExtraItemPrice, useExtraItemAccess } from "./useContainerExtraI
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
-import { Plus, Trash2, Loader2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -166,11 +166,11 @@ export function ContainerExtraItemsDialog({
           />
         </div>
         <Button
-          disabled={!validQty || !manualPriceValid || save.isPending}
+          disabled={!validQty || !manualPriceValid}
+          isLoading={save.isPending && t("factory-containers.saveToThisContainer")}
           onClick={() => save.mutate()}
           data-testid="button-save-container-extra"
         >
-          {save.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
           {t("factory-containers.saveToThisContainer")}
         </Button>
       </div>

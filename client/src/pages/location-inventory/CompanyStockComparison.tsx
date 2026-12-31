@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
+import Decimal from "decimal.js";
 import { PaginationBar } from "@/components/PaginationBar";
 import { useClientTablePagination } from "@/hooks/use-client-table-pagination";
 import { useFormatters } from "@/lib/format";
@@ -6,11 +7,33 @@ import { useQueries } from "@tanstack/react-query";
 import { searchAny } from "@shared/searchNormalization";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
-import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
+import { Card } from "@/components/ui/card";
+import { SearchField } from "@/components/ui/search-field";
+import { EmptyState } from "@/components/ui/empty-state";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+
+import {
+  StockFilterBar,
+  StockLocationPicker,
+  StockStats,
+  StockGroupHeading,
+  ZeroStockToggle,
+  stockTableClass,
+  stockFooterClass,
+} from "./stockViewPresentation";
 import { Button } from "@/components/ui/button";
 import type { Company } from "@/contexts/CompanyContext";
 import { fetchCompanyStock, LOCATION_INVENTORY_PATHS, type StockSlice } from "@/lib/api/locationInventoryReads";
-import { companyStockRows } from "./companyStockRows";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { ChevronDown, Package } from "lucide-react";
+import { companyStockGroups, companyStockRows, sumCompanyStockValues } from "./companyStockRows";
+import {
+  CompanyStockRowCells,
+  CompanyStockTableHead,
+  rowTotal,
+  type CompanyStockColumn,
+  type CompanyStockRow,
+} from "./companyStockTableParts";
 
 export function CompanyStockComparison({ companies, activeId }: { companies: Company[]; activeId: number }) {
   const { t } = useModuleTranslation(locationInventoryCatalog);
@@ -52,10 +75,26 @@ function StockMatrix({
   complete: boolean;
 }) {
   const { t } = useModuleTranslation(locationInventoryCatalog);
+  const { formatMoney } = useFormatters();
+  const currency = slices[0]?.costCurrency;
+  // Never add book values denominated in different base currencies.
+  const canViewCosts =
+    complete &&
+    slices.length === companies.length &&
+    !!currency &&
+    slices.every((slice) => slice.canViewCosts === true && slice.costCurrency === currency);
+  const showMoney = (value: Decimal) =>
+    formatMoney(value.toFixed(2, Decimal.ROUND_HALF_UP), {
+      currency: currency ?? "USD",
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
   const [search, setSearch] = useState("");
   const [location, setLocation] = useState("");
   const [zeros, setZeros] = useState(false);
-  const rows = useMemo(() => companyStockRows(slices), [slices]);
+  const [groups, setGroups] = useState<string[]>([]);
+  const options = useMemo(() => companyStockGroups(slices), [slices]);
+  const rows = useMemo(() => companyStockRows(slices, groups), [slices, groups]);
   const columns = slices.flatMap((slice) =>
     slice.columns.map((col) => ({
       key: slice.companyId + "/" + col.id,
@@ -69,124 +108,252 @@ function StockMatrix({
       (!search || searchAny(search, row.code, ...row.names)) &&
       (zeros || visible.some((c) => row.quantities.get(c.key)))
   );
+  const locationKeys = visible.map((column) => column.key);
+  const filteredValue = canViewCosts ? sumCompanyStockValues(filtered, locationKeys) : undefined;
+  const groupLabels = new Map(options);
+  const groupName = (row: (typeof rows)[number]) =>
+    [...row.groupKeys]
+      .sort()
+      .map((key) => groupLabels.get(key) || t("location-inventory.unassigned"))
+      .join(" / ");
+  // A code/unit row can belong to multiple groups. Keep it together exactly once.
+  const grouped = new Map<string, { label: string; rows: typeof rows }>();
+  for (const row of filtered) {
+    const key = JSON.stringify([...row.groupKeys].sort());
+    const entry = grouped.get(key) ?? { label: groupName(row), rows: [] };
+    entry.rows.push(row);
+    grouped.set(key, entry);
+  }
+  const sections = [...grouped.values()].sort((a, b) => a.label.localeCompare(b.label));
+  const displayName = (row: (typeof rows)[number]) => [...row.names].join(" / ");
+  const ordered = sections.flatMap((section) =>
+    [...section.rows].sort((a, b) => displayName(a).localeCompare(displayName(b))).map((row) => ({ row, section }))
+  );
   return (
-    <div className="min-w-0 rounded-lg border">
-      <div className="flex flex-wrap items-center gap-3 p-3">
-        <input
-          className="min-w-0 flex-1 rounded-md border bg-background p-2"
-          type="search"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          aria-label={t("location-inventory.searchItemsByName2")}
-          placeholder={t("location-inventory.searchItemsByName2")}
-        />
-        <select
-          className="max-w-full rounded-md border bg-background p-2"
-          value={location}
-          onChange={(e) => setLocation(e.target.value)}
-          aria-label={t("location-inventory.locations")}
-        >
-          <option value="">{t("location-inventory.allLocations")}</option>
-          {columns.map((c) => (
-            <option key={c.key} value={c.key}>
-              {c.company} · {c.name}
-            </option>
-          ))}
-        </select>
-        <Button variant="outline" onClick={() => setZeros(!zeros)}>
-          {zeros ? t("location-inventory.hide0Stock") : t("location-inventory.show0Stock")}
-        </Button>
-        <span>{t("location-inventory.totalItems", { count: filtered.length })}</span>
-      </div>
-      <QuantityTable
-        filtered={filtered}
-        visible={visible}
-        complete={complete}
-        resetKey={JSON.stringify([search, location, zeros])}
-      />
+    <div className="space-y-4 min-w-0">
+      {filtered.length > 0 && (
+        <StockStats itemCount={filtered.length} locationCount={visible.length}>
+          {filteredValue !== undefined && (
+            <div className="flex items-center gap-2 bg-primary/10 rounded-lg px-3 py-2">
+              <span className="text-sm font-semibold font-mono text-primary">{showMoney(filteredValue)}</span>
+              <span className="text-xs text-muted-foreground">{t("location-inventory.totalValue")}</span>
+            </div>
+          )}
+        </StockStats>
+      )}
+      <Card className="w-full min-w-0">
+        <StockFilterBar>
+          <SearchField
+            placeholder={t("location-inventory.searchItemsByName2")}
+            value={search}
+            onValueChange={setSearch}
+            wrapperClassName="flex-1 min-w-48"
+            data-testid="input-company-stock-search"
+          />
+          <GroupPicker options={options} selected={groups} onChange={setGroups} />
+          <StockLocationPicker
+            value={location}
+            onChange={setLocation}
+            options={columns.map((c) => ({ key: c.key, name: [c.company, c.name].filter(Boolean).join(" · ") }))}
+            testId="select-company-stock-location"
+          />
+          <ZeroStockToggle showZeroStock={zeros} setShowZeroStock={setZeros} />
+        </StockFilterBar>
+        {filtered.length > 0 ? (
+          <QuantityTable
+            ordered={ordered}
+            visible={visible}
+            complete={complete}
+            canViewCosts={canViewCosts}
+            currency={currency ?? "USD"}
+            resetKey={JSON.stringify([search, location, zeros, groups])}
+          />
+        ) : (
+          <EmptyState
+            icon={Package}
+            title={t("location-inventory.noMatchingItems")}
+            description={t("location-inventory.tryAdjustingYourSearch")}
+          />
+        )}
+      </Card>
     </div>
   );
 }
 
-interface QuantityTableProps {
-  filtered: ReturnType<typeof companyStockRows>;
-  visible: { key: string; company?: string; name: string }[];
-  complete: boolean;
-  resetKey: string;
-}
+type StockSection = { label: string; rows: CompanyStockRow[] };
 
-function QuantityTable({ filtered, visible, complete, resetKey }: QuantityTableProps) {
-  const { t } = useModuleTranslation(locationInventoryCatalog);
-  const paging = useClientTablePagination(filtered.length, 50, resetKey);
+function QuantityTable({
+  ordered,
+  visible,
+  complete,
+  canViewCosts,
+  currency,
+  resetKey,
+}: {
+  ordered: { row: CompanyStockRow; section: StockSection }[];
+  visible: CompanyStockColumn[];
+  complete: boolean;
+  canViewCosts: boolean;
+  currency: string;
+  resetKey: string;
+}) {
+  const { t, tNode } = useModuleTranslation(locationInventoryCatalog);
+  const { formatNumber, formatMoney } = useFormatters();
+  const paging = useClientTablePagination(ordered.length, 50, resetKey);
+  const shown = paging.paginate(ordered);
+  const show = (value: number | undefined) => formatNumber(value, { maximumFractionDigits: 3, placeholder: "—" });
+  const showMoney = (value: Decimal | undefined) =>
+    value === undefined
+      ? "—"
+      : formatMoney(value.toFixed(2, Decimal.ROUND_HALF_UP), {
+          currency,
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        });
+  const locationKeys = visible.map((column) => column.key);
+  const columns = { visible, complete, canViewCosts };
+  const total = (row: CompanyStockRow) => rowTotal(row, visible);
+  const allRows = ordered.map(({ row }) => row);
+  const columnTotals = new Map(
+    visible.map((c) => [c.key, allRows.reduce((sum, row) => sum + (row.quantities.get(c.key) ?? 0), 0)])
+  );
+  const grandTotal = [...columnTotals.values()].reduce((sum, value) => sum + value, 0);
+  const grandValue = canViewCosts ? sumCompanyStockValues(allRows, locationKeys) : undefined;
   return (
-    <div className="max-h-[65vh] overflow-auto">
-      <QuantityRows rows={paging.paginate(filtered)} visible={visible} complete={complete} />
+    <>
+      <div className="w-full max-w-full overflow-x-auto md:px-5">
+        <MobileCardsTable mobileLayout="scroll" className={stockTableClass}>
+          <CompanyStockTableHead columns={columns} />
+          <tbody className="divide-y divide-border">
+            {shown.map(({ row, section }, index) => (
+              <Fragment key={row.key}>
+                {(index === 0 || shown[index - 1].section !== section) && (
+                  <StockGroupHeading
+                    groupName={section.label}
+                    stickyLabels
+                    count={section.rows.length}
+                    colSpan={visible.length + 1 + Number(complete) + (canViewCosts ? 2 : 0)}
+                    quantity={complete ? show(section.rows.reduce((sum, item) => sum + total(item), 0)) : undefined}
+                  >
+                    {canViewCosts && (
+                      <span className="ms-3">{showMoney(sumCompanyStockValues(section.rows, locationKeys))}</span>
+                    )}
+                  </StockGroupHeading>
+                )}
+                <CompanyStockRowCells row={row} columns={columns} show={show} showMoney={showMoney} />
+              </Fragment>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr className={stockFooterClass}>
+              <td className="px-4 py-2.5 whitespace-nowrap sticky start-0 bg-muted z-10">
+                {tNode("location-inventory.totalItems", { count: ordered.length })}
+              </td>
+              {visible.map((c) => (
+                <td key={c.key} className="px-4 py-2.5 text-end font-mono whitespace-nowrap text-muted-foreground">
+                  {show(columnTotals.get(c.key))}
+                </td>
+              ))}
+              {complete && (
+                <td className="px-4 py-2.5 text-end font-mono whitespace-nowrap border-s">{show(grandTotal)}</td>
+              )}
+              {canViewCosts && (
+                <>
+                  <td className="px-4 py-2.5 text-end font-mono whitespace-nowrap text-muted-foreground">—</td>
+                  <td className="px-4 py-2.5 text-end font-mono whitespace-nowrap">{showMoney(grandValue)}</td>
+                </>
+              )}
+            </tr>
+          </tfoot>
+        </MobileCardsTable>
+      </div>
       <PaginationBar
         page={paging.page}
         pageSize={paging.pageSize}
         totalPages={paging.totalPages}
-        total={filtered.length}
+        total={ordered.length}
         onPageChange={paging.setPage}
         noun={t("location-inventory.items")}
       />
-    </div>
+    </>
   );
 }
 
-function QuantityRows({
-  rows,
-  visible,
-  complete,
-}: Omit<QuantityTableProps, "filtered" | "resetKey"> & { rows: QuantityTableProps["filtered"] }) {
+function GroupPicker({
+  options,
+  selected,
+  onChange,
+}: {
+  options: ReturnType<typeof companyStockGroups>;
+  selected: string[];
+  onChange: (groups: string[]) => void;
+}) {
   const { t } = useModuleTranslation(locationInventoryCatalog);
-  const { formatNumber } = useFormatters();
-  type Row = QuantityTableProps["filtered"][number];
-  const show = (value: number | undefined) => formatNumber(value, { maximumFractionDigits: 3, placeholder: "—" });
-  const columns: DataTableColumn<Row>[] = [
-    {
-      id: "item",
-      header: t("location-inventory.itemName"),
-      rowHeader: true,
-      className: "max-w-[46vw] font-medium",
-      cell: (row) => (
-        <>
-          <span className="block text-xs text-muted-foreground">
-            {row.code} {row.unit}
-          </span>
-          {[...row.names].join(" / ")}
-        </>
-      ),
-    },
-    ...visible.map((c) => ({
-      id: c.key,
-      header: (
-        <>
-          <span className="block text-xs text-muted-foreground">{c.company}</span>
-          {c.name}
-        </>
-      ),
-      label: [c.company, c.name].filter(Boolean).join(" "),
-      numeric: true,
-      cell: (row: Row) => show(row.quantities.get(c.key)),
-    })),
-  ];
-  if (complete) {
-    columns.push({
-      id: "total",
-      header: t("location-inventory.total"),
-      numeric: true,
-      className: "font-semibold",
-      cell: (row) => show(visible.reduce((sum, c) => sum + (row.quantities.get(c.key) ?? 0), 0)),
-    });
-  }
+  const [query, setQuery] = useState("");
+  const label = (key: string) =>
+    key ? (options.find(([id]) => id === key)?.[1] ?? key) : t("location-inventory.unassigned");
   return (
-    <DataTable
-      columns={columns}
-      rows={rows}
-      rowKey={(row) => row.key}
-      mobileLayout="scroll"
-      stickyFirstColumn
-      emptyMessage={t("location-inventory.noItemsMatchThese")}
-    />
+    <Popover
+      onOpenChange={(open) => {
+        if (!open) setQuery("");
+      }}
+    >
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full sm:w-48 justify-between font-normal"
+          aria-label={t("location-inventory.stockGroups")}
+          data-testid="company-stock-groups"
+        >
+          <span className="truncate">
+            {selected.length === 0
+              ? t("location-inventory.allGroups")
+              : selected.length === 1
+                ? label(selected[0])
+                : `${t("location-inventory.stockGroups")} (${selected.length})`}
+          </span>
+          <ChevronDown className="h-4 w-4 shrink-0" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-72 max-w-[90vw] p-2">
+        <SearchField
+          value={query}
+          placeholder={t("location-inventory.searchGroups")}
+          onValueChange={setQuery}
+          propagateEscape
+        />
+        <div className="my-2 max-h-60 overflow-y-auto">
+          {options.map(([key, name]) => {
+            const title = name || t("location-inventory.unassigned");
+            if (query && !searchAny(query, title)) return null;
+            return (
+              <label key={key} className="flex cursor-pointer items-center gap-2 rounded-md p-2 hover:bg-muted">
+                <input
+                  type="checkbox"
+                  checked={selected.includes(key)}
+                  onChange={(event) =>
+                    onChange(event.target.checked ? [...selected, key] : selected.filter((id) => id !== key))
+                  }
+                />
+                {title}
+              </label>
+            );
+          })}
+        </div>
+        <Button
+          type="button"
+          variant="ghost"
+          className="w-full"
+          disabled={!selected.length}
+          onClick={() => {
+            onChange([]);
+            setQuery("");
+          }}
+        >
+          {t("location-inventory.clear")}
+        </Button>
+      </PopoverContent>
+    </Popover>
   );
 }

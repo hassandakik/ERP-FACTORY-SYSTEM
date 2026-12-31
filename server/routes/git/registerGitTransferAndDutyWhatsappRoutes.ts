@@ -10,6 +10,7 @@ import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 import { requestedSessionCompanyId } from "../helpers/requestedSessionCompanyId";
+import { agentWhatsAppGroup } from "@shared/agentWhatsAppGroup";
 
 export const INVALID_IMAGE_PAYLOAD = "Invalid image payload. Only JPEG and PNG data URLs are accepted.";
 
@@ -178,10 +179,6 @@ function dutyImageName(agentName: string, mimeType: string, fileName: unknown, o
   return finalFileName;
 }
 
-function agentDutyGroup(groups: Readonly<Record<string, string>>, agentName: string) {
-  return groups[agentName] ?? groups[agentName.toLowerCase()] ?? null;
-}
-
 async function prepareDutyImageDelivery(req: Request) {
   const { imageBase64, agentName, fileName } = req.body ?? {};
   if ((!req.file && !imageBase64) || !agentName) {
@@ -190,7 +187,7 @@ async function prepareDutyImageDelivery(req: Request) {
   const { getAgentDutyWaCredentials, sendWhatsAppFileToChatId } = await import("../../services/whatsappService");
   const settings = await getAgentDutyWaCredentials();
   if (!settings) throw new RequestRefusal(400, { message: "WhatsApp not configured." });
-  const groupChatId = agentDutyGroup(settings.groups, agentName);
+  const groupChatId = agentWhatsAppGroup(settings.groups, agentName);
   if (!groupChatId) {
     throw new RequestRefusal(400, {
       message: `No WhatsApp group configured for agent "${agentName}". Configure it in Settings → Agent Duty WA.`,

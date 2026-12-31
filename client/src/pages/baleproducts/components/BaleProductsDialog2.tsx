@@ -93,12 +93,11 @@ export function BaleProductsDialog2({ model }: { model: Model }) {
           </Button>
           <Button
             onClick={handleConfirmImport}
-            disabled={importMutation.isPending || importPreview.length === 0}
+            disabled={importPreview.length === 0}
+            isLoading={importMutation.isPending && t("baleproducts.importing")}
             data-testid="button-confirm-import"
           >
-            {importMutation.isPending
-              ? t("baleproducts.importing")
-              : t("baleproducts.importProducts", { count: String(importPreview.length) })}
+            {t("baleproducts.importProducts", { count: String(importPreview.length) })}
           </Button>
         </div>
       </DialogContent>

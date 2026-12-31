@@ -67,7 +67,7 @@ async function setup(options: { offlineBuild?: boolean; offline?: boolean; args?
   const { useToast } = await import("@/hooks/use-toast");
   const invalidate = vi.spyOn(queryClient, "invalidateQueries").mockResolvedValue(undefined);
   const request = vi.fn<Request>(async (method, url) =>
-    method === "POST" && url === "/api/vouchers" ? json({ id: 55 }) : json({ ok: true })
+    method === "POST" && url === "/api/stock-transfers" ? json({ voucher: { id: 55 } }) : json({ ok: true })
   );
   const toast = vi.fn();
   const fns = {
@@ -126,25 +126,22 @@ afterEach(async () => {
 });
 
 describe("saving a transfer online", () => {
-  it("creates the voucher, then its lines, refreshes the books and clears the form", async () => {
+  it("creates the voucher with its lines, refreshes the books and clears the form", async () => {
     const { result, request, toast, invalidate } = await setup();
     await act(() => result.current.mutations.stockTransferMutation.mutateAsync(transfer()));
-    expect(request.mock.calls[0]).toEqual([
-      "POST",
-      "/api/vouchers",
-      expect.objectContaining({
-        companyId: 4,
-        voucherType: "Stock Transfer",
-        voucherDate: "2026-06-15",
-        description: "Stock transfer to Dest",
-        totalAmount: "53",
-        optional: false,
-      }),
-    ]);
-    expect(request.mock.calls[1]).toEqual([
-      "POST",
-      "/api/stock-transfers",
-      { voucherId: 55, destinationLocationId: 8, notes: "", items: expectedItems },
+    expect(request.mock.calls).toEqual([
+      [
+        "POST",
+        "/api/stock-transfers",
+        {
+          destinationLocationId: 8,
+          voucherDate: "2026-06-15",
+          notes: "Stock transfer to Dest",
+          optional: false,
+          clientRequestId: expect.any(String),
+          items: expectedItems,
+        },
+      ],
     ]);
     expect(toast).toHaveBeenCalledWith({ title: "Saved", description: "Stock transfer created successfully" });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["/api/stock-transfers/list"] });
@@ -263,10 +260,7 @@ describe("saving a transfer while offline", () => {
   it("saves through the normal online path when the offline build is connected", async () => {
     const { result, request } = await setup({ offlineBuild: true, offline: false });
     await act(() => result.current.mutations.stockTransferMutation.mutateAsync(transfer()));
-    expect(request.mock.calls.map(([method, url]) => `${method} ${url}`)).toEqual([
-      "POST /api/vouchers",
-      "POST /api/stock-transfers",
-    ]);
+    expect(request.mock.calls.map(([method, url]) => `${method} ${url}`)).toEqual(["POST /api/stock-transfers"]);
   });
 });
 

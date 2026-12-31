@@ -129,10 +129,10 @@ export default function ClosingStockSummary() {
             </Button>
             <Button
               onClick={() => carryForwardMutation.mutate(asOfDate)}
-              disabled={carryForwardMutation.isPending}
+              isLoading={carryForwardMutation.isPending && t("stock-summary.processing")}
               data-testid="button-confirm-carryforward"
             >
-              {carryForwardMutation.isPending ? t("stock-summary.processing") : t("stock-summary.setAsOpeningStock")}
+              {t("stock-summary.setAsOpeningStock")}
             </Button>
           </DialogFooter>
         </DialogContent>

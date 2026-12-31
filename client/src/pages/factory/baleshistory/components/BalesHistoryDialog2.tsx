@@ -45,10 +45,10 @@ export function BalesHistoryDialog2({ model }: { model: Model }) {
                 t("factory-stock.repackBale2")
               )
             }
-            disabled={repackBale.isPending}
+            isLoading={repackBale.isPending && t("factory-stock.repacking")}
             data-testid="button-confirm-repack"
           >
-            {repackBale.isPending ? t("factory-stock.repacking") : t("factory-stock.repack")}
+            {t("factory-stock.repack")}
           </Button>
         </DialogFooter>
       </DialogContent>

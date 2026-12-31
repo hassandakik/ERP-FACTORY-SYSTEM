@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { LoadingState, ErrorState } from "@/components/ui/page-state";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -97,15 +98,12 @@ export function NormalizeAccounts({ state, trade }: Props) {
           </label>
           <Button
             disabled={
-              !profitNettingConfirmed ||
-              !["Owner", "Developer"].includes(selectedCompany?.role ?? "") ||
-              normalizeInternalProfit.isPending
+              !profitNettingConfirmed || !hasRolePermission(selectedCompany?.role, "company.owner_or_developer")
             }
+            isLoading={normalizeInternalProfit.isPending && t("intercompany.verifyingOriginalVouchers")}
             onClick={() => normalizeInternalProfit.mutate()}
           >
-            {normalizeInternalProfit.isPending
-              ? t("intercompany.verifyingOriginalVouchers")
-              : t("intercompany.normalizeParentIntercompanyAcc")}
+            {t("intercompany.normalizeParentIntercompanyAcc")}
           </Button>
         </div>
       )}
@@ -126,14 +124,11 @@ export function DeleteLinkedOrders({ state }: Props) {
         </label>
         <Button
           variant="destructive"
-          disabled={
-            !deleteBothConfirmed ||
-            !["Owner", "Developer"].includes(selectedCompany?.role ?? "") ||
-            deleteLinked.isPending
-          }
+          disabled={!deleteBothConfirmed || !hasRolePermission(selectedCompany?.role, "company.owner_or_developer")}
+          isLoading={deleteLinked.isPending && t("intercompany.checkingBothCompanies")}
           onClick={() => deleteLinked.mutate()}
         >
-          {deleteLinked.isPending ? t("intercompany.checkingBothCompanies") : t("intercompany.deleteLinkedPosAnd")}
+          {t("intercompany.deleteLinkedPosAnd")}
         </Button>
       </div>
     </>
@@ -147,6 +142,7 @@ function canReceiveHere(
 ) {
   return (
     companyId === trade.destinationCompanyId ||
-    (selectedCompany?.companyType === "properties" && ["Owner", "Developer"].includes(selectedCompany?.role ?? ""))
+    (selectedCompany?.companyType === "properties" &&
+      hasRolePermission(selectedCompany?.role, "company.owner_or_developer"))
   );
 }

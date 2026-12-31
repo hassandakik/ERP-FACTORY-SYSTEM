@@ -140,8 +140,11 @@ describe("ERP payroll model positive paths", () => {
           headers: { "Content-Type": "application/json" },
         })
     );
-    const printWindow = {
+    const printWindow: object = {
       document: { write: (...markup: string[]) => harness.write(...markup), close: () => harness.close() },
+      focus: vi.fn(),
+      addEventListener: vi.fn(),
+      print: vi.fn(),
     };
     vi.spyOn(window, "open").mockReturnValue(printWindow as Window);
   });

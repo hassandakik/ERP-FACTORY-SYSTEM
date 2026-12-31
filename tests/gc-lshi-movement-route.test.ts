@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { GC_LSHI_MOVEMENT_COMPANY_ID, GC_LSHI_MOVEMENT_START } from "@shared/gcLshiMovement";
 import { sendGcLshiMovement } from "../server/routes/stats/gcLshiMovement";
 
-async function call(query: Record<string, string>, companyId = GC_LSHI_MOVEMENT_COMPANY_ID) {
+async function call(query: Record<string, string>, companyId: number = GC_LSHI_MOVEMENT_COMPANY_ID) {
   const reply: { status: number; body?: unknown; headers: Record<string, string> } = { status: 200, headers: {} };
   const double: Pick<Response, "setHeader" | "status" | "json"> = {
     setHeader: (name: string, value: number | string | readonly string[]) => {

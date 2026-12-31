@@ -10,11 +10,16 @@ import {
 } from "../../lib/gitHelpers";
 import { withGitContainerReadScope } from "../../lib/gitHelpersHelpers";
 import { buildAgentsForCompany } from "./_helpers";
+import { loadAgentCardEntries } from "../../services/git/loadAgentCardEntries";
 import { sendHttpError, UNEXPECTED_FAILURE } from "../../lib/httpHandlers";
 
 /** One section per company of the group report, in company order. */
 async function agentsByCompany(companyIds: number[]) {
-  const [nameMap, active] = await Promise.all([loadCompanyNames(companyIds), fetchActiveContainers(companyIds)]);
+  const [nameMap, active, entriesOf] = await Promise.all([
+    loadCompanyNames(companyIds),
+    fetchActiveContainers(companyIds),
+    loadAgentCardEntries(companyIds),
+  ]);
   const byCompany = new Map<number, RawContainerRow[]>();
   const reportCompanies = new Set(companyIds);
   for (const row of active) {
@@ -30,7 +35,10 @@ async function agentsByCompany(companyIds: number[]) {
     companyIds.map(async (companyId) => ({
       companyId,
       companyName: nameMap[companyId] ?? `Company ${companyId}`,
-      agents: await buildAgentsForCompany(companyId, byCompany.get(companyId) ?? []),
+      agents: (await buildAgentsForCompany(companyId, byCompany.get(companyId) ?? [])).map((agent) => ({
+        ...agent,
+        ...entriesOf(companyId, agent.agentName),
+      })),
     }))
   );
   sections.sort((left, right) => left.companyId - right.companyId);
@@ -56,6 +64,7 @@ export function registerGitAgentDutySummaryRoutes(app: Express) {
    * Response shapes:
    *   mode "single": { asOf, mode, companyId, companyName, agents: [...] }
    *   mode "all":    { asOf, mode, companies: [{ companyId, companyName, agents }] }
+   *                  where each agent also carries its note, adjustments and prepaidContainerIds
    *
    * Read-only. No vouchers, containers, or accounting records are modified.
    */

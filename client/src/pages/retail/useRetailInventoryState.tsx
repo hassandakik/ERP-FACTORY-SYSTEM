@@ -1,4 +1,5 @@
 // Extracted from ./RetailInventory.tsx to keep that module under the source-size cap.
+import { isRoleIn, MANAGEMENT_ROLES } from "@shared/roleGroups";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useRoute } from "wouter";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -176,8 +177,7 @@ export function useRetailInventoryState(storageKey?: string) {
   return {
     actionDialogs,
     companyKey,
-    canManageLocations:
-      recordChanges.allowed && ["Admin", "Owner", "Manager", "Developer"].includes(selectedCompany?.role ?? ""),
+    canManageLocations: recordChanges.allowed && isRoleIn(MANAGEMENT_ROLES, selectedCompany?.role),
     catalogBaseParams: appendReceiptFilters(
       new URLSearchParams(catalogQueryString({ ...catalogPageValues, page: 1, headerFilters: undefined })),
       receiptFilters

@@ -1,8 +1,7 @@
 import { errorToast } from "@/lib/errorToast";
 // Extracted from ./useContainerDetailModel.tsx: container Excel export and price-import handlers.
 import { getErrorDetails } from "@shared/errorUtils";
-import { downloadBlob } from "@/lib/downloadBlob";
-import { exportFileName } from "@/lib/exportFile";
+import { downloadContainerPackingList } from "@/lib/containerPackingListExcel";
 import type { useToast } from "@/hooks/use-toast";
 import type { ContainerPriceImportPreviewRow } from "./useContainerDetailModel";
 import { containersText } from "@/i18n/catalog/containers";
@@ -14,7 +13,6 @@ export async function exportContainerWithoutCost({
   toast: ReturnType<typeof useToast>["toast"];
   containerId: string | undefined;
 }) {
-  const { ExcelJS } = await import("@/lib/excelHelper");
   if (!navigator.onLine) {
     toast(errorToast(containersText("containers.notAvailableOffline"), containersText("containers.exportsRequire")));
     return;
@@ -29,113 +27,20 @@ export async function exportContainerWithoutCost({
       data.supplier?.legalName ||
       data.container?.supplierName ||
       "";
-    const supplierLabel = resolveSupplierLabel();
-    const containerNumber = data.container?.containerNumber || "";
-    const truckNumber = data.container?.numberPlate || data.container?.truckNumber || "";
-
-    // ── build ExcelJS workbook directly for full styling support ──
-    const wb = new ExcelJS.Workbook();
-    const ws = wb.addWorksheet("Container Items");
-
-    // Column definitions: NO | BARCODE (hidden) | DESCRIPTION | Q'TY
-    ws.columns = [
-      { key: "no", width: 6 },
-      { key: "bc", width: 20, hidden: true },
-      { key: "desc", width: 70 },
-      { key: "qty", width: 18 },
-    ];
-
-    // ── Row 1: supplier label (merged A1:D1) ──
-    ws.addRow([supplierLabel, "", "", ""]);
-    ws.mergeCells("A1:D1");
-    const r1 = ws.getRow(1);
-    r1.height = 28;
-    r1.eachCell((cell) => {
-      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1B2A4A" } };
-      cell.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 13 };
-      cell.alignment = { horizontal: "center", vertical: "middle" };
-      cell.border = {
-        top: { style: "thin" },
-        bottom: { style: "thin" },
-        left: { style: "thin" },
-        right: { style: "thin" },
-      };
+    type ExportItem = { stockItemCode?: string; stockItemName?: string; quantity: string };
+    const orders: { lineItems?: ExportItem[] }[] = data.purchaseOrders || [];
+    await downloadContainerPackingList({
+      supplier: resolveSupplierLabel(),
+      containerNumber: data.container?.containerNumber || "",
+      truckNumber: data.container?.numberPlate || data.container?.truckNumber || "",
+      items: orders
+        .flatMap((order) => order.lineItems || [])
+        .map((item) => ({
+          code: item.stockItemCode || "",
+          name: item.stockItemName || "",
+          quantity: parseFloat(item.quantity) || 0,
+        })),
     });
-
-    // ── Row 2: container (A2:C2) + truck (D2) ──
-    ws.addRow([`CONTAINER: ${containerNumber}`, "", "", `TRUCK: ${truckNumber}`]);
-    ws.mergeCells("A2:C2");
-    const r2 = ws.getRow(2);
-    r2.height = 22;
-    r2.eachCell({ includeEmpty: true }, (cell) => {
-      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFBDD7EE" } };
-      cell.font = { bold: true, size: 11 };
-      cell.alignment = { horizontal: "center", vertical: "middle" };
-      cell.border = {
-        top: { style: "thin" },
-        bottom: { style: "thin" },
-        left: { style: "thin" },
-        right: { style: "thin" },
-      };
-    });
-
-    // ── Row 3: column headers ──
-    ws.addRow(["NO", "BARCODE", "DESCRIPTION", "Q'TY"]);
-    const r3 = ws.getRow(3);
-    r3.eachCell((cell, colNum) => {
-      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF2E3B4E" } };
-      cell.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 10 };
-      cell.alignment = {
-        horizontal: colNum === 3 ? "left" : "center",
-        vertical: "middle",
-      };
-      cell.border = {
-        top: { style: "thin" },
-        bottom: { style: "thin" },
-        left: { style: "thin" },
-        right: { style: "thin" },
-      };
-    });
-
-    // ── Rows 4+: line items ──
-    let idx = 1;
-    for (const po of data.purchaseOrders || []) {
-      for (const item of po.lineItems || []) {
-        const isEven = idx % 2 === 0;
-        const row = ws.addRow([
-          idx,
-          item.stockItemCode || "",
-          item.stockItemName || "",
-          parseFloat(item.quantity) || 0,
-        ]);
-        row.eachCell({ includeEmpty: true }, (cell, colNum) => {
-          if (isEven) {
-            cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF2F6FC" } };
-          }
-          cell.alignment = {
-            horizontal: colNum === 3 ? "left" : "center",
-            vertical: "middle",
-            wrapText: colNum === 3,
-          };
-          cell.border = {
-            top: { style: "thin" },
-            bottom: { style: "thin" },
-            left: { style: "thin" },
-            right: { style: "thin" },
-          };
-          cell.font = { size: 10 };
-        });
-        idx++;
-      }
-    }
-
-    // Freeze top 3 rows
-    ws.views = [{ state: "frozen", xSplit: 0, ySplit: 3 }];
-
-    // ── download ──
-    const buffer = await wb.xlsx.writeBuffer();
-    const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
-    downloadBlob(blob, exportFileName(`container ${containerNumber} no cost`, "xlsx"));
 
     toast({ title: containersText("containers.noCostExport") });
   } catch (error) {

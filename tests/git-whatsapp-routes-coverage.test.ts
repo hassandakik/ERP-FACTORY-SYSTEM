@@ -201,8 +201,9 @@ describe("agent duty send", () => {
     ]);
     await send({ imageBase64: JPG, agentName: "kabila", fileName: "report.png" });
     expect(wa.sendWhatsAppFileToChatId.mock.calls[1].slice(2)).toEqual(["report.jpg", "", "image/jpeg"]);
-    await send({ imageBase64: PNG, agentName: "kabila" });
-    expect(wa.sendWhatsAppFileToChatId.mock.calls[2][2]).toMatch(/^AgentDuty_kabila_\d{4}-\d{2}-\d{2}\.png$/);
+    await send({ imageBase64: PNG, agentName: "Kabila " });
+    expect(wa.sendWhatsAppFileToChatId.mock.calls[2][0]).toBe("111@g.us");
+    expect(wa.sendWhatsAppFileToChatId.mock.calls[2][2]).toMatch(/^AgentDuty_Kabila _\d{4}-\d{2}-\d{2}\.png$/);
   });
 
   it("reports provider failures and thrown errors", async () => {

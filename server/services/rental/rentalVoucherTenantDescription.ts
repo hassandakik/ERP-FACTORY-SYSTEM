@@ -1,3 +1,5 @@
+import { COMPANY } from "@shared/knownCompanies";
+
 /** Append a contract's tenant name without changing the original voucher accounting. */
 export function appendRentalTenantName(narration: string | null, tenantName: string | null | undefined): string | null {
   const name = tenantName?.trim();
@@ -13,14 +15,14 @@ export function appendRentalTenantName(narration: string | null, tenantName: str
 export function replaceRentalWarehouseLabel(
   narration: string | null,
   locationGroup: string | null | undefined,
-  unitNumber: string | null | undefined,
+  unitNumber: string | null | undefined
 ): string | null {
   const location = locationGroup?.trim();
   const unit = unitNumber?.trim();
   if (!narration || !location || !unit) return narration;
   return narration.replace(
     /^(Rent (?:paid|received) - |Rent collected by .+? - |Guarantee (?:deposit|moved to cash|refund|received|released) - )([^/\r\n]+\/[^\r\n]+?)(?= - |$)/i,
-    (_match, prefix: string) => prefix + location + "/" + unit,
+    (_match, prefix: string) => prefix + location + "/" + unit
   );
 }
 
@@ -37,8 +39,12 @@ const historicalIntercompanyContracts = new Map<number, readonly [string, number
   [8585, ["RENT-IC-P-1780397368580-ia8nl-2", 2]],
 ]);
 
-export function rentalHistoricalContractId(companyId: number, voucherId: number, voucherNumber: string): number | undefined {
-  if (companyId !== 13) return undefined;
+export function rentalHistoricalContractId(
+  companyId: number,
+  voucherId: number,
+  voucherNumber: string
+): number | undefined {
+  if (companyId !== COMPANY.HASSAN_PROPERTIES) return undefined;
   const match = historicalIntercompanyContracts.get(voucherId);
   return match?.[0] === voucherNumber ? match[1] : undefined;
 }

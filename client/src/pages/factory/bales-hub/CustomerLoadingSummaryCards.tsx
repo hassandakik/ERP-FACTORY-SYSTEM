@@ -49,7 +49,7 @@ export function CustomerLoadingSummaryCards({ summary }: CustomerLoadingSummaryC
 
       <LoadedProductsSection summary={summary} />
 
-      <div className={`${cardBase} border-warning-soft-border bg-amber-50 dark:bg-card  `}>
+      <div className={`${cardBase} border-warning-soft-border bg-warning-soft dark:bg-card  `}>
         <div className="absolute -bottom-6 -end-4 opacity-[0.09] dark:opacity-20" aria-hidden="true">
           <PackageX className="h-28 w-28 text-warning-soft-foreground" />
         </div>
@@ -121,7 +121,7 @@ export function CustomerLoadingSummaryCards({ summary }: CustomerLoadingSummaryC
 function LoadedProductsSection({ summary }: { summary: CustomerLoadingSummaryCardsProps["summary"] }) {
   const { t } = useModuleTranslation(factoryStockCatalog);
   return (
-    <div className={`${cardBase} border-success-soft-border bg-emerald-50 dark:bg-card  `}>
+    <div className={`${cardBase} border-success-soft-border bg-success-soft dark:bg-card  `}>
       <div className="absolute -bottom-6 -end-4 opacity-[0.09] dark:opacity-20" aria-hidden="true">
         <PackageCheck className="h-28 w-28 text-success-soft-foreground" />
       </div>

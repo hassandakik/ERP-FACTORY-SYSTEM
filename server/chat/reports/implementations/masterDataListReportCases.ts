@@ -1,6 +1,8 @@
 // Extracted from ./masterDataListReportShard.ts: report query handlers.
-import { db, sql } from "./reportShardSupport";
-import { toMoney } from "../../../lib/money";
+import { customers } from "@shared/schema";
+import { and, db, eq, ilike, isNull, sql } from "./reportShardSupport";
+import { plusMoney, toMoney } from "../../../lib/money";
+import { getPartyBalances } from "../../../services/accounting/balances/ledgerBalanceEngine";
 import type { DataQueryContext } from "../types";
 export { runPhase6CustomerProformas, runPhase6FactoryMixBatches } from "./masterDataListReportCasesHelpers";
 
@@ -132,44 +134,30 @@ export async function runPhase6CustomerList({
   fmt: DataQueryContext["fmt"];
 }) {
   const nameFilter6 = params.entityName;
-  const rows = await db.execute<{
-    code: string;
-    legal_name: string;
-    phone: string | null;
-    payment_terms_days: number | null;
-    active: boolean;
-    net_balance: string | null;
-  }>(sql`
-        SELECT c.code, c.legal_name, c.phone, c.payment_terms_days, c.active,
-          COALESCE(
-            CAST(c.opening_balance AS numeric) * CASE WHEN c.opening_balance_side = 'Dr' THEN 1 ELSE -1 END
-            + COALESCE(SUM(CAST(ve.debit_amount AS numeric) - CAST(ve.credit_amount AS numeric))
-                FILTER (WHERE v.id IS NOT NULL), 0),
-            CAST(c.opening_balance AS numeric) * CASE WHEN c.opening_balance_side = 'Dr' THEN 1 ELSE -1 END
-          ) AS net_balance
-        FROM customers c
-        LEFT JOIN ledger_accounts la ON la.id = c.ledger_account_id AND la.deleted_at IS NULL
-        LEFT JOIN voucher_entries ve ON ve.ledger_account_id = la.id
-        -- Entries of deleted or optional vouchers find no v row and are left
-        -- out of the SUM by its FILTER; the customer itself is still listed.
-        LEFT JOIN vouchers v ON v.id = ve.voucher_id AND v.deleted_at IS NULL AND v.optional = false
-        WHERE c.company_id = ${companyId}
-          AND c.deleted_at IS NULL
-          ${nameFilter6 ? sql`AND c.legal_name ILIKE ${"%" + nameFilter6 + "%"}` : sql``}
-        GROUP BY c.id, c.code, c.legal_name, c.phone, c.payment_terms_days, c.active, c.opening_balance, c.opening_balance_side
-        ORDER BY c.legal_name
-        LIMIT ${rowLimit}
-      `);
+  const rows = await db
+    .select()
+    .from(customers)
+    .where(
+      and(
+        eq(customers.companyId, companyId),
+        isNull(customers.deletedAt),
+        nameFilter6 ? ilike(customers.legalName, `%${nameFilter6}%`) : undefined
+      )
+    )
+    .orderBy(customers.legalName)
+    .limit(rowLimit);
+  const { parties } = await getPartyBalances(db, { companyId, kind: "customer", ids: rows.map((row) => row.id) });
+  const closing = new Map(parties.map((party) => [party.id, party.closing]));
   let totalBalance = 0;
-  const tableRows6 = rows.rows.map((r) => {
-    const bal = toMoney(r.net_balance).toNumber();
-    totalBalance += Math.max(bal, 0);
+  const tableRows6 = rows.map((r) => {
+    const bal = toMoney(closing.get(r.id)).toNumber();
+    totalBalance = plusMoney(totalBalance, Math.max(bal, 0));
     const balLabel = bal >= 0 ? fmt(bal) + " Dr" : fmt(Math.abs(bal)) + " Cr";
     return [
       r.code,
-      r.legal_name,
+      r.legalName,
       r.phone || "—",
-      r.payment_terms_days ? `${r.payment_terms_days}d` : "—",
+      r.paymentTermsDays ? `${r.paymentTermsDays}d` : "—",
       balLabel,
       r.active ? "Active" : "Inactive",
     ];

@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-29T23:51:39.523Z",
+  "changes": [
+    "Validate historical receipt readiness before applying and report safe refusal codes."
+  ]
+}

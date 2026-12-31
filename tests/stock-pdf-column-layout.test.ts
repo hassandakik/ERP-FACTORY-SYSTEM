@@ -9,7 +9,8 @@ describe("stock report PDF column layout", () => {
   it("places quantity and UOM before rate and total value without overlap", async () => {
     const { doc, pdfReady, X_NUM, X_RATE, X_VAL, COL_RATE_W, COL_VAL_W } = await createStockPdfDocument(
       dimensions,
-      true
+      true,
+      1
     );
     doc.end();
     await pdfReady;
@@ -30,7 +31,8 @@ describe("stock report PDF column layout", () => {
   it("keeps quantity at the original right edge when cost is hidden", async () => {
     const { doc, pdfReady, X_NUM, X_RATE, X_VAL, COL_RATE_W, COL_VAL_W } = await createStockPdfDocument(
       dimensions,
-      false
+      false,
+      1
     );
     doc.end();
     await pdfReady;

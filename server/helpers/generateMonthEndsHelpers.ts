@@ -1,3 +1,4 @@
+import { XL } from "@shared/reportColors";
 import { solidFill } from "../lib/excelSheet";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 // Extracted from ./generateMonthEnds.ts
@@ -15,19 +16,19 @@ export function addOneDay(dateStr: string): string {
 }
 
 export const C = {
-  DARK_BLUE: "FF1E3A5F",
-  MID_BLUE: "FF2D5F8A",
-  GREEN: "FF16A34A",
-  RED: "FFDC2626",
-  GREEN_BG: "FFD1FAE5",
-  RED_BG: "FFFEE2E2",
-  YELLOW_BG: "FFFEF9C3",
-  AMBER_BG: "FFFEF3C7",
-  GRAY_BG: "FFF3F4F6",
-  GRAY_HD: "FFE5E7EB",
-  WHITE: "FFFFFFFF",
-  LIGHT_BLUE: "FFE0EAF5",
-  MUTED: "FF6B7280",
+  DARK_BLUE: XL.brand,
+  MID_BLUE: XL.brandMid,
+  GREEN: XL.success,
+  RED: XL.danger,
+  GREEN_BG: XL.successSoft,
+  RED_BG: XL.dangerSoft,
+  YELLOW_BG: XL.warningSoft,
+  AMBER_BG: XL.warningSoft,
+  GRAY_BG: XL.panel,
+  GRAY_HD: XL.panel,
+  WHITE: XL.white,
+  LIGHT_BLUE: XL.brandSoft,
+  MUTED: XL.muted,
 };
 
 export const currencyFmt = excelNumberFormat("money", { currencyCode: "USD" });
@@ -38,9 +39,9 @@ export function styleHeader(cell: ExcelJS.Cell, bgArgb = C.DARK_BLUE) {
   cell.font = { bold: true, color: { argb: C.WHITE }, size: 11 };
   cell.fill = solidFill(bgArgb);
   cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
-  cell.border = { bottom: { style: "thin", color: { argb: "FFAAAAAA" } } };
+  cell.border = { bottom: { style: "thin", color: { argb: XL.faint } } };
 }
 
 export function setThin(cell: ExcelJS.Cell) {
-  cell.border = { bottom: { style: "hair", color: { argb: "FFDDDDDD" } } };
+  cell.border = { bottom: { style: "hair", color: { argb: XL.line } } };
 }

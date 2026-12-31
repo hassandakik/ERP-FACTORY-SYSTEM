@@ -35,7 +35,6 @@ export function usePurchaseOrderEditState() {
   useOrderEscape(purchaseOrderEditData);
   const {
     navigate,
-    handleBack,
     toast,
     isFactory,
     poNumber,
@@ -127,7 +126,6 @@ export function usePurchaseOrderEditState() {
   );
 
   const { lineTotals, itemsTotal, chargesTotal, grandTotal } = useOrderTotals(purchaseOrderEditData);
-  const priceSymbol = currency === "ZMW" ? "K" : "$";
   const totalQuantity = useMemo(() => items.reduce((sum, item) => sum + (parseFloat(item.quantity) || 0), 0), [items]);
 
   const stockItemsList = useMemo(() => (stockItems || []) as StockItem[], [stockItems]);
@@ -206,6 +204,7 @@ export function usePurchaseOrderEditState() {
     });
   };
   return {
+    resetOrder: purchaseOrderEditData.resetOrder,
     freightCreditorSelection: purchaseOrderEditData.freightCreditorSelection,
     setFreightCreditorSelection: purchaseOrderEditData.setFreightCreditorSelection,
     freightCreditorConfirmed: purchaseOrderEditData.freightCreditorConfirmed,
@@ -233,7 +232,6 @@ export function usePurchaseOrderEditState() {
     fumigation,
     grandTotal,
     handleAddItem,
-    handleBack,
     handleItemChange,
     handleRemoveItem,
     handleSave,
@@ -252,7 +250,7 @@ export function usePurchaseOrderEditState() {
     parentFreightAccounts,
     po,
     poNumber,
-    priceSymbol,
+    priceSymbol: currency === "ZMW" ? "K" : "$",
     refetchNextPo,
     searchTerm,
     setActiveRow,

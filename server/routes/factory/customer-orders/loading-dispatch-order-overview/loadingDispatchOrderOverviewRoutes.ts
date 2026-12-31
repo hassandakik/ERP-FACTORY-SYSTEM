@@ -5,6 +5,7 @@
  *
  * NO automated ERP PO import; "exported" never means "imported".
  */
+import { hasRolePermissionIgnoringCase } from "@shared/accessControlV2RolePermissions";
 import { loadCompanyExcelAppearance } from "../../../../services/excelAppearanceSettings";
 import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
@@ -34,7 +35,7 @@ async function scope(req: Request): Promise<{ companyId: number; orderId: number
   const state = await getFactoryAccessState(req);
   if (!state?.hasFactoryAccess)
     throw new OverviewError(403, "FACTORY_ACCESS_REQUIRED", "Factory company access required");
-  if (!["admin", "owner", "developer"].includes(state.role.toLowerCase())) {
+  if (!hasRolePermissionIgnoringCase(state.role, "company.privileged")) {
     throw new OverviewError(
       403,
       "DISPATCH_REPORT_FINANCE_ROLE_REQUIRED",

@@ -1,4 +1,5 @@
 /** Phase 10: read-only Factory dispatch release gate and TablePlus readiness. */
+import { hasRolePermissionIgnoringCase } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 
 import { requireAuth } from "../../../auth";
@@ -19,7 +20,7 @@ export function registerFactoryDispatchReleaseReadinessRoutes(app: Express): voi
     async (req, res) => {
       try {
         const access = await getFactoryAccessState(req);
-        if (!access?.hasFactoryAccess || !["admin", "owner", "developer"].includes(access.role.toLowerCase())) {
+        if (!access?.hasFactoryAccess || !hasRolePermissionIgnoringCase(access.role, "company.privileged")) {
           return res.status(403).json({
             code: "FACTORY_RELEASE_ACCESS_REQUIRED",
             message: "Only Admin, Owner or Developer can inspect dispatch accounting release safeguards",

@@ -204,30 +204,20 @@
       "reason": "master.visible at line 43 is one of seven code-owned SQL expressions in the MASTERS table selected by a validated account kind; the search term, company id, cursor and account ids are bound parameters, so no request or stored text reaches the SQL text."
     },
     {
-      "id": "95d674485cd4f0e3086d",
-      "path": "server/services/account-transaction-pagination/voucherEntryStatement.ts",
-      "kind": "query-text",
-      "context": "loadVoucherPrePeriodNet",
+      "id": "af86734469fc7aabee98",
+      "path": "server/services/accounting/balances/statementNetBefore.ts",
+      "kind": "sql.raw",
+      "context": "ledgerLines",
       "classification": "trusted-sql-fragment",
       "userControlled": "no",
       "dynamicInputs": [
         {
-          "expression": "ledgerMatch",
-          "source": "ledgerMatch = consolidatedHadiRentLedgerPredicate(`ve.${column}`,'$1',...) (voucherEntryStatement.ts:149)",
-          "validation": "column comes from genericFilteredCte's columnByKind literal map, the only caller passes it (:239,:308); Hadi predicate adds numeric constants only (hadiRentExpenseConsolidation.ts:19-43)"
-        },
-        {
-          "expression": "higherPriorityTargetsAbsent(\"ve\", \"supplier_id\")",
-          "source": "higherPriorityTargetsAbsent('ve','supplier_id') (partyLineRules.ts:132-137)",
-          "validation": "Literal args; alias regex-checked; column from NON_CUSTOMER_TARGET_COLUMNS"
-        },
-        {
-          "expression": "companyCondition",
-          "source": "companyCondition = literal 'AND v.company_id = $n' or '' (voucherEntryStatement.ts:151-155)",
-          "validation": "Placeholder only; companyId bound"
+          "expression": "HADI_RETIRED_RENT_ARCHIVED",
+          "source": "module constant HADI_RETIRED_RENT_ARCHIVED, server/services/rental/hadiRentExpenseConsolidation.ts:20",
+          "validation": "template literal whose only interpolations are the numeric literals legacyLedgerId and companyId of the frozen HADI_ERP_RENT_MERGE object in the same file"
         }
       ],
-      "reason": "All interpolated parts are code-owned fragments over literal identifiers and $n placeholders; accountId, companyId and start date are bound. Hardening note: exported loadVoucherPrePeriodNet accepts column: string, but its only callers pass the literal-map column."
+      "reason": "Constant EXISTS condition on one archived ledger account, built at module load from two numeric literals in code; the ledger id, company id and date of the query are bound by drizzle, so no request or stored text reaches the SQL text."
     },
     {
       "id": "0525163603b048c9b58b",
@@ -2672,22 +2662,6 @@
       "reason": "The raw identifier is a compile-time string literal with only [a-z_] characters; nothing from requests or the database supplies it."
     },
     {
-      "id": "4c834080b5148911d421",
-      "path": "server/services/vouchers/unifiedSupplierLedger.ts",
-      "kind": "query-text",
-      "context": "evidenceBroughtForward",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "SUPPLIER_OWNED_LINE",
-          "source": "module constant SUPPLIER_OWNED_LINE, server/services/vouchers/unifiedSupplierLedger.ts:61",
-          "validation": "alias regex /^[a-z_][a-z0-9_]*$|^\"[a-z_]+\"$/ at server/services/accounting/balances/partyLineRules.ts:133; output only uses NON_CUSTOMER_TARGET_COLUMNS constants (:32-39, :134-136)"
-        }
-      ],
-      "reason": "Constant fragment from literal args and code-owned column list; supplierId/companyId/startDate are bound $1-$3 (unifiedSupplierLedger.ts:74)."
-    },
-    {
       "id": "32ff787b1a8c995daa9d",
       "path": "server/storage/accounting/vouchers.ts",
       "kind": "query-text",
@@ -2829,27 +2803,6 @@
         }
       ],
       "reason": "Preceding-net query wraps the same CTE with a $n LIMIT placeholder; offset is bound."
-    },
-    {
-      "id": "3656091044142731102f",
-      "path": "server/services/rental/hadiRentExpenseConsolidation.ts",
-      "kind": "assembled-sql-text",
-      "context": "consolidatedHadiRentLedgerPredicate",
-      "classification": "placeholder-text",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "column",
-          "source": "column argument; callers pass \"ve.ledger_account_id\" or `ve.${column}` with column from the literal columnByKind map (vouchers.ts, accountTransactionRoutes.ts, voucherEntryStatement.ts)",
-          "validation": "assertSqlColumnRef (strict alias.column identifier pattern) at the top of consolidatedHadiRentLedgerPredicate"
-        },
-        {
-          "expression": "parameter",
-          "source": "parameter argument; every caller passes the literal \"$1\"",
-          "validation": "assertBindPlaceholder /^\\$[1-9][0-9]{0,3}$/ at the top of consolidatedHadiRentLedgerPredicate"
-        }
-      ],
-      "reason": "Remediated: the exported helper now requires a strict column reference and a `$n` placeholder, so the predicate is identifier + placeholder text; the ledger account value is bound by the caller and companyId/ledgerAccountId are only compared with frozen constants."
     },
     {
       "id": "36671990c7daced67379",
@@ -3497,7 +3450,7 @@
       "reason": "Disposable tables created and dropped by the injection regression suite on the test database; their names are a literal prefix plus numeric process/timestamp digits, and the hostile payload strings are passed only as bound values or rejected by allowlists."
     },
     {
-      "id": "419368e7e7fa76e80392",
+      "id": "409a39066cef15751f3c",
       "path": "scripts/pc-sync/local/localStore.mjs",
       "kind": "plpgsql-execute",
       "context": "<module>",
@@ -3505,12 +3458,12 @@
       "userControlled": "no",
       "dynamicInputs": [
         {
-          "expression": "format( 'INSERT INTO public.%I (%s) OVERRIDING SYSTEM VALUE SELECT %s FROM jsonb_populate_record(NULL::public.%I, $1) ON CONFLICT (%s) DO UPDATE SET %s', p_table, cols, cols, p_table, keys, sets) USIN",
-          "source": "p_table and the row's column names come from the cloud's change feed or full copy for the signed-in user; the column list is read from this PC's own catalog (pg_attribute) for that table",
-          "validation": "to_regclass(format('public.%I')) must find the table on this PC; only columns that exist in the PC's table and are present in the row are used, each quoted with format('%I'); the row values are a bound parameter cast through jsonb_populate_record"
+          "expression": "p_statement USING p_data",
+          "source": "p_statement is built only by pc_local.apply_row and pc_local.apply_page: the table name and column names come from the cloud's change feed or full copy for the signed-in user, and the column list is read from this PC's own catalog (pg_attribute) for that table",
+          "validation": "to_regclass(format('public.%I')) must find the table on this PC; only columns that exist in the PC's table and are present in the row are used, each quoted with format('%I'); the row or page of rows is the one bound jsonb parameter, cast through jsonb_populate_record"
         }
       ],
-      "reason": "Runs only inside the PC's own local database: table and column identifiers are checked against the local catalog and quoted with format('%I'), and every value is bound, so nothing from the cloud reaches the SQL text unquoted."
+      "reason": "Writes one row or one page of rows of the cloud in the PC's own local database. Table and column identifiers are checked against the local catalog and quoted with format('%I'), and every value is bound, so nothing from the cloud reaches the SQL text unquoted."
     },
     {
       "id": "448ab2be26860df123d5",
@@ -3529,7 +3482,7 @@
       "reason": "Reviewed 2026-11-30: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text; request values are bound parameters."
     },
     {
-      "id": "42c45205b6edbf84ae5a",
+      "id": "06ba9f6db0a9636ad3b8",
       "path": "server/routes/factory/pagination/factoryDaybookResultSql.ts",
       "kind": "assembled-sql-text",
       "context": "factoryDaybookResultSql",
@@ -3538,7 +3491,7 @@
       "dynamicInputs": [
         {
           "expression": "filtered",
-          "source": "factoryDaybookResultSql assembles the real, synthetic and eligible production rows, then applies the daybookRowFilters predicates after ranking.",
+          "source": "factoryDaybookResultSql assembles the real, synthetic and eligible production rows, ranking repeats among the real rows, then applies the daybookRowFilters predicates.",
           "validation": "Projection mode only selects hardcoded SQL. Data-dependent filters are represented by placeholders in outerConditions."
         },
         {
@@ -3555,6 +3508,11 @@
           "expression": "offsetParam",
           "source": "factoryDaybookPaginationRoutes binds the parsed nonnegative row offset, or zero for complete reads.",
           "validation": "Only the numbered placeholder enters SQL. The separate values array carries the offset integer."
+        },
+        {
+          "expression": "metaJson",
+          "source": "factoryDaybookResultSql selects the stored metaJson column or, for production rows, pageProductionMetaSql with the bound company token.",
+          "validation": "Both choices are fixed SQL text. Bale ids come from the bale_ids column of the page rows, and the company is a numbered placeholder."
         }
       ],
       "reason": "Result mode selects fixed projections, predicates and ordered keys. The only variable SQL keywords are the two normalized sort directions. Filter, limit and offset values are bound."
@@ -3624,7 +3582,7 @@
       "reason": "idx is an internal integer counter producing a $n placeholder; all request-body settings values are bound parameters and column names are literals."
     },
     {
-      "id": "441e09bc6a1500a0076e",
+      "id": "76c053bed2d56086fb40",
       "path": "server/routes/factory/pagination/factoryProductionDaybookProjection.ts",
       "kind": "assembled-sql-text",
       "context": "buildProductionDaybookCtes",
@@ -5101,7 +5059,7 @@
       "reason": "The interpolated fragment is one of two hard-coded SQL interval expressions chosen by the test author; runType/status are bound as $1/$2. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "id": "64b140a565b903992d4a",
+      "id": "a834881f0d9e74705252",
       "path": "server/routes/factory/pagination/factoryProductionDaybookProjection.ts",
       "kind": "assembled-sql-text",
       "context": "buildProductionDaybookCtes",
@@ -5120,6 +5078,27 @@
         }
       ],
       "reason": "The two projections share application-built bale eligibility and date predicates. Company, reviewing user and requested date range stay bound in both the detailed and type-only paths."
+    },
+    {
+      "id": "019365865467e2fa926c",
+      "path": "server/routes/factory/pagination/factoryProductionDaybookProjection.ts",
+      "kind": "assembled-sql-text",
+      "context": "pageProductionMetaSql",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "productionBaleRowsSql(productionBaleDateSql(\"b\"))",
+          "source": "pageProductionMetaSql builds the bale projection from productionBaleDateSql with the literal b alias.",
+          "validation": "Both helpers return application-owned SQL text. No request value is passed to either of them."
+        },
+        {
+          "expression": "companyParam",
+          "source": "factoryDaybookPaginationRoutes binds the Factory-pinned company or active session company once and passes its token into the production builder.",
+          "validation": "The token is produced from values.length. The session company ID itself travels in the separate values array."
+        }
+      ],
+      "reason": "The bale list of a page row uses fixed keys and columns. It reads only bales whose ids are in that row and whose company matches the bound company."
     },
     {
       "id": "64e9164bfd81be26dccd",
@@ -5973,7 +5952,7 @@
       "reason": "Same chunk query as the cursor path; only placeholders and literals in text, values bound."
     },
     {
-      "id": "77b1393897152669963a",
+      "id": "5845cab25fe4de14a14f",
       "path": "server/routes/factory/pagination/factoryDaybookResultSql.ts",
       "kind": "assembled-sql-text",
       "context": "factoryDaybookResultSql",
@@ -6054,8 +6033,8 @@
           "validation": "Voucher type choices are literal comparisons. All supplied filter values and visibility flags use positional placeholders."
         },
         {
-          "expression": "factoryDaybookResultSql({ typesOnly, optionsOnly, includeProduction, outerConditions, sortDirection, limitParam, offsetParam })",
-          "source": "factoryDaybookPaginationRoutes calls factoryDaybookResultSql with its output flags, daybookRowFilters result, normalized direction and bound pagination tokens.",
+          "expression": "factoryDaybookResultSql({ companyParam, typesOnly, optionsOnly, includeProduction, outerConditions, sortDirection, limitParam, offsetParam })",
+          "source": "factoryDaybookPaginationRoutes calls factoryDaybookResultSql with the bound company token, its output flags, daybookRowFilters result, normalized direction and bound pagination tokens.",
           "validation": "Projection and participating source names are application literals. Direction is selected from ASC or DESC, while date, search, amounts and pagination use binds."
         }
       ],
@@ -11647,7 +11626,28 @@
       "reason": "ALTER SEQUENCE ... AS uses the manifest's quoted sequence identity and catalog-rendered integer type name only. scripts/db/lib/schemaDdl.mjs is imported only by the operator CLI scripts/db/migrate.mjs (and isLosslessTypeChange by its test); no server route or request can supply manifest entries, and the live database's own catalog text never becomes DDL."
     },
     {
-      "id": "ece85ef5db631f1a7ab7",
+      "id": "5d0a2a17a8b8f8e3f183",
+      "path": "server/routes/factory/pagination/linkedProductionBalesSql.ts",
+      "kind": "assembled-sql-text",
+      "context": "productionBaleRowsSql",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "date",
+          "source": "buildProductionDaybookCtes, through linkedProductionBalesSql, and pageProductionMetaSql supply the return value of productionBaleDateSql with the literal b alias.",
+          "validation": "The expression is the fixed COALESCE of the bale stock entry date and created-at date. Request date filters are bound."
+        },
+        {
+          "expression": "productionBalePriceSql(\"b\", \"p\")",
+          "source": "productionBaleRowsSql passes fixed b and p aliases to productionBalePriceSql.",
+          "validation": "The helper emits a static product price lookup scoped by the bale company and article. Both aliases are literal application identifiers."
+        }
+      ],
+      "reason": "The projection, joins and aliases of one bale row are fixed text. The function takes no request value; its callers add the bound company and date predicates."
+    },
+    {
+      "id": "13d0527033e0c355fa83",
       "path": "server/routes/factory/pagination/linkedProductionBalesSql.ts",
       "kind": "assembled-sql-text",
       "context": "linkedProductionBalesSql",
@@ -11655,14 +11655,9 @@
       "userControlled": "indirect-validated",
       "dynamicInputs": [
         {
-          "expression": "date",
-          "source": "buildProductionDaybookCtes supplies the return value of productionBaleDateSql with the literal b alias.",
-          "validation": "The expression is the fixed COALESCE of the bale stock entry date and created-at date. Request date filters are bound."
-        },
-        {
-          "expression": "productionBalePriceSql(\"b\", \"p\")",
-          "source": "linkedProductionBalesSql passes fixed b and p aliases to productionBalePriceSql.",
-          "validation": "The helper emits a static product price lookup scoped by the bale company and article. Both aliases are literal application identifiers."
+          "expression": "productionBaleRowsSql(date)",
+          "source": "linkedProductionBalesSql passes the fixed bale date expression it received from buildProductionDaybookCtes to productionBaleRowsSql.",
+          "validation": "The helper returns a literal projection over factory_bales, factory_bale_products and factory_workers with fixed aliases."
         },
         {
           "expression": "conditions.join(\" AND \")",
@@ -12572,27 +12567,6 @@
         }
       ],
       "reason": "Query object is built only with drizzle's parameterising sql tag in this test; all fixture values are bound. Test-only helper. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
-    },
-    {
-      "id": "01401b1a6189a49e1a02",
-      "path": "server/routes/accounts/accountTransactionRoutes.ts",
-      "kind": "query-text",
-      "context": "readAgentLedgerTransactions",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "indirect-validated",
-      "dynamicInputs": [
-        {
-          "expression": "consolidatedHadiRentLedgerPredicate(\"ve.ledger_account_id\", \"$1\", companyId, ledgerAccountId)",
-          "source": "server/services/rental/hadiRentExpenseConsolidation.ts:20 called at server/routes/accounts/accountTransactionRoutes.ts:101 with literals \"ve.ledger_account_id\", \"$1\"; companyId = ledgerAccount.companyId (DB integer, :57); ledgerAccountId = parseInt(req.params.id) (:36, NaN rejected :38)",
-          "validation": "assertSqlColumnRef/assertBindPlaceholder guard the two literals; companyId/ledgerAccountId are only compared (!==) against frozen HADI_ERP_RENT_MERGE constants, so the interpolated text is the literals plus constants 881/1"
-        },
-        {
-          "expression": "bfCompanyFilter",
-          "source": "server/routes/accounts/accountTransactionRoutes.ts:92-95 `\"AND v.company_id = $\" + bfParams.length` or \"\"",
-          "validation": "Literal plus array length (integer); companyId itself is pushed to bfParams as a bound value"
-        }
-      ],
-      "reason": "Same reviewed brought-forward balance query after readAgentLedgerTransactions moved to a top-level export; the request-derived ledger id and DB company id only select between two code-owned predicate strings and are never interpolated."
     },
     {
       "id": "c8a8fa5082746a3e3391",
@@ -15834,7 +15808,7 @@
       "reason": "Finds the parent row inside the change-feed trigger and first-copy filter. Only a quoted policy table name and a constant comparison are dynamic; the id is bound."
     },
     {
-      "id": "7f04350b9d5e3b1d1d9f",
+      "id": "624e192be1a9d6175e58",
       "path": "scripts/pc-sync/local/localStore.mjs",
       "kind": "plpgsql-execute",
       "context": "<module>",
@@ -15842,12 +15816,12 @@
       "userControlled": "no",
       "dynamicInputs": [
         {
-          "expression": "format( 'INSERT INTO public.%I (%s) OVERRIDING SYSTEM VALUE SELECT %s FROM jsonb_array_elements($1) AS e(item), jsonb_populate_record(NULL::public.%I, e.item->''row'') AS r ON CONFLICT (%s) DO UPDATE ",
-          "source": "p_table and the first row's column names come from the cloud's full copy for the signed-in user; the column list is read from this PC's own catalog (pg_attribute) for that table",
-          "validation": "to_regclass(format('public.%I')) must find the table on this PC; only columns that exist in the PC's table are used, each quoted with format('%I'); the page of rows is one bound jsonb parameter cast through jsonb_populate_record"
+          "expression": "rule; END LOOP",
+          "source": "the CHECK constraint this PC's own catalog reported as broken by a row of the cloud: its name from the error (CONSTRAINT_NAME) and its definition from pg_get_constraintdef",
+          "validation": "only a CHECK constraint that pg_constraint holds for that table is used; table and constraint names are quoted with format('%I'), and the definition is PostgreSQL's own text of the existing constraint, never text from the cloud"
         }
       ],
-      "reason": "Stores one page of the first copy in the PC's own database, the page form of apply_row. Identifiers are catalog-checked and quoted; all row values are bound."
+      "reason": "Puts back, NOT VALID, the one CHECK rule set aside while storing an old row of the cloud in the PC's own local database. No cloud or user text is part of the statement."
     },
     {
       "id": "45b15e7ff74a4c91734c",

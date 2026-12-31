@@ -129,18 +129,6 @@ export function formatDaybookDescription(entry: DaybookEntry): string {
   return entry.description;
 }
 
-export const CURRENCY_SYMBOLS: Record<string, string> = {
-  USD: "$",
-  EUR: "€",
-  GBP: "£",
-  AUD: "A$",
-  LBP: "LL",
-  LKR: "₨",
-};
-export function currencySymbol(code: string): string {
-  return CURRENCY_SYMBOLS[code] || code + " ";
-}
-
 export const TX_TYPE_LABELS: Record<string, string> = labelSet(
   {
     LOADING_CREATED: "factory-books.loadingStarted2",

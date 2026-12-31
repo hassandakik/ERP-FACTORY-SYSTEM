@@ -4,6 +4,7 @@
  * filters, permissions and amounts stay with the page; this module only
  * lays the table out. Heavy libraries load on demand.
  */
+import { reportPrintCss } from "@shared/printStyles";
 import { exportFileName } from "@/lib/exportFile";
 import { formatMoneyDisplay } from "@/lib/moneyDisplay";
 import type { UsdReportProjection } from "@/lib/usdReportProjection";
@@ -217,22 +218,11 @@ export function peopleTablePrintHtml<Row>(spec: PeopleExportSpec<Row>): string {
 <head>
 <meta charset="utf-8" />
 <title>${escapeHtml(spec.title)}</title>
-<style>
-  @page { size: A4 ${spec.columns.length > 6 ? "landscape" : "portrait"}; margin: 10mm; }
-  body { font-family: 'Segoe UI', Tahoma, Arial, 'Noto Sans Arabic', sans-serif; font-size: 9pt; color: #111; margin: 0; }
-  h1 { font-size: 13pt; text-align: center; margin: 0 0 2px; }
-  .sub { text-align: center; color: #555; font-size: 9pt; margin-bottom: 6px; }
-  table { width: 100%; border-collapse: collapse; }
-  th { background: #e8e8e8; border: 1px solid #aaa; padding: 3px 4px; text-align: left; }
-  td { border: 1px solid #ccc; padding: 2px 4px; }
-  .num { text-align: right; font-variant-numeric: tabular-nums; }
-  tfoot td { font-weight: 700; background: #f2f4f7; }
-  tbody tr:nth-child(even) td { background: #f9f9f9; }
-</style>
+<style>${reportPrintCss({ landscape: spec.columns.length > 6 })}</style>
 </head>
 <body>
 <h1>${escapeHtml(spec.title)}</h1>
-${lines.map((line) => `<div class="sub">${escapeHtml(line)}</div>`).join("")}
+${lines.map((line) => `<div class="subtitle">${escapeHtml(line)}</div>`).join("")}
 <table><thead><tr>${head}</tr></thead><tbody>${body}</tbody>${foot}</table>
 </body>
 </html>`;

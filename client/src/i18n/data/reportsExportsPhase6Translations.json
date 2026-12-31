@@ -1,6 +1,6 @@
 [
   {
-    "en": "${row.name} (${row.account_type})",
+    "en": "${party.name} (${party.accountType})",
     "ar": "{0} ({1})",
     "fr": "{0} ({1})"
   },

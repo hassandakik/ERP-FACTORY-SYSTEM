@@ -1,4 +1,5 @@
 // Extracted from ./invoice-reports.ts
+import { XL } from "@shared/reportColors";
 import { sendDocumentWorkbook } from "../../../services/companyReportWorkbook";
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
@@ -61,8 +62,8 @@ export function registerInvoiceLoadingExcelExportRoute(app: Express) {
         ws1.mergeCells("A1:G1");
         const titleCell = ws1.getCell("A1");
         titleCell.value = "INVOICE LOADING REPORT";
-        titleCell.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 14 };
-        cellFill(titleCell, "FF1E3A5F");
+        titleCell.font = { bold: true, color: { argb: XL.white }, size: 14 };
+        cellFill(titleCell, XL.brand);
         titleCell.alignment = { horizontal: "center", vertical: "middle" };
         ws1.getRow(1).height = 28;
 
@@ -77,7 +78,7 @@ export function registerInvoiceLoadingExcelExportRoute(app: Express) {
           [0, 2].forEach((ci, _idx) => {
             const lc = ws1.getRow(r).getCell(ci + 1);
             lc.value = row[ci];
-            lc.font = { bold: true, color: { argb: "FF6B7280" }, size: 10 };
+            lc.font = { bold: true, color: { argb: XL.muted }, size: 10 };
             lc.alignment = { horizontal: "right" };
             const vc = ws1.getRow(r).getCell(ci + 2);
             vc.value = row[ci + 1];
@@ -92,20 +93,20 @@ export function registerInvoiceLoadingExcelExportRoute(app: Express) {
         r++;
         const totalsRow = ws1.getRow(r);
         const totalDefs = [
-          { label: "INVOICE BALES", val: summary.totals.invoiceBales, fill: "FFE0E7FF", fc: "FF3730A3" },
-          { label: "LOADED", val: summary.totals.alreadyLoaded, fill: "FFD1FAE5", fc: "FF065F46" },
+          { label: "INVOICE BALES", val: summary.totals.invoiceBales, fill: XL.brandSoft, fc: XL.accent },
+          { label: "LOADED", val: summary.totals.alreadyLoaded, fill: XL.successSoft, fc: XL.success },
           {
             label: "REMAINING",
             val: summary.totals.remaining,
-            fill: summary.totals.remaining === 0 ? "FFD1FAE5" : "FFFEF3C7",
-            fc: summary.totals.remaining === 0 ? "FF065F46" : "FFB45309",
+            fill: summary.totals.remaining === 0 ? XL.successSoft : XL.warningSoft,
+            fc: summary.totals.remaining === 0 ? XL.success : XL.warning,
           },
         ];
         totalDefs.forEach((td, i) => {
           ws1.mergeCells(r, i * 2 + 1, r, i * 2 + 2);
           const hc = ws1.getRow(r).getCell(i * 2 + 1);
           hc.value = td.label;
-          hc.font = { bold: true, color: { argb: "FF6B7280" }, size: 9 };
+          hc.font = { bold: true, color: { argb: XL.muted }, size: 9 };
           cellFill(hc, td.fill);
           hc.alignment = { horizontal: "center" };
         });
@@ -132,7 +133,7 @@ export function registerInvoiceLoadingExcelExportRoute(app: Express) {
         r++;
         summary.lines.forEach((l, i) => {
           const pct = l.invoiceQty > 0 ? Math.round((l.alreadyLoaded / l.invoiceQty) * 100) : 0;
-          const fillColor = l.remaining === 0 ? "FFF0FDF4" : i % 2 === 0 ? "FFFFFFFF" : "FFF8FAFC";
+          const fillColor = l.remaining === 0 ? XL.successSoft : i % 2 === 0 ? XL.white : XL.panel;
           const row = ws1.getRow(r);
           dataCell(row.getCell(1), l.articleCode, { fill: fillColor });
           dataCell(row.getCell(2), l.productName, { fill: fillColor });
@@ -140,19 +141,19 @@ export function registerInvoiceLoadingExcelExportRoute(app: Express) {
           dataCell(row.getCell(4), l.alreadyLoaded, {
             align: "right",
             fill: fillColor,
-            color: "FF065F46",
+            color: XL.success,
             bold: l.alreadyLoaded > 0,
           });
           dataCell(row.getCell(5), l.remaining, {
             align: "right",
             fill: fillColor,
-            color: l.remaining === 0 ? "FF065F46" : "FFB45309",
+            color: l.remaining === 0 ? XL.success : XL.warning,
             bold: true,
           });
           dataCell(row.getCell(6), `${pct}%`, {
             align: "right",
             fill: fillColor,
-            color: pct === 100 ? "FF065F46" : "FF6B7280",
+            color: pct === 100 ? XL.success : XL.muted,
           });
           row.height = 15;
           r++;
@@ -166,7 +167,7 @@ export function registerInvoiceLoadingExcelExportRoute(app: Express) {
         colHeaders(ws1, r, ["Session #", "Status", "Truck No", "Driver", "Started", "Completed", "Bales"]);
         r++;
         summary.sessions.forEach((s, i) => {
-          const fill = i % 2 === 0 ? "FFFFFFFF" : "FFF8FAFC";
+          const fill = i % 2 === 0 ? XL.white : XL.panel;
           const row = ws1.getRow(r);
           dataCell(row.getCell(1), `#${s.id}`, { fill });
           const sc = row.getCell(2);
@@ -174,7 +175,7 @@ export function registerInvoiceLoadingExcelExportRoute(app: Express) {
           sc.font = {
             bold: true,
             size: 10,
-            color: { argb: s.status === "COMPLETED" ? "FF065F46" : s.status === "CANCELLED" ? "FF6B7280" : "FF1D4ED8" },
+            color: { argb: s.status === "COMPLETED" ? XL.success : s.status === "CANCELLED" ? XL.muted : XL.info },
           };
           cellFill(sc, fill);
           cellBorder(sc);
@@ -210,7 +211,7 @@ export function registerInvoiceLoadingExcelExportRoute(app: Express) {
         ]);
         loadedBales.forEach((b, i) => {
           const row = ws2.getRow(i + 3);
-          const fill = i % 2 === 0 ? "FFF0FDF4" : "FFFAFFFE";
+          const fill = i % 2 === 0 ? XL.successSoft : XL.panel;
           dataCell(row.getCell(1), i + 1, { align: "right", fill });
           dataCell(row.getCell(2), b.baleReference, { fill });
           dataCell(row.getCell(3), b.articleCode || "", { fill });
@@ -224,11 +225,11 @@ export function registerInvoiceLoadingExcelExportRoute(app: Express) {
         if (loadedBales.length > 0) {
           const tr = ws2.getRow(loadedBales.length + 3);
           ws2.mergeCells(loadedBales.length + 3, 1, loadedBales.length + 3, 4);
-          dataCell(tr.getCell(1), `Total: ${loadedBales.length} bales`, { bold: true, fill: "FFDBEAFE" });
+          dataCell(tr.getCell(1), `Total: ${loadedBales.length} bales`, { bold: true, fill: XL.brandSoft });
           dataCell(tr.getCell(5), sumMoney(loadedBales.map((b) => b.weightKg)).toFixed(3), {
             bold: true,
             align: "right",
-            fill: "FFDBEAFE",
+            fill: XL.brandSoft,
           });
           tr.height = 16;
         }
@@ -241,15 +242,15 @@ export function registerInvoiceLoadingExcelExportRoute(app: Express) {
           ws3.mergeCells("A2:E2");
           const dc = ws3.getCell("A2");
           dc.value = "All bales have been loaded.";
-          dc.font = { bold: true, color: { argb: "FF065F46" }, size: 11 };
-          cellFill(dc, "FFD1FAE5");
+          dc.font = { bold: true, color: { argb: XL.success }, size: 11 };
+          cellFill(dc, XL.successSoft);
           dc.alignment = { horizontal: "center" };
           ws3.getRow(2).height = 24;
         } else {
           colHeaders(ws3, 2, ["#", "Bale Reference", "Article Code", "Product Name", "Weight (kg)"]);
           remainingBales.forEach((b, i) => {
             const row = ws3.getRow(i + 3);
-            const fill = i % 2 === 0 ? "FFFEF3C7" : "FFFFFBEB";
+            const fill = XL.warningSoft;
             dataCell(row.getCell(1), i + 1, { align: "right", fill });
             dataCell(row.getCell(2), b.baleReference, { bold: true, fill });
             dataCell(row.getCell(3), b.articleCode || "", { fill });
@@ -260,11 +261,11 @@ export function registerInvoiceLoadingExcelExportRoute(app: Express) {
           // Total row
           const tr = ws3.getRow(remainingBales.length + 3);
           ws3.mergeCells(remainingBales.length + 3, 1, remainingBales.length + 3, 4);
-          dataCell(tr.getCell(1), `Total: ${remainingBales.length} bales remaining`, { bold: true, fill: "FFFEF3C7" });
+          const total = { bold: true, fill: XL.warningSoft };
+          dataCell(tr.getCell(1), `Total: ${remainingBales.length} bales remaining`, total);
           dataCell(tr.getCell(5), sumMoney(remainingBales.map((b) => b.weightKg)).toFixed(3), {
-            bold: true,
+            ...total,
             align: "right",
-            fill: "FFFEF3C7",
           });
           tr.height = 16;
         }

@@ -4,6 +4,7 @@
  * access through a client-supplied ID. The initiating Properties user must be
  * an Owner/Developer AND independently authorized in the destination ERP.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { and, eq } from "drizzle-orm";
 import { companies, userCompanyRoles } from "@shared/schema";
 import { db } from "../../db";
@@ -24,7 +25,7 @@ export function mayReceiveFromProperties(
 ): boolean {
   return (
     identity.initiatingCompanyId === trade.sourceCompanyId &&
-    ["Owner", "Developer"].includes(identity.actorRole) &&
+    hasRolePermission(identity.actorRole, "company.owner_or_developer") &&
     sourceType === "properties" &&
     destinationType === "erp" &&
     isPrivilegedRole(destinationMembership ?? "")
@@ -62,7 +63,10 @@ export async function requireReceivingPairPermission(trade: ReceivingTradePair, 
     await withTradeScope(identity, [trade.sourceCompanyId], () => readActivePair(trade));
     return;
   }
-  if (identity.initiatingCompanyId !== trade.sourceCompanyId || !["Owner", "Developer"].includes(identity.actorRole)) {
+  if (
+    identity.initiatingCompanyId !== trade.sourceCompanyId ||
+    !hasRolePermission(identity.actorRole, "company.owner_or_developer")
+  ) {
     throw new IntercompanyEditError(
       "IC_RECEIPT_COMPANY",
       "Receive from Properties requires Owner/Developer access to Properties and verified ERP destination membership",

@@ -1,3 +1,4 @@
+import { FACTORY_CHARGE_CURRENCIES } from "@shared/currencyCatalog";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 // Extracted from ./PostOffloadDialogDialogSection.tsx
 import { Fragment, type Dispatch, type SetStateAction } from "react";
@@ -137,7 +138,7 @@ export function PostOffloadDialogDialogSectionContent({
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {["USD", "EUR", "GBP", "AUD", "LBP"].map((ccy) => (
+                      {FACTORY_CHARGE_CURRENCIES.map((ccy) => (
                         <SelectItem key={ccy} value={ccy}>
                           {ccy}
                         </SelectItem>

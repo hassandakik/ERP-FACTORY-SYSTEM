@@ -11,7 +11,7 @@ import { SidebarProvider } from "@/components/ui/sidebar";
 import { PhoneSheetDialogs } from "@/components/ui/phone-sheet";
 import { AppTopBar } from "@/components/AppTopBar";
 import { DailyRateModal } from "@/components/DailyRateModal";
-import { LazyOfflineBanner as OfflineBanner } from "@/components/LazyOfflineBanner";
+import { ShellBanners } from "@/components/ShellBanners";
 import { RealtimeStatusIndicator } from "@/components/RealtimeStatusIndicator";
 import { ModuleIdentity } from "@/components/navigation/module-identity";
 import { MODULE_ACCENT } from "@/components/sidebar/sidebarPrimitives";
@@ -183,7 +183,7 @@ export function PosShell({
             }
           />
           <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-            <OfflineBanner allowPosCashPilot />
+            <ShellBanners allowPosCashPilot />
             <RealtimeStatusIndicator />
             <AppTopBar
               accentColor={MODULE_ACCENT.pos}

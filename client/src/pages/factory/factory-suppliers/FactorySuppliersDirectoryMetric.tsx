@@ -17,7 +17,7 @@ export function Metric({
 }) {
   const styles = {
     blue: "border-blue-200 bg-blue-50 dark:border-blue-500/50 dark:bg-[hsl(var(--factory-hue)_70%_21%)] ",
-    emerald: "border-success-soft-border bg-emerald-50 dark:bg-card ",
+    emerald: "border-success-soft-border bg-success-soft dark:bg-card ",
     violet: "border-violet-200 bg-blue-50 dark:border-violet-500/50 dark:bg-[hsl(var(--factory-hue)_43%_22%)] ",
   };
   const iconStyles = {

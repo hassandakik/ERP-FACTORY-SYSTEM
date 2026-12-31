@@ -1,3 +1,4 @@
+import { isRoleIn, ADMIN_OR_OWNER_ROLES } from "@shared/roleGroups";
 import { PaginationBar } from "@/components/PaginationBar";
 import { useLoadedPages } from "@/hooks/use-loaded-pages";
 import { useEffect, useState } from "react";
@@ -47,7 +48,7 @@ export function RetailOnlineOrdersButton({ companyId }: { companyId: number }) {
   const allowed =
     selectedCompany?.id === companyId &&
     selectedCompany.companyType === "retail" &&
-    ["Owner", "Admin"].includes(selectedCompany.role ?? "") &&
+    isRoleIn(ADMIN_OR_OWNER_ROLES, selectedCompany.role) &&
     !selectedCompany.assignedLocationId &&
     !selectedCompany.posViewOnly;
   if (!allowed) return null;

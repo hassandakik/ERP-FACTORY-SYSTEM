@@ -1,3 +1,5 @@
+import { isRoleIn, ADMIN_OR_OWNER_ROLES } from "@shared/roleGroups";
+import { pressingToday } from "@shared/pressingTimeZone";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { requireAuth } from "../../../auth";
@@ -10,12 +12,11 @@ import { defined } from "@shared/defined";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import {
   guard,
-  todayBeirut,
   loadWeeklyFlatBonusProposal,
 } from "../../../services/factory/staff-tracking/productionTargetBonusWeeklyPreviewData";
 
 const allowed = (req: Request): boolean =>
-  ["Admin", "Owner"].includes(String(req.session.currentRole || req.user?.role || ""));
+  isRoleIn(ADMIN_OR_OWNER_ROLES, String(req.session.currentRole || req.user?.role || ""));
 const companyFor = (req: Request): number | null => {
   const id = Number(resolveActiveCompanyId(req));
   return Number.isSafeInteger(id) && id > 0 ? id : null;
@@ -32,7 +33,7 @@ export function registerProductionTargetBonusWeeklyPreviewRoutes(app: Express): 
       const companyId = companyFor(req);
       if (!companyId) return res.status(400).json(apiError("FACTORY_COMPANY_REQUIRED"));
       const weekOf = req.query.weekOf;
-      if (!isBonusCategoryDate(weekOf) || weekOf > todayBeirut())
+      if (!isBonusCategoryDate(weekOf) || weekOf > pressingToday())
         return res.status(400).json({ message: "Select a valid past or current production date" });
       const weekStart = defined(mondayOfProductionBonusWeek(weekOf), "production bonus week start");
       try {

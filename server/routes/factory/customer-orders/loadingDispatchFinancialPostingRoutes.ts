@@ -1,4 +1,5 @@
 /** Phase 4 financial finalization/reversal of individually closed truck trips. */
+import { hasRolePermissionIgnoringCase } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request, Response } from "express";
 import { notifyFactoryCommitted } from "../../../lib/factoryLifecycleNotifications";
 
@@ -36,7 +37,7 @@ class Refusal extends Error {
 }
 async function scopeFor(req: Request): Promise<DispatchPostingScope> {
   const access = await getFactoryAccessState(req);
-  if (!access?.hasFactoryAccess || !["admin", "owner", "developer"].includes(access.role.toLowerCase())) {
+  if (!access?.hasFactoryAccess || !hasRolePermissionIgnoringCase(access.role, "company.privileged")) {
     throw new Refusal(
       403,
       "TRIP_ACCOUNTING_ROLE_REQUIRED",

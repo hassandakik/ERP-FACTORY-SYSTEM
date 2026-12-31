@@ -101,6 +101,25 @@ describe("a purchase order imported from a sheet", () => {
       expect(await w.q(`SELECT id FROM purchase_orders WHERE company_id = $1`, [w.companyId])).toHaveLength(1);
     }));
 
+  it("imports zero-priced goods without writing invalid zero-dollar ledger entries", () =>
+    withFactoryWorld(async (w) => {
+      const { supplier } = await erpWorld(w);
+      const body = order(w, supplier, `${w.tag}ZERO`, 0);
+      Object.assign(body.preview[0].items[0], { rate: 0, lineTotal: 0 });
+      Object.assign(body.preview[0], { itemsTotal: 0, grandTotal: 0 });
+      const done = await w.agent.post("/api/po-import/import").send(body);
+      expect(done.status, done.text).toBe(200);
+      expect(
+        await w.q(
+          `SELECT po.items_total::float AS total, li.quantity::float AS quantity,
+                  (SELECT count(*)::int FROM voucher_entries WHERE voucher_id = po.voucher_id) AS entries
+             FROM purchase_orders po JOIN po_line_items li ON li.po_id=po.id
+            WHERE po.company_id=$1`,
+          [w.companyId]
+        )
+      ).toEqual([{ total: 0, quantity: 10, entries: 0 }]);
+    }));
+
   it("books its freight to the company's own account while the company pays it, and drops that when the supplier pays", () =>
     withFactoryWorld(async (w) => {
       const { supplier, account } = await erpWorld(w);

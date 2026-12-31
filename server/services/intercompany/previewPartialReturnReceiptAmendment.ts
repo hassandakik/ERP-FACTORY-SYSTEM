@@ -19,6 +19,8 @@ import { readPartialReturnStockEvidence } from "./partialReturnReplayStockEviden
 import { readPartialReturnFinancialEvidence } from "./partialReturnReplayFinancialEvidence";
 import { isPerpetualInventoryActive } from "../accounting/perpetualInventory/cutover";
 import { auditDigest } from "./cutoverAuditJson";
+import { receiptAmendmentTargetMatches } from "./receiptAmendmentFeatureGate";
+import { checkPartialReturnAmendmentReadinessTx } from "./partialReturnAmendmentPreflight";
 
 export type PreviewInput = { tradeId: number; expectedVersion: number; receiptId: number };
 async function confirmPairOwnerMembership(tx: DbTransaction, actor: EditIdentity, trade: Trade) {
@@ -103,12 +105,15 @@ export async function previewPartialReturnReceiptAmendment(input: PreviewInput, 
     db.transaction(
       async (tx) => {
         const result = await collectPartialReturnReplayEvidence(tx, input, actor, trade);
-        return {
+        const diagnostic = {
           ...result,
           status: "evidence-only" as const,
           applyAvailable: false,
           reviewFingerprint: auditDigest(result),
         };
+        if (!receiptAmendmentTargetMatches(input.tradeId, input.receiptId)) return diagnostic;
+        const amendmentPreflight = await checkPartialReturnAmendmentReadinessTx(tx, diagnostic, actor.actorUserId);
+        return { ...diagnostic, amendmentPreflight };
       },
       { isolationLevel: "repeatable read", accessMode: "read only" }
     )

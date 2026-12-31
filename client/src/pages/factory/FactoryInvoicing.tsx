@@ -145,7 +145,7 @@ function mayCompare(
 }
 
 const pendingHeader =
-  "shrink-0 border-b border-sky-200/60 bg-slate-50 dark:border-sky-800/50 dark:bg-[hsl(var(--factory-hue)_63%_12%)]  ";
+  "shrink-0 border-b border-sky-200/60 bg-muted dark:border-sky-800/50 dark:bg-[hsl(var(--factory-hue)_63%_12%)]  ";
 const standardHeader = "shrink-0 border-b border-border/70 bg-background";
 
 function InvoicingHeader({ activeTab, pendingSelected }: { activeTab: InvoicingTab; pendingSelected: boolean }) {

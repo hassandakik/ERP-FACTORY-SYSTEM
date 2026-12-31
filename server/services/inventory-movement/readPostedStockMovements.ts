@@ -89,6 +89,8 @@ const receiptEvidence = sql`
           ON s.source_id = e.source_id AND s.location_id = e.location_id AND s.movement_date = e.movement_date
           AND e.source_type IN ('intercompany-receipt-settlement', 'intercompany-receipt-settlement-reversal')
        WHERE c.source_id IS NULL AND s.source_id IS NULL
+         -- Silent adjustments change the live reporting baseline, not visible stock turnover.
+         AND e.source_type NOT IN ('silent-production', 'silent-consumption')
          AND NOT EXISTS(SELECT 1 FROM amendment_incomplete_or_unique a WHERE e.id IN(a.original_id,a.inverse_id))
     ),
     visible_evidence AS (

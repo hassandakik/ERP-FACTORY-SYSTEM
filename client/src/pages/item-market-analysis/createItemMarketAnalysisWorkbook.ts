@@ -1,3 +1,4 @@
+import { XL } from "@shared/reportColors";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import type { ExcelJS } from "@/lib/excelHelper";
 import type { UsdReportProjection } from "@/lib/usdReportProjection";
@@ -156,7 +157,7 @@ export async function createItemMarketAnalysisWorkbook(options: ItemMarketExport
     );
     const header = sheet.getRow(1);
     header.height = 30;
-    header.font = { name: "Aptos", size: 11, bold: true, color: { argb: "FFFFFFFF" } };
+    header.font = { name: "Aptos", size: 11, bold: true, color: { argb: XL.white } };
     header.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF" + navy } };
     header.alignment = { vertical: "middle", wrapText: true };
 
@@ -174,7 +175,7 @@ export async function createItemMarketAnalysisWorkbook(options: ItemMarketExport
           cell.numFmt = columns[column - 1].numFmt ?? formatFor(key, entry, currencyCode);
         }
         if (key === "profit" && typeof cell.value === "number") {
-          cell.font = { color: { argb: cell.value < 0 ? "FFB4232B" : "FF167A55" }, bold: true };
+          cell.font = { color: { argb: cell.value < 0 ? XL.danger : XL.success }, bold: true };
         }
       }
     });
@@ -205,7 +206,7 @@ function writeMarketOverview(
   overview.mergeCells("A1:D2");
   const title = overview.getCell("A1");
   title.value = itemMarketAnalysisText("item-market-analysis.workbookTitle");
-  title.font = { name: "Aptos Display", size: 18, bold: true, color: { argb: "FFFFFFFF" } };
+  title.font = { name: "Aptos Display", size: 18, bold: true, color: { argb: XL.white } };
   title.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF" + navy } };
   title.alignment = { vertical: "middle", indent: 1 };
   overview.getRow(1).height = 27;
@@ -242,7 +243,7 @@ function writeMarketOverview(
   overview.getCell(26, 1).value = itemMarketAnalysisText("item-market-analysis.workbookSourceNote");
   overview.mergeCells("A26:D27");
   overview.getCell("A26").alignment = { wrapText: true, vertical: "top" };
-  overview.getCell("A26").font = { italic: true, color: { argb: "FF555F6B" }, size: 10 };
+  overview.getCell("A26").font = { italic: true, color: { argb: XL.muted }, size: 10 };
 }
 
 function overviewFacts(options: ItemMarketExportOptions): [string, string | number][] {

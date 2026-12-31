@@ -1,0 +1,8 @@
+{
+  "bump": "patch",
+  "created": "2026-12-30T20:43:24.608Z",
+  "changes": [
+    "The Factory Daybook opens and searches faster when no dates are chosen.",
+    "Live updates are protected against connections made to overload or stop the server."
+  ]
+}

@@ -215,10 +215,10 @@ export function PostOffloadDialogDialogSection({
                   t("factory-containers.addPostOffloadCharges")
                 );
               }}
-              disabled={postOffloadMutation.isPending}
+              isLoading={postOffloadMutation.isPending && t("factory-containers.saving2")}
               data-testid="button-confirm-post-offload-charges"
             >
-              {postOffloadMutation.isPending ? t("factory-containers.saving2") : t("factory-containers.saveCharges")}
+              {t("factory-containers.saveCharges")}
             </Button>
           )}
           {createResult && (

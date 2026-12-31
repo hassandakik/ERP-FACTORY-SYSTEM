@@ -1,4 +1,5 @@
 // Extracted from ./FactoryContacts.tsx to keep that module under the source-size cap.
+import { tonePillClass } from "@/lib/statusColors";
 import { searchAny } from "@shared/searchNormalization";
 import { useId, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -24,16 +25,12 @@ export { CONTACT_COLUMNS, type Contact, type ContactFilter } from "./useFactoryC
 
 export function roleAccent(role: string): string {
   const value = role.toLowerCase();
-  if (/strapping|rolls/.test(value))
-    return "border-violet-300 bg-violet-100 text-violet-800 dark:border-violet-400/35 dark:bg-violet-500/15 dark:text-violet-200";
-  if (/forklift|electric|maintenance/.test(value))
-    return "border-warning-soft-border bg-warning-soft text-warning-soft-foreground";
-  if (/bank|account/.test(value)) return "border-success-soft-border bg-success-soft text-success-soft-foreground";
-  if (/fire|extinguish/.test(value))
-    return "border-destructive-soft-border bg-destructive-soft text-destructive-soft-foreground";
-  if (/attorney|legal/.test(value))
-    return "border-teal-300 bg-teal-100 text-teal-800 dark:border-teal-400/35 dark:bg-teal-500/15 dark:text-teal-200";
-  return "border-blue-300 bg-blue-100 text-blue-800 dark:border-blue-400/35 dark:bg-blue-500/15 dark:text-blue-200";
+  if (/strapping|rolls/.test(value)) return tonePillClass("violet");
+  if (/forklift|electric|maintenance/.test(value)) return tonePillClass("amber");
+  if (/bank|account/.test(value)) return tonePillClass("emerald");
+  if (/fire|extinguish/.test(value)) return tonePillClass("red");
+  if (/attorney|legal/.test(value)) return tonePillClass("teal");
+  return tonePillClass("blue");
 }
 
 export function CopyButton({ text }: { text: string }) {
@@ -114,14 +111,14 @@ export function useFactoryContactsState() {
       label: t("factory-staff.withPhoneNumber2"),
       value: contacts.filter((c) => c.numbers.some((n) => n.number.trim())).length,
       icon: PhoneCall,
-      tone: "border-success-soft-border bg-emerald-50 dark:bg-emerald-900/50  ",
+      tone: "border-success-soft-border bg-success-soft  ",
       iconTone: "bg-success-soft text-success-soft-foreground",
     },
     {
       label: t("factory-staff.withNotes2"),
       value: contacts.filter((c) => Boolean(c.notes?.trim())).length,
       icon: NotebookText,
-      tone: "border-warning-soft-border bg-amber-50 dark:bg-amber-900/50  ",
+      tone: "border-warning-soft-border bg-warning-soft  ",
       iconTone: "bg-warning-soft text-warning-soft-foreground",
     },
     {

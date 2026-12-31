@@ -1,6 +1,19 @@
 // Extracted from ./factoryProductionDaybookProjection.ts
 import { productionBalePriceSql } from "../../../services/factory/productionBaleScope";
 
+/** One row per bale with the product, worker and price the Daybook shows. The caller adds the WHERE. */
+export function productionBaleRowsSql(date: string): string {
+  return `SELECT b.id, b.company_id, ${date} AS production_date, b.reference_number,
+        COALESCE(p.name, b.product_name, b.article_code, 'Unknown') AS product_name,
+        COALESCE(p.article_code, b.article_code) AS article_code,
+        b.weight_kg, b.status, b.finalized_by,
+        COALESCE(w.full_name, b.worker_name) AS worker_name,
+        b.created_at, b.erp_location_id, ${productionBalePriceSql("b", "p")} AS price
+      FROM factory_bales b
+      LEFT JOIN factory_bale_products p ON p.id = b.product_id AND p.company_id = b.company_id
+      LEFT JOIN factory_workers w ON w.id = b.finalized_by AND w.company_id = b.company_id`;
+}
+
 /**
  * Match each live bale to its latest audit event, including date-corrected and imported bales.
  *
@@ -11,15 +24,7 @@ import { productionBalePriceSql } from "../../../services/factory/productionBale
 export function linkedProductionBalesSql(companyParam: string, date: string, conditions: string[]): string {
   return `
     candidate_bales AS (
-      SELECT b.id, b.company_id, ${date} AS production_date, b.reference_number,
-        COALESCE(p.name, b.product_name, b.article_code, 'Unknown') AS product_name,
-        COALESCE(p.article_code, b.article_code) AS article_code,
-        b.weight_kg, b.status, b.finalized_by,
-        COALESCE(w.full_name, b.worker_name) AS worker_name,
-        b.created_at, b.erp_location_id, ${productionBalePriceSql("b", "p")} AS price
-      FROM factory_bales b
-      LEFT JOIN factory_bale_products p ON p.id = b.product_id AND p.company_id = b.company_id
-      LEFT JOIN factory_workers w ON w.id = b.finalized_by AND w.company_id = b.company_id
+      ${productionBaleRowsSql(date)}
       WHERE ${conditions.join(" AND ")}
     ),
     event_metadata AS MATERIALIZED (

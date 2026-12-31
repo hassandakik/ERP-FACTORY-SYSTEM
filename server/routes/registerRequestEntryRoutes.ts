@@ -2,6 +2,8 @@ import { registerAttendancePushRoutes } from "./factory-attendance/attendancePus
 import type { Express } from "express";
 import { registerSharedRetailCatalog } from "./sharedRetailCatalog";
 import { registerStockTransferOrderWaApprovalWebhookRoutes } from "./stockTransferOrderWaApprovalWebhookRoutes";
+import { systemAvailabilityBoundary } from "../middleware/systemAvailabilityBoundary";
+import { registerSystemAvailabilityRoutes } from "./admin/systemAvailabilityRoutes";
 import { registerTenantIsolationBoundary } from "./tenantBoundaryRegistrar";
 
 /**
@@ -15,7 +17,9 @@ export function registerRequestEntryRoutes(app: Express): void {
   // Register its exact path before human-session request boundaries.
   registerStockTransferOrderWaApprovalWebhookRoutes(app);
   registerAttendancePushRoutes(app);
+  app.use(systemAvailabilityBoundary);
   registerTenantIsolationBoundary(app);
+  registerSystemAvailabilityRoutes(app);
   // Guest catalog requests use a signed company link and ignore ERP cookies.
   registerSharedRetailCatalog(app);
 }

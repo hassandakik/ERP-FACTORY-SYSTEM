@@ -259,6 +259,23 @@ describe("pages that span companies, as the restricted runtime role", () => {
         });
       const own = { erp: await container(mine.id, "M"), sp: await spContainer(mine.id, "MS") };
       const theirs = { erp: await container(foreign.id, "F"), sp: await spContainer(foreign.id, "FS") };
+      for (const [companyId, note] of [
+        [mine.id, "Call first"],
+        [foreign.id, "Not yours"],
+      ]) {
+        await w.q("INSERT INTO git_agent_notes (company_id, agent_name, note) VALUES ($1, 'NAHLI', $2)", [
+          companyId,
+          note,
+        ]);
+        await w.q(
+          "INSERT INTO git_agent_adjustments (company_id, agent_name, description, amount, type) VALUES ($1, 'NAHLI', $2, 12.5, 'debit')",
+          [companyId, note]
+        );
+        await w.q(
+          "INSERT INTO git_prepaid_designations (company_id, agent_name, container_id) VALUES ($1, 'NAHLI', $2)",
+          [companyId, companyId === mine.id ? own.erp : theirs.erp]
+        );
+      }
       await asRuntimeRole(w);
       const save = (path: string) =>
         w.agent.patch(path).send({ trackingLocation: "Beira", agent: "NAHLI", dutyFee: "100" });
@@ -278,6 +295,17 @@ describe("pages that span companies, as the restricted runtime role", () => {
       const duty = await ok(w, "get", "/api/git/agent-duty-summary?allCompanies=true");
       const dutyOf = duty.companies.find((row: { companyId: number }) => row.companyId === mine.id);
       expect(dutyOf.agents.map((row: { agentName: string }) => row.agentName)).toEqual(["NAHLI"]);
+      // Its note, manual entry and prepaid container come with it; the foreign company's never do.
+      expect(dutyOf.agents[0]).toMatchObject({
+        note: "Call first",
+        adjustments: [{ description: "Call first", amount: 12.5, type: "debit" }],
+        prepaidContainerIds: [own.erp],
+      });
+      expect(duty.companies.map((row: { companyId: number }) => row.companyId)).not.toContain(foreign.id);
+      expect(JSON.stringify(duty)).not.toContain("Not yours");
+      // Reading another company's cards on their own, or changing them, is still refused.
+      expect((await w.agent.get(`/api/git/agent-notes-bulk/${mine.id}`)).status).toBe(403);
+      expect((await w.agent.put(`/api/git/agent-note/${mine.id}/NAHLI`).send({ note: "x" })).status).toBe(403);
 
       await w.q("RESET ROLE");
       expect(await w.q("SELECT tracking_location AS at FROM containers WHERE id = $1", [own.erp])).toEqual([

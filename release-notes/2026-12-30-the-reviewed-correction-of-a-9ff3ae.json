@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-30T21:15:53.887Z",
+  "changes": [
+    "The reviewed correction of a returned linked container receipt works for every container again, not only INV-012014."
+  ]
+}

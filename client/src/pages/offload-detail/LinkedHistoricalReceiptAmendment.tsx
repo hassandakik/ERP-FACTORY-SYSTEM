@@ -1,10 +1,12 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useRef, useState } from "react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { confirmAction, promptText } from "@/components/ConfirmHost";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
+import { invalidateLinkedTradeQueries } from "@/lib/invalidateLinkedTradeQueries";
 import { INTERCOMPANY_TRADE_PATHS } from "@/lib/api/intercompanyTradePaths";
 import { intercompanyCatalog, intercompanyText } from "@/i18n/catalog/intercompany";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -107,12 +109,7 @@ export function LinkedHistoricalReceiptAmendment({ offload }: { offload: Offload
     setPending(true);
     try {
       if (!(await postReviewedAmendment(offload))) return;
-      await queryClient.invalidateQueries({
-        predicate: ({ queryKey }) =>
-          /^\/api\/(offloads|containers|daybook|tracking|inventory|stock|stats|vouchers|ledger-accounts|accounts|account-statement|intercompany-container-trading)(\/|$)/.test(
-            String(queryKey[0])
-          ),
-      });
+      await invalidateLinkedTradeQueries();
       toast({ title: t("intercompany.historicalAmendmentSaved") });
     } catch {
       toast({ title: t("intercompany.historicalAmendmentRefused"), variant: "destructive" });
@@ -121,7 +118,8 @@ export function LinkedHistoricalReceiptAmendment({ offload }: { offload: Offload
       setPending(false);
     }
   };
-  if (!offload.linkedReceiptHistoricalAmendmentAvailable || !["Owner", "Developer"].includes(role ?? "")) return null;
+  if (!offload.linkedReceiptHistoricalAmendmentAvailable || !hasRolePermission(role, "company.owner_or_developer"))
+    return null;
   return (
     <Button
       variant="outline"

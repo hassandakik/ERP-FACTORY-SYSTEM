@@ -2,7 +2,7 @@
 import { Select, SelectContent, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Loader2, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { SellingLocationOptions } from "./PayrollFields";
 import type { BulkDialogsProps } from "./BulkDialogsTypes";
 import type { BulkBonusAutoCalc } from "./useBulkBonus";
@@ -69,14 +69,10 @@ export function BulkBonusAutoCalculator({
           type="button"
           size="sm"
           onClick={autoCalculateBonuses}
-          disabled={bulkBonusAutoLoading}
+          isLoading={bulkBonusAutoLoading && t("payroll.calculateAll")}
           data-testid="button-auto-calculate-bonuses"
         >
-          {bulkBonusAutoLoading ? (
-            <Loader2 className="h-4 w-4 me-1 animate-spin" />
-          ) : (
-            <RefreshCw className="h-4 w-4 me-1" />
-          )}
+          <RefreshCw className="h-4 w-4 me-1" />
           {t("payroll.calculateAll")}
         </Button>
       </div>

@@ -226,7 +226,7 @@ export function useFactoryVisibleSections(user?: FactorySidebarUser): {
     .filter((s) => s.items.length > 0);
 
   const isPrivileged = isAdmin || myAccess?.fullAccess === true;
-  const seesAllTabs = ["Admin", "Owner", "Developer"].includes(user?.role ?? "") || myAccess?.fullAccess === true;
+  const seesAllTabs = hasRolePermission(user?.role, "company.privileged") || myAccess?.fullAccess === true;
   return {
     sections,
     isPinnedVisible,

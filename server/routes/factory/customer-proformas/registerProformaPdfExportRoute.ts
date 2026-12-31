@@ -1,6 +1,9 @@
 // Extracted from ./exports.ts
+import { currencyAmountPrefix } from "@shared/currencyCatalog";
+import { createCompanyPdf } from "../../../services/companyPdf";
+import { PDF } from "@shared/reportColors";
 import { loadFileDates } from "../../../lib/fileDates";
-import { drawCompanyLogo, streamPdf } from "../../../lib/pdfDocument";
+import { drawCompanyHeading, streamPdf } from "../../../lib/pdfDocument";
 import { createPdfTable } from "../../../lib/pdfTable";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
@@ -67,46 +70,22 @@ export function registerProformaPdfExportRoute(app: Express) {
       const { hideProformaPrice: hideSellingPdf } = await getExportPriceVisibility(req);
 
       const baseCurrencyPdf = company?.baseCurrency || "USD";
-      const currencySymbolMapPdf: Record<string, string> = {
-        USD: "$ ",
-        GBP: "£",
-        EUR: "€",
-        CFA: "CFA ",
-        XOF: "CFA ",
-        XAF: "CFA ",
-        CAD: "CA$ ",
-        AUD: "A$ ",
-        CHF: "CHF ",
-        JPY: "¥",
-        INR: "₹",
-        AED: "AED ",
-        MXN: "MX$ ",
-        BRL: "R$ ",
-        ZAR: "R",
-        SGD: "S$ ",
-        HKD: "HK$ ",
-        NOK: "kr ",
-        SEK: "kr ",
-        DKK: "kr ",
-      };
-      const currSymPdf = currencySymbolMapPdf[baseCurrencyPdf.toUpperCase()] ?? baseCurrencyPdf + " ";
+      const currSymPdf = currencyAmountPrefix(baseCurrencyPdf);
       const fmtPricePdf = (n: number) => currSymPdf + (n % 1 === 0 ? n.toLocaleString() : n.toFixed(2));
       const fmtKgPdf = (n: number) => (n % 1 === 0 ? String(n) : n.toFixed(2));
 
-      const PDFDocument = (await import("pdfkit")).default;
-
-      const doc = new PDFDocument({ margin: 40, size: "A4" });
+      const doc = await createCompanyPdf(companyId, { margin: 40, size: "A4" });
       streamPdf(res, doc, buildSafeFilename(["proforma", proforma.name], "pdf"));
 
       // ── Header ──
       const headerY = 40;
 
-      drawCompanyLogo(doc, { y: headerY });
+      drawCompanyHeading(doc, { y: headerY, gap: 0 });
       const titleY = Math.max(doc.y, headerY + 10) + 6;
       doc
         .fontSize(10)
         .font("Helvetica")
-        .fillColor("#555555")
+        .fillColor(PDF.muted)
         .text("PROFORMA INVOICE", 40, titleY, { width: 515, align: "center" });
 
       const headerBottom = doc.y + 4;
@@ -114,14 +93,14 @@ export function registerProformaPdfExportRoute(app: Express) {
         .moveTo(40, headerBottom + 4)
         .lineTo(555, headerBottom + 4)
         .lineWidth(0.5)
-        .strokeColor("#cccccc")
+        .strokeColor(PDF.line)
         .stroke();
-      doc.lineWidth(1).strokeColor("#000000");
+      doc.lineWidth(1).strokeColor(PDF.ink);
 
       // ── Meta info ──
       const metaY = headerBottom + 12;
       const dateStr = (await loadFileDates(req.session.userId)).day(new Date());
-      doc.fillColor("#000000").fontSize(10).font("Helvetica");
+      doc.fillColor(PDF.ink).fontSize(10).font("Helvetica");
       doc
         .text(`Customer:`, 40, metaY, { continued: true })
         .font("Helvetica-Bold")
@@ -153,8 +132,8 @@ export function registerProformaPdfExportRoute(app: Express) {
             ? [centered("Total KG", 152)]
             : [centered("Pr/Bale", 52), centered("Total KG", 53), centered("Total Price", 47)]),
         ],
-        header: { fill: "#1F3864", color: "#ffffff", height: 16 },
-        stripe: "#F8F8F8",
+        header: { fill: PDF.brand, color: PDF.white, height: 16 },
+        stripe: PDF.panel,
       });
       let totalQty = 0,
         totalKgAll = 0,
@@ -195,7 +174,7 @@ export function registerProformaPdfExportRoute(app: Express) {
       const totVals = hideSellingPdf
         ? ["", "", "GRAND TOTAL", String(totalQty), "", fmtKgPdf(totalKgAll)]
         : ["", "", "GRAND TOTAL", String(totalQty), "", "", fmtKgPdf(totalKgAll), fmtPricePdf(totalPriceAll)];
-      table.row(totVals, { fill: "#EFF3FB", bold: true, height: 16, gap: 8, line: "#888888" });
+      table.row(totVals, { fill: PDF.brandSoft, bold: true, height: 16, gap: 8, line: PDF.muted });
 
       doc.end();
     } catch (error: unknown) {

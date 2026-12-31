@@ -1,7 +1,7 @@
 // Extracted from ./ConfirmCards.tsx to keep that module under the source-size cap.
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useState } from "react";
-import { Check, Loader2, Package, XCircle } from "lucide-react";
+import { Check, Package, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StockAdjustmentDraft } from "./chatWidgetTypes";
 import { formatNumber } from "@/lib/format/numbers";
@@ -228,8 +228,13 @@ function ConfirmActions({
   return (
     <div className="px-3 py-2 border-t flex gap-2 justify-end">
       <DismissButton onDismiss={onDismiss} isSubmitting={isSubmitting} />
-      <Button size="sm" onClick={handleConfirm} disabled={isSubmitting} data-testid="button-confirm-stock-adj">
-        {isSubmitting ? <Loader2 className="h-3.5 w-3.5 me-1 animate-spin" /> : <Check className="h-3.5 w-3.5 me-1" />}
+      <Button
+        size="sm"
+        onClick={handleConfirm}
+        isLoading={isSubmitting && t("chat.confirmCreate")}
+        data-testid="button-confirm-stock-adj"
+      >
+        <Check className="h-3.5 w-3.5 me-1" />
         {t("chat.confirmCreate")}
       </Button>
     </div>

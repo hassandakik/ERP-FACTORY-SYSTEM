@@ -74,10 +74,11 @@ export function PayrollFixAccountingDialog({
           </Button>
           <Button
             onClick={() => fixAcctTargetId && fixAcctMutation.mutate({ id: fixAcctTargetId, cashId: fixAcctCashId })}
-            disabled={fixAcctMutation.isPending || !fixAcctCashId}
+            disabled={!fixAcctCashId}
+            isLoading={fixAcctMutation.isPending && t("factory-payroll.generating")}
             data-testid="button-confirm-fix-acct"
           >
-            {fixAcctMutation.isPending ? t("factory-payroll.generating") : t("factory-payroll.generateEntry")}
+            {t("factory-payroll.generateEntry")}
           </Button>
         </DialogFooter>
       </DialogContent>

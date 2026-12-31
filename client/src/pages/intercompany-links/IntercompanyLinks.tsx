@@ -258,10 +258,10 @@ export default function IntercompanyLinks() {
                 if (!recipientsDialogLink) return;
                 saveRecipientsMutation.mutate({ id: recipientsDialogLink.id, userIds: recipientForm });
               }}
-              disabled={saveRecipientsMutation.isPending}
+              isLoading={saveRecipientsMutation.isPending && t("intercompany.saving")}
               data-testid="button-save-recipients"
             >
-              {saveRecipientsMutation.isPending ? t("intercompany.saving") : t("intercompany.save")}
+              {t("intercompany.save")}
             </Button>
           </DialogFooter>
         </DialogContent>

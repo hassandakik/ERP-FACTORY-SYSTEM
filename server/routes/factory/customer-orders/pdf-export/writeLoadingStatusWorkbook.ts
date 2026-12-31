@@ -1,4 +1,5 @@
 // Extracted from ./loading-status.ts
+import { XL } from "@shared/reportColors";
 import { addCompanyHeading } from "../../../../lib/excelSheet";
 import type { CompanyDocumentIdentity } from "../../../../services/companyDocumentIdentity";
 import type { FileDates } from "../../../../lib/fileDates";
@@ -34,20 +35,20 @@ export async function writeLoadingStatusWorkbook({
     { key: "c7", width: 20 }, // Status
   ];
 
-  const DARK_BLUE = "FF1F3864";
-  const WHITE = "FFFFFFFF";
-  const LIGHT_GRAY = "FFF5F5F5";
-  const GREEN_BG = "FFE8F5E9";
-  const RED_BG = "FFFDECEA";
-  const ORANGE_BG = "FFFFF3E0";
-  const YELLOW_BG = "FFFFFDE7";
+  const DARK_BLUE = XL.brand;
+  const WHITE = XL.white;
+  const LIGHT_GRAY = XL.panel;
+  const GREEN_BG = XL.successSoft;
+  const RED_BG = XL.dangerSoft;
+  const ORANGE_BG = XL.warningSoft;
+  const YELLOW_BG = XL.warningSoft;
 
   const statusStyle: Record<string, { bg: string; fg: string }> = {
-    LOADED: { bg: GREEN_BG, fg: "FF2E7D32" },
-    OVERLOADED: { bg: RED_BG, fg: "FFC62828" },
-    "LESS LOADED": { bg: ORANGE_BG, fg: "FFE65100" },
-    "NOT REQUESTED": { bg: YELLOW_BG, fg: "FFF57F17" },
-    "NOT LOADED": { bg: "FFEEEEEE", fg: "FF555555" },
+    LOADED: { bg: GREEN_BG, fg: XL.success },
+    OVERLOADED: { bg: RED_BG, fg: XL.danger },
+    "LESS LOADED": { bg: ORANGE_BG, fg: XL.highlight },
+    "NOT REQUESTED": { bg: YELLOW_BG, fg: XL.highlight },
+    "NOT LOADED": { bg: XL.panel, fg: XL.muted },
   };
 
   const setFill = (cell: ExcelJS.Cell, argb: string) => {
@@ -102,7 +103,7 @@ export async function writeLoadingStatusWorkbook({
 
   // Data rows
   rows.forEach((row, idx) => {
-    const style = statusStyle[row.status] || { bg: LIGHT_GRAY, fg: "FF000000" };
+    const style = statusStyle[row.status] || { bg: LIGHT_GRAY, fg: XL.ink };
     const diffLabel = row.diff === 0 ? "0" : row.diff > 0 ? `+${row.diff}` : `${row.diff}`;
     const dr = sheet.addRow([
       idx + 1,
@@ -126,18 +127,18 @@ export async function writeLoadingStatusWorkbook({
     // Diff cell: colour by positive/negative/zero
     const diffCell = dr.getCell(6);
     diffCell.alignment = { horizontal: "center" };
-    if (row.diff > 0) diffCell.font = { bold: true, size: 11, color: { argb: "FFC62828" } };
-    else if (row.diff < 0) diffCell.font = { bold: true, size: 11, color: { argb: "FFE65100" } };
-    else diffCell.font = { bold: true, size: 11, color: { argb: "FF2E7D32" } };
+    if (row.diff > 0) diffCell.font = { bold: true, size: 11, color: { argb: XL.danger } };
+    else if (row.diff < 0) diffCell.font = { bold: true, size: 11, color: { argb: XL.highlight } };
+    else diffCell.font = { bold: true, size: 11, color: { argb: XL.success } };
     dr.getCell(1).alignment = { horizontal: "center" };
     dr.getCell(4).alignment = { horizontal: "right" };
     dr.getCell(5).alignment = { horizontal: "right" };
     dr.eachCell((cell) => {
       cell.border = {
-        top: { style: "thin", color: { argb: "FFDDDDDD" } },
-        bottom: { style: "thin", color: { argb: "FFDDDDDD" } },
-        left: { style: "thin", color: { argb: "FFDDDDDD" } },
-        right: { style: "thin", color: { argb: "FFDDDDDD" } },
+        top: { style: "thin", color: { argb: XL.line } },
+        bottom: { style: "thin", color: { argb: XL.line } },
+        left: { style: "thin", color: { argb: XL.line } },
+        right: { style: "thin", color: { argb: XL.line } },
       };
     });
   });

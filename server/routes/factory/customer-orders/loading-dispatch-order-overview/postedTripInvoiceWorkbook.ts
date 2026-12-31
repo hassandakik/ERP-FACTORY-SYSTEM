@@ -1,4 +1,5 @@
-import { documentHeading } from "../../../../services/companyDocumentIdentity";
+import { XL } from "@shared/reportColors";
+import { documentHeading } from "@shared/universal-excel/appearanceSettings";
 import { solidFill } from "../../../../lib/excelSheet";
 import type ExcelJS from "exceljs";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
@@ -15,9 +16,9 @@ const safe = (value: unknown) => {
   return /^[\\s]*[=+@-]/.test(v) ? "'" + v : v;
 };
 const cents = (value: unknown) => Math.round(Number(value ?? 0) * 100);
-const blue = "FF1F3864",
-  light = "FFF5F5F5",
-  white = "FFFFFFFF";
+const blue = XL.brand,
+  light = XL.panel,
+  white = XL.white;
 
 function groupedLines(lines: readonly InvoiceRow[]) {
   const groups = new Map<
@@ -174,7 +175,7 @@ export function buildPostedTripInvoiceWorkbook(
     row.eachCell((cell) => {
       cell.font = { size: 10 };
       cell.alignment = { vertical: "middle", wrapText: true };
-      cell.border = { bottom: { style: "thin", color: { argb: "FFDDDDDD" } } };
+      cell.border = { bottom: { style: "thin", color: { argb: XL.line } } };
       if (index % 2) cell.fill = solidFill(light);
     });
     row.getCell(5).numFmt = excelNumberFormat("count");

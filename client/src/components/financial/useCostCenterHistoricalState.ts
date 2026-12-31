@@ -1,4 +1,5 @@
 // Extracted from ./CostCenterHistorical.tsx to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
@@ -27,7 +28,7 @@ export function useCostCenterHistoricalState({ baseUrl, centers }: { baseUrl: st
   const { selectedCompany } = useCompany();
   const isFactory = useAppMode() === "factory";
   const companyId = selectedCompany?.id;
-  const canWrite = ["Admin", "Owner", "Developer"].includes(selectedCompany?.role || "");
+  const canWrite = hasRolePermission(selectedCompany?.role, "company.privileged");
   const [kind, setKind] = useState<Kind>("VOUCHER_ENTRY");
   const [from, setFrom] = useState(startDate);
   const [to, setTo] = useState(dateToday);

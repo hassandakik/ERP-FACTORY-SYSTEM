@@ -1,4 +1,5 @@
 /** Excel, PDF and print output of a report: exactly the figures and columns on the screen, nothing added. */
+import { reportPrintCss } from "@shared/printStyles";
 import {
   cellKind,
   type IntelligenceReport,
@@ -227,14 +228,7 @@ export function reportPrintHtml(input: ExportInput): string {
             .join("")
         )
       : "";
-  return `<!DOCTYPE html><html dir="${direction}"><head><meta charset="utf-8" /><title>${escapeHtml(report.title)}</title><style>
-@page { size: A4 landscape; margin: 10mm; }
-body { font: 9pt 'Segoe UI', Tahoma, Arial, 'Noto Sans Arabic', sans-serif; color: #111; margin: 0; }
-.title { font-size: 14pt; font-weight: 700; margin: 0; } h2 { font-size: 11pt; margin: 14px 0 4px; }
-table { width: 100%; border-collapse: collapse; } th, td { border: 1px solid #bbb; padding: 2px 4px; text-align: start; }
-th, tfoot td { background: #eceff3; font-weight: 600; } .num { text-align: end; font-variant-numeric: tabular-nums; }
-thead { display: table-header-group; } tr { break-inside: avoid; }
-</style></head><body><p class="title">${escapeHtml(report.title)}</p><p>${escapeHtml(`${input.companyName} · ${input.period}`)}</p>
+  return `<!DOCTYPE html><html dir="${direction}"><head><meta charset="utf-8" /><title>${escapeHtml(report.title)}</title><style>${reportPrintCss({ landscape: true })}</style></head><body><p class="title">${escapeHtml(report.title)}</p><p>${escapeHtml(`${input.companyName} · ${input.period}`)}</p>
 ${report.warnings.map((warning) => `<p>${escapeHtml(warning.message)}</p>`).join("")}${summary}${parts.join("")}</body></html>`;
 }
 

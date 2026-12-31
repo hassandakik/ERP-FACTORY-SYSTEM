@@ -1,6 +1,7 @@
 // Extracted from ./historyTrackingReportShard.ts: report query handlers.
 import { db, sql } from "./reportShardSupport";
-import { toMoney } from "../../../lib/money";
+import { plusMoney, toMoney } from "../../../lib/money";
+import { loadBankAccountBalances } from "../chatPartyBalances";
 import type { DataQueryContext } from "../types";
 export { runPhase7ContainerTracking, runPhase7AuditTrail } from "./historyTrackingReportCasesHelpers";
 
@@ -175,41 +176,12 @@ export async function runPhase7BankAccountList({
   fmt: DataQueryContext["fmt"];
   todayStr: DataQueryContext["todayStr"];
 }) {
-  const rows = await db.execute<{
-    code: string;
-    name: string;
-    bank_name: string | null;
-    account_number: string | null;
-    opening_balance: string;
-    opening_balance_side: string | null;
-    active: boolean;
-    total_dr: string;
-    total_cr: string;
-  }>(sql`
-        SELECT ba.code, ba.name, ba.bank_name, ba.account_number,
-          CAST(ba.opening_balance AS numeric) AS opening_balance,
-          ba.opening_balance_side, ba.active,
-          COALESCE(SUM(CAST(ve.debit_amount AS numeric)) FILTER (WHERE v.id IS NOT NULL), 0) AS total_dr,
-          COALESCE(SUM(CAST(ve.credit_amount AS numeric)) FILTER (WHERE v.id IS NOT NULL), 0) AS total_cr
-        FROM bank_accounts ba
-        LEFT JOIN voucher_entries ve ON ve.ledger_account_id = ba.linked_ledger_id
-        LEFT JOIN vouchers v ON v.id = ve.voucher_id
-          AND v.deleted_at IS NULL AND v.optional = false
-        WHERE ba.company_id = ${companyId}
-          AND ba.deleted_at IS NULL
-        GROUP BY ba.id, ba.code, ba.name, ba.bank_name, ba.account_number,
-          ba.opening_balance, ba.opening_balance_side, ba.active
-        ORDER BY ba.name
-      `);
   let grandBalance = 0;
-  const tableRows7 = rows.rows.map((r) => {
-    const ob = toMoney(r.opening_balance).toNumber() * (r.opening_balance_side === "Cr" ? -1 : 1);
-    const dr = toMoney(r.total_dr).toNumber();
-    const cr = toMoney(r.total_cr).toNumber();
-    const balance = ob + dr - cr;
-    grandBalance += balance;
+  const tableRows7 = (await loadBankAccountBalances(companyId)).map((bank) => {
+    const balance = bank.balance.toNumber();
+    grandBalance = plusMoney(grandBalance, balance);
     const balLabel = balance >= 0 ? fmt(balance) + " Dr" : fmt(Math.abs(balance)) + " Cr";
-    return [r.code, r.name, r.bank_name, r.account_number, balLabel];
+    return [bank.code, bank.name, bank.bankName, bank.accountNumber, balLabel];
   });
   tableRows7.push([
     "",

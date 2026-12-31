@@ -90,11 +90,11 @@ export function WasteBaleGroupTable({ model }: { model: WasteDispatchModel }) {
             />
             <Button
               variant="default"
-              disabled={summaryTotals.bales === 0 || selectAllMutation.isPending}
+              disabled={summaryTotals.bales === 0}
+              isLoading={selectAllMutation.isPending && t("factory-raw.selectAllMatching")}
               onClick={() => selectAllMutation.mutate()}
               data-testid="button-select-all-waste"
             >
-              {selectAllMutation.isPending && <Loader2 className="me-1 h-3.5 w-3.5 animate-spin" />}
               {t("factory-raw.selectAllMatching")}
             </Button>
           </div>

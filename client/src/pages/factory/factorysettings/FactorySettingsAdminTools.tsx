@@ -105,14 +105,11 @@ export function FactorySettingsAdminTools(props: Props) {
           </div>
           <Button
             onClick={() => previewMutation.mutate()}
-            disabled={previewMutation.isPending || !codePrefix.trim() || !findStr}
+            disabled={!codePrefix.trim() || !findStr}
+            isLoading={previewMutation.isPending && t("factory-setup.previewChanges")}
             data-testid="button-preview-rename"
           >
-            {previewMutation.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin me-2" />
-            ) : (
-              <Search className="h-4 w-4 me-2" />
-            )}
+            <Search className="h-4 w-4 me-2" />
             {t("factory-setup.previewChanges")}
           </Button>
 
@@ -191,15 +188,12 @@ export function FactorySettingsAdminTools(props: Props) {
             />
             <Button
               onClick={() => excelFile && excelUploadMutation.mutate(excelFile)}
-              disabled={!excelFile || excelUploadMutation.isPending}
+              disabled={!excelFile}
+              isLoading={excelUploadMutation.isPending && t("factory-setup.importing")}
               data-testid="button-upload-excel"
             >
-              {excelUploadMutation.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin me-2" />
-              ) : (
-                <Upload className="h-4 w-4 me-2" />
-              )}
-              {excelUploadMutation.isPending ? t("factory-setup.importing") : t("factory-setup.import")}
+              <Upload className="h-4 w-4 me-2" />
+              {t("factory-setup.import")}
             </Button>
           </div>
           {excelResult && (

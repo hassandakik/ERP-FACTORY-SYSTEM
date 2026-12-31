@@ -6,7 +6,6 @@ import { useSaveAction } from "@/hooks/use-save-action";
 import { useAdminOverride } from "@/hooks/use-admin-override";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
@@ -284,10 +283,10 @@ export function FactoryWorkerBonusesTabDialogSection({
           </Button>
           <Button
             onClick={() => wrapAdminAction(() => addMutation.mutate(), t("factory-staff.creditBonus"))}
-            disabled={addMutation.isPending || !addForm.workerId || !addForm.amount}
+            disabled={!addForm.workerId || !addForm.amount}
+            isLoading={addMutation.isPending && t("factory-staff.saveBonus")}
             data-testid="button-confirm-add-worker-bonus"
           >
-            {addMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin me-2" /> : null}
             {t("factory-staff.saveBonus")}
           </Button>
         </DialogFooter>

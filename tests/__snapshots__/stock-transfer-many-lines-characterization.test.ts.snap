@@ -4,6 +4,7 @@ exports[`stock transfer of many lines > attaches the same rows to an existing vo
 {
   "audit": [
     "action=row_insert table_name=vouchers items=-",
+    "action=approve-source-shortage table_name=stock_transfer_vouchers items=-",
     "action=row_insert table_name=vouchers items=-",
     "action=row_update table_name=vouchers items=-",
   ],
@@ -214,6 +215,7 @@ exports[`stock transfer of many lines > creates the same rows from several sourc
 {
   "audit": [
     "action=row_insert table_name=vouchers items=-",
+    "action=approve-source-shortage table_name=stock_transfer_vouchers items=-",
     "action=row_insert table_name=vouchers items=-",
     "action=row_update table_name=vouchers items=-",
   ],
@@ -618,6 +620,7 @@ exports[`stock transfer of many lines > edits, suspends and posts the same trans
 {
   "audit": [
     "action=row_insert table_name=vouchers items=-",
+    "action=approve-source-shortage table_name=stock_transfer_vouchers items=-",
     "action=row_insert table_name=vouchers items=-",
     "action=row_update table_name=vouchers items=-",
     "action=row_update table_name=vouchers items=-",
@@ -826,6 +829,7 @@ exports[`stock transfer of many lines > edits, suspends and posts the same trans
 {
   "audit": [
     "action=row_insert table_name=vouchers items=-",
+    "action=approve-source-shortage table_name=stock_transfer_vouchers items=-",
     "action=row_insert table_name=vouchers items=-",
     "action=row_update table_name=vouchers items=-",
     "action=row_update table_name=vouchers items=-",
@@ -1076,6 +1080,7 @@ exports[`stock transfer of many lines > edits, suspends and posts the same trans
 {
   "audit": [
     "action=row_insert table_name=vouchers items=-",
+    "action=approve-source-shortage table_name=stock_transfer_vouchers items=-",
     "action=row_insert table_name=vouchers items=-",
     "action=row_update table_name=vouchers items=-",
     "action=row_update table_name=vouchers items=-",
@@ -1302,6 +1307,7 @@ exports[`stock transfer of many lines > suspends and posts again a transfer whos
 {
   "audit": [
     "action=row_insert table_name=vouchers items=-",
+    "action=approve-source-shortage table_name=stock_transfer_vouchers items=-",
     "action=row_insert table_name=vouchers items=-",
     "action=row_update table_name=vouchers items=-",
     "action=row_update table_name=vouchers items=-",
@@ -1501,6 +1507,7 @@ exports[`stock transfer of many lines > suspends and posts again a transfer whos
 {
   "audit": [
     "action=row_insert table_name=vouchers items=-",
+    "action=approve-source-shortage table_name=stock_transfer_vouchers items=-",
     "action=row_insert table_name=vouchers items=-",
     "action=row_update table_name=vouchers items=-",
     "action=row_update table_name=vouchers items=-",

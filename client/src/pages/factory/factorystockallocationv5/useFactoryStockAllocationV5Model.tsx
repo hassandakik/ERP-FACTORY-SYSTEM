@@ -1,3 +1,4 @@
+import { XL } from "@shared/reportColors";
 import type { UniversalExcelColumn } from "@shared/universal-excel/engine";
 import { optionalSpecializedExcelAppearance } from "@/lib/excelAppearanceClient";
 import type { Workbook } from "exceljs";
@@ -234,11 +235,11 @@ function tintAvailableBalance(workbook: Workbook, rows: { freeToPromise: number 
     cell.fill = {
       type: "pattern",
       pattern: "solid",
-      fgColor: { argb: row.freeToPromise > 0 ? "FFDCFCE7" : row.freeToPromise < 0 ? "FFFEE2E2" : "FFF1F5F9" },
+      fgColor: { argb: row.freeToPromise > 0 ? XL.successSoft : row.freeToPromise < 0 ? XL.dangerSoft : XL.panel },
     };
     cell.font = {
       name: "Aptos",
-      color: { argb: row.freeToPromise > 0 ? "FF15803D" : row.freeToPromise < 0 ? "FFDC2626" : "FF64748B" },
+      color: { argb: row.freeToPromise > 0 ? XL.success : row.freeToPromise < 0 ? XL.danger : XL.muted },
     };
   });
 }

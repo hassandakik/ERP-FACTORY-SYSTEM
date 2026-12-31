@@ -98,6 +98,13 @@ export function isIgnoredQueryFailure(error: unknown, query: AnyQuery, online: b
   return false;
 }
 
+/** A failed load the page shows nothing about. No permission (403) is not one: loading again cannot help. */
+export function isUnreportedLoadFailure(query: AnyQuery): boolean {
+  if (query.state.status !== "error" || errorStatus(query.state.error) === 403) return false;
+  const online = typeof navigator === "undefined" || navigator.onLine !== false;
+  return !isIgnoredQueryFailure(query.state.error, query, online) && !queryHasLocalErrorUi(query);
+}
+
 export function createQueryErrorSurface(deps: QueryErrorSurfaceDeps): QueryErrorSurface {
   const settleMs = deps.settleMs ?? 300;
   const dedupeMs = deps.dedupeMs ?? 15_000;

@@ -20,7 +20,6 @@ import { factoryProductionText } from "@/i18n/catalog/factory-production";
 export {
   ProductionDateRangeError,
   buildWeeklyProductionData,
-  factoryProductionToday,
   getProductionRangeDates,
   splitTeamBales,
 } from "./buildWeeklyProductionData";

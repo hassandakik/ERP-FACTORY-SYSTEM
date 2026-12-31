@@ -15,7 +15,7 @@ const { createOfficeCertificate, normalizeCode, pairingCode } = require(path.joi
 const { createOfficeClient, parseAddress } = require(path.join(offline, "officeClient.js"));
 const { isOfficeAddress, startOfficeShare } = require(path.join(offline, "officeShare.js"));
 const { createOfficeMode } = require(path.join(offline, "officeMode.js"));
-const { offlineCopyMenu } = require(path.join(offline, "menu.js"));
+const { offlineItems } = require(path.join(offline, "menu.js"));
 const { parseSettings } = require(path.join(offline, "settings.js"));
 
 const certificate = createOfficeCertificate();
@@ -195,9 +195,10 @@ describe("the app's office settings", () => {
     };
     return { office: createOfficeMode({ localMode }), localMode, saved };
   }
-  const labels = (office: unknown, localMode: unknown) =>
-    offlineCopyMenu({ localMode, office }).flatMap((menu: { submenu: { label?: string }[] }) =>
-      menu.submenu.map((item) => item.label)
+  /** What the menu offers in "Office and offline". */
+  const labels = (office: unknown, localMode: object) =>
+    offlineItems({ localMode: { status: () => null, ...localMode }, office }).flatMap(
+      ({ submenu = [] }: { submenu?: { label?: string }[] }) => submenu.map((item) => item.label)
     );
 
   it("shares when switched on, with one certificate kept for good", async () => {

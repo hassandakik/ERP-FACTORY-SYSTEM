@@ -115,14 +115,14 @@ export function useTabDetailState() {
       label: t("git-mockup.inTransit"),
       value: statusSummary.inTransit,
       icon: Truck,
-      style: "border-success-soft-border bg-emerald-50 dark:bg-emerald-500/20 ",
+      style: "border-success-soft-border bg-success-soft ",
       iconStyle: "bg-success-soft text-success-soft-foreground",
     },
     {
       label: t("git-mockup.atPortDocsMissing2"),
       value: statusSummary.portDocsPending,
       icon: Anchor,
-      style: "border-warning-soft-border bg-amber-50 dark:bg-amber-500/20 ",
+      style: "border-warning-soft-border bg-warning-soft ",
       iconStyle: "bg-warning-soft text-warning-soft-foreground",
     },
     {

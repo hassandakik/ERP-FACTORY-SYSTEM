@@ -9,9 +9,8 @@ import { runWithUserCompanies } from "../../services/security/userCompanyScope";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { toMoney } from "../../lib/money";
-import { consolidatedHadiRentLedgerPredicate } from "../../services/rental/hadiRentExpenseConsolidation";
 import { eq, and, isNull } from "drizzle-orm";
-import { db, pool } from "../../db";
+import { db } from "../../db";
 import { loadStatementNetBefore } from "../../services/accounting/balances/statementNetBefore";
 import { storage } from "../../storage";
 import { requireAuth } from "../../auth";
@@ -87,27 +86,11 @@ export const readAgentLedgerTransactions = async (req: Request, res: Response) =
 
       // 4. Brought-forward balance: sum of entries strictly before the period start.
       //    For All Time (no rawStart), preNetBalance = 0 — the stored opening balance suffices.
-      let preNetBalance = 0;
-      if (rawStart) {
-        const bfParams = [ledgerAccountId, rawStart];
-        let bfCompanyFilter = "";
-        if (companyId) {
-          bfParams.push(companyId);
-          bfCompanyFilter = "AND v.company_id = $" + bfParams.length;
-        }
-        const bfResult = await pool.query(
-          `SELECT COALESCE(SUM(ve.debit_amount::numeric - ve.credit_amount::numeric), 0) AS net
-           FROM voucher_entries ve
-           JOIN vouchers v ON ve.voucher_id = v.id
-           WHERE ${consolidatedHadiRentLedgerPredicate("ve.ledger_account_id", "$1", companyId, ledgerAccountId)}
-             AND v.optional = false
-             AND v.deleted_at IS NULL
-             AND COALESCE(v.effective_date::date, v.voucher_date::date) < $2::date
-             ${bfCompanyFilter}`,
-          bfParams
-        );
-        preNetBalance = toMoney(bfResult.rows[0]?.net).toNumber();
-      }
+      const preNetBalance = rawStart
+        ? toMoney(
+            await loadStatementNetBefore(db, { companyId, target: "ledger", id: ledgerAccountId, before: rawStart })
+          ).toNumber()
+        : 0;
 
       return statementResponse(transactions, {
         preNetBalance,

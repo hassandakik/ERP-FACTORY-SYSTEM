@@ -1,0 +1,8 @@
+{
+  "bump": "minor",
+  "created": "2026-12-30T00:32:39.100Z",
+  "changes": [
+    "When a page cannot load some of its information, a notice now stays on it with a Try again button, so an empty list is no longer mistaken for no records. Net profit, inventory reconciliation and approved transfer files use the company's own time zone for today's date. The Factory dashboard no longer counts received containers as on the way, and the full company backup includes its Spreadsheets and Import Logs sheets again.",
+    "PDF reports, invoices, statements and printed reports now carry each company's own name, logo and accent colour, and Excel colours follow the same accent. Reports share one set of colours, so totals, warnings and late items look the same everywhere."
+  ]
+}

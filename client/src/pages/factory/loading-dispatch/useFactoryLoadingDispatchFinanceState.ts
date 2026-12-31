@@ -1,4 +1,5 @@
 // Extracted from ./FactoryLoadingDispatchFinance.tsx to keep that module under the source-size cap.
+import { hasRolePermissionIgnoringCase } from "@shared/accessControlV2RolePermissions";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -89,7 +90,7 @@ const emptyForm = (): ChargeForm => ({
   notes: "",
 });
 
-export const roleCanManage = (role: string) => ["admin", "owner", "developer"].includes(role.trim().toLowerCase());
+export const roleCanManage = (role: string) => hasRolePermissionIgnoringCase(role.trim(), "company.privileged");
 
 const acceptsOffset = (type: string) => /liability|payable|accrual|clearing/i.test(type);
 

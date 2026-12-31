@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { LoadingState } from "@/components/ui/page-state";
-import { Loader2, Check, GitBranch, Eye, EyeOff } from "lucide-react";
+import { Check, GitBranch, Eye, EyeOff } from "lucide-react";
 import { useChatbotSettingsState } from "./useChatbotSettingsState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { chatbotSettingsCatalog } from "@/i18n/catalog/chatbot-settings";
@@ -118,14 +118,11 @@ function SaveSettingsButton({
     <Button
       size="sm"
       onClick={() => githubMutation.mutate({ repoUrl: githubRepoUrl || undefined, token: githubToken || undefined })}
-      disabled={githubMutation.isPending || (!githubRepoUrl.trim() && !githubToken.trim())}
+      disabled={!githubRepoUrl.trim() && !githubToken.trim()}
+      isLoading={githubMutation.isPending && t("chatbot-settings.saveSettings")}
       data-testid="button-save-github"
     >
-      {githubMutation.isPending ? (
-        <Loader2 className="h-3.5 w-3.5 animate-spin me-1" />
-      ) : (
-        <Check className="h-3.5 w-3.5 me-1" />
-      )}
+      <Check className="h-3.5 w-3.5 me-1" />
       {t("chatbot-settings.saveSettings")}
     </Button>
   );

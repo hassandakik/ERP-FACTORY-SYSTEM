@@ -192,10 +192,10 @@ export function ContainerDetailPriceImportDialog({ model }: { model: Model }) {
                   .map((r) => ({ lineItemIds: r.lineItemIds, newRate: r.newRate }));
                 priceApplyMutation.mutate(rows);
               }}
-              disabled={priceApplyMutation.isPending}
+              isLoading={priceApplyMutation.isPending && t("containers.saving")}
               data-testid="button-save-price-import"
             >
-              {priceApplyMutation.isPending ? t("containers.saving") : t("containers.save")}
+              {t("containers.save")}
             </Button>
           </div>
         )}

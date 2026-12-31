@@ -3,6 +3,7 @@
  * companies. Access to just one of them must never authorize both movements.
  * This policy is independent of the UI and also governs read-only pair detail.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { and, eq, inArray } from "drizzle-orm";
 import { userCompanyRoles } from "@shared/schema";
 import { db } from "../../db";
@@ -23,7 +24,7 @@ export function canAccessPairedCash(
   if (!["Owner", "Developer"].includes(source ?? "")) return false;
   if (!isPrivilegedRole(destination ?? "")) return false;
   if (actor.initiatingCompanyId === pair.sourceCompanyId) {
-    return ["Owner", "Developer"].includes(actor.actorRole);
+    return hasRolePermission(actor.actorRole, "company.owner_or_developer");
   }
   return isPrivilegedRole(actor.actorRole);
 }

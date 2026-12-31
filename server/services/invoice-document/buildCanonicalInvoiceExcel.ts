@@ -1,3 +1,4 @@
+import { XL } from "@shared/reportColors";
 import { allReportSheets } from "@shared/universal-excel/sheetLayouts";
 import { DEFAULT_DOCUMENT_IDENTITY } from "../companyDocumentIdentity";
 import { solidFill } from "../../lib/excelSheet";
@@ -22,10 +23,10 @@ export {
 } from "./buildCanonicalInvoiceExcelHelpers";
 
 const weightFmt = excelNumberFormat("weight");
-const DARK_BLUE = "FF1F3864";
-const SUBTOTAL_BLUE = "FF2F75B5";
-const LIGHT_GRAY = "FFF5F5F5";
-const WHITE = "FFFFFFFF";
+const DARK_BLUE = XL.brand;
+const SUBTOTAL_BLUE = XL.info;
+const LIGHT_GRAY = XL.panel;
+const WHITE = XL.white;
 
 export async function buildCanonicalInvoiceExcel(
   document: CanonicalInvoiceDocument,
@@ -139,10 +140,10 @@ export async function buildCanonicalInvoiceExcel(
           cell.font = { size: 10 };
           cell.alignment = { vertical: "middle", wrapText: true };
           cell.border = {
-            top: { style: "thin", color: { argb: "FFDDDDDD" } },
-            bottom: { style: "thin", color: { argb: "FFDDDDDD" } },
-            left: { style: "thin", color: { argb: "FFDDDDDD" } },
-            right: { style: "thin", color: { argb: "FFDDDDDD" } },
+            top: { style: "thin", color: { argb: XL.line } },
+            bottom: { style: "thin", color: { argb: XL.line } },
+            left: { style: "thin", color: { argb: XL.line } },
+            right: { style: "thin", color: { argb: XL.line } },
           };
         });
         if (stripeIndex % 2 === 1) {
@@ -219,13 +220,13 @@ export async function buildCanonicalInvoiceExcel(
         const row = sheet.addRow(values);
         const isGrand = index === summaryRows.length - 1;
         for (const col of [summaryLabelCol, summaryValueCol]) {
-          row.getCell(col).font = { bold: isGrand, size: 10, color: { argb: isGrand ? WHITE : "FF000000" } };
+          row.getCell(col).font = { bold: isGrand, size: 10, color: { argb: isGrand ? WHITE : XL.ink } };
           row.getCell(col).fill = solidFill(isGrand ? DARK_BLUE : index % 2 === 0 ? WHITE : LIGHT_GRAY);
           row.getCell(col).border = {
-            top: { style: "thin", color: { argb: "FFDDDDDD" } },
-            bottom: { style: "thin", color: { argb: "FFDDDDDD" } },
-            left: { style: "thin", color: { argb: "FFDDDDDD" } },
-            right: { style: "thin", color: { argb: "FFDDDDDD" } },
+            top: { style: "thin", color: { argb: XL.line } },
+            bottom: { style: "thin", color: { argb: XL.line } },
+            left: { style: "thin", color: { argb: XL.line } },
+            right: { style: "thin", color: { argb: XL.line } },
           };
         }
         row.getCell(summaryValueCol).numFmt = moneyFmt;
@@ -279,8 +280,8 @@ function buildSubtotalValues(
     cell.border = {
       top: { style: "thin", color: { argb: WHITE } },
       bottom: { style: "thin", color: { argb: WHITE } },
-      left: { style: "thin", color: { argb: "FF9EC3E1" } },
-      right: { style: "thin", color: { argb: "FF9EC3E1" } },
+      left: { style: "thin", color: { argb: XL.brandTint } },
+      right: { style: "thin", color: { argb: XL.brandTint } },
     };
   }
   return subtotalRow;

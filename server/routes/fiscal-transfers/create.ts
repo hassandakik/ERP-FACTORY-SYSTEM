@@ -1,3 +1,4 @@
+import { transferConfirmation, replyToShortage } from "../../services/inventory/stock-transfer-charges/reviewedSourceShortage";
 /**
  * fiscalTransferRoutes: StockTransferCreate endpoints.
  *
@@ -76,6 +77,7 @@ function sendStockTransferCreateError(
   error: unknown,
   { userId, companyId, startedAt }: { userId: string | undefined; companyId: number | undefined; startedAt: number }
 ) {
+  if (replyToShortage(res, error)) return;
   if (sendStockTransferChargeError(res, error) || sendBaleMirrorMovementRefusal(res, error)) return;
   if (error instanceof StockTransferPolicyError) {
     logger.warn("stock transfer create rejected by inventory policy", {
@@ -129,7 +131,7 @@ function sendStockTransferCreateError(
 
 export function registerStockTransferCreateRoutes(app: Express) {
   // Stock Transfers - POST endpoint (supports both creating new and using existing voucher)
-  app.post(["/api/stock-transfers", "/api/stock-transfer-orders"], requireAuth, validateCreate, async (req, res) => {
+  app.post(["/api/stock-transfers", "/api/stock-transfer-orders"], requireAuth, validateCreate, transferConfirmation, async (req, res) => {
     const _t = Date.now();
     const _uid = req.session.userId;
     const _cid = req.session.currentCompanyId;

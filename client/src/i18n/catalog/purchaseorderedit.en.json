@@ -86,5 +86,12 @@
   "purchaseorderedit.zmwLocked": "ZMW (locked)",
   "purchaseorderedit.propertiesFreight": "Properties freight — {account} (#{id})",
   "purchaseorderedit.propertiesCreditor": "Properties creditor",
-  "purchaseorderedit.parentFreight": "Parent freight — original account #{id}. Complete Account Migration before editing freight."
+  "purchaseorderedit.parentFreight": "Parent freight — original account #{id}. Complete Account Migration before editing freight.",
+  "purchaseorderedit.items": "Items",
+  "purchaseorderedit.containerLabel": "Container",
+  "purchaseorderedit.linkedCompanies": "Linked Companies",
+  "purchaseorderedit.resetChanges": "Reset Changes",
+  "purchaseorderedit.replaceItem": "Replace Item",
+  "purchaseorderedit.itemsTotal": "Items Total",
+  "purchaseorderedit.chargesTotal": "Charges Total"
 }

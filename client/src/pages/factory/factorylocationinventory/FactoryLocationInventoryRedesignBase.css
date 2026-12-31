@@ -4,7 +4,7 @@
    Branded colors inherit --factory-hue from factory-unified-theme.css.
    Deliberately scoped to this view: no changes to stock, pricing or accounting. */
 .factory-location-inventory {
-  --inventory-line: rgba(112, 122, 154, 0.19);
+  --inventory-line: hsl(var(--shell-hue) 17% 52% / 0.19);
   --inventory-violet: hsl(var(--factory-hue) 90% 66%);
   background: transparent;
   min-height: 70vh;
@@ -151,7 +151,7 @@
   font-variant-numeric: tabular-nums;
 }
 .factory-location-inventory .inventory-kpi-grid .inventory-kpi-card .border-t {
-  border-color: rgba(133, 139, 160, 0.18);
+  border-color: hsl(var(--shell-hue) 12% 57% / 0.18);
 }
 .factory-location-inventory .inventory-toolbar {
   background: hsl(var(--factory-hue) 90% 66% / 0.065);
@@ -231,10 +231,10 @@
   transition: background 0.14s ease;
 }
 .factory-location-inventory .inventory-product-row:nth-child(even) {
-  background: rgba(100, 116, 139, 0.035);
+  background: hsl(var(--shell-hue) 16% 47% / 0.035);
 }
 .dark .factory-location-inventory .inventory-product-row:nth-child(even) {
-  background: rgba(100, 116, 139, 0.075);
+  background: hsl(var(--shell-hue) 16% 47% / 0.075);
 }
 .factory-location-inventory .inventory-product-row:hover {
   background: hsl(var(--factory-hue) 90% 66% / 0.095);

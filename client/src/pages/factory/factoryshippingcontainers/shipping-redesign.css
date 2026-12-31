@@ -9,7 +9,7 @@
   --shipping-surface-alt: hsl(var(--factory-hue) 82% 98%);
   --shipping-header: hsl(var(--factory-hue) 62% 95%);
   --shipping-text: hsl(var(--factory-hue) 45% 16%);
-  --shipping-muted: #61708b;
+  --shipping-muted: hsl(var(--shell-hue) 18% 46%);
   --shipping-input: hsl(var(--factory-hue) 100% 99%);
   --shipping-row-hover: hsl(var(--factory-hue) 100% 96%);
   --shipping-shadow: 0 12px 32px -22px hsl(var(--factory-hue) 62% 25% / 0.3);

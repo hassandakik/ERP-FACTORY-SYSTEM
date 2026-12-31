@@ -219,15 +219,11 @@ export function EditMixBatchDialog(props: EditMixBatchDialogProps) {
                   type="button"
                   variant="outline"
                   onClick={() => previewMutation.mutate()}
-                  disabled={
-                    previewMutation.isPending ||
-                    saveMutation.isPending ||
-                    !currentSources ||
-                    selectedSources.length === 0
-                  }
+                  disabled={saveMutation.isPending || !currentSources || selectedSources.length === 0}
+                  isLoading={previewMutation.isPending && t("mixbatches.reviewing")}
                   data-testid="button-preview-source-edit"
                 >
-                  {previewMutation.isPending ? t("mixbatches.reviewing") : t("mixbatches.reviewSourceChanges")}
+                  {t("mixbatches.reviewSourceChanges")}
                 </Button>
               )}
               {renderButton()}

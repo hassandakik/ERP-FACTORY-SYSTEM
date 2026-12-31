@@ -516,6 +516,22 @@
     {
       "id": "0129_linked_receipt_historical_amendment",
       "checksum": "2f283001799347fa940c9a9e9144d1603fad70712e0a896f229cc868a6687538"
+    },
+    {
+      "id": "0130_reopened_return_receipt_totals",
+      "checksum": "7bce4ee01658d046043dcbff2b411e94d8ed5e5af979eaa9995f37afa0703462"
+    },
+    {
+      "id": "0131_jnah_folded_return_ledger_repair",
+      "checksum": "f8904590b60264d7a340895f9a884126338d19edae386e9d260fe5c0ad36d9d0"
+    },
+    {
+      "id": "0132_receipt_amendment_any_container",
+      "checksum": "2771f454cf710e705332b30c66fa858d77455bc789a34dc24db676f4e5a73f68"
+    },
+    {
+      "id": "0133_hmd_connector_storage",
+      "checksum": "ff48fa3aef44e6df5d55345eddf52f54caff9f1a92178d5331d845b0d412b9be"
     }
   ]
 }

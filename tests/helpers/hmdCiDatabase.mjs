@@ -1,9 +1,8 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
 import { Client } from "pg";
 
 // Only the ephemeral GitHub PostgreSQL service may provision this test database.
-// The normal ERP database never receives the connector's private security schema.
+// Migration 0133 creates the connector's own tables in it.
 export default async function setup(project) {
   const env = process.env;
   if (env.GITHUB_ACTIONS !== "true" || env.NODE_ENV !== "test" || !env.DATABASE_URL) return;
@@ -44,13 +43,6 @@ export default async function setup(project) {
       env: { ...env, DATABASE_URL: url.href, MIGRATION_CONFIRMATION: "APPLY_SCHEMA_MIGRATIONS" },
       stdio: "inherit",
     });
-    const target = new Client({ connectionString: url.href });
-    await target.connect();
-    try {
-      await target.query(readFileSync("node_modules/hmd-system-connector/schema/security-store.sql", "utf8"));
-    } finally {
-      await target.end();
-    }
     // Each committed Properties enrollment locks a different global parent.
     // Clone the empty migrated schema before any suite seeds a company.
     const provisioner = new Client({ connectionString: env.DATABASE_URL });

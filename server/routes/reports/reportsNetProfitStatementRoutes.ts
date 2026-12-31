@@ -7,6 +7,7 @@
  * section of the net-profit workbook (netProfitSection) and takes an optional
  * startDate / endDate on the engine's date basis.
  */
+import { companyBusinessDate } from "../../services/accounting/companyBusinessDate";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { readNetProfitStatement } from "./readNetProfitStatement";
@@ -23,7 +24,6 @@ import { MoneyDecimal, toMoney } from "../../lib/money";
 import { readStockMixingPeriod } from "../../services/stats/stockMixingPeriod";
 import { readErpInventoryCostBasis } from "../../services/stats/erpInventoryCostBasis";
 import { readJnahPendingSupplierOpening } from "../../services/stats/jnahPendingSupplierOpening";
-import { getCompanyBusinessDate } from "../../lib/dateUtils";
 import { getInventoryCutover } from "../../services/accounting/perpetualInventory/cutover";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
@@ -169,7 +169,7 @@ function drillDownHandler(
           const allTime = !startDate && !endDate;
           const [costBasis, pendingSupplier] = allTime
             ? await Promise.all([
-                readErpInventoryCostBasis(companyId, getCompanyBusinessDate("Asia/Beirut")),
+                readErpInventoryCostBasis(companyId, await companyBusinessDate(companyId)),
                 readJnahPendingSupplierOpening(companyId),
               ])
             : ([null, null] as const);

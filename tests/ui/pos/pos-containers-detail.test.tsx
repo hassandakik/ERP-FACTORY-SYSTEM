@@ -151,6 +151,18 @@ describe("POS container detail", () => {
     expect(sheet.getRow(4).values).toEqual([undefined, 1, "C1", "Rice 25kg", 120]);
   });
 
+  it("says why when the file cannot be saved", async () => {
+    const page = openDetail();
+    const button = await screen.findByTestId("button-pos-container-no-cost-export");
+    vi.spyOn(downloads, "push").mockImplementationOnce(() => {
+      throw new Error("The disk is full");
+    });
+    await page.user.click(button);
+    expect(await screen.findByText("The disk is full")).toBeInTheDocument();
+    expect(screen.queryByText("No-cost export downloaded")).toBeNull();
+    expect(downloads).toHaveLength(0);
+  });
+
   it("marks what is not known yet about a container", async () => {
     const unknown = { eta: null, numberPlate: null, trackingLocation: null, agent: null, transporter: null };
     openDetail({

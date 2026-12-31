@@ -21,6 +21,7 @@ export * from "./supplierMasters";
 export * from "./workerMasters";
 export * from "./uploadedImages";
 export * from "./importUndoSnapshots";
+export * from "./hmdConnector";
 export * from "./exportJobs";
 export * from "./temporaryServerData";
 export * from "./productMasters";

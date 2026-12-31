@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { checkConnectorContract, verifyAccountTwoFactorDelta, verifyAttendanceDelta, verifyChatAttachmentDelta, verifyCompanyReach, verifyFactoryIntelligenceDelta, verifyLabelArtworkCompany, verifyPartialReturnReplayPreviewDelta, verifyPartialReturnReplayApplyDelta, verifyJnahSelfRoleReadDelta, verifyPosTempPdfRemoval, verifySignInDelta, verifyPrintSettingsAuthorizationDelta, verifyRouteGuardTightening, verifyShopTillRefusals } from "./lib/hmd-connector-contract.mjs";
+import { checkConnectorContract, verifyAccountTwoFactorDelta, verifyAttendanceDelta, verifyChatAttachmentDelta, verifyCompanyReach, verifyFactoryIntelligenceDelta, verifyLabelArtworkCompany, verifyPartialReturnReplayPreviewDelta, verifyPartialReturnReplayApplyDelta, verifyJnahSelfRoleReadDelta, verifyPosTempPdfRemoval, verifySignInDelta, verifyPrintSettingsAuthorizationDelta, verifyRouteGuardTightening, verifyShopTillRefusals, verifyTransferConfirmationDelta } from "./lib/hmd-connector-contract.mjs";
 
 const [erp, connector] = process.argv.slice(2);
 assert.ok(erp && connector && process.argv.length === 4, "Usage: node scripts/hmd-connector-contract-check.mjs ERP_DIR CONNECTOR_DIR");
@@ -32,7 +32,10 @@ const posTempPdfReview = read(connector,"audit/pos-temp-pdf-removal.json");
 const labelArtworkReview = read(connector,"audit/label-artwork-company.json");
 const replayPreviewReview=read(connector,"audit/partial-return-replay-preview-exclusion.json");
 const replayApplyReview=read(connector,"audit/partial-return-replay-apply-exclusion.json");
-const jnahSelfRoleRead=verifyJnahSelfRoleReadDelta(read(connector,"audit/jnah-self-role-read-exclusion.json"),replayApplyReview,file=>readFileSync(path.join(erp,file),"utf8"));
+const jnahSelfRoleReview=read(connector,"audit/jnah-self-role-read-exclusion.json");
+const transferConfirmationReview=read(connector,"audit/transfer-confirmation-review.json");
+const transferConfirmation=verifyTransferConfirmationDelta(transferConfirmationReview,[jnahSelfRoleReview,posTempPdfReview],file=>readFileSync(path.join(erp,file),"utf8"));
+const jnahSelfRoleRead=verifyJnahSelfRoleReadDelta(jnahSelfRoleReview,replayApplyReview,transferConfirmation.read);
 const replayApply=verifyPartialReturnReplayApplyDelta(replayApplyReview,replayPreviewReview,jnahSelfRoleRead.read);
 const replayPreview=verifyPartialReturnReplayPreviewDelta(replayPreviewReview,labelArtworkReview,replayApply.read);
 const labelArtwork = verifyLabelArtworkCompany(labelArtworkReview,[posTempPdfReview],replayPreview.read);
@@ -59,6 +62,7 @@ labelArtwork.apply(sourceLock,reconciliation);
 replayPreview.apply(sourceLock,reconciliation);
 replayApply.apply(sourceLock,reconciliation);
 jnahSelfRoleRead.apply(sourceLock,reconciliation);
+transferConfirmation.apply(sourceLock,reconciliation,[navigation.sources,permissionSources.files]);
 const facts = checkConnectorContract({
   pin,
   sourceLock,
@@ -102,5 +106,12 @@ for (const row of business.rows) {
 for (const route of liveRoutes) {
   if (signatures.has(signature(route.id))) assert(checked.has(route.id), route.id);
 }
-const digest = createHash("sha256").update(JSON.stringify([...checked.values()])).digest("hex");
-assert.equal(digest, business.accessDigest, "Connector business action guards changed");
+const digest = (rows) => createHash("sha256").update(JSON.stringify(rows)).digest("hex");
+// Two bindings: the live rows are the reviewed ones, and undoing the review gives the connector's own evidence.
+const { businessAccess } = transferConfirmationReview;
+const reviewedRows = new Map(JSON.parse(transferConfirmation.read("config/route-access-manifest.json")).routes.map((row) => [row.id, row]));
+const changedRows = [...checked.values()].filter((row) => row.guards !== reviewedRows.get(row.id)?.guards);
+assert.deepEqual(changedRows.map((row) => row.id).toSorted(), businessAccess.ids.toSorted());
+assert.equal(businessAccess.previous, business.accessDigest);
+assert.equal(digest([...checked.keys()].map((id) => reviewedRows.get(id))), business.accessDigest, "Connector business action guards changed");
+assert.equal(digest([...checked.values()]), businessAccess.current, "Connector business action guards changed");

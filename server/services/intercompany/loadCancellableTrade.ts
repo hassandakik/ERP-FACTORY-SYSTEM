@@ -1,4 +1,5 @@
 // Extracted from ./cancel.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { sha256Hex } from "../../lib/sha256";
 import { assertTradeAccess, postingDay, rejectEdit, type EditIdentity, validateRequestKey } from "./tradeSync";
 
@@ -38,7 +39,7 @@ export function validateHistoricalOrOrdinaryCancellation(input: CancelIntercompa
     input.tradeId < 1 ||
     !Number.isSafeInteger(input.expectedVersion) ||
     input.expectedVersion < 1 ||
-    !["Owner", "Developer"].includes(actor.actorRole) ||
+    !hasRolePermission(actor.actorRole, "company.owner_or_developer") ||
     !["none", "redistributed"].includes(input.sharedChargeDecision) ||
     !input.confirmGoodsNotReceived ||
     !input.confirmNoRealCashReversal ||

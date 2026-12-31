@@ -1,6 +1,7 @@
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { postConfirmedTransfer } from "./helpers/confirmedTransfer";
 import { db, pool } from "../server/db";
 import * as schema from "../shared/schema";
 import { and, eq } from "drizzle-orm";
@@ -234,7 +235,7 @@ describe("Phase 12 — stock transfer quantity/value lifecycle", () => {
     await setInventory(ctx.locationId, stockItemId, 5, 10, 50);
     await setInventory(ctx.location2Id, stockItemId, 0, 10, 0);
 
-    const created = await agent.post("/api/stock-transfers").send({
+    const created = await postConfirmedTransfer(agent, "/api/stock-transfers", {
       ...createBody(stockItemId, 8, `${TEST_PREFIX}-negative`),
       allowNegativeInventory: true,
     });

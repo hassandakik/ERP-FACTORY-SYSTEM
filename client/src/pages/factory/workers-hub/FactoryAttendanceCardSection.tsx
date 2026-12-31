@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { CalendarDays, Loader2, Save, Search } from "lucide-react";
+import { CalendarDays, Save, Search } from "lucide-react";
 
 import { attendanceToday } from "../factoryattendance/attendanceEditPolicy";
 import { useFactoryAttendanceState } from "./useFactoryAttendanceState";
@@ -58,15 +58,12 @@ export function FactoryAttendanceCardSection({ state }: { state: ReturnType<type
         className="sm:min-w-36"
         data-testid="button-save-attendance-sticky"
         onClick={handleSave}
-        disabled={saveMutation.isPending || selectedDate > attendanceToday() || !recordChanges.allowed}
+        disabled={selectedDate > attendanceToday() || !recordChanges.allowed}
+        isLoading={saveMutation.isPending && t("factory-staff.saving")}
         title={recordChanges.reason ?? undefined}
       >
-        {saveMutation.isPending ? (
-          <Loader2 className="me-1.5 h-4 w-4 animate-spin" />
-        ) : (
-          <Save className="me-1.5 h-4 w-4" />
-        )}
-        {saveMutation.isPending ? t("factory-staff.saving") : t("factory-staff.saveAttendance")}
+        <Save className="me-1.5 h-4 w-4" />
+        {t("factory-staff.saveAttendance")}
       </Button>
     </div>
   );

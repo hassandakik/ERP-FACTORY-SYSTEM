@@ -86,5 +86,12 @@
   "purchaseorderedit.zmwLocked": "ZMW (مقفل)",
   "purchaseorderedit.propertiesFreight": "شحن العقارات — {account} (#{id})",
   "purchaseorderedit.propertiesCreditor": "دائن العقارات",
-  "purchaseorderedit.parentFreight": "شحن الشركة الأم — الحساب الأصلي #{id}. أكمل ترحيل الحساب قبل تعديل الشحن."
+  "purchaseorderedit.parentFreight": "شحن الشركة الأم — الحساب الأصلي #{id}. أكمل ترحيل الحساب قبل تعديل الشحن.",
+  "purchaseorderedit.items": "الأصناف",
+  "purchaseorderedit.containerLabel": "الحاوية",
+  "purchaseorderedit.linkedCompanies": "الشركات المرتبطة",
+  "purchaseorderedit.resetChanges": "إعادة ضبط التغييرات",
+  "purchaseorderedit.replaceItem": "استبدال الصنف",
+  "purchaseorderedit.itemsTotal": "إجمالي الأصناف",
+  "purchaseorderedit.chargesTotal": "إجمالي الرسوم"
 }

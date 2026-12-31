@@ -13,7 +13,7 @@ export const FormSubmitButton = React.forwardRef<HTMLButtonElement, FormSubmitBu
       {...props}
       ref={ref}
       type={type}
-      disabled={disabled || pending || isLoading}
+      disabled={disabled || pending || Boolean(isLoading)}
       isLoading={pending || isLoading}
       loadingLabel={pendingLabel}
     />

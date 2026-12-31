@@ -1,7 +1,8 @@
 // Extracted from ./_helpers.ts to keep that module under the source-size cap.
-import { drawCompanyLogo, streamPdf } from "../../lib/pdfDocument";
+import { createCompanyPdf } from "../../services/companyPdf";
+import { PDF } from "@shared/reportColors";
+import { drawCompanyHeading, streamPdf } from "../../lib/pdfDocument";
 import { createPdfTable, type PdfTable } from "../../lib/pdfTable";
-import PDFDocument from "pdfkit";
 
 /**
  * What the supplier-usage report writers need from the HTTP response: a
@@ -13,7 +14,7 @@ export interface ReportDownloadResponse extends NodeJS.WritableStream {
 }
 
 export function addPdfBranding(doc: PDFKit.PDFDocument) {
-  if (drawCompanyLogo(doc)) doc.moveDown(0.4);
+  drawCompanyHeading(doc);
   doc.font("Helvetica");
 }
 
@@ -57,14 +58,14 @@ export type SupplierUsageSummaryRow = {
 
 export async function generatePdf(
   res: ReportDownloadResponse,
-  companyName: string,
+  company: { id: number },
   startDate: string,
   endDate: string,
   supplierSummaries: SupplierUsageSummaryRow[],
   baleBreakdown: SupplierUsageBaleRow[],
   hideAllCosts: boolean
 ) {
-  const doc = new PDFDocument({ margin: 40, size: "A4", layout: "landscape" });
+  const doc = await createCompanyPdf(company.id, { margin: 40, size: "A4", layout: "landscape" });
   streamPdf(res, doc, `supplier_usage_report_${startDate}_${endDate}.pdf`);
 
   addPdfBranding(doc);
@@ -117,7 +118,7 @@ function usageTable(doc: PDFKit.PDFDocument, columns: { header: string; width: n
 
 function drawBaleBreakdown(doc: PDFKit.PDFDocument, baleBreakdown: SupplierUsageBaleRow[]) {
   doc.addPage();
-  doc.fontSize(12).font("Helvetica-Bold").fillColor("#000000");
+  doc.fontSize(12).font("Helvetica-Bold").fillColor(PDF.ink);
   doc.text("Mixing Breakdown per Bale", 40, 40, { underline: true });
   doc.y = 65;
 

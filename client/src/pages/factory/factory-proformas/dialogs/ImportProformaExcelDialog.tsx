@@ -280,17 +280,11 @@ export function ImportProformaExcelDialog({
                 lines: excelImportLines,
               });
             }}
-            disabled={
-              !excelImportName.trim() ||
-              !excelImportDestination.trim() ||
-              excelImportLines.length === 0 ||
-              bulkImportMutation.isPending
-            }
+            disabled={!excelImportName.trim() || !excelImportDestination.trim() || excelImportLines.length === 0}
+            isLoading={bulkImportMutation.isPending && t("factory-sales.creating2")}
             data-testid="button-confirm-excel-import"
           >
-            {bulkImportMutation.isPending
-              ? t("factory-sales.creating2")
-              : t("factory-sales.createProformaLines", { count: String(excelImportLines.length) })}
+            {t("factory-sales.createProformaLines", { count: String(excelImportLines.length) })}
           </Button>
         </DialogFooter>
       </DialogContent>

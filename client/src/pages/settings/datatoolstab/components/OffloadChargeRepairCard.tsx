@@ -177,10 +177,10 @@ export function OffloadChargeRepairCard() {
             variant="outline"
             className="flex-1"
             onClick={voidAsync(handlePreview)}
-            disabled={loading || applying}
+            disabled={applying}
+            isLoading={loading && t("settings-data-tools.preview")}
             data-testid="button-preview-offload-charge-repair"
           >
-            {loading && <Loader2 className="h-4 w-4 me-2 animate-spin" />}
             {t("settings-data-tools.preview")}
           </Button>
           <Button
