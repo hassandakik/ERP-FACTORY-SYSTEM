@@ -1,3 +1,4 @@
+import { retryVoucherRead } from "./retryVoucherRead";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { addMonths, endOfMonth, format, parseISO } from "date-fns";
@@ -114,6 +115,7 @@ function useSplitWorkspace(companyId: number, available: boolean, open: boolean)
   const workspace = useQuery<Workspace>({
     queryKey,
     queryFn: async () => (await apiRequest("GET", ENDPOINT + "?companyId=" + companyId)).json(),
+    retry: retryVoucherRead,
     enabled: allowed && open,
   });
   return { allowed, queryKey, workspace };
