@@ -1,13 +1,14 @@
 import { retryVoucherRead } from "./retryVoucherRead";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { addMonths, endOfMonth, format, parseISO } from "date-fns";
+import { addMonths, endOfMonth, parseISO } from "date-fns";
 import type { AuthMe } from "@shared/apiTypes";
 import type { SplitVoucherInput } from "@shared/splitVoucherSchedule";
 import { buildSplitEditorInput, type Workspace, type SplitEditorOptions } from "./splitVoucherPlanInput";
 import { API } from "@/lib/api/endpoints";
 import { erpEndpoints } from "@/lib/api/erpEndpoints";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
+import { toIsoLocalDate } from "@/lib/format/dates";
 import { apiRequest } from "@/lib/queryClient";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -17,7 +18,7 @@ import type { SplitEditorSource } from "./splitVoucherEditorSource";
 
 const ENDPOINT = erpEndpoints.splitVoucherPlans;
 export function defaultSplitEnd(start: string, months: number) {
-  return format(endOfMonth(addMonths(parseISO(start), months - 1)), "yyyy-MM-dd");
+  return toIsoLocalDate(endOfMonth(addMonths(parseISO(start), months - 1)));
 }
 
 function useSplitScheduleState(date: string) {
