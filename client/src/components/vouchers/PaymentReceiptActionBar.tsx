@@ -15,7 +15,7 @@ export function PaymentReceiptActionBar({ m, tab }: { m: PaymentReceiptTabModel;
     <VoucherActionBar
       isEditing={!!isEditMode}
       saving={isPending}
-      disabled={m.saveDisabled}
+      disabled={m.saveDisabled || tab.splitDisabled}
       hint={m.saveHint ? <span data-testid="text-save-hint">{m.saveHint}</span> : null}
       saveTestId="button-save-voucher"
       data-testid="payment-receipt-actions"
