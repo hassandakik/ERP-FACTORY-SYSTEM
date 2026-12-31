@@ -5,6 +5,7 @@ import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 import { formatDate } from "@/lib/format/dates";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { confirmAction } from "@/components/ConfirmHost";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function SplitVoucherHistory({
   plans,
@@ -58,7 +59,7 @@ export function SplitVoucherHistory({
               variant="outline"
               size="sm"
               disabled={pending}
-              onClick={async () => {
+              onClick={voidAsync(async () => {
                 if (
                   await confirmAction({
                     title: t("vouchers.splitCancelRemaining"),
@@ -66,7 +67,7 @@ export function SplitVoucherHistory({
                   })
                 )
                   cancel(plan.id);
-              }}
+              })}
             >
               {t("vouchers.splitCancelRemaining")}
             </Button>
