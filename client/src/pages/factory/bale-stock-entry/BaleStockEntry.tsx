@@ -6,7 +6,8 @@ import {
   groundScanTab,
   historyTab,
   tabHeading,
-  fallbackTab,
+  STOCK_ENTRY_TABS,
+  visibleStockEntryTabs,
   resolveScopedAccess,
 } from "./baleEntryTabs";
 
@@ -41,14 +42,6 @@ import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
-const STOCK_ENTRY_TABS = [
-  "entry",
-  "history",
-  "ground-scan",
-  "daily-scan",
-  "pressing-machines",
-  "production-targets",
-] as const;
 
 export default function BaleStockEntry() {
   const { t } = useModuleTranslation(factoryProductionCatalog);
@@ -104,26 +97,13 @@ export default function BaleStockEntry() {
   // enter directly into the two-button scanner instead of stock KPI/print UI.
   const isPressingOnlyWorker = resolveSessionAccess();
 
-  const defaultTab = showEntry
-    ? "entry"
-    : showHistory
-      ? "history"
-      : fallbackTab(showGroundScan, showDailyScan, showPressingMachines, showProductionTargets);
-
-  const visibleTabs = [
-    showEntry && "entry",
-    showHistory && "history",
-    showGroundScan && "ground-scan",
-    showDailyScan && "daily-scan",
-    showPressingMachines && "pressing-machines",
-    showProductionTargets && "production-targets",
-  ].filter((tab) => tab !== false);
+  const visibleTabs = visibleStockEntryTabs(hiddenTabs, { entry: showEntry, history: showHistory });
   // The open tab is in the address, so a link, a refresh and Back return to it.
   const [activeTab, setActiveTab] = useHubQueryState<string>({
     key: "tab",
     allowedValues: visibleTabs,
     knownValues: STOCK_ENTRY_TABS,
-    defaultValue: defaultTab,
+    defaultValue: visibleTabs[0] ?? "entry",
     omitDefault: true,
   });
   // Tabs opened so far: the heavy ones are mounted only on demand, and then stay.

@@ -55,21 +55,22 @@ export function tabHeading(activeTab: string) {
     : factoryProductionText("factory-production.scanAndRecordBale2");
 }
 
-export function fallbackTab(
-  showGroundScan: boolean,
-  showDailyScan: boolean,
-  showPressingMachines: boolean,
-  showProductionTargets: boolean
-) {
-  return showGroundScan
-    ? "ground-scan"
-    : showDailyScan
-      ? "daily-scan"
-      : showPressingMachines
-        ? "pressing-machines"
-        : showProductionTargets
-          ? "production-targets"
-          : "entry";
+/** The page's sections, in the order the first open one is picked from. */
+export const STOCK_ENTRY_TABS = [
+  "entry",
+  "history",
+  "ground-scan",
+  "daily-scan",
+  "pressing-machines",
+  "production-targets",
+] as const;
+
+/** The sections this user may open: not hidden by their access, nor switched off in Settings. */
+export function visibleStockEntryTabs(hiddenTabs: readonly string[], shown: { entry: boolean; history: boolean }) {
+  return STOCK_ENTRY_TABS.filter((tab) => {
+    if (tab === "entry" || tab === "history") return shown[tab];
+    return !hiddenTabs.includes(`hide_tab_stockentry_${tab.replaceAll("-", "_")}`);
+  });
 }
 
 export function resolveScopedAccess(myAccess: FactoryMyAccess | undefined, selectedCompany: Company | null) {

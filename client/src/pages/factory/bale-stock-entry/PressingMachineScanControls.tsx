@@ -80,10 +80,9 @@ export function PressingMachineScanControls({
               value={barcode}
               onChange={(e) => setBarcode(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  void scanOne(barcode);
-                }
+                if (e.key !== "Enter") return;
+                e.preventDefault();
+                void scanOne(barcode);
               }}
               disabled={!assignment || !active || submitting}
             />
