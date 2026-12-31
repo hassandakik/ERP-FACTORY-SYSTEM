@@ -82,6 +82,32 @@ describe("split voucher posting", () => {
     });
   });
 
+  it("creates normal Payment vouchers for new integrated monthly payments and journals for journal mode", async () => {
+    await world(async (w) => {
+      const input = await setup(w, "scheduled");
+      const result = await w.agent.post(PATH).send({ ...input, scheduledPaymentVoucher: true });
+      expect(result.status, result.text).toBe(200);
+      expect(result.body.upfrontVoucherId).toBeNull();
+      for (const p of result.body.periods) {
+        expect(await linesOf(w, p.voucherId)).toEqual([
+          [input.expenseAccountId, p.amount, "0.00"],
+          [input.cashAccountId, "0.00", p.amount],
+        ]);
+        expect(await w.q("SELECT voucher_type FROM vouchers WHERE id=$1", [p.voucherId])).toEqual([
+          { voucher_type: "Payment" },
+        ]);
+      }
+      const journal = await w.agent.post(PATH).send({ ...input, requestId: randomUUID(), voucherType: "Journal" });
+      expect(journal.status, journal.text).toBe(200);
+      for (const p of journal.body.periods)
+        expect(await w.q("SELECT voucher_type FROM vouchers WHERE id=$1", [p.voucherId])).toEqual([
+          { voucher_type: "Journal" },
+        ]);
+      const replay = await w.agent.post(PATH).send({ ...input, scheduledPaymentVoucher: true });
+      expect(replay.body.id).toBe(result.body.id);
+      expect((await w.q("SELECT id FROM vouchers WHERE company_id=$1", [w.companyId])).length).toBe(6);
+    });
+  });
   it.each(["erp", "factory", "properties", "supplier_partner", "retail"] as const)(
     "supports payment schedules in %s companies",
     async (companyType) => {

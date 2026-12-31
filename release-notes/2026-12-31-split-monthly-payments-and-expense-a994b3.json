@@ -1,0 +1,7 @@
+{
+  "bump": "minor",
+  "created": "2026-12-31T07:36:53.452Z",
+  "changes": [
+    "Split monthly payments and expense journals directly in the normal voucher editor, with a live installment preview and linked schedule history."
+  ]
+}

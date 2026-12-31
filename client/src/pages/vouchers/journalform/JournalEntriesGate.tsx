@@ -1,3 +1,4 @@
+import type { SplitVoucherFormModel } from "../useSplitVoucherForm";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -39,7 +40,7 @@ export function journalEditLoad(
   return !hydrates || hydratedVoucherId === voucher.id ? "ready" : "loading";
 }
 
-export function JournalEntriesGate({ model }: { model: Model }) {
+export function JournalEntriesGate({ model, split }: { model: Model; split?: SplitVoucherFormModel }) {
   const { voucherIdToEdit, voucherToEdit, hydratedVoucherIdRef } = model;
   const language = useOptionalApplicationLanguage();
   const text = (key: "journal.editLoadFailed" | "journal.editLoading") =>
@@ -76,5 +77,5 @@ export function JournalEntriesGate({ model }: { model: Model }) {
       </div>
     );
   }
-  return <JournalEntriesEditor model={model} />;
+  return <JournalEntriesEditor model={model} split={split} />;
 }

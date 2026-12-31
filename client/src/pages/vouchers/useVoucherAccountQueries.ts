@@ -1,3 +1,4 @@
+import { retryVoucherRead } from "./retryVoucherRead";
 // Extracted from ./useVoucherQueries.ts
 import { useState, useEffect } from "react";
 import { useDebounce } from "@/hooks/use-debounce";
@@ -80,6 +81,7 @@ export function useVoucherAccountQueries({
     refetch: refetchBankAccounts,
   } = useQuery<BankAccount[]>({
     queryKey: [API.bankAccounts.list.path, selectedCompany?.id],
+    retry: retryVoucherRead,
     enabled: loadVoucherAccountData && !!selectedCompany?.id,
   });
 
@@ -96,10 +98,12 @@ export function useVoucherAccountQueries({
       `/api/ledger-accounts?profile=voucher-picker&includeHidden=true&companyId=${selectedCompany?.id}`,
       selectedCompany?.id,
     ],
+    retry: retryVoucherRead,
     enabled: loadVoucherAccountData && !!selectedCompany?.id,
   });
   const buildUseQueryInput = () => ({
     queryKey: [API.suppliers.list.path, selectedCompany?.id],
+    retry: retryVoucherRead,
     enabled: loadVoucherAccountData && accountPickersNeeded && !!selectedCompany,
     staleTime: 5 * 60 * 1000,
   });
@@ -107,11 +111,13 @@ export function useVoucherAccountQueries({
 
   const { data: factorySuppliersList = [] } = useQuery<FactorySupplierBasic[]>({
     queryKey: [API.factory.suppliers.path, selectedCompany?.id],
+    retry: retryVoucherRead,
     enabled: loadVoucherAccountData && isFactoryCompany,
   });
 
   const { data: customers = [], isFetched: customersFetched } = useQuery<Customer[]>({
     queryKey: [API.customers.list.path, selectedCompany?.id],
+    retry: retryVoucherRead,
     enabled: loadVoucherAccountData && accountPickersNeeded && !!selectedCompany,
     staleTime: 5 * 60 * 1000,
   });
@@ -141,6 +147,7 @@ export function useVoucherAccountQueries({
 
   const { data: employees = [] } = useQuery<Employee[]>({
     queryKey: [API.employees.list.path, selectedCompany?.id],
+    retry: retryVoucherRead,
     enabled: loadVoucherAccountData && !!selectedCompany?.id,
   });
   return {

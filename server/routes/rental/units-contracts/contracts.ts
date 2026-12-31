@@ -1,3 +1,5 @@
+import { reconcileRentalStart } from "../../../services/rental/reconcileRentalStart";
+import { sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { assertLinkableCompany } from "./assertLinkableCompany";
 /**
@@ -229,27 +231,7 @@ export function registerRentalContractRoutes(app: Express, ctx: RentalRoutesCont
           const [current] = await tx.select().from(propertyContracts).where(eq(propertyContracts.id, id));
           if (!current) throw new Error("Rental contract no longer exists");
           if (startDate !== current.startDate) {
-            const activity = await tx.execute(sql`
-              SELECT 1 FROM property_payments WHERE contract_id=${id}
-              UNION ALL
-              SELECT 1 FROM property_monthly_ledger WHERE contract_id=${id}
-                 AND (accrual_voucher_id IS NOT NULL OR voucher_id IS NOT NULL OR paid_amount::numeric<>0)
-              LIMIT 1
-            `);
-            if (activity.rows.length)
-              throw Object.assign(
-                new Error(
-                  "Changing the start date of a lease with payment or accrual history requires a rental allocation reconciliation."
-                ),
-                { status: 409 }
-              );
-            const newStart = new Date(startDate);
-            await tx.execute(sql`
-              DELETE FROM property_monthly_ledger WHERE contract_id=${id}
-                AND (year < ${newStart.getUTCFullYear()} OR
-                  (year=${newStart.getUTCFullYear()} AND month<${newStart.getUTCMonth() + 1}))
-                AND accrual_voucher_id IS NULL AND voucher_id IS NULL AND paid_amount::numeric=0
-            `);
+            await reconcileRentalStart(tx, companyId, id, startDate, sessionRetirementActor(req));
           }
           await tx.update(propertyContracts).set(contractUpdates).where(eq(propertyContracts.id, id));
 
