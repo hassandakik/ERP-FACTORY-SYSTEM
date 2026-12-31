@@ -13,6 +13,7 @@
  *
  * Nothing here can bypass the server: every action is re-checked by the cloud.
  */
+import { downloadBlob } from "@/lib/downloadBlob";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useConnectivity } from "@/contexts/ConnectivityContext";
 import { useOptionalApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
@@ -198,12 +199,7 @@ function downloadEntries(rows: Awaited<ReturnType<typeof exportUnsyncedBrowserOp
   const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), entries: rows }, null, 2)], {
     type: "application/json",
   });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `offline-entries-${getAppDate()}.json`;
-  link.click();
-  URL.revokeObjectURL(url);
+  downloadBlob(blob, `offline-entries-${getAppDate()}.json`);
 }
 
 async function downloadPending(actor: BrowserActor | null) {

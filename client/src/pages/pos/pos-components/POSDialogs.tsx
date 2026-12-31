@@ -1,5 +1,6 @@
 // Standalone pieces of the ERP POS sale screen, each with its own typed props:
 // the saved-drafts dialog and the hidden stock-level print template.
+import { PlainPageTitle } from "@/components/PlainPageTitle";
 import { formatDateTime } from "@/lib/format";
 import {
   AlertDialog,
@@ -147,7 +148,7 @@ export function PosStockPrintTemplate({ printRef, activeLocation, rows: stockInv
         style={{ width: "800px", fontFamily: "monospace" }}
       >
         <div className="text-center border-b-2 border-black pb-4 mb-4">
-          <h1 className="text-2xl font-bold uppercase">{t("pos.pOSDialogs.stockLevelReport")}</h1>
+          <PlainPageTitle className="text-2xl uppercase">{t("pos.pOSDialogs.stockLevelReport")}</PlainPageTitle>
           <p className="text-lg">
             {tNode("pos.pOSDialogs.location", { name: activeLocation?.name, code: activeLocation?.code })}
           </p>

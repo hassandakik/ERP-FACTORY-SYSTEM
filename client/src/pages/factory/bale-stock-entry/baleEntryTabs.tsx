@@ -55,21 +55,6 @@ export function tabHeading(activeTab: string) {
     : factoryProductionText("factory-production.scanAndRecordBale2");
 }
 
-export function isVisibleTab(
-  activeTab: string,
-  showEntry: boolean,
-  showHistory: boolean,
-  showGroundScan: boolean,
-  showDailyScan: boolean
-) {
-  return (
-    (activeTab === "entry" && showEntry) ||
-    (activeTab === "history" && showHistory) ||
-    (activeTab === "ground-scan" && showGroundScan) ||
-    (activeTab === "daily-scan" && showDailyScan)
-  );
-}
-
 export function fallbackTab(
   showGroundScan: boolean,
   showDailyScan: boolean,

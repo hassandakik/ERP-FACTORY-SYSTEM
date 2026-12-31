@@ -2,7 +2,7 @@ import { defined } from "@shared/defined";
 import type { InventoryItem } from "../pos-components/posTypes";
 import Decimal from "decimal.js";
 import { roundZmwLineAmount } from "@shared/posZmwMoney";
-import { formatMoneyDisplay } from "@/lib/moneyDisplay";
+import { formatMoneyDisplay, formatNativeMoney } from "@/lib/moneyDisplay";
 import { normalizeSearchText } from "@shared/searchNormalization";
 import { posText } from "@/i18n/catalog/pos";
 
@@ -90,7 +90,7 @@ export function posDisplayProfit(
 
 export function formatDisplayAmount(activeCurrency: string, v: number): string {
   if (activeCurrency === "CFA") return `CFA ${Math.round(v).toLocaleString()}`;
-  if (activeCurrency === "USD") return `$ ${v.toLocaleString()}`;
+  if (activeCurrency === "USD") return formatNativeMoney(v, "USD", 3);
   return formatMoneyDisplay(v, { currency: activeCurrency });
 }
 

@@ -1,8 +1,8 @@
+import { formatUsd } from "@/lib/moneyDisplay";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, Package, FileText, Users, Clock, X, ChevronUp, ChevronDown } from "lucide-react";
 import { AlertDigest } from "./chatWidgetTypes";
-import { formatNumber } from "@/lib/format/numbers";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { chatCatalog } from "@/i18n/catalog/chat";
 
@@ -114,9 +114,7 @@ export function AlertsDigest({ onClose, onPrefill }: { onClose: () => void; onPr
                   >
                     <span className="truncate">{c.name}</span>
                     <span className="flex items-center gap-1 shrink-0">
-                      <span className="text-warning-soft-foreground">
-                        ${formatNumber(c.balance, { maximumFractionDigits: 0 })}
-                      </span>
+                      <span className="text-warning-soft-foreground">{formatUsd(c.balance, 0)}</span>
                       <button
                         className="text-xs text-primary underline"
                         onClick={() => onPrefill(`Record a payment receipt from customer "${c.name}"`)}

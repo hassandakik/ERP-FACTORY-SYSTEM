@@ -1,4 +1,4 @@
-import { PRINT, reportPrintCss } from "@shared/printStyles";
+import { PRINT, reportPrintCss, reportHeading } from "@shared/printStyles";
 import { optionalSpecializedExcelAppearance } from "@/lib/excelAppearanceClient";
 import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factoryOperationalStyle";
 /**
@@ -67,7 +67,7 @@ export function generateWeeklyBlankSheetHtml(
   </style>
 </head>
 <body>
-  <h1>${L.title}</h1>
+  ${reportHeading(L.title)}
   <div class="subtitle">
     ${L.week}: <strong>${weekLabel(weekDays)}</strong>
     ${shift ? `&nbsp;&nbsp;|&nbsp;&nbsp; ${L.shift}: <strong>${escHtml(shift)}</strong>` : ""}
@@ -134,7 +134,7 @@ export function generateWeeklyResultsSheetHtml(
   </style>
 </head>
 <body>
-  <h1>${L.resultTitle}</h1>
+  ${reportHeading(L.resultTitle)}
   <div class="subtitle">
     ${L.week}: <strong>${weekLabel(weekDays)}</strong>
     ${shift ? `&nbsp;&nbsp;|&nbsp;&nbsp; ${L.shift}: <strong>${escHtml(shift)}</strong>` : ""}
@@ -261,7 +261,7 @@ export function generateRangePrintHtml(
   </style>
 </head>
 <body>
-  <h1>${titleLabel}</h1>
+  ${reportHeading(titleLabel)}
   <div class="subtitle">${escHtml(startDate)} &ndash; ${escHtml(endDate)} &nbsp;|&nbsp; ${workers.length} ${lang === "ar" ? "عامل" : "workers"}</div>
   <table>
     <thead>

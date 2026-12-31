@@ -1,3 +1,4 @@
+import { formatUsd } from "@/lib/moneyDisplay";
 import { requiresColorLabelPrinting } from "@/lib/labelPrintBranding";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { needsFactoryBaleBannerPicker, withGermanGoodsBaleBrand } from "@/lib/germanGoodsBaleLabels";
@@ -14,7 +15,6 @@ import { printLabelSheets } from "@/lib/labelPrintWindows";
 import type { BaleRow } from "./useBalesHistoryModelTypes";
 import { useBalesHistoryDataModel } from "./useBalesHistoryDataModel";
 import { useBalesHistoryBulkMutations } from "./useBalesHistoryBulkMutations";
-import { formatNumber } from "@/lib/format/numbers";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
@@ -76,7 +76,7 @@ export function useBalesHistoryRowActions({
       void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
       setReturnToStockBale(null);
       const invoiceMsg = data.invoiceNumber
-        ? ` ${t("factory-stock.invoiceUpdatedTo", { invoice: data.invoiceNumber, total: `$${formatNumber(parseFloat(data.newGrandTotal || "0"), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` })}`
+        ? ` ${t("factory-stock.invoiceUpdatedTo", { invoice: data.invoiceNumber, total: `${formatUsd(parseFloat(data.newGrandTotal || "0"))}` })}`
         : "";
       toast({
         title: t("factory-stock.baleReturnedToStock"),

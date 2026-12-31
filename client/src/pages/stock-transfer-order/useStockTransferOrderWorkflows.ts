@@ -1,6 +1,6 @@
 import { formatDate, toIsoLocalDate } from "@/lib/format";
 import { STOCK_TRANSFER_PATHS } from "@/lib/api/stockTransferPaths";
-import { exportFileName } from "@/lib/exportFile";
+import { createPdfExportDocument, exportFileName, loadPdfTable } from "@/lib/exportFile";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import {
   useStockTransferOrderRevisionAndImport,
@@ -107,9 +107,8 @@ export function useStockTransferOrderWorkflows({
   };
 
   const exportPreviewPDF = async () => {
-    const { jsPDF } = await import("jspdf");
-    const autoTable = (await import("jspdf-autotable")).default;
-    const document = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+    const autoTable = await loadPdfTable();
+    const document = await createPdfExportDocument({ orientation: "portrait", unit: "mm", format: "a4" });
     document.setFontSize(14);
     document.text("Transfer Order Preview", 14, 18);
     document.setFontSize(10);

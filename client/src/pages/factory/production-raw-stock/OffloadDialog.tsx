@@ -6,7 +6,7 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { formatNumber } from "@/lib/format";
+import { formatNumber, formatUsd } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Plus, Info, Lock, ChevronsUpDown, Check } from "lucide-react";
 import { factoryCatalog } from "@/i18n/catalog/factory";
@@ -311,7 +311,7 @@ export function OffloadDialog({
                 {mt("factory-raw.estimatedAvgCostKg")}
               </span>
               <span className="text-base font-bold font-mono text-success-soft-foreground">
-                ${estimatedAvgCostKg.toFixed(4)} <span className="text-xs font-normal">USD</span>
+                {formatUsd(estimatedAvgCostKg, 4)} <span className="text-xs font-normal">USD</span>
               </span>
             </div>
           )}

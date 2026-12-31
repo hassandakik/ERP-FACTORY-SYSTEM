@@ -17,7 +17,7 @@ import {
 } from "@/i18n/applicationTranslations";
 import { Download, FileUp, Loader2, Save } from "lucide-react";
 import { ExportButton } from "@/components/export/ReportExportMenu";
-import { exportFileName } from "@/lib/exportFile";
+import { exportFileName, loadExcelJs } from "@/lib/exportFile";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySetupCatalog, factorySetupText } from "@/i18n/catalog/factory-setup";
@@ -66,7 +66,7 @@ export function MhdViewManager() {
 
   const downloadTemplate = async (withProducts: boolean) => {
     try {
-      const { default: ExcelJS } = await import("exceljs");
+      const ExcelJS = await loadExcelJs();
       const workbook = new ExcelJS.Workbook();
       const worksheet = workbook.addWorksheet("MHD View");
       worksheet.columns = [

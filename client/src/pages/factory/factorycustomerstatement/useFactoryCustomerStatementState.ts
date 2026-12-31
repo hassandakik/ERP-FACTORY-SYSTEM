@@ -1,8 +1,7 @@
 // Extracted from ./FactoryCustomerStatement.tsx to keep that module under the source-size cap.
 import { useMemo } from "react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import * as XLSX from "xlsx-js-style";
-import { downloadPriceListTemplate, parsePriceListRows, type PriceListLine } from "./statementHelpers";
+import { downloadPriceListTemplate, readPriceListFile, type PriceListLine } from "./statementHelpers";
 import { useFactoryCustomerStatementData } from "./useFactoryCustomerStatementData";
 import { API } from "@/lib/api/endpoints";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
@@ -215,31 +214,19 @@ function useFactoryCustomerStatementActions({
   const handleExcelUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !priceDestination) return;
-    // Capture the scope before FileReader completes so an import cannot land
+    // Capture the scope before the file is read so an import cannot land
     // in whichever destination happens to be selected later.
     const destination = priceDestination;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      try {
-        const data = new Uint8Array(ev.target?.result as ArrayBuffer);
-        const workbook = XLSX.read(data, { type: "array" });
-        const sheet = workbook.Sheets[workbook.SheetNames[0]];
-        const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: "" });
-        const lines = parsePriceListRows(rows);
-        if (lines.length === 0) {
-          toast({
-            title: t("factory-sales.noValidRowsFound"),
-            description: t("factory-sales.excelMustHaveColumns"),
-            variant: "destructive",
-          });
-          return;
-        }
-        savePricesMutation.mutate({ destination, lines });
-      } catch {
-        toast({ title: t("factory-sales.failedToReadFile"), variant: "destructive" });
-      }
-    };
-    reader.readAsArrayBuffer(file);
+    void readPriceListFile(file)
+      .then((lines) => {
+        if (lines.length > 0) return savePricesMutation.mutate({ destination, lines });
+        toast({
+          title: t("factory-sales.noValidRowsFound"),
+          description: t("factory-sales.excelMustHaveColumns"),
+          variant: "destructive",
+        });
+      })
+      .catch(() => toast({ title: t("factory-sales.failedToReadFile"), variant: "destructive" }));
     e.target.value = "";
   };
 

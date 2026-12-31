@@ -1,3 +1,4 @@
+import { formatUsd } from "@/lib/moneyDisplay";
 /**
  * Expanded price-lines section of a proforma card: the sortable lines table
  * with inline quantity editing, the per-line edit/delete actions, and the
@@ -203,7 +204,7 @@ export function ProformaLinesTable({
                     {formatAmount(effectivePricePerBale(line))}
                     {line.pricingMode === "per_kg" && line.pricePerKg && (
                       <div className="text-[11px] text-muted-foreground font-normal">
-                        ${parseFloat(line.pricePerKg).toFixed(2)}/kg
+                        {formatUsd(parseFloat(line.pricePerKg))}/kg
                       </div>
                     )}
                   </TableCell>

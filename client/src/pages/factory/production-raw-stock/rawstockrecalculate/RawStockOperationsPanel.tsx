@@ -1,3 +1,4 @@
+import { formatUsd } from "@/lib/moneyDisplay";
 import { CheckCircle2, RefreshCw } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -160,7 +161,7 @@ export function RawStockOperationsPanel(props: RawStockOperationsPanelProps) {
                           {formatNumber(r.weightKg)}
                         </TableCell>
                         <TableCell className="text-end font-mono text-xs text-muted-foreground">
-                          ${(r.oldCostPerKgUsd ?? 0).toFixed(6)}
+                          {formatUsd(r.oldCostPerKgUsd ?? 0, 6)}
                         </TableCell>
                         <TableCell className="text-end font-mono text-xs font-medium">
                           {r.fixable ? (

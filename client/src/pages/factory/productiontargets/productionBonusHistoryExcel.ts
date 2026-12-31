@@ -6,7 +6,7 @@ import type ExcelJS from "exceljs";
 import type { ProductionTargetBonusReport } from "@shared/productionTargetBonusReporting";
 import { buildProductionTargetBonusReport } from "@shared/productionTargetBonusReporting";
 import { downloadBlob } from "@/lib/downloadBlob";
-import { exportFileName } from "@/lib/exportFile";
+import { exportFileName, loadExcelJs } from "@/lib/exportFile";
 import {
   addBonusHistorySheet,
   addBonusOverviewSheet,
@@ -42,8 +42,7 @@ export function buildProductionBonusReportWorkbook(
 }
 
 export async function exportProductionBonusHistoryExcel(report: ProductionTargetBonusReport): Promise<void> {
-  const excelModule = await import("exceljs");
-  const runtime = excelModule.default ?? excelModule;
+  const runtime = await loadExcelJs();
   const book = buildProductionBonusReportWorkbook(report, runtime.Workbook, await optionalSpecializedExcelAppearance());
   const buffer = await book.xlsx.writeBuffer();
   const blob = new Blob([buffer], {

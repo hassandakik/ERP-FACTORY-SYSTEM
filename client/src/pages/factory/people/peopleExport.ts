@@ -4,8 +4,8 @@
  * filters, permissions and amounts stay with the page; this module only
  * lays the table out. Heavy libraries load on demand.
  */
-import { reportPrintCss } from "@shared/printStyles";
-import { exportFileName } from "@/lib/exportFile";
+import { reportPrintCss, reportHeading } from "@shared/printStyles";
+import { createPdfExportDocument, exportFileName, loadPdfTable } from "@/lib/exportFile";
 import { formatMoneyDisplay } from "@/lib/moneyDisplay";
 import type { UsdReportProjection } from "@/lib/usdReportProjection";
 import { printDocument } from "@/lib/printDocument";
@@ -165,10 +165,13 @@ function footerRow<Row>(spec: PeopleExportSpec<Row>): string[] | null {
 }
 
 export async function exportPeopleTablePdf<Row>(spec: PeopleExportSpec<Row>): Promise<void> {
-  const [{ jsPDF }, autoTableModule] = await Promise.all([import("jspdf"), import("jspdf-autotable")]);
-  const autoTable = autoTableModule.default;
+  const autoTable = await loadPdfTable();
   const landscape = spec.columns.length > 6;
-  const doc = new jsPDF({ orientation: landscape ? "landscape" : "portrait", unit: "mm", format: "a4" });
+  const doc = await createPdfExportDocument({
+    orientation: landscape ? "landscape" : "portrait",
+    unit: "mm",
+    format: "a4",
+  });
   const pageWidth = doc.internal.pageSize.getWidth();
   doc.setFont("helvetica", "bold");
   doc.setFontSize(13);
@@ -221,8 +224,7 @@ export function peopleTablePrintHtml<Row>(spec: PeopleExportSpec<Row>): string {
 <style>${reportPrintCss({ landscape: spec.columns.length > 6 })}</style>
 </head>
 <body>
-<h1>${escapeHtml(spec.title)}</h1>
-${lines.map((line) => `<div class="subtitle">${escapeHtml(line)}</div>`).join("")}
+${reportHeading(spec.title, lines)}
 <table><thead><tr>${head}</tr></thead><tbody>${body}</tbody>${foot}</table>
 </body>
 </html>`;

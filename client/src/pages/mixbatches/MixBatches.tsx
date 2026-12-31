@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { CreateMixBatchDialog } from "../../components/CreateMixBatchDialog";
 import { EditMixBatchDialog } from "../../components/EditMixBatchDialog";
-import { formatNumber } from "@/lib/format";
+import { formatNumber, formatUsd } from "@/lib/format";
 import { recordedMixBatchCost, summarizeRecordedMixBatches } from "@/lib/recordedMixBatchCost";
 import { BatchDetail, useMixBatchesState } from "./useMixBatchesState";
 import { MixBatchesDialogSection } from "./MixBatchesDialogSection";
@@ -170,10 +170,10 @@ export default function MixBatches() {
                     header: t("mixbatches.costPerKg"),
                     align: "end",
                     className: "font-mono",
-                    cell: (batch) => `$${recordedMixBatchCost(batch).costPerKg.toFixed(4)}`,
+                    cell: (batch) => `${formatUsd(recordedMixBatchCost(batch).costPerKg, 4)}`,
                     footer: (
                       <span data-testid="text-summary-blended-cost">
-                        ${summary.costPerKg.toFixed(4)}
+                        {formatUsd(summary.costPerKg, 4)}
                         <span className="text-xs text-muted-foreground font-normal">/kg</span>
                       </span>
                     ),

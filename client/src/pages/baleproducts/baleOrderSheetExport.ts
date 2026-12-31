@@ -13,7 +13,7 @@ import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
  */
 import type { Cell as ExcelCell, FillPattern } from "exceljs";
 import { downloadBlob } from "@/lib/downloadBlob";
-import { exportFileName } from "@/lib/exportFile";
+import { exportFileName, loadExcelJs } from "@/lib/exportFile";
 import { hmdLogoPath } from "./utils";
 import type { BaleOrderSheetInput } from "./baleOrderSheetExportTypes";
 import { writeNoPriceBaleOrderSheet } from "./baleOrderSheetExportNoPrice";
@@ -25,8 +25,7 @@ export async function downloadPricedBaleOrderSheet(
   options: BaleOrderSheetInput & { priceType: "selling" | "production" }
 ): Promise<{ priceHeader: string }> {
   const { priceType, products, categoryMap } = options;
-  const ExcelJSModule = await import("exceljs");
-  const ExcelJS = ExcelJSModule.default ?? ExcelJSModule;
+  const ExcelJS = await loadExcelJs();
 
   const priceHeader = priceType === "selling" ? "Selling Price" : "Production Price";
   const today = getAppDate();
@@ -218,6 +217,5 @@ export async function downloadPricedBaleOrderSheet(
 
 export async function downloadNoPriceBaleOrderSheet(options: BaleOrderSheetInput): Promise<void> {
   const { products, categoryMap } = options;
-  const ExcelJSModule = await import("exceljs");
-  await writeNoPriceBaleOrderSheet({ products, categoryMap, ExcelJSModule });
+  await writeNoPriceBaleOrderSheet({ products, categoryMap });
 }

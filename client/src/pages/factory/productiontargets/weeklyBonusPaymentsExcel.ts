@@ -6,7 +6,7 @@ import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factoryOperationalStyle";
 import type ExcelJS from "exceljs";
 import { downloadBlob } from "@/lib/downloadBlob";
-import { exportFileName } from "@/lib/exportFile";
+import { exportFileName, loadExcelJs } from "@/lib/exportFile";
 import { factoryProductionText } from "@/i18n/catalog/factory-production";
 
 export interface WeeklyBonusPaymentExportRow {
@@ -259,8 +259,7 @@ export async function exportWeeklyBonusPaymentsExcel(
   start: string,
   end: string
 ): Promise<void> {
-  const imported = await import("exceljs");
-  const runtime = imported.default ?? imported;
+  const runtime = await loadExcelJs();
   const workbook = buildWeeklyBonusPaymentsWorkbook(
     rows,
     start,

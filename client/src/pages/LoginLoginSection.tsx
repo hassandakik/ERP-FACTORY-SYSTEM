@@ -1,4 +1,5 @@
 // Extracted from ./Login.tsx to keep that module under the source-size cap.
+import { PlainPageTitle } from "@/components/PlainPageTitle";
 import type { CSSProperties } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -306,10 +307,8 @@ function LoginMobileBrand() {
       >
         <img src="/hmd-logo-new.jpeg" alt={t("login.hmdInternationalGroup")} className="w-full h-full object-cover" />
       </div>
-      <h1 className="text-base font-bold text-foreground tracking-tight">{t("login.hmdInternationalGroup")}</h1>
-      <p className="text-[0.7rem] text-muted-foreground tracking-widest uppercase mt-0.5">
-        {t("login.erpPosPlatform")}
-      </p>
+      <PlainPageTitle className="text-base tracking-tight">{t("login.hmdInternationalGroup")}</PlainPageTitle>
+      <p className="text-[0.7rem] uppercase tracking-widest text-muted-foreground">{t("login.erpPosPlatform")}</p>
     </div>
   );
 }

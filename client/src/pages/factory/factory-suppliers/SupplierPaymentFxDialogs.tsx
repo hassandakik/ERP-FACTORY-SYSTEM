@@ -1,3 +1,4 @@
+import { formatUsd as formatFixedUsd } from "@/lib/moneyDisplay";
 // The supplier payment dialog, with the currency settlement dialog beside it.
 import { z } from "zod";
 import { FormAccountField } from "@/components/form-dialog/FormAccountField";
@@ -7,7 +8,6 @@ import { numberText, requiredChoice } from "@/components/form-dialog/formSchemas
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { SupplierFxConversionDialog, type SupplierPaymentFxDialogsProps } from "./SupplierFxConversionDialog";
-import { formatNumber } from "@/lib/format/numbers";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySuppliersCatalog } from "@/i18n/catalog/factory-suppliers";
 
@@ -143,12 +143,7 @@ function RecordPaymentDialog({
           />
           {amount && fxRateToUsd && parseFloat(fxRateToUsd) > 0 && (
             <p className="text-sm font-medium mt-1.5 text-primary">
-              = $
-              {formatNumber(parseFloat(amount) / parseFloat(fxRateToUsd), {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              })}{" "}
-              USD
+              = {formatFixedUsd(parseFloat(amount) / parseFloat(fxRateToUsd))} USD
             </p>
           )}
         </div>

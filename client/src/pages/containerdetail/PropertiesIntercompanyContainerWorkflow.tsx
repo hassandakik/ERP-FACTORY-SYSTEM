@@ -84,6 +84,7 @@ export default function PropertiesIntercompanyContainerWorkflow({ containerId }:
           </div>
         </div>
         <p className="text-xs text-muted-foreground">{closed ? copy.closed : copy.confirm}</p>
+        {/* ui-unification-local-tabs: a card on the container page, and closing the container picks the tab */}
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList className="flex h-auto flex-wrap">
             <TabsTrigger value="linked" disabled={closed} data-testid="tab-properties-linked-po">

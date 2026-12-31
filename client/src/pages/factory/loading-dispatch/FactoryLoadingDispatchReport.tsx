@@ -1,3 +1,4 @@
+import { PlainPageTitle } from "@/components/PlainPageTitle";
 import { renderCode } from "@/components/CodeLabel";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import type { Report } from "./useFactoryLoadingDispatchReportStateTypes";
@@ -51,11 +52,11 @@ export default function FactoryLoadingDispatchReport() {
             <Truck className="h-6 w-6" />
           </div>
           <div>
-            <h1 className="text-xl font-bold sm:text-2xl">
+            <PlainPageTitle className="sm:text-2xl">
               {tNode("factory-loading.factoryDispatch", {
                 value: activeReport.trip ? t("factory-loading.manifest") : t("factory-loading.reconciliation"),
               })}
-            </h1>
+            </PlainPageTitle>
             <p className="mt-1 text-sm font-semibold">
               {tNode("factory-loading.container", {
                 recordLabel,

@@ -1,9 +1,9 @@
+import { formatUsd } from "@/lib/moneyDisplay";
 import { forwardRef, useImperativeHandle, useState, useRef, useMemo, useEffect, useCallback } from "react";
 import { Input } from "@/components/ui/input";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { searchAny } from "@shared/searchNormalization";
-import { formatNumber } from "@/lib/format/numbers";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { panelsText, panelsCatalog } from "@/i18n/catalog/panels";
 
@@ -266,11 +266,7 @@ AccountAutocomplete.displayName = "AccountAutocomplete";
 function AccountOptionBalance({ account }: { account: CombinedAccount }) {
   return (
     <span className="text-sm text-muted-foreground font-mono">
-      $
-      {formatNumber(parseFloat(account.balance || "0"), {
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 2,
-      })}
+      {formatUsd(parseFloat(account.balance || "0"), 0, 2)}
     </span>
   );
 }

@@ -5,6 +5,7 @@
  * The brand colours are CSS variables, so the page takes the company's accent
  * colour from `brandCssVariables` without its HTML being built again.
  */
+import { escapeHtml } from "./escapeHtml";
 import { PDF, printedBrandColors } from "./reportColors";
 
 const BRAND_VARIABLES = {
@@ -70,4 +71,10 @@ export function reportPrintCss({ landscape, margin = "10mm", fontSize = "9pt" }:
   @media screen { body { padding: 20px; } }
   @media print { button, .no-print { display: none; } }
 `;
+}
+
+/** A printed report's title and the quiet lines under it. Pass plain text: it is escaped here. */
+export function reportHeading(title: string, lines: readonly string[] = []): string {
+  const under = lines.map((line) => `<div class="subtitle">${escapeHtml(line)}</div>`).join("");
+  return `<h1>${escapeHtml(title)}</h1>${under}`;
 }

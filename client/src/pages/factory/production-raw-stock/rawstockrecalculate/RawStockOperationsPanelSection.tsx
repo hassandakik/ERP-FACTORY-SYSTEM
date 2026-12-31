@@ -6,9 +6,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
-import { formatNumber, formatDate } from "@/lib/format";
+import { formatNumber, formatDate, formatUsd } from "@/lib/format";
 import { labelled } from "../../shared/factoryA11yProps";
-import { badgePct, statusBadge } from "./presentation";
+import { badgePct, signedUsd, statusBadge } from "./presentation";
 import { getRawStockErrorMessage } from "../useRawStockRecalculate";
 import { useRawStockOperationsPanelState } from "./useRawStockOperationsPanelState";
 import { RawStockRecalcActions } from "./RawStockRecalcActions";
@@ -213,16 +213,16 @@ export function RawStockOperationsPanelSection({
                               {formatNumber(b.weightKgFromSelectedContainers)}
                             </TableCell>
                             <TableCell className="text-end font-mono text-xs text-muted-foreground">
-                              ${(b.oldCostPerKg ?? 0).toFixed(6)}
+                              {formatUsd(b.oldCostPerKg ?? 0, 6)}
                             </TableCell>
                             <TableCell className="text-end font-mono text-xs font-medium">
-                              ${(b.newCostPerKg ?? 0).toFixed(6)}
+                              {formatUsd(b.newCostPerKg ?? 0, 6)}
                             </TableCell>
                             <TableCell className="text-end font-mono text-xs">
-                              {(b.costDifferencePerKg ?? 0) > 0 ? "+" : ""}${(b.costDifferencePerKg ?? 0).toFixed(6)}
+                              {signedUsd(b.costDifferencePerKg ?? 0, 6)}
                             </TableCell>
                             <TableCell className="text-end font-mono text-xs">
-                              {(b.totalCostDifference ?? 0) > 0 ? "+" : ""}${(b.totalCostDifference ?? 0).toFixed(2)}
+                              {signedUsd(b.totalCostDifference ?? 0)}
                             </TableCell>
                             <TableCell className="text-end">{badgePct(b.diffPct)}</TableCell>
                             <TableCell className="text-end font-mono text-xs text-muted-foreground">
@@ -242,10 +242,10 @@ export function RawStockOperationsPanelSection({
                                   {tNode("factory-raw.kg19", { weightKg: formatNumber(sc.weightKg) })}
                                 </TableCell>
                                 <TableCell className="text-end font-mono text-[11px] text-muted-foreground">
-                                  ${(sc.oldCostPerKgUsd ?? 0).toFixed(6)}
+                                  {formatUsd(sc.oldCostPerKgUsd ?? 0, 6)}
                                 </TableCell>
                                 <TableCell className="text-end font-mono text-[11px]">
-                                  ${(sc.newCostPerKgUsd ?? 0).toFixed(6)}
+                                  {formatUsd(sc.newCostPerKgUsd ?? 0, 6)}
                                 </TableCell>
                                 <TableCell colSpan={4} />
                               </TableRow>
@@ -303,10 +303,10 @@ function SelectSection({
             )}
           </TableCell>
           <TableCell className="text-end font-mono text-xs text-muted-foreground">
-            ${(row.old?.costPerKgUsd ?? 0).toFixed(6)}
+            {formatUsd(row.old?.costPerKgUsd ?? 0, 6)}
           </TableCell>
           <TableCell className="text-end font-mono text-xs font-medium text-foreground">
-            ${(row.next?.costPerKgUsd ?? 0).toFixed(6)}
+            {formatUsd(row.next?.costPerKgUsd ?? 0, 6)}
           </TableCell>
           <TableCell className="text-end">{badgePct(row.diffPct)}</TableCell>
         </TableRow>

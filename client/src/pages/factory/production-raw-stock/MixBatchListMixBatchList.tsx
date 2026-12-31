@@ -1,7 +1,7 @@
 // Extracted from ./MixBatchList.tsx to keep that module under the source-size cap.
 import { useMemo } from "react";
 import { MixIntegritySection } from "./MixIntegritySection";
-import { formatNumber, formatQuantity } from "@/lib/format";
+import { formatNumber, formatQuantity, formatUsd } from "@/lib/format";
 import { recordedMixBatchCost, summarizeRecordedMixBatches } from "@/lib/recordedMixBatchCost";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { BLUE_HEAD_CLASS } from "@/components/pageLook";
@@ -128,7 +128,7 @@ export function MixBatchList({
                     {t("factory-raw.blendedCost")}
                   </div>
                   <div className="mt-0.5 font-mono text-sm font-bold" data-testid="text-mix-mobile-summary-cost">
-                    ${blendedCost.toFixed(4)}/kg
+                    {formatUsd(blendedCost, 4)}/kg
                   </div>
                 </div>
                 <div>
@@ -213,7 +213,7 @@ export function MixBatchList({
                         </TableCell>
                         <TableCell className="text-end font-mono text-sm">{formatNumber(total)}</TableCell>
                         <TableCell className="text-end font-mono text-sm">
-                          ${recordedMixBatchCost(batch).costPerKg.toFixed(4)}/kg
+                          {formatUsd(recordedMixBatchCost(batch).costPerKg, 4)}/kg
                         </TableCell>
                         <MixBatchRowActions
                           onEdit={onEdit}
@@ -270,7 +270,7 @@ export function MixBatchList({
                       className="px-4 py-3 text-end font-mono font-semibold text-sm"
                       data-testid="text-mix-summary-cost"
                     >
-                      ${blendedCost.toFixed(4)}/kg
+                      {formatUsd(blendedCost, 4)}/kg
                     </TableCell>
                     <TableCell />
                   </TableRow>
@@ -319,7 +319,7 @@ function TotalSection({
       </div>
       <div className="rounded-lg bg-muted/40 p-2">
         <div className="text-[11px] uppercase tracking-wide text-muted-foreground">{t("factory-raw.costKg")}</div>
-        <div className="mt-0.5 font-mono font-semibold">${cost.toFixed(4)}</div>
+        <div className="mt-0.5 font-mono font-semibold">{formatUsd(cost, 4)}</div>
       </div>
       <div className="rounded-lg bg-muted/40 p-2">
         <div className="text-[11px] uppercase tracking-wide text-muted-foreground">{t("factory-raw.used")}</div>

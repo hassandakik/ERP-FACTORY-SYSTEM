@@ -1,3 +1,4 @@
+import { formatUsd } from "@/lib/moneyDisplay";
 import { Link } from "wouter";
 import { PageHeader } from "@/components/PageHeader";
 import { ReportExportMenu } from "@/components/export/ReportExportMenu";
@@ -9,7 +10,6 @@ import { Plus, Package, Eye, Ban, Truck, Check } from "lucide-react";
 import { useContainerSpViewState, type ContainerSpViewProps } from "./useContainerSpViewState";
 import { ContainerSpViewFilters } from "./ContainerSpViewFilters";
 import { activationProps } from "@/lib/keyboardActivation";
-import { formatNumber } from "@/lib/format/numbers";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { containersCatalog, ContainersMessage } from "@/i18n/catalog/containers";
 
@@ -158,9 +158,7 @@ export function ContainerSpView(props: ContainerSpViewProps) {
                 </div>
                 <div className="text-start sm:text-end">
                   <p className="text-xs text-muted-foreground">{t("containers.totalUsd")}</p>
-                  <p className="text-sm font-mono font-semibold">
-                    ${formatNumber(c.totalUsd, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  </p>
+                  <p className="text-sm font-mono font-semibold">{formatUsd(c.totalUsd)}</p>
                 </div>
                 {canCancel && c._source === "sp" && c.status === "open" && (
                   <Button

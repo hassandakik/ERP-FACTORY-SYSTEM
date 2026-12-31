@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import { apiRequest } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import { formatNumber } from "@/lib/format/numbers";
+import { formatUsd, formatUsdOrZero } from "@/lib/moneyDisplay";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
 import { useSaveAction } from "@/hooks/use-save-action";
@@ -59,8 +59,6 @@ interface Props {
   isSupervisor: boolean;
   onFinalized: () => void;
 }
-const money = (v: string | undefined) =>
-  formatNumber(Number(v ?? 0), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const errorText = (e: unknown) =>
   e instanceof Error ? e.message : factoryLoadingText("factory-loading.unableToFinalizeCombined");
 export default function FactoryDispatchCombinedInvoicePanel(props: Props) {
@@ -100,7 +98,7 @@ export default function FactoryDispatchCombinedInvoicePanel(props: Props) {
                 <CheckCircle2 className="h-4 w-4 text-success-soft-foreground" />
                 {tNode("factory-loading.invoiceFinalized", { invoiceNumber: value.invoiceNumber })}
               </p>
-              <p className="font-mono text-base font-bold">$ {money(value.finalization?.finalInvoiceTotal)}</p>
+              <p className="font-mono text-base font-bold">{formatUsdOrZero(value.finalization?.finalInvoiceTotal)}</p>
               <p>
                 {tNode("factory-loading.tripsShippedBales", {
                   tripCount: value.finalization?.tripCount ?? 0,
@@ -128,21 +126,21 @@ export default function FactoryDispatchCombinedInvoicePanel(props: Props) {
               <div className="space-y-1 rounded-lg border p-3 text-xs">
                 <div className="flex justify-between">
                   <span>{t("factory-loading.alreadyPostedTripCustomer")}</span>
-                  <strong className="font-mono">$ {money(value.tripCustomerTotal)}</strong>
+                  <strong className="font-mono">{formatUsdOrZero(value.tripCustomerTotal)}</strong>
                 </div>
                 <div className="flex justify-between text-muted-foreground">
                   <span>{t("factory-loading.dispatchChargesIncludedAbove")}</span>
                   <span className="font-mono">
-                    $ {money((Number(value.tripBillableCharges ?? 0) - Number(value.tripDiscounts ?? 0)).toFixed(2))}
+                    {formatUsd(Number(value.tripBillableCharges ?? 0) - Number(value.tripDiscounts ?? 0))}
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span>{t("factory-loading.originalOrderChargesNot")}</span>
-                  <strong className="font-mono">$ {money(value.originalOrderCharges)}</strong>
+                  <strong className="font-mono">{formatUsdOrZero(value.originalOrderCharges)}</strong>
                 </div>
                 <div className="flex justify-between border-t pt-2">
                   <span className="font-bold">{t("factory-loading.oneFinalInvoice")}</span>
-                  <strong className="font-mono">$ {money(value.finalInvoiceTotal)}</strong>
+                  <strong className="font-mono">{formatUsdOrZero(value.finalInvoiceTotal)}</strong>
                 </div>
                 <p className="text-[11px] text-muted-foreground">{t("factory-loading.oneCombinedDispatchCharge")}</p>
               </div>
@@ -155,7 +153,7 @@ export default function FactoryDispatchCombinedInvoicePanel(props: Props) {
                         {c.name}
                         {c.alreadyPosted ? ` ${t("factory-loading.alreadyPosted")}` : ""}
                       </span>
-                      <span className="font-mono">$ {money(c.amount)}</span>
+                      <span className="font-mono">{formatUsdOrZero(c.amount)}</span>
                     </div>
                   ))}
                 </div>

@@ -1,3 +1,4 @@
+import { PlainPageTitle } from "@/components/PlainPageTitle";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import {
   pressingTab,
@@ -5,16 +6,16 @@ import {
   groundScanTab,
   historyTab,
   tabHeading,
-  isVisibleTab,
   fallbackTab,
   resolveScopedAccess,
 } from "./baleEntryTabs";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ScanLine, CalendarDays, Factory, Target, Cog } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FactoryMobileHeader, FactoryMobileHeaderActions, FactoryMobilePage } from "@/components/ui/factory-mobile";
+import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import { LabelPrintSettings } from "@/components/LabelPrintSettings";
 
 import PressingMachineManagement from "./PressingMachineManagement";
@@ -40,6 +41,15 @@ import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
+const STOCK_ENTRY_TABS = [
+  "entry",
+  "history",
+  "ground-scan",
+  "daily-scan",
+  "pressing-machines",
+  "production-targets",
+] as const;
+
 export default function BaleStockEntry() {
   const { t } = useModuleTranslation(factoryProductionCatalog);
   const { selectedCompany } = useCompany();
@@ -48,15 +58,6 @@ export default function BaleStockEntry() {
   const { language } = useApplicationLanguage();
   const tr = (key: Parameters<typeof translateFactoryStaffTrackingText>[0]) =>
     translateFactoryStaffTrackingText(key, language);
-  // Track which tabs have ever been activated so we only mount heavy components on demand.
-  const requestedProductionTargets = new URLSearchParams(window.location.search).get("tab") === "production-targets";
-  const [mountedTabs, setMountedTabs] = useState<Set<string>>(
-    () => new Set([requestedProductionTargets ? "production-targets" : "entry"])
-  );
-  const [activeTab, setActiveTab] = useState(requestedProductionTargets ? "production-targets" : "entry");
-
-  const handleTabChange = (tab: string) => setMountedTabs((prev) => (prev.has(tab) ? prev : new Set([...prev, tab])));
-
   const { data: settings } = useQuery({
     queryKey: companyQueryKey(API.factory.settings.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
@@ -109,16 +110,26 @@ export default function BaleStockEntry() {
       ? "history"
       : fallbackTab(showGroundScan, showDailyScan, showPressingMachines, showProductionTargets);
 
-  const activeTabVisible =
-    isVisibleTab(activeTab, showEntry, showHistory, showGroundScan, showDailyScan) ||
-    (activeTab === "pressing-machines" && showPressingMachines) ||
-    (activeTab === "production-targets" && showProductionTargets);
-
-  useEffect(() => {
-    if (activeTabVisible) return;
-    setActiveTab(defaultTab);
-    setMountedTabs((prev) => (prev.has(defaultTab) ? prev : new Set([...prev, defaultTab])));
-  }, [activeTabVisible, defaultTab]);
+  const visibleTabs = [
+    showEntry && "entry",
+    showHistory && "history",
+    showGroundScan && "ground-scan",
+    showDailyScan && "daily-scan",
+    showPressingMachines && "pressing-machines",
+    showProductionTargets && "production-targets",
+  ].filter((tab) => tab !== false);
+  // The open tab is in the address, so a link, a refresh and Back return to it.
+  const [activeTab, setActiveTab] = useHubQueryState<string>({
+    key: "tab",
+    allowedValues: visibleTabs,
+    knownValues: STOCK_ENTRY_TABS,
+    defaultValue: defaultTab,
+    omitDefault: true,
+  });
+  // Tabs opened so far: the heavy ones are mounted only on demand, and then stay.
+  const [openedTabs, setOpenedTabs] = useState<readonly string[]>([]);
+  if (!openedTabs.includes(activeTab)) setOpenedTabs([...openedTabs, activeTab]);
+  const mountedTabs = new Set(openedTabs);
 
   // The page still loads today's production session for permitted users
   // (tests/ui/factory-permission-query-gating.test.tsx pins this request).
@@ -141,14 +152,7 @@ export default function BaleStockEntry() {
   }
 
   const renderFactoryProductionTargets = () => (
-    <Tabs
-      value={activeTab}
-      onValueChange={(tab) => {
-        setActiveTab(tab);
-        handleTabChange(tab);
-      }}
-      className="min-w-0"
-    >
+    <Tabs value={activeTab} onValueChange={setActiveTab} className="min-w-0">
       <TabsList aria-label={t("factory-production.baleStockEntrySections")} className="bale-stock-entry-tabs">
         {showEntry && (
           <TabsTrigger value="entry" data-testid="tab-stock-entry">
@@ -183,13 +187,7 @@ export default function BaleStockEntry() {
       </TabsList>
       {showEntry && (
         <TabsContent value="entry" className="mt-4 min-w-0">
-          <StockEntryTab
-            showHistory={showHistory}
-            onOpenHistory={() => {
-              setActiveTab("history");
-              handleTabChange("history");
-            }}
-          />
+          <StockEntryTab showHistory={showHistory} onOpenHistory={() => setActiveTab("history")} />
         </TabsContent>
       )}
       {historyTab(showHistory, mountedTabs)}
@@ -213,11 +211,11 @@ export default function BaleStockEntry() {
             <ScanLine className="h-5 w-5 text-success-soft-foreground" />
           </div>
           <div className="min-w-0">
-            <h1 className="wrap-break-word text-lg font-bold leading-tight sm:text-xl">
+            <PlainPageTitle className="wrap-break-word text-lg leading-tight sm:text-xl">
               {activeTab === "pressing-machines"
                 ? t("factory-production.pressingMachines")
                 : t("factory-production.baleStockEntry")}
-            </h1>
+            </PlainPageTitle>
             <p className="mt-0.5 wrap-break-word text-sm leading-snug text-muted-foreground">{tabHeading(activeTab)}</p>
           </div>
         </div>

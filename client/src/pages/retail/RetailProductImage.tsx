@@ -197,7 +197,7 @@ export function RetailPhotoGallery({
                 type="button"
                 size="icon"
                 variant="secondary"
-                className="absolute start-2 top-1/2 z-10 h-11 w-11 -translate-y-1/2 rounded-full border bg-background/90 shadow-lg backdrop-blur-sm sm:start-3"
+                className="absolute start-2 top-1/2 z-10 h-11 w-11 -translate-y-1/2 rounded-full border bg-background/90 backdrop-blur-sm sm:start-3"
                 onClick={() => show(selectedIndex - 1)}
                 aria-label={t("retail.retailProductImage.previousPhoto")}
               >
@@ -207,7 +207,7 @@ export function RetailPhotoGallery({
                 type="button"
                 size="icon"
                 variant="secondary"
-                className="absolute end-2 top-1/2 z-10 h-11 w-11 -translate-y-1/2 rounded-full border bg-background/90 shadow-lg backdrop-blur-sm sm:end-3"
+                className="absolute end-2 top-1/2 z-10 h-11 w-11 -translate-y-1/2 rounded-full border bg-background/90 backdrop-blur-sm sm:end-3"
                 onClick={() => show(selectedIndex + 1)}
                 aria-label={t("retail.retailProductImage.nextPhoto")}
               >

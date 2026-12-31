@@ -9,7 +9,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { formatNumber } from "@/lib/format";
+import { formatNumber, formatUsd } from "@/lib/format";
 
 import type { PostOffloadDialogProps } from "./postoffloaddialog/types";
 import { RateCell } from "./postoffloaddialog/components/RateCell";
@@ -234,7 +234,7 @@ export function PostOffloadDialog(props: PostOffloadDialogProps) {
                         <div className="flex justify-between">
                           <span>{t("factory-containers.inventoryValueApplied")}</span>
                           <span className="font-mono">
-                            ${parseFloat(editingCharge.supplierInventoryValueDeltaUsd).toFixed(6)}
+                            {formatUsd(parseFloat(editingCharge.supplierInventoryValueDeltaUsd), 6)}
                           </span>
                         </div>
                       )}

@@ -1,4 +1,4 @@
-import * as XLSX from "xlsx-js-style";
+import { loadStyledSheets } from "@/lib/exportFile";
 import { type LedgerSplitFields, type NotInLedgerRowFields } from "./NotInLedgerParts";
 import { factorySalesText } from "@/i18n/catalog/factory-sales";
 
@@ -92,6 +92,7 @@ export function parsePriceListRows(rows: Record<string, unknown>[]): PriceListLi
 
 /** Downloads the agreed-price upload template (rejects if the browser cannot save it). */
 export async function downloadPriceListTemplate(): Promise<void> {
+  const XLSX = await loadStyledSheets();
   // The first sheet matches the importer headers and contains no fake example articles.
   const workbook = XLSX.utils.book_new();
   const sheet = XLSX.utils.aoa_to_sheet([["article_code", "price"]]);
@@ -121,4 +122,12 @@ export async function downloadPriceListTemplate(): Promise<void> {
   };
   XLSX.utils.book_append_sheet(workbook, guide, "Instructions");
   await XLSX.writeFile(workbook, "agreed-prices-upload-template.xlsx");
+}
+
+/** The agreed prices in an uploaded Excel or CSV file's first sheet. */
+export async function readPriceListFile(file: File): Promise<PriceListLine[]> {
+  const [XLSX, data] = await Promise.all([loadStyledSheets(), file.arrayBuffer()]);
+  const workbook = XLSX.read(new Uint8Array(data), { type: "array" });
+  const sheet = workbook.Sheets[workbook.SheetNames[0]];
+  return parsePriceListRows(XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: "" }));
 }
