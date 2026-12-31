@@ -1,4 +1,4 @@
-import { Fragment, useId, useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { phoneActionRuns, type headerActionList } from "@/components/pageHeaderActionList";
@@ -24,15 +24,11 @@ export function PageHeaderActions({ actions }: { actions: ReturnType<typeof head
   const idOf = (index: number) => `${extraId}-${index}`;
   return (
     <>
-      {runs.map((run, index) =>
-        run.hidden ? (
-          <HiddenActions key={idOf(index)} id={idOf(index)} expanded={expanded}>
-            {run.actions}
-          </HiddenActions>
-        ) : (
-          <Fragment key={idOf(index)}>{run.actions}</Fragment>
-        )
-      )}
+      {runs.map((run, index) => (
+        <ActionRun key={idOf(index)} id={idOf(index)} hidden={run.hidden} expanded={expanded}>
+          {run.actions}
+        </ActionRun>
+      ))}
       <Button
         type="button"
         variant="outline"
@@ -49,7 +45,16 @@ export function PageHeaderActions({ actions }: { actions: ReturnType<typeof head
   );
 }
 
-function HiddenActions({ id, expanded, children }: { id: string; expanded: boolean; children: ReactNode }) {
+interface ActionRunProps {
+  id: string;
+  /** Whether a phone keeps these actions behind More. */
+  hidden: boolean;
+  expanded: boolean;
+  children: ReactNode;
+}
+
+function ActionRun({ id, hidden, expanded, children }: ActionRunProps) {
+  if (!hidden) return <>{children}</>;
   return (
     <div
       id={id}
