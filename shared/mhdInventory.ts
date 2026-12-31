@@ -1,4 +1,7 @@
+export type MhdFactoryLink = { productId: number; quantity: number } | "conflict";
+
 export interface MhdMatches {
+  beirutStockLinks?: Record<number, Record<number, MhdFactoryLink>>;
   beirutStock?: Record<number, number | "conflict">;
   sourceCodes?: Record<number, string[]>;
   sourceCompanyId: number;

@@ -10,6 +10,7 @@ interface StockRow {
   groupKeys: Set<string>;
   quantities: Map<string, number>;
   values: Map<string, Decimal>;
+  itemRefs: Map<number, Set<number>>;
 }
 
 function itemKey(company: number, item: Line) {
@@ -48,7 +49,11 @@ export function companyStockRows(slices: StockSlice[], groups: readonly string[]
         groupKeys: new Set(),
         quantities: new Map(),
         values: new Map(),
+        itemRefs: new Map(),
       };
+      const ids = row.itemRefs.get(slice.companyId) ?? new Set<number>();
+      ids.add(item.itemId);
+      row.itemRefs.set(slice.companyId, ids);
       row.names.add(item.name);
       row.groupKeys.add(groupKey(item));
       const column = slice.companyId + "/" + item.locationId;
