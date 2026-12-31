@@ -780,8 +780,8 @@ jobs:
             scripts/hmd-connector-contract-check.mjs
             scripts/lib/hmd-connector-contract.mjs
             tests/hmd-connector-contract.node.test.mjs
-            tests/hmd-connector-administration.node.test.mjs
-            tests/helpers/hmdConnectorAdministration.mjs
+            tests/hmd-connector-later-reviews.node.test.mjs
+            tests/helpers/hmdConnectorLaterReviews.mjs
       - name: Set up canonical Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
@@ -800,7 +800,7 @@ jobs:
           sparse-checkout: audit
       - name: Verify connector contract and regression tests
         run: |
-          node --test tests/hmd-connector-contract.node.test.mjs tests/hmd-connector-administration.node.test.mjs
+          node --test tests/hmd-connector-contract.node.test.mjs tests/hmd-connector-later-reviews.node.test.mjs
           node scripts/hmd-connector-contract-check.mjs . connector-audit
 
   ci-gate:

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { administrationDelta } from "./helpers/hmdConnectorAdministration.mjs";
+import { readBeforeLaterReviews as readCurrent } from "./helpers/hmdConnectorLaterReviews.mjs";
 import {
   checkConnectorContract,
   reconcileRoutes,
@@ -118,7 +118,6 @@ for (const [name, mutate] of [
     assert.throws(() => checkConnectorContract(input));
   });
 
-const readCurrent = administrationDelta.read;
 const accessPath = "config/route-access-manifest.json";
 const historicalBase = "5a48dff5533d58a62ae341d3f5b3c86d89ba3191";
 const artworkAccess = {

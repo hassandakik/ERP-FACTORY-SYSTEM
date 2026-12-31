@@ -524,3 +524,17 @@ function applySourceChanges(changes,evidence){
     }
   }
 }
+
+// Split voucher plans are interactive financial schedules, not connector tools.
+export function verifySplitVoucherDelta(review, earlier, read) {
+  assert.deepEqual(review.additions, [
+    "GET /api/split-voucher-plans#1",
+    "POST /api/split-voucher-plans#1",
+    "POST /api/split-voucher-plans/cancel#1",
+  ]);
+  return verifyReviewedRouteDelta(review, earlier, read, {
+    additions: 3,
+    guardChanges: 0,
+    pattern: /^(GET|POST) \/api\/split-voucher-plans(\/cancel)?#1$/,
+  });
+}

@@ -14,6 +14,9 @@ function stagedSchemaVersion() {
   return files.sort().at(-1)?.slice(0, -".sql".length);
 }
 
+/** Built without a certificate (scripts/build-release.ps1): the app then takes updates by their hash alone. */
+const unsigned = process.env.DAKZO_UNSIGNED === "true";
+
 module.exports = {
   appId: "com.hmdinternationalgroup.hmderpfactorysystem",
   productName: "DAKZO ERP + Factory",
@@ -64,7 +67,7 @@ module.exports = {
   },
 
   extraMetadata: {
-    dakzoFingerprint: process.env.DAKZO_CERT_SHA256,
+    ...(unsigned ? { dakzoUnsigned: true } : { dakzoFingerprint: process.env.DAKZO_CERT_SHA256 }),
     version: process.env.APP_VERSION || require("./package.json").version,
   },
 
@@ -80,7 +83,8 @@ module.exports = {
       url: "https://github.com/hassandakik/ERP-FACTORY-SYSTEM/releases/download/desktop-updates/",
       useMultipleRangeRequest: false,
     },
-    verifyUpdateCodeSignature: true,
+    // An unsigned app told to check the publisher would refuse every update.
+    verifyUpdateCodeSignature: !unsigned,
     // Copied into latest.yml; the app installs only what fits the cloud's schema.
     releaseInfo: { releaseNotes: process.env.DAKZO_NOTES, vendor: { schemaVersion: stagedSchemaVersion() } },
 

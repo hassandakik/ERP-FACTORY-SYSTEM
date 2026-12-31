@@ -1,0 +1,7 @@
+{
+  "bump": "minor",
+  "created": "2026-12-31T06:20:52.496Z",
+  "changes": [
+    "Create split payment and journal vouchers with prepaid expenses or scheduled payments, a monthly posting preview, and automatic dated journals."
+  ]
+}
