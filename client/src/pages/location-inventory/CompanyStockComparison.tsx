@@ -34,7 +34,7 @@ import type { Company } from "@/contexts/CompanyContext";
 import { fetchCompanyStock, LOCATION_INVENTORY_PATHS, type StockSlice } from "@/lib/api/locationInventoryReads";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ChevronDown, Package } from "lucide-react";
-import { companyStockGroups, companyStockRows, sumCompanyStockValues } from "./companyStockRows";
+import { companyStockGroups, companyStockRows, orderedStockRows, sumCompanyStockValues } from "./companyStockRows";
 import {
   CompanyStockRowCells,
   CompanyStockTableHead,
@@ -58,8 +58,8 @@ export function CompanyStockComparison({ companies, activeId }: { companies: Com
     refetchInterval: 60000,
     retry: false,
   });
-  const factoryLinks = mhd && !factory.isError && factory.data?.sourceCompanyId === activeId
-    ? factory.data.beirutStockLinks : undefined;
+  const factoryLinks =
+    mhd && !factory.isError && factory.data?.sourceCompanyId === activeId ? factory.data.beirutStockLinks : undefined;
   const results = useQueries({
     queries: companies.map((company) => ({
       queryKey: [LOCATION_INVENTORY_PATHS.inventory, activeId, "company-stock", company.id, company.role],
@@ -85,12 +85,15 @@ export function CompanyStockComparison({ companies, activeId }: { companies: Com
       )}
       {mhd && factory.isError && (
         <p className="mb-3 text-muted-foreground" role="status">
-          Beirut Factory stock unavailable. <Button size="sm" variant="outline" onClick={() => void factory.refetch()}>
+          {t("location-inventory.beirutFactoryUnavailable")}{" "}
+          <Button size="sm" variant="outline" onClick={() => void factory.refetch()}>
             {t("location-inventory.retry")}
           </Button>
         </p>
       )}
-      {slices.length > 0 && <StockMatrix companies={companies} slices={slices} complete={!failed.length} factoryLinks={factoryLinks} />}
+      {slices.length > 0 && (
+        <StockMatrix companies={companies} slices={slices} complete={!failed.length} factoryLinks={factoryLinks} />
+      )}
     </>
   );
 }
@@ -128,8 +131,8 @@ function StockMatrix({
   const options = useMemo(() => companyStockGroups(slices), [slices]);
   const rows = useMemo(() => companyStockRows(slices, groups), [slices, groups]);
   const factoryValues = useMemo(
-    () => factoryLinks ? matrixFactoryStock(companyStockRows(slices), factoryLinks) : undefined,
-    [slices, factoryLinks],
+    () => (factoryLinks ? matrixFactoryStock(companyStockRows(slices), factoryLinks) : undefined),
+    [slices, factoryLinks]
   );
   const columns = slices.flatMap((slice) =>
     slice.columns.map((col) => ({
@@ -146,25 +149,7 @@ function StockMatrix({
   );
   const locationKeys = visible.map((column) => column.key);
   const filteredValue = canViewCosts ? sumCompanyStockValues(filtered, locationKeys) : undefined;
-  const groupLabels = new Map(options);
-  const groupName = (row: (typeof rows)[number]) =>
-    [...row.groupKeys]
-      .sort()
-      .map((key) => groupLabels.get(key) || t("location-inventory.unassigned"))
-      .join(" / ");
-  // A code/unit row can belong to multiple groups. Keep it together exactly once.
-  const grouped = new Map<string, { label: string; rows: typeof rows }>();
-  for (const row of filtered) {
-    const key = JSON.stringify([...row.groupKeys].sort());
-    const entry = grouped.get(key) ?? { label: groupName(row), rows: [] };
-    entry.rows.push(row);
-    grouped.set(key, entry);
-  }
-  const sections = [...grouped.values()].sort((a, b) => a.label.localeCompare(b.label));
-  const displayName = (row: (typeof rows)[number]) => [...row.names].join(" / ");
-  const ordered = sections.flatMap((section) =>
-    [...section.rows].sort((a, b) => displayName(a).localeCompare(displayName(b))).map((row) => ({ row, section }))
-  );
+  const ordered = orderedStockRows(filtered, options, t("location-inventory.unassigned"));
   return (
     <div className="space-y-4 min-w-0">
       {filtered.length > 0 && (
@@ -280,7 +265,13 @@ function QuantityTable({
                     )}
                   </StockGroupHeading>
                 )}
-                <CompanyStockRowCells row={row} columns={columns} show={show} showMoney={showMoney} factoryLink={factoryValues?.get(row.key)} />
+                <CompanyStockRowCells
+                  row={row}
+                  columns={columns}
+                  show={show}
+                  showMoney={showMoney}
+                  factoryLink={factoryValues?.get(row.key)}
+                />
               </Fragment>
             ))}
           </tbody>
@@ -304,8 +295,14 @@ function QuantityTable({
                 </>
               )}
               {factoryTotal && (
-                <BeirutStockCell total={factoryTotal.matched ? factoryTotal.quantity : undefined}
-                  partial={factoryTotal.partial} title={`Matched items: ${factoryTotal.matched} / ${allRows.length}`} />
+                <BeirutStockCell
+                  total={factoryTotal.matched ? factoryTotal.quantity : undefined}
+                  partial={factoryTotal.partial}
+                  title={t("location-inventory.matchedItemsOf", {
+                    matched: factoryTotal.matched,
+                    total: allRows.length,
+                  })}
+                />
               )}
             </tr>
           </tfoot>

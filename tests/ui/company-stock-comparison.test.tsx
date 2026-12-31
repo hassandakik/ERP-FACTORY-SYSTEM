@@ -1,11 +1,16 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Company } from "@/contexts/CompanyContext";
 import { LOCATION_INVENTORY_PATHS, type StockSlice } from "@/lib/api/locationInventoryReads";
 import { CompanyStockComparison } from "@/pages/location-inventory/CompanyStockComparison";
 import { APPLICATION_LANGUAGE_STORAGE_KEY } from "@shared/applicationLanguageContract";
 import { setInterfaceLanguage } from "@/i18n/interfaceLanguageStore";
+
+vi.mock("@/contexts/CompanyContext", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/contexts/CompanyContext")>()),
+  useCompany: () => ({ selectedCompany: companies[0] }),
+}));
 
 const companies: Company[] = [
   { id: 1, name: "Lubumbashi", code: "LU", active: true, companyType: "erp", role: "Admin" },
