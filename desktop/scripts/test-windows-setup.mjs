@@ -30,6 +30,8 @@ async function until(what, seconds, test) {
 /** The setup's page over Chromium's debugging port. */
 async function connect() {
   const page = await until("the setup opens its window", 180, async () => {
+    // Chromium's debugging port on this same machine; it has no HTTPS and nothing leaves the computer.
+    // nosemgrep: typescript.react.security.react-insecure-request.react-insecure-request
     const pages = await fetch(`http://127.0.0.1:${PORT}/json`).then(
       (answer) => answer.json(),
       () => []
