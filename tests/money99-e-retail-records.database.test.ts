@@ -153,7 +153,7 @@ it("a transfer into a short shop takes the incoming cost, and is only reversed w
     });
     expect((await held(w, shop)).quantity).toBe(2);
 
-    // A stored transfer without its own date shows the shop's local day, or the UTC day for a bad timezone.
+    // A stored transfer without its own date shows the shop's local day, or the Beirut day for a bad timezone.
     const op = {
       id: 7,
       companyId: w.companyId,
@@ -166,7 +166,7 @@ it("a transfer into a short shop takes the incoming cost, and is only reversed w
       await w.s.insert("company_settings", { company_id: w.companyId, timezone });
       return (await inTx((tx) => document(tx, op))).voucherDate;
     };
-    expect([await day("Africa/Lubumbashi"), await day("Nowhere/Town")]).toEqual(["2026-06-11", "2026-06-10"]);
+    expect([await day("Africa/Lubumbashi"), await day("Nowhere/Town")]).toEqual(["2026-06-11", "2026-06-11"]);
   });
 });
 

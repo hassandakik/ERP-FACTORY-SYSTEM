@@ -26,19 +26,19 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("Company timezone card", () => {
-  it("reads the selected company's settings and names the company", async () => {
+  it("shows Beirut for a company with no timezone saved, and names the company", async () => {
     state.timezone = null;
     renderWithProviders(<CompanyTimezoneCard />);
 
-    expect(await screen.findByText("Browser / Device local time")).toBeInTheDocument();
+    expect(await screen.findByText("Asia/Beirut (UTC+2/+3)")).toBeInTheDocument();
     expect(screen.getByText(/reports of HMD INT GROUP - BEIRUT/)).toBeInTheDocument();
     expect(state.requested).toContain("/api/company-settings?companyId=12");
   });
 
-  it("shows a configured timezone", async () => {
-    state.timezone = "Asia/Beirut";
+  it("shows a configured timezone instead of Beirut", async () => {
+    state.timezone = "Africa/Lagos";
     renderWithProviders(<CompanyTimezoneCard />);
 
-    expect(await screen.findByText("Asia/Beirut (UTC+2/+3)")).toBeInTheDocument();
+    expect(await screen.findByText("Africa/Lagos (UTC+1)")).toBeInTheDocument();
   });
 });

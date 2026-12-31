@@ -6,7 +6,7 @@ import { getCompanyBusinessDate } from "../../lib/dateUtils";
 
 /**
  * Today's business date (YYYY-MM-DD) of a company: its configured timezone
- * (company_settings.timezone), UTC when none is set (getCompanyBusinessDate).
+ * (company_settings.timezone), Beirut when none is set (getCompanyBusinessDate).
  * Used for voucher dates written "today" and as the default as-of date of the
  * "latest rate" lookups, which never use a rate dated after it (wave 17 C).
  */

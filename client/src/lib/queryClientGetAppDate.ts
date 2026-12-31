@@ -1,6 +1,7 @@
 // Extracted from ./queryClient.ts to keep that module under the source-size cap.
 import { browserReason, browserText } from "./offline/browserTransactionMessages";
 import type { ClientErrorLike } from "@/lib/clientError";
+import { companyTimeZone, DEFAULT_COMPANY_TIME_ZONE } from "@shared/companyTimeZone";
 import { getErrorDetails } from "@shared/errorUtils";
 import { MutationCache } from "@tanstack/react-query";
 import { toast } from "@/hooks/use-toast";
@@ -10,17 +11,15 @@ import {
   captureCompanyMutationSnapshot,
 } from "./companyCacheScope";
 
-import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
 /* ── Timezone-aware date utility ───────────────────────────────────────────── */
 // Stores the configured timezone for the current company.
-// Defaults to the browser's local timezone so behaviour is unchanged until a
-// company timezone is explicitly saved.
-let _appTimezone: string | null = null;
+// A company with no timezone saved works on Beirut time, as on the server.
+let _appTimezone = DEFAULT_COMPANY_TIME_ZONE;
 
 /** Call this whenever company settings are loaded to configure the app timezone. */
 export function setAppTimezone(tz: string | null | undefined) {
-  _appTimezone = tz || null;
+  _appTimezone = companyTimeZone(tz);
 }
 
 /* ── CSRF token plumbing ─────────────────────────────────────────────────── */
@@ -126,23 +125,15 @@ export function _testOnly_setRedirectFn(fn: ((href: string) => void) | null) {
 
 /**
  * Returns today's date string (YYYY-MM-DD) in the configured company timezone.
- * Falls back to the browser's local timezone if no company timezone is set.
+ * A company with no timezone set works on Beirut time.
  */
 export function getAppDate(): string {
-  const tz = _appTimezone;
-  if (tz) {
-    try {
-      return new Intl.DateTimeFormat("en-CA", {
-        timeZone: tz,
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-      }).format(new Date());
-    } catch {
-      // Invalid timezone string — fall through to browser local
-    }
-  }
-  return toIsoLocalDate(new Date());
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: _appTimezone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
 }
 
 export function isNetworkError(error: unknown): boolean {

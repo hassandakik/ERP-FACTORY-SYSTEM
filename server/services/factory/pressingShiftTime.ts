@@ -1,3 +1,5 @@
+import { DEFAULT_COMPANY_TIME_ZONE } from "@shared/companyTimeZone";
+
 /**
  * Factory-local shift resolution. A shift covers [start,end), including when
  * start > end (overnight). Never infer downtime from gaps between scans.
@@ -15,15 +17,15 @@ export interface PressingShiftDefinition {
  * The company's factory-local timezone for production dates and "today":
  * the configured active shifts' common timezone when any exist, otherwise the
  * Factory settings (pressingTimezone, companyTimezone, timezone), otherwise
- * UTC. Every pressing route must derive dates from this ONE answer so a scan
+ * Beirut. Every pressing route must derive dates from this ONE answer so a scan
  * outside shift hours never lands on a different calendar date basis than a
  * scan inside them.
  */
 export function settingsTimezone(extraSettings: unknown): string {
   const settings = extraSettings && typeof extraSettings === "object" && !Array.isArray(extraSettings)
     ? extraSettings as Record<string, unknown> : {};
-  const requested = settings.pressingTimezone ?? settings.companyTimezone ?? settings.timezone ?? "UTC";
-  return typeof requested === "string" && isValidTimezone(requested) ? requested : "UTC";
+  const requested = settings.pressingTimezone ?? settings.companyTimezone ?? settings.timezone;
+  return typeof requested === "string" && isValidTimezone(requested) ? requested : DEFAULT_COMPANY_TIME_ZONE;
 }
 export function factoryTimezone(
   shifts: ReadonlyArray<{ timezoneName: string; active: boolean }>, extraSettings: unknown,

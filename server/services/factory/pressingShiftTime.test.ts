@@ -56,9 +56,9 @@ describe("factory timezone resolution", () => {
     expect(factoryTimezone(shifts, { pressingTimezone: "UTC" })).toBe("Africa/Lubumbashi");
     expect(factoryTimezone([{ timezoneName: "Africa/Lubumbashi", active: false }], { pressingTimezone: "Europe/Paris" })).toBe("Europe/Paris");
     expect(factoryTimezone([], { companyTimezone: "Asia/Beirut" })).toBe("Asia/Beirut");
-    expect(factoryTimezone([], { timezone: "Mars/Olympus" })).toBe("UTC");
-    expect(factoryTimezone([], null)).toBe("UTC");
-    expect(settingsTimezone(["Africa/Lubumbashi"])).toBe("UTC");
+    expect(factoryTimezone([], { timezone: "Mars/Olympus" })).toBe("Asia/Beirut");
+    expect(factoryTimezone([], null)).toBe("Asia/Beirut");
+    expect(settingsTimezone(["Africa/Lubumbashi"])).toBe("Asia/Beirut");
     // 23:30 UTC on the 26th is already the 27th in Lubumbashi (UTC+2).
     expect(factoryLocalDate(new Date("2026-10-26T23:30:00Z"), "Africa/Lubumbashi")).toBe("2026-10-27");
     expect(factoryLocalDate(new Date("2026-10-26T23:30:00Z"), "UTC")).toBe("2026-10-26");

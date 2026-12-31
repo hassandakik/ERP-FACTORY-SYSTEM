@@ -1,4 +1,5 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
+import { DEFAULT_COMPANY_TIME_ZONE } from "@shared/companyTimeZone";
 import { getErrorDetails } from "@shared/errorUtils";
 import { pool } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
@@ -74,7 +75,7 @@ function alreadyScheduledFor(row: ScheduleRow, localDate: string): boolean {
 function isDue(row: ScheduleRow, now: Date): { due: boolean; localDate: string } {
   let parts: ReturnType<typeof localScheduleParts>;
   try {
-    parts = localScheduleParts(now, row.timezone || "UTC");
+    parts = localScheduleParts(now, row.timezone || DEFAULT_COMPANY_TIME_ZONE);
   } catch {
     return { due: false, localDate: "" };
   }
