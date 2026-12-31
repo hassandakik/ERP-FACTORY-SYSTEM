@@ -119,5 +119,7 @@
   "suppliers.weOwe": "We Owe",
   "suppliers.zeroBalancesHidden_one": "{count} supplier with a zero balance is hidden",
   "suppliers.zeroBalancesHidden_other": "{count} suppliers with a zero balance are hidden",
-  "suppliers.unknown": "Unknown"
+  "suppliers.unknown": "Unknown",
+  "suppliers.shareOfWhatWeOwe": "Share of what we owe",
+  "suppliers.actions": "Actions"
 }

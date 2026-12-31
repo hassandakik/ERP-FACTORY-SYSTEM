@@ -57,9 +57,9 @@ export function renderDaybookCondensedView({
   return (
     // prettier-ignore
     <ErpListTable pageKey="daybook-condensed" scrollLabel={daybookText("daybook.condensedDaybook")} scrollRef={daybookDesktopWindow.scrollRef} wrapperClassName="max-h-(--workspace-table-max-height)">
-        <TableHeader className="sticky top-0 z-20 bg-muted [&_th]:bg-muted [&_th]:text-foreground/90">
+        <TableHeader className="sticky top-0 z-20">
           <TableRow>
-            <TableHead className="sticky start-0 bg-muted z-10 ps-4">
+            <TableHead className="sticky start-0 z-10 ps-4">
               <span className="flex items-center gap-1">{offloadAlphabetical ? <DaybookMessage k="daybook.offloadedContainers" /> : null} {columnHeaders.date ?? <DaybookMessage k="daybook.date" />} / {columnHeaders.type ?? <DaybookMessage k="daybook.type" />}</span>
             </TableHead>
             <TableHead className="text-end"><DaybookMessage k="daybook.count" /></TableHead>

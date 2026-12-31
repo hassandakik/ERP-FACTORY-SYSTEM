@@ -5,21 +5,21 @@ import { FactoryRawMessage } from "@/i18n/catalog/factory-raw";
 
 export function renderTableHeader() {
   return (
-    <TableHeader className="bg-muted  ">
+    <TableHeader>
       <TableRow className="hover:bg-transparent">
-        <TableHead className="w-[300px] py-3 text-[11px] font-bold uppercase tracking-wide">
+        <TableHead className="w-[300px] py-3">
           <FactoryRawMessage k="factory-raw.sourceSupplier" />
         </TableHead>
-        <TableHead className="py-3 text-end text-[11px] font-bold uppercase tracking-wide">
+        <TableHead className="py-3 text-end">
           <FactoryRawMessage k="factory-raw.totalReceived" />
         </TableHead>
-        <TableHead className="py-3 text-end text-[11px] font-bold uppercase tracking-wide">
+        <TableHead className="py-3 text-end">
           <FactoryRawMessage k="factory-raw.totalUsed" />
         </TableHead>
-        <TableHead className="py-3 text-end text-[11px] font-bold uppercase tracking-wide text-foreground">
+        <TableHead className="py-3 text-end">
           <FactoryRawMessage k="factory-raw.availableFree" />
         </TableHead>
-        <TableHead className="py-3 text-end text-[11px] font-bold uppercase tracking-wide">
+        <TableHead className="py-3 text-end">
           <FactoryRawMessage k="factory-raw.value" />
         </TableHead>
         <ActionsTableHead className="w-[120px] py-3" />

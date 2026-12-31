@@ -183,8 +183,8 @@ function SplitPostingPreview({ model }: { model: SplitVoucherFormModel }) {
   const { mode, periods, source, voucherType } = model;
   const type =
     mode === "scheduled" && voucherType === "Payment" ? t("vouchers.paymentVoucher") : t("vouchers.journalVoucher");
-  const upfront = { date: source.date, type: t("vouchers.splitUpfront"), amount: source.total };
-  const monthly = periods.map(({ date, amount }) => ({ date, type, amount }));
+  const monthly = periods.map(({ date, amount }) => ({ key: date, date, amount, label: type }));
+  const upfront = { key: "upfront", date: source.date, amount: source.total, label: t("vouchers.splitUpfront") };
   const rows = mode === "prepaid" ? [upfront, ...monthly] : monthly;
   return (
     <div className="rounded-md border bg-muted/20 p-3 space-y-2">
@@ -200,13 +200,15 @@ function SplitPostingPreview({ model }: { model: SplitVoucherFormModel }) {
       {periods.length > 0 && (
         <div className="max-h-56 overflow-auto">
           <DataTable
-            columns={[
-              { id: "date", header: t("vouchers.date"), cell: (row) => formatDate(row.date), phone: "title" },
-              { id: "type", header: t("vouchers.voucherType"), cell: (row) => row.type },
-              { id: "amount", header: t("vouchers.amount"), numeric: true, cell: (row) => formatUsd(row.amount) },
-            ]}
             rows={rows}
-            rowKey={(_row, index) => index}
+            rowKey={({ key }) => key}
+            mobileLayout="scroll"
+            aria-label={t("vouchers.splitPostingPreview")}
+            columns={[
+              { id: "date", header: t("vouchers.date"), cell: ({ date }) => formatDate(date) },
+              { id: "type", header: t("vouchers.voucherType"), value: ({ label }) => label },
+              { id: "amount", header: t("vouchers.amount"), numeric: true, cell: ({ amount }) => formatUsd(amount) },
+            ]}
           />
         </div>
       )}

@@ -1,3 +1,5 @@
+import { SURFACE_CLASS } from "@/components/pageLook";
+import { cn } from "@/lib/utils";
 import { useReportControlLabels } from "@/i18n/reportControlLabels";
 import { ErpNetPositionSalesProfit } from "./ErpNetPositionSalesProfit";
 import { Card, CardContent } from "@/components/ui/card";
@@ -85,8 +87,11 @@ export function ProfitComparison({
       {roleReady &&
         selectedCompany?.companyType === "erp" &&
         (showPositionComparison ? (
-          <details className="space-y-2" onToggle={(event) => setShowProfitComparison(event.currentTarget.open)}>
-            <summary className="cursor-pointer text-sm font-medium">{labels.reconcile}</summary>
+          <details
+            className={cn(SURFACE_CLASS, "space-y-3 p-4")}
+            onToggle={(event) => setShowProfitComparison(event.currentTarget.open)}
+          >
+            <summary className="cursor-pointer text-sm font-semibold">{labels.reconcile}</summary>
             {showProfitComparison && (
               <ErpNetPositionSalesProfit
                 companyId={selectedCompany.id}

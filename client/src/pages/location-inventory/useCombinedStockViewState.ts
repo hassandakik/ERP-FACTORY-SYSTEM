@@ -25,8 +25,8 @@ export function useCombinedStockViewState({
   const uniqueCategories = Array.from(new Map(categoriesList.map((c) => [c.id, c])).values());
 
   // Columns are always deduplicated by name so same-name locations never produce duplicate headers
-  const visibleLocations = allStockLocationFilter
-    ? uniqueLocationNames.filter((l) => l.name === allStockLocationFilter)
+  const visibleLocations = allStockLocationFilter.length
+    ? uniqueLocationNames.filter((l) => allStockLocationFilter.includes(l.name))
     : uniqueLocationNames;
   return { mobileCards, uniqueLocationNames, dropdownLocations, uniqueCategories, visibleLocations };
 }

@@ -61,14 +61,17 @@
   border-spacing: 0;
 }
 .daybook-table-shell thead th {
-  background: var(--daybook-table-head) !important;
-  color: hsl(var(--foreground));
-  font-size: 0.71rem;
-  font-weight: 750;
-  letter-spacing: 0.065em;
-  text-transform: uppercase;
+  background: hsl(var(--primary)) !important;
+  color: hsl(var(--primary-foreground));
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
   white-space: nowrap;
   border-bottom: 1px solid var(--daybook-stroke);
+}
+.daybook-table-shell thead th button {
+  color: inherit;
 }
 .daybook-table-shell tbody tr {
   transition: background-color 0.13s ease;
@@ -101,49 +104,35 @@
   border-radius: 16px;
   background: var(--daybook-panel);
 }
-@media (max-width: 1120px) {
-  .daybook-overview {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .daybook-overview--restricted {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+/* Filters and transactions in one box. */
+.daybook-ledger {
+  overflow: hidden;
+  border: 1px solid var(--daybook-stroke);
+  border-radius: 16px;
+  background: var(--daybook-panel);
+}
+.daybook-ledger .daybook-filter-panel,
+.daybook-ledger .daybook-table-shell {
+  border-inline: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.daybook-ledger .daybook-filter-panel {
+  border-top: 0;
+}
+.daybook-ledger .daybook-table-shell {
+  border-bottom: 0;
+}
+.daybook-ledger .daybook-results-bar {
+  margin: 0;
+  padding: 12px;
+}
+.daybook-ledger .daybook-results-footer {
+  padding: 0 12px 12px;
 }
 @media (max-width: 720px) {
-  .daybook-hero {
-    padding: 12px 14px 2px;
-    border-radius: 14px;
-  }
-  .daybook-overview,
-  .daybook-overview--restricted {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 9px;
-  }
-  .daybook-kpi {
-    padding: 11px;
-    gap: 9px;
-    border-radius: 13px;
-  }
-  .daybook-kpi__icon {
-    width: 35px;
-    height: 35px;
-    border-radius: 10px;
-  }
-  .daybook-kpi__value {
-    font-size: 1rem;
-  }
-  .daybook-kpi__label {
-    font-size: 0.7rem;
-  }
   .daybook-filter-panel {
     padding: 10px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .daybook-kpi {
-    transition: none;
-  }
-  .daybook-kpi:hover {
-    transform: none;
   }
 }

@@ -10,6 +10,8 @@ import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import { canAccessErpFeature, type ErpFeatureAccess } from "@/app/erpAccess";
 import { RestrictedTabsState } from "@/components/RestrictedTabsState";
 import { PageHeader } from "@/components/PageHeader";
+import { QUIET_HEADER_CLASS } from "@/components/pageLook";
+import { cn } from "@/lib/utils";
 import { partiesHubTabImports } from "./partiesHubTabImports";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { partiesHubCatalog, partiesHubText } from "@/i18n/catalog/parties-hub";
@@ -72,7 +74,7 @@ export default function PartiesHub({ access }: { access?: ErpFeatureAccess }) {
 
   return (
     <div className="flex min-w-0 flex-col h-full">
-      <div className="px-3 pt-3 sm:px-4">
+      <div className={cn("px-3 pt-3 sm:px-4", QUIET_HEADER_CLASS)}>
         <PageHeader
           title={mt("parties-hub.parties")}
           subtitle={mt("parties-hub.suppliersAndCustomers")}
@@ -84,7 +86,7 @@ export default function PartiesHub({ access }: { access?: ErpFeatureAccess }) {
         onValueChange={(value) => setTab(value as (typeof TAB_KEYS)[number])}
         className="flex min-w-0 flex-col h-full"
       >
-        <div className="border-b bg-background px-3 sm:px-4 pt-3">
+        <div className="px-3 sm:px-4">
           <TabsList aria-label={mt("parties-hub.partiesSections")}>
             {visibleTabs.map((t) => (
               <TabsTrigger key={t.key} value={t.key}>

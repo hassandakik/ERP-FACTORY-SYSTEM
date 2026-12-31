@@ -1,0 +1,7 @@
+{
+  "bump": "minor",
+  "created": "2026-12-31T06:13:15.170Z",
+  "changes": [
+    "Net Position, Raw Production, Inventory, Suppliers and customers, Daybook and Tracking have a new coloured look: solid colour boxes for the main figures, blue table headings and tidier filters. Tracking and raw stock show totals under their lists, Inventory shows which locations have negative stock, and Suppliers shows each supplier's share of what you owe."
+  ]
+}
