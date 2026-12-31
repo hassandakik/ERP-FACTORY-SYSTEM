@@ -1,4 +1,5 @@
 // No location open: the Locations heading, its actions and the location cards.
+import { useMemo } from "react";
 import { AlertCircle, Globe, Plus } from "lucide-react";
 import type { AuthMe } from "@shared/apiTypes";
 import { Button } from "@/components/ui/button";
@@ -6,7 +7,6 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import { API } from "@/lib/api/endpoints";
 import { LocationGrid } from "./LocationGrid";
 import type { LocationDirectory, LocationRecordActions, LocationSelection } from "./locationInventoryFeatureTypes";
-import { SectionHeading } from "@/components/ui/section-heading";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
 
@@ -22,7 +22,7 @@ export interface LocationInventoryOverviewProps {
     | "locationSearchTerm"
     | "setLocationSearchTerm"
   >;
-  directory: Pick<LocationDirectory, "locations" | "locationsLoading">;
+  directory: Pick<LocationDirectory, "locations" | "locationsLoading" | "negativeStock">;
   actions: Pick<
     LocationRecordActions,
     "canChangeExistingRecords" | "canManageWhatsapp" | "openRenameDialog" | "openWaGroupDialog"
@@ -40,16 +40,11 @@ export function LocationInventoryOverview({
   const { t } = useModuleTranslation(locationInventoryCatalog);
   const { canCreate } = useExistingRecordChangeAccess();
   const { showNegativeStock, setShowNegativeStock } = selection;
+  const negativeItems = useMemo(() => countByLocation(directory.negativeStock), [directory.negativeStock]);
   const canChange = actions.canChangeExistingRecords;
   return (
     <>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0 border-s-4 border-violet-500 ps-3">
-          <SectionHeading>{t("location-inventory.locations")}</SectionHeading>
-          <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
-            {t("location-inventory.yourInventoryLocations")}
-          </p>
-        </div>
+      <div className="flex flex-wrap justify-end gap-2 empty:hidden">
         {!posUser && (
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -84,10 +79,19 @@ export function LocationInventoryOverview({
         locationSearchTerm={selection.locationSearchTerm}
         setLocationSearchTerm={selection.setLocationSearchTerm}
         posUser={posUser}
+        negativeItems={negativeItems}
         canManageWhatsapp={actions.canManageWhatsapp && canChange}
         openRenameDialog={canChange ? actions.openRenameDialog : undefined}
         openWaGroupDialog={canChange ? actions.openWaGroupDialog : undefined}
       />
     </>
   );
+}
+
+/** Items below zero per location; undefined until they are loaded, so a missing count never reads as "none". */
+function countByLocation({ rows, loading, error }: LocationDirectory["negativeStock"]) {
+  if (loading || error) return undefined;
+  const counts = new Map<number, number>();
+  for (const row of rows) counts.set(row.locationId, (counts.get(row.locationId) ?? 0) + 1);
+  return counts;
 }

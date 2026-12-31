@@ -32,7 +32,10 @@ async function openComparison(id: number, options: RenderPageOptions = {}) {
     ...options,
   });
   await screen.findByText("Main stock");
-  const details = screen.getAllByRole("group").find((group) => group.matches("details"));
+  // The stock differences among the accounts fold away too; the comparison is the other one.
+  const details = screen
+    .getAllByRole("group")
+    .find((group) => group.matches("details") && group.dataset.testid !== "erp-inventory-shortage-ledger");
   if (!details) throw new Error("No comparison is offered");
   await page.user.click(within(details).getAllByText(/./)[0]);
   return page;

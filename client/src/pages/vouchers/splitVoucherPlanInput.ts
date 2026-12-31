@@ -24,9 +24,7 @@ export type SplitEditorOptions = {
   onSaved: () => void;
 };
 
-function schedulePreview(
-  input: Pick<SplitVoucherInput, "startDate" | "endDate" | "total" | "coverageMonths">
-): SplitVoucherPeriod[] {
+function schedulePreview(input: Pick<SplitVoucherInput, "startDate" | "endDate" | "total" | "coverageMonths">): SplitVoucherPeriod[] {
   try {
     return buildSplitVoucherSchedule(input);
   } catch {

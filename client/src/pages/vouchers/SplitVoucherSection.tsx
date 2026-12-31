@@ -97,20 +97,12 @@ function SplitScheduleControls({ model }: { model: SplitVoucherFormModel }) {
         </Label>
         <Label className="space-y-1">
           {t("vouchers.splitDuration")}
-          <Select
-            value={custom ? "custom" : String(duration)}
-            onValueChange={(v) => setMonths(Number(v))}
-            disabled={model.save.isPending}
-          >
+          <Select value={custom ? "custom" : String(duration)} onValueChange={(v) => setMonths(Number(v))} disabled={model.save.isPending}>
             <SelectTrigger data-testid="split-monthly-duration">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {custom && (
-                <SelectItem value="custom" disabled>
-                  {t("vouchers.splitCustomRange")}
-                </SelectItem>
-              )}
+              {custom && <SelectItem value="custom" disabled>{t("vouchers.splitCustomRange")}</SelectItem>}
               {durationOptions.map((n) => (
                 <SelectItem key={n} value={String(n)}>
                   {t("vouchers.splitMonths", { count: n })}
@@ -140,18 +132,18 @@ function SplitScheduleControls({ model }: { model: SplitVoucherFormModel }) {
         </Label>
       </div>
       {mode === "prepaid" && <PrepaidAccountPicker model={model} />}
-      <p className="text-sm">{t(custom ? "vouchers.splitCustomHelp" : "vouchers.splitCoverageHelp")}</p>
+      <p className="text-sm">
+        {t(custom ? "vouchers.splitCustomHelp" : "vouchers.splitCoverageHelp")}
+      </p>
       <SplitPostingPreview model={model} />
       {mode === "prepaid" && model.periods.length > 0 && model.source.date > model.periods[0].date ? (
         <p className="text-sm text-destructive" role="alert">
           {t("vouchers.splitDateConflict", { date: formatDate(model.periods[0].date) })}
         </p>
-      ) : (
-        !model.canSave && (
-          <p className="text-sm text-muted-foreground" role="status">
-            {t("vouchers.splitEditorInvalid")}
-          </p>
-        )
+      ) : !model.canSave && (
+        <p className="text-sm text-muted-foreground" role="status">
+          {t("vouchers.splitEditorInvalid")}
+        </p>
       )}
     </fieldset>
   );
@@ -183,8 +175,8 @@ function SplitPostingPreview({ model }: { model: SplitVoucherFormModel }) {
   const { mode, periods, source, voucherType } = model;
   const type =
     mode === "scheduled" && voucherType === "Payment" ? t("vouchers.paymentVoucher") : t("vouchers.journalVoucher");
-  const monthly = periods.map((p) => ({ key: p.date, date: p.date, type, amount: p.amount }));
-  const upfront = { key: "upfront", date: source.date, type: t("vouchers.splitUpfront"), amount: source.total };
+  const monthly = periods.map(({ date, amount }) => ({ key: date, date, amount, label: type }));
+  const upfront = { key: "upfront", date: source.date, amount: source.total, label: t("vouchers.splitUpfront") };
   const rows = mode === "prepaid" ? [upfront, ...monthly] : monthly;
   return (
     <div className="rounded-md border bg-muted/20 p-3 space-y-2">
@@ -198,17 +190,19 @@ function SplitPostingPreview({ model }: { model: SplitVoucherFormModel }) {
         {t(mode === "prepaid" ? "vouchers.splitPrepaidHelp" : "vouchers.splitMonthlyHelp")}
       </p>
       {periods.length > 0 && (
-        <DataTable
-          columns={[
-            { id: "date", header: t("vouchers.date"), cell: (row) => formatDate(row.date) },
-            { id: "type", header: t("vouchers.voucherType"), cell: (row) => row.type },
-            { id: "amount", header: t("vouchers.amount"), align: "end", cell: (row) => formatUsd(row.amount) },
-          ]}
-          rows={rows}
-          rowKey={(row) => row.key}
-          mobileLayout="scroll"
-          maxHeight="14rem"
-        />
+        <div className="max-h-56 overflow-auto">
+          <DataTable
+            rows={rows}
+            rowKey={({ key }) => key}
+            mobileLayout="scroll"
+            aria-label={t("vouchers.splitPostingPreview")}
+            columns={[
+              { id: "date", header: t("vouchers.date"), cell: ({ date }) => formatDate(date) },
+              { id: "type", header: t("vouchers.voucherType"), value: ({ label }) => label },
+              { id: "amount", header: t("vouchers.amount"), numeric: true, cell: ({ amount }) => formatUsd(amount) },
+            ]}
+          />
+        </div>
       )}
       <div className="flex justify-between text-sm font-medium">
         <span>{t("vouchers.splitTotal")}</span>

@@ -27,11 +27,7 @@ interface ShownColumns {
 export const rowTotal = (row: CompanyStockRow, visible: CompanyStockColumn[]) =>
   visible.reduce((sum, c) => sum + (row.quantities.get(c.key) ?? 0), 0);
 
-export function CompanyStockTableHead({
-  columns: { visible, complete, canViewCosts, showFactory },
-}: {
-  columns: ShownColumns;
-}) {
+export function CompanyStockTableHead({ columns: { visible, complete, canViewCosts, showFactory } }: { columns: ShownColumns }) {
   const { t } = useModuleTranslation(locationInventoryCatalog);
   return (
     <thead className={stockHeaderClass}>

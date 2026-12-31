@@ -74,25 +74,27 @@ export default function InventoryHub({ access }: { access?: ErpFeatureAccess }) 
 
   return (
     <Tabs value={activeTab} onValueChange={(value) => setTab(value as (typeof TAB_VALUES)[number])} className="min-w-0">
-      <TabsList className="mb-5" aria-label={t("location-inventory.inventorySections")}>
-        {visibleTabs.map(({ value, label, icon: Icon }) => (
-          <TabsTrigger key={value} value={value} data-testid={`tab-${value}`}>
-            <Icon className="h-4 w-4 shrink-0" />
-            {label}
-          </TabsTrigger>
-        ))}
-      </TabsList>
-      {showStockShortcut && (
-        <nav aria-label={t("location-inventory.relatedInventoryTools")} className="mb-3 flex justify-end">
-          <Link
-            href={stockHref}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border bg-card px-3 text-sm font-medium hover:bg-muted"
-            data-testid="link-inventory-stock-hub"
-          >
-            {t("location-inventory.openStockWorkspace")} <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-        </nav>
-      )}
+      <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <TabsList aria-label={t("location-inventory.inventorySections")}>
+          {visibleTabs.map(({ value, label, icon: Icon }) => (
+            <TabsTrigger key={value} value={value} data-testid={`tab-${value}`}>
+              <Icon className="h-4 w-4 shrink-0" />
+              {label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        {showStockShortcut && (
+          <nav aria-label={t("location-inventory.relatedInventoryTools")} className="flex shrink-0">
+            <Link
+              href={stockHref}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border bg-card px-3 text-sm font-medium hover:bg-muted"
+              data-testid="link-inventory-stock-hub"
+            >
+              {t("location-inventory.openStockWorkspace")} <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </nav>
+        )}
+      </div>
       <TabsContent value="by-location" className="m-0">
         {visibleValues.includes("by-location") && (
           <LocationInventory stockQueryEnabled={canAccessErpFeature(access, "stock_query")} />

@@ -34,16 +34,11 @@ export async function readMhdFactoryStock(context: ItemMarketAnalysisContext, ro
       getAuthoritativeAvailableStockSnapshot(factory.id, null),
     ]);
     const products = catalog.rows.map((p) => ({
-      companyId: factory.id,
-      id: p.id,
-      code: p.article_code,
-      aliases: [p.code ?? ""],
+      companyId: factory.id, id: p.id, code: p.article_code, aliases: [p.code ?? ""],
     }));
-    const counts = new Map(
-      products.map(
-        (p) => [p.id, snapshot.byArticleCode.get(normalizeStockArticleCode(p.code))?.baleCount ?? 0] as const
-      )
-    );
+    const counts = new Map(products.map((p) => [
+      p.id, snapshot.byArticleCode.get(normalizeStockArticleCode(p.code))?.baleCount ?? 0,
+    ] as const));
     const result: Record<number, number | "conflict"> = {};
     const links: Record<number, Record<number, MhdFactoryLink>> = {};
     for (const companyId of new Set(rows.map((row) => row.companyId))) {
@@ -53,7 +48,8 @@ export async function readMhdFactoryStock(context: ItemMarketAnalysisContext, ro
       for (const source of sources) {
         const link = items[source.id]?.[factory.id];
         if (link === "conflict") byItem[source.id] = link;
-        else if (typeof link === "number") byItem[source.id] = { productId: link, quantity: counts.get(link) ?? 0 };
+        else if (typeof link === "number")
+          byItem[source.id] = { productId: link, quantity: counts.get(link) ?? 0 };
         if (companyId === activeCompanyId && byItem[source.id] !== undefined) {
           const match = byItem[source.id];
           result[source.id] = match === "conflict" ? match : match.quantity;

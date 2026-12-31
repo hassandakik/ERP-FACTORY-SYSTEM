@@ -18,7 +18,7 @@ async function enableSplit(page: ReturnType<typeof openVouchers>) {
   await page.user.click(await screen.findByTestId("split-monthly-toggle"));
   await screen.findByTestId("split-monthly-mode");
   fireEvent.change(screen.getByTestId("split-start-date"), { target: { value: "2099-01-01" } });
-  await waitFor(() => expect(screen.getByTestId("split-end-date")).toHaveValue("2099-12-31"));
+  await waitFor(() => expect(screen.getByTestId("split-end-date")).toHaveValue("2100-01-01"));
 }
 
 describe("integrated monthly split voucher", () => {
@@ -50,12 +50,12 @@ describe("integrated monthly split voucher", () => {
       expenseAccountId: RENT.id,
       prepaidAccountId: ASSET.id,
       startDate: "2099-01-01",
-      endDate: "2099-12-31",
+      endDate: "2100-01-01",
     });
     expect(page.sent("POST", "/api/vouchers/payment-receipt")).toHaveLength(0);
     await waitFor(() => expect(screen.getByTestId("split-monthly-toggle")).not.toBeChecked());
   });
-  it("uses the selected month end and saves future monthly payments without an upfront voucher", async () => {
+  it("ends on the monthly anniversary and saves future monthly payments without an upfront voucher", async () => {
     const page = openVouchers({
       api: (api) => {
         api.get(PATH, workspace([CASH, RENT]));
@@ -69,7 +69,7 @@ describe("integrated monthly split voucher", () => {
     await page.user.click(await screen.findByRole("option", { name: "Scheduled payments" }));
     await page.user.click(screen.getByTestId("split-monthly-duration"));
     await page.user.click(await screen.findByRole("option", { name: "3 months" }));
-    expect(screen.getByTestId("split-end-date")).toHaveValue("2099-03-31");
+    expect(screen.getByTestId("split-end-date")).toHaveValue("2099-04-01");
     const section = within(screen.getByTestId("split-voucher-inline"));
     expect(section.getAllByRole("row")).toHaveLength(4);
     expect(section.queryByText("Upfront payment")).not.toBeInTheDocument();

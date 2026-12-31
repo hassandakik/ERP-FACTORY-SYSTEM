@@ -65,13 +65,12 @@ export function CombinedStockViewContent({
                   colSpan={
                     visibleLocations.length +
                     4 +
-                    Number(!!mhd) +
-                    Number(!!mhd?.data?.beirutStock) +
+                    Number(!!mhd) + Number(!!mhd?.data?.beirutStock) +
                     Number(draftColumn) +
                     (uniqueCategories.length > 0 ? 1 : 0)
                   }
                   formatAmount={formatAmount}
-                />
+                />,
               );
             }
             rows.push(
@@ -84,7 +83,7 @@ export function CombinedStockViewContent({
                 visibleLocations={visibleLocations}
                 openMovement={openMovement}
                 formatAmount={formatAmount}
-              />
+              />,
             );
           }
           return rows;

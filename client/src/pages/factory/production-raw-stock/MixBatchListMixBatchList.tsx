@@ -1,9 +1,10 @@
 // Extracted from ./MixBatchList.tsx to keep that module under the source-size cap.
 import { useMemo } from "react";
-import { MixIntegrityAuditResults } from "./MixIntegrityAuditResults";
+import { MixIntegritySection } from "./MixIntegritySection";
 import { formatNumber, formatQuantity } from "@/lib/format";
 import { recordedMixBatchCost, summarizeRecordedMixBatches } from "@/lib/recordedMixBatchCost";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
+import { BLUE_HEAD_CLASS } from "@/components/pageLook";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/page-state";
 import { Card, CardContent } from "@/components/ui/card";
@@ -77,10 +78,7 @@ export function MixBatchList({
   const sumRemaining = mixBatches.reduce((sum, batch) => sum + (parseFloat(batch.remainingKg) || 0), 0);
 
   return (
-    <Card
-      className="min-w-0 overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm"
-      data-testid="mix-batch-list"
-    >
+    <Card className="min-w-0 overflow-hidden rounded-2xl" data-testid="mix-batch-list">
       <MixBatchListHeader
         mixBatchDate={mixBatchDate}
         setMixBatchDate={setMixBatchDate}
@@ -97,14 +95,12 @@ export function MixBatchList({
         isLoading={isLoading}
         isExportingExcel={isExportingExcel}
         mixBatches={mixBatches}
-        audits={audits}
         mixBatchPrintRef={mixBatchPrintRef}
         reportCategories={reportCategories}
         reportSuppliers={reportSuppliers}
       />
 
       <CardContent className="min-w-0 p-4 sm:p-5">
-        <MixIntegrityAuditResults audits={audits} />
         {isLoading ? (
           <div className="space-y-2">
             <Skeleton className="h-12 w-full" />
@@ -187,8 +183,8 @@ export function MixBatchList({
                 )}
             </div>
 
-            <div className="hidden overflow-x-auto rounded-xl border border-border/70 md:block phone-land:hidden">
-              <Table mobileLayout="cards">
+            <div className="hidden overflow-x-auto rounded-xl border border-border/70 md:block phone-land:hidden [scrollbar-gutter:auto]">
+              <Table mobileLayout="cards" className={BLUE_HEAD_CLASS} wrapperClassName="rounded-none border-0">
                 {renderTableHeader()}
                 <TableBody>
                   {visibleMixBatches.map((batch) => {
@@ -196,7 +192,7 @@ export function MixBatchList({
                     return (
                       <TableRow
                         key={batch.id}
-                        className="even:bg-muted/15 transition-colors hover:bg-blue-50/50 dark:hover:bg-blue-400/5"
+                        className="even:bg-muted/15 transition-colors hover:bg-primary/5"
                         data-testid={`row-mix-batch-${batch.id}`}
                       >
                         <TableCell
@@ -252,7 +248,7 @@ export function MixBatchList({
                     </tr>
                   </tbody>
                 )}
-                <tfoot className="border-t-2 border-border bg-slate-100/60 dark:bg-slate-800/50">
+                <tfoot className="border-t-2 bg-muted">
                   <TableRow className="hover:bg-transparent">
                     <TableCell colSpan={3} className="px-4 py-3 text-sm font-semibold text-foreground">
                       {t("factory-raw.combinedTotal")}
@@ -286,6 +282,7 @@ export function MixBatchList({
           <NoMixBatchesSection />
         )}
       </CardContent>
+      <MixIntegritySection audits={audits} />
     </Card>
   );
 }

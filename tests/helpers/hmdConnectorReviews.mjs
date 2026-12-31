@@ -1,6 +1,5 @@
-// The connector's reviewed route records, oldest first, as its audit folder stores them.
+/** The recorded connector reviews that the contract test replays, newest last. */
 const accessPath = "config/route-access-manifest.json";
-const routePath = "config/route-manifest.json";
 const historicalBase = "5a48dff5533d58a62ae341d3f5b3c86d89ba3191";
 export const artworkAccess = {
   base: historicalBase,
@@ -75,22 +74,21 @@ export const transferConfirmation = {
     { path: accessPath, blobSha: "25c401e7b8b93fda4ee7d1f924c96145f84cfd12" },
   ],
 };
-const splitVoucherRoutes = [
-  "GET /api/split-voucher-plans#1",
-  "POST /api/split-voucher-plans#1",
-  "POST /api/split-voucher-plans/cancel#1",
-];
-export const splitVoucher = {
-  base: ownRoleRead.base,
-  enabled: false,
-  additions: splitVoucherRoutes,
-  guardChanges: [],
-  sources: [
-    { path: routePath, blobSha: "dd1bf6496543a92bce970bc66ef8171f1dce6cb5" },
-    { path: accessPath, blobSha: "05af3da50e518d30565118738fad356d01cfc5a7" },
-  ],
-};
 export const beforeTransferSources = [
   { path: "config/route-manifest.json", blobSha: "a1b51c45bea17cf74271cd4071fc2b6b359d3a02" },
   ...ownRoleRead.sources,
 ];
+export const splitVouchers = {
+  base: ownRoleRead.base,
+  enabled: false,
+  additions: [
+    "GET /api/split-voucher-plans#1",
+    "POST /api/split-voucher-plans#1",
+    "POST /api/split-voucher-plans/cancel#1",
+  ],
+  guardChanges: [],
+  sources: [
+    { path: "config/route-manifest.json", blobSha: "dd1bf6496543a92bce970bc66ef8171f1dce6cb5" },
+    { path: accessPath, blobSha: "05af3da50e518d30565118738fad356d01cfc5a7" },
+  ],
+};

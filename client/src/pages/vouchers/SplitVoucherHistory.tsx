@@ -3,8 +3,8 @@ import type { SplitVoucherPlan } from "@shared/schema";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 import { formatDate } from "@/lib/format/dates";
-import { formatUsd } from "@/lib/moneyDisplay";
 import { voidAsync } from "@/lib/voidAsync";
+import { formatUsd } from "@/lib/moneyDisplay";
 import { confirmAction } from "@/components/ConfirmHost";
 
 export function SplitVoucherHistory({

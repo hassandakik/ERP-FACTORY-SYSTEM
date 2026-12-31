@@ -1,5 +1,15 @@
 /** The Containers OTW summary cards. A status card narrows the list to the containers it counts. */
-import { AlertTriangle, CheckCircle2, Clock, DollarSign, Package, Ship, Truck, type LucideIcon } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Clock,
+  DollarSign,
+  Package,
+  ReceiptText,
+  Ship,
+  Truck,
+  type LucideIcon,
+} from "lucide-react";
 import type { GitContainerCard } from "@shared/gitContainerCards";
 import { StatCard, type StatTone } from "@/components/StatCard";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -10,10 +20,10 @@ type CardLook = { icon: LucideIcon; tone: StatTone };
 
 const CARD_LOOKS: Record<GitContainerCard, CardLook> = {
   atSea: { icon: Ship, tone: "info" },
-  atPort: { icon: Package, tone: "primary" },
-  leftDar: { icon: Truck, tone: "primary" },
+  atPort: { icon: Package, tone: "info" },
+  leftDar: { icon: Truck, tone: "info" },
   inTransit: { icon: Truck, tone: "info" },
-  arrived: { icon: CheckCircle2, tone: "primary" },
+  arrived: { icon: CheckCircle2, tone: "success" },
   delayed: { icon: Clock, tone: "destructive" },
   overdue: { icon: AlertTriangle, tone: "destructive" },
 };
@@ -66,6 +76,7 @@ export function GITContainersSummaryCards({
   return (
     <div className="grid shrink-0 grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3 xl:grid-cols-5">
       <StatCard
+        filled
         compact
         title={t("git-containers.active2")}
         value={data?.summary?.total ?? data?.total ?? state.filteredContainers.length}
@@ -78,6 +89,7 @@ export function GITContainersSummaryCards({
         .map(([card, count]) => (
           <StatCard
             key={card}
+            filled
             compact
             title={gitCardLabel(card)}
             value={count}
@@ -86,21 +98,36 @@ export function GITContainersSummaryCards({
             onClick={() => setCardFilter(card === cardFilter ? null : card)}
           />
         ))}
+      <MoneyCards {...state} />
+    </div>
+  );
+}
+
+function MoneyCards({
+  totalCost,
+  totalTransport,
+  totalDuty,
+}: Pick<ReturnType<typeof useGITContainersState>, "totalCost" | "totalTransport" | "totalDuty">) {
+  const { t } = useModuleTranslation(gitContainersCatalog);
+  return (
+    <>
       <StatCard
+        filled
         compact
         title={t("git-containers.containerCost")}
-        value={state.totalCost}
+        value={totalCost}
         icon={DollarSign}
         tone="success"
       />
       <StatCard
+        filled
         compact
         title={t("git-containers.transport")}
-        value={state.totalTransport}
+        value={totalTransport}
         icon={Truck}
         tone="warning"
       />
-      <StatCard compact title={t("git-containers.duty2")} value={state.totalDuty} icon={DollarSign} tone="warning" />
-    </div>
+      <StatCard filled compact title={t("git-containers.duty2")} value={totalDuty} icon={ReceiptText} tone="chart-4" />
+    </>
   );
 }

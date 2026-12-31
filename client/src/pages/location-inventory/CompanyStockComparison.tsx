@@ -58,8 +58,8 @@ export function CompanyStockComparison({ companies, activeId }: { companies: Com
     refetchInterval: 60000,
     retry: false,
   });
-  const factoryLinks =
-    mhd && !factory.isError && factory.data?.sourceCompanyId === activeId ? factory.data.beirutStockLinks : undefined;
+  const factoryLinks = mhd && !factory.isError && factory.data?.sourceCompanyId === activeId
+    ? factory.data.beirutStockLinks : undefined;
   const results = useQueries({
     queries: companies.map((company) => ({
       queryKey: [LOCATION_INVENTORY_PATHS.inventory, activeId, "company-stock", company.id, company.role],
@@ -85,15 +85,12 @@ export function CompanyStockComparison({ companies, activeId }: { companies: Com
       )}
       {mhd && factory.isError && (
         <p className="mb-3 text-muted-foreground" role="status">
-          Beirut Factory stock unavailable.{" "}
-          <Button size="sm" variant="outline" onClick={() => void factory.refetch()}>
+          Beirut Factory stock unavailable. <Button size="sm" variant="outline" onClick={() => void factory.refetch()}>
             {t("location-inventory.retry")}
           </Button>
         </p>
       )}
-      {slices.length > 0 && (
-        <StockMatrix companies={companies} slices={slices} complete={!failed.length} factoryLinks={factoryLinks} />
-      )}
+      {slices.length > 0 && <StockMatrix companies={companies} slices={slices} complete={!failed.length} factoryLinks={factoryLinks} />}
     </>
   );
 }
@@ -131,8 +128,8 @@ function StockMatrix({
   const options = useMemo(() => companyStockGroups(slices), [slices]);
   const rows = useMemo(() => companyStockRows(slices, groups), [slices, groups]);
   const factoryValues = useMemo(
-    () => (factoryLinks ? matrixFactoryStock(companyStockRows(slices), factoryLinks) : undefined),
-    [slices, factoryLinks]
+    () => factoryLinks ? matrixFactoryStock(companyStockRows(slices), factoryLinks) : undefined,
+    [slices, factoryLinks],
   );
   const columns = slices.flatMap((slice) =>
     slice.columns.map((col) => ({
@@ -283,13 +280,7 @@ function QuantityTable({
                     )}
                   </StockGroupHeading>
                 )}
-                <CompanyStockRowCells
-                  row={row}
-                  columns={columns}
-                  show={show}
-                  showMoney={showMoney}
-                  factoryLink={factoryValues?.get(row.key)}
-                />
+                <CompanyStockRowCells row={row} columns={columns} show={show} showMoney={showMoney} factoryLink={factoryValues?.get(row.key)} />
               </Fragment>
             ))}
           </tbody>
@@ -313,11 +304,8 @@ function QuantityTable({
                 </>
               )}
               {factoryTotal && (
-                <BeirutStockCell
-                  total={factoryTotal.matched ? factoryTotal.quantity : undefined}
-                  partial={factoryTotal.partial}
-                  title={`Matched items: ${factoryTotal.matched} / ${allRows.length}`}
-                />
+                <BeirutStockCell total={factoryTotal.matched ? factoryTotal.quantity : undefined}
+                  partial={factoryTotal.partial} title={`Matched items: ${factoryTotal.matched} / ${allRows.length}`} />
               )}
             </tr>
           </tfoot>

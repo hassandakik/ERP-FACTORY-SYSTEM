@@ -134,11 +134,7 @@ function ContractDateCells({ u }: { u: RentalUnit }) {
     <>
       <TableCell className="whitespace-nowrap text-muted-foreground">
         {due ? formatDate(due) : "—"}
-        {u.paidThrough && (
-          <span className="block text-xs text-success-soft-foreground">
-            {t("property-rental.paidThrough")} {formatDate(u.paidThrough)}
-          </span>
-        )}
+        {u.paidThrough && <span className="block text-xs text-success-soft-foreground">{t("property-rental.paidThrough")} {formatDate(u.paidThrough)}</span>}
       </TableCell>
       <TableCell className="whitespace-nowrap text-muted-foreground">
         {u.contract ? formatDate(u.contract.startDate) : "—"}

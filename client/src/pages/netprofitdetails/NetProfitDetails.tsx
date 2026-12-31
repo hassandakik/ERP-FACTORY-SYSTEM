@@ -105,8 +105,6 @@ export default function NetProfitDetails() {
         report={data}
         formatAmount={formatAmount}
       />
-      {data && <FxHistoryButton setFxHistorySide={setFxHistorySide} />}
-
       <CurrencyContext data={data} />
       <NetProfitFormulaCard
         formatAmount={formatAmount}
@@ -117,8 +115,16 @@ export default function NetProfitDetails() {
         netPos={netPos}
         assetPct={assetPct}
         showBalanceCalculation={showPositionComparison}
+        actions={<FxHistoryButton setFxHistorySide={setFxHistorySide} />}
       />
 
+      <NetPositionAccounts
+        access={access}
+        state={state}
+        data={adjustedReport}
+        expansion={expansion}
+        setBulkGroups={setBulkGroups}
+      />
       <ProfitComparison
         access={access}
         data={adjustedReport}
@@ -130,13 +136,6 @@ export default function NetProfitDetails() {
       />
       {isDeveloperMode && data && <ErpOperatingReconciliation data={data} formatAmount={formatAmount} />}
 
-      <NetPositionAccounts
-        access={access}
-        state={state}
-        data={adjustedReport}
-        expansion={expansion}
-        setBulkGroups={setBulkGroups}
-      />
       {selectedCompany?.id != null && (
         <ErpCustomNetPositionView
           key={selectedCompany.id}
@@ -173,10 +172,8 @@ export default function NetProfitDetails() {
 function FxHistoryButton({ setFxHistorySide }: { setFxHistorySide: Dispatch<SetStateAction<"gain" | "loss" | null>> }) {
   const { t } = useModuleTranslation(netprofitdetailsCatalog);
   return (
-    <div className="flex justify-end">
-      <Button size="sm" variant="outline" onClick={() => setFxHistorySide("gain")}>
-        {t("netprofitdetails.fxGainLoss")}
-      </Button>
-    </div>
+    <Button size="sm" variant="outline" onClick={() => setFxHistorySide("gain")}>
+      {t("netprofitdetails.fxGainLoss")}
+    </Button>
   );
 }

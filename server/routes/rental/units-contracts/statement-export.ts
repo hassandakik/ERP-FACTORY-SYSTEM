@@ -38,18 +38,10 @@ const GRAY_FILL: ExcelJS.Fill = solidFill(XL.panel);
 const BLUE_FILL: ExcelJS.Fill = solidFill(XL.info);
 const TOTAL_FILL: ExcelJS.Fill = solidFill(XL.panel);
 
-function statementPeriodLabel(
-  contract: typeof propertyContracts.$inferSelect,
-  year: number,
-  month: number,
-  fileDates: FileDates,
-  suffix = ""
-) {
-  const dates = rentalPeriodDates(contract, year, month);
+function statementPeriodLabel(contract: typeof propertyContracts.$inferSelect, year: number, month: number, fileDates: FileDates, suffix = "") {
+  const dates = rentalPeriodDates(contract,year,month);
   const label = `${MONTH_LABELS[month]} ${year}${suffix}`;
-  return dates.periodStart && dates.periodEnd
-    ? `${label}\n${fileDates.day(dates.periodStart)} – ${fileDates.day(dates.periodEnd)}`
-    : label;
+  return dates.periodStart && dates.periodEnd ? `${label}\n${fileDates.day(dates.periodStart)} – ${fileDates.day(dates.periodEnd)}` : label;
 }
 
 const fmtNum = (v: unknown) => Number(v || 0);
@@ -202,13 +194,7 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
         const out = exp - paid;
         totalExpected += exp;
         totalPaid += paid;
-        const monthLabel = statementPeriodLabel(
-          contract,
-          row.year,
-          row.month,
-          fileDates,
-          isFutureRow ? " (prepaid)" : ""
-        );
+        const monthLabel = statementPeriodLabel(contract, row.year, row.month, fileDates, isFutureRow ? " (prepaid)" : "");
         const resolveMonthLabelFutureExp = () => [monthLabel, isFutureRow ? "" : exp, paid, out, row.notes || ""];
         const r = ws.addRow(resolveMonthLabelFutureExp());
         r.getCell(1).font = BODY_FONT;
@@ -273,9 +259,7 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
         for (const p of rows) {
           const r = ws.addRow([
             fileDates.day(p.paymentDate),
-            showPeriod
-              ? statementPeriodLabel(contract, p.forYear, p.forMonth, fileDates)
-              : `${MONTH_LABELS[p.forMonth]} ${p.forYear}`,
+            showPeriod ? statementPeriodLabel(contract,p.forYear,p.forMonth,fileDates) : `${MONTH_LABELS[p.forMonth]} ${p.forYear}`,
             Number(p.amount || 0),
             p.notes || "",
             "",

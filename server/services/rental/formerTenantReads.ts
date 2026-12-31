@@ -2,10 +2,7 @@ import { and, eq, desc, asc, isNull, like } from "drizzle-orm";
 import { db } from "../../db";
 import { propertyContracts, propertyUnits, propertyMonthlyLedger, propertyPayments, vouchers } from "@shared/schema";
 import { formerRentLedger, type FormerTenant, type FormerRentalStatement } from "@shared/formerRentalStatement";
-import {
-  contractBillingSchedule,
-  rentalPeriodDates,
-} from "../../routes/rental/units-contracts/contractBillingSchedule";
+import { contractBillingSchedule, rentalPeriodDates } from "../../routes/rental/units-contracts/contractBillingSchedule";
 import { sumMoney } from "../../lib/money";
 import { rentalGuaranteeContractId } from "./rentalVoucherTenantDescription";
 
@@ -172,18 +169,13 @@ export async function loadFormerRentalStatement(
     notes: contract.notes,
     statementNote: contract.statementNote,
     ...rent,
-    ledger: rent.ledger.map((r) => ({
-      ...r,
-      ...rentalPeriodDates(contract, Number(r.period.slice(0, 4)), Number(r.period.slice(5, 7))),
-    })),
+    ledger: rent.ledger.map(r => ({...r, ...rentalPeriodDates(contract, Number(r.period.slice(0,4)), Number(r.period.slice(5,7)))})),
     allocationMismatch,
     payments: payments.map((p) => ({
       id: p.id,
       date: p.paymentDate,
       period: period(p.forYear, p.forMonth),
-      ...(paymentKind(p) === "Rent" || paymentKind(p) === "Guarantee applied to rent"
-        ? rentalPeriodDates(contract, p.forYear, p.forMonth)
-        : {}),
+      ...(paymentKind(p) === "Rent" || paymentKind(p) === "Guarantee applied to rent" ? rentalPeriodDates(contract,p.forYear,p.forMonth) : {}),
       amount: p.amount,
       currency: p.currency,
       status: p.postingStatus,

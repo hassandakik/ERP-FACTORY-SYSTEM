@@ -23,6 +23,7 @@ import { InlineDateCell } from "./InlineCells";
 
 import { useBoundedTableRows } from "@/hooks/useBoundedTableRows";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
+import { ContainerTableTotals } from "./ContainerTableTotals";
 import { ContainerTableHeader, type ContainerTableProps } from "./ContainerTableHeader";
 import { ContainerTruckNoCell } from "./ContainerTruckNoCell";
 import { ContainerTrackingLocationCell } from "./ContainerTrackingLocationCell";
@@ -34,6 +35,7 @@ const TRACKING_ROW_HEIGHT = 40;
 
 export function ContainerTable({
   containers,
+  totals,
   colVis,
   sessionCompanyId,
   readOnly = false,
@@ -71,7 +73,7 @@ export function ContainerTable({
               column scrolls it); the narrow row-number column slides under it. The card layout
               on phones is left alone. */}
           <Table
-            className="w-max min-w-full text-xs [&:not([data-mobile-cards])_tr>*:nth-child(2)]:sticky [&:not([data-mobile-cards])_tr>*:nth-child(2)]:start-0 [&:not([data-mobile-cards])_tr>*:nth-child(2)]:z-20 [&:not([data-mobile-cards])_tr>*:nth-child(2)]:shadow-[1px_0_0_hsl(var(--border))] [&:not([data-mobile-cards])_thead_tr>*:nth-child(2)]:bg-violet-700 dark:[&:not([data-mobile-cards])_thead_tr>*:nth-child(2)]:bg-card [&:not([data-mobile-cards])_tbody_tr>*:nth-child(2)]:bg-background"
+            className="w-max min-w-full text-xs [&:not([data-mobile-cards])_tr>*:nth-child(2)]:sticky [&:not([data-mobile-cards])_tr>*:nth-child(2)]:start-0 [&:not([data-mobile-cards])_tr>*:nth-child(2)]:z-20 [&:not([data-mobile-cards])_tr>*:nth-child(2)]:shadow-[1px_0_0_hsl(var(--border))] [&:not([data-mobile-cards])_thead_tr>*:nth-child(2)]:bg-primary [&:not([data-mobile-cards])_tbody_tr>*:nth-child(2)]:bg-background"
             wrapperClassName="overflow-visible border-0 rounded-none"
             mobileLayout="cards"
           >
@@ -85,15 +87,7 @@ export function ContainerTable({
                 </TableRow>
               ) : (
                 <>
-                  {virtualRows.topSpacerHeight > 0 && (
-                    <TableRow aria-hidden="true" data-testid="tracking-virtual-spacer-top">
-                      <TableCell
-                        colSpan={25}
-                        className="p-0 border-0"
-                        style={{ height: virtualRows.topSpacerHeight }}
-                      />
-                    </TableRow>
-                  )}
+                  <SpacerRow height={virtualRows.topSpacerHeight} place="top" />
                   {visibleContainers.map((c, visibleIndex) => {
                     const idx = virtualRows.startIndex + visibleIndex;
                     const canEditRow = canEditTrackedContainer(c, sessionCompanyId, readOnly);
@@ -166,18 +160,11 @@ export function ContainerTable({
                       </TableRow>
                     );
                   })}
-                  {virtualRows.bottomSpacerHeight > 0 && (
-                    <TableRow aria-hidden="true" data-testid="tracking-virtual-spacer-bottom">
-                      <TableCell
-                        colSpan={25}
-                        className="p-0 border-0"
-                        style={{ height: virtualRows.bottomSpacerHeight }}
-                      />
-                    </TableRow>
-                  )}
+                  <SpacerRow height={virtualRows.bottomSpacerHeight} place="bottom" />
                 </>
               )}
             </TableBody>
+            {totals && containers.length > 0 && <ContainerTableTotals colVis={colVis} totals={totals} />}
           </Table>
         </div>
       </div>
@@ -200,5 +187,15 @@ function BorderDateCell({
         formatTrackingDay(container.borderDate)
       )}
     </TableCell>
+  );
+}
+
+/** Stands in for the rows that are scrolled out of view. */
+function SpacerRow({ height, place }: { height: number; place: "top" | "bottom" }) {
+  if (height <= 0) return null;
+  return (
+    <TableRow aria-hidden="true" data-testid={`tracking-virtual-spacer-${place}`}>
+      <TableCell colSpan={25} className="p-0 border-0" style={{ height }} />
+    </TableRow>
   );
 }

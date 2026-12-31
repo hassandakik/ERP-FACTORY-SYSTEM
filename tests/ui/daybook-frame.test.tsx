@@ -5,7 +5,8 @@ vi.mock("@/pages/settings/AuditLog", () => ({ AuditLog: () => <div>Audit activit
 vi.mock("@/contexts/DateFormatContext", async () => (await import("./pageMocks")).dateFormatMock);
 
 import { DaybookFilterBar } from "@/components/daybook/DaybookFilterBar";
-import { DaybookKpiStrip, DaybookTableState, DaybookTabs } from "@/components/daybook/DaybookFrame";
+import { DaybookKpiStrip } from "@/components/daybook/DaybookKpiStrip";
+import { DaybookTableState, DaybookTabs } from "@/components/daybook/DaybookFrame";
 import { useDaybookTab, type DaybookTab } from "@/components/daybook/useDaybookTab";
 import { ReceiptText } from "lucide-react";
 

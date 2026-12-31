@@ -16,19 +16,19 @@ import {
   verifyChatAttachmentDelta,
   verifyCompanyReach,
   verifyShopTillRefusals,
-  verifySplitVoucherDelta,
   verifySignInDelta,
   verifyFactoryIntelligenceDelta,
+  verifySplitVoucherDelta,
   verifyTransferConfirmationDelta,
 } from "../scripts/lib/hmd-connector-contract.mjs";
 import {
   artworkAccess,
-  replayPreview,
-  replayApply,
-  ownRoleRead,
-  transferConfirmation,
-  splitVoucher,
   beforeTransferSources,
+  ownRoleRead,
+  replayApply,
+  replayPreview,
+  splitVouchers,
+  transferConfirmation,
 } from "./helpers/hmdConnectorReviews.mjs";
 
 const sha = "a".repeat(40);
@@ -129,34 +129,25 @@ for (const [name, mutate] of [
   });
 
 const readCurrent = (file) => readFileSync(new URL("../" + file, import.meta.url), "utf8");
-// The newest review is undone first, so the transfer review sees its own bytes.
-const beforeSplitVoucher = verifySplitVoucherDelta(splitVoucher, [transferConfirmation], readCurrent);
-const readTransfer = beforeSplitVoucher.read;
+const readBeforeSplitVouchers = verifySplitVoucherDelta(splitVouchers, [transferConfirmation], readCurrent).read;
 const beforeTransferConfirmation = verifyTransferConfirmationDelta(
   transferConfirmation,
   [{ sources: beforeTransferSources }],
-  readTransfer
+  readBeforeSplitVouchers
 );
+test("split voucher review accepts only its exact routes", () => {
+  const refuses = (edit, readFile = readCurrent) =>
+    assert.throws(() => verifySplitVoucherDelta({ ...splitVouchers, ...edit }, [transferConfirmation], readFile));
+  refuses({ enabled: true });
+  refuses({ additions: [...splitVouchers.additions, "GET /api/users#1"] });
+  refuses({ sources: transferConfirmation.sources });
+  refuses({}, (file) => readCurrent(file).replace("/api/split-voucher-plans/cancel", "/api/split-voucher-plans/other"));
+});
 const beforeOwnRole = verifyJnahSelfRoleReadDelta(ownRoleRead, replayApply, beforeTransferConfirmation.read);
 const beforeApply = verifyPartialReturnReplayApplyDelta(replayApply, replayPreview, beforeOwnRole.read);
 // Older exact fixtures operate against their verified prior bytes, after undoing
 // each subsequently reviewed non-tool route in reverse order.
 const read = verifyPartialReturnReplayPreviewDelta(replayPreview, artworkAccess, beforeApply.read).read;
-test("split voucher review accepts only its three non-tool routes", () => {
-  const refuses = (change, readFile = readCurrent) => {
-    const review = structuredClone(splitVoucher);
-    change(review);
-    assert.throws(() => verifySplitVoucherDelta(review, [transferConfirmation], readFile));
-  };
-  refuses((review) => (review.enabled = true));
-  refuses((review) => review.additions.push("GET /api/users#1"));
-  refuses((review) => (review.additions[0] = "GET /api/users#1"));
-  refuses(
-    () => undefined,
-    (file) => readCurrent(file).replace("/api/split-voucher-plans/cancel", "/api/split-voucher-plans/post")
-  );
-});
-
 test("transfer confirmation review accepts only its exact routes and guard steps", () => {
   const earlier = [{ sources: beforeTransferSources }];
   const lock = { sources: structuredClone(beforeTransferSources) };
@@ -173,7 +164,7 @@ test("transfer confirmation review accepts only its exact routes and guard steps
   assert.deepEqual(Object.values(counts), [2660, 2697, 37, 46]);
   // Any other earlier page source is unreviewed.
   assert.throws(() => beforeTransferConfirmation.apply(lock, reconciliation, [[{ path, blobSha: sha }]]));
-  const refuses = (change, readFile = readTransfer) => {
+  const refuses = (change, readFile = readBeforeSplitVouchers) => {
     const review = structuredClone(transferConfirmation);
     change(review);
     assert.throws(() => verifyTransferConfirmationDelta(review, earlier, readFile));
@@ -184,7 +175,7 @@ test("transfer confirmation review accepts only its exact routes and guard steps
   refuses((review) => (review.guardChanges[0].id = "PUT /api/ledger-accounts/:id#1"));
   refuses(
     () => undefined,
-    (file) => readTransfer(file).replace("transferConfirmation", "unverifiedHandler")
+    (file) => readBeforeSplitVouchers(file).replace("transferConfirmation", "unverifiedHandler")
   );
 });
 

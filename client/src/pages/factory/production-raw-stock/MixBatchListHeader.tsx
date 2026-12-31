@@ -2,7 +2,6 @@ import { MixBatchCostExport } from "./MixBatchCostExport";
 import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
 // Extracted from ./MixBatchListMixBatchList.tsx
 import { labelled } from "../shared/factoryA11yProps";
-import { MixIntegrityAuditControls } from "./MixIntegrityAuditControls";
 import { Button } from "@/components/ui/button";
 import { CardHeader, CardTitle } from "@/components/ui/card";
 import { Layers, Loader2, MessageCircle } from "lucide-react";
@@ -11,7 +10,6 @@ import type { MixBatchPrintRow } from "@/pages/factory/production-raw-stock/MixB
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { MixBatchRow } from "@/pages/factory/production-raw-stock/MixBatchListTypes";
-import type { useMixIntegrityAudits } from "./useMixIntegrityAudits";
 import type { RefObject } from "react";
 import type { MixBatchSupplierCategory } from "@/pages/factory/production-raw-stock/mixBatchCategoryTargets";
 import type { MixBatchSupplierCategoryLink } from "@/pages/factory/production-raw-stock/mixBatchCategoryTargets";
@@ -34,7 +32,6 @@ export function MixBatchListHeader({
   isLoading,
   isExportingExcel,
   mixBatches,
-  audits,
   mixBatchPrintRef,
   reportCategories,
   reportSuppliers,
@@ -54,17 +51,16 @@ export function MixBatchListHeader({
   isLoading: boolean;
   isExportingExcel: boolean;
   mixBatches: MixBatchRow[];
-  audits: ReturnType<typeof useMixIntegrityAudits>;
   mixBatchPrintRef: RefObject<HTMLDivElement | null>;
   reportCategories: MixBatchSupplierCategory[];
   reportSuppliers: MixBatchSupplierCategoryLink[];
 }) {
   const { t } = useModuleTranslation(factoryRawCatalog);
   return (
-    <CardHeader className="flex flex-col gap-4 border-b border-border/50 bg-amber-50/55 p-4 dark:bg-amber-500/5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:p-5">
+    <CardHeader className="flex flex-col gap-4 border-b p-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:p-5">
       <MixBatchHeading />
 
-      <div className="grid w-full grid-cols-1 gap-2 rounded-xl border border-border/70 bg-muted/30 p-2 shadow-sm min-[420px]:grid-cols-[minmax(0,1fr)_auto] sm:w-auto sm:p-1.5">
+      <div className="grid w-full grid-cols-1 gap-2 min-[420px]:grid-cols-[minmax(0,1fr)_auto] sm:w-auto">
         <MixBatchDatePicker mixBatchDate={mixBatchDate} setMixBatchDate={setMixBatchDate} />
         <Button
           variant="outline"
@@ -94,8 +90,6 @@ export function MixBatchListHeader({
         mixBatches={mixBatches}
       />
 
-      <MixIntegrityAuditControls audits={audits} />
-
       <MixBatchWhatsAppPreview
         reportRef={mixBatchPrintRef}
         date={mixBatchDate}
@@ -113,7 +107,7 @@ function MixBatchHeading() {
   return (
     <div className="min-w-0 space-y-1">
       <CardTitle className="flex items-center gap-2.5 text-lg font-bold tracking-tight sm:text-xl">
-        <Layers className="h-5 w-5 shrink-0 text-warning-soft-foreground" />
+        <Layers className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
         {t("factory-raw.recentMixBatches")}
       </CardTitle>
       <p className="text-xs text-muted-foreground">{t("factory-raw.historicalListOfBlends")}</p>
