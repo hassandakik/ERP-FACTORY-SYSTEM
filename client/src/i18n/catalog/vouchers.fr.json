@@ -673,8 +673,8 @@
   "vouchers.splitMonthlyHelp": "À chaque date indiquée, le système comptabilise l’échéance sur le compte de caisse ou bancaire choisi. Aucun virement bancaire n’est effectué.",
   "vouchers.splitUpfront": "Paiement initial",
   "vouchers.splitCustomRange": "Dates personnalisées",
-  "vouchers.splitCustomHelp": "Le montant est réparti entre tous les mois civils concernés. Choisissez une durée pour des mois complets.",
-  "vouchers.splitCoverageHelp": "Chaque écriture est passée le dernier jour de sa période. La date de la pièce est celle du paiement réel.",
+  "vouchers.splitCustomHelp": "Les écritures suivent le jour de départ chaque mois, jusqu’à la date de fin choisie. La dernière période partielle compte pour une échéance.",
+  "vouchers.splitCoverageHelp": "Les écritures mensuelles suivent le jour de départ. Pour les charges payées d’avance, la date de la pièce est la date du paiement réel.",
   "vouchers.splitDateConflict": "Le paiement est postérieur à la première écriture ({date}). Indiquez en haut la date réelle du paiement, au plus tard à cette date.",
   "vouchers.splitEditorInvalid": "Utilisez une ligne de charges en USD et un compte de caisse ou bancaire, sans option ni date d’effet. Pour un journal, saisissez des débits et crédits égaux. Vérifiez les dates et le montant."
 }

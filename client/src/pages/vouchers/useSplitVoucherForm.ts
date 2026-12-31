@@ -1,8 +1,7 @@
 import { retryVoucherRead } from "./retryVoucherRead";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { coverageEnd } from "@shared/splitCoverage";
-import { addMonths, endOfMonth, format, parseISO } from "date-fns";
+import { monthlyAnniversary } from "@shared/splitCoverage";
 import type { AuthMe } from "@shared/apiTypes";
 import type { SplitVoucherInput } from "@shared/splitVoucherSchedule";
 import { buildSplitEditorInput, type Workspace, type SplitEditorOptions } from "./splitVoucherPlanInput";
@@ -16,7 +15,7 @@ import type { SplitEditorSource } from "./splitVoucherEditorSource";
 
 const ENDPOINT = "/api/split-voucher-plans";
 export function defaultSplitEnd(start: string, months: number) {
-  return format(endOfMonth(addMonths(parseISO(start), months - 1)), "yyyy-MM-dd");
+  return monthlyAnniversary(start, months);
 }
 
 function useSplitScheduleState(date: string) {
@@ -29,8 +28,8 @@ function useSplitScheduleState(date: string) {
   const [prepaid, setPrepaid] = useState("");
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
   const startDate = start || date;
-  const coverageMonths = mode === "prepaid" && !end ? months : undefined;
-  const endDate = end || (coverageMonths ? coverageEnd(startDate, coverageMonths) : defaultSplitEnd(startDate, months));
+  const coverageMonths = !end ? months : undefined;
+  const endDate = end || defaultSplitEnd(startDate, months);
   function reset() {
     setEnabled(false);
     setStart("");
