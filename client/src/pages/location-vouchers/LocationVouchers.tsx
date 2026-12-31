@@ -235,13 +235,15 @@ function LocationVouchersHeader({
         {showAllMonths ? t("voucher-lists.thisMonthOnly") : t("voucher-lists.showAllMonths")}
       </Button>
       {!showAllMonths && (
-        <ReportPeriodFilter
-          jumpMode="day"
-          initialUnit="month"
-          value={periodFilter}
-          onChange={setPeriodFilter}
-          data-testid="period-filter"
-        />
+        <div data-phone-primary>
+          <ReportPeriodFilter
+            jumpMode="day"
+            initialUnit="month"
+            value={periodFilter}
+            onChange={setPeriodFilter}
+            data-testid="period-filter"
+          />
+        </div>
       )}
       <RowsExportMenu
         title={t("voucher-lists.vouchers2", {

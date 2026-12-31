@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import { PageHeaderActions } from "@/components/PageHeaderActions";
+import { headerActionList } from "@/components/pageHeaderActionList";
 import { PageHeadingContext } from "@/components/pageHeaderLevel";
 import { VisitContext } from "@/lib/workspace-visit";
-import { Children, useContext, useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ArrowLeft, ChevronUp, ChevronDown } from "lucide-react";
@@ -265,7 +266,7 @@ function CursorNavButtons({ config }: { config: NonNullable<ReturnType<typeof us
 
 function PageActions({ titleRow, children }: { titleRow: string; children: ReactNode }) {
   const { t } = useModuleTranslation(shellCatalog);
-  const actions = Children.toArray(children);
+  const actions = headerActionList(children);
   // Permission-gated actions render `false`/`null`; only reserve the action row
   // when at least one action is actually visible.
   if (actions.length === 0) return null;

@@ -1,5 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { PageHeader } from "./PageHeader";
 
 const mocks = vi.hoisted(() => ({
@@ -96,11 +98,10 @@ describe("PageHeader ERP mobile contract", () => {
     expect(actions.querySelectorAll("button")).toHaveLength(2);
   });
 
-  it("keeps up to three actions on the row", () => {
+  it("keeps up to two actions on the row", () => {
     render(
       <PageHeader title="Stock">
         <button type="button">Export</button>
-        <button type="button">Print</button>
         <button type="button">Add</button>
       </PageHeader>
     );
@@ -109,7 +110,57 @@ describe("PageHeader ERP mobile contract", () => {
     expect(screen.queryByTestId("page-header-more-actions")).toBeNull();
   });
 
-  it("puts the primary (last) action and a More toggle first when there are more than three", () => {
+  const hiddenLabels = () =>
+    screen
+      .queryAllByTestId("page-header-more-actions")
+      .flatMap((run) => Array.from(run.children, (c) => c.textContent));
+  const labelsInOrder = () =>
+    Array.from(screen.getByTestId("page-header-actions").querySelectorAll("button"), (b) => b.textContent);
+
+  it("finds the actions inside a layout wrapper and keeps the filled button in view", () => {
+    render(
+      <PageHeader title="Raw Stock">
+        <div className="flex gap-2">
+          <Button variant="outline">Refresh</Button>
+          <Button>Add</Button>
+          <>
+            <Button variant="outline">Layers</Button>
+            {null}
+          </>
+        </div>
+      </PageHeader>
+    );
+
+    expect(hiddenLabels()).toEqual(["Refresh", "Layers"]);
+    expect(labelsInOrder()).toEqual(["Refresh", "Add", "Layers", "More"]);
+  });
+
+  it("never leaves Delete as the one visible action, and keeps statuses in view", () => {
+    render(
+      <PageHeader title="Container">
+        <Badge>Arrived</Badge>
+        <Button variant="outline">Open</Button>
+        <Button variant="outline">Export</Button>
+        <Button variant="destructive">Delete</Button>
+      </PageHeader>
+    );
+
+    expect(hiddenLabels()).toEqual(["Open", "Delete"]);
+  });
+
+  it("lets a page mark what a phone keeps in view", () => {
+    render(
+      <PageHeader title="Monthly summary">
+        <Button>All months</Button>
+        <div data-phone-primary>Period</div>
+        <Button variant="outline">Export</Button>
+      </PageHeader>
+    );
+
+    expect(hiddenLabels()).toEqual(["All months", "Export"]);
+  });
+
+  it("puts the primary (last) action and a More toggle first when there are more than two", () => {
     render(
       <PageHeader title="Retail Inventory">
         <button type="button">Refresh</button>
