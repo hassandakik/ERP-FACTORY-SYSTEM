@@ -126,6 +126,17 @@ const guaranteeField = (
   numeric: true,
 });
 
+/** When the next rent is due, and how far the rent is paid once any of it is. */
+function paymentCoverageFields(unit: Unit) {
+  const nextDue = unit.nextPaymentDueDate === undefined ? unit.nextBillingDate : unit.nextPaymentDueDate;
+  return [
+    { label: propertyRentalText("property-rental.nextPaymentDue"), value: nextDue ? formatDate(nextDue) : "—" },
+    ...(unit.paidThrough
+      ? [{ label: propertyRentalText("property-rental.paidThrough"), value: formatDate(unit.paidThrough) }]
+      : []),
+  ];
+}
+
 function RentalUnitCard({
   unit,
   landlordView,
@@ -160,11 +171,7 @@ function RentalUnitCard({
             value: fmtMoneyCurrency(contract.rentalAmount, currency),
             numeric: true,
           },
-          {
-            label: t("property-rental.nextPaymentDue"),
-            value: (unit.nextPaymentDueDate === undefined ? unit.nextBillingDate : unit.nextPaymentDueDate) ? formatDate((unit.nextPaymentDueDate === undefined ? unit.nextBillingDate : unit.nextPaymentDueDate)!) : "—",
-          },
-          ...(unit.paidThrough ? [{ label: t("property-rental.paidThrough"), value: formatDate(unit.paidThrough) }] : []),
+          ...paymentCoverageFields(unit),
           guaranteeField(landlordView, contract, guarantee, fmtMoneyCurrency, currency),
           { label: t("property-rental.start"), value: formatDate(contract.startDate) },
         ]
