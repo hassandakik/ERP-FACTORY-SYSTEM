@@ -141,6 +141,7 @@
   "sales-report.someOlderKwachaSales": "Some older Kwacha sales could not be reconciled to their original posted amounts. Their displayed values are estimates.",
   "sales-report.stockGroup": "Stock Group",
   "sales-report.stockSalesReport": "Stock & Sales Report",
+  "sales-report.stockSummaryProfitability": "Stock Summary & Profitability",
   "sales-report.theDetailedSalesRows": "The detailed sales rows could not be loaded.",
   "sales-report.theSalesDataCould": "The sales data could not be loaded for this period.",
   "sales-report.thisMonth": "this month",

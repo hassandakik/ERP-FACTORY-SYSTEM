@@ -7,7 +7,13 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { stockInSalesReportCatalog } from "@/i18n/catalog/stock-in-sales-report";
 
-export function MultiSelectFilter<T extends { id: number; name: string }>({
+const CHOSEN = {
+  location: "stock-in-sales-report.locationsChosen",
+  group: "stock-in-sales-report.groupsChosen",
+  company: "stock-in-sales-report.companiesChosen",
+} as const;
+
+export function MultiSelectFilter<T extends { id: number | string; name: string }>({
   label,
   kind,
   items,
@@ -16,7 +22,7 @@ export function MultiSelectFilter<T extends { id: number; name: string }>({
   testId,
 }: {
   label: string;
-  kind: "location" | "group";
+  kind: keyof typeof CHOSEN;
   items: T[];
   selectedIds: string[];
   onChange: (ids: string[]) => void;
@@ -29,9 +35,7 @@ export function MultiSelectFilter<T extends { id: number; name: string }>({
         <Button variant="outline" size="sm" className="gap-1.5" data-testid={testId}>
           {selectedIds.length === 0
             ? t("stock-in-sales-report.all", { label })
-            : t(kind === "location" ? "stock-in-sales-report.locationsChosen" : "stock-in-sales-report.groupsChosen", {
-                count: selectedIds.length,
-              })}
+            : t(CHOSEN[kind], { count: selectedIds.length })}
           <ChevronDown className="h-3 w-3" />
         </Button>
       </PopoverTrigger>

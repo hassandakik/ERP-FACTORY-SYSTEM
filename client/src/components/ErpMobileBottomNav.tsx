@@ -64,6 +64,7 @@ const mobileSections: MobileSection[] = [
       path.startsWith("/sales-report/") ||
       path === "/stock-in-sales-report" ||
       path.startsWith("/stock-in-sales-report/") ||
+      path === "/stock-summary-profitability" ||
       path === "/pos-item-replacement" ||
       path.startsWith("/pos-item-replacement/"),
   },

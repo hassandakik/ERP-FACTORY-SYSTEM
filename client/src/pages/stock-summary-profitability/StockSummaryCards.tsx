@@ -1,0 +1,70 @@
+import {
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  Package,
+  PackageCheck,
+  Percent,
+  TrendingDown,
+  TrendingUp,
+} from "lucide-react";
+import type { StockFlow, StockSummaryProfitabilityReport } from "@shared/stockSummaryProfitability";
+import { StatCard } from "@/components/StatCard";
+import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
+import { stockSummaryProfitabilityCatalog } from "@/i18n/catalog/stock-summary-profitability";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { isNegative, moneyText, percentText, quantityText } from "./stockSummaryColumns";
+
+const FLOWS = [
+  { key: "opening", icon: Package },
+  { key: "inwards", icon: ArrowDownToLine },
+  { key: "outwards", icon: ArrowUpFromLine },
+  { key: "closing", icon: PackageCheck },
+] as const;
+
+export function StockSummaryCards({ report, loading }: { report?: StockSummaryProfitabilityReport; loading: boolean }) {
+  const { t } = useModuleTranslation(stockSummaryProfitabilityCatalog);
+  // A phone card has no room for both an icon and a whole amount on one line.
+  const phone = useErpPhoneLayout();
+  const currency = report?.currency ?? "USD";
+  const value = (flow: StockFlow | undefined) => (flow ? moneyText(flow.value, currency) : "—");
+  const sales = report?.totals.sales;
+  const loss = isNegative(sales?.grossProfit ?? null);
+  const tone = loss ? "destructive" : "success";
+  return (
+    <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-3 2xl:grid-cols-6" aria-busy={loading}>
+      {FLOWS.map(({ key, icon }) => (
+        <StatCard
+          key={key}
+          compact
+          title={t(`stock-summary-profitability.${key}`)}
+          value={value(report?.totals[key])}
+          hint={report && quantityText(report.totals[key].quantities)}
+          icon={phone ? undefined : icon}
+          loading={loading}
+          data-testid={`card-stock-summary-${key}`}
+        />
+      ))}
+      <StatCard
+        compact
+        title={t("stock-summary-profitability.grossProfit")}
+        value={moneyText(sales?.grossProfit ?? null, currency)}
+        hint={sales && `${t("stock-summary-profitability.netSales")}: ${moneyText(sales.netSales, currency)}`}
+        icon={phone ? undefined : loss ? TrendingDown : TrendingUp}
+        tone={tone}
+        valueTone={loss ? "destructive" : "default"}
+        loading={loading}
+        data-testid="card-stock-summary-profit"
+      />
+      <StatCard
+        compact
+        title={t("stock-summary-profitability.margin")}
+        value={percentText(sales?.marginPercent ?? null)}
+        icon={phone ? undefined : Percent}
+        tone={tone}
+        valueTone={loss ? "destructive" : "default"}
+        loading={loading}
+        data-testid="card-stock-summary-margin"
+      />
+    </div>
+  );
+}

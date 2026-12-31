@@ -136,6 +136,7 @@ export const StockTransferOrder = lazy(() => import("@/pages/stock-transfer-orde
 export const OptionalVouchers = lazy(() => import("@/pages/optional-vouchers/OptionalVouchers"));
 export const SalesReportDetail = lazy(() => import("@/pages/salesreportdetail/SalesReportDetail"));
 export const StockInSalesReport = lazy(() => import("@/pages/stock-in-sales-report/StockInSalesReport"));
+export const StockSummaryReport = lazy(() => import("@/pages/stock-summary-profitability/StockSummaryReport"));
 export const ItemMarketAnalysis = lazy(() => import("@/pages/item-market-analysis/ItemMarketAnalysis"));
 export const SalesReportComparison = lazy(() => import("@/pages/sales-report-comparison/SalesReportComparison"));
 export const ConflictCenter = lazy(() => import("@/pages/ConflictCenter"));

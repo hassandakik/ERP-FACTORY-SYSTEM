@@ -1,0 +1,114 @@
+import { useMemo, useState } from "react";
+import { RefreshCw } from "lucide-react";
+import { ErrorText } from "@/components/error-help/ErrorText";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { ErpPage } from "@/erp-core";
+import { stockSummaryProfitabilityCatalog } from "@/i18n/catalog/stock-summary-profitability";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { formatDateTime } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { voidAsync } from "@/lib/voidAsync";
+import type { SectionKey } from "./stockSummaryColumns";
+import { StockSummaryCards } from "./StockSummaryCards";
+import { StockSummaryFilters } from "./StockSummaryFilters";
+import { reportNotes } from "./stockSummaryNotes";
+import { reportTableRows, type ReportView } from "./stockSummaryRows";
+import { StockSummaryTable } from "./StockSummaryTable";
+import { StatusBadge, StockSummaryVerification } from "./StockSummaryVerification";
+import { useStockSummaryReport, type StockSummaryModel } from "./useStockSummaryReport";
+
+function ReportBody({ m }: { m: StockSummaryModel }) {
+  const { t } = useModuleTranslation(stockSummaryProfitabilityCatalog);
+  const [view, setView] = useState<ReportView>("groups");
+  const [sections, setSections] = useState<ReadonlySet<SectionKey>>(new Set());
+  const report = m.report.data;
+  const rows = useMemo(() => (report ? reportTableRows(report, view) : []), [report, view]);
+  if (m.report.isError && !report) {
+    return (
+      <ErrorState
+        title={t("stock-summary-profitability.loadFailed")}
+        actionLabel={t("stock-summary-profitability.tryAgain")}
+        onAction={voidAsync(() => m.report.refetch())}
+      />
+    );
+  }
+  if (!report) return <LoadingState />;
+  const notes = reportNotes(report, view);
+  return (
+    <div className={cn("space-y-4", m.report.isPlaceholderData && "opacity-60")} aria-busy={m.report.isFetching}>
+      {notes.length > 0 && (
+        <Alert data-testid="stock-summary-notes">
+          <AlertDescription>
+            <ul className="list-disc space-y-1 ps-4">
+              {notes.map((note) => (
+                <li key={note}>{note}</li>
+              ))}
+            </ul>
+          </AlertDescription>
+        </Alert>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <ToggleGroup aria-label={t("stock-summary-profitability.title")}>
+          <ToggleGroupItem pressed={view === "groups"} onClick={() => setView("groups")}>
+            {t("stock-summary-profitability.byGroup")}
+          </ToggleGroupItem>
+          <ToggleGroupItem pressed={view === "locations"} onClick={() => setView("locations")}>
+            {t("stock-summary-profitability.byLocation")}
+          </ToggleGroupItem>
+        </ToggleGroup>
+        <span className="flex items-center gap-2 text-xs text-muted-foreground">
+          {t("stock-summary-profitability.updatedAt", { date: formatDateTime(report.generatedAt) })}
+          <StatusBadge status={report.status} />
+        </span>
+      </div>
+      {rows.length ? (
+        <StockSummaryTable
+          key={view}
+          report={report}
+          rows={rows}
+          view={view}
+          companyId={m.selectedCompany?.id}
+          sections={sections}
+          onSections={setSections}
+        />
+      ) : (
+        <EmptyState title={t("stock-summary-profitability.nothingFound")} />
+      )}
+      <StockSummaryVerification companies={report.companies} />
+    </div>
+  );
+}
+
+export default function StockSummaryReport() {
+  const { t } = useModuleTranslation(stockSummaryProfitabilityCatalog);
+  const m = useStockSummaryReport();
+  return (
+    <ErpPage
+      title={t("stock-summary-profitability.title")}
+      subtitle={t("stock-summary-profitability.subtitle")}
+      className="space-y-4"
+      headerActions={
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={voidAsync(() => m.report.refetch())}
+          disabled={m.report.isFetching}
+          data-testid="button-stock-summary-refresh"
+        >
+          <RefreshCw className={`me-2 h-4 w-4 ${m.report.isFetching ? "animate-spin" : ""}`} />
+          {t("stock-summary-profitability.refresh")}
+        </Button>
+      }
+    >
+      <StockSummaryCards report={m.report.data} loading={m.report.isLoading} />
+      <StockSummaryFilters m={m} />
+      {m.report.isError && m.report.data && (
+        <ErrorText className="text-sm text-destructive">{t("stock-summary-profitability.loadFailed")}</ErrorText>
+      )}
+      <ReportBody m={m} />
+    </ErpPage>
+  );
+}

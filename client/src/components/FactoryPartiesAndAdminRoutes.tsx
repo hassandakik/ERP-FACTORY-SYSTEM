@@ -22,6 +22,7 @@ import {
   FactoryEmployeeDetail,
   FactoryFinancialHub,
   FactoryFinancialSnapshot,
+  StockSummaryReport,
   FactoryImport,
   FactoryIntelSettings,
   FactoryIntelligenceFeature,
@@ -211,6 +212,7 @@ function partiesAndAdminRoutes({
         <Redirect replace to="/factory/intelligence/financial-hub" />
       </Route>
       <Route path="/factory/financial-snapshot" component={FactoryFinancialSnapshot} />
+      {isAdminOwnerOrDev && <Route path="/factory/stock-summary-profitability" component={StockSummaryReport} />}
       <Route path="/factory/production-comparison" component={ProductionComparison} />
       <Route path="/factory/others" component={FactoryOthers} />
       <Route path="/factory/production-report">

@@ -78,7 +78,14 @@ type AmountField = ReportDirection | "opening" | "closing";
 
 function flow(rows: readonly ReportRow[], fields: readonly AmountField[]): StockFlow {
   const amounts = rows.flatMap((row) => fields.map((field) => ({ uom: row.place.uom, ...row[field] })));
-  return { quantities: sumByUnit(amounts), value: sumMoney(amounts.map((amount) => amount.value)).toFixed() };
+  const quantities = sumByUnit(amounts);
+  const value = sumMoney(amounts.map((amount) => amount.value));
+  const single = quantities.length === 1 ? quantities[0].quantity : null;
+  return {
+    quantities,
+    value: value.toFixed(),
+    rate: single === null ? null : value.div(single).toDecimalPlaces(6).toFixed(),
+  };
 }
 
 /** `perLocation` keeps transfers between selected locations; every other total leaves them out. */

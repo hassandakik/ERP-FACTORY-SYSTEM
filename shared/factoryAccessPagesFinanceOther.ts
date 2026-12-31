@@ -49,6 +49,15 @@ export const FACTORY_FINANCE_OTHER_PAGES: readonly FactoryPageDefinition[] = [
     accessLevel: "admin",
   },
   {
+    key: "factory/stock-summary-profitability",
+    label: "Stock Summary & Profitability",
+    group: "Finance",
+    route: "/factory/stock-summary-profitability",
+    sidebar: true,
+    settingsVisible: false,
+    accessLevel: "admin",
+  },
+  {
     key: "factory/transporters",
     label: "Transporters",
     group: "Finance",

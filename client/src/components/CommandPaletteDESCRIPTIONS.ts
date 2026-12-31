@@ -225,6 +225,13 @@ export const ERP_CONTEXT_ITEMS: NavItem[] = [
   },
   {
     get title() {
+      return panelsText("panels.stockSummaryProfitability");
+    },
+    url: "/stock-summary-profitability",
+    icon: BarChart3,
+  },
+  {
+    get title() {
       return panelsText("panels.marketPriceAnalysis");
     },
     url: "/item-market-analysis",

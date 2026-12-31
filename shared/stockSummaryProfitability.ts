@@ -17,6 +17,8 @@ export interface StockQuantity {
 export interface StockFlow {
   quantities: StockQuantity[];
   value: string;
+  /** Value of one unit; null without a quantity, or when units differ. */
+  rate: string | null;
 }
 
 export interface StockSalesTotals {

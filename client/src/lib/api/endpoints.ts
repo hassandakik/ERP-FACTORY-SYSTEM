@@ -290,6 +290,8 @@ export const API = {
     openingStockSummary: resource("/api/reports/opening-stock-summary"),
     stockInSales: resource("/api/reports/stock-in-sales"),
     stockInSalesDetail: resource("/api/reports/stock-in-sales/detail"),
+    stockSummaryProfitability: resource("/api/reports/stock-summary-profitability"),
+    stockSummaryProfitabilityOptions: resource("/api/reports/stock-summary-profitability/options"),
     netProfitIndirectExpenses: resource("/api/reports/net-profit-statement/indirect-expenses"),
   },
   /** Read families a cost revaluation can change; invalidation prefixes only. */

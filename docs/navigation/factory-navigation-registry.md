@@ -38,6 +38,7 @@ This document is the authoritative inventory for Factory Mode navigation. It rec
 | Accounts | `/factory/accounts` | filters/query | none | canonical |
 | Vouchers | `/factory/vouchers` | filters/query | none | canonical |
 | Analytics | `/factory/analytics` | component state | none | canonical but overlaps intelligence |
+| Stock Summary & Profitability | `/factory/stock-summary-profitability` | component state | none | canonical; administrators |
 | Rentals - Shops | `/factory/rental/shops` | component state | none | canonical |
 | Rentals - Warehouses | `/factory/rental/warehouses` | component state | none | canonical |
 | Rentals - Payments | `/factory/rental/payments` | component state | none | canonical |
