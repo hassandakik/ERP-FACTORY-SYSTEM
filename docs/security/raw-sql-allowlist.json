@@ -11647,7 +11647,7 @@
       "reason": "The projection, joins and aliases of one bale row are fixed text. The function takes no request value; its callers add the bound company and date predicates."
     },
     {
-      "id": "13d0527033e0c355fa83",
+      "id": "c547b9a31429d7af1c0c",
       "path": "server/routes/factory/pagination/linkedProductionBalesSql.ts",
       "kind": "assembled-sql-text",
       "context": "linkedProductionBalesSql",
@@ -11670,7 +11670,7 @@
           "validation": "The token is produced from values.length. The session company ID itself travels in the separate values array."
         }
       ],
-      "reason": "The bale and product aliases, the audit-event parsing and the ordering are fixed text. Runtime tenant and date values travel in the bound parameter list."
+      "reason": "The bale and product aliases, the read of stock_entry_bale_ids and the ordering are fixed text. Runtime tenant and date values travel in the bound parameter list."
     },
     {
       "id": "ecf6dd9caddd546f6c82",

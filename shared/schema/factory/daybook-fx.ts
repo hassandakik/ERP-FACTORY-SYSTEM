@@ -38,6 +38,8 @@ export type InsertFactoryFxRate = z.infer<typeof insertFactoryFxRateSchema>;
 export type FactoryFxRate = typeof factoryFxRates.$inferSelect;
 
 // ─── Factory Daybook Entries ──────────────────────────────────────────────────
+// The database also has stock_entry_bale_ids (migration 0135), computed from meta_json for the Factory Daybook
+// query. It is left out here so that reads, exports and imports of whole entries do not carry it.
 export const factoryDaybookEntries = pgTable(
   "factory_daybook_entries",
   {

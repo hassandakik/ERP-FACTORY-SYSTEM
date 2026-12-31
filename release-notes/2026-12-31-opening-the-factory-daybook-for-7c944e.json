@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-31T12:44:26.633Z",
+  "changes": [
+    "Opening the Factory Daybook for one day or one month is faster."
+  ]
+}

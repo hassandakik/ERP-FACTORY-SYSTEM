@@ -24,8 +24,9 @@ const PARSE_EVERY_EVENT = `
    ORDER BY b.id, e.id DESC`;
 
 describe("Factory Daybook stock-entry events", () => {
-  it("has the event index and its function in the schema manifest", () => {
+  it("has the event index and the stored bale ids in the schema manifest", () => {
     expect(manifestEntry("index", "public.factory_daybook_stock_entry_bales_idx")).toBeTruthy();
+    expect(manifestEntry("column", "public.factory_daybook_entries.stock_entry_bale_ids")).toBeTruthy();
   });
 
   it("links every bale to the same event as parsing all of them", () =>
@@ -76,5 +77,15 @@ describe("Factory Daybook stock-entry events", () => {
       await w.q("RESET ROLE");
       expect(active).toBe(true);
       expect(restricted).toEqual(expected);
+
+      // The stored bale ids follow an edited event: bale a goes back to the first event, bale e gets one.
+      await w.q("UPDATE factory_daybook_entries SET meta_json = $2 WHERE id = $1", [
+        second,
+        JSON.stringify({ bales: [{ id: e }] }),
+      ]);
+      const edited = await w.q(linked, [w.companyId]);
+      expect(edited).toEqual(await w.q(PARSE_EVERY_EVENT, [w.companyId]));
+      expect(edited.find((row) => row.id === a)).toMatchObject({ created_by: "first" });
+      expect(edited.find((row) => row.id === e)).toMatchObject({ event_id: second });
     }));
 });

@@ -1960,6 +1960,7 @@ column	public.factory_daybook_entries.id	{"type":"integer","notNull":true,"defau
 column	public.factory_daybook_entries.meta_json	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_daybook_entries.reference_id	{"type":"integer","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_daybook_entries.reference_table	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_daybook_entries.stock_entry_bale_ids	{"type":"text[]","notNull":false,"default":null,"identity":null,"generated":"\nCASE\n    WHEN (tx_type = 'BALE_STOCK_ENTRY'::text) THEN factory_stock_entry_event_bale_ids(meta_json)\n    ELSE NULL::text[]\nEND","collation":null,"comment":null}
 column	public.factory_daybook_entries.tx_date	{"type":"date","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_daybook_entries.tx_type	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_daybook_entry_edits.after_json	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}

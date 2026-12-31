@@ -17,9 +17,11 @@ export function productionBaleRowsSql(date: string): string {
 /**
  * Match each live bale to its latest audit event, including date-corrected and imported bales.
  *
- * All events are parsed once and joined to the bales. Looking up each bale's
- * events through their index took over 30 seconds for a month of bales, and
- * PostgreSQL cannot use that index under row security.
+ * All events are read once and joined to the bales. PostgreSQL keeps the bale
+ * ids of each event in stock_entry_bale_ids (migration 0135); parsing them out
+ * of meta_json took most of the time of a one-day Daybook. Looking up each
+ * bale's events through their index took over 30 seconds for a month of bales,
+ * and PostgreSQL cannot use that index under row security.
  */
 export function linkedProductionBalesSql(companyParam: string, date: string, conditions: string[]): string {
   return `
@@ -27,18 +29,11 @@ export function linkedProductionBalesSql(companyParam: string, date: string, con
       ${productionBaleRowsSql(date)}
       WHERE ${conditions.join(" AND ")}
     ),
-    event_metadata AS MATERIALIZED (
-      SELECT f.id, f.created_by, f.created_at,
-        CASE WHEN pg_input_is_valid(f.meta_json, 'jsonb') THEN f.meta_json::jsonb ELSE '{}'::jsonb END AS meta
-      FROM factory_daybook_entries f
-      WHERE f.company_id = ${companyParam} AND f.tx_type = 'BALE_STOCK_ENTRY'
-    ),
     event_items AS (
-      SELECT item->>'id' AS bale_key, e.id, e.created_by, e.created_at
-      FROM event_metadata e
-      CROSS JOIN LATERAL jsonb_array_elements(
-        CASE WHEN jsonb_typeof(e.meta->'bales') = 'array' THEN e.meta->'bales' ELSE '[]'::jsonb END
-      ) item
+      SELECT item.bale_key, f.id, f.created_by, f.created_at
+      FROM factory_daybook_entries f
+      CROSS JOIN LATERAL unnest(f.stock_entry_bale_ids) AS item(bale_key)
+      WHERE f.company_id = ${companyParam} AND f.tx_type = 'BALE_STOCK_ENTRY'
     ),
     linked_bales AS (
       -- Keep the latest author before applying visibility. Carry each live
