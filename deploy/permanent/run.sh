@@ -28,10 +28,11 @@ db -c "select current_database(), (select count(*) from public.users), (select c
 db <<'FIX' || echo 'RFAIL'
 begin read only;
 set local app.company_scope_maintenance='on';
-select 'RO',id,customer_id,invoice_number,container_number,grand_total,destination,status,order_date,total_qty_bales,subtotal_bales,freight_amount,other_charges_total from customer_orders where customer_id=45;
-select 'RC',company_id,id,legal_name,opening_balance,opening_balance_side,active,deleted_at from customers where id in(45,56) or ledger_account_id=4530;
-with a as (select v.company_id,v.id,v.voucher_number,v.voucher_date,v.description,e.narration,e.employee_id,e.customer_id,e.ledger_account_id,e.debit_amount d,e.credit_amount c from vouchers v join voucher_entries e on e.voucher_id=v.id where not v.optional and v.deleted_at is null and (e.employee_id=95 or e.customer_id in (45,56) or e.ledger_account_id in(3191,4530))) select 'RS',company_id,employee_id,customer_id,ledger_account_id,count(*),sum(d),sum(c),sum(d-c) from a group by 2,3,4,5;
-with a as (select v.company_id,v.id,v.voucher_number,v.voucher_date,v.description,e.narration,e.employee_id,e.customer_id,e.ledger_account_id,e.debit_amount d,e.credit_amount c from vouchers v join voucher_entries e on e.voucher_id=v.id where not v.optional and v.deleted_at is null and (e.employee_id=95 or e.customer_id in (45,56) or e.ledger_account_id in(3191,4530))) select 'RV',company_id,id,voucher_number,voucher_date,d,c,left(regexp_replace(description,'[[:space:]]+',' ','g'),135),left(narration,52) from a order by (employee_id is null) desc,greatest(d,c) desc limit 42;
+select 'RX',v.company_id,v.id,v.voucher_number,v.voucher_date,e.employee_id,e.ledger_account_id,l.name,e.supplier_id,e.customer_id,e.debit_amount,e.credit_amount,left(e.narration,50) from vouchers v join voucher_entries e on v.id=e.voucher_id left join ledger_accounts l on l.id=e.ledger_account_id where not v.optional and v.deleted_at is null and (v.id in(14565,14566,23305,23307,23304,23306,14380,14382,14379,14384) or v.total_amount=78487 or v.description~*'TCKU.?6418262|SUDU.?6913161') order by v.id;
+select 'RP',c.company_id,c.id,c.container_number,c.status,c.supplier_id,c.grand_total,c.deleted_at,cs.id,cs.total_amount from containers c left join container_sales cs on cs.container_id=c.id where c.container_number~*'6418262|6913161';
+select 'RT',v.voucher_date,sum(e.credit_amount-e.debit_amount),122358.99+sum(sum(e.credit_amount-e.debit_amount))over(order by v.voucher_date) from vouchers v join voucher_entries e on v.id=e.voucher_id where e.employee_id=95 and v.deleted_at is null and not optional group by 2 order by 2 desc limit 10;
+select 'RL',id,company_id,active,deleted_at,is_hidden from ledger_accounts where id in(4530,3191);
+select 'RB',order_id,count(*),sum(price_used),sum(weight) from customer_order_bales where order_id in(150,166) group by 2;
 rollback;
 FIX
 exec npm start
