@@ -14,7 +14,6 @@ import {
   ERP_MOBILE_PRIMARY_PATHS,
   ERP_NAV_SECTIONS,
   ERP_PINNED_ITEMS,
-  ERP_UTILITY_ITEMS,
   erpPrimaryGroupDestinations,
   erpRegisteredNavigationUrls,
 } from "./erpPageRegistry";
@@ -63,7 +62,7 @@ describe("ERP role and navigation policy", () => {
   });
 
   it("exposes the existing Agent Ledger to Retail without enabling it for POS cashiers", () => {
-    expect(ERP_PINNED_ITEMS.some((item) => item.title === "Agent Ledger" && item.url === "/agents")).toBe(true);
+    expect(erpRegisteredNavigationUrls()).toContain("/agents");
     expect(ERP_RETAIL_HIDDEN_ROUTES.has("/agents")).toBe(false);
     expect(isErpNavigationItemVisible({ role: "Admin", companyType: "retail", path: "/agents" })).toBe(true);
     expect(
@@ -93,9 +92,8 @@ describe("ERP role and navigation policy", () => {
     expect(isErpNavigationItemVisible({ role: "Admin", companyType: "erp", path: "/agents" })).toBe(true);
   });
 
-  it("pins Global Ledger after Agent Ledger without showing it in Retail", () => {
-    const paths = ERP_PINNED_ITEMS.map((item) => item.url);
-    expect(paths[paths.indexOf("/agents") + 1]).toBe("/global-ledger");
+  it("pins Global Ledger without showing it in Retail", () => {
+    expect(ERP_PINNED_ITEMS.map((item) => item.url)).toContain("/global-ledger");
     expect(ERP_NAV_SECTIONS.flatMap((section) => section.items).some((item) => item.url === "/global-ledger")).toBe(
       false
     );
@@ -145,9 +143,8 @@ describe("ERP role and navigation policy", () => {
       expect(destinations.map((item) => item.href)).toEqual(ERP_MOBILE_PRIMARY_PATHS[group]);
       for (const item of destinations) expect(registered.has(item.href)).toBe(true);
     }
-    expect(ERP_NAV_SECTIONS.some((section) => section.label === "Others")).toBe(true);
     expect(ERP_PINNED_ITEMS.some((item) => item.url === "/vouchers")).toBe(true);
-    expect(ERP_UTILITY_ITEMS.some((item) => item.url === "/create")).toBe(false);
+    expect(registered.has("/create")).toBe(false);
   });
 
   it("uses company-specific ERP access query keys across shell and routes", () => {

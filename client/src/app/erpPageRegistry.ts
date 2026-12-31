@@ -30,14 +30,13 @@ import { NAV_COLOR, type NavItem, type NavSection } from "@/components/sidebar/s
 import { supplierReturnsCopy } from "@/i18n/supplierReturnsTranslations";
 
 /** Canonical metadata for ERP desktop, phone, and command navigation. */
+/** The pages people open every day; everything else is in a group below. */
 export const ERP_PINNED_ITEMS: NavItem[] = [
-  { title: "Tracking", url: "/tracking", icon: Ship },
   { title: "Dashboard", url: "/financial-overview", icon: LayoutDashboard },
-  { title: "Agent Ledger", url: "/agents", icon: UserRound },
-  { title: "Global Ledger", url: "/global-ledger", icon: UserRound },
   { title: "Daybook", url: "/daybook", icon: Book },
-  { title: "All Daybook", url: "/transaction-journal", icon: ScrollText },
   { title: "Vouchers", url: "/vouchers", icon: Receipt },
+  { title: "Global Ledger", url: "/global-ledger", icon: UserRound },
+  { title: "Tracking", url: "/tracking", icon: Ship },
 ];
 
 export const ERP_NAV_SECTIONS: NavSection[] = [
@@ -48,7 +47,7 @@ export const ERP_NAV_SECTIONS: NavSection[] = [
       { title: "Inventory", url: "/inventory", icon: Layers },
       { title: "Stock", url: "/stock", icon: Package },
       { title: "Optional Vouchers", url: "/optional-vouchers", icon: FileText },
-      { title: "Profit Check", url: "/supplier-profit-check", icon: Calculator },
+      { title: supplierReturnsCopy.en.tab, url: "/supplier-returns", icon: PackageMinus },
     ],
   },
   {
@@ -57,6 +56,7 @@ export const ERP_NAV_SECTIONS: NavSection[] = [
     items: [
       { title: "POS", url: "/pos", icon: ShoppingCart },
       { title: "Sales Tools", url: "/sales-tools", icon: LayoutGrid },
+      { title: "POS Item Replacement", url: "/pos-item-replacement", icon: Replace },
     ],
   },
   {
@@ -64,23 +64,24 @@ export const ERP_NAV_SECTIONS: NavSection[] = [
     color: NAV_COLOR.accounting,
     items: [
       { title: "Accounts", url: "/accounts", icon: Wallet },
-      { title: "Cost Centers", url: "/cost-centers", icon: ListTree },
       { title: "Parties", url: "/parties", icon: Handshake },
+      { title: "Agent Ledger", url: "/agents", icon: UserRound },
+      { title: "All Daybook", url: "/transaction-journal", icon: ScrollText },
       { title: "Payroll", url: "/payroll", icon: UserCheck },
+      { title: "Cost Centers", url: "/cost-centers", icon: ListTree },
+      { title: "Accounting Toolbox", url: "/accounting/toolbox", icon: ShieldCheck },
     ],
   },
   {
-    label: "Accounting Tools",
-    color: NAV_COLOR.accounting,
-    devOnly: true,
-    items: [{ title: "Accounting Toolbox", url: "/accounting/toolbox", icon: ShieldCheck }],
-  },
-  {
-    label: "Analytics",
+    label: "Reports",
     color: NAV_COLOR.analytics,
     items: [
       { title: "Sales Report", url: "/sales-report", icon: PieChart },
+      { title: "Stock & Sales Report", url: "/stock-in-sales-report", icon: BarChart3 },
       { title: "Analytics", url: "/analytics", icon: BarChart3 },
+      { title: "Profit Check", url: "/supplier-profit-check", icon: Calculator },
+      { title: "Supplier Profit Review", url: "/supplier-profit-reconciliation", icon: Calculator },
+      { title: "Market Price Analysis", url: "/item-market-analysis", icon: BarChart3 },
     ],
   },
   {
@@ -89,31 +90,17 @@ export const ERP_NAV_SECTIONS: NavSection[] = [
     items: [{ title: "Shops", url: "/erp/rental/shops", icon: Store }],
   },
   {
-    label: "AI Tools",
-    color: NAV_COLOR.analytics,
+    label: "Tools",
+    color: NAV_COLOR.utility,
     items: [
+      { title: "Spreadsheet", url: "/spreadsheet", icon: TableProperties },
+      { title: "Live Sheets", url: "/live-sheets", icon: ExternalLink },
+      { title: "Ticket Management", url: "/tickets", icon: Ticket },
       { title: "AI Command Center", url: "/ai-command-center", icon: Bot },
       { title: "AI Validation", url: "/ai-validation", icon: ShieldCheck },
-    ],
-  },
-  {
-    label: "Others",
-    color: NAV_COLOR.analytics,
-    items: [
-      { title: "Ticket Management", url: "/tickets", icon: Ticket },
-      { title: "Supplier Profit Review", url: "/supplier-profit-reconciliation", icon: Calculator },
-      { title: "Stock & Sales Report", url: "/stock-in-sales-report", icon: BarChart3 },
-      { title: "Market Price Analysis", url: "/item-market-analysis", icon: BarChart3 },
-      { title: "POS Item Replacement", url: "/pos-item-replacement", icon: Replace },
-      { title: supplierReturnsCopy.en.tab, url: "/supplier-returns", icon: PackageMinus },
       { title: "Bulk Stock Correction", url: "/bulk-stock-correction", icon: PackageMinus },
     ],
   },
-];
-
-export const ERP_UTILITY_ITEMS: NavItem[] = [
-  { title: "Spreadsheet", url: "/spreadsheet", icon: TableProperties },
-  { title: "Live Sheets", url: "/live-sheets", icon: ExternalLink },
 ];
 
 /** Primary phone navigation is defined here, not independently in a second menu. */
@@ -139,7 +126,6 @@ export const ERP_MOBILE_PRIMARY_PATHS: Record<ErpPrimaryGroup, readonly string[]
 const registryItems: readonly NavItem[] = [
   ...ERP_PINNED_ITEMS,
   ...ERP_NAV_SECTIONS.flatMap((section) => section.items),
-  ...ERP_UTILITY_ITEMS,
 ];
 const byUrl = new Map(registryItems.map((item) => [item.url, item]));
 

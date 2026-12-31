@@ -14,6 +14,7 @@ import {
   Store,
   Truck,
   Wallet,
+  Wrench,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useNavigationLabel } from "@/components/sidebar/navigationLabel";
@@ -32,8 +33,6 @@ export interface NavSection {
   /** CSS color value (e.g. `hsl(var(--nav-inventory))`) used for active accent. */
   color: string;
   items: NavItem[];
-  /** When true, section is only shown to Developer-role users. */
-  devOnly?: boolean;
 }
 
 export const baseLinkClasses =
@@ -57,7 +56,7 @@ const SECTION_ICONS: Record<string, LucideIcon> = {
   intelligence: Sparkles,
   operations: Layers,
   reports: BarChart3,
-  "ai tools": Sparkles,
+  tools: Wrench,
 };
 
 function canonicalSidebarPath(url: string): string {

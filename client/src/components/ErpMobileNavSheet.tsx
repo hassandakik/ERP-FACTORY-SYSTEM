@@ -5,12 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { SearchField } from "@/components/ui/search-field";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
-import {
-  ERP_PINNED_ITEMS,
-  ERP_UTILITY_ITEMS,
-  SETTINGS_HIDDEN_ROLES,
-  useErpVisibleSections,
-} from "@/components/AppSidebar";
+import { ERP_PINNED_ITEMS, SETTINGS_HIDDEN_ROLES, useErpVisibleSections } from "@/components/AppSidebar";
 import { useErpPrimaryDestinations } from "@/components/ErpMobileBottomNav";
 import { NAV_COLOR, type NavItem } from "@/components/sidebar/sidebarPrimitives";
 import { useReportBuilderNavItems } from "@/components/sidebar/ReportBuilderNavLink";
@@ -135,7 +130,6 @@ export function ErpMobileNavSheet({ user, open, onOpenChange }: ErpMobileNavShee
         pushGroup(section.label, section.color, section.items.filter(keep));
       }
     }
-    pushGroup("Tools", NAV_COLOR.utility, ERP_UTILITY_ITEMS.filter(keep));
 
     const account: PhoneNavGroup["items"] = [];
     if (isItemVisible({ title: "Chat", url: "/chat", icon: MessageCircle })) {

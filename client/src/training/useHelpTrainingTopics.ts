@@ -23,17 +23,16 @@ interface HelpUser {
 
 export function useErpHelpTopics(user: HelpUser | undefined): TrainingTopic[] {
   const { selectedCompany } = useCompany();
-  const { sections, visiblePinnedItems, visibleUtilityItems } = useErpVisibleSections(user);
+  const { sections, visiblePinnedItems } = useErpVisibleSections(user);
   const isSupplierPartner = selectedCompany?.companyType === "supplier_partner";
   return useMemo(() => {
     const all: HelpNavSection[] = [
       ...(isSupplierPartner ? SUPPLIER_PARTNER_SECTIONS : []),
       ...sections,
       { label: "Quick access", items: visiblePinnedItems },
-      { label: "Tools", items: visibleUtilityItems },
     ];
     return buildHelpTopics("erp", all);
-  }, [isSupplierPartner, sections, visiblePinnedItems, visibleUtilityItems]);
+  }, [isSupplierPartner, sections, visiblePinnedItems]);
 }
 
 export function useFactoryHelpTopics(user: HelpUser | undefined): TrainingTopic[] {

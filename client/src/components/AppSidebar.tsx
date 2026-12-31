@@ -1,9 +1,8 @@
 import { customRouteAllowed } from "@shared/customRoutePages";
-import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { Package, Book, MessageCircle, AlertTriangle, KeyRound, ArrowRight } from "lucide-react";
 import { sessionKeys } from "@/lib/queryKeys";
 import { useConnectivity } from "@/contexts/ConnectivityContext";
-import { ERP_NAV_SECTIONS, ERP_PINNED_ITEMS, ERP_UTILITY_ITEMS } from "@/app/erpPageRegistry";
+import { ERP_NAV_SECTIONS, ERP_PINNED_ITEMS } from "@/app/erpPageRegistry";
 
 import { Sidebar, SidebarContent } from "@/components/ui/sidebar";
 import { useQuery } from "@tanstack/react-query";
@@ -41,9 +40,8 @@ import { useNewMessageToast } from "@/components/sidebar/useNewMessageToast";
 import { AdministrationLinks } from "@/components/sidebar/AdministrationLinks";
 import { shellCatalog } from "@/i18n/catalog/shell";
 
-export { ERP_NAV_SECTIONS, ERP_PINNED_ITEMS, ERP_UTILITY_ITEMS } from "@/app/erpPageRegistry";
+export { ERP_NAV_SECTIONS, ERP_PINNED_ITEMS } from "@/app/erpPageRegistry";
 const defaultPinnedItems = ERP_PINNED_ITEMS;
-const utilityItems = ERP_UTILITY_ITEMS;
 
 export const SETTINGS_HIDDEN_ROLES = ERP_PERSONAL_SETTINGS_HIDDEN_ROLES;
 
@@ -67,7 +65,6 @@ interface SidebarCompanySettings {
 export function useErpVisibleSections(user?: SidebarUser): {
   sections: NavSection[];
   isItemVisible: (item: NavItem) => boolean;
-  visibleUtilityItems: NavItem[];
   visiblePinnedItems: NavItem[];
 } {
   const { selectedCompany } = useCompany();
@@ -94,19 +91,16 @@ export function useErpVisibleSections(user?: SidebarUser): {
       posExcelImportEnabled: companySettings?.posExcelImportEnabled,
     });
 
-  const isDeveloper = hasRolePermission(role, "system.developer");
-
   // Keep authorized standalone pages visible even when they also exist inside a hub.
   // A hub must be an additional navigation path, not a replacement for existing tabs.
   const sections = ERP_NAV_SECTIONS.map((s) => ({
     ...s,
     items: s.items.filter(isItemVisible),
-  })).filter((s) => s.items.length > 0 && (!s.devOnly || isDeveloper));
+  })).filter((s) => s.items.length > 0);
 
   return {
     sections,
     isItemVisible,
-    visibleUtilityItems: utilityItems.filter(isItemVisible),
     visiblePinnedItems: defaultPinnedItems.filter(isItemVisible),
   };
 }
@@ -136,7 +130,6 @@ export function AppSidebar({ user, onLogout }: { user?: SidebarUser; onLogout: (
     () => [
       ...defaultPinnedItems,
       ...ERP_NAV_SECTIONS.flatMap((s) => s.items),
-      ...utilityItems,
       ...(selectedCompany?.companyType === "supplier_partner" ? SUPPLIER_PARTNER_RECENT_ITEMS : []),
     ],
     [selectedCompany?.companyType]
@@ -188,8 +181,6 @@ export function AppSidebar({ user, onLogout }: { user?: SidebarUser; onLogout: (
         </div>
 
         {recentItems.length > 0 && <RecentSection recentItems={recentItems} />}
-
-        {utilityItems.filter(isItemVisible).length > 0 && <ToolsSection isItemVisible={isItemVisible} />}
 
         <div className="mt-4 pt-3 border-t border-sidebar-border/60 space-y-0.5">
           <SidebarFlatLink
@@ -269,28 +260,6 @@ function RecentSection({ recentItems }: { recentItems: ReturnType<typeof useRece
             icon={Clock}
             label={item.title}
             testId={`link-recent-${item.url.replace(/\//g, "-")}`}
-          />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function ToolsSection({ isItemVisible }: { isItemVisible: ReturnType<typeof useErpVisibleSections>["isItemVisible"] }) {
-  const { t } = useModuleTranslation(shellCatalog);
-  return (
-    <div className="mt-4">
-      <p className="mb-1 px-2.5 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
-        {t("shell.tools")}
-      </p>
-      <div className="space-y-0.5">
-        {utilityItems.filter(isItemVisible).map((item) => (
-          <SidebarFlatLink
-            key={item.url}
-            href={item.url}
-            icon={item.icon}
-            label={item.title}
-            testId={`link-${item.url}`}
           />
         ))}
       </div>

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { ERP_NAV_SECTIONS } from "@/components/AppSidebar";
+import { ERP_NAV_SECTIONS, ERP_PINNED_ITEMS } from "@/components/AppSidebar";
 import { FACTORY_NAV_SECTIONS, collapseFactorySalesDispatchNav } from "@/components/FactorySidebar";
 
 function groupFor(
@@ -11,32 +11,69 @@ function groupFor(
 }
 
 describe("sidebar navigation grouping", () => {
-  it("moves five ERP tools into the final Others section without duplicates", () => {
-    const others = ERP_NAV_SECTIONS.at(-1);
-    expect(others?.label).toBe("Others");
-    const expectedItems = [
-      ["Ticket Management", "/tickets"],
-      ["Supplier Profit Review", "/supplier-profit-reconciliation"],
-      ["Stock & Sales Report", "/stock-in-sales-report"],
-      ["Market Price Analysis", "/item-market-analysis"],
-      ["POS Item Replacement", "/pos-item-replacement"],
-      ["Supplier Returns", "/supplier-returns"],
-      ["Bulk Stock Correction", "/bulk-stock-correction"],
-    ];
-    expect(others?.items.map(({ title, url }) => [title, url])).toEqual(expectedItems);
-    for (const [, url] of expectedItems) {
-      expect(groupFor(ERP_NAV_SECTIONS, url)).toBe("Others");
-      expect(ERP_NAV_SECTIONS.flatMap((section) => section.items).filter((item) => item.url === url)).toHaveLength(1);
-    }
+  it("keeps the ERP menu to five daily pages and six groups", () => {
+    expect(ERP_PINNED_ITEMS.map((item) => item.url)).toEqual([
+      "/financial-overview",
+      "/daybook",
+      "/vouchers",
+      "/global-ledger",
+      "/tracking",
+    ]);
+    expect(ERP_NAV_SECTIONS.map((section) => section.label)).toEqual([
+      "Inventory",
+      "Sales & POS",
+      "Accounting",
+      "Reports",
+      "Rentals",
+      "Tools",
+    ]);
   });
 
-  it("shows optional vouchers and profit check within ERP Inventory only", () => {
-    expect(groupFor(ERP_NAV_SECTIONS, "/optional-vouchers")).toBe("Inventory");
-    expect(groupFor(ERP_NAV_SECTIONS, "/supplier-profit-check")).toBe("Inventory");
-    expect(groupFor(ERP_NAV_SECTIONS, "/cost-centers")).toBe("Accounting");
-    expect(
-      ERP_NAV_SECTIONS.flatMap((section) => section.items).filter((item) => item.url === "/optional-vouchers")
-    ).toHaveLength(1);
+  it("still lists every ERP page of the longer menu, each once", () => {
+    const urls = [...ERP_PINNED_ITEMS, ...ERP_NAV_SECTIONS.flatMap((section) => section.items)].map((item) => item.url);
+    expect([...urls].sort()).toEqual([
+      "/accounting/toolbox",
+      "/accounts",
+      "/agents",
+      "/ai-command-center",
+      "/ai-validation",
+      "/analytics",
+      "/bulk-stock-correction",
+      "/cost-centers",
+      "/daybook",
+      "/erp/rental/shops",
+      "/financial-overview",
+      "/global-ledger",
+      "/inventory",
+      "/item-market-analysis",
+      "/live-sheets",
+      "/optional-vouchers",
+      "/parties",
+      "/payroll",
+      "/pos",
+      "/pos-item-replacement",
+      "/sales-report",
+      "/sales-tools",
+      "/spreadsheet",
+      "/stock",
+      "/stock-in-sales-report",
+      "/supplier-profit-check",
+      "/supplier-profit-reconciliation",
+      "/supplier-returns",
+      "/tickets",
+      "/tracking",
+      "/transaction-journal",
+      "/vouchers",
+    ]);
+  });
+
+  it("files the accounting, report and tool pages under one group each", () => {
+    expect(groupFor(ERP_NAV_SECTIONS, "/agents")).toBe("Accounting");
+    expect(groupFor(ERP_NAV_SECTIONS, "/accounting/toolbox")).toBe("Accounting");
+    expect(groupFor(ERP_NAV_SECTIONS, "/sales-report")).toBe("Reports");
+    expect(groupFor(ERP_NAV_SECTIONS, "/supplier-profit-check")).toBe("Reports");
+    expect(groupFor(ERP_NAV_SECTIONS, "/spreadsheet")).toBe("Tools");
+    expect(groupFor(ERP_NAV_SECTIONS, "/tickets")).toBe("Tools");
   });
 
   it("moves Bale Explorer into Factory Production", () => {

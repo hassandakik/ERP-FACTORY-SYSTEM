@@ -125,12 +125,7 @@ export function CommandPalette({
   const factoryVis = useFactoryVisibleSections(factoryContext(hasFactoryAccess, isPOS, user));
 
   const isRetailCompany = selectedCompany?.companyType === "retail";
-  const {
-    sections: erpSections,
-    visiblePinnedItems: erpPinnedItems,
-    visibleUtilityItems: erpUtilityItems,
-    isItemVisible: erpIsItemVisible,
-  } = erpVis;
+  const { sections: erpSections, visiblePinnedItems: erpPinnedItems, isItemVisible: erpIsItemVisible } = erpVis;
   const {
     sections: factorySections,
     isPinnedVisible: factoryIsPinnedVisible,
@@ -160,7 +155,6 @@ export function CommandPalette({
         ],
         [
           ...erpPinnedItems,
-          ...erpUtilityItems,
           ...ERP_CONTEXT_ITEMS.filter((item) => erpIsItemVisible(item)),
           ...ERP_ACCOUNTING_CONTEXT_ITEMS.filter((item) => erpIsItemVisible(item)),
         ]
@@ -169,7 +163,7 @@ export function CommandPalette({
           ? { ...page, description: mt("panels.paymentAndReceiptVouchers") }
           : page
       ),
-    [erpSections, erpPinnedItems, erpUtilityItems, erpIsItemVisible, isRetailCompany, canSeeAdminCommands, mt]
+    [erpSections, erpPinnedItems, erpIsItemVisible, isRetailCompany, canSeeAdminCommands, mt]
   );
 
   const factoryPages = useMemo(() => {
