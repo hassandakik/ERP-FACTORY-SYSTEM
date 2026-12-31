@@ -660,5 +660,6 @@
   "vouchers.splitUpfrontReference": "Upfront voucher ID: {id}",
   "vouchers.splitPending": "Scheduled",
   "vouchers.splitCancelConfirm": "Cancel all remaining journals? Posted vouchers will stay in the books.",
-  "vouchers.splitCancelRemaining": "Cancel remaining journals"
+  "vouchers.splitCancelRemaining": "Cancel remaining journals",
+  "vouchers.splitAutoPrepaidAccount": "Automatic — Prepaid Expenses"
 }

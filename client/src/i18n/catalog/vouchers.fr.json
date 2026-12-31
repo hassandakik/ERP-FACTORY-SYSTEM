@@ -660,5 +660,6 @@
   "vouchers.splitUpfrontReference": "Identifiant du bon initial : {id}",
   "vouchers.splitPending": "Programmé",
   "vouchers.splitCancelConfirm": "Annuler les écritures restantes ? Les bons déjà comptabilisés resteront dans les comptes.",
-  "vouchers.splitCancelRemaining": "Annuler les écritures restantes"
+  "vouchers.splitCancelRemaining": "Annuler les écritures restantes",
+  "vouchers.splitAutoPrepaidAccount": "Automatique — Charges payées d’avance"
 }
