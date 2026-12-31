@@ -2,8 +2,10 @@
 import { runInCompanyPostingScope } from "../server/services/accounting/scheduledPostingScope";
 import { runMaliBookedRent, PreviewRollback } from "../server/services/rental/maliBookedRent";
 import { pool } from "../server/db";
+import { loadCompanyRules } from "../server/services/company-rules/loadCompanyRules";
 
 async function main() {
+  await loadCompanyRules();
   const arg = process.argv.slice(2);
   if (arg.length !== 1 || !["--preview", "--install-reviewed-mali"].includes(arg[0])) {
     throw new Error("Specify --preview or --install-reviewed-mali");

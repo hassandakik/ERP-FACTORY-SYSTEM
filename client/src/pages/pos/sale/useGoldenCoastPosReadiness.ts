@@ -18,22 +18,22 @@ export interface GoldenCoastPosGate {
   readinessBlocked: boolean;
 }
 
-export function useGoldenCoastPosReadiness(companyId: number | undefined, isSpCompany: boolean): GoldenCoastPosGate {
+export function useGoldenCoastPosReadiness(companyId: number | undefined, hasGoldenCoast: boolean): GoldenCoastPosGate {
   const { data: readiness, isLoading } = useQuery<GoldenCoastPosReadinessBody>({
     queryKey: companyId ? [API.sp.goldenCoastPosReadiness.path, companyId] : [],
-    enabled: !!isSpCompany && !!companyId,
+    enabled: !!hasGoldenCoast && !!companyId,
     retry: false,
     queryFn: fetchGoldenCoastPosReadiness,
   });
   const phase6 = readiness?.isGoldenCoast === true;
-  const blocked = isSpCompany && phase6 && readiness?.canPost === false;
+  const blocked = hasGoldenCoast && phase6 && readiness?.canPost === false;
   return {
     phase6,
     loading: isLoading,
     blockers: readiness?.blockers,
     parentCompanyId: readiness?.parentCompanyId,
     blocked,
-    saveDisabled: isSpCompany && (isLoading || blocked),
+    saveDisabled: hasGoldenCoast && (isLoading || blocked),
     readinessBlocked: readiness?.canPost === false,
   };
 }

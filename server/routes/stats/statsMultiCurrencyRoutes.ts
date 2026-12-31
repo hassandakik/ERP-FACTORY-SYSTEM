@@ -1,4 +1,4 @@
-import { COMPANY } from "@shared/knownCompanies";
+import { companyHasRule } from "../../services/company-rules/companyRuleRegistry";
 import type { Express } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -76,7 +76,7 @@ export function registerStatsMultiCurrencyRoutes(app: Express) {
       return next();
     const companyId = req.session.currentCompanyId;
     // Mali uses booked FX in both live and dated management balances.
-    if (!companyId || companyId === COMPANY.MALI) return next();
+    if (!companyId || companyHasRule(companyId, "mali_booked_rent")) return next();
 
     try {
       // Pure reporting valuation. No FX-REVAL vouchers are ever posted here.

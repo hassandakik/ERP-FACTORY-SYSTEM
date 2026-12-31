@@ -1,4 +1,5 @@
 // Extracted from ./execute.ts to keep that module under the source-size cap.
+import { companyHasRule } from "../../company-rules/companyRuleRegistry";
 import type Decimal from "decimal.js";
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import type { DbTransaction } from "../../../db";
@@ -199,7 +200,7 @@ export async function prepareContainerOffloadLifecycle(
     container.chargesTotal,
   ].reduce<Decimal>((sum, value) => sum.plus(toMoney(value)), zero);
   const additionalCostPerBale = totalCharges.dividedBy(totalBales).toDecimalPlaces(2);
-  const entries = [...itemMap.entries()].filter(([, item]) => input.companyId !== 7 || !item.totalQuantity.isZero());
+  const entries = offloadEntries(input.companyId, itemMap);
   const roundingDifference = buildRoundingDifference(input, entries, additionalCostPerBale, totalCharges, totalBales);
   const storedItems: Array<{
     stockItemId: number;
@@ -237,6 +238,13 @@ export async function prepareContainerOffloadLifecycle(
   };
 }
 
+/** The items to receive; Beira's history leaves out those without a quantity. */
+function offloadEntries(companyId: number, items: Map<number, import("./types").OffloadItemTotals>) {
+  const entries = [...items.entries()];
+  if (!companyHasRule(companyId, "beira_stock_history")) return entries;
+  return entries.filter(([, item]) => !item.totalQuantity.isZero());
+}
+
 function buildRoundingDifference(
   input: ContainerOffloadLifecycleInput & OffloadCostCorrectionApprover,
   entries: [number, import("./types").OffloadItemTotals][],
@@ -244,7 +252,7 @@ function buildRoundingDifference(
   totalCharges: Decimal,
   totalBales: Decimal
 ) {
-  return input.companyId === 7
+  return companyHasRule(input.companyId, "beira_stock_history")
     ? entries
         .reduce(
           (difference, [, item]) =>

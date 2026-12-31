@@ -43,6 +43,7 @@ function open(options: RenderPageOptions = {}) {
   window.history.replaceState(null, "", "/sp/reports"); // the chosen tab lives in the address
   return renderPage(<SpReports />, {
     route: "/sp/reports",
+    company: { specialRules: { golden_coast: true } },
     ...options,
     api: (api) => {
       api.get("/api/sp/report/profit", PROFIT);

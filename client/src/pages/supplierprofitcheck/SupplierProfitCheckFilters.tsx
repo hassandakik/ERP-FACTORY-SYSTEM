@@ -1,3 +1,4 @@
+import { usePartnerTexts, type usePartnerName } from "@/hooks/usePartnerName";
 import { ChevronDown, Columns, Filter, RotateCcw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -7,7 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { ALL_COLUMNS, STATUS_OPTIONS } from "./utils";
 import type { useSupplierProfitCheckModel } from "./useSupplierProfitCheckModel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { supplierprofitcheckCatalog } from "@/i18n/catalog/supplierprofitcheck";
+import { supplierprofitcheckCatalog, supplierprofitcheckText } from "@/i18n/catalog/supplierprofitcheck";
 
 type ProfitModel = ReturnType<typeof useSupplierProfitCheckModel>;
 
@@ -36,8 +37,14 @@ function StatusFilterHint() {
   );
 }
 
+/** The two partner columns are named after the company's partner. */
+function columnLabel(column: (typeof ALL_COLUMNS)[number], partner: ReturnType<typeof usePartnerName>) {
+  if (column.key !== "hassanPrice" && column.key !== "hassanProfit") return column.label;
+  return supplierprofitcheckText(`supplierprofitcheck.${column.key}`, partner);
+}
+
 export function SupplierProfitCheckFilters({ model }: { model: ProfitModel }) {
-  const { t, tNode } = useModuleTranslation(supplierprofitcheckCatalog);
+  const { t, tNode, partner } = usePartnerTexts(supplierprofitcheckCatalog);
   if (!model.loaded) return null;
   return (
     <div className="flex flex-wrap gap-2 items-center">
@@ -129,7 +136,7 @@ export function SupplierProfitCheckFilters({ model }: { model: ProfitModel }) {
                   checked={model.colVisibility[column.key]}
                   onCheckedChange={() => model.toggleCol(column.key)}
                 />
-                <span className="text-sm">{column.label}</span>
+                <span className="text-sm">{columnLabel(column, partner)}</span>
               </label>
             ))}
           </div>

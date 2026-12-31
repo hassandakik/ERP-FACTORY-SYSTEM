@@ -172,6 +172,8 @@ describe("keyboard shortcuts", () => {
     pressInGrid({ key: "d" }, { key: "r" });
     await pause(1600);
     await leaveSheet(page);
+    // On a slow machine the autosave has not run yet, and leaving is what sends the edit.
+    await waitFor(() => expect(page.sent("PATCH", SHEET).length).toBeGreaterThan(0));
     // Both rows are still there; the loose letters were ordinary typing in the selected cell.
     expect(savedCells(page.sent("PATCH", SHEET).at(-1))).toMatchObject({ "1,0": 5 });
   });

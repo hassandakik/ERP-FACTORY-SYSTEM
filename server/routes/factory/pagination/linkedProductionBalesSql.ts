@@ -18,7 +18,7 @@ export function productionBaleRowsSql(date: string): string {
  * Match each live bale to its latest audit event, including date-corrected and imported bales.
  *
  * All events are read once and joined to the bales. PostgreSQL keeps the bale
- * ids of each event in stock_entry_bale_ids (migration 0135); parsing them out
+ * ids of each event in stock_entry_bale_ids (migration 0136); parsing them out
  * of meta_json took most of the time of a one-day Daybook. Looking up each
  * bale's events through their index took over 30 seconds for a month of bales,
  * and PostgreSQL cannot use that index under row security.

@@ -1,3 +1,5 @@
+import { usePartnerTexts, type usePartnerName } from "@/hooks/usePartnerName";
+import { hassanPriceField } from "./hassanPriceField";
 import { formatFixed } from "@/lib/format";
 // Extracted from ./SupplierProfitCheckTable.tsx
 import { useEffect, useRef, useState } from "react";
@@ -165,11 +167,11 @@ export function DubaiPriceValue({ row, model }: { row: ComputedRow; model: Profi
  * to order) behind "More details". Inputs are the same controlled fields as the table.
  */
 export function ProfitCard({ row, model }: { row: ComputedRow; model: ProfitModel }) {
-  const { t } = useModuleTranslation(supplierprofitcheckCatalog);
+  const { t, partner } = usePartnerTexts(supplierprofitcheckCatalog);
   const formatDisplayUsd = useDisplayUsdFormatter();
   const visibility = model.colVisibility;
   const isLosing = row.computedStatus === "losing";
-  const { fields, details } = profitCardFields(row, model, formatDisplayUsd);
+  const { fields, details } = profitCardFields(row, model, formatDisplayUsd, partner);
   return (
     <ErpMobileRecordCard
       data-testid={`row-item-${row.stockItemId}`}
@@ -207,20 +209,6 @@ export function ProfitCard({ row, model }: { row: ComputedRow; model: ProfitMode
     </ErpMobileRecordCard>
   );
 }
-/** Price agreed with the supplier. */
-const hassanPriceField = (
-  row: ComputedRow,
-  formatDisplayUsd: (
-    amount: number | string | null | undefined,
-    minimumFractionDigits?: number,
-    maximumFractionDigits?: number
-  ) => string
-) => ({
-  label: supplierprofitcheckText("supplierprofitcheck.hassanPrice"),
-  value: row.configPrice > 0 ? formatDisplayUsd(row.configPrice, 2) : "—",
-  numeric: true,
-});
-
 /** Landing cost, or a dash. */
 const landingCostValue = (
   row: ComputedRow,
@@ -239,7 +227,8 @@ const landingCostValue = (
 function profitCardFields(
   row: ComputedRow,
   model: ProfitModel,
-  formatDisplayUsd: ReturnType<typeof useDisplayUsdFormatter>
+  formatDisplayUsd: ReturnType<typeof useDisplayUsdFormatter>,
+  partner: ReturnType<typeof usePartnerName>
 ) {
   const visibility = model.colVisibility;
   const fields: ErpMobileRecordField[] = [];
@@ -284,12 +273,12 @@ function profitCardFields(
       value: formatDisplayUsd(row.inventoryAvgCost, 2),
       numeric: true,
     });
-  const resolveDetailsLabelHassanPrice = () => details.push(hassanPriceField(row, formatDisplayUsd));
+  const resolveDetailsLabelHassanPrice = () => details.push(hassanPriceField(row, formatDisplayUsd, partner));
   if (visibility.hassanPrice) resolveDetailsLabelHassanPrice();
   const resolvePct = () => (row.configPrice > 0 ? (row.hassanProfit / row.configPrice) * 100 : null);
   if (visibility.hassanProfit)
     details.push({
-      label: supplierprofitcheckText("supplierprofitcheck.hassanProfit"),
+      label: supplierprofitcheckText("supplierprofitcheck.hassanProfit", partner),
       value: <ProfitCell value={row.hassanProfit} pct={resolvePct()} />,
     });
   if (visibility.currentStock)

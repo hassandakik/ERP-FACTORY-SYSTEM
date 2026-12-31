@@ -16,7 +16,7 @@ import {
   summarizeGoldenCoastPhase13IntercompanyAccount,
 } from "../../../services/accounting/golden-coast/goldenCoastIntercompany";
 import { assertTransactionCompanyScope } from "../../../services/security/transactionCompanyScope";
-import { requireSpCompany } from "../spHelpers";
+import { requireGoldenCoastModule } from "../requireGoldenCoastCompany";
 import {
   applyIntercompanyPlan,
   assertHadiCompanyAuthorized,
@@ -67,7 +67,7 @@ async function phase13Status(req: Request, companyId: number) {
 
 async function handleGoldenCoastSetup(req: Request, res: Response): Promise<void> {
   try {
-    const companyId = await requireSpCompany(req, res);
+    const companyId = await requireGoldenCoastModule(req, res);
     if (!companyId) return;
     const pair = await resolveCompanyPair(db, companyId);
     assertHadiCompanyAuthorized(pair);
@@ -207,7 +207,7 @@ async function handleGoldenCoastSetup(req: Request, res: Response): Promise<void
 
 async function handleGoldenCoastSetupStatus(req: Request, res: Response): Promise<void> {
   try {
-    const companyId = await requireSpCompany(req, res);
+    const companyId = await requireGoldenCoastModule(req, res);
     if (!companyId) return;
 
     const [accounts, settings, existingNames, phase13] = await Promise.all([

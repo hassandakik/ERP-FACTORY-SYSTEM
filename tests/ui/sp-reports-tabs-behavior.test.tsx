@@ -19,8 +19,8 @@ const mocks = vi.hoisted(() => ({
   requested: [] as string[],
 }));
 vi.mock("@/contexts/CompanyContext", () => ({
-  useCompany: () => ({ selectedCompany: { id: 5, role: "Admin" } }),
-  useOptionalCompany: () => ({ selectedCompany: { id: 5, role: "Admin" } }),
+  useCompany: () => ({ selectedCompany: { id: 5, role: "Admin", specialRules: { golden_coast: true } } }),
+  useOptionalCompany: () => ({ selectedCompany: { id: 5, role: "Admin", specialRules: { golden_coast: true } } }),
 }));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock("@/lib/queryClient", async (importOriginal) => ({

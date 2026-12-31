@@ -1,4 +1,3 @@
-import { COMPANY } from "@shared/knownCompanies";
 import {
   describePaymentPeriod,
   checkScheduledAllocations,
@@ -81,7 +80,7 @@ export async function postScheduledGroup(
             eq(propertyContracts.status, "ACTIVE")
           )
         );
-      if (current?.linkedCompanyId !== COMPANY.HADI)
+      if (current?.linkedCompanyId !== companyId)
         throw Object.assign(new Error("This rental has been unlinked. Refresh the Shops page."), { status: 409 });
     }
 

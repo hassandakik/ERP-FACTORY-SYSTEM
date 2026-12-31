@@ -76,7 +76,7 @@ function notePresentation(
   company: Parameters<typeof voucherDialogPresentation>[2],
   language: Parameters<typeof voucherDialogPresentation>[3]
 ) {
-  const localNote = !props.crossCompanyPreview && showVoucherNoteItems(company?.code, selectedVoucher.voucherType);
+  const localNote = !props.crossCompanyPreview && showVoucherNoteItems(company, selectedVoucher.voucherType);
   const ownerNoteItems = props.crossCompanyPreview?.noteItems;
   const showNoteItems = localNote || ownerNoteItems !== undefined;
   // The writer historically used "for customer return" as a default in both directions.

@@ -1,3 +1,4 @@
+import { companyHasRule } from "../../company-rules/companyRuleRegistry";
 import { COMPANY } from "@shared/knownCompanies";
 import { and, eq, isNull } from "drizzle-orm";
 import { stockGroups } from "@shared/schema";
@@ -11,7 +12,8 @@ export async function kinshasaEurogulfStockGroupId(
 ): Promise<number | undefined> {
   if (
     sourceCompanyId !== COMPANY.HASSAN_PROPERTIES ||
-    !destinations.includes(8) ||
+    !destinations.includes(COMPANY.KINSHASA) ||
+    !companyHasRule(COMPANY.KINSHASA, "eurogulf_stock_codes") ||
     supplier?.code?.trim().toUpperCase() !== "EG" ||
     !/^eurogulf\b/i.test(supplier.legalName.trim())
   )
@@ -21,7 +23,7 @@ export async function kinshasaEurogulfStockGroupId(
     .from(stockGroups)
     .where(
       and(
-        eq(stockGroups.companyId, 8),
+        eq(stockGroups.companyId, COMPANY.KINSHASA),
         eq(stockGroups.code, "3AP"),
         eq(stockGroups.active, true),
         isNull(stockGroups.deletedAt)

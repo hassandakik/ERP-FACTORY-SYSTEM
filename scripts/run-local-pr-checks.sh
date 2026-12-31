@@ -114,7 +114,7 @@ if want static; then
     && [[ "$sha" =~ ^[0-9a-f]{40}$ ]] && rm -rf "$OUT/hmd-connector" && git init -q "$OUT/hmd-connector" \
     && git -C "$OUT/hmd-connector" fetch -q --depth 1 https://github.com/hassandakik/hmd-system-connector "$sha" \
     && git -C "$OUT/hmd-connector" checkout -q FETCH_HEAD \
-    && node --test tests/hmd-connector-contract.node.test.mjs \
+    && node --test tests/hmd-connector-contract.node.test.mjs tests/hmd-connector-later-reviews.node.test.mjs \
     && node scripts/hmd-connector-contract-check.mjs . "$OUT/hmd-connector"'
   for s in verify:env-docs audit:type-escapes verify:clean-maintenance-types test:type-env-policy audit:doc-index \
     audit:write-routes audit:write-evidence audit:write-validation audit:toolchain audit:scripts audit:ui-unification audit:layering-debt check:raw-sql; do
@@ -162,6 +162,7 @@ if want db; then
     step migrations-tests 'npm run test:db:migrations'
     step migrations-fresh-install 'set -e; node scripts/db/ci-sql.mjs "$ADMIN_URL" "CREATE DATABASE erp_fresh" "CREATE DATABASE erp_manifest"; export DATABASE_URL=$U/erp_fresh; MIGRATION_CONFIRMATION=APPLY_SCHEMA_MIGRATIONS npm run db:migrate; npm run db:migrate:status; npm run db:verify; DATABASE_URL=$U/erp_manifest npm run db:manifest:check'
     step migrations-boot-no-ddl 'DATABASE_URL=$U/erp_fresh NODE_ENV=production npm run verify:boot-no-ddl'
+    step new-company-release 'set -e; node scripts/db/ci-sql.mjs "$ADMIN_URL" "CREATE DATABASE erp_new_company TEMPLATE erp_fresh"; DATABASE_URL=$U/erp_new_company node scripts/verify-new-company-release.mjs'
     step migrations-refuse-incomplete 'set -e; export NODE_ENV=production; node scripts/db/ci-sql.mjs "$ADMIN_URL" "CREATE DATABASE erp_incomplete TEMPLATE erp_fresh"; node scripts/db/ci-sql.mjs $U/erp_incomplete "ALTER TABLE vouchers DROP COLUMN currency CASCADE"; DATABASE_URL=$U/erp_incomplete node scripts/db/verify-boot-no-ddl.mjs --expect-refusal'
     step migrations-release-preflight 'if node scripts/verify-database-release.mjs --commit="$(git rev-parse HEAD)" > "$OUT/release-preflight.json"; then exit 1; fi; grep -q "\"ok\": false" "$OUT/release-preflight.json"'
   )

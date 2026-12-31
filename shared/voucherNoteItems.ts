@@ -1,3 +1,5 @@
+import { hasCompanyRule, type CompanyRules } from "./companyRules";
+
 /** Item information for the read-only Daybook view. Financial amounts stay in the ledger. */
 export interface VoucherNoteItem {
   id: number;
@@ -9,6 +11,9 @@ export interface VoucherNoteItem {
   uom: string | null;
 }
 
-export function showVoucherNoteItems(companyCode: string | undefined, voucherType: string) {
-  return voucherType === "Credit Note" || (companyCode === "JNAH" && voucherType === "Debit Note");
+export function showVoucherNoteItems(
+  company: { specialRules?: CompanyRules | null } | null | undefined,
+  voucherType: string
+) {
+  return voucherType === "Credit Note" || (voucherType === "Debit Note" && hasCompanyRule(company, "debit_note_items"));
 }

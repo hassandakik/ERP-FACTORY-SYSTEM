@@ -111,12 +111,12 @@ it.each([
 });
 
 it("enables a new ERP company by default and excludes the deferred workspaces", () => {
-  expect(showsErpPositionComparison({ id: 100, name: "New ERP company", companyType: "erp" })).toBe(true);
-  expect(showsErpPositionComparison({ id: 8, name: "Renamed subsidiary", companyType: "erp" })).toBe(false);
-  expect(showsErpPositionComparison({ id: 100, name: " Kinshasa ", companyType: "erp" })).toBe(true);
-  expect(showsErpPositionComparison({ id: 1, name: "Lubumbashi", companyType: "erp" })).toBe(false);
+  expect(showsErpPositionComparison({ companyType: "erp" })).toBe(true);
+  expect(showsErpPositionComparison({ companyType: "erp", specialRules: { kinshasa_profit_basis: true } })).toBe(false);
+  expect(showsErpPositionComparison({ companyType: "erp", specialRules: { gc_lshi_position: false } })).toBe(true);
+  expect(showsErpPositionComparison({ companyType: "erp", specialRules: { gc_lshi_position: true } })).toBe(false);
   for (const companyType of ["supplier_partner", "properties", "retail", "factory"]) {
-    expect(showsErpPositionComparison({ id: 100, name: "Other company", companyType })).toBe(false);
+    expect(showsErpPositionComparison({ companyType })).toBe(false);
   }
 });
 

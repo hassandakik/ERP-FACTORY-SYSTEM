@@ -1,9 +1,10 @@
 /**
  * The companies that a rule or a reviewed correction names one by one.
  *
- * A rule for every company does not belong here: give it a setting. These are
- * agreements of one company (a rental contract, an opening balance), so the
- * code says which company it means instead of a bare number.
+ * Whether a rule applies is never decided here: ask companyHasRule (server) or
+ * hasCompanyRule (shared/companyRules.ts), so a new company that happens to get
+ * one of these numbers is an ordinary company. These numbers only say which
+ * company's records a reviewed correction or agreement names.
  */
 export const COMPANY = {
   /** HADI, the Lubumbashi ERP company. */
