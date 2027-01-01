@@ -1,4 +1,6 @@
 // Extracted from ./erpContext.ts: a stage of erpContext.
+import { addDays } from "@shared/factoryIntelligence/calendar";
+import { companyBusinessDate } from "../services/accounting/companyBusinessDate";
 import { db } from "../db";
 import * as schema from "@shared/schema";
 import { and, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
@@ -146,8 +148,7 @@ export async function loadErpBalancesAndInventoryContext({
   }));
 
   // Slow-moving stock: items that exist in inventory but haven't been sold in 60+ days
-  const sixtyDaysAgo = new Date();
-  sixtyDaysAgo.setDate(sixtyDaysAgo.getDate() - 60);
+  const sixtyDaysAgo = addDays(await companyBusinessDate(companyId), -60);
 
   const recentlySoldItemIds = new Set(
     (
@@ -158,7 +159,7 @@ export async function loadErpBalancesAndInventoryContext({
         .where(
           and(
             eq(schema.vouchers.companyId, companyId),
-            gt(schema.vouchers.voucherDate, sixtyDaysAgo.toISOString().split("T")[0]),
+            gt(schema.vouchers.voucherDate, sixtyDaysAgo),
             isNull(schema.vouchers.deletedAt)
           )
         )

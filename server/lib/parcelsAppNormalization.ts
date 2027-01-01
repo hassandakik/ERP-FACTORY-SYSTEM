@@ -1,6 +1,6 @@
 // Extracted from ./parcelsAppClient.ts to keep that module under the source-size cap.
 /** ParcelsApp shipment event normalization and ETA presentation helpers. */
-import { utcToday } from "./dateUtils";
+import { businessToday } from "./dateUtils";
 import type { ParcelsAppEvent, ParcelsAppShipment } from "./parcelsAppClient";
 import { logger } from "./logger";
 
@@ -84,7 +84,7 @@ export function deriveEstimatedDeliveryDate(shipment: ParcelsAppShipment): strin
     return isNaN(d.getTime()) ? null : d.toISOString().slice(0, 10);
   };
 
-  const todayStr = utcToday();
+  const todayStr = businessToday();
 
   // 1. Check top-level shipment fields that ParcelsApp returns directly.
   //    Try explicitly-named ETA fields first, then delivered_by as a future-only fallback.

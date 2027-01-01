@@ -6,6 +6,7 @@
  * behaviour is unchanged — including the silent catch: when the classifier or
  * the query fails, the chat text response is still returned.
  */
+import { savedCompanyTimeZone } from "../services/accounting/companyBusinessDate";
 import { callAIWithFallback, type AIProvider } from "./aiProviders";
 import { runDataQuery } from "./reports";
 import { isPhase1DataQuery, buildPhase1DateContext, buildPhase1ClassifierPrompt } from "./classifier";
@@ -27,7 +28,7 @@ export async function runPhase1DataQuery(request: Phase1DataQueryRequest): Promi
 
   try {
     const todayDate = new Date();
-    const dates = buildPhase1DateContext(todayDate);
+    const dates = buildPhase1DateContext(todayDate, await savedCompanyTimeZone(companyId));
     const phase1Prompt = buildPhase1ClassifierPrompt(userMessage, dates);
 
     const phase1Res = await callAIWithFallback(selectedProvider, phase1Prompt, [], "Classify Phase1 query");

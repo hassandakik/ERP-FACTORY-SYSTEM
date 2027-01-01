@@ -1,5 +1,5 @@
 // Extracted from ./spLifecycleRoutes.ts
-import { utcToday } from "../../../lib/dateUtils";
+import { companyBusinessDate } from "../../../services/accounting/companyBusinessDate";
 import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
 import type { Express, Request, Response } from "express";
 import { and, eq, sql } from "drizzle-orm";
@@ -30,9 +30,10 @@ const cancelContainerInput = {
   body: z.strictObject({ ...spWriteFields, cancellationDate: z.string().nullable().optional() }),
 } satisfies RequestSchemas;
 
-export function lifecycleDate(value: unknown): string {
+/** The given date, or the company's business day when none is given. */
+export async function lifecycleDate(value: unknown, companyId: number): Promise<string> {
   const date = String(value ?? "").trim();
-  if (!date) return utcToday();
+  if (!date) return companyBusinessDate(companyId);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     throw new SpLifecycleError("The lifecycle date must use YYYY-MM-DD format.", "SP_LIFECYCLE_CONFLICT", 400);
   }
@@ -53,7 +54,7 @@ export function registerSpContainerCancelRoutes(app: Express) {
         const containerId = validatedInput(req, cancelContainerInput).params.id;
 
         const reason = normalizeSpLifecycleReason(req.body?.reason, "cancel this Supplier Partner container");
-        const cancellationDate = lifecycleDate(req.body?.cancellationDate);
+        const cancellationDate = await lifecycleDate(req.body?.cancellationDate, companyId);
 
         const result = await db.transaction(async (tx) => {
           const container = firstRow(

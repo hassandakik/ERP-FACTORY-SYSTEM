@@ -196,7 +196,7 @@ export async function saveStockTransferLifecycleTx(
     await postTransferResidualTx(tx, {
       companyId,
       transferId,
-      date: reversalDate(),
+      date: await reversalDate(tx, companyId),
       reference: `Transfer ${transferId}`,
       deltas,
     });

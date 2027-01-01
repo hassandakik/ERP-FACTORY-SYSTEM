@@ -1,7 +1,7 @@
 // Extracted from ./registerChatbotPoParseRoutes.ts: builds the purchase-order
 // preview returned by POST /api/chatbot/parse-po-file (catalogue matching and
 // the preview payload). File reading and column mapping: ./chatbotPoSpreadsheetInput.ts.
-import { utcToday } from "../../lib/dateUtils";
+import { businessToday } from "../../lib/dateUtils";
 import type Decimal from "decimal.js";
 import { storage } from "../../storage";
 import { type ExtractedPurchaseOrder } from "../../chatService";
@@ -173,7 +173,7 @@ export async function previewFromExtraction(catalogue: PoCatalogue, extracted: E
     {
       poNumber: extracted.poNumber || "",
       containerNumber: extracted.containerNumber || "",
-      importDate: extracted.importDate || utcToday(),
+      importDate: extracted.importDate || businessToday(),
       currency: extracted.currency || "USD",
       supplierCode: extracted.supplierCode,
       supplierName: extracted.supplierName,

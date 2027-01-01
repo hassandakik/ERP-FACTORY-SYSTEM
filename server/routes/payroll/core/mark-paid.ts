@@ -10,7 +10,7 @@ import type { Express, Request, Response } from "express";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { payrollFixAccountingInput, payrollMarkPaidBulkInput } from "./payrollCoreSchemas";
 import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
-import { getClientDate } from "../../../lib/dateUtils";
+import { getClientDate, businessDayOf } from "../../../lib/dateUtils";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { eq, and, inArray } from "drizzle-orm";
@@ -75,7 +75,7 @@ export function registerPayrollMarkPaidRoutes(app: Express) {
             .from(factoryWorkers)
             .where(eq(factoryWorkers.id, payroll.workerId));
           const workerName = workerDisplayName(worker?.fullName, payroll.workerId);
-          const paidDate = payroll.paidAt ? new Date(payroll.paidAt).toISOString().split("T")[0] : getClientDate(req);
+          const paidDate = payroll.paidAt ? businessDayOf(payroll.paidAt) : getClientDate(req);
           const netAmt = toMoney(payroll.netSalary);
           const narration = `Payroll payment (backdated): ${workerName} (${payroll.periodStart} – ${payroll.periodEnd})`;
 

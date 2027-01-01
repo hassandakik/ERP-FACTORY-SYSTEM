@@ -11,7 +11,7 @@
  * The rule, consistent with the engine:
  *   - an explicit endDate cuts the statement there, future or not;
  *   - without an endDate the statement lists everything posted, like the
- *     balance, and each line dated after the server's business date (UTC
+ *     balance, and each line dated after the server's business date (Beirut
  *     today; never the browser's clock) is flagged `futureDated: true`; the
  *     response carries `businessDate` and `futureDatedCount`.
  */

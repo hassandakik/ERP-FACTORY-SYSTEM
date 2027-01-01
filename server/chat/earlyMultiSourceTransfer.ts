@@ -1,3 +1,4 @@
+import { companyBusinessDate } from "../services/accounting/companyBusinessDate";
 import type { TargetQtyResult, LocationMatchResult } from "../services/stock-transfer-analysis/stockTransferAnalysis";
 import { db } from "../db";
 import * as schema from "@shared/schema";
@@ -66,7 +67,7 @@ export async function tryBuildEarlyMultiSourceTargetTransfer(
   // without explicit stock-group wording would wrongly skip destination
   // stock-group filtering here while the legacy path would have applied it.
   const onlyDestinationStockGroups = true;
-  const dateStr = new Date().toISOString().slice(0, 10);
+  const dateStr = await companyBusinessDate(companyId);
 
   // Destination must match STRICTLY — never silently substitute "Kolwezi 2" for "Kolwezi".
   const destMatch = await matchLocationByName(companyId, destinationName, { strict: true });

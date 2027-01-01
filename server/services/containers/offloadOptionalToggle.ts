@@ -37,7 +37,7 @@
  * durable financial-operation boundary so an identical retransmission replays
  * the recorded response and the canonical stock journal sees one movement key.
  */
-import { utcToday } from "../../lib/dateUtils";
+import { businessToday } from "../../lib/dateUtils";
 import { randomUUID } from "node:crypto";
 import Decimal from "decimal.js";
 import { and, eq, inArray, isNull, like, or } from "drizzle-orm";
@@ -282,5 +282,7 @@ function toggleMode(targetOptional: boolean, backInTransit: boolean) {
 }
 
 function resolveRestoredDate(lockedOffload: { id: number; locationId: number; optional: boolean; offloadedAt: Date }) {
-  return lockedOffload.offloadedAt instanceof Date ? lockedOffload.offloadedAt.toISOString().split("T")[0] : utcToday();
+  return lockedOffload.offloadedAt instanceof Date
+    ? lockedOffload.offloadedAt.toISOString().split("T")[0]
+    : businessToday();
 }

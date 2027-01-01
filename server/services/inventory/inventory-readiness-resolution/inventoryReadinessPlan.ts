@@ -53,8 +53,8 @@
  * one; it is refused in a closed accounting period (today) and recorded in
  * the audit log with every row before and after, in the same transaction.
  */
+import { companyBusinessDate } from "../../accounting/companyBusinessDate";
 import { sha256Hex } from "../../../lib/sha256";
-import { utcToday } from "../../../lib/dateUtils";
 import type Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 import { db, type DbTransaction } from "../../../db";
@@ -179,7 +179,7 @@ export async function planReadinessResolutionTx(
   tx: DbTransaction,
   companyId: number
 ): Promise<ReadinessResolutionPlan> {
-  const date = utcToday();
+  const date = await companyBusinessDate(companyId, tx);
   const orphanRows = await rows<RawRow & { shared: boolean }>(
     tx,
     sql`

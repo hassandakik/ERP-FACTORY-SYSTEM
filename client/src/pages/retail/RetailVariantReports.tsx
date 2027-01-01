@@ -1,3 +1,4 @@
+import { addDays } from "@shared/factoryIntelligence/calendar";
 import { BrowseRangeNavigation } from "@/components/ui/browse-date-navigation";
 import { erpEndpoints } from "@/lib/api/erpEndpoints";
 import { useMemo, useState } from "react";
@@ -87,7 +88,7 @@ export function RetailVariantReports({
   const [chosenLocationId, setLocationId] = useState("");
   const locationId = assignedLocation ? String(assignedLocation) : chosenLocationId;
   const [status, setStatus] = useState("all");
-  const [from, setFrom] = useState(() => new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10));
+  const [from, setFrom] = useState(() => addDays(getAppDate(), -30));
   const [to, setTo] = useState(getAppDate);
 
   const { brands, locations, facets } = useReportPickerOptions(companyKey);

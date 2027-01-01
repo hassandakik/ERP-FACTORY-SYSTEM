@@ -1,5 +1,5 @@
 // Extracted from ./registerRentalReaccrueRoutes.ts
-import { utcToday } from "../../lib/dateUtils";
+import { companyBusinessDate } from "../../services/accounting/companyBusinessDate";
 import type { Request, Response } from "express";
 import { logger } from "../../lib/logger";
 import { type RentalModule } from "./shared";
@@ -125,7 +125,7 @@ export async function sweepDanglingRentalAccruals(
           await postErpVoucherTx(tx, {
             companyId,
             voucherType: "Journal",
-            voucherDate: utcToday(),
+            voucherDate: await companyBusinessDate(companyId),
             description: orphanDescription,
             sourceModule: module,
             lines: orphansToPost.flatMap((o) => [

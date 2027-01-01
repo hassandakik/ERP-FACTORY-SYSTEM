@@ -118,6 +118,36 @@ test("every rule catches its example and leaves the shared helper alone", () => 
   }
 });
 
+test("no code cuts today to its UTC day outside the date helpers", () => {
+  const allowed = [
+    // Pinned by the HMD connector audit: change them together with the connector's evidence.
+    "server/aiAgentTools.ts",
+    "server/aiTools.ts",
+    // "Tomorrow" as an upper limit that must be wide enough for every timezone.
+    "server/routes/pos/posContainerTrackingRoutes.ts",
+  ];
+  const found = [];
+  for (const id of ["business-date-server", "business-date-client"]) {
+    for (const folder of rule(id).roots) {
+      for (const name of fs.readdirSync(path.join(root, folder), { recursive: true })) {
+        const file = `${folder}/${name}`;
+        if (!/\.tsx?$/.test(file) || /\.test\./.test(file) || rule(id).homes.includes(file)) continue;
+        if (findMatches(rule(id), fs.readFileSync(path.join(root, file), "utf8")).length > 0) found.push(file);
+      }
+    }
+  }
+  assert.deepEqual(found.sort(), allowed);
+});
+
+test("a day counted from now, or a moment named today, is caught too", () => {
+  for (const code of [
+    "new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10)",
+    'const today = new Date();\nconst day = today.toISOString().split("T")[0];',
+  ]) {
+    assert.equal(findMatches(rule("business-date-server"), code).length, 1, code);
+  }
+});
+
 test("a new copy fails in a new file and in an existing one", () => {
   const found = [{ id: "money-helper", file: "server/services/a.ts", reason: "new" }];
   assert.deepEqual(audit([change("server/services/a.ts", null, MONEY)]), found);

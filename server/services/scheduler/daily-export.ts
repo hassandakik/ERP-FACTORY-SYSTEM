@@ -1,3 +1,4 @@
+import { addDays } from "@shared/factoryIntelligence/calendar";
 import { hasTodayExportSucceeded, isTodayExportRunning } from "./dailyExportRunStatus";
 import { logExportError, summarizeDelivery, recordDeliveryStatus, readDeliverySettings } from "./dailyExportDelivery";
 
@@ -94,9 +95,7 @@ export async function runDailyExport(): Promise<boolean> {
     }
 
     const today = getTodayLabel();
-    const threeYearsAgo = new Date();
-    threeYearsAgo.setFullYear(threeYearsAgo.getFullYear() - 3);
-    const exportFromDate = threeYearsAgo.toISOString().substring(0, 10);
+    const exportFromDate = addDays(today, -1096);
 
     logger.info(
       `[DailyExport] Building export for ${companies.length} company/companies (label: ${today}, from: ${exportFromDate})`
@@ -198,11 +197,12 @@ export async function runDailyExport(): Promise<boolean> {
       }
 
       const finalStatus = summarizeDelivery(emailEnabled, emailSuccess, whatsappReady, waSuccess);
-      const resolveLoggerInfoDailyExport = () => logger.info(
-        `[DailyExport] Run ${runId} finished — status: ${finalStatus}` +
-          ` | email: ${emailEnabled ? (emailSuccess ? "ok" : "failed") : "n/a"}` +
-          ` | wa: ${whatsappReady ? (waSuccess ? "ok" : "failed") : "n/a"}`
-      );
+      const resolveLoggerInfoDailyExport = () =>
+        logger.info(
+          `[DailyExport] Run ${runId} finished — status: ${finalStatus}` +
+            ` | email: ${emailEnabled ? (emailSuccess ? "ok" : "failed") : "n/a"}` +
+            ` | wa: ${whatsappReady ? (waSuccess ? "ok" : "failed") : "n/a"}`
+        );
       resolveLoggerInfoDailyExport();
 
       await finishExportRunWithError({

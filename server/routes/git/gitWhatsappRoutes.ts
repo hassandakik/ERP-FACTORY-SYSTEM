@@ -4,7 +4,7 @@
  * Registered by ./index.ts in the same order as the original single file;
  * Express resolves first-match, so that order is behaviour.
  */
-import { utcToday } from "../../lib/dateUtils";
+import { businessToday } from "../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -99,7 +99,7 @@ export function registerGitWhatsappRoutes(app: Express) {
           return res.status(400).json({ message: "WhatsApp sending is disabled." });
         }
 
-        const today = utcToday();
+        const today = businessToday();
 
         const prepareImage = async () => {
           let buffer: Buffer;

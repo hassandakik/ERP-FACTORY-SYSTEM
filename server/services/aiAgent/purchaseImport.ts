@@ -1,10 +1,10 @@
 /** Importing a purchase order: from the attached file, or from lines the user typed. */
+import { companyBusinessDate } from "../accounting/companyBusinessDate";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { formatServerMessage } from "@shared/i18n/serverMessages";
 import { stockItems, suppliers } from "@shared/schema";
 import { db } from "../../db";
-import { utcToday } from "../../lib/dateUtils";
 import { lineAmount, moneyString, sumMoney, toMoney } from "../../lib/money";
 import { assertShowsCosts, companyItems, isoDay as day, positiveAmount, positiveId as id } from "./actionParts";
 import { AgentActionError, type ActionContext, type PreparedAction } from "./agentTypes";
@@ -58,7 +58,7 @@ async function purchaseSupplier(companyId: number, supplierId: number) {
 }
 
 /** The order's own details: what the worker gave, else what the file says. */
-function purchaseHeader(p: PurchaseParams, attachment: ActionContext["attachment"]) {
+function purchaseHeader(p: PurchaseParams, attachment: ActionContext["attachment"], today: string) {
   const poNumber = p.poNumber || attachment?.poNumber;
   const containerNumber = p.containerNumber || attachment?.containerNumber;
   if (!poNumber || !containerNumber) {
@@ -70,7 +70,7 @@ function purchaseHeader(p: PurchaseParams, attachment: ActionContext["attachment
       `This order is in ${currency}. Tell the user to import it from the purchase order page.`
     );
   }
-  return { poNumber, containerNumber, currency, importDate: p.importDate || attachment?.importDate || utcToday() };
+  return { poNumber, containerNumber, currency, importDate: p.importDate || attachment?.importDate || today };
 }
 
 /** The lines with the names of the company's own items; refused while any line has none. */
@@ -95,7 +95,7 @@ async function namedLines(p: PurchaseParams, { companyId, attachment }: ActionCo
 export async function preparePurchase(p: PurchaseParams, context: ActionContext): Promise<PreparedAction> {
   assertShowsCosts(context);
   const { companyId, attachment, language } = context;
-  const header = purchaseHeader(p, attachment);
+  const header = purchaseHeader(p, attachment, await companyBusinessDate(companyId));
   const supplier = await purchaseSupplier(companyId, p.supplierId);
   const lines = await namedLines(p, context);
   const goods = sumMoney(lines.map((line) => lineAmount(line.qty, line.rate)));

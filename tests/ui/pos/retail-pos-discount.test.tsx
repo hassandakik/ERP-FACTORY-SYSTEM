@@ -155,5 +155,15 @@ describe("Retail POS discounts", () => {
     await page.user.click(within(dialog).getByTestId("retail-approval-submit"));
     expect(await within(dialog).findByText("Invalid manager credentials")).toBeInTheDocument();
     expect(page.sent("POST", "/api/pos/retail/sales")).toHaveLength(1);
+    // A mistake can be corrected without typing everything again.
+    expect(within(dialog).getByLabelText("Manager username")).toHaveValue("maya");
+
+    // The next person at the till gets empty fields.
+    await page.user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByTestId("retail-approval-dialog")).toBeNull());
+    await saveSale(page);
+    const reopened = await screen.findByRole("dialog", { name: "Manager approval required" });
+    expect(within(reopened).getByLabelText("Manager username")).toHaveValue("");
+    expect(within(reopened).getByLabelText("Manager password")).toHaveValue("");
   });
 });

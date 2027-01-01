@@ -1,4 +1,4 @@
-import { utcToday } from "../../lib/dateUtils";
+import { companyBusinessDate } from "../../services/accounting/companyBusinessDate";
 import { validatePurchaseImport } from "./validatePurchaseImport";
 import { prepareZmwPurchaseCost } from "../../services/accounting/zambia/zambiaPurchaseCosting";
 
@@ -73,7 +73,7 @@ function registerChatbotPoConfirmRoutes(app: Express) {
 
         // One effective document date for the approved rate, the container, the
         // PO's locked historical rate date and both company purchase vouchers.
-        const effectiveImportDate: string = importDate || utcToday();
+        const effectiveImportDate: string = importDate || (await companyBusinessDate(companyId));
         // Rate approval and ALL native line/charge normalization precede any
         // container or accounting write. Existing USD import remains unchanged.
         const prepareHistoricalAmounts = async () =>

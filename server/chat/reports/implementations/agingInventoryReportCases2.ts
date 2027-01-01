@@ -1,4 +1,5 @@
 // Extracted from ./agingInventoryReportShard.ts: report query handlers.
+import { businessDayOf } from "../../../lib/dateUtils";
 import { db, sql, accountTypesOfClassSql } from "./reportShardSupport";
 import { plusMoney, toMoney } from "../../../lib/money";
 import type { DataQueryContext } from "../types";
@@ -96,8 +97,7 @@ export async function runPhase2RentalSummary({
   rowLimit: DataQueryContext["rowLimit"];
   fmt: DataQueryContext["fmt"];
 }) {
-  const currentYear = todayDate.getFullYear();
-  const currentMonth = todayDate.getMonth() + 1;
+  const [currentYear, currentMonth] = businessDayOf(todayDate).split("-").map(Number);
   const rows = await db.execute<{
     unit_number: string;
     unit_type: string;

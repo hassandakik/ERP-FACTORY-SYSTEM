@@ -38,7 +38,7 @@
  * for a past day. The scheduler runs it every evening for each company whose
  * cut-over is applied; Admins can run it on demand.
  */
-import { utcToday } from "../../../lib/dateUtils";
+import { businessToday } from "../../../lib/dateUtils";
 import type Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 
@@ -67,10 +67,6 @@ export type { FactoryStockJournalResult } from "./factoryStockJournalTypes";
 
 async function rows<T>(executor: DatabaseOrTransaction, query: ReturnType<typeof sql>): Promise<T[]> {
   return (await executor.execute(query)).rows as T[];
-}
-
-export function todayUtc(): string {
-  return utcToday();
 }
 
 /** What the daily journals credited for a container's receipts (wave 17 B evidence rows). */
@@ -238,7 +234,7 @@ async function receiptCreditsTx(tx: DbTransaction, companyId: number, through: s
 export async function syncFactoryStockJournalTx(
   tx: DbTransaction,
   companyId: number,
-  date: string = todayUtc()
+  date: string = businessToday()
 ): Promise<FactoryStockJournalResult> {
   const step1 = await syncFactoryStockJournalStep1(tx, companyId, date);
   if (step1.done) return step1.value;
@@ -262,7 +258,7 @@ export async function syncFactoryStockJournalTx(
  * and the opening lock apply. A date in a closed period is skipped and
  * reported (`period-closed`), never forced.
  */
-export async function runFactoryStockJournals(date: string = todayUtc()): Promise<FactoryStockJournalResult[]> {
+export async function runFactoryStockJournals(date: string = businessToday()): Promise<FactoryStockJournalResult[]> {
   const companies = await rows<{ company_id: number }>(
     db,
     sql`SELECT company_id FROM gl_inventory_cutovers WHERE effective_from <= ${date}::date ORDER BY company_id`

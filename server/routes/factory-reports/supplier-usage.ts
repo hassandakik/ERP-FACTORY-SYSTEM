@@ -93,8 +93,7 @@ export function registerFactorySupplierUsageReportRoutes(app: Express, requireAu
 
           const { openingReceived, openingUsed, periodPurchased, costsPerKg } = receivedStock(
             sRawStock,
-            startDate,
-            endDate
+            supplierUsageReportRequestResult
           );
           const periodUsed = consumedStock(supplierUsageReportRequestResult, sContainerIds, mixBatchMap);
           const periodBales = producedBales(
@@ -153,7 +152,7 @@ export function registerFactorySupplierUsageReportRoutes(app: Express, requireAu
               weightKg: toMoney(bale.weightKg).toNumber(),
               costPerKg: toMoney(bale.costPerKg).toNumber(),
               totalCost: toMoney(bale.totalCost).toNumber(),
-              date: baleDate(bale),
+              date: baleDate(bale, supplierUsageReportRequestResult.timezone),
               materials,
             });
           }

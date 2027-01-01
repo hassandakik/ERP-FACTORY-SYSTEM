@@ -25,8 +25,9 @@
 const FUNCTION_DEFINITION =
   /\bfunction\s+(\w+)\s*[<(]|\bconst\s+(\w+)\s*(?::[^=\n]+)?=\s*(?:async\s*)?(?:<[^>\n]*>\s*)?(?:\([^()\n]*(?:\([^()\n]*\)[^()\n]*)*\)\s*(?::[^=\n]+)?=>|\w+\s*=>|function\b)/g;
 
+// Today, or a moment counted from now, cut to its UTC day.
 const UTC_TODAY =
-  /\bnew Date\(\)\s*\.toISOString\(\)\s*\.(?:slice\(\s*0,\s*10\s*\)|substring\(\s*0,\s*10\s*\)|split\(\s*["'`]T["'`]\s*\))/g;
+  /\b(?:new Date\(\s*(?:Date\.now\(\)[^()]*)?\)|now|today|todayDate)\s*\.toISOString\(\)\s*\.(?:slice\(\s*0,\s*10\s*\)|substring\(\s*0,\s*10\s*\)|split\(\s*["'`]T["'`]\s*\))/g;
 
 export const SHARED_HELPER_RULES = [
   {
@@ -50,7 +51,7 @@ export const SHARED_HELPER_RULES = [
     roots: ["server"],
     homes: ["server/lib/dateUtils.ts"],
     pattern: UTC_TODAY,
-    use: "getClientDate(req), getCompanyBusinessDate(timezone) or utcToday() from server/lib/dateUtils.ts",
+    use: "getClientDate(req), companyBusinessDate(companyId) or businessToday() from server/lib/dateUtils.ts",
   },
   {
     id: "money-helper",

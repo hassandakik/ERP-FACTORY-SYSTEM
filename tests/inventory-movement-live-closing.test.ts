@@ -10,12 +10,14 @@ const harness = vi.hoisted(() => {
       from: () => QueryBuilder;
       innerJoin: () => QueryBuilder;
       where: () => QueryBuilder;
+      limit: () => QueryBuilder;
       then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) => Promise<unknown>;
     }
     const builder: QueryBuilder = {
       from: vi.fn(() => builder),
       innerJoin: vi.fn(() => builder),
       where: vi.fn(() => builder),
+      limit: vi.fn(() => builder),
       then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) =>
         Promise.resolve(state.selectRows).then(resolve, reject),
     };
@@ -62,6 +64,7 @@ vi.mock("drizzle-orm", () => ({
   sql: (strings: TemplateStringsArray, ...values: unknown[]) => ({ strings, values }),
 }));
 vi.mock("@shared/schema", () => ({
+  companySettings: { companyId: "companySettings.companyId", timezone: "companySettings.timezone" },
   inventory: {
     quantity: "inventory.quantity",
     totalValue: "inventory.totalValue",

@@ -49,7 +49,7 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
         const offloadId = validatedInput(req, reverseSpOffloadInput).params.id;
 
         const reason = normalizeSpLifecycleReason(req.body?.reason, "reverse this Supplier Partner offload");
-        const reversalDate = lifecycleDate(req.body?.reversalDate);
+        const reversalDate = await lifecycleDate(req.body?.reversalDate, companyId);
 
         const result = await db.transaction(async (tx) => {
           // Serialize with Phase 8 offload/reoffload before acquiring document locks.

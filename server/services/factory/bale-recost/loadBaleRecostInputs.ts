@@ -1,11 +1,12 @@
 // Extracted from ./planBaleRecostTx.ts
+import { businessToday } from "../../../lib/dateUtils";
 import type Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../../db";
-import { rows, todayUtc, type MixRow, type RecostUnvalued, type SourceRow } from "./baleRecostTypes";
+import { rows, type MixRow, type RecostUnvalued, type SourceRow } from "./baleRecostTypes";
 
 export async function loadBaleRecostInputs(tx: DbTransaction, companyId: number) {
-  const date = todayUtc();
+  const date = businessToday();
   const unvalued: RecostUnvalued[] = [];
 
   const bales = await rows<{

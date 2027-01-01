@@ -103,6 +103,7 @@ vi.mock("drizzle-orm", () => ({
   sql: (strings: TemplateStringsArray, ...values: unknown[]) => ({ strings, values }),
 }));
 vi.mock("@shared/schema", () => ({
+  companySettings: { companyId: "companySettings.companyId", timezone: "companySettings.timezone" },
   systemSettings: { key: "settings.key", value: "settings.value" },
   factorySuppliers: { id: "suppliers.id", supplierCategoryId: "suppliers.categoryId", name: "suppliers.name" },
   factoryContainers: { id: "containers.id", supplierId: "containers.supplierId", status: "containers.status" },
@@ -178,6 +179,9 @@ function responseHarness() {
   return res;
 }
 
+/** The report first reads which day it is for the company. */
+const SAVED_TIME_ZONE = [{ timezone: "Asia/Beirut" }];
+
 describe("factory weekly report export behavior", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -193,6 +197,7 @@ describe("factory weekly report export behavior", () => {
 
   it("keeps opening/closing balances consistent across stock-in, consumption, gaps, and manual adjustments", async () => {
     harness.selectResults.push(
+      SAVED_TIME_ZONE,
       [
         {
           containerId: 1,
@@ -250,7 +255,7 @@ describe("factory weekly report export behavior", () => {
   });
 
   it("returns a no-data JSON response when a non-export format has no activity", async () => {
-    harness.selectResults.push([], [], [], []);
+    harness.selectResults.push(SAVED_TIME_ZONE, [], [], [], []);
     const res = responseHarness();
     await invoke({ session: { factoryCompanyId: 9 }, query: { format: "json", period: "month" } }, res);
     expect(res.body).toEqual({ message: "No data" });

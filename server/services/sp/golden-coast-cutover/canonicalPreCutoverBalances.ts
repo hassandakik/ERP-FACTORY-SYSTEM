@@ -1,5 +1,5 @@
 // Extracted from server/routes/sp/golden-coast-cutover/spGoldenCoastCutoverRoutes.ts to keep that module under the source-size cap.
-import { utcToday } from "../../../lib/dateUtils";
+import { businessToday } from "../../../lib/dateUtils";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { bankAccounts, ledgerAccounts, voucherEntries, vouchers } from "@shared/schema";
 import { db } from "../../../db";
@@ -54,7 +54,7 @@ export class GoldenCoastPhase3RouteError extends Error {
 }
 
 export function businessDate(): string {
-  return utcToday();
+  return businessToday();
 }
 
 export function parseCashAccount(value: unknown): GoldenCoastPhase3CashAccount {

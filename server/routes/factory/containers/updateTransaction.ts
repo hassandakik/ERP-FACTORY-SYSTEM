@@ -1,6 +1,6 @@
 import { syncGoods } from "./containerGoodsJournal";
 // Extracted from ./update.ts: the container update and its voucher re-sync inside one transaction.
-import { getClientDate } from "../../../lib/dateUtils";
+import { getClientDate, businessDayOf } from "../../../lib/dateUtils";
 import { factoryContainers, voucherEntries, vouchers } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { normFactoryEntry } from "./_helpers";
@@ -80,7 +80,7 @@ async function createFreight(
   // with the current date. Phase 22 (C): through the engine, same posting
   // identity as the create route's freight journal.
   const today = getClientDate(req);
-  const containerCreatedDate = updated.createdAt ? new Date(updated.createdAt).toISOString().slice(0, 10) : today;
+  const containerCreatedDate = updated.createdAt ? businessDayOf(updated.createdAt) : today;
   const lines: FactoryVoucherLine[] = [
     {
       ledgerAccountId: newFreightAcctId,

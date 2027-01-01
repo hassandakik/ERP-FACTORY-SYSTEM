@@ -1,5 +1,5 @@
 // Extracted from ./registerExportRecipientAndJobRoutes.ts
-import { utcToday } from "../../lib/dateUtils";
+import { businessToday } from "../../lib/dateUtils";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { fetchAllCompanies } from "../../services/export-data";
@@ -35,7 +35,7 @@ export function runExportJobInBackground({
       }
       job.addStep(`Found ${companies.length} company/companies to export`, "success");
 
-      const dateLabel = utcToday();
+      const dateLabel = businessToday();
 
       if (mode === "download") {
         const { filePath, names, skipped, bytesWritten } = await createTemporaryExportArchive(

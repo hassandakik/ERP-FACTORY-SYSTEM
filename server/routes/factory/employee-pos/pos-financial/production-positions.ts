@@ -1,5 +1,5 @@
+import { companyBusinessDate } from "../../../../services/accounting/companyBusinessDate";
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
-import { utcToday } from "../../../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
 import { z } from "zod";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
@@ -93,12 +93,18 @@ async function validateWorkers(companyId: number, ids: number[]) {
   return unique;
 }
 
+/** The day asked for in ?asOf=, or the company's day today. */
+async function requestedDay(req: Request, companyId: number): Promise<string> {
+  const { asOf } = req.query;
+  return typeof asOf === "string" && DATE_RE.test(asOf) ? asOf : companyBusinessDate(companyId);
+}
+
 export function registerProductionPositionRoutes(app: Express) {
   app.get("/api/factory/production-positions", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = companyIdFor(req);
       if (!companyId) return sendNoCompanySelected(res);
-      const asOf = typeof req.query.asOf === "string" && DATE_RE.test(req.query.asOf) ? req.query.asOf : utcToday();
+      const asOf = await requestedDay(req, companyId);
       const positions = await db
         .select({ id: factoryProductionPositions.id })
         .from(factoryProductionPositions)
@@ -167,7 +173,7 @@ export function registerProductionPositionRoutes(app: Express) {
         if (!companyId) return sendNoCompanySelected(res);
         const body = createSchema.parse(req.body);
         const workerIds = await validateWorkers(companyId, body.workerIds);
-        const effectiveFrom = body.effectiveFrom || utcToday();
+        const effectiveFrom = body.effectiveFrom || (await companyBusinessDate(companyId));
         const createdBy = actor(req);
         const positionId = await createProductionPosition({ companyId, body, createdBy, effectiveFrom, workerIds });
         res.status(201).json(await getPositionState(companyId, positionId, effectiveFrom));
@@ -188,7 +194,7 @@ export function registerProductionPositionRoutes(app: Express) {
         const positionId = Number(req.params.id);
         if (!companyId || !Number.isInteger(positionId)) return res.status(400).json({ message: "Invalid request" });
         const body = updateSchema.parse(req.body);
-        const effectiveFrom = body.effectiveFrom || utcToday();
+        const effectiveFrom = body.effectiveFrom || (await companyBusinessDate(companyId));
         const current = await getPositionState(companyId, positionId, effectiveFrom);
         if (!current) return res.status(404).json({ message: "Production position not found" });
         const workerIds =
@@ -228,7 +234,7 @@ export function registerProductionPositionRoutes(app: Express) {
         const companyId = companyIdFor(req);
         const positionId = Number(req.params.id);
         if (!companyId || !Number.isInteger(positionId)) return res.status(400).json({ message: "Invalid request" });
-        const effectiveFrom = utcToday();
+        const effectiveFrom = await companyBusinessDate(companyId);
         const position = await getPositionState(companyId, positionId, effectiveFrom);
         if (!position) return res.status(404).json({ message: "Production position not found" });
         await db.transaction(async (tx) => {

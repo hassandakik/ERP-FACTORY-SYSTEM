@@ -1,5 +1,5 @@
 // Extracted from ./movement.ts
-import { utcToday } from "../../lib/dateUtils";
+import { companyBusinessDate } from "../../services/accounting/companyBusinessDate";
 import type { Express } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { requireAuth } from "../../auth";
@@ -65,7 +65,7 @@ export function registerInventoryMovementSummaryRoutes(app: Express) {
       }
 
       // When no dates supplied (All Time preset), span from a safe epoch to today.
-      const today = utcToday();
+      const today = await companyBusinessDate(companyId);
       const sd = startDateRaw || "2000-01-01";
       const ed = endDateRaw || today;
       const datePattern = /^\d{4}-\d{2}-\d{2}$/;

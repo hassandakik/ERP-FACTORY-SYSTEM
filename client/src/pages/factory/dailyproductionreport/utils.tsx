@@ -3,6 +3,12 @@
  *
  * Extracted from DailyProductionReport.tsx during the Phase 4 god-file split.
  */
+import {
+  addDays,
+  monthEnd as monthEndOf,
+  monthStart as monthStartOf,
+  weekStart as weekStartOf,
+} from "@shared/factoryIntelligence/calendar";
 import { labelSet } from "@/i18n/labelSet";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { formatNumber } from "@/lib/format/numbers";
@@ -14,41 +20,30 @@ export function todayStr() {
 }
 
 export function yesterdayStr() {
-  const d = new Date();
-  d.setDate(d.getDate() - 1);
-  return d.toISOString().slice(0, 10);
+  return addDays(todayStr(), -1);
 }
 
 export function monthStart() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`;
+  return monthStartOf(todayStr());
 }
 
 export function monthEnd() {
-  const d = new Date();
-  const last = new Date(d.getFullYear(), d.getMonth() + 1, 0);
-  return last.toISOString().slice(0, 10);
+  return monthEndOf(todayStr());
 }
 
 export function lastMonthRange(): [string, string] {
-  const now = new Date();
-  const first = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-  const last = new Date(now.getFullYear(), now.getMonth(), 0);
-  return [first.toISOString().slice(0, 10), last.toISOString().slice(0, 10)];
+  const last = addDays(monthStart(), -1);
+  return [monthStartOf(last), last];
 }
 
+/** Monday of this week. */
 export function weekStart() {
-  const d = new Date();
-  const day = d.getDay(); // 0=Sun, 1=Mon...
-  const diff = d.getDate() - day + (day === 0 ? -6 : 1); // Monday
-  return new Date(d.setDate(diff)).toISOString().slice(0, 10);
+  return weekStartOf(todayStr());
 }
 
+/** Sunday of this week. */
 export function weekEnd() {
-  const d = new Date();
-  const day = d.getDay();
-  const diff = d.getDate() - day + (day === 0 ? 0 : 7); // Sunday
-  return new Date(d.setDate(diff)).toISOString().slice(0, 10);
+  return addDays(weekStart(), 6);
 }
 
 export function yearStart() {

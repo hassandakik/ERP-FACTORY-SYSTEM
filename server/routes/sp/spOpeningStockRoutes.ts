@@ -1,4 +1,4 @@
-import { utcToday } from "../../lib/dateUtils";
+import { companyBusinessDate } from "../../services/accounting/companyBusinessDate";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { db } from "../../db";
@@ -152,7 +152,7 @@ export function registerSpOpeningStockRoutes(app: Express) {
           const { voucher } = await postFactoryVoucherTx(tx, {
             companyId,
             voucherNumber: (generation) => `SP-OPNSTK-${movement.id}-${generation}`,
-            voucherDate: utcToday(),
+            voucherDate: await companyBusinessDate(companyId),
             description: `Opening stock — ${articleCode} (${qtyNum} units)`,
             currency: SP_RELEASE_CURRENCY,
             fxRateToUsd: SP_RELEASE_EXCHANGE_RATE,

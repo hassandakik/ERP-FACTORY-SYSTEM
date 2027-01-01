@@ -4,6 +4,8 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { addDays } from "@shared/factoryIntelligence/calendar";
+import { companyBusinessDate } from "../../services/accounting/companyBusinessDate";
 import type { Database } from "../../db";
 import type { Express, Request, Response, RequestHandler } from "express";
 import { parseId, parseOptionalId } from "../../lib/parseId";
@@ -52,24 +54,20 @@ async function assignNextEmployeeCode(db: Database, worker: typeof factoryWorker
 
 /** Days of the current year before the joining date count as absent. */
 async function markAbsentBeforeJoining(db: Database, worker: typeof factoryWorkers.$inferSelect, companyId: number) {
-  const now = new Date();
-  const yearStart = new Date(now.getFullYear(), 0, 1);
-  const joinDate = worker.dateJoined ? new Date(worker.dateJoined) : now;
-  const absentEnd = new Date(joinDate);
-  absentEnd.setDate(absentEnd.getDate() - 1);
+  const today = await companyBusinessDate(companyId);
+  const joined = worker.dateJoined ? String(worker.dateJoined).slice(0, 10) : today;
+  const yearStart = `${today.slice(0, 4)}-01-01`;
 
-  if (absentEnd >= yearStart) {
+  if (joined > yearStart) {
     const absentRecords = [];
-    const cursor = new Date(yearStart);
-    while (cursor <= absentEnd) {
+    for (let day = yearStart; day < joined; day = addDays(day, 1)) {
       absentRecords.push({
         companyId,
         workerId: worker.id,
-        attendanceDate: cursor.toISOString().split("T")[0],
+        attendanceDate: day,
         status: "Absent",
         notes: "Auto-absent (pre-join)",
       });
-      cursor.setDate(cursor.getDate() + 1);
     }
     if (absentRecords.length > 0) {
       const BATCH = 500;

@@ -1,5 +1,5 @@
 // Extracted from ./daily-export.ts
-import { utcToday } from "../../lib/dateUtils";
+import { businessToday } from "../../lib/dateUtils";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { ZipArchive } from "archiver";
 import { logger } from "../../lib/logger";
@@ -8,7 +8,7 @@ import { generateNetPositionExcel } from "../../helpers/generateNetPositionExcel
 export const WHATSAPP_ATTACHMENT_LIMIT_MB = 15;
 
 export function getTodayLabel(): string {
-  return utcToday();
+  return businessToday();
 }
 
 /**

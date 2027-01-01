@@ -4,6 +4,8 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { addDays } from "@shared/factoryIntelligence/calendar";
+import { getClientDate } from "../../lib/dateUtils";
 import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 import type { Database } from "../../db";
 import type { Express, Request, Response, RequestHandler } from "express";
@@ -21,11 +23,8 @@ export function registerFactoryCashflowRoutes(app: Express, requireAuth: Request
       if (!companyId) return sendNoCompanySelected(res);
 
       const days = parseInt(req.query.days as string) || 30;
-      const today = new Date();
-      const futureDate = new Date();
-      futureDate.setDate(today.getDate() + days);
-      const todayStr = today.toISOString().split("T")[0];
-      const futureDateStr = futureDate.toISOString().split("T")[0];
+      const todayStr = getClientDate(req);
+      const futureDateStr = addDays(todayStr, days);
 
       const freightEntries = await db
         .select()

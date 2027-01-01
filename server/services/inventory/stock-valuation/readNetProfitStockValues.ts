@@ -1,3 +1,4 @@
+import { companyBusinessDate } from "../../accounting/companyBusinessDate";
 import { db } from "../../../db";
 import { storage } from "../../../storage";
 import { sumMoney, toMoney } from "../../../lib/money";
@@ -24,7 +25,7 @@ export async function readNetProfitStockValues({
   // only opening there is. The closing stock is the valuation as of the
   // period end (live when the period runs to today or later).
   const isoDate = (date: Date) => date.toISOString().split("T")[0];
-  const today = isoDate(new Date());
+  const today = await companyBusinessDate(companyId);
   let openingStockValue = 0;
   if (!ledgerStock) {
     if (startDate) {

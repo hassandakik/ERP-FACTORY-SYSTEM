@@ -1,4 +1,5 @@
 // Statement rows with a running balance, built from loadWorkerStatementData.
+import { businessDayOf } from "../../lib/dateUtils";
 import { db } from "../../db";
 import { eq } from "drizzle-orm";
 import { companies } from "@shared/schema";
@@ -19,7 +20,8 @@ export async function buildWorkerStatementEntries({
   receipts,
   payrolls,
   companyId,
-}: Pick<WorkerStatementData, "advances" | "payrolls" | "receipts" | "companyId">) {
+  timezone,
+}: Pick<WorkerStatementData, "advances" | "payrolls" | "receipts" | "companyId" | "timezone">) {
   const entries: WorkerStatementPdfEntry[] = [];
   for (const adv of advances) {
     entries.push({
@@ -40,7 +42,7 @@ export async function buildWorkerStatementEntries({
     });
   }
   for (const pr of payrolls) {
-    const paidDate = pr.paidAt ? new Date(pr.paidAt).toISOString().split("T")[0] : pr.periodEnd;
+    const paidDate = pr.paidAt ? businessDayOf(pr.paidAt, timezone) : pr.periodEnd;
     entries.push({
       date: paidDate,
       type: "Payroll",

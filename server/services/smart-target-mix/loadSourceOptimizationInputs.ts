@@ -1,5 +1,5 @@
 // Extracted from ./smartTransferSourceOptimization.ts
-import { utcToday } from "../../lib/dateUtils";
+import { businessToday } from "../../lib/dateUtils";
 import { and, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { inventory, salesItems, stockTransferItems, stockTransferVouchers, vouchers } from "@shared/schema";
@@ -34,7 +34,7 @@ export async function loadSourceOptimizationInputs(
     };
   }
 
-  const asOfDate = options.asOfDate ?? utcToday();
+  const asOfDate = options.asOfDate ?? businessToday();
   const sevenDayStart = isoDaysAgo(asOfDate, 6);
   const thirtyDayStart = isoDaysAgo(asOfDate, 29);
   const ninetyDayStart = isoDaysAgo(asOfDate, 89);

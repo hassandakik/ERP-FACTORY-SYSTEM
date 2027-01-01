@@ -10,7 +10,7 @@
  * Admin or Developer to approve or reject. A record already removed in the
  * cloud is left as it is; one the cloud does not have is held.
  */
-import { utcToday } from "../lib/dateUtils";
+import { businessToday } from "../lib/dateUtils";
 import { and, eq } from "drizzle-orm";
 import type { PoolClient } from "pg";
 import * as schema from "@shared/schema";
@@ -70,7 +70,7 @@ async function removeParty(
     .where(and(eq(table.id, id), eq(table.companyId, event.companyId)))
     .limit(1);
   if (!existing) throw new Phase9EventConflict(`PHASE9_${kind.toUpperCase()}_DELETE_MISSING`, { id });
-  if (existing.deletedAt) return { outcome: "already-present", cloudRef: id, businessDate: utcToday() };
+  if (existing.deletedAt) return { outcome: "already-present", cloudRef: id, businessDate: businessToday() };
   const current = await phase9PartySnapshotTx(tx, kind, event.companyId, id);
   if (current !== event.payload.beforeSha256 && !context.overrideConflicts.includes(changedCode)) {
     throw new Phase9EventConflict(changedCode, { id, pcSaw: event.payload.beforeSha256, cloudHas: current });
@@ -84,7 +84,7 @@ async function removeParty(
     if (typeof sqlState === "string" && /^[0-9A-Z]{5}$/.test(sqlState)) throw error;
     throw new Phase9EventConflict(`PHASE9_${kind.toUpperCase()}_DELETE_REFUSED`, { message: getErrorMessage(error) });
   }
-  return { outcome: "cloud-applied", cloudRef: id, businessDate: utcToday() };
+  return { outcome: "cloud-applied", cloudRef: id, businessDate: businessToday() };
 }
 
 async function removed(client: Queryable, table: "customers" | "suppliers", companyId: number, id: number) {

@@ -1,4 +1,4 @@
-import { utcToday } from "../../../lib/dateUtils";
+import { businessToday } from "../../../lib/dateUtils";
 import { db, pool } from "../../../db";
 import { logger } from "../../../lib/logger";
 import { dispatchNotification } from "../../../lib/notificationService";
@@ -90,7 +90,7 @@ const defaultDependencies: ScheduledConvergenceDependencies = {
       entityType: "company_reconciliation",
       entityId: companyId,
       triggeredByUserId: null,
-      idempotencyKey: `convergence:${utcToday()}`,
+      idempotencyKey: `convergence:${businessToday()}`,
       title: "ERP reconciliation discrepancy",
       message: `${discrepancyCount} accounting/inventory reconciliation discrepancy(s) detected`,
     });
