@@ -54,7 +54,7 @@ export function FactoryShippingContainersTable({ m }: { m: FactoryShippingContai
           m.visibleRows.map((r) => (
             <TableRow
               key={r.id}
-              className="border-border/40 hover:bg-blue-500/[0.035] dark:hover:bg-blue-400/[0.055]"
+              className="border-border/40 hover:bg-brand/[0.035]/[0.055]"
               data-testid={`row-record-${r.id}`}
             >
               {renderInvoiceCells(m, r)}
@@ -222,7 +222,7 @@ function renderTransitDates(
         <TableCell>
           {r._trackedEta ? (
             <span
-              className="text-xs text-blue-600 dark:text-blue-400 font-medium whitespace-nowrap"
+              className="text-xs text-brand-soft-foreground font-medium whitespace-nowrap"
               title={factoryProductionText("factory-production.autoFromTracking")}
             >
               {formatTrackingDay(r._trackedEta)}

@@ -266,7 +266,7 @@ function NoDocumentsUploadedYetSection() {
   return (
     <EmptyState
       icon={XCircle}
-      iconClassName="text-red-400"
+      iconClassName="text-destructive-soft-foreground"
       title={t("factory-loading.noDocumentsUploadedYet")}
       className="py-8"
     />

@@ -18,7 +18,7 @@ export function AgentCardTableContent({
     <>
       {showCleared &&
         clearedRows.map((r) => (
-          <tr key={`cleared-${r.id}`} className="border-b bg-slate-50/60 dark:bg-slate-800/20 opacity-70">
+          <tr key={`cleared-${r.id}`} className="border-b bg-muted/60 opacity-70">
             <td className="py-0.5 px-2 font-mono text-muted-foreground">{r.containerNumber}</td>
             <td className="py-0.5 px-2 text-muted-foreground">{r.supplierCode ?? "—"}</td>
             <td className="py-0.5 px-2 font-mono text-muted-foreground">{r.numberPlate ?? "—"}</td>
@@ -43,7 +43,7 @@ export function AgentCardTableContent({
       {showCleared &&
         isReconciled &&
         openAndPartial.map((r) => (
-          <tr key={`reconciled-${r.id}`} className="border-b bg-purple-50/60 dark:bg-purple-900/10 opacity-70">
+          <tr key={`reconciled-${r.id}`} className="border-b bg-brand-soft/60 opacity-70">
             <td className="py-0.5 px-2 font-mono text-muted-foreground">{r.containerNumber}</td>
             <td className="py-0.5 px-2 text-muted-foreground">{r.supplierCode ?? "—"}</td>
             <td className="py-0.5 px-2 font-mono text-muted-foreground">{r.numberPlate ?? "—"}</td>

@@ -17,15 +17,11 @@ type MovementEntry = LogState["byDay"][number][1][number];
 type DayTotals = ReturnType<LogState["dayTotal"]>;
 
 const rowTone = (action: MovementEntry["action"]) =>
-  action === "IN"
-    ? "bg-green-50/40 dark:bg-green-950/10"
-    : action === "OUT"
-      ? "bg-red-50/40 dark:bg-red-950/10"
-      : "bg-blue-50/30 dark:bg-blue-950/10";
+  action === "IN" ? "bg-success-soft/40" : action === "OUT" ? "bg-destructive-soft/40" : "bg-brand-soft/30";
 
 const itemTypeTone = (itemType: MovementEntry["itemType"]) =>
   itemType === "Sheet"
-    ? "bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"
+    ? "bg-brand-soft text-brand-soft-foreground"
     : itemType === "Sack"
       ? "bg-warning-soft text-warning-soft-foreground"
       : "bg-muted text-muted-foreground";
@@ -35,7 +31,7 @@ const actionTone = (action: MovementEntry["action"]) =>
     ? "bg-success-soft text-success-soft-foreground border-success-soft-border"
     : action === "OUT"
       ? "bg-destructive-soft text-destructive-soft-foreground border-destructive-soft-border"
-      : "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400 border-blue-200";
+      : "bg-brand-soft text-brand-soft-foreground border-brand-soft-border";
 
 const actionLabel = (action: MovementEntry["action"]) =>
   action === "IN"
@@ -61,7 +57,7 @@ function MovementDayHeader({ day, dt }: { day: string; dt: DayTotals }) {
           </span>
         )}
         <span
-          className={`font-semibold ${dt.net >= 0 ? "text-blue-600 dark:text-blue-400" : "text-warning-soft-foreground"}`}
+          className={`font-semibold ${dt.net >= 0 ? "text-brand-soft-foreground" : "text-warning-soft-foreground"}`}
         >
           {tNode("factory-stock.netPcs", { value: dt.net >= 0 ? "+" : "", net: dt.net.toLocaleString() })}
         </span>
@@ -110,7 +106,7 @@ function MovementDayFooter({ dt }: { dt: DayTotals }) {
       <td colSpan={4} className="px-4 py-1.5 text-end font-mono">
         {dt.inPcs > 0 && <span className="text-success-soft-foreground me-3">+{dt.inPcs.toLocaleString()}</span>}
         {dt.outPcs > 0 && <span className="text-destructive-soft-foreground me-3">−{dt.outPcs.toLocaleString()}</span>}
-        <span className={dt.net >= 0 ? "text-blue-600 dark:text-blue-400" : "text-warning-soft-foreground"}>
+        <span className={dt.net >= 0 ? "text-brand-soft-foreground" : "text-warning-soft-foreground"}>
           {tNode("factory-stock.netPcs2", { value: dt.net >= 0 ? "+" : "", net: dt.net.toLocaleString() })}
         </span>
       </td>

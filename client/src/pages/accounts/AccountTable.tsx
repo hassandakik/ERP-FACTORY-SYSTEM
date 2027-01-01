@@ -94,13 +94,13 @@ export function AccountTable(props: AccountTableProps) {
         {headers.render("accountId", "mobile")}
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-card shadow-sm dark:border-border dark:bg-card">
+      <div className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-sm dark:border-border dark:bg-card">
         {/* Fixed layout on phones so long account names truncate instead of pushing balances off-screen.
             A fixed table takes its column widths from the first row, so the balance width sits on the
             header cell too; on the body cell alone the columns split 50/50 and squeezed the names. */}
         <ErpListTable pageKey="account-list" className="max-sm:table-fixed" scrollLabel={t("accounts.erpAccounts")}>
           <TableHeader>
-            <TableRow className="border-b border-slate-200/80 bg-slate-100/80 hover:bg-slate-100/80 dark:border-blue-800/60 dark:bg-card dark:hover:bg-card">
+            <TableRow className="border-b border-border/80 bg-muted/80 hover:bg-muted/80 dark:bg-card dark:hover:bg-card">
               <TableHead className="h-10 ps-5 text-xs font-semibold text-foreground">
                 <span className="sm:hidden">{t("accounts.accountNameCode")}</span>
                 <div className="hidden flex-wrap items-center gap-1 sm:flex">

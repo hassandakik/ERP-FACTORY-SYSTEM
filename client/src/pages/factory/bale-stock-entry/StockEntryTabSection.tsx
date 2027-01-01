@@ -80,7 +80,7 @@ export function StockEntryTabSection({
         <CardHeader className="stock-entry-page-heading px-0 pb-4 pt-0">
           <div className="flex items-center justify-between gap-4 flex-wrap">
             <div className="flex items-center gap-2">
-              <div className="stock-entry-heading-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-sky-500">
+              <div className="stock-entry-heading-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-brand-soft-foreground">
                 <Package className="h-5 w-5" />
               </div>
               <NewProductionEntrySection />

@@ -59,7 +59,7 @@ export function FactoryCustomersSection({
 >) {
   const { t } = useModuleTranslation(factorySalesCatalog);
   return (
-    <div className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm dark:border-blue-400/20 dark:bg-slate-950/40">
+    <div className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm">
       <div className="table-responsive">
         <DataTable
           columns={[
@@ -72,7 +72,7 @@ export function FactoryCustomersSection({
                 <div className="flex items-center gap-3">
                   <div
                     aria-hidden="true"
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600/10 text-xs font-bold text-blue-600 dark:bg-blue-400/15 dark:text-blue-300"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-xs font-bold text-brand-soft-foreground"
                   >
                     {initials(customer.legalName)}
                   </div>
@@ -169,7 +169,7 @@ export function FactoryCustomersSection({
                   : t("factory-sales.noCustomersYet")
           }
           rowProps={(customer) => ({
-            className: "hover:bg-blue-500/5 dark:hover:bg-blue-500/10",
+            className: "hover:bg-brand/5",
             "data-testid": `row-customer-${customer.id}`,
           })}
           density={prefs.density}

@@ -224,7 +224,7 @@ function renderPendingMessage(isPending: boolean) {
   return (
     isPending && (
       <div className="flex gap-2.5 justify-start">
-        <div className="shrink-0 h-7 w-7 rounded-full bg-blue-500 dark:bg-blue-600 flex items-center justify-center">
+        <div className="shrink-0 h-7 w-7 rounded-full bg-brand flex items-center justify-center">
           <Sparkles className="h-3.5 w-3.5 text-white" />
         </div>
         <div className="bg-muted rounded-2xl rounded-ss-sm px-4 py-2.5">

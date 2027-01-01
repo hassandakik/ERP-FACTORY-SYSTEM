@@ -12,7 +12,7 @@ import { factoryStaffCatalog, FactoryStaffMessage } from "@/i18n/catalog/factory
 const PHONE_NUMBERS_COLUMN: DataTableColumn<Contact> = {
   id: "phoneNumbers",
   header: <FactoryStaffMessage k="factory-staff.phoneNumbers" />,
-  headerClassName: "text-indigo-900 dark:text-indigo-100",
+  headerClassName: "text-brand-soft-foreground",
   className: "align-top",
   cell: (c) =>
     c.numbers.length > 0 ? (
@@ -71,7 +71,7 @@ export function FactoryContactsSectionContent({
 >) {
   const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
-    <div className="rounded-2xl border border-border bg-white/90 p-1 shadow-lg shadow-slate-200/30 dark:border-indigo-400/25 dark:bg-card/95 dark:shadow-black/20 sm:p-1.5">
+    <div className="rounded-2xl border border-border bg-white/90 p-1 shadow-lg shadow-ink/30 dark:bg-card/95 dark:shadow-black/20 sm:p-1.5">
       <DataTable
         columns={[
           {
@@ -79,7 +79,7 @@ export function FactoryContactsSectionContent({
             header: (
               <button
                 type="button"
-                className="inline-flex items-center gap-1.5 rounded-sm text-start hover:text-indigo-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:hover:text-white"
+                className="inline-flex items-center gap-1.5 rounded-sm text-start hover:text-brand-soft-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:hover:text-white"
                 onClick={() => {
                   setPrefs({ sortDir: prefs.sortDir === "desc" ? "asc" : "desc" });
                   setPage(1);
@@ -95,14 +95,14 @@ export function FactoryContactsSectionContent({
               </button>
             ),
             label: t("factory-staff.name"),
-            headerClassName: "w-[180px] text-indigo-900 dark:text-indigo-100",
+            headerClassName: "w-[180px] text-brand-soft-foreground",
             className: "align-top font-semibold text-foreground",
             cell: (c) => c.name,
           },
           show("role") && {
             id: "role",
             header: t("factory-staff.role"),
-            headerClassName: "w-[140px] text-indigo-900 dark:text-indigo-100",
+            headerClassName: "w-[140px] text-brand-soft-foreground",
             className: "align-top",
             cell: (c) => {
               return c.role ? (
@@ -120,7 +120,7 @@ export function FactoryContactsSectionContent({
           show("notes") && {
             id: "notes",
             header: t("factory-staff.notes"),
-            headerClassName: "text-indigo-900 dark:text-indigo-100",
+            headerClassName: "text-brand-soft-foreground",
             className: "align-top sm:max-w-[260px]",
             cell: (c) => {
               return c.notes ? (
@@ -136,7 +136,7 @@ export function FactoryContactsSectionContent({
             id: "actions",
             header: t("factory-staff.actions"),
             align: "end",
-            headerClassName: "w-[95px] text-indigo-900 dark:text-indigo-100",
+            headerClassName: "w-[95px] text-brand-soft-foreground",
             className: "align-top",
             phone: "actions",
             cell: (c) => {
@@ -173,7 +173,7 @@ export function FactoryContactsSectionContent({
         rowKey={(c) => c.id}
         rowProps={() => ({
           className:
-            "group border-slate-200/80 odd:bg-white even:bg-slate-50/80 hover:bg-indigo-50/70 dark:border-indigo-400/15 dark:odd:bg-card dark:even:bg-muted/30 dark:hover:bg-indigo-500/15",
+            "group border-border/80 odd:bg-white even:bg-muted/80 hover:bg-brand-soft/70 dark:odd:bg-card dark:even:bg-muted/30",
         })}
         density={prefs.density}
         data-testid="factory-contacts-table"

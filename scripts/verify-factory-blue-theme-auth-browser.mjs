@@ -91,8 +91,8 @@ try {
           const root = document.documentElement;
           const a = document.createElement("span");
           const b = document.createElement("span");
-          a.className = "bg-blue-500";
-          b.className = "bg-violet-500";
+          a.style.backgroundColor = "var(--color-blue-500)";
+          b.style.backgroundColor = "var(--color-violet-500)";
           document.body.append(a, b);
           const blue = getComputedStyle(a).backgroundColor;
           const violet = getComputedStyle(b).backgroundColor;

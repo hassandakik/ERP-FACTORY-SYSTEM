@@ -11,13 +11,13 @@ const confidenceBadges = (matchConfidence: "exact" | "fuzzy" | "unmapped") =>
   ({
     exact: {
       label: gitMockupText("git-mockup.exactMatch"),
-      cls: "bg-success-soft text-emerald-200 border-success-soft-border",
+      cls: "bg-success-soft text-success-soft-foreground border-success-soft-border",
     },
     fuzzy: {
       label: gitMockupText("git-mockup.fuzzyMatch"),
-      cls: "bg-warning-soft text-amber-200 border-warning-soft-border",
+      cls: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
     },
-    unmapped: { label: gitMockupText("git-mockup.noMapping"), cls: "bg-muted text-slate-200 border-slate-400/30" },
+    unmapped: { label: gitMockupText("git-mockup.noMapping"), cls: "bg-muted text-muted-foreground border-border" },
   })[matchConfidence];
 
 export function useAgentCardState({

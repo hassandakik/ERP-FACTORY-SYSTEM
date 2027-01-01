@@ -57,7 +57,7 @@ export function DispatchDashboardPoFiles({
   const shown = canFilter ? rules.filteredRows : value.trips;
   return (
     <div className="space-y-2">
-      <div className="rounded-lg border border-warning-soft-border bg-amber-50/70 p-3 text-xs text-warning-soft-foreground dark:bg-amber-950/20">
+      <div className="rounded-lg border border-warning-soft-border bg-warning-soft/70 p-3 text-xs text-warning-soft-foreground">
         <AlertTriangle className="me-1.5 inline h-4 w-4" />
         {mt("factory-loading.downloadingAFactoryPo")}
       </div>

@@ -44,9 +44,9 @@ export function runTypeLabel(t: string): string {
 export function runTypeBadgeClass(t: string): string {
   switch (t) {
     case "scheduled":
-      return "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300";
+      return "bg-brand-soft text-brand-soft-foreground";
     case "manual_email":
-      return "bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300";
+      return "bg-brand-soft text-brand-soft-foreground";
     case "manual_whatsapp":
       return "bg-success-soft text-success-soft-foreground";
     case "manual_download":

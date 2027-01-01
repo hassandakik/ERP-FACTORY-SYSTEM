@@ -159,7 +159,7 @@ function renderThead() {
         <th className="px-2 py-3 text-center text-xs font-semibold border-b border-e whitespace-nowrap text-warning-soft-foreground">
           <FactorySalesMessage k="factory-sales.expectedToLoad" />
         </th>
-        <th className="px-2 py-3 text-center text-xs font-semibold border-b border-e whitespace-nowrap text-blue-600 dark:text-blue-400">
+        <th className="px-2 py-3 text-center text-xs font-semibold border-b border-e whitespace-nowrap text-brand-soft-foreground">
           <FactorySalesMessage k="factory-sales.totalLoaded" />
         </th>
         <th className="px-2 py-3 text-center text-xs font-semibold border-b border-e whitespace-nowrap">

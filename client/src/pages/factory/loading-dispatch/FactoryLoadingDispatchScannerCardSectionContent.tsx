@@ -98,11 +98,7 @@ export function FactoryLoadingDispatchScannerCardSectionContent({
         </thead>
         <tbody>
           {visibleScans.map((scan) => (
-            <tr
-              key={String(scan.id)}
-              className="border-t dark:border-slate-700"
-              data-testid={"dispatch-scan-" + scan.id}
-            >
+            <tr key={String(scan.id)} className="border-t dark:border-border" data-testid={"dispatch-scan-" + scan.id}>
               {canCorrect && (
                 <td className="px-3 py-2">
                   <Checkbox

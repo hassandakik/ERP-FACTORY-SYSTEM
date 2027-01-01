@@ -137,7 +137,7 @@ export function ChristmasModeSettingsCard() {
     <Card className="max-w-3xl" data-testid="settings-christmas-mode-card">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-lg">
-          <Snowflake className="h-5 w-5 text-sky-500" aria-hidden="true" />
+          <Snowflake className="h-5 w-5 text-brand-soft-foreground" aria-hidden="true" />
           {t("settings-preferences.christmasMode")}
         </CardTitle>
         <CardDescription>{t("settings-preferences.selectWhoCanUse")}</CardDescription>

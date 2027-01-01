@@ -203,7 +203,7 @@ function AccountSearchField({ value, onValueChange }: { value: string; onValueCh
       value={value}
       onValueChange={onValueChange}
       placeholder={accountsText("accounts.searchAccountsByName")}
-      className="h-12 rounded-2xl border-border bg-white/90 text-sm shadow-sm transition-colors focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500/30 dark:bg-card dark:focus-visible:border-blue-500"
+      className="h-12 rounded-2xl border-border bg-white/90 text-sm shadow-sm transition-colors focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/30 dark:bg-card"
       data-testid="input-accounts-search"
       clearTestId="button-accounts-search-clear"
     />

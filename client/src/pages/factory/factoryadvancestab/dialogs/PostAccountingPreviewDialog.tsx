@@ -110,9 +110,7 @@ export function PostAccountingPreviewDialog({
                     <div className="grid grid-cols-[1fr_auto_auto_auto] gap-x-4 px-4 py-2 text-xs font-medium text-muted-foreground bg-muted/20">
                       <span>{t("factory-payroll.workerDate")}</span>
                       <span className="text-end">{t("factory-payroll.type")}</span>
-                      <span className="text-end text-blue-600 dark:text-blue-400">
-                        {t("factory-payroll.drAdvances")}
-                      </span>
+                      <span className="text-end text-brand-soft-foreground">{t("factory-payroll.drAdvances")}</span>
                       <span className="text-end text-warning-soft-foreground">
                         CR {selectedAcct?.name ?? t("factory-payroll.cash")}
                       </span>
@@ -138,9 +136,7 @@ export function PostAccountingPreviewDialog({
                                   ? t("factory-payroll.loan")
                                   : t("factory-payroll.salaryDed")}
                               </Badge>
-                              <span className="font-mono text-end text-blue-700 dark:text-blue-400">
-                                {fmt(adv.amount)}
-                              </span>
+                              <span className="font-mono text-end text-brand-soft-foreground">{fmt(adv.amount)}</span>
                               <span className="font-mono text-end text-warning-soft-foreground">{fmt(adv.amount)}</span>
                             </div>
                           ))}
@@ -150,7 +146,7 @@ export function PostAccountingPreviewDialog({
                     <div className="grid grid-cols-[1fr_auto_auto_auto] gap-x-4 px-4 py-2 text-sm font-bold bg-muted/20 border-t">
                       <span>{t("factory-payroll.total")}</span>
                       <span></span>
-                      <span className="font-mono text-end text-blue-700 dark:text-blue-400">{fmt(grandTotal)}</span>
+                      <span className="font-mono text-end text-brand-soft-foreground">{fmt(grandTotal)}</span>
                       <span className="font-mono text-end text-warning-soft-foreground">{fmt(grandTotal)}</span>
                     </div>
                   </div>
@@ -243,9 +239,9 @@ function AdvancesToPostSection({
         <p className="text-xs text-muted-foreground mb-1">{t("factory-payroll.advancesToPost")}</p>
         <p className="font-bold">{unvouchered.length}</p>
       </div>
-      <div className="rounded-md bg-blue-50 dark:bg-blue-900/20 px-3 py-2 text-center">
+      <div className="rounded-md bg-brand-soft px-3 py-2 text-center">
         <p className="text-xs text-muted-foreground mb-1">{t("factory-payroll.drFactoryAdvances")}</p>
-        <p className="font-bold font-mono text-blue-700 dark:text-blue-400">{fmt(grandTotal)}</p>
+        <p className="font-bold font-mono text-brand-soft-foreground">{fmt(grandTotal)}</p>
       </div>
       <div className="rounded-md bg-warning-soft px-3 py-2 text-center">
         <p className="text-xs text-muted-foreground mb-1">

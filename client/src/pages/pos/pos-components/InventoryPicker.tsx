@@ -175,7 +175,7 @@ export function InventoryPicker({
                 mobile ? "px-4 py-3 active:bg-primary/10" : "px-3 py-3"
               } ${
                 index === selectedIndex
-                  ? "border-s-blue-600 bg-blue-100 text-foreground ring-1 ring-inset ring-blue-500/60 dark:border-s-blue-400 dark:bg-blue-900/60 dark:text-white dark:ring-blue-400/60"
+                  ? "border-s-brand bg-brand-soft text-foreground ring-1 ring-inset ring-brand/60 dark:text-white"
                   : "border-s-transparent hover:bg-muted/40"
               } ${isOut && index !== selectedIndex ? "opacity-50" : ""}`}
               onMouseMove={(event) => {

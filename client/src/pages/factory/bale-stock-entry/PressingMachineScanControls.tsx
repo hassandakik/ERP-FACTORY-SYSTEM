@@ -75,7 +75,7 @@ export function PressingMachineScanControls({
               ref={inputRef}
               autoComplete="off"
               data-testid="input-pressing-scan"
-              className="h-11 rounded-lg border-border/80 bg-background/80 ps-10 font-mono shadow-inner focus-visible:ring-blue-500/40"
+              className="h-11 rounded-lg border-border/80 bg-background/80 ps-10 font-mono shadow-inner focus-visible:ring-brand/40"
               placeholder={mt("factory-production.scanBaleOrPriority")}
               value={barcode}
               onChange={(e) => setBarcode(e.target.value)}

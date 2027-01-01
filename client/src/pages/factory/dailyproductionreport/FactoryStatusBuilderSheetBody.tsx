@@ -112,7 +112,7 @@ export function FactoryStatusBuilderSheetBody({
   return (
     <tbody>
       {activeSheet.rows.map((row, ri) => (
-        <tr key={row.id} className="group transition-colors hover:bg-blue-500/[0.035] dark:hover:bg-blue-400/[0.055]">
+        <tr key={row.id} className="group transition-colors hover:bg-brand/[0.035]/[0.055]">
           {/* Row label */}
           <StatusRowLabelCell
             label={row.label}

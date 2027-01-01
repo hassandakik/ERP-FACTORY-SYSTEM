@@ -146,7 +146,7 @@ export function DubaiPriceValue({ row, model }: { row: ComputedRow; model: Profi
           model={model}
           navigationAttr="data-po-input"
           placeholder={row.poPrice != null ? formatFixed(row.poPrice) : "—"}
-          className="h-7 w-20 text-end text-xs px-1.5 font-mono border-warning-soft-border focus-visible:ring-amber-400 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+          className="h-7 w-20 text-end text-xs px-1.5 font-mono border-warning-soft-border focus-visible:ring-warning [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
           testId={`input-manual-po-price-${row.stockItemId}`}
         />
       </div>
@@ -156,7 +156,7 @@ export function DubaiPriceValue({ row, model }: { row: ComputedRow; model: Profi
         </span>
       )}
       {!model.manualPoPrices[row.stockItemId] && row.poPriceSource === "any_po_fallback" && (
-        <span className="text-[11px] text-amber-500/80 leading-tight">{t("supplierprofitcheck.anySupplier")}</span>
+        <span className="text-[11px] text-warning-strong leading-tight">{t("supplierprofitcheck.anySupplier")}</span>
       )}
     </div>
   );
@@ -219,7 +219,7 @@ const landingCostValue = (
   ) => string
 ) =>
   row.landingCost != null ? (
-    <span className="text-blue-600 dark:text-blue-400 tabular-nums">{formatDisplayUsd(row.landingCost, 2)}</span>
+    <span className="text-brand-soft-foreground tabular-nums">{formatDisplayUsd(row.landingCost, 2)}</span>
   ) : (
     "—"
   );

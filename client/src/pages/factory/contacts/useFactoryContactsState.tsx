@@ -47,7 +47,7 @@ export function CopyButton({ text }: { text: string }) {
       onClick={handleCopy}
       type="button"
       aria-label={copied ? t("factory-staff.phoneNumberCopied") : t("factory-staff.copyPhoneNumber")}
-      className="ms-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-indigo-100 hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:hover:bg-indigo-400/20 dark:hover:text-indigo-200"
+      className="ms-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-brand-soft hover:text-brand-soft-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
       title={t("factory-staff.copy")}
     >
       {copied ? <Check className="h-3 w-3 text-success-soft-foreground" /> : <Copy className="h-3 w-3" />}
@@ -104,8 +104,8 @@ export function useFactoryContactsState() {
       label: t("factory-staff.totalContacts"),
       value: contacts.length,
       icon: UsersRound,
-      tone: "border-blue-200 bg-blue-50 dark:border-blue-400/30 dark:bg-blue-900/60  ",
-      iconTone: "bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300",
+      tone: "border-brand-soft-border bg-brand-soft  ",
+      iconTone: "bg-brand-soft text-brand-soft-foreground",
     },
     {
       label: t("factory-staff.withPhoneNumber2"),
@@ -125,8 +125,8 @@ export function useFactoryContactsState() {
       label: t("factory-staff.uniqueRoles"),
       value: new Set(contacts.map((c) => c.role?.trim().toLocaleLowerCase()).filter(Boolean)).size,
       icon: Tags,
-      tone: "border-violet-200 bg-blue-50 dark:border-violet-400/30 dark:bg-blue-900/50  ",
-      iconTone: "bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300",
+      tone: "border-brand-soft-border bg-brand-soft  ",
+      iconTone: "bg-brand-soft text-brand-soft-foreground",
     },
   ];
   const sortedContacts = useMemo(

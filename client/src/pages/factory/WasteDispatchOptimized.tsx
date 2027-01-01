@@ -65,7 +65,7 @@ function WasteDispatchPage() {
         {renderWasteDispatch()}
 
         <section
-          className="grid gap-4 rounded-2xl border border-border bg-white p-4 shadow-sm dark:bg-slate-900/80 sm:p-5 lg:grid-cols-[minmax(160px,0.75fr)_minmax(230px,1.6fr)_minmax(210px,1fr)] lg:gap-0"
+          className="grid gap-4 rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5 lg:grid-cols-[minmax(160px,0.75fr)_minmax(230px,1.6fr)_minmax(210px,1fr)] lg:gap-0"
           aria-label={t("factory-setup.wasteDispatchDetails")}
         >
           <div className="flex flex-col gap-2 lg:pe-5">
@@ -75,7 +75,7 @@ function WasteDispatchPage() {
               type="date"
               value={dispatchDate}
               onChange={(event) => setDispatchDate(event.target.value)}
-              className="h-10 w-full rounded-lg border-border bg-slate-50/70 font-semibold tabular-nums dark:bg-slate-950/50"
+              className="h-10 w-full rounded-lg border-border bg-muted/70 font-semibold tabular-nums"
               data-testid="input-dispatch-date"
             />
           </div>
@@ -92,7 +92,7 @@ function WasteDispatchPage() {
               value={notes}
               onChange={(event) => setNotes(event.target.value)}
               rows={2}
-              className="min-h-16 resize-y rounded-lg border-border bg-slate-50/70 dark:bg-slate-950/50"
+              className="min-h-16 resize-y rounded-lg border-border bg-muted/70"
               data-testid="input-notes"
             />
           </div>
@@ -112,7 +112,7 @@ function WasteDispatchPage() {
                   onChange={(event) => setScanInput(event.target.value)}
                   onKeyDown={handleScan}
                   placeholder={t("factory-setup.ref123456Enter")}
-                  className="h-10 rounded-lg border-border bg-slate-50/70 ps-9 font-mono text-sm dark:bg-slate-950/50"
+                  className="h-10 rounded-lg border-border bg-muted/70 ps-9 font-mono text-sm"
                   data-testid="input-scan-ref"
                   autoComplete="off"
                 />

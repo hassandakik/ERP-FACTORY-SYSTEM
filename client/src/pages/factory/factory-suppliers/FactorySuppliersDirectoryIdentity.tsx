@@ -26,8 +26,8 @@ export function FactorySuppliersDirectoryIdentity({
       <div
         className={
           isBroker
-            ? "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-sm font-bold text-white shadow-sm"
-            : "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-500 text-sm font-bold text-white shadow-sm"
+            ? "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-success-strong text-sm font-bold text-white shadow-sm"
+            : "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand text-sm font-bold text-white shadow-sm"
         }
         aria-hidden="true"
       >

@@ -98,11 +98,11 @@ export function JournalFilters({ model }: { model: TransactionJournalModel }) {
         layout === "sheet" ? (
           <div className="grid gap-3">{advancedControls}</div>
         ) : (
-          <Card className="overflow-hidden rounded-2xl border-slate-200/80 bg-white/80 shadow-sm dark:border-violet-400/20 dark:bg-slate-900/60">
+          <Card className="overflow-hidden rounded-2xl border-border/80 bg-card/80 shadow-sm">
             <CardHeader className="px-4 pb-1.5 pt-3 sm:px-5">
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex items-center gap-2">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-violet-100 text-violet-700 dark:bg-violet-400/15 dark:text-violet-300">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-soft text-brand-soft-foreground">
                     <Filter className="h-3.5 w-3.5" />
                   </span>
                   <CardTitle className="text-sm font-semibold tracking-tight">

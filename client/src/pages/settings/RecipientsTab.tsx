@@ -289,7 +289,7 @@ function RecipientRow({ r }: { r: WaRecipient }) {
   return (
     <div className="flex items-center gap-2 px-3 py-2" data-testid={`row-wa-recipient-${r.id}`}>
       {r.isGroup ? (
-        <Users className="h-3.5 w-3.5 shrink-0 text-blue-500" />
+        <Users className="h-3.5 w-3.5 shrink-0 text-brand-soft-foreground" />
       ) : (
         <MessageSquare className="h-3.5 w-3.5 shrink-0 text-success-soft-foreground" />
       )}

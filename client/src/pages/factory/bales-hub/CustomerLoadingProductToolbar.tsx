@@ -15,7 +15,7 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStockCatalog, factoryStockText } from "@/i18n/catalog/factory-stock";
 export { CustomerLoadingSection } from "./CustomerLoadingSection";
 
-const FILTER_TRIGGER_CLASS = "h-10 min-w-0 border-border bg-white shadow-sm dark:bg-slate-900/60";
+const FILTER_TRIGGER_CLASS = "h-10 min-w-0 border-border bg-card shadow-sm";
 const STATUS_TRIGGER = {
   className: FILTER_TRIGGER_CLASS,
   get "aria-label"() {
@@ -102,7 +102,7 @@ export function CustomerLoadingProductToolbar({
       }}
       placeholder={t("factory-stock.searchNameArabicOr")}
       wrapperClassName="sm:col-span-2 lg:col-span-3 2xl:col-span-1"
-      className="h-10 border-border bg-white shadow-sm dark:bg-slate-900/60"
+      className="h-10 border-border bg-card shadow-sm"
       data-testid="customer-loading-search"
     />
   );
@@ -110,7 +110,7 @@ export function CustomerLoadingProductToolbar({
     <div className="border-b border-border bg-muted p-4 dark:bg-[hsl(var(--factory-hue)_45%_17%)] sm:p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700 dark:bg-indigo-400/20 dark:text-indigo-200">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-soft-foreground">
             <Package className="h-5 w-5" />
           </div>
           <div>
@@ -274,7 +274,7 @@ function ProductListSection({ filteredProducts }: { filteredProducts: CustomerLo
       <h2 className="text-lg font-bold tracking-tight text-foreground dark:text-white">
         {t("factory-stock.productList")}
       </h2>
-      <span className="rounded-full border border-violet-200 bg-violet-100 px-2.5 py-0.5 text-xs font-semibold text-violet-800 dark:border-violet-400/30 dark:bg-violet-500/20 dark:text-violet-200">
+      <span className="rounded-full border border-brand-soft-border bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand-soft-foreground">
         {tNode("factory-stock.products", { count: formatCount(filteredProducts.length) })}
       </span>
     </div>

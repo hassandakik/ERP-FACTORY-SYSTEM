@@ -182,9 +182,9 @@ export default function Containers() {
             return (
               <>
                 {otwCount > 0 && (
-                  <div className="flex items-center gap-2 bg-blue-500/10 rounded-lg px-3 py-2">
-                    <Truck className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-                    <span className="text-sm font-semibold text-blue-700 dark:text-blue-300">{otwCount}</span>
+                  <div className="flex items-center gap-2 bg-brand/10 rounded-lg px-3 py-2">
+                    <Truck className="h-4 w-4 text-brand-soft-foreground" />
+                    <span className="text-sm font-semibold text-brand-soft-foreground">{otwCount}</span>
                     <span className="text-xs text-muted-foreground">OTW</span>
                   </div>
                 )}

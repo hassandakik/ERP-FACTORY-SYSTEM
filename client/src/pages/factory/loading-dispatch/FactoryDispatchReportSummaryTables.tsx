@@ -45,7 +45,7 @@ function FactoryDispatchReportSummaryTable<Row, Field extends string>({
   const headers = useLoadedTableColumnMenus(rows, columns, scope, `dispatch-report-${section}`);
   const render = (items: readonly Row[]) =>
     items.map((row, index) => (
-      <tr key={rowKey(row, index)} className="border-t dark:border-slate-700">
+      <tr key={rowKey(row, index)} className="border-t dark:border-border">
         {renderCells(row)}
       </tr>
     ));
@@ -60,7 +60,7 @@ function FactoryDispatchReportSummaryTable<Row, Field extends string>({
           clear={headers.clear}
         />
       )}
-      <div className="dispatch-print-table overflow-x-auto rounded-lg border dark:border-slate-700">
+      <div className="dispatch-print-table overflow-x-auto rounded-lg border dark:border-border">
         <MobileCardsTable className="w-full min-w-[650px] text-start text-xs">
           <thead className="bg-muted">
             <tr>

@@ -41,13 +41,13 @@ function OtwGrandTotalBar({ otwGrandTotals, fmtOtwKg }: Pick<OtwSummaryViewProps
   const { t } = useModuleTranslation(factoryContainersCatalog);
   return (
     <div
-      className="sticky bottom-0 z-20 overflow-hidden rounded-2xl border border-blue-500/20 bg-card/95 shadow-lg shadow-blue-950/5 backdrop-blur-xl dark:border-blue-300/15 dark:bg-slate-900/95"
+      className="sticky bottom-0 z-20 overflow-hidden rounded-2xl border border-brand/20 bg-card/95 shadow-lg shadow-brand/5 backdrop-blur-xl"
       data-testid="div-otw-grand-total"
     >
-      <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 start-0 w-1 bg-blue-500 " />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 start-0 w-1 bg-brand " />
       <div className="grid gap-4 p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,2fr)] sm:gap-0 sm:p-5">
         <div className="flex items-center gap-3 sm:border-e sm:border-border/70 sm:pe-4">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-300">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand-soft-foreground">
             <Package className="h-5 w-5" />
           </span>
           <div>
@@ -61,7 +61,7 @@ function OtwGrandTotalBar({ otwGrandTotals, fmtOtwKg }: Pick<OtwSummaryViewProps
           </div>
         </div>
         <div className="flex items-center gap-3 sm:border-e sm:border-border/70 sm:px-5">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-violet-500/10 text-violet-600 dark:text-violet-300">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand-soft-foreground">
             <Boxes className="h-5 w-5" />
           </span>
           <div>
@@ -128,7 +128,7 @@ export function OtwSummaryView({
                   <CollapsibleTrigger asChild>
                     <button
                       type="button"
-                      className={`group flex w-full flex-wrap items-center gap-x-4 gap-y-3 border border-border/70 bg-card/90 px-4 py-4 text-start shadow-sm transition-all hover:border-blue-500/35 hover:bg-blue-500/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50 dark:border-blue-200/10 dark:bg-slate-900/60 dark:hover:bg-slate-800/80 sm:flex-nowrap sm:px-5 ${isOpen ? "rounded-t-2xl border-b-0 bg-blue-500/5 dark:bg-slate-800/80" : "rounded-2xl"}`}
+                      className={`group flex w-full flex-wrap items-center gap-x-4 gap-y-3 border border-border/70 bg-card/90 px-4 py-4 text-start shadow-sm transition-all hover:border-brand/35 hover:bg-brand/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 sm:flex-nowrap sm:px-5 ${isOpen ? "rounded-t-2xl border-b-0 bg-brand/5" : "rounded-2xl"}`}
                       data-testid={`row-otw-supplier-${key}`}
                       aria-label={t("factory-containers.containers3", {
                         supplierName: String(group.supplierName),
@@ -136,7 +136,7 @@ export function OtwSummaryView({
                       })}
                     >
                       <span
-                        className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${idx % 2 === 0 ? "bg-blue-500/10 text-blue-600 dark:text-blue-300" : "bg-violet-500/10 text-violet-600 dark:text-violet-300"}`}
+                        className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${idx % 2 === 0 ? "bg-brand/10 text-brand-soft-foreground" : "bg-brand/10 text-brand-soft-foreground"}`}
                       >
                         <Building2 className="h-5 w-5" />
                       </span>
@@ -161,7 +161,7 @@ export function OtwSummaryView({
                     </button>
                   </CollapsibleTrigger>
                   <CollapsibleContent>
-                    <div className="overflow-x-auto rounded-b-2xl border border-t-0 border-border/70 bg-card/90 dark:border-blue-200/10 dark:bg-slate-900/60">
+                    <div className="overflow-x-auto rounded-b-2xl border border-t-0 border-border/70 bg-card/90">
                       <DataTable
                         columns={[
                           {
@@ -208,7 +208,7 @@ export function OtwSummaryView({
                         rowKey={({ c }) => c.id}
                         onRowClick={({ c }) => onViewContainer(c)}
                         rowProps={({ c }) => ({
-                          className: "border-border/40 transition-colors hover:bg-blue-500/5 dark:hover:bg-blue-400/10",
+                          className: "border-border/40 transition-colors hover:bg-brand/5",
                           "data-testid": `row-otw-container-${c.id}`,
                         })}
                       />

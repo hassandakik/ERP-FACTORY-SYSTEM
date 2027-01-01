@@ -87,7 +87,7 @@ export function DispatchDashboardTripRows({
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Truck className="h-4 w-4 text-blue-600" />
+                <Truck className="h-4 w-4 text-brand-soft-foreground" />
                 <span className="font-semibold text-sm">
                   {mtNode("factory-loading.trip2", { dispatchNumber: String(t.dispatchNumber).padStart(3, "0") })}
                 </span>

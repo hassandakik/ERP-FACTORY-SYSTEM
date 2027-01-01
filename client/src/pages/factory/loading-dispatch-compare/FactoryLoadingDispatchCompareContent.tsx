@@ -146,7 +146,7 @@ export function FactoryLoadingDispatchCompareContent({
           </div>
 
           {!selectedId ? (
-            <div className="flex items-start gap-2 rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs text-blue-800 dark:border-blue-500/25 dark:bg-blue-500/10 dark:text-sky-200">
+            <div className="flex items-start gap-2 rounded-xl border border-brand-soft-border bg-brand-soft p-3 text-xs text-brand-soft-foreground">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
               <p>{t("factory-loading.pendingLoadingIsThe")}</p>
             </div>
@@ -158,7 +158,7 @@ export function FactoryLoadingDispatchCompareContent({
               </p>
             </div>
           ) : (
-            <div className="flex items-start gap-2 rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs text-blue-800 dark:border-blue-500/25 dark:bg-blue-500/10 dark:text-sky-200">
+            <div className="flex items-start gap-2 rounded-xl border border-brand-soft-border bg-brand-soft p-3 text-xs text-brand-soft-foreground">
               <ClipboardCheck className="mt-0.5 h-4 w-4 shrink-0" />
               <p>{t("factory-loading.thisTripShowsIts")}</p>
             </div>
@@ -238,7 +238,7 @@ export function FactoryLoadingDispatchCompareContent({
             )}
           </div>
 
-          <Card className="border-border dark:border-blue-500/20 dark:bg-[hsl(var(--factory-hue)_53%_13%)]">
+          <Card className="border-border dark:bg-[hsl(var(--factory-hue)_53%_13%)]">
             <CardContent className="space-y-3 p-4">
               <h3 className="text-sm font-bold">{t("factory-loading.allTruckTrips2")}</h3>
               {result.trips.length === 0 ? (
@@ -250,11 +250,11 @@ export function FactoryLoadingDispatchCompareContent({
                       key={trip.id}
                       type="button"
                       onClick={() => navigate(comparePath(orderId, String(trip.id)))}
-                      className="flex items-center justify-between gap-2 rounded-xl border p-3 text-start transition-colors hover:border-blue-400 hover:bg-blue-50/60 dark:border-slate-700 dark:hover:bg-blue-500/10"
+                      className="flex items-center justify-between gap-2 rounded-xl border p-3 text-start transition-colors hover:border-brand hover:bg-brand-soft/60 dark:border-border"
                       data-testid={"compare-trip-" + trip.id}
                     >
                       <span className="flex min-w-0 items-center gap-2">
-                        <Truck className="h-4 w-4 shrink-0 text-blue-500" />
+                        <Truck className="h-4 w-4 shrink-0 text-brand-soft-foreground" />
                         <span className="min-w-0">
                           <span className="block truncate text-sm font-semibold">{tripLabel(trip.dispatchNumber)}</span>
                           <span className="block truncate text-xs text-muted-foreground">{trip.status}</span>
@@ -270,7 +270,7 @@ export function FactoryLoadingDispatchCompareContent({
             </CardContent>
           </Card>
 
-          <div className="flex flex-wrap items-center gap-2 border-t pt-4 text-xs text-muted-foreground dark:border-slate-700">
+          <div className="flex flex-wrap items-center gap-2 border-t pt-4 text-xs text-muted-foreground dark:border-border">
             <ShieldCheck className="h-4 w-4" />
             {t("factory-loading.scansAreVerificationOnly")}
           </div>

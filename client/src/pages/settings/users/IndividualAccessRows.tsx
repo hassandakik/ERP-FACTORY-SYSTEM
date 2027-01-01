@@ -30,7 +30,7 @@ function IndividualAccessRowView({ row, state }: { row: IndividualAccessRow; sta
     <div
       className={cn(
         "flex flex-col gap-2 rounded-md border p-2 sm:flex-row sm:items-center sm:justify-between",
-        row.changed && "border-warning bg-amber-50/50 dark:bg-amber-950/20"
+        row.changed && "border-warning bg-warning-soft/50"
       )}
       data-testid={`individual-access-row-${testKey}`}
     >

@@ -269,7 +269,7 @@ function buildDefinitions(costsAllowed: boolean): StockReportColumn<StockGroupAr
 function renderArchiveHeading() {
   return (
     <div className="flex items-center gap-3 mb-4">
-      <Archive className="h-6 w-6 text-blue-500" />
+      <Archive className="h-6 w-6 text-brand-soft-foreground" />
       <div>
         <h2 className="text-xl font-semibold" data-testid="heading-archived-stock-groups">
           <OrphanedRecordsMessage k="orphaned-records.archivedStockGroups" />

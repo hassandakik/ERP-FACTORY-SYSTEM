@@ -64,7 +64,7 @@ function DesktopTable({ model }: { model: TransactionJournalModel }) {
                   <Fragment key={`${v.entryType || "voucher"}-${v.id}`}>
                     {newCompany && (
                       <TableRow
-                        className="border-t-2 border-violet-200 bg-blue-100 hover:bg-blue-100 dark:border-violet-400/20 dark:bg-blue-500/25 dark:hover:bg-blue-500/25"
+                        className="border-t-2 border-brand-soft-border bg-brand-soft hover:bg-brand-soft"
                         data-testid={`row-company-group-${v.companyId}`}
                       >
                         <TableCell colSpan={hideAmounts ? 5 : 6} className="py-2.5">
@@ -78,7 +78,7 @@ function DesktopTable({ model }: { model: TransactionJournalModel }) {
                     )}
                     {newType && (
                       <TableRow
-                        className="bg-slate-50/90 hover:bg-slate-50/90 dark:bg-white/[0.035] dark:hover:bg-white/[0.035]"
+                        className="bg-muted/90 hover:bg-muted/90 dark:bg-white/[0.035] dark:hover:bg-white/[0.035]"
                         data-testid={`row-type-group-${v.companyId}-${typeGroupKey(v.voucherType)}`}
                       >
                         <TableCell
@@ -92,7 +92,7 @@ function DesktopTable({ model }: { model: TransactionJournalModel }) {
                     <TableRow
                       key={v.id}
                       data-testid={`row-voucher-${v.id}`}
-                      className={`border-b border-border transition-colors hover:bg-violet-50/60 dark:border-white/[0.06] dark:hover:bg-violet-400/[0.08] ${isHidden && model.showHidden ? "opacity-50" : ""}`}
+                      className={`border-b border-border transition-colors hover:bg-brand-soft/60 dark:border-white/[0.06]/[0.08] ${isHidden && model.showHidden ? "opacity-50" : ""}`}
                     >
                       <TableCell className="whitespace-nowrap py-2.5 text-xs font-medium text-muted-foreground">
                         {formatDate(v.voucherDate)}
@@ -157,7 +157,7 @@ function ListHeader({ model }: { model: TransactionJournalModel }) {
   return (
     <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 px-4 pb-3 pt-4 sm:px-5">
       <div className="flex items-center gap-2 flex-wrap">
-        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-100 text-violet-700 dark:bg-violet-400/15 dark:text-violet-300">
+        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-soft text-brand-soft-foreground">
           <ListFilter className="h-4 w-4" />
         </span>
         <CardTitle className="text-base font-bold tracking-tight">
@@ -221,7 +221,7 @@ export function JournalVoucherList({ model }: { model: TransactionJournalModel }
     const message =
       model.error instanceof Error ? model.error.message : t("transaction-journal.unableToLoadTransactions");
     return (
-      <Card className="overflow-hidden rounded-2xl border-slate-200/80 bg-white/90 shadow-sm dark:border-violet-400/20 dark:bg-slate-900/70">
+      <Card className="overflow-hidden rounded-2xl border-border/80 bg-card/90 shadow-sm">
         <CardContent
           className="flex flex-col items-center justify-center gap-3 py-12 text-center"
           data-testid="journal-error"
@@ -241,7 +241,7 @@ export function JournalVoucherList({ model }: { model: TransactionJournalModel }
   }
 
   return (
-    <Card className="overflow-hidden rounded-2xl border-slate-200/80 bg-white/90 shadow-sm dark:border-violet-400/20 dark:bg-slate-900/70">
+    <Card className="overflow-hidden rounded-2xl border-border/80 bg-card/90 shadow-sm">
       <ListHeader model={model} />
       <CardContent className="p-0">
         <JournalColumnFilters model={model} />

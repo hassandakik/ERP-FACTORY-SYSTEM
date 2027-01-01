@@ -55,7 +55,7 @@ export const STATUS_CONFIG = {
     get label() {
       return factoryStockText("factory-stock.reservedForDispatch");
     },
-    color: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200",
+    color: "bg-brand-soft text-brand-soft-foreground",
     icon: Truck,
   },
   SOLD: {
@@ -155,7 +155,7 @@ export function FactoryBaleTrackingDetailsCard({
               <div className="min-w-0">
                 <p className="text-xs text-muted-foreground">{t("factory-stock.batch")}</p>
                 <button
-                  className="max-w-full break-all text-start font-mono font-semibold text-blue-600 hover:underline dark:text-blue-400"
+                  className="max-w-full break-all text-start font-mono font-semibold text-brand-soft-foreground hover:underline"
                   onClick={() => navigate(`/factory/dispatch-batches/${dispatch.batchId}`)}
                   data-testid="link-batch"
                 >

@@ -50,10 +50,10 @@ export function FactoryPendingInvoiceVerifyComparisonSection({
               LOADED_NOT_IN_PROFORMA: statusPillClass("warning"),
             };
             const activeColors: Record<string, string> = {
-              OVER_LOADED: "bg-green-600 text-white border-success",
-              UNDER_LOADED: "bg-yellow-500 text-white border-warning",
+              OVER_LOADED: "bg-success-strong text-white border-success",
+              UNDER_LOADED: "bg-warning-strong text-white border-warning",
               MISSING_FROM_LOADED: "bg-destructive text-white border-destructive",
-              LOADED_NOT_IN_PROFORMA: "bg-orange-500 text-white border-warning",
+              LOADED_NOT_IN_PROFORMA: "bg-tone-orange text-ink border-tone-orange",
             };
             const active = statusFilter.has(s);
             return (

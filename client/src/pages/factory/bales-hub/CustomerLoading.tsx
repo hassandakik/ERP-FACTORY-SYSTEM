@@ -125,7 +125,7 @@ export default function CustomerLoading() {
 
       {!customerId ? (
         <Card>
-          <CardContent className="flex min-h-[300px] flex-col items-center justify-center gap-3 rounded-2xl bg-blue-50 p-8 text-center dark:bg-[hsl(var(--factory-hue)_56%_16%)] ">
+          <CardContent className="flex min-h-[300px] flex-col items-center justify-center gap-3 rounded-2xl bg-brand-soft p-8 text-center dark:bg-[hsl(var(--factory-hue)_56%_16%)] ">
             <div className="rounded-full bg-muted p-4">
               <UsersRound className="h-7 w-7 text-muted-foreground" />
             </div>
@@ -194,7 +194,7 @@ export default function CustomerLoading() {
           data-phone-action-bar="true"
           className={cn(
             phoneActionBarClasses,
-            "border-indigo-300 bg-white/95 px-4 shadow-2xl backdrop-blur-md dark:border-indigo-500/40 dark:bg-[hsl(var(--factory-hue)_49%_15%)]/95 md:start-(--sidebar-width,0px)"
+            "border-brand-soft-border bg-white/95 px-4 shadow-2xl backdrop-blur-md dark:bg-[hsl(var(--factory-hue)_49%_15%)]/95 md:start-(--sidebar-width,0px)"
           )}
         >
           <div className="mx-auto flex max-w-[1800px] flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

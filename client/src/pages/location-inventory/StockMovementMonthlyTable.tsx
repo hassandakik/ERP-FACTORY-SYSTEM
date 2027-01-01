@@ -191,7 +191,7 @@ function StockMovementMonthlyHeader() {
         </th>
         <th
           colSpan={3}
-          className="bg-blue-500/6 px-3 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-blue-600 dark:text-blue-400"
+          className="bg-brand/6 px-3 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-soft-foreground"
         >
           {t("location-inventory.closing")}
         </th>
@@ -218,10 +218,10 @@ function StockMovementMonthlyHeader() {
               i < 3
                 ? "bg-muted/20 text-muted-foreground"
                 : i < 6
-                  ? "bg-emerald-500/[0.035] text-success-soft-foreground"
+                  ? "bg-success/[0.035] text-success-soft-foreground"
                   : i < 9
-                    ? "bg-rose-500/[0.035] text-destructive-soft-foreground"
-                    : "bg-blue-500/[0.035] text-blue-600 dark:text-blue-400",
+                    ? "bg-destructive/[0.035] text-destructive-soft-foreground"
+                    : "bg-brand/[0.035] text-brand-soft-foreground",
               i === 2 || i === 5 || i === 8 ? "border-e border-border/50" : ""
             )}
           >

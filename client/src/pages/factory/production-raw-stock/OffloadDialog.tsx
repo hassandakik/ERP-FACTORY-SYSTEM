@@ -193,12 +193,12 @@ export function OffloadDialog({
 
           {/* Subsequent receipt info banner */}
           {isSubsequentReceipt && partialReceiptInfo && (
-            <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 space-y-2">
-              <div className="flex items-center gap-2 text-blue-700 font-semibold text-sm">
+            <div className="rounded-lg border border-brand-soft-border bg-brand-soft p-4 space-y-2">
+              <div className="flex items-center gap-2 text-brand-soft-foreground font-semibold text-sm">
                 <Info className="h-4 w-4" />
                 {mt("factory-raw.subsequentReceiptPartialContai")}
               </div>
-              <div className="grid grid-cols-1 gap-2 text-sm text-blue-800 min-[480px]:grid-cols-3">
+              <div className="grid grid-cols-1 gap-2 text-sm text-brand-soft-foreground min-[480px]:grid-cols-3">
                 <span>
                   {mtNode("factory-raw.declared", {
                     strong: (
@@ -229,7 +229,7 @@ export function OffloadDialog({
                   })}
                 </span>
               </div>
-              <div className="grid grid-cols-1 gap-2 text-sm text-blue-800 min-[480px]:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2 text-sm text-brand-soft-foreground min-[480px]:grid-cols-2">
                 <span>
                   {mtNode("factory-raw.fixedLandedCostKg", {
                     value: (
@@ -248,7 +248,7 @@ export function OffloadDialog({
                   })}
                 </span>
               </div>
-              <p className="text-xs text-blue-600 flex items-center gap-1">
+              <p className="text-xs text-brand-soft-foreground flex items-center gap-1">
                 <Lock className="h-3 w-3" />
                 {mt("factory-raw.freightChargesAndCommission")}
               </p>

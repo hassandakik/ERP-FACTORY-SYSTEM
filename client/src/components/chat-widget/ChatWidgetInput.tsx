@@ -32,7 +32,7 @@ export function ChatWidgetInput({
   const { t } = useModuleTranslation(chatCatalog);
   return (
     <div className="p-4 border-t bg-background">
-      <div className="flex items-center gap-1 bg-muted/50 dark:bg-zinc-800/50 rounded-2xl border border-border/60 px-1 pe-1.5 focus-within:border-blue-300 dark:focus-within:border-blue-700 focus-within:ring-2 focus-within:ring-blue-100 dark:focus-within:ring-blue-900/40 transition-all">
+      <div className="flex items-center gap-1 bg-muted/50 rounded-2xl border border-border/60 px-1 pe-1.5 focus-within:border-brand-soft-border focus-within:ring-2 focus-within:ring-brand-soft-border transition-all">
         <input
           ref={fileInputRef as React.RefObject<HTMLInputElement>}
           type="file"

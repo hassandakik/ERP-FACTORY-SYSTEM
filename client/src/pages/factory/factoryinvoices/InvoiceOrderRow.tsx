@@ -55,7 +55,7 @@ export function InvoiceOrderRow(props: InvoiceOrderRowProps) {
   return (
     <TableRow
       key={order.id}
-      className={`cursor-pointer transition-colors hover:bg-blue-500/[0.04] dark:hover:bg-blue-400/[0.06] ${order.isHidden ? "opacity-50" : ""} ${
+      className={`cursor-pointer transition-colors hover:bg-brand/[0.04]/[0.06] ${order.isHidden ? "opacity-50" : ""} ${
         !indented && isDropTarget ? "border-t-2 border-primary" : ""
       } ${!indented && isDragging ? "opacity-40" : ""}`}
       draggable={!indented && !disableReorder}

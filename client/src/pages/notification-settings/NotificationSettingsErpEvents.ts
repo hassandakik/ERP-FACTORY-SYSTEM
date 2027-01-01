@@ -14,8 +14,8 @@ export const ERP_NOTIFICATION_EVENTS = [
     get group() {
       return notificationSettingsText("notification-settings.accounting");
     },
-    color: "text-blue-500",
-    bg: "bg-blue-500/10",
+    color: "text-brand-soft-foreground",
+    bg: "bg-brand/10",
   },
   {
     id: "ERP_INTERCOMPANY_PAYMENT_POSTED",
@@ -29,8 +29,8 @@ export const ERP_NOTIFICATION_EVENTS = [
     get group() {
       return notificationSettingsText("notification-settings.intercompany");
     },
-    color: "text-purple-500",
-    bg: "bg-purple-500/10",
+    color: "text-brand-soft-foreground",
+    bg: "bg-brand/10",
   },
   {
     id: "ERP_VOUCHER_UPDATED",
@@ -44,8 +44,8 @@ export const ERP_NOTIFICATION_EVENTS = [
     get group() {
       return notificationSettingsText("notification-settings.accounting");
     },
-    color: "text-blue-500",
-    bg: "bg-blue-500/10",
+    color: "text-brand-soft-foreground",
+    bg: "bg-brand/10",
   },
   {
     id: "ERP_VOUCHER_DELETED",
@@ -59,8 +59,8 @@ export const ERP_NOTIFICATION_EVENTS = [
     get group() {
       return notificationSettingsText("notification-settings.accounting");
     },
-    color: "text-blue-500",
-    bg: "bg-blue-500/10",
+    color: "text-brand-soft-foreground",
+    bg: "bg-brand/10",
   },
   {
     id: "ERP_PAYMENT_POSTED",
@@ -74,8 +74,8 @@ export const ERP_NOTIFICATION_EVENTS = [
     get group() {
       return notificationSettingsText("notification-settings.accounting");
     },
-    color: "text-blue-500",
-    bg: "bg-blue-500/10",
+    color: "text-brand-soft-foreground",
+    bg: "bg-brand/10",
   },
   {
     id: "ERP_RECEIPT_POSTED",
@@ -89,8 +89,8 @@ export const ERP_NOTIFICATION_EVENTS = [
     get group() {
       return notificationSettingsText("notification-settings.accounting");
     },
-    color: "text-blue-500",
-    bg: "bg-blue-500/10",
+    color: "text-brand-soft-foreground",
+    bg: "bg-brand/10",
   },
   {
     id: "ERP_INVOICE_OVERDUE",
@@ -104,8 +104,8 @@ export const ERP_NOTIFICATION_EVENTS = [
     get group() {
       return notificationSettingsText("notification-settings.accounting");
     },
-    color: "text-blue-500",
-    bg: "bg-blue-500/10",
+    color: "text-brand-soft-foreground",
+    bg: "bg-brand/10",
   },
   {
     id: "ERP_RECONCILIATION_ISSUE",
@@ -119,8 +119,8 @@ export const ERP_NOTIFICATION_EVENTS = [
     get group() {
       return notificationSettingsText("notification-settings.accounting");
     },
-    color: "text-blue-500",
-    bg: "bg-blue-500/10",
+    color: "text-brand-soft-foreground",
+    bg: "bg-brand/10",
   },
   {
     id: "ERP_VOUCHER_CREATED",
@@ -134,8 +134,8 @@ export const ERP_NOTIFICATION_EVENTS = [
     get group() {
       return notificationSettingsText("notification-settings.accounting");
     },
-    color: "text-blue-500",
-    bg: "bg-blue-500/10",
+    color: "text-brand-soft-foreground",
+    bg: "bg-brand/10",
   },
   {
     id: "ERP_VOUCHER_POSTED",
@@ -149,8 +149,8 @@ export const ERP_NOTIFICATION_EVENTS = [
     get group() {
       return notificationSettingsText("notification-settings.accounting");
     },
-    color: "text-blue-500",
-    bg: "bg-blue-500/10",
+    color: "text-brand-soft-foreground",
+    bg: "bg-brand/10",
   },
   {
     id: "ERP_CREDIT_NOTE_CREATED",
@@ -164,8 +164,8 @@ export const ERP_NOTIFICATION_EVENTS = [
     get group() {
       return notificationSettingsText("notification-settings.accounting");
     },
-    color: "text-blue-500",
-    bg: "bg-blue-500/10",
+    color: "text-brand-soft-foreground",
+    bg: "bg-brand/10",
   },
   {
     id: "ERP_CREDIT_NOTE_UPDATED",
@@ -179,8 +179,8 @@ export const ERP_NOTIFICATION_EVENTS = [
     get group() {
       return notificationSettingsText("notification-settings.accounting");
     },
-    color: "text-blue-500",
-    bg: "bg-blue-500/10",
+    color: "text-brand-soft-foreground",
+    bg: "bg-brand/10",
   },
   {
     id: "ERP_STOCK_ADJUSTMENT_CREATED",
@@ -194,8 +194,8 @@ export const ERP_NOTIFICATION_EVENTS = [
     get group() {
       return notificationSettingsText("notification-settings.inventory");
     },
-    color: "text-blue-500",
-    bg: "bg-blue-500/10",
+    color: "text-brand-soft-foreground",
+    bg: "bg-brand/10",
   },
   {
     id: "ERP_STOCK_ADJUSTMENT_UPDATED",
@@ -209,8 +209,8 @@ export const ERP_NOTIFICATION_EVENTS = [
     get group() {
       return notificationSettingsText("notification-settings.inventory");
     },
-    color: "text-blue-500",
-    bg: "bg-blue-500/10",
+    color: "text-brand-soft-foreground",
+    bg: "bg-brand/10",
   },
   {
     id: "ERP_PURCHASE_ORDER_IMPORTED",
@@ -224,8 +224,8 @@ export const ERP_NOTIFICATION_EVENTS = [
     get group() {
       return notificationSettingsText("notification-settings.purchasing");
     },
-    color: "text-blue-500",
-    bg: "bg-blue-500/10",
+    color: "text-brand-soft-foreground",
+    bg: "bg-brand/10",
   },
   {
     id: "ERP_PURCHASE_ORDER_UPDATED",
@@ -239,8 +239,8 @@ export const ERP_NOTIFICATION_EVENTS = [
     get group() {
       return notificationSettingsText("notification-settings.purchasing");
     },
-    color: "text-blue-500",
-    bg: "bg-blue-500/10",
+    color: "text-brand-soft-foreground",
+    bg: "bg-brand/10",
   },
   {
     id: "ERP_PURCHASE_ORDER_DELETED",
@@ -254,8 +254,8 @@ export const ERP_NOTIFICATION_EVENTS = [
     get group() {
       return notificationSettingsText("notification-settings.purchasing");
     },
-    color: "text-blue-500",
-    bg: "bg-blue-500/10",
+    color: "text-brand-soft-foreground",
+    bg: "bg-brand/10",
   },
   {
     id: "INTERCOMPANY_REQUEST",
@@ -269,7 +269,7 @@ export const ERP_NOTIFICATION_EVENTS = [
     get group() {
       return notificationSettingsText("notification-settings.intercompany");
     },
-    color: "text-purple-500",
-    bg: "bg-purple-500/10",
+    color: "text-brand-soft-foreground",
+    bg: "bg-brand/10",
   },
 ] as const;

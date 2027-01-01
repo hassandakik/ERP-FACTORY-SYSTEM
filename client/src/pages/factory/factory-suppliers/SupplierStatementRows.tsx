@@ -283,7 +283,7 @@ function StatementRowActions({ row }: { row: StatementDisplayRow }) {
       <div className="flex items-center gap-1">
         {row.onMove && (
           <Button variant="ghost" size="icon" title={t("factory-suppliers.moveToAnotherSupplier")} onClick={row.onMove}>
-            <ArrowRightLeft className="h-3.5 w-3.5 text-blue-500" />
+            <ArrowRightLeft className="h-3.5 w-3.5 text-brand-soft-foreground" />
           </Button>
         )}
         {row.onEdit && (

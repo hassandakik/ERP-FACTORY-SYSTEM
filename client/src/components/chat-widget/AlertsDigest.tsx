@@ -59,7 +59,7 @@ export function AlertsDigest({ onClose, onPrefill }: { onClose: () => void; onPr
     );
   return (
     <div
-      className="mx-3 mt-3 mb-1 rounded-md border border-warning-soft-border bg-amber-50/60 dark:bg-amber-950/30 text-sm overflow-hidden"
+      className="mx-3 mt-3 mb-1 rounded-md border border-warning-soft-border bg-warning-soft/60 text-sm overflow-hidden"
       data-testid="alerts-digest"
     >
       {renderAlertTriangle()}

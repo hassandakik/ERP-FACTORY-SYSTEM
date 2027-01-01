@@ -62,7 +62,7 @@ export default function FactoryInvoiceDetail() {
 
       {/* ── Dispatch Batch Info Card (Developer only) ───────────────────── */}
       {m.isDeveloper && order.dispatchBatchId && (
-        <Card className="mb-4 border-blue-200 dark:border-blue-800">
+        <Card className="mb-4 border-brand-soft-border">
           <CardContent className="pt-4 pb-3">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
               <div className="flex items-center gap-2">

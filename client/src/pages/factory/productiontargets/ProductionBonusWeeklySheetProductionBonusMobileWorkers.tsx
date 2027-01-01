@@ -91,13 +91,13 @@ export function ProductionBonusWeeklySheetProductionBonusMobileWorkers({
             <article
               key={worker.workerId}
               className={
-                "min-w-0 rounded-xl border bg-card p-3 shadow-sm " + (members.length > 1 ? "border-violet-500/40" : "")
+                "min-w-0 rounded-xl border bg-card p-3 shadow-sm " + (members.length > 1 ? "border-brand/40" : "")
               }
               data-testid={`bonus-mobile-worker-${worker.workerId}`}
             >
               {members.length > 1 && (
                 <div
-                  className="mb-3 flex flex-wrap items-center gap-1.5 text-xs font-medium text-violet-600 dark:text-violet-300"
+                  className="mb-3 flex flex-wrap items-center gap-1.5 text-xs font-medium text-brand-soft-foreground"
                   data-linked-workers="true"
                 >
                   <UsersRound className="h-4 w-4" aria-hidden="true" />
@@ -108,16 +108,16 @@ export function ProductionBonusWeeklySheetProductionBonusMobileWorkers({
               )}
               {first && members.length > 1 && (
                 <div
-                  className="mb-3 rounded-lg border border-violet-500/30 bg-violet-500/[0.07] p-3"
+                  className="mb-3 rounded-lg border border-brand/30 bg-brand/[0.07] p-3"
                   data-testid={`linked-mobile-period-total-${worker.workerId}`}
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-semibold text-violet-700 dark:text-violet-300">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-semibold text-brand-soft-foreground">
                     <span>{mt("factory-production.linkedTeamPeriodTotal")}</span>
                     <span>{mtNode("factory-production.workers", { count: members.length })}</span>
                   </div>
                   <TargetExtraSection teamPeriod={teamPeriod} />
                   <div
-                    className="mt-2 h-2 overflow-hidden rounded-full bg-violet-500/15"
+                    className="mt-2 h-2 overflow-hidden rounded-full bg-brand/15"
                     role="progressbar"
                     aria-label={mt("factory-production.linkedTeamPeriodTarget")}
                     aria-valuemin={0}
@@ -125,7 +125,7 @@ export function ProductionBonusWeeklySheetProductionBonusMobileWorkers({
                     aria-valuenow={teamPeriod.percent}
                   >
                     <div
-                      className="h-full rounded-full bg-violet-500 transition-all"
+                      className="h-full rounded-full bg-brand transition-all"
                       style={{ width: `${teamPeriod.percent}%` }}
                     />
                   </div>
@@ -218,7 +218,7 @@ export function ProductionBonusWeeklySheetProductionBonusMobileWorkers({
                           <p className="mt-1 break-words text-muted-foreground">{day.category}</p>
                         ) : null}
                         {day && day.linkedMemberIds.length > 1 && (
-                          <p className="mt-1 text-xs font-semibold text-violet-600 dark:text-violet-300">
+                          <p className="mt-1 text-xs font-semibold text-brand-soft-foreground">
                             {mtNode("factory-production.sharedDailyTargetWorkers", {
                               count: day.linkedMemberIds.length,
                             })}

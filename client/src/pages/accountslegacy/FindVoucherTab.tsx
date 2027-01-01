@@ -47,14 +47,14 @@ export function FindVoucherTab({ model }: { model: AccountsLegacyModel }) {
         onValueChange={model.setFindQuery}
         data-testid="input-find-voucher"
         wrapperClassName="rounded-2xl shadow-sm"
-        className="h-14 rounded-2xl border-border bg-white/90 ps-11 pe-12 text-sm shadow-sm transition-colors focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500/30 sm:h-14 dark:bg-card dark:focus-visible:border-blue-500"
+        className="h-14 rounded-2xl border-border bg-white/90 ps-11 pe-12 text-sm shadow-sm transition-colors focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/30 sm:h-14 dark:bg-card"
         clearOnEscape
         autoFocus
       />
 
       {!debouncedFindQuery ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-slate-50/70 px-5 py-20 text-center text-muted-foreground dark:bg-card/70">
-          <span className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300">
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-muted/70 px-5 py-20 text-center text-muted-foreground dark:bg-card/70">
+          <span className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-soft text-brand-soft-foreground">
             <FileText className="h-6 w-6" aria-hidden="true" />
           </span>
           <p className="text-sm font-semibold text-foreground">{t("accounts.findAnyVoucher")}</p>
@@ -79,12 +79,12 @@ export function FindVoucherTab({ model }: { model: AccountsLegacyModel }) {
               key={v.id}
               type="button"
               data-testid={`button-voucher-result-${v.id}`}
-              className="group flex w-full items-center gap-3 px-4 py-4 text-start transition-colors hover:bg-blue-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 sm:gap-4 sm:px-5 dark:hover:bg-blue-500/10"
+              className="group flex w-full items-center gap-3 px-4 py-4 text-start transition-colors hover:bg-brand-soft/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand sm:gap-4 sm:px-5"
               onClick={() =>
                 model.navigate(`${model.modePrefix}/vouchers?edit=${v.id}&tab=${voucherTypeToTab(v.voucherType || "")}`)
               }
             >
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-blue-50 text-blue-600 dark:border-blue-400/15 dark:bg-blue-500/15 dark:text-blue-200">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-brand-soft-border bg-brand-soft text-brand-soft-foreground">
                 <FileText className="h-5 w-5" aria-hidden="true" />
               </span>
               <div className="flex-1 min-w-0">
@@ -108,7 +108,7 @@ export function FindVoucherTab({ model }: { model: AccountsLegacyModel }) {
                 </div>
               </div>
               <ChevronRight
-                className="hidden h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-blue-500 sm:block rtl:-scale-x-100"
+                className="hidden h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-brand-soft-foreground sm:block rtl:-scale-x-100"
                 aria-hidden="true"
               />
             </button>
@@ -123,7 +123,7 @@ function SearchingSection() {
   const { t } = useModuleTranslation(accountsCatalog);
   return (
     <div
-      className="flex items-center justify-center rounded-2xl border border-border bg-slate-50/70 py-16 text-sm text-muted-foreground dark:bg-card/70"
+      className="flex items-center justify-center rounded-2xl border border-border bg-muted/70 py-16 text-sm text-muted-foreground dark:bg-card/70"
       role="status"
     >
       {t("accounts.searching")}

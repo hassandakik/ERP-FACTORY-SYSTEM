@@ -34,14 +34,14 @@ export function PeriodOverviewCard({ label, range, bales, kilograms, products, t
       className={cn(
         "relative isolate min-w-0 overflow-hidden rounded-2xl border p-4 shadow-sm sm:p-5",
         blue
-          ? "border-blue-500/25 bg-blue-50 dark:bg-[hsl(var(--factory-hue)_58%_15%)]  "
-          : "border-violet-500/25 bg-blue-50 dark:bg-[hsl(var(--factory-hue)_39%_17%)]  "
+          ? "border-brand/25 bg-brand-soft dark:bg-[hsl(var(--factory-hue)_58%_15%)]  "
+          : "border-brand/25 bg-brand-soft dark:bg-[hsl(var(--factory-hue)_39%_17%)]  "
       )}
     >
       <div
         className={cn(
           "pointer-events-none absolute -end-10 -top-10 h-36 w-36 rounded-full blur-3xl",
-          blue ? "bg-blue-400/15" : "bg-violet-400/15"
+          blue ? "bg-brand/15" : "bg-brand/15"
         )}
       />
       <div className="relative flex min-w-0 items-start justify-between gap-3">
@@ -80,7 +80,7 @@ export function PeriodOverviewCard({ label, range, bales, kilograms, products, t
                       productName: String(product.productName || product.articleCode),
                       fmtNum: String(formatNumber(product.qty)),
                     })}
-                    className="min-w-0 flex-1 rounded-t-[3px] shadow-[0_0_12px_hsl(var(--factory-hue)_91%_60%_/_0.1)] bg-blue-700"
+                    className="min-w-0 flex-1 rounded-t-[3px] shadow-[0_0_12px_hsl(var(--factory-hue)_91%_60%_/_0.1)] bg-brand"
                     style={{ height: Math.max(8, (product.qty / max) * 100) + "%" }}
                   />
                 ))}
@@ -106,9 +106,7 @@ function CalendarDaysSection({ blue }: { blue: boolean }) {
     <span
       className={cn(
         "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl",
-        blue
-          ? "bg-blue-500/15 text-blue-600 dark:text-blue-300"
-          : "bg-violet-500/15 text-violet-600 dark:text-violet-300"
+        blue ? "bg-brand/15 text-brand-soft-foreground" : "bg-brand/15 text-brand-soft-foreground"
       )}
     >
       <CalendarDays className="h-4 w-4" />

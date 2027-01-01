@@ -60,7 +60,7 @@ function V5MobileTotals({ totals }: { totals: NonNullable<Model["totals"]> }) {
       </div>
       <div>
         <div className="text-[11px] uppercase tracking-wide text-muted-foreground">{t("factory-sales.loaded")}</div>
-        <div className="font-mono text-sm font-bold text-blue-600 dark:text-blue-400">{totals.totalLoaded}</div>
+        <div className="font-mono text-sm font-bold text-brand-soft-foreground">{totals.totalLoaded}</div>
       </div>
       <div>
         <div className="text-[11px] uppercase tracking-wide text-muted-foreground">{t("factory-sales.balance")}</div>

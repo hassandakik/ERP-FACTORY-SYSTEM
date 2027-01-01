@@ -44,8 +44,8 @@ function getScoreVariant(score: number): "default" | "secondary" | "destructive"
 }
 
 function getScoreClass(score: number): string {
-  if (score >= 70) return "bg-green-600 text-white";
-  if (score >= 40) return "bg-yellow-500 text-white";
+  if (score >= 70) return "bg-success-strong text-white";
+  if (score >= 40) return "bg-warning-strong text-white";
   return "";
 }
 

@@ -83,7 +83,7 @@ export default function FactoryDispatchOrderDashboard(props: Props) {
   );
   return (
     <Card
-      className="overflow-hidden border-border bg-background shadow-sm dark:border-blue-500/20"
+      className="overflow-hidden border-border bg-background shadow-sm"
       data-testid="factory-dispatch-order-financial-dashboard"
     >
       <CardContent className="space-y-4 p-4 sm:p-5">
@@ -113,7 +113,7 @@ export default function FactoryDispatchOrderDashboard(props: Props) {
               Healthy/pending checks are not a user task or an operational card. */}
             {renderGateError() && (
               <div
-                className="rounded-xl border border-warning-soft-border bg-amber-50/70 p-3 text-xs text-warning-soft-foreground dark:bg-amber-950/20"
+                className="rounded-xl border border-warning-soft-border bg-warning-soft/70 p-3 text-xs text-warning-soft-foreground"
                 data-testid="factory-dispatch-accounting-attention"
               >
                 <div className="flex items-start gap-2">
@@ -131,7 +131,7 @@ export default function FactoryDispatchOrderDashboard(props: Props) {
             {value.notices.map((note) => (
               <p
                 key={note}
-                className="flex items-start gap-2 rounded-lg border border-warning-soft-border bg-amber-50/80 p-2.5 text-xs text-warning-soft-foreground dark:bg-amber-950/20"
+                className="flex items-start gap-2 rounded-lg border border-warning-soft-border bg-warning-soft/80 p-2.5 text-xs text-warning-soft-foreground"
               >
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning-soft-foreground" />
                 {note}

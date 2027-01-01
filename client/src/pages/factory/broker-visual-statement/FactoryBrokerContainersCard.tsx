@@ -39,9 +39,9 @@ const brokerContainerColumns = defineLoadedTableColumns(
 
 /** The totals row, in column order. */
 const TOTAL_KINDS = [
-  { kind: "goods", tone: "text-blue-700 dark:text-blue-400" },
+  { kind: "goods", tone: "text-brand-soft-foreground" },
   { kind: "freight", tone: "text-warning-soft-foreground" },
-  { kind: "commission", tone: "text-purple-700 dark:text-purple-400" },
+  { kind: "commission", tone: "text-brand-soft-foreground" },
 ] as const;
 
 export function FactoryBrokerContainersCard({
@@ -118,10 +118,7 @@ export function FactoryBrokerContainersCard({
                     </TableCell>
                     {/* Goods */}
                     {allCurrencies.map((cc) => (
-                      <TableCell
-                        key={`g-${cc}`}
-                        className="py-1.5 text-end tabular-nums text-blue-700 dark:text-blue-400"
-                      >
+                      <TableCell key={`g-${cc}`} className="py-1.5 text-end tabular-nums text-brand-soft-foreground">
                         {c.goodsCurrency === cc && c.goodsAmount > 0 ? formatNumber(c.goodsAmount) : ""}
                       </TableCell>
                     ))}
@@ -133,10 +130,7 @@ export function FactoryBrokerContainersCard({
                     ))}
                     {/* Commission */}
                     {allCurrencies.map((cc) => (
-                      <TableCell
-                        key={`c-${cc}`}
-                        className="py-1.5 text-end tabular-nums text-purple-700 dark:text-purple-400"
-                      >
+                      <TableCell key={`c-${cc}`} className="py-1.5 text-end tabular-nums text-brand-soft-foreground">
                         {c.commissionCurrency === cc && c.commissionAmount > 0 ? formatNumber(c.commissionAmount) : ""}
                       </TableCell>
                     ))}

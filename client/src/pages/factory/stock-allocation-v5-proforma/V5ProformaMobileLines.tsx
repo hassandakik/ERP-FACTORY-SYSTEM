@@ -98,7 +98,7 @@ export function V5ProformaMobileLines(props: Props) {
             key={row.articleCode}
             className={cn(
               "min-w-0 rounded-xl border bg-background p-3 shadow-sm",
-              quantity > 0 && "border-violet-500/40 bg-violet-500/[0.04]"
+              quantity > 0 && "border-brand/40 bg-brand/[0.04]"
             )}
             data-testid={`v5-${props.variant}-mobile-line-${row.articleCode}`}
           >

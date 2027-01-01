@@ -57,7 +57,7 @@ export const LINE_STATUS_LABELS: Record<RetailStockCountLineStatus, string> = {
 export function statusClass(status: string): string {
   if (status === "finalized") return "bg-success-soft text-success-soft-foreground";
   if (status === "canceled") return "bg-muted text-muted-foreground";
-  if (status === "counting") return "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300";
+  if (status === "counting") return "bg-brand-soft text-brand-soft-foreground";
   if (status === "review") return "bg-warning-soft text-warning-soft-foreground";
   return "bg-muted text-foreground";
 }

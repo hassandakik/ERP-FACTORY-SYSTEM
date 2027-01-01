@@ -149,14 +149,14 @@ export function RemoteKeyboardControllerOverlay() {
     if (!keyboardActive && !error) return null;
     return createPortal(
       <section
-        className="border-t border-slate-700 pt-1"
+        className="border-t border-ink-border pt-1"
         data-screenfeed-ignore="true"
         data-testid="remote-keyboard-controller-overlay"
         data-remote-control-panel-section="keyboard"
       >
         {keyboardCapture}
         {error ? (
-          <ErrorText className="mt-2 text-xs text-red-300" role="alert">
+          <ErrorText className="mt-2 text-xs text-destructive-on-ink" role="alert">
             {error}
           </ErrorText>
         ) : null}

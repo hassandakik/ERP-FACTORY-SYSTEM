@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-31T18:57:50.044Z",
+  "changes": [
+    "Every page now takes its colours from the shared theme, in light and dark mode. Blue, green, amber and red mean the same thing on every screen."
+  ]
+}

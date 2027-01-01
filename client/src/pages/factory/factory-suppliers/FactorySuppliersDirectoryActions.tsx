@@ -114,7 +114,7 @@ export function FactorySuppliersDirectoryActions({
                     key={balance.currencyCode}
                     onClick={() => openFx(balance.currencyCode, balance.balance)}
                   >
-                    <ArrowRightLeft className="h-4 w-4 me-2 text-blue-500" />
+                    <ArrowRightLeft className="h-4 w-4 me-2 text-brand-soft-foreground" />
                     {tNode("factory-suppliers.fxSettlement", { currencyCode: balance.currencyCode })}
                   </DropdownMenuItem>
                 ))}
@@ -136,7 +136,7 @@ export function FactorySuppliersDirectoryActions({
                   model.setBulkFxOpen(true);
                 }}
               >
-                <Layers className="h-4 w-4 me-2 text-blue-500" />
+                <Layers className="h-4 w-4 me-2 text-brand-soft-foreground" />
                 {t("factory-suppliers.bulkFxSettlement")}
               </DropdownMenuItem>
             )}

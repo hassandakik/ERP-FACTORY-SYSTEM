@@ -107,7 +107,7 @@ export function FactoryLoadingDispatchCompareCardSection({
   );
   const shown = canFilter ? rules.filteredRows : rows;
   return (
-    <Card className="min-w-0 border-border bg-white dark:border-blue-500/20 dark:bg-[hsl(var(--factory-hue)_53%_13%)]">
+    <Card className="min-w-0 border-border bg-white dark:bg-[hsl(var(--factory-hue)_53%_13%)]">
       <CardContent className="space-y-3 p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           {renderFactoryLoadingDispatchCompareCardSectionDiv()}
@@ -218,7 +218,7 @@ function NoArticlesMatchThisTable({ shown, visibleCount }: { shown: ArticleCompa
               <p className="font-mono font-semibold">{article.articleCode}</p>
               <p className="mt-0.5 max-w-[240px] truncate text-muted-foreground">{article.productName || "—"}</p>
               {article.priorityRank !== null && (
-                <p className="text-[11px] text-blue-600">
+                <p className="text-[11px] text-brand-soft-foreground">
                   {tNode("factory-loading.priority", { priorityRank: article.priorityRank })}
                 </p>
               )}

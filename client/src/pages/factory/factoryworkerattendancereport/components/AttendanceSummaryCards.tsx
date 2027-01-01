@@ -28,9 +28,9 @@ export function AttendanceSummaryCards({
   const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 print:grid-cols-5">
-      <Card className="relative min-w-0 overflow-hidden rounded-2xl border shadow-sm dark:shadow-[0_12px_25px_rgba(0,0,0,0.22)] print:rounded-none print:border-border print:bg-white print:bg-none print:shadow-none border-blue-300/70 dark:border-blue-500/60 bg-blue-50 dark:bg-[hsl(var(--factory-hue)_59%_25%)]  ">
+      <Card className="relative min-w-0 overflow-hidden rounded-2xl border shadow-sm dark:shadow-[0_12px_25px_rgba(0,0,0,0.22)] print:rounded-none print:border-border print:bg-white print:bg-none print:shadow-none border-brand-soft-border bg-brand-soft dark:bg-[hsl(var(--factory-hue)_59%_25%)]  ">
         <CardContent className="flex min-h-[106px] items-center gap-3 p-4">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl print:hidden bg-blue-100 text-blue-600 dark:bg-blue-500/25 dark:text-blue-300">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl print:hidden bg-brand-soft text-brand-soft-foreground">
             <UsersRound className="h-6 w-6" />
           </div>
           <div className="min-w-0">
@@ -72,9 +72,9 @@ export function AttendanceSummaryCards({
           </div>
         </CardContent>
       </Card>
-      <Card className="relative min-w-0 overflow-hidden rounded-2xl border shadow-sm dark:shadow-[0_12px_25px_rgba(0,0,0,0.22)] print:rounded-none print:border-border print:bg-white print:bg-none print:shadow-none border-violet-300/70 dark:border-violet-500/60 bg-blue-50 dark:bg-[hsl(var(--factory-hue)_34%_28%)]  ">
+      <Card className="relative min-w-0 overflow-hidden rounded-2xl border shadow-sm dark:shadow-[0_12px_25px_rgba(0,0,0,0.22)] print:rounded-none print:border-border print:bg-white print:bg-none print:shadow-none border-brand-soft-border bg-brand-soft dark:bg-[hsl(var(--factory-hue)_34%_28%)]  ">
         <CardContent className="flex min-h-[106px] items-center gap-3 p-4">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl print:hidden bg-violet-100 text-violet-700 dark:bg-violet-500/25 dark:text-violet-300">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl print:hidden bg-brand-soft text-brand-soft-foreground">
             <Coins className="h-6 w-6" />
           </div>
           <div className="min-w-0">
@@ -83,9 +83,9 @@ export function AttendanceSummaryCards({
           </div>
         </CardContent>
       </Card>
-      <Card className="relative min-w-0 overflow-hidden rounded-2xl border shadow-sm dark:shadow-[0_12px_25px_rgba(0,0,0,0.22)] print:rounded-none print:border-border print:bg-white print:bg-none print:shadow-none border-cyan-300/70 dark:border-cyan-500/60 bg-blue-50 dark:bg-[hsl(var(--factory-hue)_70%_19%)]  ">
+      <Card className="relative min-w-0 overflow-hidden rounded-2xl border shadow-sm dark:shadow-[0_12px_25px_rgba(0,0,0,0.22)] print:rounded-none print:border-border print:bg-white print:bg-none print:shadow-none border-tone-cyan/70 bg-brand-soft dark:bg-[hsl(var(--factory-hue)_70%_19%)]  ">
         <CardContent className="flex min-h-[106px] items-center gap-3 p-4">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl print:hidden bg-cyan-100 text-cyan-700 dark:bg-cyan-500/20 dark:text-cyan-300">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl print:hidden bg-tone-cyan/15 text-tone-cyan-ink">
             <HandCoins className="h-6 w-6" />
           </div>
           <div className="min-w-0">
@@ -134,7 +134,7 @@ function renderRemainingSalary(salaryKpi: AttendanceSalaryKpi | null) {
           !salaryKpi
             ? "text-muted-foreground"
             : salaryKpi.totalRemaining < 0
-              ? "text-blue-600 dark:text-blue-400"
+              ? "text-brand-soft-foreground"
               : salaryKpi.totalRemaining === 0
                 ? "text-success-soft-foreground"
                 : "text-warning-soft-foreground"
@@ -155,7 +155,7 @@ function renderRemainingSalary(salaryKpi: AttendanceSalaryKpi | null) {
         )}
       </p>
       {salaryKpi && salaryKpi.totalRemaining < 0 && (
-        <p className="text-[11px] text-blue-500 dark:text-blue-400 mt-0.5">
+        <p className="text-[11px] text-brand-soft-foreground mt-0.5">
           <FactoryStaffMessage k="factory-staff.overpaid2" />
         </p>
       )}

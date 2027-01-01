@@ -30,20 +30,11 @@ function Card({
 }) {
   const { t, tNode } = useModuleTranslation(factorySalesCatalog);
   const styles = {
-    blue: [
-      "border-blue-500/30 dark:bg-[hsl(var(--factory-hue)_63%_17%)] ",
-      "bg-blue-500/15 text-blue-700 dark:text-blue-300",
-    ],
+    blue: ["border-brand/30 dark:bg-[hsl(var(--factory-hue)_63%_17%)] ", "bg-brand/15 text-brand-soft-foreground"],
     green: ["border-success-soft-border", "bg-success-soft text-success-soft-foreground"],
     amber: ["border-warning-soft-border", "bg-warning-soft text-warning-soft-foreground"],
-    violet: [
-      "border-violet-500/30 dark:bg-[hsl(var(--factory-hue)_42%_18%)] ",
-      "bg-violet-500/15 text-violet-700 dark:text-violet-300",
-    ],
-    cyan: [
-      "border-cyan-500/30 dark:bg-[hsl(var(--factory-hue)_59%_17%)] ",
-      "bg-cyan-500/15 text-cyan-700 dark:text-cyan-300",
-    ],
+    violet: ["border-brand/30 dark:bg-[hsl(var(--factory-hue)_42%_18%)] ", "bg-brand/15 text-brand-soft-foreground"],
+    cyan: ["border-tone-cyan/30 dark:bg-[hsl(var(--factory-hue)_59%_17%)] ", "bg-tone-cyan/15 text-tone-cyan-ink"],
   } as const;
   const [border, iconClass] = styles[tone];
   return (

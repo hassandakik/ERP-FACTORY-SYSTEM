@@ -25,7 +25,7 @@ export interface AttendanceCellEditing {
 const stripeClass = (idx: number) =>
   idx % 2 === 0
     ? "bg-white dark:bg-[hsl(var(--factory-hue)_56%_11%)]"
-    : "bg-slate-50/70 dark:bg-[hsl(var(--factory-hue)_52%_13%)]";
+    : "bg-muted/70 dark:bg-[hsl(var(--factory-hue)_52%_13%)]";
 
 const pctClass = (pct: number | null) =>
   pct === null
@@ -83,7 +83,7 @@ function AttendanceStatusCell({
     <td
       className={cn(
         "w-8 border-e border-border px-0 py-2 text-center dark:border-[hsl(var(--factory-hue)_37%_23%)]",
-        isWeekend ? "bg-amber-50/40 dark:bg-amber-900/5" : ""
+        isWeekend ? "bg-warning-soft/40" : ""
       )}
       data-testid={`cell-${worker.id}-${date}`}
     >
@@ -115,7 +115,7 @@ export function AttendanceWorkerRow({
   return (
     <tr
       className={cn(
-        "border-b border-border transition-colors hover:bg-blue-50/70 dark:border-[hsl(var(--factory-hue)_37%_23%)] dark:hover:bg-[hsl(var(--factory-hue)_54%_22%)]",
+        "border-b border-border transition-colors hover:bg-brand-soft/70 dark:border-[hsl(var(--factory-hue)_37%_23%)] dark:hover:bg-[hsl(var(--factory-hue)_54%_22%)]",
         stripeClass(idx)
       )}
       data-testid={`row-worker-${worker.id}`}
@@ -166,7 +166,7 @@ export function AttendanceWorkerRow({
 
 function DailyTotalCell({ ds }: { ds: { present: number; absent: number } }) {
   return (
-    <td className="sticky bottom-0 z-20 w-8 border-e border-t-2 border-blue-200 bg-blue-50 px-0 py-2 text-center align-top dark:border-blue-900/70 dark:bg-[hsl(var(--factory-hue)_54%_20%)] print:static print:bg-muted">
+    <td className="sticky bottom-0 z-20 w-8 border-e border-t-2 border-brand-soft-border bg-brand-soft px-0 py-2 text-center align-top dark:bg-[hsl(var(--factory-hue)_54%_20%)] print:static print:bg-muted">
       {ds.present > 0 && (
         <div className="text-[11px] font-semibold text-success-soft-foreground leading-tight">{ds.present}</div>
       )}
@@ -188,17 +188,17 @@ export function AttendanceDailyTotalRow({
 }) {
   const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
-    <tr className="border-t-2 border-blue-200 bg-blue-50 font-semibold dark:border-blue-900/70 dark:bg-[hsl(var(--factory-hue)_54%_20%)] print:bg-muted">
-      <td className="sticky bottom-0 start-0 z-30 border-e border-t-2 border-blue-200 bg-blue-50 px-2 py-2 text-[11px] text-muted-foreground dark:border-blue-900/70 dark:bg-[hsl(var(--factory-hue)_54%_20%)] print:static print:bg-muted" />
-      <td className="sticky bottom-0 start-[88px] z-30 whitespace-nowrap border-e border-t-2 border-blue-200 bg-blue-50 px-3 py-2 text-[11px] text-muted-foreground dark:border-blue-900/70 dark:bg-[hsl(var(--factory-hue)_54%_20%)] print:static print:bg-muted">
+    <tr className="border-t-2 border-brand-soft-border bg-brand-soft font-semibold dark:bg-[hsl(var(--factory-hue)_54%_20%)] print:bg-muted">
+      <td className="sticky bottom-0 start-0 z-30 border-e border-t-2 border-brand-soft-border bg-brand-soft px-2 py-2 text-[11px] text-muted-foreground dark:bg-[hsl(var(--factory-hue)_54%_20%)] print:static print:bg-muted" />
+      <td className="sticky bottom-0 start-[88px] z-30 whitespace-nowrap border-e border-t-2 border-brand-soft-border bg-brand-soft px-3 py-2 text-[11px] text-muted-foreground dark:bg-[hsl(var(--factory-hue)_54%_20%)] print:static print:bg-muted">
         {t("factory-staff.dailyTotal")}
       </td>
       {data.dates.map(({ date }) => (
         <DailyTotalCell key={date} ds={data.dailySummary[date] || { present: 0, absent: 0 }} />
       ))}
-      <td className="sticky bottom-0 z-20 border-e border-t-2 border-blue-200 bg-blue-50 dark:border-blue-900/70 dark:bg-[hsl(var(--factory-hue)_54%_20%)] print:static" />
-      <td className="sticky bottom-0 z-20 border-e border-t-2 border-blue-200 bg-blue-50 dark:border-blue-900/70 dark:bg-[hsl(var(--factory-hue)_54%_20%)] print:static" />
-      <td className="sticky bottom-0 z-20 border-t-2 border-blue-200 bg-blue-50 px-2 py-2 text-center text-muted-foreground dark:border-blue-900/70 dark:bg-[hsl(var(--factory-hue)_54%_20%)] print:static">
+      <td className="sticky bottom-0 z-20 border-e border-t-2 border-brand-soft-border bg-brand-soft dark:bg-[hsl(var(--factory-hue)_54%_20%)] print:static" />
+      <td className="sticky bottom-0 z-20 border-e border-t-2 border-brand-soft-border bg-brand-soft dark:bg-[hsl(var(--factory-hue)_54%_20%)] print:static" />
+      <td className="sticky bottom-0 z-20 border-t-2 border-brand-soft-border bg-brand-soft px-2 py-2 text-center text-muted-foreground dark:bg-[hsl(var(--factory-hue)_54%_20%)] print:static">
         {overallPct !== null ? `${overallPct}%` : "—"}
       </td>
     </tr>

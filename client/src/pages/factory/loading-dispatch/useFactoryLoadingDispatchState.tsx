@@ -76,8 +76,8 @@ export function FactoryLoadingDispatchSection({
         </div>
       )}
       {!tripsQuery.isPending && tripsQuery.isSuccess && visibleTrips.length === 0 && (
-        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-blue-200 bg-white/80 p-10 text-center dark:border-blue-500/25 dark:bg-[hsl(var(--factory-hue)_53%_13%)]">
-          <Truck className="h-9 w-9 text-blue-500" />
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-brand-soft-border bg-white/80 p-10 text-center dark:bg-[hsl(var(--factory-hue)_53%_13%)]">
+          <Truck className="h-9 w-9 text-brand-soft-foreground" />
           <p className="font-semibold">
             {trips.length === 0 ? t("factory-loading.noDispatchTripsYet") : t("factory-loading.noDispatchesMatchThis")}
           </p>

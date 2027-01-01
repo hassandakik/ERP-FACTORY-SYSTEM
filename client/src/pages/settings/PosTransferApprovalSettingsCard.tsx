@@ -33,8 +33,8 @@ function ApproverCardHeader() {
   const { t } = useModuleTranslation(settingsPreferencesCatalog);
   return (
     <div className="flex items-start gap-3">
-      <div className="rounded-lg bg-blue-500/10 p-2.5">
-        <ShieldCheck className="h-5 w-5 text-blue-500" />
+      <div className="rounded-lg bg-brand/10 p-2.5">
+        <ShieldCheck className="h-5 w-5 text-brand-soft-foreground" />
       </div>
       <div>
         <h3 className="font-semibold">{t("settings-preferences.stockTransferRevisionApprover")}</h3>

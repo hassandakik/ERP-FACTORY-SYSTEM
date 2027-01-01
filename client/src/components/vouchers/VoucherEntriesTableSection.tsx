@@ -71,7 +71,7 @@ export function VoucherEntriesTableSection({
                   activeRow === index &&
                     (mode === "payment"
                       ? "bg-primary/5 shadow-[inset_2px_0_0_hsl(var(--primary))]"
-                      : "bg-emerald-50/60 dark:bg-emerald-950/20 shadow-[inset_2px_0_0_#10b981]")
+                      : "bg-success-soft/60 shadow-[inset_2px_0_0_#10b981]")
                 )}
               >
                 <td className="px-2 py-1.5 text-center text-[11px] font-mono text-muted-foreground tabular-nums align-top pt-3">

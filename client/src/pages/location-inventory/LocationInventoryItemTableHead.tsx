@@ -29,8 +29,8 @@ export function LocationInventoryItemTableHead({
 }) {
   const { t } = useModuleTranslation(locationInventoryCatalog);
   return (
-    <thead className="sticky top-0 z-10 bg-violet-50 dark:bg-violet-950">
-      <tr className="h-11 border-b border-violet-200/60 text-muted-foreground dark:border-violet-400/20">
+    <thead className="sticky top-0 z-10 bg-brand-soft">
+      <tr className="h-11 border-b border-brand-soft-border text-muted-foreground">
         <th className="text-start px-3 font-medium">
           {renderColumnHeader?.("item", "desktop") ?? t("location-inventory.item")}
         </th>

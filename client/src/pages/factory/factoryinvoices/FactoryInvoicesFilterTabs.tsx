@@ -34,7 +34,7 @@ export function FactoryInvoicesFilterTabs({
 }) {
   const { t, tNode } = useModuleTranslation(factorySalesCatalog);
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border/60 bg-blue-500/[0.025] px-3 py-3">
+    <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border/60 bg-brand/[0.025] px-3 py-3">
       <div className="flex flex-wrap items-center gap-1.5" data-testid="filter-tabs">
         {statusFilters.map((f) => (
           <Button

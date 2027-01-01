@@ -55,26 +55,26 @@ export function ScreenFeedDialogSection({
       />
     ) : (
       <div className="flex max-w-sm flex-col items-center gap-3 px-6 text-center">
-        <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-slate-700 bg-slate-900 text-slate-400">
+        <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-ink-border bg-ink text-muted-foreground">
           <Monitor className="h-8 w-8" />
         </div>
-        <p className="text-sm font-semibold text-slate-200">
+        <p className="text-sm font-semibold text-ink-muted">
           {selectedTabId ? t("Preparing live screen…") : t("Waiting for an active ERP tab…")}
         </p>
         <p className="text-xs text-muted-foreground">
           {selectedTabId ? t("Waiting for the first binary frame from this ERP tab…") : t("No active tabs")}
         </p>
-        <RefreshCw className="h-4 w-4 animate-spin text-blue-400" aria-hidden="true" />
+        <RefreshCw className="h-4 w-4 animate-spin text-brand-soft-foreground" aria-hidden="true" />
       </div>
     );
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-3 lg:flex-row lg:gap-4 lg:p-4">
-      <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-700/80 bg-card shadow-[0_8px_32px_rgba(0,0,0,0.24)]">
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-3 py-2 lg:px-4">
+      <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-ink-border bg-card shadow-[0_8px_32px_rgba(0,0,0,0.24)]">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-ink-border px-3 py-2 lg:px-4">
           <div className="flex min-w-0 items-center gap-2 text-sm font-semibold">
-            <span className={`h-2 w-2 rounded-full ${frame ? "bg-emerald-400" : "bg-amber-400"}`} />
+            <span className={`h-2 w-2 rounded-full ${frame ? "bg-success" : "bg-warning"}`} />
             <span>{t("Live screen")}</span>
-            <span className="hidden text-xs font-medium text-emerald-300 sm:inline">
+            <span className="hidden text-xs font-medium text-success-on-ink sm:inline">
               {frame ? t("Streaming") : connected ? t("Preparing frame…") : t("Connecting…")}
             </span>
             {frame?.capturedAt ? (
@@ -139,27 +139,27 @@ export function ScreenFeedDialogSection({
         className="flex max-h-[30vh] min-h-0 w-full shrink-0 flex-col gap-3 overflow-y-auto lg:max-h-none lg:w-[330px] lg:overflow-hidden xl:w-[352px]"
         data-testid="screen-feed-activity-panel"
       >
-        <div className="shrink-0 rounded-xl border border-slate-700/80 bg-card p-3 shadow-lg">
+        <div className="shrink-0 rounded-xl border border-ink-border bg-card p-3 shadow-lg">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 text-blue-400" aria-hidden="true" />
+            <CheckCircle2 className="h-4 w-4 text-brand-soft-foreground" aria-hidden="true" />
             <h3 className="text-sm font-semibold">{t("Mouse & keyboard control")}</h3>
           </div>
           <div data-screen-feed-control-slot className="mt-2" data-screenfeed-ignore="true" />
         </div>
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-700/80 bg-card">
-          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-700/60 px-4 py-3">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-ink-border bg-card">
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-ink-border px-4 py-3">
             <h3 className="flex items-center gap-2 text-sm font-semibold">
-              <History className="h-4 w-4 text-blue-300" />
+              <History className="h-4 w-4 text-brand-on-ink" />
               {t("Recent activity")}
             </h3>
-            <span className="rounded-full bg-blue-500/15 px-2 py-0.5 text-[10px] font-semibold text-blue-300">
+            <span className="rounded-full bg-brand/15 px-2 py-0.5 text-[10px] font-semibold text-brand-on-ink">
               {t("Live")}
             </span>
           </div>
           {selectedTab ? (
-            <div className="shrink-0 border-b border-slate-700/60 bg-blue-700/15 px-4 py-2.5">
+            <div className="shrink-0 border-b border-ink-border bg-brand/15 px-4 py-2.5">
               <p className="text-[11px] text-muted-foreground">{t("Selected tab")}</p>
-              <p className="truncate text-sm font-semibold text-blue-100">{getPageLabel(selectedTab.route)}</p>
+              <p className="truncate text-sm font-semibold text-brand-on-ink">{getPageLabel(selectedTab.route)}</p>
             </div>
           ) : null}
           <div
@@ -172,14 +172,14 @@ export function ScreenFeedDialogSection({
               groupedActivity.map((event, index) => (
                 <div
                   key={`${event.id}-${event.route}`}
-                  className={`relative flex items-center gap-2.5 rounded-lg px-2 py-2 ${index === 0 ? "bg-blue-700/30 text-white" : "text-slate-300"}`}
+                  className={`relative flex items-center gap-2.5 rounded-lg px-2 py-2 ${index === 0 ? "bg-brand/30 text-white" : "text-ink-muted"}`}
                 >
                   <span
-                    className={`h-2 w-2 shrink-0 rounded-full ${index === 0 ? "bg-blue-400 ring-4 ring-blue-500/15" : "bg-slate-600"}`}
+                    className={`h-2 w-2 shrink-0 rounded-full ${index === 0 ? "bg-brand ring-4 ring-brand/15" : "bg-muted-foreground"}`}
                   />
                   <span className="min-w-0 flex-1 truncate font-medium">{getPageLabel(event.route)}</span>
                   {event.count > 1 ? (
-                    <span className="shrink-0 rounded bg-slate-700/80 px-1.5 py-0.5 text-[10px]">×{event.count}</span>
+                    <span className="shrink-0 rounded bg-ink/80 px-1.5 py-0.5 text-[10px]">×{event.count}</span>
                   ) : null}
                   <time className="shrink-0 text-[11px] text-muted-foreground" dateTime={event.occurredAt}>
                     {fmtTime(event.occurredAt)}

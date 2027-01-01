@@ -269,7 +269,7 @@ function renderFactoryStockQuerySalesPanelDiv(selected: Product) {
           <FactoryStockMessage k="factory-stock.availableBales" params={{ fmt: formatNumber(selected.bales) }} />
         </p>
       </div>
-      <div className="rounded-xl border bg-emerald-50/60 p-3 dark:bg-emerald-950/20">
+      <div className="rounded-xl border bg-success-soft/60 p-3">
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <ShoppingCart className="h-4 w-4" /> <FactoryStockMessage k="factory-stock.soldInSelectedPeriod" />
         </p>

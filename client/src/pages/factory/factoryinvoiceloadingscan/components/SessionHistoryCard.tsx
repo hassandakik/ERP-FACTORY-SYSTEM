@@ -201,7 +201,7 @@ export function SessionHistoryCard({
             rowKey={(s) => s.id}
             rowProps={(s) => ({
               "data-testid": `row-session-${s.id}`,
-              className: s.id === activeSessionId ? "bg-blue-50 dark:bg-blue-950/40" : "",
+              className: s.id === activeSessionId ? "bg-brand-soft" : "",
             })}
           />
         </div>

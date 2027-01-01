@@ -92,7 +92,7 @@ export function BarcodeArticleResults({
   );
   if (articleResult.matchingProducts?.length) {
     return (
-      <div className="space-y-2 rounded-2xl border border-indigo-200/80 p-4 dark:border-indigo-400/25">
+      <div className="space-y-2 rounded-2xl border border-brand-soft-border p-4">
         <p className="text-sm font-semibold">{t("barcodelookup.selectMatchingItem")}</p>
         {articleResult.matchingProducts.map((item) => (
           <Button
@@ -110,7 +110,7 @@ export function BarcodeArticleResults({
 
   if (!articleResult.product && articleResult.labelPrints.length === 0) {
     return (
-      <div className="rounded-2xl border border-blue-200/70 bg-blue-50/60 p-8 text-center text-sm text-muted-foreground shadow-sm dark:border-blue-400/25 dark:bg-slate-900/65">
+      <div className="rounded-2xl border border-brand-soft-border bg-brand-soft/60 p-8 text-center text-sm text-muted-foreground shadow-sm">
         {tNode("barcodelookup.noProductBalesFound", { searchValue: <span className="font-mono">{searchValue}</span> })}
       </div>
     );
@@ -119,11 +119,11 @@ export function BarcodeArticleResults({
   const product = articleResult.product;
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-indigo-200/80 bg-white shadow-[0_12px_38px_-24px_rgba(30,64,175,0.35)] dark:border-indigo-400/25 dark:bg-card">
+    <div className="overflow-hidden rounded-2xl border border-brand-soft-border bg-white shadow-[0_12px_38px_-24px_rgba(30,64,175,0.35)] dark:bg-card">
       {product ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-indigo-100 bg-blue-50 px-4 py-4 dark:border-indigo-300/20 dark:bg-card sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-brand-soft-border bg-brand-soft px-4 py-4 dark:bg-card sm:px-5">
           <div className="flex items-center gap-2">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-soft-foreground">
               <Package className="h-5 w-5" aria-hidden="true" />
             </span>
             <span className="font-bold text-base">{product.name}</span>
@@ -142,9 +142,9 @@ export function BarcodeArticleResults({
           </div>
         </div>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-indigo-100 bg-blue-50 px-4 py-4 dark:border-indigo-300/20 dark:bg-card sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-brand-soft-border bg-brand-soft px-4 py-4 dark:bg-card sm:px-5">
           <div className="flex items-center gap-2">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-soft-foreground">
               <Package className="h-5 w-5" aria-hidden="true" />
             </span>
             <span className="font-bold text-base font-mono">{searchValue}</span>
@@ -187,7 +187,7 @@ export function BarcodeArticleResults({
             lookupReference(labelPrint.referenceNumber);
           }}
           rowProps={({ labelPrint }) => ({
-            className: "transition-colors hover:bg-blue-50/70 dark:hover:bg-blue-500/10",
+            className: "transition-colors hover:bg-brand-soft/70",
             "data-testid": `row-label-${labelPrint.id}`,
           })}
         />

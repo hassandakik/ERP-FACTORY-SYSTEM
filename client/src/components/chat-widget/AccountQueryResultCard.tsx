@@ -15,9 +15,9 @@ export function AccountQueryResultCard({ result, onDismiss }: { result: AccountQ
   const fmtAmt = (s: string | undefined) =>
     s ? formatNumber(parseFloat(s), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "0.00";
 
-  const headerColor = "border-teal-500/30 bg-teal-500/5";
-  const headerBg = "bg-teal-500/10";
-  const textColor = "text-teal-700 dark:text-teal-400";
+  const headerColor = "border-tone-teal/30 bg-tone-teal/5";
+  const headerBg = "bg-tone-teal/10";
+  const textColor = "text-tone-teal-ink";
 
   const goToAccount = () => setLocation(`/accounts?accountId=${result.accountId}`);
 

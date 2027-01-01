@@ -19,7 +19,7 @@ export function BarcodeLookupView({ model }: { model: BarcodeLookupModel }) {
   return (
     <div className="space-y-5 px-3 py-4 sm:px-5 sm:py-5">
       <section
-        className="relative isolate overflow-hidden rounded-2xl border border-blue-200/80 bg-white shadow-[0_10px_32px_-20px_rgba(30,64,175,0.4)] dark:border-blue-500/30 dark:bg-slate-950 dark:shadow-[0_14px_44px_-23px_rgba(37,99,235,0.65)]"
+        className="relative isolate overflow-hidden rounded-2xl border border-brand-soft-border bg-card shadow-[0_10px_32px_-20px_rgba(30,64,175,0.4)] dark:shadow-[0_14px_44px_-23px_rgba(37,99,235,0.65)]"
         aria-labelledby="bale-lookup-heading"
       >
         <LookupHeading />
@@ -27,13 +27,13 @@ export function BarcodeLookupView({ model }: { model: BarcodeLookupModel }) {
           <div className="flex flex-col gap-3 md:flex-row md:items-stretch">
             <button
               type="button"
-              className="flex h-12 w-full shrink-0 items-center justify-between gap-2 rounded-xl border border-border bg-white/90 px-4 text-start text-sm font-semibold text-foreground shadow-sm transition-colors hover:border-blue-400 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:border-blue-300/25 dark:bg-slate-950/50 dark:hover:border-blue-400/70 dark:hover:bg-blue-950/50 md:w-36"
+              className="flex h-12 w-full shrink-0 items-center justify-between gap-2 rounded-xl border border-border bg-card/90 px-4 text-start text-sm font-semibold text-foreground shadow-sm transition-colors hover:border-brand hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand md:w-36"
               onClick={() => model.setSearchMode(model.searchMode === "reference" ? "article" : "reference")}
               data-testid="button-toggle-search-mode"
               title={t("barcodelookup.clickSwitchBetween")}
             >
               <span>{model.searchMode === "reference" ? t("barcodelookup.ref") : t("barcodelookup.articleItem")}</span>
-              <ChevronDown className="h-4 w-4 text-blue-600 dark:text-blue-300" />
+              <ChevronDown className="h-4 w-4 text-brand-soft-foreground" />
             </button>
             <div className="flex min-w-0 flex-1 items-stretch gap-2">
               <Input
@@ -41,14 +41,14 @@ export function BarcodeLookupView({ model }: { model: BarcodeLookupModel }) {
                 value={model.searchValue}
                 onChange={(event) => model.setSearchValue(event.target.value)}
                 onKeyDown={model.handleKeyDown}
-                className="h-12 min-w-0 flex-1 rounded-xl border-blue-300/70 bg-white/90 px-4 text-sm shadow-sm focus-visible:ring-blue-500 dark:border-blue-400/40 dark:bg-slate-950/65 dark:text-white dark:placeholder:text-slate-400"
+                className="h-12 min-w-0 flex-1 rounded-xl border-brand-soft-border bg-card/90 px-4 text-sm shadow-sm focus-visible:ring-brand dark:text-white dark:placeholder:text-muted-foreground"
                 autoFocus
                 data-testid="input-lookup-search"
               />
               <MobileBarcodeScanner
                 onScan={(code) => model.handleSearch(code)}
                 disabled={model.isLoading}
-                className="h-12 w-12 shrink-0 rounded-xl border border-blue-300/60 bg-blue-50 text-blue-700 dark:border-blue-400/30 dark:bg-slate-900 dark:text-blue-300"
+                className="h-12 w-12 shrink-0 rounded-xl border border-brand-soft-border bg-brand-soft text-brand-soft-foreground"
               />
             </div>
             <Button
@@ -62,7 +62,7 @@ export function BarcodeLookupView({ model }: { model: BarcodeLookupModel }) {
               {model.isLoading ? t("barcodelookup.searching") : t("barcodelookup.search")}
             </Button>
           </div>
-          <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground dark:text-blue-100/65">
+          <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
             <span
               className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-current text-[10px] font-bold"
               aria-hidden="true"
@@ -120,15 +120,15 @@ function LookupHeading() {
   return (
     <>
       <div
-        className="pointer-events-none absolute -end-14 -top-20 h-64 w-64 rounded-full bg-blue-400/15 blur-3xl dark:bg-blue-500/20"
+        className="pointer-events-none absolute -end-14 -top-20 h-64 w-64 rounded-full bg-brand/15 blur-3xl"
         aria-hidden="true"
       />
       <div
-        className="pointer-events-none absolute bottom-0 end-24 h-24 w-56 rounded-full bg-violet-500/10 blur-3xl"
+        className="pointer-events-none absolute bottom-0 end-24 h-24 w-56 rounded-full bg-brand/10 blur-3xl"
         aria-hidden="true"
       />
-      <div className="relative flex items-center gap-3 border-b border-blue-200/70 px-4 py-4 sm:px-6 dark:border-blue-400/20">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-blue-400/30 bg-blue-600 text-white shadow-lg shadow-blue-500/20 dark:bg-blue-500/35 dark:text-blue-200">
+      <div className="relative flex items-center gap-3 border-b border-brand-soft-border px-4 py-4 sm:px-6">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-brand/30 bg-brand text-white shadow-lg shadow-brand/20">
           <ScanLine className="h-6 w-6" aria-hidden="true" />
         </div>
         <div className="min-w-0">
@@ -138,11 +138,11 @@ function LookupHeading() {
           >
             {t("barcodelookup.baleLookup")}
           </h2>
-          <p className="text-xs leading-relaxed text-muted-foreground dark:text-blue-100/70 sm:text-sm">
+          <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
             {t("barcodelookup.searchReference")}
           </p>
         </div>
-        <div className="ms-auto hidden items-center gap-2 rounded-full border border-blue-300/60 bg-blue-100/70 px-3 py-1.5 text-[11px] font-semibold text-blue-700 dark:border-blue-400/20 dark:bg-blue-400/10 dark:text-blue-200 sm:flex">
+        <div className="ms-auto hidden items-center gap-2 rounded-full border border-brand-soft-border bg-brand-soft/70 px-3 py-1.5 text-[11px] font-semibold text-brand-soft-foreground sm:flex">
           <ScanLine className="h-3.5 w-3.5" aria-hidden="true" />
           {t("barcodelookup.barcodeExplorer")}
         </div>

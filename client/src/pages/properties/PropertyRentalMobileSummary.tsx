@@ -41,7 +41,7 @@ export function PropertyRentalMobileSummary({
         {
           label: t("property-rental.rentMonth"),
           value: `${summaryMoney(totals.totalMonthlyRent)}`,
-          valueClassName: "text-blue-600 dark:text-blue-400",
+          valueClassName: "text-brand-soft-foreground",
         },
         {
           label: isPropertiesRental ? t("property-rental.toCollect") : t("property-rental.outstanding"),

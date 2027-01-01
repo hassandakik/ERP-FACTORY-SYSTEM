@@ -232,7 +232,7 @@ function TotalGivenSection({
   return (
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
       <div className="border rounded-md p-4 flex items-center gap-3">
-        <Banknote className="h-8 w-8 text-blue-500 shrink-0" />
+        <Banknote className="h-8 w-8 text-brand-soft-foreground shrink-0" />
         <div>
           <p className="text-xs text-muted-foreground">{t("payroll.totalGiven")}</p>
           <p className="text-lg font-bold">{formatAmount(stats.total)}</p>

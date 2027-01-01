@@ -97,7 +97,7 @@ export function FactoryLocationInventoryProductFooterDialogs({
             <div className="flex items-center gap-2">
               {editingProformaId && proformaAutoSave && (
                 <span className="text-xs text-success-soft-foreground flex items-center gap-1">
-                  <Zap className="h-3.5 w-3.5 fill-green-500" />
+                  <Zap className="h-3.5 w-3.5 fill-success" />
                   {replaceLinesMutation.isPending ? t("factory-stock.saving") : t("factory-stock.autoSaving")}
                 </span>
               )}

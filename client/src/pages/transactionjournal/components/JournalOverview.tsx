@@ -85,9 +85,9 @@ const TYPE_CHIPS = [
 ];
 
 const COMPANY_STYLES = [
-  "border-violet-200/80 bg-blue-50 text-violet-700 dark:border-violet-400/25 dark:bg-blue-950/70 dark:text-violet-200",
-  "border-emerald-200/80 bg-success-soft text-success-soft-foreground dark:border-emerald-400/25  ",
-  "border-fuchsia-200/80 bg-blue-50 text-fuchsia-700 dark:border-fuchsia-400/25 dark:bg-blue-950/65 dark:text-fuchsia-200",
+  "border-brand-soft-border bg-brand-soft text-brand-soft-foreground",
+  "border-success-soft-border bg-success-soft text-success-soft-foreground  ",
+  "border-brand-soft-border bg-brand-soft text-brand-soft-foreground",
 ] as const;
 
 export function JournalTypeChips({ model }: { model: TransactionJournalModel }) {
@@ -107,11 +107,11 @@ export function JournalTypeChips({ model }: { model: TransactionJournalModel }) 
             aria-pressed={active}
             onClick={() => model.setVoucherType(chip.value)}
             data-testid={`chip-type-${chip.value.replace(/\s+/g, "-").toLowerCase()}`}
-            className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2
+            className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2
               ${
                 active
                   ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-white/85 text-muted-foreground hover:border-violet-300 hover:bg-violet-50 hover:text-violet-700 dark:border-white/15 dark:bg-white/[0.04] dark:hover:border-violet-400/40 dark:hover:bg-violet-400/10 dark:hover:text-white"
+                  : "border-border bg-white/85 text-muted-foreground hover:border-brand-soft-border hover:bg-brand-soft hover:text-brand-soft-foreground dark:border-white/15 dark:bg-white/[0.04] dark:hover:text-white"
               }`}
           >
             {chip.label}
@@ -140,7 +140,7 @@ export function JournalSummaryCards({ model }: { model: TransactionJournalModel 
             aria-pressed={selected}
             aria-label={t("transaction-journal.filterTransactionsFor", { name: row.name })}
             data-testid={`card-company-summary-${id}`}
-            className={`relative flex min-h-[106px] w-full items-center gap-3 overflow-hidden rounded-2xl border p-4 text-start shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2 ${COMPANY_STYLES[index % COMPANY_STYLES.length]} ${selected ? "ring-2 ring-violet-500 ring-offset-2 dark:ring-offset-slate-950" : ""}`}
+            className={`relative flex min-h-[106px] w-full items-center gap-3 overflow-hidden rounded-2xl border p-4 text-start shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 ${COMPANY_STYLES[index % COMPANY_STYLES.length]} ${selected ? "ring-2 ring-brand ring-offset-2 dark:ring-offset-background" : ""}`}
           >
             <div
               aria-hidden="true"

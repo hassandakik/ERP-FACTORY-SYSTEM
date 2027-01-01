@@ -134,7 +134,7 @@ export function MobileCards({ model }: { model: TransactionJournalModel }) {
               <Fragment key={`${v.entryType || "voucher"}-${v.id}`}>
                 {newCompany && (
                   <div
-                    className="border-t border-violet-200 bg-violet-100/80 px-3 py-2 dark:border-violet-400/20 dark:bg-violet-500/15"
+                    className="border-t border-brand-soft-border bg-brand-soft/80 px-3 py-2"
                     data-testid={`card-company-group-${v.companyId}`}
                   >
                     <span
@@ -153,7 +153,7 @@ export function MobileCards({ model }: { model: TransactionJournalModel }) {
                   </div>
                 )}
                 <div
-                  className={`px-3 py-3 transition-colors hover:bg-violet-50/60 dark:hover:bg-violet-400/[0.08] ${isHidden && model.showHidden ? "opacity-50" : ""}`}
+                  className={`px-3 py-3 transition-colors hover:bg-brand-soft/60/[0.08] ${isHidden && model.showHidden ? "opacity-50" : ""}`}
                   data-testid={`card-voucher-${v.id}`}
                 >
                   <div className="flex items-start justify-between gap-2">

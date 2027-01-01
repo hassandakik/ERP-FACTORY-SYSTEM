@@ -119,45 +119,45 @@ export const verdictStyle: Record<Verdict, { label: string; pill: string; bar: s
       return factoryProductionText("factory-production.dayOff");
     },
     pill: "bg-muted text-muted-foreground",
-    bar: "bg-slate-500",
+    bar: "bg-muted-foreground",
   },
   zero: {
     get label() {
       return factoryProductionText("factory-production.noTarget");
     },
     pill: "bg-muted text-muted-foreground",
-    bar: "bg-slate-500",
+    bar: "bg-muted-foreground",
   },
   upcoming: {
     label: "upcoming",
     pill: "bg-muted text-muted-foreground",
-    bar: "bg-slate-500",
+    bar: "bg-muted-foreground",
   },
   progress: {
     get label() {
       return factoryProductionText("factory-production.inProgress");
     },
-    pill: "bg-sky-500/15 text-sky-600 dark:text-sky-300",
-    bar: "bg-sky-500",
+    pill: "bg-brand/15 text-brand-soft-foreground",
+    bar: "bg-brand",
   },
   none: {
     get label() {
       return factoryProductionText("factory-production.noScans");
     },
     pill: "bg-muted text-muted-foreground",
-    bar: "bg-slate-500",
+    bar: "bg-muted-foreground",
   },
   met: {
     get label() {
       return factoryProductionText("factory-production.targetMet");
     },
     pill: "bg-success-soft text-success-soft-foreground",
-    bar: "bg-emerald-500",
+    bar: "bg-success",
   },
   above: {
     label: "aboveTarget",
     pill: "bg-success-soft text-success-soft-foreground",
-    bar: "bg-emerald-500",
+    bar: "bg-success",
   },
   below: { label: "belowTarget", pill: "bg-destructive-soft text-destructive-soft-foreground", bar: "bg-destructive" },
 };
@@ -288,7 +288,7 @@ export function PressingHourlyTargetsSection({
       {SCHEDULE_HOURS.map((hour) => (
         <div
           key={hour}
-          className="grid grid-cols-[minmax(0,1fr)_minmax(0,115px)] sm:grid-cols-[minmax(0,1fr)_135px] items-center gap-3 rounded-xl border border-border/60 bg-card/60 px-3 py-2 transition-colors focus-within:border-sky-500/50"
+          className="grid grid-cols-[minmax(0,1fr)_minmax(0,115px)] sm:grid-cols-[minmax(0,1fr)_135px] items-center gap-3 rounded-xl border border-border/60 bg-card/60 px-3 py-2 transition-colors focus-within:border-brand/50"
         >
           <span className="font-semibold tabular-nums text-sm">{scheduleHourLabel(hour)}</span>
           <div className="relative">
@@ -357,7 +357,7 @@ export function PressingHourlyTargetsDayPicker({
             className={
               "min-h-11 rounded-lg border px-2 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring " +
               (selectedWeekday === weekday.id
-                ? "border-sky-500/60 bg-sky-500/15 text-sky-700 dark:text-sky-300"
+                ? "border-brand/60 bg-brand/15 text-brand-soft-foreground"
                 : "border-border/70 bg-card/50 text-muted-foreground hover:bg-muted/80 hover:text-foreground")
             }
           >

@@ -67,11 +67,11 @@ export default function FactoryDispatchCombinedInvoicePanel(props: Props) {
   const { dialog, setDialog, preview, value, canFinalize, mutation } = useCombinedInvoice(props);
   return (
     <>
-      <Card className="border-indigo-200 dark:border-indigo-800/50" data-testid="combined-dispatch-invoice-panel">
+      <Card className="border-brand-soft-border" data-testid="combined-dispatch-invoice-panel">
         <CardContent className="space-y-3 p-4">
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-start gap-2">
-              <FileText className="mt-0.5 h-5 w-5 text-indigo-600" />
+              <FileText className="mt-0.5 h-5 w-5 text-brand-soft-foreground" />
               <div>
                 <h3 className="text-sm font-bold">{t("factory-loading.oneCombinedCustomerInvoice")}</h3>
                 <p className="mt-1 text-xs text-muted-foreground">{t("factory-loading.consolidateEverySignedTruck")}</p>

@@ -144,8 +144,7 @@ function mayCompare(
   );
 }
 
-const pendingHeader =
-  "shrink-0 border-b border-sky-200/60 bg-muted dark:border-sky-800/50 dark:bg-[hsl(var(--factory-hue)_63%_12%)]  ";
+const pendingHeader = "shrink-0 border-b border-brand-soft-border bg-muted dark:bg-[hsl(var(--factory-hue)_63%_12%)]  ";
 const standardHeader = "shrink-0 border-b border-border/70 bg-background";
 
 function InvoicingHeader({ activeTab, pendingSelected }: { activeTab: InvoicingTab; pendingSelected: boolean }) {
@@ -154,11 +153,11 @@ function InvoicingHeader({ activeTab, pendingSelected }: { activeTab: InvoicingT
     <div
       className={
         activeTab === "invoices"
-          ? "mx-3 mt-2 rounded-2xl border border-blue-500/20 bg-emerald-500/[0.08] px-3 pt-3 dark:bg-[hsl(var(--factory-hue)_64%_12%)] sm:mx-4 sm:px-4"
+          ? "mx-3 mt-2 rounded-2xl border border-brand/20 bg-success/[0.08] px-3 pt-3 dark:bg-[hsl(var(--factory-hue)_64%_12%)] sm:mx-4 sm:px-4"
           : activeTab === "proformas"
-            ? "mx-3 mt-2 rounded-2xl border border-violet-500/20 bg-blue-500/[0.09] px-3 pt-3 dark:bg-[hsl(var(--factory-hue)_43%_15%)] sm:mx-4 sm:px-4"
+            ? "mx-3 mt-2 rounded-2xl border border-brand/20 bg-brand/[0.09] px-3 pt-3 dark:bg-[hsl(var(--factory-hue)_43%_15%)] sm:mx-4 sm:px-4"
             : pendingSelected
-              ? "mx-3 mt-2 rounded-2xl border border-blue-500/20 bg-blue-500/[0.08] px-3 pt-3 dark:bg-[hsl(var(--factory-hue)_76%_18%)] sm:mx-4 sm:px-4"
+              ? "mx-3 mt-2 rounded-2xl border border-brand/20 bg-brand/[0.08] px-3 pt-3 dark:bg-[hsl(var(--factory-hue)_76%_18%)] sm:mx-4 sm:px-4"
               : "px-4 pt-3"
       }
     >
@@ -168,15 +167,15 @@ function InvoicingHeader({ activeTab, pendingSelected }: { activeTab: InvoicingT
           subtitle={t("factory-setup.manageProformasInvoicesAnd")}
           icon={
             activeTab === "invoices" ? (
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500 text-white shadow-lg shadow-emerald-500/15">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-success-strong text-white shadow-lg shadow-success/15">
                 <FileText className="h-6 w-6" />
               </span>
             ) : activeTab === "proformas" ? (
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-500 text-white shadow-lg shadow-violet-500/20">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand text-white shadow-lg shadow-brand/20">
                 <FileText className="h-6 w-6" />
               </span>
             ) : pendingSelected ? (
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-500 text-white shadow-lg shadow-blue-500/20">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand text-white shadow-lg shadow-brand/20">
                 <Truck className="h-6 w-6" />
               </span>
             ) : (

@@ -80,14 +80,14 @@ export default function BaleProductsBilingual({ embedded = false }: { embedded?:
       dir={language === "ar" ? "rtl" : "ltr"}
     >
       <div className="w-full min-w-0 max-w-full px-3 pt-4 sm:px-6 sm:pt-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-muted px-4 py-3 shadow-sm dark:border-blue-400/20 dark:bg-card  ">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/80 bg-muted px-4 py-3 shadow-sm dark:bg-card  ">
           <div className="flex items-center gap-2 flex-wrap">
             <Select
               value={translationFilter}
               onValueChange={(value) => setTranslationFilter(value as TranslationFilter)}
             >
               <SelectTrigger
-                className="h-9 w-56 rounded-md border-border bg-white/90 dark:border-blue-300/20 dark:bg-card"
+                className="h-9 w-56 rounded-md border-border bg-white/90 dark:bg-card"
                 data-testid="select-translation-status"
               >
                 <SelectValue />
@@ -112,7 +112,7 @@ export default function BaleProductsBilingual({ embedded = false }: { embedded?:
                     : t("product-names.searchEnglishArabicOr")
               }
               wrapperClassName="min-w-[220px] flex-1 sm:w-80 sm:flex-none"
-              className="h-9 rounded-md border-border bg-white/90 text-sm dark:border-blue-300/20 dark:bg-card"
+              className="h-9 rounded-md border-border bg-white/90 text-sm dark:bg-card"
               dir="auto"
             />
             {isAdmin && recordChanges.canCreate("POST", API.factory.categories.path) && (

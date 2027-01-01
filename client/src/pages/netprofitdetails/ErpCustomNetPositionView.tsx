@@ -67,7 +67,7 @@ function CustomSide({
       ? "text-success-soft-foreground"
       : side === "liabilities"
         ? "text-destructive-soft-foreground"
-        : "text-violet-600 dark:text-violet-400";
+        : "text-brand-soft-foreground";
   return (
     <section className="space-y-1" aria-label={title}>
       <div className={`flex items-center gap-1.5 mb-2 text-xs font-semibold uppercase tracking-wide ${color}`}>

@@ -73,8 +73,8 @@ export function FactoryProformasHeader(props: FactoryProformasHeaderProps) {
           className="grid grid-cols-2 gap-3 px-4 pt-5 sm:px-6 lg:grid-cols-4"
           aria-label={t("factory-sales.activeProformaOverview")}
         >
-          <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-violet-500/20 bg-blue-500/[0.12] p-3.5 shadow-sm dark:border-violet-400/25 dark:bg-blue-500/25 ">
-            <span className="rounded-xl bg-violet-500/15 p-2.5 text-violet-700 dark:bg-violet-400/20 dark:text-violet-200">
+          <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-brand/20 bg-brand/[0.12] p-3.5 shadow-sm ">
+            <span className="rounded-xl bg-brand/15 p-2.5 text-brand-soft-foreground">
               <FileText className="h-5 w-5" />
             </span>
             <div className="min-w-0">
@@ -84,7 +84,7 @@ export function FactoryProformasHeader(props: FactoryProformasHeaderProps) {
               <div className="text-xs text-muted-foreground">{t("factory-sales.totalLines")}</div>
             </div>
           </div>
-          <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-success-soft-border bg-emerald-500/[0.12] p-3.5 shadow-sm dark:bg-emerald-500/20 ">
+          <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-success-soft-border bg-success/[0.12] p-3.5 shadow-sm ">
             <span className="rounded-xl bg-success-soft p-2.5 text-success-soft-foreground">
               <Boxes className="h-5 w-5" />
             </span>
@@ -95,8 +95,8 @@ export function FactoryProformasHeader(props: FactoryProformasHeaderProps) {
               <div className="text-xs text-muted-foreground">{t("factory-sales.totalBales")}</div>
             </div>
           </div>
-          <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-blue-500/20 bg-blue-500/[0.12] p-3.5 shadow-sm dark:border-blue-400/25 dark:bg-blue-500/20 ">
-            <span className="rounded-xl bg-blue-500/15 p-2.5 text-blue-700 dark:bg-blue-400/20 dark:text-blue-200">
+          <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-brand/20 bg-brand/[0.12] p-3.5 shadow-sm ">
+            <span className="rounded-xl bg-brand/15 p-2.5 text-brand-soft-foreground">
               <Weight className="h-5 w-5" />
             </span>
             <div className="min-w-0">
@@ -107,7 +107,7 @@ export function FactoryProformasHeader(props: FactoryProformasHeaderProps) {
             </div>
           </div>
           {!hideProformaPrice && (
-            <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-warning-soft-border bg-amber-500/[0.12] p-3.5 shadow-sm dark:bg-amber-500/20 ">
+            <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-warning-soft-border bg-warning/[0.12] p-3.5 shadow-sm ">
               <span className="rounded-xl bg-warning-soft p-2.5 text-warning-soft-foreground">
                 <Wallet className="h-5 w-5" />
               </span>
@@ -145,10 +145,10 @@ export function FactoryProformasHeader(props: FactoryProformasHeaderProps) {
       </div>
 
       {/* ── Customer picker ──────────────────────────────────────────────── */}
-      <div className="mx-4 rounded-2xl border border-border/70 bg-card/70 px-4 py-4 shadow-sm dark:bg-slate-900/60 sm:mx-6">
+      <div className="mx-4 rounded-2xl border border-border/70 bg-card/70 px-4 py-4 shadow-sm sm:mx-6">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-3 min-w-[220px] flex-1 max-w-sm">
-            <Users className="h-4 w-4 text-violet-600 dark:text-violet-300 shrink-0" />
+            <Users className="h-4 w-4 text-brand-soft-foreground shrink-0" />
             {customersLoading ? (
               <Skeleton className="h-9 flex-1" />
             ) : (

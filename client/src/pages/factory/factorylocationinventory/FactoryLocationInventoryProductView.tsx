@@ -165,16 +165,16 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
       {inventoryReady(inventory) && (
         <div className="inventory-kpi-grid grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           <BreakdownStatCard
-            icon={<Package className="h-4 w-4 text-blue-400" />}
+            icon={<Package className="h-4 w-4 text-brand-soft-foreground" />}
             label={t("factory-stock.totalBales")}
             total={(metrics.regularBales + metrics.specialBales).toLocaleString()}
             regular={metrics.regularBales.toLocaleString()}
             special={metrics.specialBales.toLocaleString()}
             unit={t("factory-stock.bales2")}
-            accent="bg-blue-500/10"
+            accent="bg-brand/10"
           />
           <BreakdownStatCard
-            icon={<Weight className="h-4 w-4 text-emerald-400" />}
+            icon={<Weight className="h-4 w-4 text-success-soft-foreground" />}
             label={t("factory-stock.totalKg")}
             total={inventory.fmt(metrics.regularKg + metrics.specialKg)}
             regular={inventory.fmt(metrics.regularKg)}

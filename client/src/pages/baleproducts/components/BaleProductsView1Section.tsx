@@ -77,7 +77,7 @@ export function BaleProductsView1Section({
 >) {
   const { t, tNode } = useModuleTranslation(baleproductsCatalog);
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/70 bg-muted px-4 py-4 dark:border-blue-300/15 dark:bg-card  ">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 bg-muted px-4 py-4 dark:bg-card  ">
       <ProductListToolbar
         selectedIds={selectedIds}
         canChangeExistingRecords={canChangeExistingRecords}
@@ -95,7 +95,7 @@ export function BaleProductsView1Section({
           }}
           placeholder={t("baleproducts.searchByNameOr")}
           wrapperClassName="w-56"
-          className="h-9 rounded-xl border-border bg-white/90 text-sm shadow-sm focus-visible:ring-blue-500 dark:border-blue-300/20 dark:bg-card"
+          className="h-9 rounded-xl border-border bg-white/90 text-sm shadow-sm focus-visible:ring-brand dark:bg-card"
           data-testid="input-search-products"
           clearTestId="button-clear-search"
         />
@@ -342,7 +342,7 @@ function renderPriceMenu(
 function FilterTrigger(props: { label: string; name: string; placeholder: string; width: string }) {
   return (
     <SelectTrigger
-      className={`h-9 ${props.width} rounded-xl border-border bg-white/90 text-sm shadow-sm dark:border-blue-300/20 dark:bg-card`}
+      className={`h-9 ${props.width} rounded-xl border-border bg-white/90 text-sm shadow-sm dark:bg-card`}
       aria-label={props.label}
       data-testid={`select-filter-${props.name}`}
     >

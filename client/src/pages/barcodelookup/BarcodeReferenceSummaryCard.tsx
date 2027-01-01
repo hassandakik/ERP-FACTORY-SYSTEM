@@ -46,7 +46,7 @@ export function BarcodeReferenceSummaryCard({
   const renderLostStatus = () =>
     baleInfo && baleInfo.status !== "LOST" && !baleInfo.archivedRecord && model.canChangeExistingRecords ? (
       <button
-        className="group flex items-center gap-2 rounded-md text-start transition-colors hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-blue-500 dark:hover:text-blue-300"
+        className="group flex items-center gap-2 rounded-md text-start transition-colors hover:text-brand-soft-foreground focus-visible:outline-2 focus-visible:outline-brand"
         onClick={() =>
           model.setWeightEditBale({
             id: baleInfo.id,
@@ -65,7 +65,7 @@ export function BarcodeReferenceSummaryCard({
       </span>
     );
   const renderClock = () => (
-    <div className="grid grid-cols-2 gap-4 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 shadow-inner shadow-slate-100 dark:border-slate-600/30 dark:bg-slate-900/60 dark:shadow-none lg:grid-cols-4 lg:gap-5 lg:p-5">
+    <div className="grid grid-cols-2 gap-4 rounded-xl border border-border/80 bg-muted/70 p-4 shadow-inner shadow-ink dark:shadow-none lg:grid-cols-4 lg:gap-5 lg:p-5">
       <div>
         <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">
           {t("barcodelookup.referenceNumber")}
@@ -104,7 +104,7 @@ export function BarcodeReferenceSummaryCard({
   return (
     <div className="space-y-4 p-3 sm:p-5">
       {renderClock()}
-      <div className="flex flex-wrap items-center gap-5 rounded-xl border border-slate-200/80 bg-white p-4 dark:border-slate-600/30 dark:bg-slate-900/35 sm:gap-8">
+      <div className="flex flex-wrap items-center gap-5 rounded-xl border border-border/80 bg-card p-4 sm:gap-8">
         <div>
           <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">
             {baleInfo ? t("barcodelookup.actualWeight") : t("barcodelookup.approxWeight")}
@@ -118,7 +118,7 @@ export function BarcodeReferenceSummaryCard({
       </div>
 
       {baleInfo && (
-        <div className="flex flex-wrap items-start gap-x-8 gap-y-3 rounded-xl border border-indigo-100/70 bg-indigo-50/40 p-4 dark:border-indigo-300/15 dark:bg-indigo-400/5">
+        <div className="flex flex-wrap items-start gap-x-8 gap-y-3 rounded-xl border border-brand-soft-border bg-brand-soft/40 p-4">
           {renderLocation(result, baleInfo)}
           {(baleInfo.stockEntryDate || baleInfo.finalizedAt) && (
             <InfoRow

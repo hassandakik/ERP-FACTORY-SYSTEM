@@ -60,7 +60,7 @@ export function FactoryLoadingDispatchLifecycleDialog({
       <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <LockKeyhole className="h-5 w-5 text-blue-600" /> {t("factory-loading.endDispatch")}
+            <LockKeyhole className="h-5 w-5 text-brand-soft-foreground" /> {t("factory-loading.endDispatch")}
           </DialogTitle>
           <DialogDescription>{t("factory-loading.reviewTheCurrentPhysical")}</DialogDescription>
         </DialogHeader>

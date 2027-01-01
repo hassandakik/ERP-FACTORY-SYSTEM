@@ -83,7 +83,7 @@ export function BaleProductsView1(props: { model: Model; showColors: boolean }) 
       <EmptyState onCreateClick={openCreateDialog} />
     );
   return (
-    <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm dark:border-blue-400/20 dark:bg-card">
+    <section className="overflow-hidden rounded-2xl border border-border/90 bg-white shadow-sm dark:bg-card">
       {/* Toolbar */}
       <BaleProductsView1Section
         bulkToggleActiveMutation={bulkToggleActiveMutation}
@@ -155,15 +155,15 @@ export function BaleProductsView1(props: { model: Model; showColors: boolean }) 
             </div>
             <Table
               mobileLayout="cards"
-              wrapperClassName="max-h-(--workspace-table-max-height) overflow-auto rounded-none border-x-0 border-b-0 dark:border-blue-400/10"
-              className="[&_td]:border-slate-200/70 dark:[&_td]:border-blue-200/10"
+              wrapperClassName="max-h-(--workspace-table-max-height) overflow-auto rounded-none border-x-0 border-b-0 dark:border-brand/10"
+              className="[&_td]:border-border/70"
             >
               {renderSelectAll(hiddenProducts, selectedIds, toggleSelectAll, hiddenHeaders)}
               <TableBody>
                 {hiddenProducts.map((product) => (
                   <TableRow
                     key={product.id}
-                    className={selectedIds.has(product.id) ? "bg-blue-50/80 dark:bg-blue-500/15" : ""}
+                    className={selectedIds.has(product.id) ? "bg-brand-soft/80" : ""}
                     data-testid={`row-hidden-product-${product.id}`}
                   >
                     <TableCell onClick={(e) => e.stopPropagation()}>
@@ -229,7 +229,7 @@ function renderSelectAll(
 ) {
   return (
     <TableHeader className="sticky top-0 z-30 bg-muted dark:bg-card">
-      <TableRow className="border-b border-border bg-muted text-foreground hover:bg-muted dark:border-blue-300/20 dark:bg-card dark:text-blue-100 dark:hover:bg-card">
+      <TableRow className="border-b border-border bg-muted text-foreground hover:bg-muted dark:bg-card dark:hover:bg-card">
         <TableHead className="w-8">
           <Checkbox
             checked={hiddenProducts.length > 0 && hiddenProducts.every((p) => selectedIds.has(p.id))}

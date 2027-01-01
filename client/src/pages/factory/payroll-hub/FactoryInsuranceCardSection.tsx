@@ -98,7 +98,7 @@ export function FactoryInsuranceCardSection({
 >) {
   const { t } = useModuleTranslation(factoryPayrollCatalog);
   return (
-    <Card className="overflow-hidden rounded-2xl border-border bg-white shadow-sm dark:bg-[hsl(var(--factory-hue)_58%_10%)] dark:shadow-lg dark:shadow-blue-950/20">
+    <Card className="overflow-hidden rounded-2xl border-border bg-white shadow-sm dark:bg-[hsl(var(--factory-hue)_58%_10%)] dark:shadow-lg dark:shadow-brand/20">
       <CardContent className="p-0">
         {isLoading ? (
           <LoadingState className="border-0" />
@@ -145,7 +145,7 @@ export function FactoryInsuranceCardSection({
                   <span
                     className={
                       m.nationality
-                        ? `inline-flex rounded-lg px-2.5 py-1 text-xs font-semibold ${m.nationality.toLowerCase() === "lebanese" ? "bg-violet-100 text-violet-800 dark:bg-violet-500/20 dark:text-violet-200" : "bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-200"}`
+                        ? `inline-flex rounded-lg px-2.5 py-1 text-xs font-semibold ${m.nationality.toLowerCase() === "lebanese" ? "bg-brand-soft text-brand-soft-foreground" : "bg-brand-soft text-brand-soft-foreground"}`
                         : "text-muted-foreground"
                     }
                   >
@@ -182,7 +182,7 @@ export function FactoryInsuranceCardSection({
                       className="gap-1.5 rounded-full border border-success-soft-border bg-success-soft px-2.5 py-1 text-success-soft-foreground"
                       data-testid={`badge-status-${m.id}`}
                     >
-                      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-500" />{" "}
+                      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-success" />{" "}
                       {t("factory-payroll.active")}
                     </Badge>
                   ) : (

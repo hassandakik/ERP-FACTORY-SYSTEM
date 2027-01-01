@@ -25,7 +25,7 @@ export interface V5MobileCardActions {
 function balanceTone(value: number) {
   if (value < 0) return "bg-destructive/10 text-destructive ring-destructive/30";
   if (value === 0) return "bg-muted text-muted-foreground ring-border";
-  return "bg-success-soft text-success-soft-foreground ring-green-500/30";
+  return "bg-success-soft text-success-soft-foreground ring-success/30";
 }
 
 function V5MobileCardHeader({ row, isShortage }: { row: Row; isShortage: boolean }) {
@@ -78,7 +78,7 @@ function V5MobileStats({ row, isShortage }: { row: Row; isShortage: boolean }) {
       <V5MobileStat
         label={t("factory-sales.totalLoaded")}
         value={row.totalLoaded}
-        className="text-blue-600 dark:text-blue-400"
+        className="text-brand-soft-foreground"
       />
       <V5MobileStat
         label={t("factory-sales.availableBalance")}

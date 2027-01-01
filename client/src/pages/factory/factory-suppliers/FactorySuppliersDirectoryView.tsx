@@ -28,7 +28,7 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
   return (
     <div
       data-testid="factory-suppliers-directory"
-      className="relative isolate space-y-5 rounded-3xl border border-slate-200/80 bg-muted p-4 shadow-sm sm:p-6 dark:border-[hsl(var(--factory-hue)_50%_22%)] dark:bg-[hsl(var(--factory-hue)_73%_10%)] dark:shadow-[0_18px_48px_rgba(0,0,0,0.22)]"
+      className="relative isolate space-y-5 rounded-3xl border border-border/80 bg-muted p-4 shadow-sm sm:p-6 dark:border-[hsl(var(--factory-hue)_50%_22%)] dark:bg-[hsl(var(--factory-hue)_73%_10%)] dark:shadow-[0_18px_48px_rgba(0,0,0,0.22)]"
     >
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         {/* Parties hub "Suppliers" tab: the hub PageHeader titles the page, so no second page title here. */}
@@ -176,13 +176,13 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
           return (
             <div
               key={supplier.id}
-              className="relative flex flex-col gap-3 overflow-hidden rounded-2xl border border-border bg-white/90 p-4 shadow-sm transition-colors hover:border-blue-300 hover:bg-blue-50/50 lg:flex-row lg:items-center lg:gap-4 dark:border-[hsl(var(--factory-hue)_41%_26%)] dark:bg-[hsl(var(--factory-hue)_52%_13%)]/90 dark:hover:border-blue-500/50 dark:hover:bg-[hsl(var(--factory-hue)_56%_18%)]"
+              className="relative flex flex-col gap-3 overflow-hidden rounded-2xl border border-border bg-white/90 p-4 shadow-sm transition-colors hover:border-brand-soft-border hover:bg-brand-soft/50 lg:flex-row lg:items-center lg:gap-4 dark:border-[hsl(var(--factory-hue)_41%_26%)] dark:bg-[hsl(var(--factory-hue)_52%_13%)]/90 dark:hover:bg-[hsl(var(--factory-hue)_56%_18%)]"
             >
               <div
                 className={
                   isBroker
-                    ? "absolute inset-y-3 start-0 w-1 rounded-e-full bg-emerald-500"
-                    : "absolute inset-y-3 start-0 w-1 rounded-e-full bg-blue-500"
+                    ? "absolute inset-y-3 start-0 w-1 rounded-e-full bg-success"
+                    : "absolute inset-y-3 start-0 w-1 rounded-e-full bg-brand"
                 }
                 aria-hidden="true"
               />

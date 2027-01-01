@@ -100,14 +100,14 @@ export default function FactoryLoadingDispatchScanner(props: Props & { embedded?
         className={
           embedded
             ? "border-0 bg-transparent shadow-none"
-            : "border-blue-200 bg-white dark:border-blue-500/30 dark:bg-[hsl(var(--factory-hue)_53%_13%)]"
+            : "border-brand-soft-border bg-white dark:bg-[hsl(var(--factory-hue)_53%_13%)]"
         }
       >
         <CardContent className={embedded ? "space-y-3 p-0" : "space-y-4 p-4 sm:p-5"}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="flex items-center gap-2 text-sm font-bold">
-                <ScanLine className="h-5 w-5 text-blue-500" /> {t("factory-loading.truckBarcodeVerification")}
+                <ScanLine className="h-5 w-5 text-primary" /> {t("factory-loading.truckBarcodeVerification")}
               </h3>
               {!embedded && (
                 <p className="mt-1 text-xs text-muted-foreground">{t("factory-loading.scanTheExactReference")}</p>
@@ -154,7 +154,7 @@ export default function FactoryLoadingDispatchScanner(props: Props & { embedded?
           )}
           {!writable && <p className="text-sm text-muted-foreground">{t("factory-loading.thisTripCannotAccept")}</p>}
           {pendingCount > 0 && (
-            <div className="flex items-center gap-2 text-xs text-blue-600 dark:text-sky-300" role="status">
+            <div className="flex items-center gap-2 text-xs text-brand-soft-foreground" role="status">
               <Loader2 className="h-3.5 w-3.5 animate-spin" />{" "}
               {tNode("factory-loading.barcodeSBeingProcessed", { pendingCount })}
             </div>

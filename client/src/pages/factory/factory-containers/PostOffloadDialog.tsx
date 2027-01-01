@@ -162,7 +162,7 @@ export function PostOffloadDialog(props: PostOffloadDialogProps) {
           <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
-                <Pencil className="h-5 w-5 text-blue-500" /> {t("factory-containers.editPostOffloadCharge")}
+                <Pencil className="h-5 w-5 text-primary" /> {t("factory-containers.editPostOffloadCharge")}
               </DialogTitle>
               <DialogDescription>
                 {tNode("factory-containers.containerEditingCharge", {

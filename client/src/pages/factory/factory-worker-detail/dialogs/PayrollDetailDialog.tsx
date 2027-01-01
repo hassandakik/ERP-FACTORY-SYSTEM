@@ -204,7 +204,7 @@ export function PayrollDetailDialog({
                     const statusColors: Record<string, string> = {
                       Present: "text-success-soft-foreground",
                       Late: "text-warning-soft-foreground",
-                      "Half Day": "text-blue-700 dark:text-blue-400",
+                      "Half Day": "text-brand-soft-foreground",
                       Absent: "text-destructive-soft-foreground",
                     };
                     return { att, dayName, statusColors };

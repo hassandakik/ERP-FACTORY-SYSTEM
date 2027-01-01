@@ -60,8 +60,8 @@ export const FACTORY_NOTIFICATION_EVENTS = [
     get group() {
       return notificationSettingsText("notification-settings.production");
     },
-    color: "text-blue-500",
-    bg: "bg-blue-500/10",
+    color: "text-brand-soft-foreground",
+    bg: "bg-brand/10",
   },
   {
     id: "FACTORY_MIX_BATCH_COMPLETED",
@@ -75,8 +75,8 @@ export const FACTORY_NOTIFICATION_EVENTS = [
     get group() {
       return notificationSettingsText("notification-settings.production");
     },
-    color: "text-blue-500",
-    bg: "bg-blue-500/10",
+    color: "text-brand-soft-foreground",
+    bg: "bg-brand/10",
   },
   {
     id: "FACTORY_DISPATCH_TRIP_CREATED",
@@ -90,8 +90,8 @@ export const FACTORY_NOTIFICATION_EVENTS = [
     get group() {
       return notificationSettingsText("notification-settings.dispatch");
     },
-    color: "text-blue-500",
-    bg: "bg-blue-500/10",
+    color: "text-brand-soft-foreground",
+    bg: "bg-brand/10",
   },
   {
     id: "FACTORY_DISPATCH_TRIP_CLOSED",
@@ -135,8 +135,8 @@ export const FACTORY_NOTIFICATION_EVENTS = [
     get group() {
       return notificationSettingsText("notification-settings.dispatch");
     },
-    color: "text-blue-500",
-    bg: "bg-blue-500/10",
+    color: "text-brand-soft-foreground",
+    bg: "bg-brand/10",
   },
   {
     id: "FACTORY_DISPATCH_TRIP_REVERSED",
@@ -150,8 +150,8 @@ export const FACTORY_NOTIFICATION_EVENTS = [
     get group() {
       return notificationSettingsText("notification-settings.dispatch");
     },
-    color: "text-blue-500",
-    bg: "bg-blue-500/10",
+    color: "text-brand-soft-foreground",
+    bg: "bg-brand/10",
   },
   {
     id: "FACTORY_ATTENDANCE_UPDATED",
@@ -165,8 +165,8 @@ export const FACTORY_NOTIFICATION_EVENTS = [
     get group() {
       return notificationSettingsText("notification-settings.attendance");
     },
-    color: "text-blue-500",
-    bg: "bg-blue-500/10",
+    color: "text-brand-soft-foreground",
+    bg: "bg-brand/10",
   },
   {
     id: "LOADING_STARTED",
@@ -180,8 +180,8 @@ export const FACTORY_NOTIFICATION_EVENTS = [
     get group() {
       return notificationSettingsText("notification-settings.loading");
     },
-    color: "text-blue-500",
-    bg: "bg-blue-500/10",
+    color: "text-brand-soft-foreground",
+    bg: "bg-brand/10",
   },
   {
     id: "LOADING_FINALIZED",

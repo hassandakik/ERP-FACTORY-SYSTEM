@@ -134,7 +134,7 @@ export function FactoryEmployeeBonusesTabSectionContent({
           rows={shownBonuses}
           rowKey={(b) => b.id}
           rowProps={(b) => ({
-            className: "even:bg-muted/20 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/15",
+            className: "even:bg-muted/20 hover:bg-success-soft/50",
             "data-testid": `row-bonus-${b.id}`,
           })}
         />

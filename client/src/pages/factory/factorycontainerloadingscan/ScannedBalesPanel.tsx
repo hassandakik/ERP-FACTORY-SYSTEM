@@ -73,7 +73,7 @@ function RemovalLog({ model }: { model: FactoryContainerLoadingScanModel }) {
   if (!orderId || baleRemovals.length === 0) return null;
 
   return (
-    <div className="mt-3 overflow-hidden rounded-2xl border border-blue-100/80 bg-white/90 dark:border-blue-500/20 dark:bg-[hsl(var(--factory-hue)_53%_13%)]/90">
+    <div className="mt-3 overflow-hidden rounded-2xl border border-brand-soft-border bg-white/90 dark:bg-[hsl(var(--factory-hue)_53%_13%)]/90">
       <button
         className="flex w-full items-center justify-between gap-2 px-4 py-3 text-sm font-medium transition-colors hover:bg-muted/30"
         onClick={() => model.setShowRemovalLog((v) => !v)}
@@ -205,8 +205,8 @@ export function ScannedBalesPanel({ model }: { model: FactoryContainerLoadingSca
   return (
     <div className="flex min-h-0 min-w-0 flex-col xl:w-[60%]">
       <div
-        className={`flex min-h-0 flex-1 flex-col overflow-hidden rounded-[22px] border border-blue-100/90 bg-white shadow-[0_18px_48px_-40px_hsl(var(--factory-hue)_71%_40%_/_0.75)] transition-all duration-300 dark:border-blue-500/25 dark:bg-[hsl(var(--factory-hue)_50%_13%)] ${
-          scanFlash === "success" ? "ring-2 ring-green-500/80" : scanFlash === "error" ? "ring-2 ring-red-500/80" : ""
+        className={`flex min-h-0 flex-1 flex-col overflow-hidden rounded-[22px] border border-brand-soft-border bg-white shadow-[0_18px_48px_-40px_hsl(var(--factory-hue)_71%_40%_/_0.75)] transition-all duration-300 dark:bg-[hsl(var(--factory-hue)_50%_13%)] ${
+          scanFlash === "success" ? "ring-2 ring-success/80" : scanFlash === "error" ? "ring-2 ring-destructive/80" : ""
         }`}
       >
         <div
@@ -215,11 +215,11 @@ export function ScannedBalesPanel({ model }: { model: FactoryContainerLoadingSca
               ? "bg-success-soft"
               : scanFlash === "error"
                 ? "bg-destructive-soft"
-                : " bg-blue-50/90 dark:bg-[hsl(var(--factory-hue)_58%_18%)] "
+                : " bg-brand-soft/90 dark:bg-[hsl(var(--factory-hue)_58%_18%)] "
           }`}
         >
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-blue-200 bg-blue-100/90 text-blue-600 dark:border-blue-400/25 dark:bg-blue-500/15 dark:text-sky-400">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-brand-soft-border bg-brand-soft/90 text-brand-soft-foreground">
               <ScanLine className="h-5 w-5" />
             </div>
             <BalesHeaderSection model={model} />
@@ -232,10 +232,10 @@ export function ScannedBalesPanel({ model }: { model: FactoryContainerLoadingSca
 
           {viewMode === "detailed" && lastScannedRef && (
             <div
-              className="mb-3 flex items-center gap-3 rounded-xl border border-green-200/80 bg-green-50/80 px-3 py-2.5 dark:border-green-800 dark:bg-green-950/30"
+              className="mb-3 flex items-center gap-3 rounded-xl border border-success-soft-border bg-success-soft/80 px-3 py-2.5"
               data-testid="banner-last-scanned"
             >
-              <div className="h-2.5 w-2.5 shrink-0 rounded-full bg-green-500" />
+              <div className="h-2.5 w-2.5 shrink-0 rounded-full bg-success" />
               <div className="min-w-0 flex-1">
                 <div className="text-[11px] font-semibold uppercase tracking-wider text-success-soft-foreground">
                   {model.tr("lastScanned")}

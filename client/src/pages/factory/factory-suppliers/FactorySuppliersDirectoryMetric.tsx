@@ -16,14 +16,14 @@ export function Metric({
   tone: "blue" | "emerald" | "violet";
 }) {
   const styles = {
-    blue: "border-blue-200 bg-blue-50 dark:border-blue-500/50 dark:bg-[hsl(var(--factory-hue)_70%_21%)] ",
+    blue: "border-brand-soft-border bg-brand-soft dark:bg-[hsl(var(--factory-hue)_70%_21%)] ",
     emerald: "border-success-soft-border bg-success-soft dark:bg-card ",
-    violet: "border-violet-200 bg-blue-50 dark:border-violet-500/50 dark:bg-[hsl(var(--factory-hue)_43%_22%)] ",
+    violet: "border-brand-soft-border bg-brand-soft dark:bg-[hsl(var(--factory-hue)_43%_22%)] ",
   };
   const iconStyles = {
-    blue: "bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300",
+    blue: "bg-brand-soft text-brand-soft-foreground",
     emerald: "bg-success-soft text-success-soft-foreground",
-    violet: "bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300",
+    violet: "bg-brand-soft text-brand-soft-foreground",
   };
   return (
     <div className={"flex min-h-28 items-center gap-3 rounded-2xl border p-4 shadow-sm " + styles[tone]}>

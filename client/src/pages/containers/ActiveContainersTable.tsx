@@ -132,7 +132,7 @@ export function ActiveContainersTable({
                   />
                   {container.linkedDestinationCompanyName && (
                     <span
-                      className="inline-flex max-w-full items-center gap-1 rounded-md bg-violet-500/10 px-2 py-0.5 text-xs font-medium text-violet-700 dark:text-violet-300"
+                      className="inline-flex max-w-full items-center gap-1 rounded-md bg-brand/10 px-2 py-0.5 text-xs font-medium text-brand-soft-foreground"
                       title={t("containers.destination")}
                       data-testid={`text-container-destination-${container.id}`}
                     >
@@ -142,7 +142,7 @@ export function ActiveContainersTable({
                   )}
                 </div>
                 {container.linkedParentCompanyName ? (
-                  <p className="text-xs font-medium text-blue-600 dark:text-blue-400 mt-0.5">
+                  <p className="text-xs font-medium text-brand-soft-foreground mt-0.5">
                     {tNode("containers.linkedToParentCompany", {
                       linkedParentCompanyName: container.linkedParentCompanyName,
                     })}

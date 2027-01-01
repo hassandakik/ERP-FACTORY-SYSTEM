@@ -14,7 +14,7 @@ function scanOutcomeBadgeColor(last: CameraState["last"]): string {
     ? "bg-success-soft text-success-soft-foreground border-success"
     : last?.outcome === "rejected" || last?.outcome === "duplicate"
       ? "bg-destructive-soft text-destructive-soft-foreground border-destructive"
-      : "bg-muted text-foreground border-slate-400";
+      : "bg-muted text-foreground border-border";
 }
 
 /** Torch toggle and manual-entry submit for the current render's camera state. */

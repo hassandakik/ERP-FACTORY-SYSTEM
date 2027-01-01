@@ -15,7 +15,7 @@ export function StatusDiffFooterRow({
 }) {
   const { t } = useModuleTranslation(factorySetupCatalog);
   return (
-    <tr className="bg-amber-500/[0.10] dark:bg-amber-950/35">
+    <tr className="bg-warning/[0.10]">
       <td className="border-t-2 border-e border-warning-soft-border px-4 py-3">
         <span className="text-xs font-semibold text-warning-soft-foreground">{t("factory-setup.difference")}</span>
       </td>

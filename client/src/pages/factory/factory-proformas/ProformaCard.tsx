@@ -131,7 +131,7 @@ export function ProformaCard(props: ProformaCardProps) {
       >
         <Star
           className={
-            proforma.isActive ? "h-4 w-4 fill-yellow-400 text-warning-soft-foreground" : "h-4 w-4 text-muted-foreground"
+            proforma.isActive ? "h-4 w-4 fill-warning text-warning-soft-foreground" : "h-4 w-4 text-muted-foreground"
           }
         />
       </Button>
@@ -178,18 +178,18 @@ export function ProformaCard(props: ProformaCardProps) {
   return (
     <div
       data-testid={`card-proforma-${proforma.id}`}
-      className={`overflow-hidden rounded-2xl border border-violet-500/15 bg-card shadow-sm transition-shadow dark:border-violet-400/20 ${isExpanded ? "shadow-md shadow-violet-500/5" : "hover:shadow-md"} ${!proforma.isActive ? "opacity-60" : ""}`}
+      className={`overflow-hidden rounded-2xl border border-brand/15 bg-card shadow-sm transition-shadow ${isExpanded ? "shadow-md shadow-brand/5" : "hover:shadow-md"} ${!proforma.isActive ? "opacity-60" : ""}`}
     >
       {/* Card header row */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-violet-500/10 bg-blue-500/[0.10] px-4 py-3.5 dark:bg-blue-600/25 sm:px-5">
+      <div className="flex flex-wrap items-center gap-2 border-b border-brand/10 bg-brand/[0.10] px-4 py-3.5 sm:px-5">
         {/* Expand toggle */}
         <button
-          className="flex min-w-[170px] flex-1 items-center gap-2.5 rounded-lg text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+          className="flex min-w-[170px] flex-1 items-center gap-2.5 rounded-lg text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           onClick={onToggleExpand}
           data-testid={`button-expand-proforma-${proforma.id}`}
         >
           {isExpanded ? (
-            <ChevronDown className="h-4 w-4 shrink-0 text-violet-600 dark:text-violet-300" />
+            <ChevronDown className="h-4 w-4 shrink-0 text-brand-soft-foreground" />
           ) : (
             <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0 rtl:-scale-x-100" />
           )}

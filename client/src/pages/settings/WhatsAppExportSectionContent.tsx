@@ -17,7 +17,7 @@ function RecipientName({ recipient: r }: { recipient: Recipient }) {
   return (
     <div className="flex items-center gap-2 min-w-0">
       {r.isGroup ? (
-        <Users className="h-4 w-4 shrink-0 text-blue-500" />
+        <Users className="h-4 w-4 shrink-0 text-brand-soft-foreground" />
       ) : (
         <MessageSquare className="h-4 w-4 shrink-0 text-success-soft-foreground" />
       )}

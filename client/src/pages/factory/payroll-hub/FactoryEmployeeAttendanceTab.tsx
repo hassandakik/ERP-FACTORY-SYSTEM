@@ -48,9 +48,9 @@ export default function FactoryEmployeeAttendanceTab() {
   } = useFactoryEmployeeAttendanceTabState();
 
   return (
-    <div className="space-y-5 rounded-2xl border border-slate-200/70 bg-slate-50/80 p-3 shadow-sm sm:p-5 dark:border-blue-400/10 dark:bg-[hsl(var(--factory-hue)_62%_12%)]  ">
+    <div className="space-y-5 rounded-2xl border border-border/70 bg-muted/80 p-3 shadow-sm sm:p-5 dark:bg-[hsl(var(--factory-hue)_62%_12%)]  ">
       <FactoryMachineAttendanceCard date={selectedDate} kind="employee" />
-      <div className="inline-flex flex-wrap gap-2 rounded-xl border border-border bg-white/80 p-1.5 shadow-sm dark:border-blue-400/20 dark:bg-slate-900/70">
+      <div className="inline-flex flex-wrap gap-2 rounded-xl border border-border bg-card/80 p-1.5 shadow-sm">
         <Button
           variant={mode === "daily" ? "default" : "outline"}
           onClick={() => setMode("daily")}
@@ -73,7 +73,7 @@ export default function FactoryEmployeeAttendanceTab() {
         <PerEmployeeView key={selectedCompany?.id ?? "no-company"} />
       ) : (
         <>
-          <Card className="rounded-2xl border-slate-200/90 bg-white/90 shadow-sm dark:border-blue-400/25 dark:bg-[hsl(var(--factory-hue)_53%_16%)]/80">
+          <Card className="rounded-2xl border-border/90 bg-white/90 shadow-sm dark:bg-[hsl(var(--factory-hue)_53%_16%)]/80">
             <CardContent className="px-4 py-4 sm:px-5 sm:py-5">
               <div className="flex flex-wrap items-end gap-3 sm:gap-4">
                 <div className="flex flex-col gap-1">
@@ -86,7 +86,7 @@ export default function FactoryEmployeeAttendanceTab() {
                     max={attendanceToday()}
                     value={selectedDate}
                     onChange={(e) => setSelectedDate(e.target.value)}
-                    className="h-10 w-44 rounded-xl border-border bg-white dark:bg-slate-950/40"
+                    className="h-10 w-44 rounded-xl border-border bg-card"
                     data-testid="input-attendance-date"
                   />
                 </div>
@@ -195,7 +195,7 @@ function TotalEmployeesCard({ counts }: Pick<ReturnType<typeof useFactoryEmploye
       icon={<Users className="h-5 w-5" />}
       label={t("factory-payroll.total")}
       value={counts.total}
-      color="text-blue-800 dark:text-blue-100"
+      color="text-brand-soft-foreground"
       testId="stat-total"
     />
   );

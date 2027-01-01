@@ -186,13 +186,13 @@ function ProfitTotals({ revenue, expenses, netProfit }: { revenue: number; expen
   const { t } = useModuleTranslation(netProfitReportCatalog);
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-      <KpiCard title={t("net-profit-report.totalRevenue")} value={revenue} icon={ShoppingCart} color="bg-blue-600" />
+      <KpiCard title={t("net-profit-report.totalRevenue")} value={revenue} icon={ShoppingCart} color="bg-brand" />
       <KpiCard title={t("net-profit-report.totalExpenses")} value={expenses} icon={Receipt} color="bg-destructive" />
       <KpiCard
         title={t("net-profit-report.netProfit")}
         value={netProfit}
         icon={TrendingUp}
-        color={netProfit >= 0 ? "bg-green-600" : "bg-orange-600"}
+        color={netProfit >= 0 ? "bg-success" : "bg-warning"}
         isProfit
       />
     </div>

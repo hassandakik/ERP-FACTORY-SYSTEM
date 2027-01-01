@@ -89,7 +89,7 @@ export function SalaryOverviewEmployeeBreakdown({ ms }: { ms: MonthlySalarySumma
               <div key={e.id} className="grid grid-cols-[minmax(0,1.4fr)_1fr_1fr] gap-1 text-xs py-0.5">
                 <span className="truncate text-foreground/90">{e.name}</span>
                 <span className="text-end tabular-nums text-foreground">{fmtSalary(e.expected)}</span>
-                <span className="text-end tabular-nums text-sky-600 dark:text-sky-400">{fmtSalary(daily)}</span>
+                <span className="text-end tabular-nums text-brand-soft-foreground">{fmtSalary(daily)}</span>
               </div>
             );
           })}
@@ -98,7 +98,7 @@ export function SalaryOverviewEmployeeBreakdown({ ms }: { ms: MonthlySalarySumma
             <span className="text-end tabular-nums font-semibold text-foreground">
               {fmtSalary(ms.employeeBreakdown.reduce((sum, e) => sum + e.expected, 0))}
             </span>
-            <span className="text-end tabular-nums font-semibold text-sky-600 dark:text-sky-400">
+            <span className="text-end tabular-nums font-semibold text-brand-soft-foreground">
               {ms.daysInMonth > 0 ? fmtSalary(ms.totalEmployeeMonthlySalary / ms.daysInMonth) : "—"}
             </span>
           </div>
