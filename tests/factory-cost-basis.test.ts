@@ -51,8 +51,8 @@ import { getCompanyBusinessDate } from "../server/lib/dateUtils";
 
 const PREFIX = "w11fcb";
 /** Stock value changes and their daily journal are kept by UTC day. */
-const today = new Date().toISOString().slice(0, 10);
-const businessDate = getCompanyBusinessDate(null);
+const today = getCompanyBusinessDate(null);
+const businessDate = today;
 
 // Route harness: the fake app records handlers; call() runs them with this fixture's session.
 const { app: fakeApp, call } = createFakeRouteApp(() => ({ companyId, today }));

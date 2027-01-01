@@ -28,6 +28,7 @@ import { prepareLocalDatabase } from "../scripts/pc-sync/local/localStore.mjs";
 import { applyMigrations, databaseUrlFor } from "./helpers/migrateDisposableDatabase.mjs";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 import { defined } from "@shared/defined";
+import { businessToday } from "../server/lib/dateUtils";
 
 const PREFIX = `pcrev_${Date.now()}`;
 const DEVICE = randomUUID();
@@ -36,7 +37,7 @@ const CHANGED = "PHASE9_REVERSAL_CHANGED";
 let ctx: TestContext;
 let agent: ReturnType<typeof request.agent>;
 let localId = 1_000_002_000;
-const today = () => new Date().toISOString().slice(0, 10);
+const today = businessToday;
 
 function journal(amount: string) {
   return {
