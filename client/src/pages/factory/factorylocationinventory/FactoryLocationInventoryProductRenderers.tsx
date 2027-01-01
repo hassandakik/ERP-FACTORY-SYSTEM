@@ -45,7 +45,7 @@ export function createFactoryLocationProductRenderers(
     return (
       <div
         key={prod.productId}
-        className={`inventory-mobile-card rounded-xl border p-3 ${proformaMode && isSelected ? "ring-2 ring-primary border-primary" : ""}`}
+        className={`rounded-xl border bg-card p-3 shadow-xs ${proformaMode && isSelected ? "ring-2 ring-primary border-primary" : ""}`}
         data-testid={`card-product${testIdSuffix}-${prod.productId}`}
       >
         <div className="flex items-center gap-2 mb-2">

@@ -1,5 +1,4 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
-import "./FactoryLocationInventoryRedesign.css";
 import { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -89,7 +88,7 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
   );
   return (
     <div
-      className={`factory-location-inventory inventory-product-view p-4 md:p-6 w-full space-y-5 ${inventory.proformaMode && inventory.selections.size > 0 ? "pb-24" : ""}`}
+      className={`p-4 md:p-6 w-full space-y-5 ${inventory.proformaMode && inventory.selections.size > 0 ? "pb-24" : ""}`}
     >
       {/* Header */}
       <PageHeader
@@ -163,7 +162,7 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
 
       {/* KPI cards: each stock quantity shows the combined total and both categories. */}
       {inventoryReady(inventory) && (
-        <div className="inventory-kpi-grid grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           <BreakdownStatCard
             icon={<Package className="h-4 w-4 text-brand-soft-foreground" />}
             label={t("factory-stock.totalBales")}

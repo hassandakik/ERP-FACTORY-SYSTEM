@@ -75,7 +75,7 @@ export function useFactoryPosModel() {
     totalQty: form.totalQty,
     totalWeight: form.totalWeight,
     netTotal: form.netTotal,
-    ccPrefix: form.ccPrefix,
+    money: form.money,
     // expenses
     expenseRows: model.expenseRows,
     ledgerAccounts: model.ledgerAccounts,

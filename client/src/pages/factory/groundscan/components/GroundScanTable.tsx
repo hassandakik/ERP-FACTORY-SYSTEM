@@ -41,8 +41,7 @@ export const GroundScanTable = memo(function GroundScanTable({
   const { t } = useModuleTranslation(factoryStockCatalog);
   return (
     <DataTable
-      className="ground-scan-table"
-      wrapperClassName="ground-scan-table-shell rounded-md"
+      minimumWidth="52rem"
       emptyMessage=""
       rows={scannedBales}
       rowKey={(bale) => bale.refCode}
@@ -112,7 +111,7 @@ export const GroundScanTable = memo(function GroundScanTable({
             <Button
               size="icon"
               variant="ghost"
-              className="ground-scan-remove"
+              className="text-destructive"
               aria-label={t("factory-stock.removeScan", { refCode: String(bale.refCode) })}
               onClick={() => onRemove(bale.refCode)}
               disabled={removeDisabled}

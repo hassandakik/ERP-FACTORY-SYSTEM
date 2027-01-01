@@ -97,17 +97,13 @@ function ProductionWeightSummary({
   const totalKg = productionsKg - origKg;
   const isPositive = totalKg >= 0;
   return (
-    <div
-      className={
-        showMoneySummary
-          ? "production-premium-weights flex flex-wrap items-center gap-5 pt-2 border-t border-border"
-          : "production-premium-weights flex flex-wrap items-center gap-5"
-      }
-    >
-      <div className="flex items-center gap-2">
-        <span className="text-sm font-semibold text-muted-foreground">{t("factory-production.productions")}</span>
+    <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 ${showMoneySummary ? "border-t pt-3" : ""}`}>
+      <div className="flex flex-wrap items-baseline gap-2">
+        <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          {t("factory-production.productions")}
+        </span>
         <ProductionSummaryMetric
-          className="text-base font-bold"
+          className="text-lg font-extrabold tabular-nums sm:text-xl"
           testId="text-weight-productions"
           formula={formulas.productions}
         >
@@ -115,10 +111,12 @@ function ProductionWeightSummary({
         </ProductionSummaryMetric>
       </div>
       <span className="text-muted-foreground text-base font-semibold">&#8722;</span>
-      <div className="flex items-center gap-2">
-        <span className="text-sm font-semibold text-muted-foreground">{t("factory-production.originalBatches")}</span>
+      <div className="flex flex-wrap items-baseline gap-2">
+        <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          {t("factory-production.originalBatches")}
+        </span>
         <ProductionSummaryMetric
-          className="text-base font-bold"
+          className="text-lg font-extrabold tabular-nums sm:text-xl"
           testId="text-weight-batches"
           formula={formulas.batches}
         >
@@ -126,10 +124,12 @@ function ProductionWeightSummary({
         </ProductionSummaryMetric>
       </div>
       <span className="text-muted-foreground text-base font-semibold">=</span>
-      <div className="flex items-center gap-2">
-        <span className="text-sm font-semibold text-muted-foreground">{t("factory-production.total")}</span>
+      <div className="flex flex-wrap items-baseline gap-2">
+        <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          {t("factory-production.total")}
+        </span>
         <ProductionSummaryMetric
-          className={`text-base font-bold ${isPositive ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
+          className={`text-lg font-extrabold tabular-nums sm:text-xl ${isPositive ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
           testId="text-weight-total"
           formula={formulas.total}
         >

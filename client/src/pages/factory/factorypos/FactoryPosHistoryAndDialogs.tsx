@@ -29,7 +29,7 @@ import { DataTable } from "@/components/ui/data-table";
 
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { useCompany } from "@/contexts/CompanyContext";
-import { formatNum } from "./utils";
+import { formatMoneyWithCode } from "@/lib/moneyDisplay";
 import { factoryPosSalesColumns } from "./factoryPosSalesHistory";
 import { FactoryPosPrintTemplate } from "./FactoryPosPrintTemplate";
 import type { FactoryPosModel } from "./useFactoryPosModel";
@@ -37,7 +37,7 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySalesCatalog, FactorySalesMessage } from "@/i18n/catalog/factory-sales";
 import { sumRowsByCurrency } from "@/lib/sumRows";
 
-type PosHistoryAndDialogsRow = { sale: PosSale; pfx: string };
+type PosHistoryAndDialogsRow = { sale: PosSale };
 
 const NO_SALES: NonNullable<FactoryPosModel["sales"]> = [];
 
@@ -70,19 +70,14 @@ const SALE_NUMBER_TO_STATUS_COLUMNS: DataTableColumn<PosHistoryAndDialogsRow>[] 
     header: <FactorySalesMessage k="factory-sales.total" />,
     numeric: true,
     className: "font-semibold",
-    cell: ({ sale, pfx }) => (
-      <>
-        {pfx}
-        {formatNum(sale.totalAmount)}
-      </>
-    ),
+    cell: ({ sale }) => formatMoneyWithCode(sale.totalAmount, sale.currencyCode),
     total: (rows) =>
       sumRowsByCurrency(
         rows.filter(({ sale }) => sale.status !== "VOIDED"),
         ({ sale }) => sale.totalAmount,
-        ({ pfx }) => pfx
+        ({ sale }) => sale.currencyCode
       )
-        .map(({ currency, total }) => currency + formatNum(total))
+        .map(({ currency, total }) => formatMoneyWithCode(total, currency))
         .join(" · "),
   },
   {
@@ -151,10 +146,7 @@ function FactoryPosHistoryCard({ model }: { model: FactoryPosModel }) {
                       ),
                   },
                 ]}
-                rows={shown.map((sale) => {
-                  const pfx = sale.currencyCode !== "USD" ? `${sale.currencyCode} ` : "$";
-                  return { sale, pfx };
-                })}
+                rows={shown.map((sale) => ({ sale }))}
                 rowKey={({ sale }) => sale.id}
                 rowProps={({ sale }) => ({ "data-testid": `row-sale-${sale.id}` })}
               />

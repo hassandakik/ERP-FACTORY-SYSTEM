@@ -38,7 +38,7 @@ export function FactoryAttendanceCardSection({ state }: { state: ReturnType<type
   } = state;
   if (attendanceFailed) return null;
   const renderLoader2 = () => (
-    <div className="attendance-save-bar sticky bottom-0 z-20 flex flex-col gap-2 border-t border-border/70 bg-background/95 px-4 py-3 backdrop-blur-sm sm:flex-row sm:items-center sm:justify-between">
+    <div className="sticky bottom-0 z-20 flex flex-col gap-2 border-t border-border/70 bg-background/95 px-4 py-3 backdrop-blur-sm sm:flex-row sm:items-center sm:justify-between">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
         <span>
           {tNode("factory-staff.present3", { present: <strong className="text-foreground">{counts.present}</strong> })}
@@ -55,7 +55,7 @@ export function FactoryAttendanceCardSection({ state }: { state: ReturnType<type
       </div>
       <Button
         size="sm"
-        className="sm:min-w-36"
+        className="max-sm:min-h-11 sm:min-w-36"
         data-testid="button-save-attendance-sticky"
         onClick={handleSave}
         disabled={selectedDate > attendanceToday() || !recordChanges.allowed}
@@ -68,8 +68,8 @@ export function FactoryAttendanceCardSection({ state }: { state: ReturnType<type
     </div>
   );
   return (
-    <Card className="attendance-register overflow-hidden border-border/70 bg-card/75 shadow-none">
-      <CardHeader className="attendance-register-header gap-3 border-b border-border/60 bg-muted/15 px-4 py-4 sm:px-5">
+    <Card className="overflow-hidden rounded-xl shadow-xs">
+      <CardHeader className="gap-3 border-b bg-muted/30 px-4 py-4 sm:px-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <CardTitle className="flex items-center gap-2 text-base">
@@ -82,9 +82,9 @@ export function FactoryAttendanceCardSection({ state }: { state: ReturnType<type
             <div className="flex items-center gap-3">
               <div className="hidden text-end sm:block">
                 <p className="text-sm font-semibold tabular-nums">{attendancePct}%</p>
-                <p className="text-[11px] text-muted-foreground">{t("factory-staff.presentToday")}</p>
+                <p className="text-xs text-muted-foreground">{t("factory-staff.presentToday")}</p>
               </div>
-              <Badge variant="outline" className="rounded-full bg-background/60 px-3 py-1">
+              <Badge variant="info" className="rounded-full px-3 py-1">
                 {tNode("factory-staff.workers2", { count: workers.length })}
               </Badge>
             </div>
@@ -98,13 +98,12 @@ export function FactoryAttendanceCardSection({ state }: { state: ReturnType<type
               onValueChange={setWorkerSearch}
               placeholder={t("factory-staff.searchWorkerCodePosition")}
               wrapperClassName="w-full sm:max-w-sm"
-              className="h-9 rounded-xl bg-background/70"
               data-testid="input-attendance-worker-search"
             />
             <div className="flex flex-wrap items-center gap-2">
               <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as typeof statusFilter)}>
                 <SelectTrigger
-                  className="h-9 w-[145px] rounded-xl bg-background/70"
+                  className="w-36 max-sm:min-h-11"
                   aria-label={t("factory-staff.status")}
                   data-testid="select-attendance-status-filter"
                 >
@@ -112,14 +111,14 @@ export function FactoryAttendanceCardSection({ state }: { state: ReturnType<type
                 </SelectTrigger>
                 <AttendanceStatusOptions />
               </Select>
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 {tNode("factory-staff.showingOf", { count: visibleWorkers.length, count2: workers.length })}
               </span>
             </div>
           </div>
         )}
       </CardHeader>
-      <CardContent className="p-0">
+      <CardContent className="p-0 sm:p-0">
         {isLoading ? (
           <div className="p-4 space-y-2">
             {Array.from({ length: 6 }).map((_, i) => (

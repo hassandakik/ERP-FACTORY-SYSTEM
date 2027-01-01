@@ -62,7 +62,7 @@
   "sp.notSetUp": "Non configuré",
   "sp.ofBalanceSheetRoles": "{configuredRoleCount} rôles de bilan sur {requiredRoleCount} plus la paire intersociétés réciproque HADI",
   "sp.onlyDevelopersCanSet": "Seuls les développeurs peuvent fixer le profit mensuel final. Les ventes PDV d’origine restent inchangées. L’écriture de clôture inclura une correction équilibrée.",
-  "sp.opening": "ouverture ${openingBalanceTargetUsd}",
+  "sp.opening": "ouverture {openingBalanceTargetUsd}",
   "sp.openingCashAccount": "Compte de trésorerie d’ouverture",
   "sp.originalProfit": "Bénéfice initial :",
   "sp.our": "Nous : {fmt}",

@@ -24,9 +24,9 @@ describe("OTW tracking", () => {
     expect(screen.getByText("1 arrived")).toBeInTheDocument();
     expect(card("Delayed")).toBe("1");
     expect(card("Total weight")).toBe("25,000 KG");
-    expect(card("Total (USD basis)")).toBe("$ 32,600.00");
+    expect(card("Total (USD basis)")).toBe("$32,600.00");
     expect(card("Total (EUR)")).toBe("€ 8,000.00");
-    expect(card("Freight (USD basis)")).toBe("$ 2,500.00");
+    expect(card("Freight (USD basis)")).toBe("$2,500.00");
     expect(screen.queryByText("Freight (EUR)")).not.toBeInTheDocument();
 
     const list = screen.getByRole("region", { name: "OTW container list" });
@@ -50,8 +50,8 @@ describe("OTW tracking", () => {
       "MSKU-011",
       "Atlas Fibres",
       "10/01/20",
-      "$ 30,000.00",
-      "$ 2,500.00",
+      "$30,000.00",
+      "$2,500.00",
       "20,000",
     ]);
     expect(cells[7]).toMatch(/^\d+d$/);
@@ -70,7 +70,7 @@ describe("OTW tracking", () => {
     await page.user.click(screen.getByTestId("button-otw-detailed-view"));
     expect(screen.getByTestId("button-otw-detailed-view")).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("columnheader", { name: "Commission" })).toBeInTheDocument();
-    expect(within(overdue).getByText("$ 100.00")).toBeInTheDocument();
+    expect(within(overdue).getByText("$100.00")).toBeInTheDocument();
     expect(within(overdue).getByText("Lusaka")).toBeInTheDocument();
     await page.user.click(screen.getByRole("button", { name: /Compact view/ }));
     expect(screen.queryByRole("columnheader", { name: "Commission" })).not.toBeInTheDocument();

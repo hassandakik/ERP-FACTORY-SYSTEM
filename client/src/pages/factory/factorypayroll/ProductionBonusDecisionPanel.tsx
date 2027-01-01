@@ -8,6 +8,7 @@ import { factoryApiRequest } from "@/lib/factoryApi";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryPayrollCatalog, FactoryPayrollMessage } from "@/i18n/catalog/factory-payroll";
 import { useSaveAction } from "@/hooks/use-save-action";
+import { formatUsdOrZero } from "@/lib/moneyDisplay";
 
 interface Allocation {
   allocationId: number;
@@ -51,9 +52,19 @@ export interface ProductionBonusDecisionResult {
   affected: number;
 }
 
-function money(value: number) {
-  return Number(value || 0).toFixed(2);
-}
+/** Shown while the payroll has no bonus suggestions. */
+const NO_BONUSES: BonusDetails = {
+  totals: {
+    approved: 0,
+    pending: 0,
+    rejected: 0,
+    totalSuggested: 0,
+    pendingCount: 0,
+    approvedCount: 0,
+    rejectedCount: 0,
+  },
+  allocations: [],
+};
 
 function decisionBadge(status: Allocation["decisionStatus"]) {
   if (status === "APPROVED") {
@@ -141,25 +152,14 @@ export function ProductionBonusDecisionPanel({
     );
   }
 
-  const details = data ?? {
-    totals: {
-      approved: 0,
-      pending: 0,
-      rejected: 0,
-      totalSuggested: 0,
-      pendingCount: 0,
-      approvedCount: 0,
-      rejectedCount: 0,
-    },
-    allocations: [],
-  };
+  const { totals, allocations } = data ?? NO_BONUSES;
   const canDecide = payrollStatus === "DRAFT";
 
   return (
     <div className="space-y-3 rounded-xl border bg-muted/20 p-3" data-testid="production-bonus-panel">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <ProductionBonusSection />
-        {details.totals.pendingCount > 0 && canDecide && recordChanges.allowed && (
+        {totals.pendingCount > 0 && canDecide && recordChanges.allowed && (
           <div className="flex gap-2">
             <Button
               type="button"
@@ -187,31 +187,31 @@ export function ProductionBonusDecisionPanel({
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <div className="rounded-md border bg-background p-2">
           <div className="text-[11px] uppercase text-muted-foreground">{t("factory-payroll.suggested")}</div>
-          <div className="font-mono text-sm font-bold">${money(details.totals.totalSuggested)}</div>
+          <div className="font-mono text-sm font-bold">{formatUsdOrZero(totals.totalSuggested)}</div>
         </div>
         <div className="rounded-md border bg-background p-2">
           <div className="text-[11px] uppercase text-muted-foreground">{t("factory-payroll.approved")}</div>
           <div className="font-mono text-sm font-bold text-success-soft-foreground">
-            ${money(details.totals.approved)}
+            {formatUsdOrZero(totals.approved)}
           </div>
         </div>
         <div className="rounded-md border bg-background p-2">
           <div className="text-[11px] uppercase text-muted-foreground">{t("factory-payroll.pending3")}</div>
-          <div className="font-mono text-sm font-bold">${money(details.totals.pending)}</div>
+          <div className="font-mono text-sm font-bold">{formatUsdOrZero(totals.pending)}</div>
         </div>
         <div className="rounded-md border bg-background p-2">
           <div className="text-[11px] uppercase text-muted-foreground">{t("factory-payroll.rejected")}</div>
-          <div className="font-mono text-sm font-bold text-muted-foreground">${money(details.totals.rejected)}</div>
+          <div className="font-mono text-sm font-bold text-muted-foreground">{formatUsdOrZero(totals.rejected)}</div>
         </div>
       </div>
 
-      {details.allocations.length === 0 ? (
+      {allocations.length === 0 ? (
         <div className="rounded-md border border-dashed p-3 text-xs text-muted-foreground">
           {t("factory-payroll.noProductionBonusWas")}
         </div>
       ) : (
         <div className="max-h-64 space-y-2 overflow-y-auto pe-1">
-          {details.allocations.map((allocation) => (
+          {allocations.map((allocation) => (
             <div key={allocation.allocationId} className="rounded-lg border bg-background p-2.5">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
@@ -222,13 +222,13 @@ export function ProductionBonusDecisionPanel({
                   <div className="text-[11px] text-muted-foreground">
                     {tNode("factory-payroll.teamPoolWorkers", {
                       count: Number(allocation.memberCount),
-                      money: money(allocation.bonusPool),
+                      money: formatUsdOrZero(allocation.bonusPool),
                       memberCount: allocation.memberCount,
                     })}
                   </div>
                 </div>
                 <div className="text-end">
-                  <div className="font-mono text-base font-bold">${money(allocation.amount)}</div>
+                  <div className="font-mono text-base font-bold">{formatUsdOrZero(allocation.amount)}</div>
                   {decisionBadge(allocation.decisionStatus)}
                 </div>
               </div>
@@ -271,7 +271,7 @@ export function ProductionBonusDecisionPanel({
         </div>
       )}
 
-      {!canDecide && details.allocations.length > 0 && (
+      {!canDecide && allocations.length > 0 && (
         <div className="text-[11px] text-muted-foreground">{t("factory-payroll.productionBonusDecisionsAre")}</div>
       )}
     </div>
@@ -312,7 +312,7 @@ function TargetActualExtraExtraSection({ allocation }: { allocation: Allocation 
         targetBales: allocation.targetBales,
         actualBales: allocation.actualBales,
         extraBales: allocation.extraBales,
-        money: money(allocation.rate),
+        money: formatUsdOrZero(allocation.rate),
       })}
     </div>
   );

@@ -1,7 +1,9 @@
 // Extracted from ./StockItemsView.tsx to keep that module under the source-size cap.
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import { StockItemStatusBadge } from "./StockItemListParts";
 import { selectItemCheckboxProps } from "./selectItemCheckboxProps";
 import { Edit } from "lucide-react";
 import { PAGE_SIZE } from "./utils";
@@ -31,7 +33,7 @@ export function StockItemsMobileList({
   const { selectedIds, allPageSelected, selectAll: handleSelectAll, selectItem: handleSelectItem } = selection;
   const { gradeName: getGradeName, categoryName: getCategoryName } = lookups;
   return (
-    <div className="stock-items-mobile-list md:hidden phone-land:block space-y-2 p-3">
+    <div className="md:hidden phone-land:block space-y-2 p-3">
       <SelectAllItems allPageSelected={allPageSelected} handleSelectAll={handleSelectAll} />
       {displayItems.length === 0 ? (
         <div className="text-center py-8 text-muted-foreground">
@@ -39,11 +41,7 @@ export function StockItemsMobileList({
         </div>
       ) : (
         displayItems.map((item) => (
-          <div
-            key={item.id}
-            className="stock-items-mobile-card border rounded-xl p-3"
-            data-testid={`card-stock-item-${item.id}`}
-          >
+          <Card key={item.id} className="p-3" data-testid={`card-stock-item-${item.id}`}>
             <div className="flex items-start gap-3">
               <StopRowActivation className="pt-0.5">
                 <Checkbox
@@ -86,7 +84,7 @@ export function StockItemsMobileList({
                 {t("stock-items.edit")}
               </Button>
             </div>
-          </div>
+          </Card>
         ))
       )}
       <PaginationBar
@@ -133,16 +131,9 @@ function StockItemMobileBadges({
   getGradeName: StockItemLookups["gradeName"];
   getCategoryName: StockItemLookups["categoryName"];
 }) {
-  const { t } = useModuleTranslation(stockItemsCatalog);
   return (
     <div className="flex flex-wrap gap-1.5 mt-2">
-      <Badge
-        variant={item.active ? "success" : "secondary"}
-        className="text-xs"
-        data-testid={`status-mobile-${item.id}`}
-      >
-        {item.active ? t("stock-items.active") : t("stock-items.inactive2")}
-      </Badge>
+      <StockItemStatusBadge active={item.active} data-testid={`status-mobile-${item.id}`} />
       {getGradeName(item.gradeId) && (
         <Badge variant="outline" className="text-xs font-normal" data-testid={`grade-mobile-${item.id}`}>
           {getGradeName(item.gradeId)}

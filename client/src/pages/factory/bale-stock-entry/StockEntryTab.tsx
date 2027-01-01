@@ -78,7 +78,7 @@ export function StockEntryTab(props: StockEntryTabProps) {
   } = useStockEntryTabState(props);
 
   return (
-    <div className="stock-entry-workspace grid grid-cols-1 items-start gap-5 xl:grid-cols-12 xl:gap-6">
+    <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12 xl:gap-6">
       <StockEntryTabSection
         allCustomers={allCustomers}
         assignProductionPosition={assignProductionPosition}

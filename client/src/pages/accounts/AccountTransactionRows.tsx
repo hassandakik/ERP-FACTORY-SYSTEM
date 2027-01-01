@@ -109,8 +109,8 @@ function AccountStatementTableHeader({
   > & { testIdPrefix: string }) {
   const { t } = useModuleTranslation(accountsCatalog);
   return (
-    <TableHeader className="sticky top-0 z-30 bg-background">
-      <TableRow className="bg-muted/40 hover:bg-muted/40">
+    <TableHeader className="sticky top-0 z-30">
+      <TableRow className="odd:bg-muted hover:bg-muted">
         <TableHead className="w-[40px] py-3 print:hidden">
           <Checkbox
             checked={allSelectableSelected}

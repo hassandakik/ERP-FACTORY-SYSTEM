@@ -17,8 +17,8 @@ describe("factory OTW tracking helpers", () => {
     expect(num("12.5")).toBe(12.5);
     expect(num(undefined)).toBe(0);
     expect(num("not-a-number")).toBe(0);
-    expect(fmtAmt("$", 0)).toBe("—");
-    expect(fmtAmt("$", 12.5)).toContain("12.50");
+    expect(fmtAmt("€", 0)).toBe("—");
+    expect(fmtAmt("€", 12.5)).toBe("€ 12.50");
   });
 
   it("formats plain ISO dates without timezone drift", () => {

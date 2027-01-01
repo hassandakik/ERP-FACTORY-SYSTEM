@@ -18,7 +18,7 @@ import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 function CreditSaleSummary({ model }: { model: FactoryPosModel }) {
   const { t } = useModuleTranslation(factorySalesCatalog);
-  const { ccPrefix, total } = model;
+  const { money, total } = model;
   const custObj = (model.allCustomers || []).find((c) => String(c.id) === model.selectedCustomerId);
   const prevBal = custObj ? parseFloat(custObj.balance || "0") : 0;
   const prevBalSide = custObj?.balanceSide || "Dr";
@@ -35,24 +35,19 @@ function CreditSaleSummary({ model }: { model: FactoryPosModel }) {
           <span className="text-muted-foreground">{t("factory-sales.previousBalance")}</span>
           <span className="font-mono">
             {prevNet >= 0 ? `${t("factory-sales.dr")} ` : `${t("factory-sales.cr")} `}
-            {ccPrefix}
-            {formatNum(Math.abs(prevNet))}
+            {money(Math.abs(prevNet))}
           </span>
         </div>
       )}
       <div className="flex justify-between">
         <span className="text-muted-foreground">{t("factory-sales.thisSaleDr")}</span>
-        <span className="font-mono">
-          +{ccPrefix}
-          {formatNum(total)}
-        </span>
+        <span className="font-mono">+{money(total)}</span>
       </div>
       <div className="flex justify-between font-semibold border-t border-border pt-1.5">
         <span>{t("factory-sales.balanceAfterSale")}</span>
         <span className="font-mono" data-testid="text-balance-after-sale">
           {afterSale >= 0 ? `${t("factory-sales.dr")} ` : `${t("factory-sales.cr")} `}
-          {ccPrefix}
-          {formatNum(Math.abs(afterSale))}
+          {money(Math.abs(afterSale))}
         </span>
       </div>
     </div>
@@ -61,7 +56,7 @@ function CreditSaleSummary({ model }: { model: FactoryPosModel }) {
 
 function ExpenseDeductions({ model }: { model: FactoryPosModel }) {
   const { t } = useModuleTranslation(factorySalesCatalog);
-  const { ccPrefix, totalExpenseAmount, netTotal } = model;
+  const { money, totalExpenseAmount, netTotal } = model;
   return (
     <div className="sm:max-w-lg ms-auto space-y-2">
       {model.expenseRows.map((exp, idx) => (
@@ -114,16 +109,12 @@ function ExpenseDeductions({ model }: { model: FactoryPosModel }) {
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <span>{t("factory-sales.deductions")}</span>
-              <span className="font-mono text-destructive">
-                -{ccPrefix}
-                {formatNum(totalExpenseAmount)}
-              </span>
+              <span className="font-mono text-destructive">-{money(totalExpenseAmount)}</span>
             </div>
             <div className="flex items-center gap-2">
               <span className="text-base font-medium">{t("factory-sales.netCash")}</span>
               <span className="text-xl font-semibold font-mono" data-testid="text-net-total">
-                {ccPrefix}
-                {formatNum(netTotal)}
+                {money(netTotal)}
               </span>
             </div>
           </div>
@@ -146,7 +137,7 @@ function AddExpenseButton({ model }: Pick<Parameters<typeof ExpenseDeductions>[0
 
 function CartRows({ model }: { model: FactoryPosModel }) {
   const { t } = useModuleTranslation(factorySalesCatalog);
-  const { ccPrefix } = model;
+  const { money } = model;
   return (
     <div className="max-h-(--workspace-side-list-max-height) min-h-[215px] overflow-y-auto">
       {model.rows.map((row, idx) => (
@@ -172,7 +163,7 @@ function CartRows({ model }: { model: FactoryPosModel }) {
                 ) : null
               ) : col.key === "amount" ? (
                 <div className="flex items-center justify-end h-full px-3 font-mono text-sm text-muted-foreground">
-                  {row.productId ? `${ccPrefix}${formatNum(row.quantity * row.unitPrice)}` : ""}
+                  {row.productId ? money(row.quantity * row.unitPrice) : ""}
                 </div>
               ) : col.key === "productName" ? (
                 <CartProductName row={row} />
@@ -215,7 +206,7 @@ function CartRows({ model }: { model: FactoryPosModel }) {
 
 export function FactoryPosCartTable({ model }: { model: FactoryPosModel }) {
   const { t, tNode } = useModuleTranslation(factorySalesCatalog);
-  const { ccPrefix, validRows, totalQty, totalWeight, total } = model;
+  const { money, validRows, totalQty, totalWeight, total } = model;
   return (
     <>
       <div className="table-responsive">
@@ -266,8 +257,7 @@ export function FactoryPosCartTable({ model }: { model: FactoryPosModel }) {
               className="rounded-md bg-primary px-4 py-2 font-mono text-xl font-bold tabular-nums text-primary-foreground sm:text-2xl"
               data-testid="text-grand-total"
             >
-              {ccPrefix}
-              {formatNum(total)}
+              {money(total)}
             </span>
           </div>
         </div>

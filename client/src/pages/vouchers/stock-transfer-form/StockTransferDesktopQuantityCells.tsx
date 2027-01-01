@@ -87,7 +87,7 @@ export function StockTransferDesktopQuantityCells({ model, index }: { model: Sto
             }
           }}
           placeholder="8 / +2 / -2"
-          className="w-full h-full px-3 bg-transparent outline-hidden focus:bg-accent/20 font-mono text-end"
+          className="w-full h-full px-3 text-sm bg-transparent outline-hidden focus:bg-accent/20 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring font-mono text-end"
           data-testid={`input-transfer-quantity-${index}`}
         />
       </div>
@@ -114,7 +114,7 @@ export function StockTransferDesktopQuantityCells({ model, index }: { model: Sto
                 }
               }}
               placeholder="0"
-              className="w-full h-full px-3 bg-transparent outline-hidden focus:bg-accent/20 font-mono text-end"
+              className="w-full h-full px-3 text-sm bg-transparent outline-hidden focus:bg-accent/20 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring font-mono text-end"
               data-testid={`input-transfer-rate-${index}`}
             />
           </div>

@@ -1,12 +1,12 @@
 import { useCallback } from "react";
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { formatProjectedUsd, type UsdReportProjection } from "@/lib/usdReportProjection";
-import { formatMoneyDisplay } from "@/lib/moneyDisplay";
+import { formatMoneyDisplay, formatUsd } from "@/lib/moneyDisplay";
 import { normalizeAccountingCurrencyAlias } from "@shared/currencyCatalog";
 import { fmtAmt } from "../factoryotwtrackingtab/utils";
 
 /** Native foreign costs remain native; USD equivalents use the active quote.
- * Keep the original compact USD table convention when the view is USD. */
+ * A US dollar cost stays in dollars when the view is USD. */
 export function formatOtwViewingAmount(
   projection: UsdReportProjection,
   currency: string | null | undefined,
@@ -16,7 +16,7 @@ export function formatOtwViewingAmount(
   if (!Number.isFinite(amount) || amount === 0) return "—";
   const code = normalizeAccountingCurrencyAlias(currency || "USD");
   if (code === "USD") {
-    return projection.currencyCode === "USD" ? fmtAmt(symbol, amount) : formatProjectedUsd(projection, amount);
+    return projection.currencyCode === "USD" ? formatUsd(amount) : formatProjectedUsd(projection, amount);
   }
   if (code === "ZMW" || code === "CFA") return formatMoneyDisplay(amount, { currency: code });
   return fmtAmt(symbol, amount);

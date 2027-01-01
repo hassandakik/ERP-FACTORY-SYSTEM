@@ -1,3 +1,4 @@
+import { formatMoneyDisplay } from "@/lib/moneyDisplay";
 import { formatNumber } from "@/lib/format/numbers";
 import { panelsText } from "@/i18n/catalog/panels";
 // Extracted from ./factoryApi.ts
@@ -40,34 +41,36 @@ export interface PostOffloadReconciliationResponse {
 
 export type RequestDelegate = (method: string, url: string, data?: unknown) => Promise<Response>;
 
-function money(value: string | number | null | undefined): string {
-  const parsed = Number(value ?? 0);
-  return Number.isFinite(parsed)
-    ? formatNumber(parsed, { minimumFractionDigits: 2, maximumFractionDigits: 6 })
-    : "0.00";
-}
+/** The preview keeps up to six decimals: a cost per kg can be a fraction of a cent. */
+const IMPACT_DIGITS = { minimumFractionDigits: 2, maximumFractionDigits: 6 };
+
+const impactUsd = (value: string | number | null | undefined) =>
+  formatMoneyDisplay(value ?? 0, { currency: "USD", ...IMPACT_DIGITS, placeholder: "$0.00" });
+
+const impactNumber = (value: string | number | null | undefined) =>
+  formatNumber(value ?? 0, { ...IMPACT_DIGITS, placeholder: "0.00" });
 
 export function buildPostOffloadImpactConfirmation(preview: PostOffloadImpactPreviewResponse["preview"]): string {
   const remainingPercent = Math.max(0, Math.min(100, Number(preview.remainingFraction || 0) * 100));
   const lines = [
     `Container: ${preview.containerNumber}`,
     panelsText("panels.containerCostKg", {
-      money: money(preview.currentContainerCostPerKgUsd),
-      money2: money(preview.projectedContainerCostPerKgUsd),
+      money: impactUsd(preview.currentContainerCostPerKgUsd),
+      money2: impactUsd(preview.projectedContainerCostPerKgUsd),
     }),
-    panelsText("panels.fullContainerValueChange", { money: money(preview.fullContainerValueDeltaUsd) }),
+    panelsText("panels.fullContainerValueChange", { money: impactUsd(preview.fullContainerValueDeltaUsd) }),
     panelsText("panels.remainingInventoryKg", {
-      money: money(preview.containerRemainingKg),
+      money: impactNumber(preview.containerRemainingKg),
       remainingPercent: remainingPercent.toFixed(2),
     }),
-    panelsText("panels.currentInventoryValueChange", { money: money(preview.supplierInventoryValueDeltaUsd) }),
+    panelsText("panels.currentInventoryValueChange", { money: impactUsd(preview.supplierInventoryValueDeltaUsd) }),
   ];
 
   if (preview.supplierLockedRateBefore || preview.supplierLockedRateProjected) {
     lines.push(
       panelsText("panels.supplierLockedRate", {
-        money: money(preview.supplierLockedRateBefore),
-        money2: money(preview.supplierLockedRateProjected),
+        money: impactUsd(preview.supplierLockedRateBefore),
+        money2: impactUsd(preview.supplierLockedRateProjected),
       })
     );
   }

@@ -7,6 +7,11 @@ import { usePurchaseOrderEditData } from "./usePurchaseOrderEditData";
 import { useOrderEscape, useOrderTotals } from "./useOrderTotals";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { purchaseordereditCatalog, purchaseordereditText } from "@/i18n/catalog/purchaseorderedit";
+import { formatMoneyDisplay } from "@/lib/moneyDisplay";
+
+/** Order amounts in the order's own currency: "$5.5", "K250". */
+const priceTextIn = (currency: "ZMW" | "USD") => (amount: string) =>
+  formatMoneyDisplay(amount, { currency, minimumFractionDigits: 0 });
 
 /** The freight payment needs an account. */
 const freightAccountMissing = () => ({
@@ -250,7 +255,7 @@ export function usePurchaseOrderEditState() {
     parentFreightAccounts,
     po,
     poNumber,
-    priceSymbol: currency === "ZMW" ? "K" : "$",
+    priceText: priceTextIn(currency === "ZMW" ? "ZMW" : "USD"),
     refetchNextPo,
     searchTerm,
     setActiveRow,

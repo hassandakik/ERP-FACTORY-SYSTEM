@@ -184,6 +184,7 @@
   "property-rental.outstanding2": "Outstanding",
   "property-rental.owedByTenants": "owed by tenants",
   "property-rental.owedToTenant": "Owed to tenant",
+  "property-rental.credit": "CREDIT",
   "property-rental.owedToTenants": "OWED TO TENANTS",
   "property-rental.paid": "Paid · {fmtMoneyCurrency}",
   "property-rental.paid2": "Paid",

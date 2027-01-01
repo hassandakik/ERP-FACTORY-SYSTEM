@@ -77,7 +77,7 @@ export function PosImportDialogs({ model }: { model: PosImportModel }) {
             printRef={model.printRef}
             importedSale={model.importedSale}
             printUserName={model.printUserName}
-            printCurrPrefix={model.printCurrPrefix}
+            fmtPrintAmt={model.fmtPrintAmt}
             selectedCompany={model.selectedCompany}
             exchangeRate={model.exchangeRate}
             fmtPrint={model.fmtPrint}

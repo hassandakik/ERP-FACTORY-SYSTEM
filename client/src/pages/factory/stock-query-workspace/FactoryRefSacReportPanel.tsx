@@ -13,6 +13,7 @@ import { RefSacStockReportTable, RefSacSalesReportTable } from "./RefSacReportTa
 import { StatCard } from "@/components/StatCard";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStockCatalog, factoryStockText, FactoryStockMessage } from "@/i18n/catalog/factory-stock";
+import { formatUsd } from "@/lib/moneyDisplay";
 
 type Props = {
   source: "stock-query" | "location-inventory";
@@ -163,7 +164,7 @@ function renderQueryStatus(
               {report.priceVisible && (
                 <Metric
                   label={factoryStockText("factory-stock.completedRefSacRevenue")}
-                  value={"$" + report.salesSummary.completedRevenueUsd}
+                  value={formatUsd(report.salesSummary.completedRevenueUsd)}
                 />
               )}
               <Metric
@@ -211,7 +212,7 @@ function MetricSection({ report }: { report: NonNullable<RefSacStockReport | und
       {report.priceVisible && (
         <Metric
           label={factoryStockText("factory-stock.availableSellingValueUsd")}
-          value={"$" + report.totals.availableSellingUsd}
+          value={formatUsd(report.totals.availableSellingUsd)}
         />
       )}
     </div>

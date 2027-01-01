@@ -11,6 +11,7 @@ import { useFactoryWorkerDetailState } from "./useFactoryWorkerDetailState";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
+import { formatUsd } from "@/lib/moneyDisplay";
 
 export function useFactoryWorkerDetailMutations({
   docInputRef,
@@ -109,7 +110,7 @@ export function useFactoryWorkerDetailMutations({
     invalidate: [[API.factory.workers.path]],
     success: (data) => ({
       title: t("factory-staff.advancesRepaid", { count: Number(data.count), count2: String(data.count) }),
-      description: t("factory-staff.total2", { totalRepaid: String(data.totalRepaid.toFixed(2)) }),
+      description: t("factory-staff.total2", { totalRepaid: formatUsd(data.totalRepaid) }),
     }),
     onSaved: () => {
       setBulkRepayOpen(false);

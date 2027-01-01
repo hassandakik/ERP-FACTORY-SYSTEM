@@ -46,7 +46,7 @@ export function PaymentReceiptTab(props: PaymentReceiptTabProps) {
     <div className="flex flex-col xl:flex-row gap-4">
       {/* ── Left column: form ── */}
       <div className="flex-1 min-w-0">
-        <Card className="voucher-form-card">
+        <Card>
           <Form {...form}>
             <form
               onSubmit={voidAsync(submitWithoutBlankEntries(form, tab.onSubmit))}

@@ -14,9 +14,9 @@
  *    only for Hassan Properties with no filters; any other Properties company,
  *    or Hassan with a filter, gets "Copy Results", which copies the visible rows.
  *  - "preserves the premium Properties table and existing readonly record
- *    protection" (premium class, mayOfferRentalPaymentDelete,
- *    disabled={readOnly}) -> the premium table renders inside
- *    .properties-payments-premium and read-only / ERP-sourced rows get a
+ *    protection" (mayOfferRentalPaymentDelete,
+ *    disabled={readOnly}) -> the premium page renders the
+ *    shared table and read-only / ERP-sourced rows get a
  *    disabled "Read-only record" action while Properties rows can be deleted.
  */
 import React from "react";
@@ -203,11 +203,13 @@ describe("Properties premium payments table", () => {
     );
   }
 
-  it("renders the premium table shell", () => {
+  it("renders the payments in the shared table, with a header that stays in view", () => {
     renderPremium(vi.fn());
     const shell = screen.getByTestId("properties-payments-premium");
-    expect(shell).toHaveClass("properties-payments-premium");
-    expect(within(shell).getByTestId("table-prop-rental-payments")).toHaveClass("properties-payments-table");
+    const table = within(shell).getByTestId("table-prop-rental-payments");
+    expect(table).toHaveAttribute("data-data-table", "table");
+    expect(table.querySelector("thead")).toHaveClass("sticky", "top-0");
+    expect(table.closest("[data-table-scroll-region]")?.getAttribute("style")).toContain("max-height: 62vh");
   });
 
   it("disables deletion of read-only and non-Properties records", async () => {

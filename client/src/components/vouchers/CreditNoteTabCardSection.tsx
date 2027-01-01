@@ -1,7 +1,8 @@
 // Extracted from ./CreditNoteTab.tsx to keep that module under the source-size cap.
+import { FormTextField } from "@/components/form-dialog/FormDialogFields";
+import { formatMoneyDisplay } from "@/lib/moneyDisplay";
 import { formatNumber } from "@/lib/format";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -98,22 +99,12 @@ export function CreditNoteTabCardSection({
                   </FormItem>
                 )}
               />
-              <FormField
+              <FormTextField
                 control={form.control}
                 name="voucherDate"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t("vouchers.date")}</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="date"
-                        value={field.value || ""}
-                        onChange={(event) => field.onChange(event.target.value)}
-                        data-testid="input-credit-note-date"
-                      />
-                    </FormControl>
-                  </FormItem>
-                )}
+                label={t("vouchers.date")}
+                inputProps={{ type: "date" }}
+                testId="input-credit-note-date"
               />
               <FormField
                 control={form.control}
@@ -166,7 +157,10 @@ export function CreditNoteTabCardSection({
                   {tNode("vouchers.refundTotal", {
                     value: (
                       <span className="font-mono text-primary">
-                        {noteCurrency === "ZMW" ? "K" : "$"} {formatNumber(totalRefund)}
+                        {formatMoneyDisplay(totalRefund, {
+                          currency: noteCurrency === "ZMW" ? "ZMW" : "USD",
+                          minimumFractionDigits: 0,
+                        })}
                       </span>
                     ),
                   })}

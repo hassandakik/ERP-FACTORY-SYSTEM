@@ -1,13 +1,12 @@
 // Extracted from ./SupplierStatement.tsx: balances and currency cards derived from a loaded statement.
 import type { SupplierStatementProps } from "./SupplierStatement";
 import { FactorySuppliersMessage } from "@/i18n/catalog/factory-suppliers";
+import { formatMoneyWithCode } from "@/lib/moneyDisplay";
 
 export function deriveSupplierStatementView({
   statementData,
-  formatNum,
 }: {
   statementData: NonNullable<SupplierStatementProps["statementData"]>;
-  formatNum: SupplierStatementProps["formatNum"];
 }) {
   const activeSt = (statementData.statement || []).filter((c) => c.status !== "OFFLOADED");
   const activeContainerCount = activeSt.length;
@@ -44,21 +43,17 @@ export function deriveSupplierStatementView({
             </>
           ) : isOverpaid ? (
             <>
-              {ccPrefix}
-              {formatNum(String(Math.abs(bal).toFixed(2)))} <span className="text-sm font-normal">CR</span>
+              {formatMoneyWithCode(Math.abs(bal).toFixed(2), cc)} <span className="text-sm font-normal">CR</span>
             </>
           ) : (
-            <>
-              {ccPrefix}
-              {formatNum(String(bal.toFixed(2)))}
-            </>
+            formatMoneyWithCode(bal.toFixed(2), cc)
           )}
         </div>
         {freight && freight > 0.005 && (
           <div className="text-xs text-warning-soft-foreground mt-1">
             <FactorySuppliersMessage
               k="factory-suppliers.inclFreight"
-              params={{ ccPrefix, freight: formatNum(String(freight.toFixed(2))) }}
+              params={{ freight: formatMoneyWithCode(freight.toFixed(2), cc) }}
             />
           </div>
         )}

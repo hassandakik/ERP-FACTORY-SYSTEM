@@ -1,4 +1,3 @@
-import { currencySymbol } from "@shared/currencyCatalog";
 import type { ReactNode } from "react";
 import { Ship, Building2, Package, Boxes, ChevronDown, Coins } from "lucide-react";
 import { EmptyState } from "@/components/ui/page-state";
@@ -87,7 +86,7 @@ function OtwGrandTotalBar({ otwGrandTotals, fmtOtwKg }: Pick<OtwSummaryViewProps
                   <div key={ccy} className="flex flex-col">
                     <span className="text-xs text-muted-foreground">{ccy}</span>
                     <span className="whitespace-nowrap font-mono text-xl font-bold tabular-nums tracking-tight">
-                      {otwFmtCcy(currencySymbol(ccy), amt)}
+                      {otwFmtCcy(ccy, amt)}
                     </span>
                   </div>
                 ))}

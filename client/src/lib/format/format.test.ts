@@ -1,7 +1,7 @@
 import { renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { APPLICATION_LANGUAGE_STORAGE_KEY } from "@shared/applicationLanguageContract";
-import { formatNativeMoney, formatUsdOrZero } from "@/lib/moneyDisplay";
+import { formatMoneyWithCode, formatNativeMoney, formatUsdOrZero, formatUsdReceipt } from "@/lib/moneyDisplay";
 import {
   formatCount,
   formatDate,
@@ -99,6 +99,19 @@ describe("number formatters", () => {
     }
     expect(formatUsdOrZero("1234.5")).toBe("$1,234.50");
     expect(formatUsdOrZero(1234.5, 0)).toBe("$1,235");
+  });
+
+  it("shows dollars with their sign and other currencies with their code", () => {
+    expect(formatMoneyWithCode("1234.5", "USD")).toBe("$1,234.50");
+    expect(formatMoneyWithCode(-3, "USD")).toBe("$-3.00");
+    expect(formatMoneyWithCode("1234.5", "EUR")).toBe("EUR 1,234.50");
+    expect(formatMoneyWithCode(null, "EUR")).toBe("EUR 0.00");
+  });
+
+  it("prints receipt dollars the same in every language", () => {
+    setFormatSettings({ language: "fr" });
+    expect(formatUsdReceipt(1250)).toBe("$1,250");
+    expect(formatUsdReceipt(-1250.5)).toBe("$1,250.50");
   });
 
   it("follows the language the provider last set", () => {

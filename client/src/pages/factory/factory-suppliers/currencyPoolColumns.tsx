@@ -1,5 +1,6 @@
 // Columns of the currency pools table (./CurrencyPools.tsx).
 import { formatKg } from "@/lib/format";
+import { formatMoneyWithCode } from "@/lib/moneyDisplay";
 import type { CurrencyGroup } from "./factorySupplierTypes";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -39,8 +40,8 @@ export interface CurrencyPoolsProps {
 function poolState(group: CurrencyGroup) {
   const kind = classifyCurrencyGroup(group);
   const netPay = parseFloat(group.netPayable);
-  const { ccPrefix, autoSettledFreight } = summarizeFreight(group);
-  return { ...kind, netPay, ccPrefix, isAutoSettled: autoSettledFreight > 0.005 && Math.abs(netPay) <= 0.005 };
+  const autoSettledFreight = parseFloat(group.autoSettledFreight || "0");
+  return { ...kind, netPay, isAutoSettled: autoSettledFreight > 0.005 && Math.abs(netPay) <= 0.005 };
 }
 
 function PoolName({ group }: { group: CurrencyGroup }) {
@@ -63,14 +64,11 @@ function PoolName({ group }: { group: CurrencyGroup }) {
 }
 
 function PoolFreight({ group, formatNum }: { group: CurrencyGroup; formatNum: CurrencyPoolsProps["formatNum"] }) {
-  const { ccPrefix, isAutoSettled, netPay } = poolState(group);
+  const { isAutoSettled, netPay } = poolState(group);
   const totalFreight = parseFloat(group.totalFreight || "0");
   if (isAutoSettled) {
     return (
-      <span className="text-muted-foreground">
-        {ccPrefix}
-        {formatNum(String(totalFreight.toFixed(2)))}
-      </span>
+      <span className="text-muted-foreground">{formatMoneyWithCode(totalFreight.toFixed(2), group.currencyCode)}</span>
     );
   }
   const remComm = parseFloat(group.remainingCommission || group.totalCommission || "0");
@@ -80,41 +78,31 @@ function PoolFreight({ group, formatNum }: { group: CurrencyGroup; formatNum: Cu
     <span className="text-warning-soft-foreground">
       {freightSettled ? (
         <>
-          {ccPrefix}
-          {formatNum(String(remainingFreight.toFixed(2)))}
+          {formatMoneyWithCode(remainingFreight.toFixed(2), group.currencyCode)}
           <span className="text-xs text-muted-foreground ms-1 line-through">
             {formatNum(String(totalFreight.toFixed(2)))}
           </span>
         </>
       ) : (
-        <>
-          {ccPrefix}
-          {formatNum(String(totalFreight.toFixed(2)))}
-        </>
+        <>{formatMoneyWithCode(totalFreight.toFixed(2), group.currencyCode)}</>
       )}
     </span>
   );
 }
 
-function PoolBalance({ group, formatNum }: { group: CurrencyGroup; formatNum: CurrencyPoolsProps["formatNum"] }) {
+function PoolBalance({ group }: { group: CurrencyGroup }) {
   const { t } = useModuleTranslation(factorySuppliersCatalog);
-  const { ccPrefix, isAutoSettled, netPay } = poolState(group);
+  const { isAutoSettled, netPay } = poolState(group);
   if (isAutoSettled)
     return <span className="text-muted-foreground text-sm font-normal">{t("factory-suppliers.inBrokerPool")}</span>;
   // Overpaid
   if (netPay < -0.005)
     return (
       <span className="text-success-soft-foreground">
-        {ccPrefix}
-        {formatNum(String(Math.abs(netPay)))} CR
+        {formatMoneyWithCode(Math.abs(netPay), group.currencyCode)} CR
       </span>
     );
-  return (
-    <>
-      {ccPrefix}
-      {formatNum(group.netPayable)}
-    </>
-  );
+  return <>{formatMoneyWithCode(group.netPayable, group.currencyCode)}</>;
 }
 
 export function SettlePoolButton({
@@ -222,7 +210,7 @@ export function poolColumns(
       className: "text-sm font-medium",
       cell: (group) => {
         if (isFreightPool(group)) return <PoolFreight group={group} formatNum={formatNum} />;
-        return `${poolState(group).ccPrefix}${formatNum(group.totalValue)}`;
+        return formatMoneyWithCode(group.totalValue, group.currencyCode);
       },
     },
     {
@@ -230,7 +218,7 @@ export function poolColumns(
       header: t("factory-suppliers.commission"),
       numeric: true,
       className: "text-sm text-destructive",
-      cell: (group) => renderCommission(group, poolState(group).ccPrefix, formatNum),
+      cell: (group) => renderCommission(group, formatNum),
     },
     {
       id: "net",
@@ -239,7 +227,7 @@ export function poolColumns(
       className: "text-sm font-bold",
       cell: (group) => (
         <>
-          <PoolBalance group={group} formatNum={formatNum} />
+          <PoolBalance group={group} />
           {settleButton(group)}
         </>
       ),
@@ -247,11 +235,10 @@ export function poolColumns(
   ];
 }
 
-function renderCommission(group: CurrencyGroup, ccPrefix: string, formatNum: (val: string) => string) {
+function renderCommission(group: CurrencyGroup, formatNum: (val: string) => string) {
   return parseFloat(group.totalCommission) > 0 ? (
     <span>
-      {ccPrefix}
-      {formatNum(group.remainingCommission ?? group.totalCommission)}
+      {formatMoneyWithCode(group.remainingCommission ?? group.totalCommission, group.currencyCode)}
       {group.remainingCommission != null &&
         parseFloat(group.remainingCommission) < parseFloat(group.totalCommission) && (
           <span className="text-xs text-muted-foreground ms-1 line-through">{formatNum(group.totalCommission)}</span>
@@ -260,12 +247,6 @@ function renderCommission(group: CurrencyGroup, ccPrefix: string, formatNum: (va
   ) : (
     "—"
   );
-}
-
-function summarizeFreight(group: CurrencyGroup) {
-  const ccPrefix = group.currencyCode !== "USD" ? `${group.currencyCode} ` : "$";
-  const autoSettledFreight = parseFloat(group.autoSettledFreight || "0");
-  return { ccPrefix, autoSettledFreight };
 }
 
 function classifyCurrencyGroup(group: CurrencyGroup) {

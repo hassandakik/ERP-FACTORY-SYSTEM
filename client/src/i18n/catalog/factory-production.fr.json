@@ -952,7 +952,7 @@
   "factory-production.pendingProposal2": "Proposition en attente",
   "factory-production.pendingScansAreNot": "Les scans en attente ne sont pas comptés. Cet appareil affiche les reçus d’origine du serveur ; les superviseurs peuvent ensuite les annuler. Les totaux actuels se trouvent dans l’Historique permanent du pressage.",
   "factory-production.perDayBreakdownRows": "Détail par jour ({count} lignes)",
-  "factory-production.perEligibleWorkerWeek": "${amount} par ouvrier éligible/semaine",
+  "factory-production.perEligibleWorkerWeek": "{amount} par ouvrier éligible/semaine",
   "factory-production.perExtraBale": "Par balle supplémentaire",
   "factory-production.perExtraBaleExisting": "Par balle supplémentaire (actuelle)",
   "factory-production.perKg": "par kg",

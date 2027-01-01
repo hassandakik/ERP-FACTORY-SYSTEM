@@ -34,7 +34,7 @@
   "purchaseorderedit.iConfirmTheOriginal": "أؤكد أن مبلغ الشحن الأصلي ما زال غير مدفوع بالكامل وأن المستند يدعم تصحيح الدائن هذا.",
   "purchaseorderedit.iReviewedTheActual": "راجعت مستند التسوية الفعلي وأوافق على التصحيح المحاسبي المقابل.",
   "purchaseorderedit.item": "الصنف",
-  "purchaseorderedit.itemsCharges": "الأصناف ({priceSymbol}{itemsTotal}) + الرسوم ({priceSymbol}{chargesTotal})",
+  "purchaseorderedit.itemsCharges": "الأصناف ({itemsTotal}) + الرسوم ({chargesTotal})",
   "purchaseorderedit.keepCurrent": "الإبقاء على الحالي — {value}",
   "purchaseorderedit.kPerUsd": "K{historicalExchangeRate} لكل USD",
   "purchaseorderedit.lineItems": "البنود",

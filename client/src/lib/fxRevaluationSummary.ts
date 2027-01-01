@@ -3,7 +3,7 @@
  * (POST /api/exchange-rates returns it as `fxRevaluation`), in one sentence
  * for the save toast.
  */
-import { formatNumber } from "@/lib/format/numbers";
+import { formatUsd } from "@/lib/moneyDisplay";
 import { API } from "@/lib/api/endpoints";
 import { currencyText } from "@/i18n/catalog/currency";
 import { refreshLists } from "@/lib/refreshGroups";
@@ -38,8 +38,8 @@ export function fxRevaluationSummary(outcome: FxRevaluationOutcome | null): {
     : "";
   if (outcome.status === "posted") {
     const net = Number(outcome.netGainUsd ?? 0);
-    const amount = formatNumber(Math.abs(net), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    const result = net > 0 ? `FX gain $${amount}` : net < 0 ? `FX loss $${amount}` : "no net gain or loss";
+    const amount = formatUsd(Math.abs(net));
+    const result = net > 0 ? `FX gain ${amount}` : net < 0 ? `FX loss ${amount}` : "no net gain or loss";
     const count = outcome.lines?.length ?? 0;
     const voucher = outcome.voucherNumber ?? "";
     return {

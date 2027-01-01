@@ -7,7 +7,7 @@ import { RetailPhotoGallery } from "./RetailProductImage";
 import { RetailQuickPhotoButton } from "./RetailQuickPhotoButton";
 import { RetailInlineSellingPrices } from "./RetailInlineSellingPrices";
 import { variantQuantity, visibleVariants } from "./RetailCatalogList";
-import { money, type RetailProduct, type RetailVariant } from "./retailInventoryTypes";
+import { priceRangeText, type RetailProduct, type RetailVariant } from "./retailInventoryTypes";
 import {
   catalogPhotos,
   photoDisabledReason,
@@ -169,7 +169,7 @@ function catalogColumns(state: State): DataTableColumn<CatalogRow>[] {
         state.recordChanges.allowed ? (
           <RetailInlineSellingPrices product={product} variants={variants} companyKey={state.companyKey} />
         ) : prices.length ? (
-          "$" + money(min) + (max !== min ? " – $" + money(max) : "")
+          priceRangeText(min, max)
         ) : (
           "—"
         ),

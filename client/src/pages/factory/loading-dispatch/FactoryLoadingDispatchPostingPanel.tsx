@@ -21,14 +21,10 @@ import {
   errorText,
   type Props,
 } from "./useFactoryLoadingDispatchPosting";
-import { formatNumber } from "@/lib/format/numbers";
+import { formatUsdOrZero } from "@/lib/moneyDisplay";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
 
-const dollars = (n: string | undefined) => {
-  const value = Number(n ?? "");
-  return Number.isFinite(value) ? formatNumber(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—";
-};
 export default function FactoryLoadingDispatchPostingPanel({ orderId, dispatchId, companyId, status, role }: Props) {
   const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
   const dispatchPosting = useFactoryLoadingDispatchPosting(orderId, dispatchId, companyId, role, status);
@@ -75,7 +71,7 @@ export default function FactoryLoadingDispatchPostingPanel({ orderId, dispatchId
           {enabled && preview.data?.totals && (
             <div className="flex items-center justify-between gap-2 rounded-lg border p-3 text-sm">
               <span>{t("factory-loading.customerReceivable")}</span>
-              <span className="font-mono font-semibold">$ {dollars(preview.data.totals.customerTotal)}</span>
+              <span className="font-mono font-semibold">{formatUsdOrZero(preview.data.totals.customerTotal)}</span>
             </div>
           )}
           {canPost && (
@@ -144,7 +140,7 @@ export default function FactoryLoadingDispatchPostingPanel({ orderId, dispatchId
                   <div key={i} className="rounded-lg bg-muted/40 p-2 text-xs">
                     <div className="flex justify-between gap-2">
                       <span>{tNode("factory-loading.revision", { kind: p.kind, revision: p.revision })}</span>
-                      <span>$ {dollars(p.amount)}</span>
+                      <span>{formatUsdOrZero(p.amount)}</span>
                     </div>
                     <p className="break-words text-[11px] text-muted-foreground">
                       {tNode("factory-loading.vouchers", {
@@ -242,25 +238,29 @@ function PostingPreviewTotals({
         {tNode("factory-loading.signedBales", { baleCount: <strong>{preview.data.source?.baleCount ?? "—"}</strong> })}
       </p>
       <p>
-        {tNode("factory-loading.goods2", { dollars: <strong>$ {dollars(preview.data.totals.goodsSubtotal)}</strong> })}
+        {tNode("factory-loading.goods2", {
+          dollars: <strong>{formatUsdOrZero(preview.data.totals.goodsSubtotal)}</strong>,
+        })}
       </p>
       <p>
         {tNode("factory-loading.billableCharges2", {
-          dollars: <strong>$ {dollars(preview.data.totals.billableChargesTotal)}</strong>,
+          dollars: <strong>{formatUsdOrZero(preview.data.totals.billableChargesTotal)}</strong>,
         })}
       </p>
       <p>
         {tNode("factory-loading.discounts2", {
-          dollars: <strong>$ {dollars(preview.data.totals.discountTotal)}</strong>,
+          dollars: <strong>{formatUsdOrZero(preview.data.totals.discountTotal)}</strong>,
         })}
       </p>
       <p>
         {tNode("factory-loading.internalExpenses", {
-          dollars: <strong>$ {dollars(preview.data.totals.internalExpenseTotal)}</strong>,
+          dollars: <strong>{formatUsdOrZero(preview.data.totals.internalExpenseTotal)}</strong>,
         })}
       </p>
       <p className="border-t pt-2 font-semibold">
-        {tNode("factory-loading.factoryCustomerReceivable", { dollars: dollars(preview.data.totals.customerTotal) })}
+        {tNode("factory-loading.factoryCustomerReceivable", {
+          dollars: formatUsdOrZero(preview.data.totals.customerTotal),
+        })}
       </p>
     </div>
   );

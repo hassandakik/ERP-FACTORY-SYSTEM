@@ -21,7 +21,7 @@ import {
   type FiscalPeriodTabProps,
 } from "./useFiscalPeriodTabState";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
-import { formatNumber } from "@/lib/format/numbers";
+import { formatUsd } from "@/lib/moneyDisplay";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { fiscalPeriodCatalog } from "@/i18n/catalog/fiscal-period";
@@ -121,14 +121,14 @@ export function FiscalPeriodTab(props: FiscalPeriodTabProps) {
                 header: t("fiscal-period.totalIncome"),
                 headerProps: { "data-testid": "header-total-income" },
                 cellProps: (closure) => ({ "data-testid": `text-total-income-${closure.id}` }),
-                cell: (closure) => `$${closureAmount(closure.totalIncome)}`,
+                cell: (closure) => closureUsd(closure.totalIncome),
               },
               {
                 id: "expense",
                 header: t("fiscal-period.totalExpense"),
                 headerProps: { "data-testid": "header-total-expense" },
                 cellProps: (closure) => ({ "data-testid": `text-total-expense-${closure.id}` }),
-                cell: (closure) => `$${closureAmount(closure.totalExpense)}`,
+                cell: (closure) => closureUsd(closure.totalExpense),
               },
               {
                 id: "net",
@@ -140,7 +140,7 @@ export function FiscalPeriodTab(props: FiscalPeriodTabProps) {
                     ? "text-success-soft-foreground"
                     : "text-destructive-soft-foreground",
                 cell: (closure) =>
-                  `${parseFloat(closure.netIncome || "0") > 0 ? "+" : ""}$${closureAmount(closure.netIncome)}`,
+                  `${parseFloat(closure.netIncome || "0") > 0 ? "+" : ""}${closureUsd(closure.netIncome)}`,
               },
               {
                 id: "status",
@@ -301,6 +301,6 @@ function ClosingFigures({
   );
 }
 
-function closureAmount(value: string | null | undefined) {
-  return formatNumber(parseFloat(value || "0"), { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+function closureUsd(value: string | null | undefined) {
+  return formatUsd(value || "0", 0, 2);
 }

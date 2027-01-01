@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ClipboardCheck, Target, Users, UserX } from "lucide-react";
 import type { FactoryStaffTrackingTranslationKey } from "@/i18n/factoryStaffTrackingTranslations";
+import { ResponsiveMetricGrid } from "@/components/ui/responsive-report";
 import { PremiumKpiCard } from "./PremiumKpiCard";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
@@ -23,7 +24,7 @@ export function ProductionTargetKpiGrid({
 }): ReactNode {
   const { t } = useModuleTranslation(factoryProductionCatalog);
   return (
-    <div className="pt-kpi-grid">
+    <ResponsiveMetricGrid className="xl:grid-cols-5 2xl:grid-cols-5">
       <PremiumKpiCard
         tone="violet"
         label={tr("totalTarget")}
@@ -41,7 +42,7 @@ export function ProductionTargetKpiGrid({
         value={workerTotals.total}
         icon={<Users className="h-6 w-6" />}
         subline={
-          <>
+          <span className="flex flex-wrap gap-x-1.5">
             <span>
               {tr("present")}: {workerTotals.present}
             </span>
@@ -49,7 +50,7 @@ export function ProductionTargetKpiGrid({
             <span>
               {tr("absent")}: {workerTotals.absent}
             </span>
-          </>
+          </span>
         }
       />
       <PremiumKpiCard
@@ -79,6 +80,6 @@ export function ProductionTargetKpiGrid({
           </span>
         }
       />
-    </div>
+    </ResponsiveMetricGrid>
   );
 }

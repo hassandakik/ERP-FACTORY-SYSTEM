@@ -42,7 +42,7 @@ export function ShippingStatusBadge({ status }: { status: string }) {
       status={shippingStatusKind(status)}
       label={statusLabel(status)}
       showIcon={false}
-      className="shipping-status whitespace-nowrap cursor-pointer"
+      className="whitespace-nowrap cursor-pointer"
     />
   );
 }

@@ -46,7 +46,7 @@ export function FactoryLocationInventoryProductToolbar({
 }) {
   const { t } = useModuleTranslation(factoryStockCatalog);
   return (
-    <div className="inventory-toolbar flex flex-col gap-2 px-4 py-3 border-b bg-muted/20">
+    <div className="flex flex-col gap-2 border-b px-4 py-3">
       <SearchProductOrArticleSection inventory={inventory} />
       <div className="flex items-center gap-2 flex-wrap">
         <Popover
@@ -55,12 +55,7 @@ export function FactoryLocationInventoryProductToolbar({
           }}
         >
           <PopoverTrigger asChild>
-            <Button
-              variant="outline"
-              size="sm"
-              className="inventory-filter-button gap-1.5"
-              data-testid="button-category-filter"
-            >
+            <Button variant="outline" size="sm" className="gap-1.5" data-testid="button-category-filter">
               <ListFilter className="h-3.5 w-3.5" />
               {inventory.categoryFilter.length === 0
                 ? t("factory-stock.allCategories2")
@@ -122,7 +117,7 @@ export function FactoryLocationInventoryProductToolbar({
             <Badge
               key={field}
               variant={inventory.prodSortField === field ? "default" : "outline"}
-              className={`inventory-sort-chip cursor-pointer ${inventory.prodSortField === field ? "is-active" : ""}`}
+              className="cursor-pointer px-3 py-1 max-sm:min-h-11"
               onClick={() => inventory.setProdSortField(field)}
               data-testid={`badge-sort-${field}`}
             >
@@ -159,12 +154,7 @@ export function FactoryLocationInventoryProductToolbar({
         )}
         <Popover>
           <PopoverTrigger asChild>
-            <Button
-              variant="outline"
-              size="sm"
-              className="inventory-columns-button gap-1.5 ms-auto"
-              data-testid="button-columns"
-            >
+            <Button variant="outline" size="sm" className="gap-1.5 ms-auto" data-testid="button-columns">
               <SlidersHorizontal className="h-4 w-4" />
               {t("factory-stock.columns")}
               {inventory.hiddenColumns.size > 0 && (
@@ -227,7 +217,6 @@ function SearchProductOrArticleSection({
       placeholder={t("factory-stock.searchProductOrArticle")}
       value={inventory.productSearch}
       onValueChange={inventory.setProductSearch}
-      className="inventory-search-input"
       data-testid="input-search-products"
     />
   );

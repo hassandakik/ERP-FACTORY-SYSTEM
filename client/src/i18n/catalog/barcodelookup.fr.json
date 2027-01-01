@@ -78,7 +78,7 @@
   "barcodelookup.inTheOrder": "{replacedRef} → {replacementRef} dans la commande.{invoiceMessage}",
   "barcodelookup.invoice": "Facture",
   "barcodelookup.invoiceNo": "N° de facture",
-  "barcodelookup.invoiceUpdatedTo": "Facture {invoiceNumber} mise à jour à ${newGrandTotal}.",
+  "barcodelookup.invoiceUpdatedTo": "Facture {invoiceNumber} mise à jour à {newGrandTotal}.",
   "barcodelookup.iPhysicallyVerified": "J’ai vérifié physiquement cette balle et confirme qu’elle est déjà comptée dans le stock ERP à l’emplacement sélectionné.",
   "barcodelookup.kg": "({weightKg} kg)",
   "barcodelookup.kgUsed": "KG utilisés",

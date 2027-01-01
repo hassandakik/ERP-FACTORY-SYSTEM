@@ -7,7 +7,7 @@ import { RetailPhotoGallery } from "./RetailProductImage";
 import { RetailQuickPhotoButton } from "./RetailQuickPhotoButton";
 import { RetailInlineSellingPrices } from "./RetailInlineSellingPrices";
 import { variantQuantity, visibleVariants } from "./RetailCatalogList";
-import { money, type RetailProduct, type RetailVariant } from "./retailInventoryTypes";
+import { priceRangeText, type RetailProduct, type RetailVariant } from "./retailInventoryTypes";
 import {
   catalogPhotos,
   photoDisabledReason,
@@ -27,7 +27,7 @@ function catalogItemSummary(product: RetailProduct, state: State) {
   const prices = rows.map((row) => row.sellingPrice);
   const min = prices.length ? Math.min(...prices) : 0;
   const max = prices.length ? Math.max(...prices) : 0;
-  const price = prices.length ? "$" + money(min) + (max !== min ? " – $" + money(max) : "") : "—";
+  const price = prices.length ? priceRangeText(min, max) : "—";
   const low = rows.some((row) => {
     const quantities = state.locationId ? [variantQuantity(row, state.locationId)] : row.stocks.map((s) => s.quantity);
     return quantities.some((n) => n > 0 && n <= row.lowStockThreshold);

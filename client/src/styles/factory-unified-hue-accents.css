@@ -1,9 +1,5 @@
 /* Extracted from ./factory-unified-theme.css */
 
-:root.dark[data-app-shell="factory"] .production-targets-modern .pt-staff-table .pt-worker-row:hover {
-  background: hsl(var(--factory-hue) 43% 24%);
-}
-
 /* Decorative Container Loading artwork follows the Factory hue, not fixed blue pixels. */
 :root[data-app-shell="factory"] .factory-container-stripes {
   background-image: repeating-linear-gradient(

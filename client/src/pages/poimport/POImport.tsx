@@ -9,7 +9,7 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/compon
 import { useCompany } from "@/contexts/CompanyContext";
 import { CheckCircle, XCircle, Download } from "lucide-react";
 
-import { type POImportItem, type POImportContainer } from "./poImportShared";
+import { type POImportItem, type POImportContainer, type PriceText } from "./poImportShared";
 import { ErpPOImportSection, useErpPOImportState } from "./useErpPOImportState";
 import { ErpPOImportCardSection } from "./ErpPOImportCardSection";
 import { OfflineReviewDraftControls } from "@/components/OfflineReviewDraftControls";
@@ -18,7 +18,7 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { poimportCatalog } from "@/i18n/catalog/poimport";
 
 /** Items read from the file. */
-function ImportPreviewRows({ container, priceSymbol }: { container: POImportContainer; priceSymbol: string }) {
+function ImportPreviewRows({ container, priceText }: { container: POImportContainer; priceText: PriceText }) {
   const { t } = useModuleTranslation(poimportCatalog);
   return (
     <TableBody>
@@ -27,14 +27,8 @@ function ImportPreviewRows({ container, priceSymbol }: { container: POImportCont
           <TableCell>{item.poNumber}</TableCell>
           <TableCell>{item.itemName || item.barcode || t("poimport.unmatchedItem")}</TableCell>
           <TableCell className="text-end">{formatNumber(Number(item.quantity))}</TableCell>
-          <TableCell className="text-end">
-            {priceSymbol}
-            {formatNumber(Number(item.rate))}
-          </TableCell>
-          <TableCell className="text-end font-medium">
-            {priceSymbol}
-            {formatNumber(Number(item.lineTotal))}
-          </TableCell>
+          <TableCell className="text-end">{priceText(item.rate)}</TableCell>
+          <TableCell className="text-end font-medium">{priceText(item.lineTotal)}</TableCell>
         </TableRow>
       ))}
     </TableBody>
@@ -63,7 +57,7 @@ function ErpPOImport() {
     parentFreightAccounts,
     parseMutation,
     preview,
-    priceSymbol,
+    priceText,
     rateLoading,
     draftReview,
     requiresImportCurrency,
@@ -200,69 +194,50 @@ function ErpPOImport() {
                         <TableHead className="text-end">{t("poimport.lineTotal")}</TableHead>
                       </TableRow>
                     </TableHeader>
-                    <ImportPreviewRows container={container} priceSymbol={priceSymbol} />
+                    <ImportPreviewRows container={container} priceText={priceText} />
                   </ErpListTable>
                 </div>
 
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4 p-4 bg-muted rounded-md">
                   <div>
                     <p className="text-sm text-muted-foreground">{t("poimport.itemsTotal")}</p>
-                    <p className="text-lg font-semibold">
-                      {priceSymbol}
-                      {formatNumber(Number(container.itemsTotal))}
-                    </p>
+                    <p className="text-lg font-semibold">{priceText(container.itemsTotal)}</p>
                   </div>
                   {Number(container.charges.freight) > 0 && (
                     <div>
                       <p className="text-sm text-muted-foreground">{t("poimport.freight")}</p>
-                      <p className="text-lg font-semibold">
-                        {priceSymbol}
-                        {formatNumber(Number(container.charges.freight))}
-                      </p>
+                      <p className="text-lg font-semibold">{priceText(container.charges.freight)}</p>
                     </div>
                   )}
                   {Number(container.charges.surcharge) > 0 && (
                     <div>
                       <p className="text-sm text-muted-foreground">{t("poimport.surcharge")}</p>
-                      <p className="text-lg font-semibold">
-                        {priceSymbol}
-                        {formatNumber(Number(container.charges.surcharge))}
-                      </p>
+                      <p className="text-lg font-semibold">{priceText(container.charges.surcharge)}</p>
                     </div>
                   )}
                   {Number(container.charges.fumigation) > 0 && (
                     <div>
                       <p className="text-sm text-muted-foreground">{t("poimport.fumigation")}</p>
-                      <p className="text-lg font-semibold">
-                        {priceSymbol}
-                        {formatNumber(Number(container.charges.fumigation))}
-                      </p>
+                      <p className="text-lg font-semibold">{priceText(container.charges.fumigation)}</p>
                     </div>
                   )}
                   {Number(container.charges.discount) > 0 && (
                     <div>
                       <p className="text-sm text-muted-foreground">{t("poimport.discount")}</p>
                       <p className="text-lg font-semibold text-destructive-soft-foreground">
-                        -{priceSymbol}
-                        {formatNumber(Number(container.charges.discount))}
+                        -{priceText(container.charges.discount)}
                       </p>
                     </div>
                   )}
                   {Number(container.charges.documentCharges) > 0 && (
                     <div>
                       <p className="text-sm text-muted-foreground">{t("poimport.documentCharges")}</p>
-                      <p className="text-lg font-semibold">
-                        {priceSymbol}
-                        {formatNumber(Number(container.charges.documentCharges))}
-                      </p>
+                      <p className="text-lg font-semibold">{priceText(container.charges.documentCharges)}</p>
                     </div>
                   )}
                   <div className="col-span-full border-t pt-2">
                     <p className="text-sm text-muted-foreground">{t("poimport.grandTotal")}</p>
-                    <p className="text-xl font-bold">
-                      {priceSymbol}
-                      {formatNumber(Number(container.grandTotal))}
-                    </p>
+                    <p className="text-xl font-bold">{priceText(container.grandTotal)}</p>
                   </div>
                 </div>
               </div>

@@ -108,6 +108,6 @@ describe("Dispatch overview charges column filters", () => {
     expect(screen.queryByText("Handling")).toBeNull();
     expect(screen.getByText("Freight")).toBeInTheDocument();
     expect(screen.getByTestId("dispatch-simple-charges-filtered")).toHaveTextContent("Showing 1 of 2");
-    expect(screen.getByText("$ 50.00")).toBeInTheDocument();
+    expect(screen.getByText("$50.00")).toBeInTheDocument();
   });
 });

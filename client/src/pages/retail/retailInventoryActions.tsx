@@ -7,6 +7,7 @@ import { phoneActionBarClasses } from "@/components/ui/phone-action-bar";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog, retailText } from "@/i18n/catalog/retail";
 import { refreshListsAndWait, refreshGroups } from "@/lib/refreshGroups";
+import { formatUsd } from "@/lib/moneyDisplay";
 
 /** Every cached query that shows Retail catalog stock, styles or variants. */
 export function refreshRetailCatalog() {
@@ -36,7 +37,7 @@ export async function deleteVariantWithSupplierCredit(
     await refreshRetailCatalog();
     throw new Error(retailText("retail.stockChangedReviewThe"));
   }
-  const credit = preview.currency === "USD" ? "$" + preview.amount : preview.currency + " " + preview.amount;
+  const credit = preview.currency === "USD" ? formatUsd(preview.amount) : preview.currency + " " + preview.amount;
   const confirmed = await confirmAction({
     title: retailText("retail.deleteItemAndReduce"),
     description: retailText("retail.theItemAndIts"),

@@ -1,9 +1,18 @@
 import type { RefSacLabel, RefSacLabelJob } from "@shared/factoryRefSacLabels";
+import { formatUsdReceipt } from "@/lib/moneyDisplay";
 
 export function escapeRefSacText(value: string): string {
-  return value.replace(/[&<>"']/g, (char) => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-  })[char] ?? char);
+  return value.replace(
+    /[&<>"']/g,
+    (char) =>
+      ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      })[char] ?? char
+  );
 }
 
 export function barcodeDataUrl(svg: string): string {
@@ -17,8 +26,8 @@ export function formatRefSacWeight(value: string): string {
 }
 
 export function formatRefSacLabelPrice(price: NonNullable<RefSacLabel["price"]>): string {
-  const value = price.sellingPrice.endsWith(".00") ? price.sellingPrice.slice(0, -3) : price.sellingPrice;
-  return price.currencyCode === "USD" ? "$" + value : value + " " + price.currencyCode;
+  if (price.currencyCode === "USD") return formatUsdReceipt(Number(price.sellingPrice));
+  return price.sellingPrice.replace(/\.00$/, "") + " " + price.currencyCode;
 }
 
 function labelMarkup(label: RefSacLabel, includePrice: boolean): string {

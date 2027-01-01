@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { useReactToPrint } from "react-to-print";
+import { formatUsdReceipt } from "@/lib/moneyDisplay";
 import { formatNumber } from "@/lib/format";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
@@ -30,6 +31,16 @@ function createImportIdentity(scope: string): string {
     return `${scope}:${globalThis.crypto.randomUUID()}`;
   }
   return `${scope}:${Date.now()}:${Math.random().toString(36).slice(2, 12)}`;
+}
+
+/** A receipt number: no minus sign, decimals only when there are some. */
+function fmtPrint(n: number, prefix = "") {
+  const fixed = Math.abs(n).toFixed(2);
+  const clean = fixed.replace(/\.00$/, "");
+  const parts = clean.split(".");
+  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const num = parts.join(".");
+  return prefix ? prefix + "\u00A0" + num : num;
 }
 
 export function usePosImportState() {
@@ -62,18 +73,10 @@ export function usePosImportState() {
     clientRequestIdRef.current = createImportIdentity("pos-import-request");
   };
 
-  const fmtPrint = (n: number, prefix = "") => {
-    const fixed = Math.abs(n).toFixed(2);
-    const clean = fixed.replace(/\.00$/, "");
-    const parts = clean.split(".");
-    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-    const num = parts.join(".");
-    return prefix ? prefix + "\u00A0" + num : num;
-  };
-
   // Printed ZMW imports display original Kwacha worksheet amounts, not
   // today's conversion of the already-stored USD sales items.
-  const printCurrPrefix = importedSale?.voucher?.currency === "ZMW" ? "K" : "$";
+  const fmtPrintAmt = (n: number) =>
+    importedSale?.voucher?.currency === "ZMW" ? fmtPrint(n, "K") : formatUsdReceipt(n);
 
   const { data: locations = [] } = useQuery<Location[]>({
     queryKey: [API.locations.list.path],
@@ -242,7 +245,7 @@ export function usePosImportState() {
     navigate,
     parseMutation,
     preview,
-    printCurrPrefix,
+    fmtPrintAmt,
     printRef,
     printTime,
     printUserName,

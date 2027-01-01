@@ -42,7 +42,6 @@ describe("Factory unified blue theme", () => {
     const candidates = [
       factoryTheme,
       join(projectRoot, "client/src/styles/mobile/factory-mobile-operations.css"),
-      join(projectRoot, "client/src/styles/mobile/factory-mobile-touch-targets.css"),
       ...sourceFiles(factoryStyles, ".css"),
     ];
     const colorPattern = /#[a-fA-F0-9]{6}\b|rgba?\(\s*\d+\s*,\s*\d+\s*,\s*\d+(?:\s*,\s*\d*\.?\d+)?\s*\)/g;

@@ -19,11 +19,11 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 import { ProductionTargetCategory } from "./ProductionTargetCategory";
 import { type DataTableColumn, type DataTableColumnInput } from "@/components/ui/data-table";
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 /** A category heading, or the people (one, or a linked pair) of an open category. */
-export type TargetTableRow =
-  { kind: "group"; group: ProductionGroup; groupIndex: number } | { kind: "worker"; row: ProductionRow };
+export type TargetTableRow = { kind: "group"; group: ProductionGroup } | { kind: "worker"; row: ProductionRow };
 
 type TargetsState = ReturnType<typeof useFactoryProductionTargetsState>;
 type TargetColumn = DataTableColumn<TargetTableRow>;
@@ -39,7 +39,7 @@ type ColumnContext = Pick<
   notesLocked: boolean;
 };
 
-const CELL = "border-e border-border/70";
+const CELL = "border-border/70 sm:border-e";
 const HEAD = `${CELL} text-sm font-semibold normal-case tracking-normal`;
 const NUMBER_CELL = `${CELL} text-base font-semibold`;
 
@@ -56,10 +56,11 @@ function isAbsent(row: ProductionRow, periodType: TargetsState["periodType"]): b
 }
 
 export function targetRowClass(row: TargetTableRow, periodType: TargetsState["periodType"]): string {
-  if (row.kind === "group") return `pt-category-row pt-category-row--${row.groupIndex % 4}`;
+  if (row.kind === "group")
+    return "odd:bg-brand-soft even:bg-brand-soft text-brand-soft-foreground hover:bg-brand-soft";
   return cn(
-    "pt-worker-row border-b",
-    isAbsent(row.row, periodType) && "bg-destructive-soft hover:bg-destructive-soft",
+    "border-b",
+    isAbsent(row.row, periodType) && "odd:bg-destructive-soft even:bg-destructive-soft hover:bg-destructive-soft",
     !row.row.active && "opacity-60"
   );
 }
@@ -78,8 +79,12 @@ function MemberStatus({
   const memberAbsent =
     periodType !== "daily" ? (row.absentDays ?? 0) > 0 : member.status === FACTORY_TRACKING_STATUSES.absent;
   return (
-    <div
-      className={`pt-status-pill ${memberAbsent ? "pt-status-pill--absent" : ""}`}
+    <Badge
+      variant={memberAbsent ? "outline" : "success"}
+      className={cn(
+        "min-h-7 min-w-30 cursor-not-allowed gap-1.5 rounded-full px-3",
+        memberAbsent && "border-destructive-soft-border bg-destructive-soft text-destructive-soft-foreground"
+      )}
       aria-disabled="true"
       title={
         periodType === "daily"
@@ -93,7 +98,7 @@ function MemberStatus({
     >
       <LockKeyhole className="h-3.5 w-3.5 shrink-0" />
       <span>{productionStatus(row, member.status, periodType, tr)}</span>
-    </div>
+    </Badge>
   );
 }
 
@@ -143,7 +148,7 @@ function peopleColumns(context: ColumnContext): DataTableColumnInput<TargetTable
       ...heading("person"),
       phone: "title",
       headerClassName: `min-w-[240px] ${HEAD}`,
-      className: (row) => (row.kind === "group" ? "py-2" : `${CELL} py-3`),
+      className: (row) => (row.kind === "group" ? "border-s-brand py-2 sm:border-s-4" : `${CELL} py-3`),
       colSpan: (row) => (row.kind === "group" ? (daily ? 7 : 6) : 1),
       cell: (row) =>
         row.kind === "group" ? (
@@ -168,7 +173,12 @@ function peopleColumns(context: ColumnContext): DataTableColumnInput<TargetTable
       headerClassName: `w-[170px] min-w-[170px] max-w-[170px] ${HEAD}`,
       className: `w-[170px] min-w-[170px] max-w-[170px] ${CELL}`,
       colSpan: coveredByGroup,
-      cell: (row) => row.kind === "worker" && <span className="pt-category-pill">{row.row.category || "—"}</span>,
+      cell: (row) =>
+        row.kind === "worker" && (
+          <Badge variant="info" className="max-w-full whitespace-normal">
+            {row.row.category || "—"}
+          </Badge>
+        ),
     },
   ];
 }
@@ -209,7 +219,7 @@ function resultColumns({ heading, periodType, tr }: ColumnContext): TargetColumn
       colSpan: coveredByGroup,
       cell: (row) =>
         row.kind === "worker" && (
-          <div className="space-y-1.5">
+          <div className="flex flex-col items-start gap-1.5">
             {productionMembers(row.row).map((member) => (
               <MemberStatus key={member.personId} member={member} row={row.row} periodType={periodType} tr={tr} />
             ))}

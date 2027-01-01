@@ -1,23 +1,15 @@
-import { formatNumber } from "@/lib/format";
 import { AlertTriangle, BarChart3, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ResponsiveMetricGrid, ResponsiveReportGrid } from "@/components/ui/responsive-report";
+import { ResponsiveReportGrid } from "@/components/ui/responsive-report";
 import { MultiSelectFilter } from "@/pages/factory/productioncomparison/components/MultiSelectFilter";
 
-import "./product-comparison-premium.css";
-import "./product-comparison-cards.css";
-import {
-  LazyProductChartCard,
-  Stat,
-  formatMetric,
-  localizedProductName,
-  productKey,
-} from "./ProductComparisonChartsStat";
+import { LazyProductChartCard, localizedProductName, productKey } from "./ProductComparisonChartsStat";
 import { ProductComparisonChartsCardSection, useProductComparisonChartsState } from "./useProductComparisonChartsState";
 import { ProductComparisonChartsContent } from "./ProductComparisonChartsContent";
+import { ProductComparisonTotals } from "./ProductComparisonTotals";
 import { SectionHeading } from "@/components/ui/section-heading";
 
 export default function ProductComparisonCharts() {
@@ -63,42 +55,14 @@ export default function ProductComparisonCharts() {
     year,
   } = useProductComparisonChartsState();
 
-  const renderResponsiveMetricGrid = () => (
-    <ResponsiveMetricGrid>
-      <Stat label={copy.selectedProducts} value={formatNumber(selectedProducts.length)} kind="products" tone="violet" />
-      <Stat
-        label={copy.selectedTotal}
-        value={formatMetric(totals.selected, metric)}
-        sub={selectedLabel}
-        kind="selected"
-        tone="blue"
-      />
-      <Stat
-        label={copy.comparisonTotal}
-        value={formatMetric(totals.comparison, metric)}
-        sub={comparisonLabel}
-        kind="compared"
-        tone="green"
-      />
-      <Stat
-        label={copy.difference}
-        kind="difference"
-        tone={totals.difference < 0 ? "rose" : totals.difference > 0 ? "green" : "blue"}
-        value={`${totals.difference > 0 ? "+" : ""}${formatMetric(totals.difference, metric)}`}
-        sub={totals.change === null ? copy.notAvailable : `${totals.change > 0 ? "+" : ""}${totals.change.toFixed(1)}%`}
-      />
-    </ResponsiveMetricGrid>
-  );
   return (
-    <div className="product-comparison-premium space-y-5" data-testid="factory-product-comparison">
-      <div className="pc-page-heading flex items-center gap-4">
-        <span className="pc-heading-icon" aria-hidden="true">
-          <BarChart3 className="h-6 w-6" />
-        </span>
-        <div className="min-w-0">
-          <SectionHeading>{copy.title}</SectionHeading>
-          <p className="mt-0.5 text-sm pc-heading-subtitle">{copy.subtitle}</p>
-        </div>
+    <div className="min-w-0 space-y-4" data-testid="factory-product-comparison">
+      <div className="min-w-0">
+        <SectionHeading>
+          <BarChart3 aria-hidden="true" />
+          {copy.title}
+        </SectionHeading>
+        <p className="mt-1 text-sm text-muted-foreground">{copy.subtitle}</p>
       </div>
 
       <ProductComparisonChartsContent
@@ -138,7 +102,7 @@ export default function ProductComparisonCharts() {
         year={year}
       />
 
-      <div className="pc-filters flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 max-sm:[&_button[data-testid]]:min-h-11">
         <MultiSelectFilter
           options={categoryOptions}
           selected={selectedCategories}
@@ -187,11 +151,11 @@ export default function ProductComparisonCharts() {
           {selectedCatalogRows.map((product) => {
             const key = productKey(product);
             return (
-              <Badge key={key} variant="secondary" className="pc-product-chip max-w-full gap-1.5 px-3 py-1.5">
+              <Badge key={key} variant="info" className="max-w-full gap-1.5 px-3 py-1.5">
                 <span className="max-w-[260px] truncate">{localizedProductName(product, language)}</span>
                 <button
                   type="button"
-                  className="rounded-full p-0.5 hover:bg-background/70"
+                  className="rounded-full p-0.5 hover:bg-background/70 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   onClick={() => setSelectedProducts((current) => current.filter((value) => value !== key))}
                   aria-label={`${copy.clear} ${localizedProductName(product, language)}`}
                 >
@@ -203,7 +167,7 @@ export default function ProductComparisonCharts() {
         </div>
       ) : null}
       {selectedProducts.length === 0 ? (
-        <Card className="pc-empty-state border-dashed">
+        <Card className="rounded-xl border-dashed">
           <CardContent className="flex min-h-[240px] flex-col items-center justify-center p-8 text-center">
             <BarChart3 className="mb-3 h-10 w-10 text-muted-foreground" />
             <p className="font-semibold">{copy.noSelectionTitle}</p>
@@ -212,7 +176,14 @@ export default function ProductComparisonCharts() {
         </Card>
       ) : (
         <>
-          {renderResponsiveMetricGrid()}
+          <ProductComparisonTotals
+            comparisonLabel={comparisonLabel}
+            copy={copy}
+            metric={metric}
+            productCount={selectedProducts.length}
+            selectedLabel={selectedLabel}
+            totals={totals}
+          />
 
           {error ? (
             <div className="flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">

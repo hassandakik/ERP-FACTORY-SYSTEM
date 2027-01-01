@@ -401,7 +401,7 @@
   "accounts.sendStatementViaWhatsapp": "Send statement via WhatsApp",
   "accounts.sendTime": "Send time",
   "accounts.sendWhatsappGroup": "Send to a WhatsApp group or person",
-  "accounts.settingsRate": "$ {currentUsd} at Settings rate",
+  "accounts.settingsRate": "{currentUsd} at Settings rate",
   "accounts.show0Balance": "Show 0 Balance",
   "accounts.showDeleted": "Show Deleted",
   "accounts.showing": "Showing {count} of {count2}",

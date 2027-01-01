@@ -8,6 +8,7 @@ import { useBarcodeLookupActions } from "./useBarcodeLookupActions";
 import { useBarcodeSwapPreview } from "./useBarcodeSwapPreview";
 import { invalidateBaleCorrectionQueries } from "./invalidateBaleCorrectionQueries";
 import { formatNumber } from "@/lib/format/numbers";
+import { formatUsd } from "@/lib/moneyDisplay";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { barcodelookupCatalog, barcodelookupText } from "@/i18n/catalog/barcodelookup";
 import { doneToast } from "@/lib/errorToast";
@@ -17,10 +18,7 @@ import { isHandledGlobally } from "@/lib/saveErrorToast";
 /** The order's new total, added to the message when the move changed an invoice. */
 function invoiceUpdatedText(data: Pick<ReturnToStockResult, "invoiceNumber" | "newGrandTotal">): string {
   if (!data.invoiceNumber) return "";
-  const newGrandTotal = formatNumber(parseFloat(data.newGrandTotal || "0"), {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+  const newGrandTotal = formatUsd(data.newGrandTotal || "0");
   return ` ${barcodelookupText("barcodelookup.invoiceUpdatedTo", { invoiceNumber: data.invoiceNumber, newGrandTotal })}`;
 }
 

@@ -33,7 +33,8 @@ interface PrintProps {
   printRef: RefObject<HTMLDivElement | null>;
   importedSale: PrintSale | null | undefined;
   printUserName: string;
-  printCurrPrefix: string;
+  /** An amount in the imported sale's currency. */
+  fmtPrintAmt: (n: number) => string;
   selectedCompany: { name?: string } | null | undefined;
   exchangeRate: number | null | undefined;
   fmtPrint: (n: number, prefix?: string) => string;
@@ -41,9 +42,9 @@ interface PrintProps {
 
 function ItemsTable({
   importedSale,
-  printCurrPrefix,
+  fmtPrintAmt,
   fmtPrint,
-}: Pick<PrintProps, "importedSale" | "printCurrPrefix" | "fmtPrint">) {
+}: Pick<PrintProps, "importedSale" | "fmtPrintAmt" | "fmtPrint">) {
   const { t } = useModuleTranslation(posCatalog);
 
   const items = importedSale?.items ?? [];
@@ -111,8 +112,8 @@ function ItemsTable({
                 {item.stockItemName || item.itemCode}
               </td>
               <td style={CENTER_CELL}>{fmtPrint(qty)}</td>
-              <td style={CENTER_CELL}>{fmtPrint(rate, printCurrPrefix)}</td>
-              <td style={CENTER_CELL}>{fmtPrint(qty * rate, printCurrPrefix)}</td>
+              <td style={CENTER_CELL}>{fmtPrintAmt(rate)}</td>
+              <td style={CENTER_CELL}>{fmtPrintAmt(qty * rate)}</td>
             </tr>
           );
         })}
@@ -122,9 +123,7 @@ function ItemsTable({
           <td style={{ padding: "5px 3px", fontWeight: "900", borderRight: "2px solid black" }}>TOTAL</td>
           <td style={{ textAlign: "center", padding: "5px 3px" }}>{fmtPrint(totalQty)}</td>
           <td style={{ padding: "5px 3px" }}></td>
-          <td style={{ textAlign: "center", padding: "5px 3px", fontWeight: "900" }}>
-            {fmtPrint(totalAmount, printCurrPrefix)}
-          </td>
+          <td style={{ textAlign: "center", padding: "5px 3px", fontWeight: "900" }}>{fmtPrintAmt(totalAmount)}</td>
         </tr>
       </tfoot>
     </table>
@@ -135,7 +134,7 @@ export function PosImportPrintTemplate({
   printRef,
   importedSale,
   printUserName,
-  printCurrPrefix,
+  fmtPrintAmt,
   selectedCompany,
   exchangeRate,
   fmtPrint,
@@ -249,7 +248,7 @@ export function PosImportPrintTemplate({
         )}
 
         {/* Items Table */}
-        <ItemsTable importedSale={importedSale} printCurrPrefix={printCurrPrefix} fmtPrint={fmtPrint} />
+        <ItemsTable importedSale={importedSale} fmtPrintAmt={fmtPrintAmt} fmtPrint={fmtPrint} />
 
         {/* Total Paid */}
         <div
@@ -264,7 +263,7 @@ export function PosImportPrintTemplate({
           }}
         >
           <span>{t("pos.posImportPrintTemplate.totalPaid")}</span>
-          <span>{fmtPrint(totalPaid, printCurrPrefix)}</span>
+          <span>{fmtPrintAmt(totalPaid)}</span>
         </div>
 
         {/* Notes */}

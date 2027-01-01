@@ -15,16 +15,16 @@ describe("Factory containers on-the-way summary", () => {
     const atlas = await screen.findByRole("button", { name: "Atlas Textiles, 2 containers" });
     const none = screen.getByRole("button", { name: "No Supplier, 1 containers" });
     expect(within(atlas).getByText("30,000 kg")).toBeInTheDocument();
-    expect(within(atlas).getByText("$ 11,500.00")).toBeInTheDocument();
+    expect(within(atlas).getByText("$11,500.00")).toBeInTheDocument();
     expect(within(atlas).getByText("€ 4,050.00")).toBeInTheDocument();
-    expect(within(none).getByText("$ 5,025.00")).toBeInTheDocument();
+    expect(within(none).getByText("$5,025.00")).toBeInTheDocument();
     // The offloaded container is not on the way.
     expect(screen.queryByText("OOLU-004")).not.toBeInTheDocument();
 
     expect(screen.getByTestId("text-otw-grand-containers")).toHaveTextContent("3");
     expect(screen.getByTestId("text-otw-grand-kg")).toHaveTextContent("35,000");
     const grand = screen.getByTestId("text-otw-grand-totals");
-    expect(grand).toHaveTextContent("EUR€ 4,050.00USD$ 16,525.00");
+    expect(grand).toHaveTextContent("EUR€ 4,050.00USD$16,525.00");
 
     await page.user.click(atlas);
     const row = await screen.findByTestId("row-otw-container-2");

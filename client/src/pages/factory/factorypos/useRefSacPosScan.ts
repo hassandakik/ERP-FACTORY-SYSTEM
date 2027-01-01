@@ -7,6 +7,7 @@ import { canonicalRefSacScan, refSacPosLookupResponse } from "@shared/factoryRef
 import type { useFactoryPosFormState } from "./useFactoryPosFormState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySalesCatalog, factorySalesText } from "@/i18n/catalog/factory-sales";
+import { formatUsd } from "@/lib/moneyDisplay";
 
 type UseRefSacPosScanOptions = Pick<
   ReturnType<typeof useFactoryPosFormState>,
@@ -107,7 +108,7 @@ export function useRefSacPosScan({
         description: t("factory-sales.kg11", {
           reference: String(reference),
           weightKg: String(sack.weightKg),
-          sellingPrice: String(sack.sellingPrice),
+          sellingPrice: formatUsd(sack.sellingPrice),
         }),
       });
     } catch (error) {

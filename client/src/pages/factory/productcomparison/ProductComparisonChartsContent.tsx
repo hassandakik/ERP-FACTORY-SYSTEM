@@ -61,7 +61,7 @@ export function ProductComparisonChartsContent({
 }: ProductComparisonChartsContentProps) {
   const { t } = useModuleTranslation(factoryProductionCatalog);
   return (
-    <div className="pc-toolbar flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       <ToggleGroup aria-label={t("factory-production.comparisonPeriod")}>
         {periodChoices(copy).map(([value, label]) => (
           <ToggleGroupItem
@@ -127,7 +127,7 @@ export function ProductComparisonChartsContent({
         footer={[copy.selectedTotal, totals.selected, totals.comparison, totals.difference, totals.change]}
         period={{ from: ranges.selected.from, to: ranges.selected.to }}
         resource="factory.production"
-        className="pc-control-button"
+        className="max-sm:min-h-11"
       />
 
       <ToggleGroup className="sm:ms-auto" aria-label={t("factory-production.comparisonMetric")}>

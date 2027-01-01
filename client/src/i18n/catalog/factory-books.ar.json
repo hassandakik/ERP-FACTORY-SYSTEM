@@ -220,7 +220,7 @@
   "factory-books.invoiceNet": "صافي الفاتورة: {amount}",
   "factory-books.invoiceNet2": "صافي الفاتورة",
   "factory-books.invoices": "الفواتير",
-  "factory-books.isAlreadyIncludedIn": "${includedSellingUsd} مشمول بالفعل في المخزون المتوفر (وضع البيع). لا تضفه مرة أخرى.",
+  "factory-books.isAlreadyIncludedIn": "{includedSellingUsd} مشمول بالفعل في المخزون المتوفر (وضع البيع). لا تضفه مرة أخرى.",
   "factory-books.issues": "الملاحظات",
   "factory-books.itWillBeReset": "ستُعاد إلى رصيد الدفتر المرحَّل الحالي. سيصبح تاريخ تفعيلها اليوم. تبقى السندات الحالية دون تغيير.",
   "factory-books.item": "الصنف",

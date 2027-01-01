@@ -42,6 +42,22 @@ function CompactStatementBalance({
   );
 }
 
+function StatementBreadcrumb({ company }: { company: string }) {
+  const { t } = useModuleTranslation(accountsCatalog);
+  return (
+    <nav
+      className="flex items-center gap-2 text-xs text-muted-foreground print:hidden"
+      aria-label={t("accounts.breadcrumb")}
+    >
+      <span>{company}</span>
+      <ChevronRight className="h-3 w-3 rtl:-scale-x-100" aria-hidden="true" />
+      <span>{t("accounts.accounts2")}</span>
+      <ChevronRight className="h-3 w-3 rtl:-scale-x-100" aria-hidden="true" />
+      <strong className="font-semibold text-foreground">{t("accounts.ledger")}</strong>
+    </nav>
+  );
+}
+
 export function AccountStatementViewSection({
   appMode,
   balSide,
@@ -124,16 +140,47 @@ export function AccountStatementViewSection({
       </>
     );
   return (
-    <div className="account-ledger-desktop-header">
-      <nav className="account-ledger-breadcrumb" aria-label={t("accounts.breadcrumb")}>
-        <span>{ledgerCompanyLabel}</span>
-        <ChevronRight className="h-3 w-3 rtl:-scale-x-100" aria-hidden="true" />
-        <span>{t("accounts.accounts2")}</span>
-        <ChevronRight className="h-3 w-3 rtl:-scale-x-100" aria-hidden="true" />
-        <strong>{t("accounts.ledger")}</strong>
-      </nav>
+    <div className="flex flex-col gap-3">
+      <StatementBreadcrumb company={ledgerCompanyLabel} />
+      {/* Ledger heading + filters */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground">
+            <Landmark className="h-6 w-6" aria-hidden="true" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-wide text-brand-soft-foreground">
+              {tNode("accounts.accountStatement", { accountId: selectedAccount.accountId })}
+            </p>
+            <h3 className="wrap-break-word text-lg font-semibold leading-tight xl:text-xl">
+              {tNode("accounts.ledger2", { name: selectedAccount?.name })}
+            </h3>
+          </div>
+        </div>
+        <div className="flex items-center gap-2 flex-wrap">
+          {!isEurTab && canChangeExistingRecords && selectedVoucherIds.size > 0 && (
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={() => setShowBulkDeleteConfirm(true)}
+              data-testid="button-bulk-delete"
+            >
+              <Trash2 className="h-4 w-4 me-1" /> {tNode("accounts.deleteSelected", { size: selectedVoucherIds.size })}
+            </Button>
+          )}
+          <ReportPeriodFilter
+            jumpMode="day"
+            scopeKey={`${selectedAccount.type}:${selectedAccount.accountId}:${isEurTab}`}
+            onNavigate={onPeriodNavigate}
+            value={periodFilter}
+            onChange={setPeriodFilter}
+          />
+          {destinationSelect}
+          {renderDeletedToggle(isEurTab, showDeletedVouchers, setShowDeletedVouchers)}
+        </div>
+      </div>
       {/* Compact account info bar */}
-      <div className="account-ledger-account-bar">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-muted/40 px-3 py-2 print:hidden">
         <div className="flex items-center gap-2 min-w-0 flex-wrap">
           <span className="text-xs text-muted-foreground shrink-0">{t("accounts.account")}</span>
           <span className="font-semibold truncate max-w-[240px]">{selectedAccount?.name}</span>
@@ -202,41 +249,6 @@ export function AccountStatementViewSection({
           >
             <X className="h-4 w-4" />
           </Button>
-        </div>
-      </div>
-      {/* Ledger heading + filters */}
-      <div className="account-ledger-heading-row">
-        <div className="account-ledger-heading-title">
-          <div className="account-ledger-heading-icon">
-            <Landmark className="h-6 w-6" aria-hidden="true" />
-          </div>
-          <div className="min-w-0">
-            <p className="account-ledger-subtitle">
-              {tNode("accounts.accountStatement", { accountId: selectedAccount.accountId })}
-            </p>
-            <h3>{tNode("accounts.ledger2", { name: selectedAccount?.name })}</h3>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 flex-wrap">
-          {!isEurTab && canChangeExistingRecords && selectedVoucherIds.size > 0 && (
-            <Button
-              variant="destructive"
-              size="sm"
-              onClick={() => setShowBulkDeleteConfirm(true)}
-              data-testid="button-bulk-delete"
-            >
-              <Trash2 className="h-4 w-4 me-1" /> {tNode("accounts.deleteSelected", { size: selectedVoucherIds.size })}
-            </Button>
-          )}
-          <ReportPeriodFilter
-            jumpMode="day"
-            scopeKey={`${selectedAccount.type}:${selectedAccount.accountId}:${isEurTab}`}
-            onNavigate={onPeriodNavigate}
-            value={periodFilter}
-            onChange={setPeriodFilter}
-          />
-          {destinationSelect}
-          {renderDeletedToggle(isEurTab, showDeletedVouchers, setShowDeletedVouchers)}
         </div>
       </div>
     </div>

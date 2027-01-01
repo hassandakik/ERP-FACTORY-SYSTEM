@@ -8,6 +8,7 @@ import type { PayrollRun } from "./types";
 import { getRunDateHeaders } from "./erpRunPayrollDates";
 import { useERPRunPayrollMutations } from "./useERPRunPayrollMutations";
 import { useERPRunPayrollTemplateRows } from "./useERPRunPayrollTemplateRows";
+import { formatUsd } from "@/lib/moneyDisplay";
 import { formatFixed } from "@/lib/format/numbers";
 import { payrollText } from "@/i18n/catalog/payroll";
 import { dCell, hCell, totCell } from "./payrollExcelCells";
@@ -28,8 +29,8 @@ export function useERPRunPayrollModel() {
     const totalNet = items.reduce((s, it) => s + parseFloat(it.netPay || "0"), 0);
     const hasDed = totalDed > 0;
     const hasPayrollDed = totalPayrollDed > 0;
-    const cur = hs.selectedCompany?.displayCurrency || "$";
-    const unit = `${cur}\u00A0`;
+    const code = hs.selectedCompany?.displayCurrency;
+    const amount = (value: number) => (code ? `${code}\u00A0${formatFixed(value)}` : formatUsd(value));
 
     const statusBadge =
       run.status === "PAID"
@@ -58,33 +59,30 @@ export function useERPRunPayrollModel() {
         const cells = [
           TD(escapeHtml(it.employeeName), "left", true),
           TD(escapeHtml(it.groupName || "—"), "left"),
-          TD(`${unit}${formatFixed(parseFloat(it.baseSalary || "0"))}`),
+          TD(amount(parseFloat(it.baseSalary || "0"))),
         ];
-        if (hasDed)
-          cells.push(TD(ded > 0 ? `<span style="color:${PRINT.danger}">-${unit}${formatFixed(ded)}</span>` : "—"));
+        if (hasDed) cells.push(TD(ded > 0 ? `<span style="color:${PRINT.danger}">-${amount(ded)}</span>` : "—"));
         if (hasPayrollDed)
-          cells.push(
-            TD(payrollDed > 0 ? `<span style="color:${PRINT.warning}">-${unit}${formatFixed(payrollDed)}</span>` : "—")
-          );
-        cells.push(TD(`<strong>${unit}${formatFixed(parseFloat(it.netPay || "0"))}</strong>`));
+          cells.push(TD(payrollDed > 0 ? `<span style="color:${PRINT.warning}">-${amount(payrollDed)}</span>` : "—"));
+        cells.push(TD(`<strong>${amount(parseFloat(it.netPay || "0"))}</strong>`));
         return `<tr>${cells.join("")}</tr>`;
       })
       .join("");
 
     const totalCells = [
       `<td colspan="2" style="border:1px solid ${PRINT.line};padding:5px 8px;font-weight:700;font-size:10px;background:${PRINT.brand};color:${PRINT.white};text-align:left">${payrollText("payroll.printTotalWorkers", { count: items.length })}</td>`,
-      `<td style="border:1px solid ${PRINT.line};padding:5px 8px;font-weight:700;font-size:10px;background:${PRINT.brand};color:${PRINT.white};text-align:right">${unit}${formatFixed(totalBase)}</td>`,
+      `<td style="border:1px solid ${PRINT.line};padding:5px 8px;font-weight:700;font-size:10px;background:${PRINT.brand};color:${PRINT.white};text-align:right">${amount(totalBase)}</td>`,
     ];
     if (hasDed)
       totalCells.push(
-        `<td style="border:1px solid ${PRINT.line};padding:5px 8px;font-weight:700;font-size:10px;background:${PRINT.danger};color:${PRINT.white};text-align:right">-${unit}${formatFixed(totalDed)}</td>`
+        `<td style="border:1px solid ${PRINT.line};padding:5px 8px;font-weight:700;font-size:10px;background:${PRINT.danger};color:${PRINT.white};text-align:right">-${amount(totalDed)}</td>`
       );
     if (hasPayrollDed)
       totalCells.push(
-        `<td style="border:1px solid ${PRINT.line};padding:5px 8px;font-weight:700;font-size:10px;background:${PRINT.warning};color:${PRINT.white};text-align:right">-${unit}${formatFixed(totalPayrollDed)}</td>`
+        `<td style="border:1px solid ${PRINT.line};padding:5px 8px;font-weight:700;font-size:10px;background:${PRINT.warning};color:${PRINT.white};text-align:right">-${amount(totalPayrollDed)}</td>`
       );
     totalCells.push(
-      `<td style="border:1px solid ${PRINT.line};padding:5px 8px;font-weight:700;font-size:11px;background:${PRINT.success};color:${PRINT.white};text-align:right">${unit}${formatFixed(totalNet)}</td>`
+      `<td style="border:1px solid ${PRINT.line};padding:5px 8px;font-weight:700;font-size:11px;background:${PRINT.success};color:${PRINT.white};text-align:right">${amount(totalNet)}</td>`
     );
 
     const notesRow = run.notes
@@ -102,7 +100,7 @@ export function useERPRunPayrollModel() {
         </div>
         <div style="font-size:11px;color:${PRINT.muted};text-align:right">
           <div><strong>${payrollText("payroll.workers")}:</strong> ${items.length}</div>
-          <div style="margin-top:2px;font-size:13px;font-weight:700">${payrollText("payroll.total")} ${unit}${formatFixed(totalNet)}</div>
+          <div style="margin-top:2px;font-size:13px;font-weight:700">${payrollText("payroll.total")} ${amount(totalNet)}</div>
         </div>
       </div>
       <table>
@@ -123,8 +121,8 @@ export function useERPRunPayrollModel() {
 
     const items = run.items || [];
     const hasDed = items.some((it) => parseFloat(it.deduction || "0") > 0);
-    const cur = hs.selectedCompany?.displayCurrency || "$";
-    const fmtN = (n: number) => `${cur} ${n.toFixed(2)}`;
+    const code = hs.selectedCompany?.displayCurrency;
+    const fmtN = (n: number) => (code ? `${code} ${n.toFixed(2)}` : formatUsd(n));
 
     const headers = [
       hCell(payrollText("payroll.name")),

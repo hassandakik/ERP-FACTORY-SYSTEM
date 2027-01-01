@@ -1,8 +1,6 @@
 import type { ReportData } from "@/pages/factory/dailyproductionreport/types";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ChevronDown } from "lucide-react";
-import "./production-overview-premium-skin.css";
-import "./production-overview-premium-kpis.css";
 import { EditMixBatchDialog } from "@/components/EditMixBatchDialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TabsContent } from "@/components/ui/tabs";
@@ -54,7 +52,7 @@ export function ProductionTabPanel(props: { report: DailyProductionReportState }
       {/* ── Production tab ── */}
       <TabsContent
         value="production"
-        className="factory-production-premium flex-1 overflow-y-auto p-4 gap-3 flex flex-col mt-0 data-[state=inactive]:hidden"
+        className="flex-1 overflow-y-auto p-4 gap-3 flex flex-col mt-0 data-[state=inactive]:hidden"
       >
         {/* Presentation-only controls: existing date and valuation handlers are unchanged. */}
         <ProductionControls state={panelState} />
@@ -79,7 +77,7 @@ export function ProductionTabPanel(props: { report: DailyProductionReportState }
             const hasData = gradeRows.some((r) => r.totalWeightKg > 0);
             if (!hasData) return null;
             return (
-              <div className="production-premium-chart-grid">
+              <div className="production-premium-chart-grid grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,21rem),1fr))] gap-3">
                 <CategoryPieChart
                   byCategory={data.production.byCategory}
                   wipersGarbageKg={data.wipersGarbage.totalWeightKg}

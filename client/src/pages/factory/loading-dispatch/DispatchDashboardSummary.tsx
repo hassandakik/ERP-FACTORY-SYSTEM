@@ -1,9 +1,10 @@
 // Extracted from ./FactoryDispatchOrderDashboard.tsx
 import { FileText, Package, Truck, Wallet } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { fmtAmount, fmtCount, type Overview } from "./FactoryDispatchOrderDashboardTypes";
+import { fmtCount, type Overview } from "./FactoryDispatchOrderDashboardTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
+import { formatUsd } from "@/lib/moneyDisplay";
 
 export function DispatchDashboardSummary({ value, label }: { value: Overview; label: (status: string) => string }) {
   const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
@@ -37,14 +38,12 @@ export function DispatchDashboardSummary({ value, label }: { value: Overview; la
             ],
             [
               t("factory-loading.postedTripReceivable"),
-              value.schemaReady ? "$ " + fmtAmount(value.summary.tripCustomerTotal) : t("factory-loading.notInstalled"),
+              value.schemaReady ? formatUsd(value.summary.tripCustomerTotal) : t("factory-loading.notInstalled"),
               Wallet,
             ],
             [
               t("factory-loading.oneFinalInvoice"),
-              value.summary.finalized
-                ? "$ " + fmtAmount(value.summary.invoiceTotal)
-                : t("factory-loading.notFinalized"),
+              value.summary.finalized ? formatUsd(value.summary.invoiceTotal) : t("factory-loading.notFinalized"),
               FileText,
             ],
           ] as const

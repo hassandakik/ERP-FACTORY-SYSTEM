@@ -15,7 +15,7 @@ import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 export function FactoryPosMobileCart({ model }: { model: FactoryPosModel }) {
   const { t, tNode } = useModuleTranslation(factorySalesCatalog);
-  const { ccPrefix, validRows, totalQty, totalWeight, total, netTotal, totalExpenseAmount } = model;
+  const { money, validRows, totalQty, totalWeight, total, netTotal, totalExpenseAmount } = model;
   return (
     <div className="md:hidden space-y-1 pb-36">
       {model.rows.map((row, idx) =>
@@ -45,19 +45,14 @@ export function FactoryPosMobileCart({ model }: { model: FactoryPosModel }) {
         <div className="text-end">
           {totalExpenseAmount > 0 ? (
             <>
-              <div className="text-xs text-muted-foreground line-through font-mono">
-                {ccPrefix}
-                {formatNum(total)}
-              </div>
+              <div className="text-xs text-muted-foreground line-through font-mono">{money(total)}</div>
               <div className="text-base font-semibold font-mono" data-testid="text-grand-total-mobile">
-                {ccPrefix}
-                {formatNum(netTotal)}
+                {money(netTotal)}
               </div>
             </>
           ) : (
             <span className="text-base font-semibold font-mono" data-testid="text-grand-total-mobile">
-              {ccPrefix}
-              {formatNum(total)}
+              {money(total)}
             </span>
           )}
         </div>
@@ -95,16 +90,12 @@ function FactoryPosMobileRowCard({
         <div className="text-xs text-muted-foreground mt-0.5 flex items-center gap-2">
           {tNode("factory-sales.qtyPrice", {
             quantity: row.quantity,
-            ccPrefix: model.ccPrefix,
-            unitPrice: formatNum(row.unitPrice),
+            unitPrice: model.money(row.unitPrice),
           })}
         </div>
       </div>
       <div className="shrink-0 flex items-center gap-1.5">
-        <span className="text-sm font-semibold font-mono">
-          {model.ccPrefix}
-          {formatNum(row.quantity * row.unitPrice)}
-        </span>
+        <span className="text-sm font-semibold font-mono">{model.money(row.quantity * row.unitPrice)}</span>
         <Button
           aria-label={t("factory-sales.delete")}
           variant="ghost"

@@ -15,8 +15,6 @@ import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import { useFactoryNavigationAccess } from "@/hooks/useFactoryNavigationAccess";
 import { useDailyProductionReport } from "./useDailyProductionReport";
 import { ProductionTabPanel } from "./components/ProductionTabPanel";
-import "../factoryshippingcontainers/shipping-redesign.css";
-import "../factoryshippingcontainers/shipping-workspace-grid.css";
 import { ErrorState, LoadingState } from "@/components/ui/page-state";
 import { FactoryHubAccessState, isFactoryHubAccessReady } from "../FactoryHubAccessState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -135,7 +133,7 @@ function DailyProductionOverview({
 
   const renderTableProperties = () => (
     <TabsList
-      className={`mx-4 mt-3 w-auto shrink-0 ${activeTab === "shipping" ? "shipping-overview-tabs" : ""}`}
+      className="mx-4 mt-3 w-auto shrink-0"
       aria-label={t("factory-production.factoryOverview")}
       data-testid="tabs-production-analytics"
     >
@@ -184,26 +182,12 @@ function DailyProductionOverview({
     </TabsList>
   );
   return (
-    <div
-      className={`flex h-full min-w-0 flex-col overflow-hidden ${activeTab === "shipping" ? "shipping-overview-shell" : ""}`}
-    >
-      <div
-        className={
-          activeTab === "shipping"
-            ? "shipping-overview-header shrink-0 px-5 pt-5 pb-4"
-            : "shrink-0 border-b px-4 pt-4 pb-3"
-        }
-      >
+    <div className="flex h-full min-w-0 flex-col overflow-hidden">
+      <div className="shrink-0 border-b px-4 pt-4 pb-3">
         <PageHeader
           title={t("factory-production.overview")}
           subtitle={t("factory-production.manufacturingOverviewOutputMet")}
-          icon={
-            activeTab === "shipping" ? (
-              <span className="shipping-overview-icon">
-                <Ship className="h-5 w-5" />
-              </span>
-            ) : undefined
-          }
+          icon={activeTab === "shipping" ? <Ship className="h-5 w-5" /> : undefined}
         />
       </div>
       {visibleTabs.length === 0 ? (

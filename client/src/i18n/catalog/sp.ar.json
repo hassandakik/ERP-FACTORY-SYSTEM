@@ -62,7 +62,7 @@
   "sp.notSetUp": "غير مهيأ",
   "sp.ofBalanceSheetRoles": "{configuredRoleCount} من {requiredRoleCount} من أدوار الميزانية مع زوج HADI المتبادل بين الشركات",
   "sp.onlyDevelopersCanSet": "يمكن للمطوّرين فقط تحديد الربح الشهري النهائي. تبقى مبيعات نقطة البيع الأصلية دون تغيير. وسيتضمن قيد الإقفال تصحيحًا متوازنًا.",
-  "sp.opening": "افتتاحي ${openingBalanceTargetUsd}",
+  "sp.opening": "افتتاحي {openingBalanceTargetUsd}",
   "sp.openingCashAccount": "حساب النقدية الافتتاحي",
   "sp.originalProfit": "الربح الأصلي:",
   "sp.our": "حصتنا: {fmt}",

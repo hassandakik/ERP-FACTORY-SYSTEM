@@ -13,7 +13,7 @@ import {
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ScanLine, CalendarDays, Factory, Target, Cog } from "lucide-react";
+import { ScanLine, CalendarDays, Target, Cog } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FactoryMobileHeader, FactoryMobileHeaderActions, FactoryMobilePage } from "@/components/ui/factory-mobile";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
@@ -23,13 +23,6 @@ import PressingMachineManagement from "./PressingMachineManagement";
 import FactoryProductionTargets from "./FactoryProductionTargets";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { translateFactoryStaffTrackingText } from "@/i18n/factoryStaffTrackingTranslations";
-import "../shared/factoryTrackingModern.css";
-import "../shared/factoryTrackingSurfaces.css";
-import "./baleStockEntryRefresh.css";
-import "./baleStockEntryGroundScan.css";
-import "./baleStockEntryModern.css";
-import "./baleStockEntryDailyScan.css";
-import "./stockEntryApprovedDesign.css";
 
 import { StockEntryTab } from "./StockEntryTab";
 import { DailyStockSummary } from "./DailyStockSummary";
@@ -133,7 +126,7 @@ export default function BaleStockEntry() {
 
   const renderFactoryProductionTargets = () => (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="min-w-0">
-      <TabsList aria-label={t("factory-production.baleStockEntrySections")} className="bale-stock-entry-tabs">
+      <TabsList aria-label={t("factory-production.baleStockEntrySections")}>
         {showEntry && (
           <TabsTrigger value="entry" data-testid="tab-stock-entry">
             <ScanLine className="me-1 h-4 w-4" />
@@ -175,8 +168,8 @@ export default function BaleStockEntry() {
       {dailyScanTab(showDailyScan, mountedTabs)}
       {pressingTab(showPressingMachines, mountedTabs, activeTab)}
       {showProductionTargets && (
-        <TabsContent value="production-targets" className="mt-0 min-w-0 p-0">
-          <div className="factory-tracking-modern factory-tracking-production">
+        <TabsContent value="production-targets" className="mt-4 min-w-0">
+          <div className="mx-auto max-w-screen-2xl">
             <FactoryProductionTargets />
           </div>
         </TabsContent>
@@ -184,11 +177,11 @@ export default function BaleStockEntry() {
     </Tabs>
   );
   return (
-    <FactoryMobilePage className="bale-entry-refresh bale-stock-entry-modern">
-      <FactoryMobileHeader className="bale-entry-header bale-stock-entry-hero">
-        <div className="bale-stock-entry-hero-title flex min-w-0 items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-success-soft-border bg-success-soft ">
-            <ScanLine className="h-5 w-5 text-success-soft-foreground" />
+    <FactoryMobilePage>
+      <FactoryMobileHeader className="rounded-2xl border bg-card p-4 shadow-xs sm:items-center">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand text-brand-foreground">
+            <ScanLine className="h-5 w-5" />
           </div>
           <div className="min-w-0">
             <PlainPageTitle className="wrap-break-word text-lg leading-tight sm:text-xl">
@@ -202,9 +195,6 @@ export default function BaleStockEntry() {
         <FactoryMobileHeaderActions>
           <LabelPrintSettings />
         </FactoryMobileHeaderActions>
-        <div className="bale-stock-entry-hero-art" aria-hidden="true">
-          <Factory />
-        </div>
       </FactoryMobileHeader>
 
       <DailyStockSummary date={summaryDate} />

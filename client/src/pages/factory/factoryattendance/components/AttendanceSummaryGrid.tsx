@@ -21,7 +21,7 @@ export function AttendanceSummaryGrid({
     onClick: () => setStatusFilter(statusFilter === status ? "all" : status),
   });
   return (
-    <div className="attendance-kpi-grid grid grid-cols-2 gap-3 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
       <SummaryCard
         icon={<Users className="h-4 w-4" />}
         label={t("factory-staff.total")}

@@ -27,12 +27,12 @@ export default function GroundScan() {
   const gs = useGroundScanModel();
 
   const renderAlertDialogDescription = () => (
-    <div className="ground-scan-actions flex items-center gap-2 shrink-0">
+    <div className="flex shrink-0 flex-wrap items-center gap-2 max-sm:w-full">
       <MobileBarcodeScanner onScan={(code) => void gs.handleScan(code)} disabled={gs.scanning} />
       <Button
         onClick={() => void gs.handleScan()}
         disabled={gs.scanning || !gs.scanInput.trim()}
-        className="ground-scan-submit"
+        className="h-12 max-sm:grow"
         data-testid="button-ground-scan-confirm"
       >
         {gs.scanning ? <Loader2 className="me-1.5 h-4 w-4 animate-spin" /> : <ScanLine className="me-1.5 h-4 w-4" />}
@@ -44,7 +44,7 @@ export default function GroundScan() {
         busy={gs.exporting}
         onClick={voidAsync(gs.exportExcel)}
         disabled={gs.scannedBales.length === 0 || gs.exporting}
-        className="ground-scan-export"
+        className="h-12 max-sm:grow"
         data-testid="button-ground-scan-export"
       />
       {gs.scannedBales.length > 0 && (
@@ -69,7 +69,7 @@ export default function GroundScan() {
     </div>
   );
   return (
-    <div className="ground-scan-refresh flex flex-col gap-4 p-4">
+    <div className="flex flex-col gap-4 pt-4">
       {/* ── Migration banner ── */}
       {gs.hasMigrationData && (
         <div className="flex items-start gap-3 rounded-md border border-warning-soft-border bg-warning-soft px-4 py-3">
@@ -115,7 +115,7 @@ export default function GroundScan() {
       />
 
       {/* ── Scan bar ── */}
-      <div className="ground-scan-toolbar flex flex-col gap-3 sm:flex-row sm:items-start">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
         <div className="flex-1 flex flex-col gap-2">
           <div className="relative">
             <ScanLine className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -128,7 +128,7 @@ export default function GroundScan() {
               }}
               onKeyDown={voidAsync((e) => e.key === "Enter" && gs.handleScan())}
               placeholder={t("factory-production.scanRefCodeBarcode")}
-              className="ground-scan-input ps-9"
+              className="h-12 border-2 border-primary/50 bg-card ps-9 text-base"
               disabled={gs.scanning}
               data-testid="input-ground-scan"
               autoComplete="off"
@@ -145,7 +145,7 @@ export default function GroundScan() {
       </div>
 
       {/* ── Stats ── */}
-      <div className="ground-scan-summary flex flex-col gap-1.5">
+      <div className="flex flex-col gap-1.5">
         <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
           <span data-testid="text-ground-scan-count">
             {tNode("factory-production.balesScanned", {

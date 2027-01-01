@@ -19,6 +19,7 @@ import { CategoryRateHistory, useCategoryRateHistory } from "./ProductionBonusCa
 import { CategoryRateEditorDialog, useCategoryRateEditor } from "./ProductionBonusCategoryRateEditor";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
+import { formatUsd } from "@/lib/format";
 
 /** Only mounted inside the admin/owner Production Bonuses view. This configures
  * future category bonus rules; it does not modify existing reviewed payments.
@@ -91,7 +92,7 @@ export function ProductionBonusCategoryRatesPanel({ initialDate }: { initialDate
                 <tr className="border-t" key={item.categoryKey}>
                   <td className="px-3 py-2 font-medium">{item.categoryLabel}</td>
                   <td className="px-3 py-2 tabular-nums">
-                    {item.effective ? "$" + item.effective.ratePerExtraBale : t("factory-production.notSet")}
+                    {item.effective ? formatUsd(item.effective.ratePerExtraBale, 2, 4) : t("factory-production.notSet")}
                   </td>
                   <td className="px-3 py-2 tabular-nums">{item.effective?.effectiveFrom ?? "—"}</td>
                   <td className="px-3 py-2">

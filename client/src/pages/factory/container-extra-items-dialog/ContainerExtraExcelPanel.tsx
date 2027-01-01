@@ -1,5 +1,4 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
-import { labelSet } from "@/i18n/labelSet";
 import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { Download, FileSpreadsheet, Loader2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,10 +10,12 @@ import { useCompany } from "@/contexts/CompanyContext";
 import {
   downloadContainerExtraTemplate,
   parseContainerExtraExcel,
+  PRICE_SOURCE_LABELS,
   type ContainerExtraImportRow,
 } from "./containerExtraExcel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryContainersCatalog, factoryContainersText } from "@/i18n/catalog/factory-containers";
+import { formatUsd } from "@/lib/moneyDisplay";
 
 type Product = { articleCode: string | null; sellingPrice?: string | null };
 type Price = { article_code: string; price_per_bale: string };
@@ -147,7 +148,7 @@ function BaleSection({
               <p className="text-[11px] text-muted-foreground">
                 {tNode("factory-containers.bale", {
                   source: PRICE_SOURCE_LABELS[resolved.source] ?? resolved.source,
-                  price: resolved.price.toFixed(2),
+                  price: formatUsd(resolved.price),
                 })}
               </p>
             </div>
@@ -239,17 +240,6 @@ function ClearPreviewButton({
     </Button>
   );
 }
-
-/** Names of the price sources; the raw words stay the ones the panel compares. */
-const PRICE_SOURCE_LABELS: Readonly<Record<string, string>> = labelSet(
-  {
-    Manual: "factory-containers.manual2",
-    Agreed: "factory-containers.agreed2",
-    Selling: "factory-containers.selling2",
-    Unpriced: "factory-containers.unpriced",
-  },
-  factoryContainersText
-);
 
 function createPriceOf({
   agreedPrices,

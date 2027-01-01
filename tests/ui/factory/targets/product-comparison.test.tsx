@@ -77,12 +77,14 @@ async function compareDay(page: RenderedPage, day: string) {
   fireEvent.change(screen.getByTestId("product-comparison-anchor-day"), { target: { value: day } });
 }
 
+/** What a total card shows after its title: the figure, then the period or % change under it. */
 function stat(label: string): string {
-  const labelEl = screen.getByText(label, { selector: "p.pc-stat-label" });
-  return defined(
-    defined(labelEl.parentElement, "labelEl.parentElement").textContent,
-    "labelEl.parentElement!.textContent"
-  ).slice(label.length);
+  const cards = screen.getAllByTestId(/^product-comparison-stat-/);
+  const card = defined(
+    cards.find((element) => within(element).queryByText(label)),
+    `total card ${label}`
+  );
+  return defined(card.textContent, "card.textContent").slice(label.length);
 }
 
 function card(id: number): HTMLElement {
@@ -121,18 +123,21 @@ describe("Product Comparison", () => {
 
     expect(within(card(1)).getByRole("heading").textContent).toBe("Cream Shirts");
     expect(
-      defined(card(1).querySelector(".pc-chart-footer"), "...(1).querySelector('.pc-chart-footer')").textContent
+      defined(card(1).querySelector('[data-testid="product-comparison-chart-footer"]'), "...(1).chart-footer")
+        .textContent
     ).toBe("Difference+4Change+50.0%");
     // Jeans made nothing the day before: no % change can be computed.
     expect(
-      defined(card(2).querySelector(".pc-chart-footer"), "...(2).querySelector('.pc-chart-footer')").textContent
+      defined(card(2).querySelector('[data-testid="product-comparison-chart-footer"]'), "...(2).chart-footer")
+        .textContent
     ).toBe("Difference+4ChangeN/A");
 
     await page.user.click(screen.getByTestId("product-comparison-metric-weight"));
     expect(stat("Selected total")).toBe("740.5 kg20/11/2026");
     expect(stat("Difference")).toBe("+340.5 kg+85.1%");
     expect(
-      defined(card(1).querySelector(".pc-chart-footer"), "...(1).querySelector('.pc-chart-footer')").textContent
+      defined(card(1).querySelector('[data-testid="product-comparison-chart-footer"]'), "...(1).chart-footer")
+        .textContent
     ).toBe("Difference+140.5 kgChange+35.1%");
     expect(page.writes()).toEqual([]);
   });

@@ -76,7 +76,7 @@ export default function StockItems() {
   };
 
   return (
-    <div className="stock-items-page flex flex-col gap-5 px-2 pb-5 sm:px-4 sm:py-4 md:px-6">
+    <div className="flex min-w-0 flex-col gap-5 px-2 pb-5 sm:px-4 sm:py-4 md:px-6">
       <StockItemsToolbar
         selectedCount={selection.selectedIds.length}
         recordChanges={recordChanges}

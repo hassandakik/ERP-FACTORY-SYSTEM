@@ -1,4 +1,3 @@
-import { currencySymbol } from "@shared/currencyCatalog";
 import { useState, useEffect, useRef } from "react";
 import { StickyNote } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -14,7 +13,7 @@ export function OtwCurrencyInline({ amounts }: { amounts: Record<string, number>
     <span className="flex flex-col items-end gap-0.5">
       {entries.map(([ccy, amt]) => (
         <span key={ccy} className="font-mono text-base font-semibold whitespace-nowrap">
-          {otwFmtCcy(currencySymbol(ccy), amt)}
+          {otwFmtCcy(ccy, amt)}
         </span>
       ))}
     </span>

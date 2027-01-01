@@ -116,7 +116,7 @@ describe("an FX agent's ledger", () => {
       a.get("/api/factory/fx-agent-wallets/:id/statement.xlsx", respond(200, workbookBytes("eur")));
     });
     const header = await screen.findByTestId("account-statement-phone-header");
-    expect(within(header).getByTestId("fx-agent-native-compact")).toHaveTextContent("EUR 800.00USD 15.00$ 880.00");
+    expect(within(header).getByTestId("fx-agent-native-compact")).toHaveTextContent("EUR 800.00USD 15.00$880.00");
     expect(within(header).getByTestId("button-pdf-phone")).toHaveTextContent("EUR PDF");
     await page.user.click(within(header).getByTestId("button-statement-actions"));
     expect(await screen.findByTestId("button-pdf-en")).toHaveTextContent("Export PDF (EUR)");

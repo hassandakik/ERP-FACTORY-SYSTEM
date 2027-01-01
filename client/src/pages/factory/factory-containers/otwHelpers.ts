@@ -1,6 +1,8 @@
 import { labelSet } from "@/i18n/labelSet";
 import type { FactoryContainer } from "@shared/schema";
 import { FACTORY_CONTAINER_STATUS_LABELS } from "@shared/factoryStatusPresentation";
+import { formatUsd } from "@/lib/moneyDisplay";
+import { currencySymbol } from "@shared/currencyCatalog";
 import { formatNumber } from "@/lib/format/numbers";
 import { factoryContainersText } from "@/i18n/catalog/factory-containers";
 
@@ -34,8 +36,9 @@ export function otwNum(v: string | null | undefined): number {
   return isNaN(n) ? 0 : n;
 }
 
-export function otwFmtCcy(symbol: string, amount: number): string {
-  return `${symbol} ${formatNumber(amount, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+export function otwFmtCcy(currency: string, amount: number): string {
+  if (currency === "USD") return formatUsd(amount);
+  return `${currencySymbol(currency)} ${formatNumber(amount, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 export function otwAddToCurrency(map: Record<string, number>, ccy: string, amount: number) {

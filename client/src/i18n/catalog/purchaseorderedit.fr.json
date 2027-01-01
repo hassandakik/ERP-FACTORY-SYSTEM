@@ -34,7 +34,7 @@
   "purchaseorderedit.iConfirmTheOriginal": "Je confirme que le fret d’origine est toujours entièrement impayé et que le document justifie cette correction de créancier.",
   "purchaseorderedit.iReviewedTheActual": "J’ai revu le document d’ajustement réel et j’approuve la correction comptable miroir.",
   "purchaseorderedit.item": "Article",
-  "purchaseorderedit.itemsCharges": "Articles ({priceSymbol}{itemsTotal}) + frais ({priceSymbol}{chargesTotal})",
+  "purchaseorderedit.itemsCharges": "Articles ({itemsTotal}) + frais ({chargesTotal})",
   "purchaseorderedit.keepCurrent": "Garder l’actuel — {value}",
   "purchaseorderedit.kPerUsd": "K{historicalExchangeRate} pour 1 USD",
   "purchaseorderedit.lineItems": "Lignes",

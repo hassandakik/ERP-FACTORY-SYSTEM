@@ -19,7 +19,7 @@ export function SalaryOverviewEmployeeCard({
 }) {
   return (
     <Collapsible open={empPayrollOpen} onOpenChange={setEmpPayrollOpen}>
-      <Card data-testid="card-employee-expected-salary">
+      <Card className="h-full min-w-0" data-testid="card-employee-expected-salary">
         <SalaryOverviewEmployeeTrigger
           ms={ms}
           empExpected={empExpected}

@@ -49,7 +49,7 @@ export function BalesProducedCard({
       className="border-primary dark:border-primary/50 bg-primary/10 dark:bg-primary/20"
       data-testid="card-bales-produced"
     >
-      <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
+      <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 p-4 pb-2 sm:p-4 sm:pb-2">
         <CardTitle className="text-xs font-bold uppercase tracking-wide text-info-soft-foreground flex items-center gap-1.5">
           <PackageCheck className="h-3.5 w-3.5" />
           {t("factory-production.balesProduced")}
@@ -60,7 +60,7 @@ export function BalesProducedCard({
           </Badge>
         )}
       </CardHeader>
-      <CardContent className="pt-0 space-y-0.5">
+      <CardContent className="p-4 pt-0 sm:p-4 sm:pt-0 space-y-0.5">
         {isLoading ? (
           <SkeletonBox />
         ) : (

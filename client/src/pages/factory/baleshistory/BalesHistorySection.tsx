@@ -67,12 +67,12 @@ export function BalesHistorySection({
 > & { scopeKey: string }) {
   const { t, tNode } = useModuleTranslation(factoryStockCatalog);
   return (
-    <div className="bales-modern-toolbar">
+    <div className="flex flex-wrap items-center gap-2 border-b p-3">
       <SearchField
         value={searchTerm}
         onValueChange={setSearchTerm}
         placeholder={t("factory-stock.searchByItemName")}
-        wrapperClassName="bales-modern-search flex-1 min-w-[180px]"
+        wrapperClassName="min-w-56 flex-1 max-sm:basis-full"
         className="text-sm"
         data-testid="input-bales-search"
       />
@@ -88,7 +88,7 @@ export function BalesHistorySection({
             type="date"
             value={dateFilter}
             onChange={(e) => setDateFilter(e.target.value)}
-            className="bales-modern-date-input w-[140px] h-8 text-sm"
+            className="w-36 h-8 text-sm"
             {...DATE_FILTER_INPUT}
           />
         </SingleDateNavigation>

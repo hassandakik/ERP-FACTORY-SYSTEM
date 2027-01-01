@@ -141,81 +141,76 @@ export function StockEntryScanner({
   };
 
   return (
-    <div className="stock-entry-scanner">
-      <FactoryMobileScannerPanel>
-        <label
-          htmlFor="factory-stock-entry-scan"
-          className="stock-entry-scanner-label mb-3 flex items-center gap-2 text-sm font-bold"
-        >
-          {tNode("factory-production.scanArticleCodeOr", {
-            span: <ScanLineSection />,
-          })}
-        </label>
-        <MobileBarcodeScanner onScan={onCameraScan} className="stock-entry-camera mb-3" />
-        <div className="relative group">
-          <div className="pointer-events-none absolute inset-y-0 start-3 flex items-center">
-            <ScanLine className="h-5 w-5 text-muted-foreground transition-colors group-focus-within:text-primary" />
-          </div>
-          <Input
-            id="factory-stock-entry-scan"
-            ref={scanRef as React.RefObject<HTMLInputElement>}
-            role="combobox"
-            aria-autocomplete="list"
-            aria-expanded={isOpen}
-            aria-controls={listId}
-            aria-activedescendant={
-              activeIndex >= 0 ? `factory-product-option-${filteredProducts[activeIndex]?.id}` : undefined
-            }
-            aria-invalid={Boolean(scanError)}
-            aria-describedby={scanError ? errorId : undefined}
-            autoComplete="off"
-            autoCapitalize="none"
-            enterKeyHint="done"
-            placeholder={t("factory-production.scanCodeOrType")}
-            value={scanInput}
-            onChange={(e) => {
-              setSelection(null);
-              onScanInputChange(e.target.value);
-            }}
-            onKeyDown={handleKeyDown}
-            className="stock-entry-scan-input h-12 rounded-xl border-2 ps-11 text-base shadow-xs transition-all focus-visible:ring-primary/20 sm:h-12"
-            data-testid="input-scan-product"
-          />
-
-          {scanError && (
-            <FactoryMobileStatus
-              id={errorId}
-              className="mt-2 flex items-start gap-2 border-destructive/40 bg-destructive/5 text-destructive"
-            >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-              <span className="min-w-0 wrap-break-word">{scanError}</span>
-            </FactoryMobileStatus>
-          )}
-
-          {isOpen && (
-            <div
-              id={listId}
-              ref={listRef}
-              role="listbox"
-              aria-label={t("factory-production.matchingBaleProducts")}
-              className="stock-entry-results relative z-10 mt-2 max-h-72 w-full overflow-y-auto overscroll-contain rounded-xl border bg-background shadow-xl max-sm:max-h-[min(20rem,45dvh)]"
-              style={{ scrollBehavior: "auto" }}
-            >
-              {filteredProducts.map((p, idx) => (
-                <ProductOption key={p.id} product={p} active={idx === activeIndex} onSelectProduct={onSelectProduct} />
-              ))}
-            </div>
-          )}
+    <FactoryMobileScannerPanel className="border-brand-soft-border bg-brand-soft/60">
+      <label htmlFor="factory-stock-entry-scan" className="mb-3 flex items-center gap-2 text-sm font-bold">
+        {tNode("factory-production.scanArticleCodeOr", {
+          span: <ScanLineSection />,
+        })}
+      </label>
+      <MobileBarcodeScanner onScan={onCameraScan} className="mb-3 h-11 w-11 bg-card" />
+      <div className="relative group">
+        <div className="pointer-events-none absolute inset-y-0 start-3 flex items-center">
+          <ScanLine className="h-5 w-5 text-muted-foreground transition-colors group-focus-within:text-primary" />
         </div>
-      </FactoryMobileScannerPanel>
-    </div>
+        <Input
+          id="factory-stock-entry-scan"
+          ref={scanRef as React.RefObject<HTMLInputElement>}
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={isOpen}
+          aria-controls={listId}
+          aria-activedescendant={
+            activeIndex >= 0 ? `factory-product-option-${filteredProducts[activeIndex]?.id}` : undefined
+          }
+          aria-invalid={Boolean(scanError)}
+          aria-describedby={scanError ? errorId : undefined}
+          autoComplete="off"
+          autoCapitalize="none"
+          enterKeyHint="done"
+          placeholder={t("factory-production.scanCodeOrType")}
+          value={scanInput}
+          onChange={(e) => {
+            setSelection(null);
+            onScanInputChange(e.target.value);
+          }}
+          onKeyDown={handleKeyDown}
+          className="h-12 rounded-xl border-2 border-primary/50 bg-card ps-11 text-base shadow-xs transition-all focus-visible:ring-primary/20 sm:h-12"
+          data-testid="input-scan-product"
+        />
+
+        {scanError && (
+          <FactoryMobileStatus
+            id={errorId}
+            className="mt-2 flex items-start gap-2 border-destructive/40 bg-destructive/5 text-destructive"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span className="min-w-0 wrap-break-word">{scanError}</span>
+          </FactoryMobileStatus>
+        )}
+
+        {isOpen && (
+          <div
+            id={listId}
+            ref={listRef}
+            role="listbox"
+            aria-label={t("factory-production.matchingBaleProducts")}
+            className="stock-entry-results relative z-10 mt-2 max-h-72 w-full overflow-y-auto overscroll-contain rounded-xl border bg-background shadow-xl max-sm:max-h-[min(20rem,45dvh)]"
+            style={{ scrollBehavior: "auto" }}
+          >
+            {filteredProducts.map((p, idx) => (
+              <ProductOption key={p.id} product={p} active={idx === activeIndex} onSelectProduct={onSelectProduct} />
+            ))}
+          </div>
+        )}
+      </div>
+    </FactoryMobileScannerPanel>
   );
 }
 
 function ScanLineSection() {
   return (
     <span
-      className="stock-entry-label-icon inline-flex h-8 w-8 items-center justify-center rounded-lg"
+      className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-brand text-brand-foreground"
       aria-hidden="true"
     >
       <ScanLine className="h-4 w-4" />

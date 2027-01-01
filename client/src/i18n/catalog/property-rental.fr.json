@@ -184,6 +184,7 @@
   "property-rental.outstanding2": "Impayé",
   "property-rental.owedByTenants": "dû par les locataires",
   "property-rental.owedToTenant": "Dû au locataire",
+  "property-rental.credit": "CRÉDIT",
   "property-rental.owedToTenants": "DÛ AUX LOCATAIRES",
   "property-rental.paid": "Payé · {fmtMoneyCurrency}",
   "property-rental.paid2": "Payé",

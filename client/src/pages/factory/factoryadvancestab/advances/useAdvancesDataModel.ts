@@ -18,6 +18,7 @@ import type { AdvanceRecord, AuditAdvance, CashAccount } from "../types";
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryPayrollCatalog, factoryPayrollText } from "@/i18n/catalog/factory-payroll";
+import { formatUsd } from "@/lib/moneyDisplay";
 
 export function wasHandledGlobally(error: unknown): boolean {
   return typeof error === "object" && error !== null && "_handledGlobally" in error && error._handledGlobally === true;
@@ -142,7 +143,7 @@ export function useAdvancesDataModel() {
       title: t("factory-payroll.repaymentsRecorded"),
       description: t("factory-payroll.advanceSRepaidTotal", {
         repaid: String(data.repaid),
-        total: String(parseFloat(data.total).toFixed(2)),
+        total: formatUsd(data.total),
       }),
     }),
     onSaved: () => setRepayingMonth(null),

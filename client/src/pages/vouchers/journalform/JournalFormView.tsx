@@ -62,14 +62,17 @@ export function JournalFormView({ model }: { model: Model }) {
       )}
 
       <div className="flex flex-col xl:flex-row gap-4">
-        <Card className="voucher-journal-card flex-1 min-w-0">
-          <CardContent className="voucher-journal-content pt-5">
-            <div className="voucher-journal-title">
-              <span className="voucher-journal-icon" aria-hidden="true">
+        <Card className="flex-1 min-w-0">
+          <CardContent className="p-0 sm:p-0">
+            <div className="flex items-center gap-3 rounded-t-lg border-b bg-primary/10 p-4 sm:px-5">
+              <span
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"
+                aria-hidden="true"
+              >
                 <BookOpen className="h-5 w-5" />
               </span>
               <div>
-                <strong className="block">{t("vouchers.journalVoucher")}</strong>
+                <strong className="block text-base font-bold tracking-tight">{t("vouchers.journalVoucher")}</strong>
                 <span className="block text-xs text-muted-foreground mt-0.5">
                   {t("vouchers.recordBalancedDebitAnd")}
                 </span>
@@ -77,7 +80,7 @@ export function JournalFormView({ model }: { model: Model }) {
             </div>
 
             {hasJournalDraft && !voucherIdToEdit && journalDraftAge && (
-              <div className="mb-4">
+              <div className="px-4 pt-4 sm:px-5">
                 <DraftRestorePrompt
                   draftAge={journalDraftAge}
                   label={t("vouchers.unsavedJournalDraftFound")}
@@ -88,12 +91,8 @@ export function JournalFormView({ model }: { model: Model }) {
             )}
 
             <Form {...journalForm}>
-              <form
-                noValidate
-                onSubmit={voidAsync(journalForm.handleSubmit(submit))}
-                className="voucher-journal-form space-y-5"
-              >
-                <div className="voucher-journal-meta flex items-center justify-between gap-4 flex-wrap">
+              <form noValidate onSubmit={voidAsync(journalForm.handleSubmit(submit))} className="space-y-5 p-4 sm:p-5">
+                <div className="rounded-lg border bg-muted/40 p-3 flex items-center justify-between gap-4 flex-wrap">
                   <div>
                     <p className="text-sm font-semibold">
                       {voucherToEdit?.voucherNumber ? `#${voucherToEdit.voucherNumber}` : t("vouchers.newJournalEntry")}

@@ -7,6 +7,7 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
 import { voidAsync } from "@/lib/voidAsync";
 import { type Candidate, type LookupProps, useBaleSearch } from "./useBaleSearch";
+import { formatUsd } from "@/lib/moneyDisplay";
 
 const fieldClass = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
 export function FactorySackIntakeLookup({ suppliers, locations, ...scope }: LookupProps) {
@@ -227,16 +228,17 @@ function InternalFactoryExpensesExcludedSection({ chosen }: { chosen: Candidate 
   return (
     <p className="text-sm">
       {tNode("retail.factorySackIntakeLookup.goodsBillableChargesDiscount", {
-        goodsCost: chosen.goodsCost,
-        billableChargeCost: chosen.billableChargeCost,
-        discountCost: chosen.discountCost,
+        goodsCost: formatUsd(chosen.goodsCost),
+        billableChargeCost: formatUsd(chosen.billableChargeCost),
+        discountCost: formatUsd(chosen.discountCost),
       })}{" "}
-      <strong>{tNode("retail.factorySackIntakeLookup.payable", { payableCost: chosen.payableCost })}</strong>.{" "}
+      <strong>{tNode("retail.factorySackIntakeLookup.payable", { payableCost: formatUsd(chosen.payableCost) })}</strong>
+      .{" "}
       {chosen.orderChargeFingerprint && (
         <>
           {" "}
           {tNode("retail.factorySackIntakeLookup.includesInOrderCharges", {
-            orderChargeCost: chosen.orderChargeCost,
+            orderChargeCost: formatUsd(chosen.orderChargeCost),
           })}
         </>
       )}{" "}

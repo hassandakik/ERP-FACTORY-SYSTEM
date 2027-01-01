@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { FileText, ChevronRight } from "lucide-react";
 import { StatementResponse } from "./factorySupplierTypes";
 import { activationProps } from "@/lib/keyboardActivation";
+import { formatMoneyWithCode } from "@/lib/moneyDisplay";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import {
   factorySuppliersCatalog,
@@ -38,7 +39,6 @@ interface LinkedSupplierExposureProps {
   setStatementReturnToParent: (val: boolean) => void;
   setStatementSupplierId: (id: number | null) => void;
   formatDate: (val: string) => string;
-  formatNum: (val: string) => string;
   openFxConversionDialog: (
     fromSupplierId: number,
     toSupplierId: number,
@@ -65,7 +65,6 @@ function linkedSupplierExposureColumns({
   canRecordFxTransfer,
   openFxConversionDialog,
   statementSupplierId,
-  formatNum,
 }: {
   setStatementReturnToParent: LinkedSupplierExposureProps["setStatementReturnToParent"];
   setStatementSupplierId: LinkedSupplierExposureProps["setStatementSupplierId"];
@@ -73,7 +72,6 @@ function linkedSupplierExposureColumns({
   canRecordFxTransfer: LinkedSupplierExposureProps["canRecordFxTransfer"];
   openFxConversionDialog: LinkedSupplierExposureProps["openFxConversionDialog"];
   statementSupplierId: LinkedSupplierExposureProps["statementSupplierId"];
-  formatNum: LinkedSupplierExposureProps["formatNum"];
 }): DataTableColumn<LinkedSupplierExposureRow>[] {
   return [
     {
@@ -114,7 +112,6 @@ function linkedSupplierExposureColumns({
             .map((cg) => {
               const netPay = parseFloat(cg.netPayable);
               const isOverpaid = netPay < -0.005;
-              const ccPrefix = cg.currencyCode !== "USD" ? `${cg.currencyCode} ` : "$";
               const hasComm = parseFloat(cg.totalCommission) > 0;
               return (
                 <div key={cg.currencyCode} className="flex flex-col items-end gap-0.5">
@@ -142,8 +139,8 @@ function linkedSupplierExposureColumns({
                       className={`text-sm tabular-nums font-bold ${isOverpaid ? "text-success-soft-foreground" : ""}`}
                     >
                       {isOverpaid
-                        ? `${ccPrefix}${formatNum(String(Math.abs(netPay)))} CR`
-                        : `${ccPrefix}${formatNum(cg.netPayable)}`}
+                        ? `${formatMoneyWithCode(Math.abs(netPay), cg.currencyCode)} CR`
+                        : formatMoneyWithCode(cg.netPayable, cg.currencyCode)}
                     </span>
                     <Badge variant="outline" className="text-[11px] py-0 px-1 font-bold">
                       {cg.currencyCode}
@@ -153,7 +150,7 @@ function linkedSupplierExposureColumns({
                     <div className="text-[11px] text-destructive font-medium">
                       <FactorySuppliersMessage
                         k="factory-suppliers.inclCommission"
-                        params={{ ccPrefix, totalCommission: formatNum(cg.totalCommission) }}
+                        params={{ totalCommission: formatMoneyWithCode(cg.totalCommission, cg.currencyCode) }}
                       />
                     </div>
                   )}
@@ -197,7 +194,6 @@ export function LinkedSupplierExposure({
   setStatementReturnToParent,
   setStatementSupplierId,
   formatDate,
-  formatNum,
   openFxConversionDialog,
   canRecordFxTransfer = true,
 }: LinkedSupplierExposureProps) {
@@ -239,7 +235,6 @@ export function LinkedSupplierExposure({
                 canRecordFxTransfer,
                 openFxConversionDialog,
                 statementSupplierId,
-                formatNum,
               })}
               rows={statementData.linkedSupplierGroups || []}
               rowKey={(group) => group.supplierId}

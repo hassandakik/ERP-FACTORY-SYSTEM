@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { fmtAmount, type Overview } from "./FactoryDispatchOrderDashboardTypes";
+import { type Overview } from "./FactoryDispatchOrderDashboardTypes";
 import { FactoryLoadingDispatchSection, useFactoryLoadingDispatchState } from "./useFactoryLoadingDispatchState";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
@@ -19,6 +19,7 @@ import { ChargeSummaryCards, overviewChargeColumns } from "./overviewChargeColum
 import { NoMatches } from "@/pages/stock-ledger/columnFilterParts";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
+import { formatUsd } from "@/lib/moneyDisplay";
 
 export type State = ReturnType<typeof useFactoryLoadingDispatchState>;
 
@@ -85,7 +86,7 @@ export function FactoryLoadingDispatchOverviewTabs({
             <p className="text-xs text-muted-foreground">{t("factory-loading.postedTripReceivables")}</p>
             <p className="mt-1 font-mono text-xl font-semibold">
               {finance.data.schemaReady
-                ? "$ " + fmtAmount(finance.data.summary.tripCustomerTotal)
+                ? formatUsd(finance.data.summary.tripCustomerTotal)
                 : t("factory-loading.notAvailable")}
             </p>
           </div>
@@ -93,7 +94,7 @@ export function FactoryLoadingDispatchOverviewTabs({
             <p className="text-xs text-muted-foreground">{t("factory-loading.finalInvoiceTotal")}</p>
             <p className="mt-1 font-mono text-xl font-semibold">
               {finance.data.summary.finalized
-                ? "$ " + fmtAmount(finance.data.summary.invoiceTotal)
+                ? formatUsd(finance.data.summary.invoiceTotal)
                 : t("factory-loading.pendingFinalization")}
             </p>
           </div>
@@ -241,7 +242,8 @@ function ChargesTable({ rows, noMatches }: { rows: Overview["charges"]; noMatche
                 <Badge variant="outline">{charge.status.toLowerCase()}</Badge>
               </td>
               <td className="p-3 text-end font-mono">
-                {charge.kind === "DISCOUNT" ? "− " : ""}$ {fmtAmount(charge.amount)}
+                {charge.kind === "DISCOUNT" ? "− " : ""}
+                {formatUsd(charge.amount)}
               </td>
             </tr>
           ))}

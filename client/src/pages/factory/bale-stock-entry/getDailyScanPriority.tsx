@@ -21,29 +21,22 @@ export function StatusBadge({
   isDeleted: boolean;
 }) {
   const { t } = useModuleTranslation(factoryProductionCatalog);
-  if (isDeleted)
-    return (
-      <Badge className="daily-scan-status bg-destructive text-white border-0">{t("factory-production.deleted")}</Badge>
-    );
+  if (isDeleted) return <Badge className="bg-destructive text-white border-0">{t("factory-production.deleted")}</Badge>;
   const s = (status || "").toUpperCase();
   if (isInLoadingOrder || s === "LOADING" || s === "LOADED")
     return (
-      <Badge variant="warning" className="daily-scan-status border-0">
+      <Badge variant="warning" className="border-0">
         {t("factory-production.pendingLoading")}
       </Badge>
     );
   if (s === "IN_STOCK")
     return (
-      <Badge variant="success" className="daily-scan-status border-0">
+      <Badge variant="success" className="border-0">
         {t("factory-production.inStock")}
       </Badge>
     );
-  if (s === "SOLD")
-    return (
-      <Badge className="daily-scan-status bg-destructive text-white border-0">{t("factory-production.sold")}</Badge>
-    );
-  if (s === "RESERVED_FOR_ORDER")
-    return <Badge className="daily-scan-status border-0">{t("factory-production.reserved")}</Badge>;
+  if (s === "SOLD") return <Badge className="bg-destructive text-white border-0">{t("factory-production.sold")}</Badge>;
+  if (s === "RESERVED_FOR_ORDER") return <Badge className="border-0">{t("factory-production.reserved")}</Badge>;
   return <Badge variant="outline">{status || "—"}</Badge>;
 }
 

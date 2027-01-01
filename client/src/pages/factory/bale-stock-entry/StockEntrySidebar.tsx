@@ -47,15 +47,12 @@ export function StockEntrySidebar({
 }: StockEntrySidebarProps) {
   const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
   return (
-    <aside
-      className="stock-entry-sidebar min-w-0 xl:sticky xl:top-6"
-      aria-label={t("factory-production.stockEntryOptionsAnd")}
-    >
-      <div className="stock-entry-sidebar-panel min-w-0 space-y-5 rounded-2xl border bg-card p-3 shadow-xs sm:p-5">
+    <aside className="min-w-0 xl:sticky xl:top-6" aria-label={t("factory-production.stockEntryOptionsAnd")}>
+      <div className="min-w-0 space-y-5 rounded-2xl border bg-card p-3 shadow-xs sm:p-5">
         <div className="space-y-4">
           <div className="space-y-2">
-            <h2 className="stock-entry-panel-title flex items-center gap-2 text-sm font-bold">
-              <MapPin className="h-4 w-4 text-success-soft-foreground" aria-hidden="true" />
+            <h2 className="flex items-center gap-2 text-sm font-bold">
+              <MapPin className="h-4 w-4 text-primary" aria-hidden="true" />
               {t("factory-production.locationDate")}
             </h2>
             <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-1">
@@ -66,7 +63,7 @@ export function StockEntrySidebar({
                   type="date"
                   value={entryDate}
                   onChange={(e) => onEntryDateChange(e.target.value)}
-                  className="h-11 min-w-0 rounded-xl ps-9"
+                  className="h-11 min-w-0 rounded-xl ps-9 dark:[color-scheme:dark]"
                   aria-label={t("factory-production.stockEntryDate")}
                   data-testid="input-entry-date"
                 />
@@ -75,8 +72,8 @@ export function StockEntrySidebar({
           </div>
 
           <div className="space-y-2">
-            <h2 className="stock-entry-panel-title flex items-center gap-2 text-sm font-bold">
-              <SlidersHorizontal className="h-4 w-4 text-success-soft-foreground" aria-hidden="true" />
+            <h2 className="flex items-center gap-2 text-sm font-bold">
+              <SlidersHorizontal className="h-4 w-4 text-primary" aria-hidden="true" />
               {t("factory-production.filtersOptions")}
             </h2>
             <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-1">
@@ -122,15 +119,15 @@ export function StockEntrySidebar({
           </div>
         </div>
 
-        <div className="stock-entry-total-grid grid grid-cols-2 gap-3 border-t pt-4">
+        <div className="grid grid-cols-2 gap-3 border-t pt-4">
           <TotalBales2Section totalQty={totalQty} />
-          <div className="stock-entry-total-tile min-w-0 rounded-xl bg-muted/40 p-3">
+          <div className="min-w-0 rounded-xl border border-brand-soft-border bg-brand-soft p-3">
             <span className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-              <Scale className="h-4 w-4 text-success-soft-foreground" aria-hidden="true" />
+              <Scale className="h-4 w-4 text-primary" aria-hidden="true" />
               {t("factory-production.totalWeight3")}
             </span>
             <span
-              className="mt-1 block wrap-break-word text-xl font-black tabular-nums text-primary"
+              className="mt-1 block wrap-break-word text-xl font-black tabular-nums text-brand-soft-foreground"
               data-testid="text-total-kg"
             >
               {totalKg.toFixed(1)}
@@ -141,7 +138,7 @@ export function StockEntrySidebar({
 
         <FactoryMobileActionBar className="min-[360px]:grid-cols-1">
           <Button
-            className="stock-entry-confirm min-h-12 w-full gap-2 text-sm sm:min-h-12"
+            className="min-h-12 w-full gap-2 text-sm sm:min-h-12"
             disabled={totalQty === 0 || !selectedLocationId || isPending}
             onClick={onConfirm}
             data-testid="button-confirm-stock-entry"
@@ -166,13 +163,13 @@ export function StockEntrySidebar({
 function TotalBales2Section({ totalQty }: { totalQty: StockEntrySidebarProps["totalQty"] }) {
   const { t } = useModuleTranslation(factoryProductionCatalog);
   return (
-    <div className="stock-entry-total-tile min-w-0 rounded-xl bg-muted/40 p-3">
+    <div className="min-w-0 rounded-xl border border-brand-soft-border bg-brand-soft p-3">
       <span className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-        <Boxes className="h-4 w-4 text-success-soft-foreground" aria-hidden="true" />
+        <Boxes className="h-4 w-4 text-primary" aria-hidden="true" />
         {t("factory-production.totalBales2")}
       </span>
       <span
-        className="mt-1 block wrap-break-word text-xl font-black tabular-nums text-primary"
+        className="mt-1 block wrap-break-word text-xl font-black tabular-nums text-brand-soft-foreground"
         data-testid="text-total-qty"
       >
         {totalQty}

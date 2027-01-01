@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { StatusBadge as SharedStatusBadge, type StatusKind } from "@/components/StatusBadge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { type Currency, useCurrencyContext } from "@/contexts/CurrencyContext";
+import { formatUsd } from "@/lib/moneyDisplay";
 import { formatNumber } from "@/lib/format";
 import { StatCard } from "@/components/StatCard";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -136,8 +137,8 @@ export function getMarketStatus(soldQty: number, profit: number, marginPct: numb
 export function formatNativePurchase(value: number | null, currencies: string[]) {
   if (value == null) return "—";
   if (currencies.length !== 1) return itemMarketAnalysisText("item-market-analysis.mixedCurrencies");
+  if (currencies[0] === "USD") return formatUsd(value, 0, 2);
   const amount = value.toLocaleString(undefined, { maximumFractionDigits: 2 });
-  if (currencies[0] === "USD") return "$" + amount;
   return currencies[0] === "UNKNOWN" ? amount : `${currencies[0]} ${amount}`;
 }
 

@@ -37,8 +37,8 @@ export type AttendanceControlsState = Pick<
 /** Attendance controls + range export */
 export function AttendanceCommandCard({ state }: { state: AttendanceControlsState }) {
   return (
-    <Card className="attendance-command-card overflow-hidden border-border/70 bg-card/75 shadow-none">
-      <CardContent className="p-4">
+    <Card className="rounded-xl shadow-xs">
+      <CardContent className="p-4 sm:p-5">
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(500px,0.9fr)] xl:gap-0">
           <AttendanceDateControls state={state} />
           <AttendanceRangeExport state={state} />
@@ -54,10 +54,10 @@ function AttendanceDateControls({ state }: { state: AttendanceControlsState }) {
   return (
     <div className="space-y-3 xl:pe-5">
       <div className="flex items-center gap-2">
-        <div className="grid h-8 w-8 place-items-center rounded-lg bg-muted/50 text-muted-foreground">
+        <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand-soft-foreground">
           <CalendarDays className="h-4 w-4" />
         </div>
-        <div>
+        <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold">{t("factory-staff.attendanceControls")}</p>
           <p className="text-xs text-muted-foreground">{t("factory-staff.chooseTheDateAnd")}</p>
         </div>
@@ -75,7 +75,7 @@ function AttendanceDateControls({ state }: { state: AttendanceControlsState }) {
             max={attendanceToday()}
             value={selectedDate}
             onChange={(e) => setSelectedDate(e.target.value)}
-            className="w-44 rounded-xl bg-background/70"
+            className="w-44 dark:[color-scheme:dark]"
           />
         </div>
 
@@ -102,10 +102,10 @@ function AttendanceRangeExport({ state }: { state: AttendanceControlsState }) {
   return (
     <div className="space-y-3 border-t pt-4 xl:border-s xl:border-t-0 xl:ps-5 xl:pt-0">
       <div className="flex items-center gap-2">
-        <div className="grid h-8 w-8 place-items-center rounded-lg bg-muted/50 text-muted-foreground">
+        <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand-soft-foreground">
           <FileDown className="h-4 w-4" />
         </div>
-        <div>
+        <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold">{t("factory-staff.rangeExport")}</p>
           <p className="text-xs text-muted-foreground">{t("factory-staff.exportOrPrintAttendance")}</p>
         </div>
@@ -113,9 +113,7 @@ function AttendanceRangeExport({ state }: { state: AttendanceControlsState }) {
 
       <div className="flex flex-wrap items-end gap-2">
         <div className="space-y-1">
-          <Label className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-            {t("factory-staff.period")}
-          </Label>
+          <Label className="text-xs text-muted-foreground">{t("factory-staff.period")}</Label>
           <ReportPeriodFilter
             primary={false}
             value={{

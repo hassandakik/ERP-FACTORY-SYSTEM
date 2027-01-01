@@ -29,7 +29,3 @@ export function localeFor(language: "en" | "ar" | "fr"): string {
   if (language === "fr") return "fr-FR";
   return "en-US";
 }
-
-export type StatKind = "products" | "selected" | "compared" | "difference";
-
-export type StatTone = "violet" | "blue" | "green" | "rose";

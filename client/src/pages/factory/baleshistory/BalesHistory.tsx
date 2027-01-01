@@ -110,7 +110,7 @@ export default function BalesHistory(props: EmbeddablePageProps) {
   const selectedInStockIds = useSelectedInStockIds(balesData, selectedIds);
 
   return (
-    <div className="bales-history-modern">
+    <div className="grid min-w-0 gap-3">
       {!embedded && (
         <PageHeader
           title={t("factory-stock.bales2")}
@@ -121,7 +121,7 @@ export default function BalesHistory(props: EmbeddablePageProps) {
       {isLoading ? <Skeleton className="h-24 w-full" /> : <BalesHistoryOverview model={model} />}
 
       {/* ── Main table card ── */}
-      <div className="bales-modern-table-card">
+      <div className="min-w-0 overflow-hidden rounded-xl border bg-card shadow-xs">
         {/* Toolbar */}
         <BalesHistorySection
           bulkUpdateNamesMutation={bulkUpdateNamesMutation}

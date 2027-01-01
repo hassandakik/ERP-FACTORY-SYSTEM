@@ -12,7 +12,6 @@ const statCard = await read("client/src/components/StatCard.tsx");
 const categoryPie = await read("client/src/pages/factory/dailyproductionreport/components/CategoryPieChart.tsx");
 const miniPie = await read("client/src/pages/factory/dailyproductionreport/components/MiniPieChart.tsx");
 const donutPlot = await read("client/src/pages/factory/dailyproductionreport/components/ProductionDonutPlot.tsx");
-const premiumChartCss = await read("client/src/pages/factory/dailyproductionreport/components/production-overview-premium-kpis.css");
 const failures = [];
 
 for (const token of [
@@ -75,13 +74,14 @@ for (const token of ["viewBox=", "preserveAspectRatio="]) {
 if (/<svg\b[^>]*\s(?:width|height)=/.test(donutPlot)) {
   failures.push("ProductionDonutPlot mobile contract: the SVG must not set a fixed width or height");
 }
-// The legend/plot grid collapses to a single column on phones.
-if (
-  !/@media \(max-width: 420px\) \{\s*\.factory-production-premium \.production-premium-chart-content \{\s*grid-template-columns: minmax\(0, 1fr\);/.test(
-    premiumChartCss
-  )
-) {
-  failures.push("Production chart mobile contract missing: single-column chart content at max-width 420px");
+// The legend/plot grid is a single column on phones and only splits from 420px.
+for (const [name, contents] of [
+  ["CategoryPieChart", categoryPie],
+  ["MiniPieChart", miniPie],
+]) {
+  if (!/production-premium-chart-content grid [^"]*(?<!:)grid-cols-1 [^"]*min-\[420px\]:grid-cols-\[/.test(contents)) {
+    failures.push(`${name} mobile contract missing: single-column chart content below 420px`);
+  }
 }
 if (donutPlot.includes("ResponsiveContainer")) {
   failures.push("ProductionDonutPlot mobile contract: use the viewBox-scaled SVG, not a Recharts container");

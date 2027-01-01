@@ -3,6 +3,7 @@ import type { StockItem } from "./types";
 import { parseStockItemHeaders, type StockItemHeaderField } from "@shared/stockItemHeaderFilters";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
+import { StockItemStatusBadge } from "./StockItemListParts";
 import { selectItemCheckboxProps } from "./selectItemCheckboxProps";
 import { BLUE_HEAD_CLASS, TABLE_OPTIONS_CLASS } from "@/components/pageLook";
 import { ErpListTable, ErpRecordAction } from "@/erp-core";
@@ -74,7 +75,7 @@ export function StockItemsViewErpListTableSection({
         pageKey="stock-items"
         companyId={companyId}
         scrollLabel={t("stock-items.stockItems2")}
-        wrapperClassName="stock-items-table-shell"
+        wrapperClassName="bg-card"
         minimumWidth="800px"
       >
         <TableHeader className="sticky top-0 z-30">
@@ -117,7 +118,7 @@ export function StockItemsViewErpListTableSection({
             displayItems.map((item) => (
               <TableRow
                 key={item.id}
-                className="stock-items-table-row border-t hover:bg-muted/30 transition-colors cursor-pointer"
+                className="border-t hover:bg-muted/30 transition-colors cursor-pointer"
                 onClick={() => handleStockItemClick(item.id, item.name)}
                 data-testid={`row-stock-item-${item.id}`}
               >
@@ -146,7 +147,7 @@ export function StockItemsViewErpListTableSection({
                 {stockCategories.length > 0 && (
                   <TableCell className="px-3 py-3" data-testid={`category-${item.id}`}>
                     {getCategoryName(item.categoryId) ? (
-                      <Badge variant="secondary" className="stock-items-category-pill text-xs">
+                      <Badge variant="secondary" className="max-w-full whitespace-normal">
                         {getCategoryName(item.categoryId)}
                       </Badge>
                     ) : (
@@ -158,28 +159,18 @@ export function StockItemsViewErpListTableSection({
                   <AliasesCell codes={aliasMap.get(item.id) ?? []} />
                 </TableCell>
                 <TableCell className="px-3 py-3" data-testid={`status-${item.id}`}>
-                  <Badge
-                    variant="outline"
-                    className={
-                      item.active
-                        ? "stock-items-status stock-items-status-active"
-                        : "stock-items-status stock-items-status-inactive"
-                    }
-                  >
-                    <span className="stock-items-status-dot" aria-hidden="true" />
-                    {item.active ? t("stock-items.active") : t("stock-items.inactive2")}
-                  </Badge>
+                  <StockItemStatusBadge active={item.active} />
                 </TableCell>
                 <TableCell className="px-3 py-3 text-end" onClick={(event) => event.stopPropagation()}>
                   <ErpRecordAction
                     size="sm"
-                    variant="ghost"
+                    variant="outline"
                     onClick={(event) => handleEditClick(item.id, event)}
                     permitted={recordChanges.allowed}
                     deniedReason={recordChangeReason}
                     aria-label={recordChanges.reason ?? t("stock-items.editStockItem2")}
                     data-testid={`button-edit-${item.id}`}
-                    className="stock-items-edit-button gap-1.5"
+                    className="gap-1.5"
                   >
                     <Edit className="h-3.5 w-3.5" />
                     {t("stock-items.edit")}
@@ -207,7 +198,7 @@ export function StockItemsViewErpListTableSection({
 function ItemNameCell({ item }: { item: StockItem }) {
   return (
     <TableCell className="px-3 py-3" data-testid={`name-${item.id}`}>
-      <div className="stock-items-name-cell">
+      <div className="flex min-w-40 items-center gap-3">
         <div className="min-w-0">
           <div className="font-semibold leading-tight">{item.name}</div>
           <div className="text-xs text-muted-foreground mt-1">

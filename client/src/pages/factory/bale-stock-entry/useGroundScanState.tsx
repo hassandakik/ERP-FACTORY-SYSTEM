@@ -158,7 +158,7 @@ export function GroundScanSection({
 }) {
   const { t: mt, tNode: mtNode } = useModuleTranslation(factoryProductionCatalog);
   return (
-    <div className="ground-scan-location flex items-center gap-2 text-sm flex-wrap">
+    <div className="flex items-center gap-2 text-sm flex-wrap">
       <MapPin className="h-4 w-4 text-muted-foreground shrink-0" />
       <span id="ground-scan-location-label" className="text-muted-foreground shrink-0">
         {mt("factory-production.scanningLocation")}

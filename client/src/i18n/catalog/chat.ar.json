@@ -224,7 +224,7 @@
   "chat.you": "أنت",
   "chat.helpful": "مفيد",
   "chat.notHelpful": "غير مفيد",
-  "chat.voucherCreatedMessage": "تم إنشاء السند: {type} بمبلغ ${amount} بتاريخ {date}",
+  "chat.voucherCreatedMessage": "تم إنشاء السند: {type} بمبلغ {amount} بتاريخ {date}",
   "chat.voucherFailedMessage": "فشل إنشاء السند: {error}",
   "chat.transferDraftMessage": "تم إنشاء مسودة تحويل مخزون اختيارية من \"{source}\" إلى \"{destination}\"{voucher}. عدد الأصناف: {count}. لم يتحرك المخزون — افتح تحويلات المخزون للمراجعة والاعتماد أو الترحيل.",
   "chat.transferVoucherRef": " (السند {number})",

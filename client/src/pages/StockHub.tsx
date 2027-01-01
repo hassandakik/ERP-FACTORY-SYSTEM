@@ -71,11 +71,7 @@ export default function StockHub({ access }: { access?: ErpFeatureAccess }) {
   }
 
   return (
-    <Tabs
-      value={activeTab}
-      onValueChange={(value) => setTab(value as (typeof TAB_VALUES)[number])}
-      className="stock-hub-shell min-w-0"
-    >
+    <Tabs value={activeTab} onValueChange={(value) => setTab(value as (typeof TAB_VALUES)[number])} className="min-w-0">
       <StockSectionTabs tabs={visibleTabs} />
       <TabsContent value="items" className="m-0">
         <Suspense

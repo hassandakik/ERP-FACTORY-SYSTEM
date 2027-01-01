@@ -1,6 +1,7 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { formatUsd } from "@/lib/moneyDisplay";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { daybookText, daybookCatalog } from "@/i18n/catalog/daybook";
@@ -66,11 +67,7 @@ export function invalidateAfterFxCorrection() {
 function UsdTotal({ label, amount }: { label: string; amount: string }) {
   return (
     <span>
-      {label}{" "}
-      <strong>
-        {"$"}
-        {amount}
-      </strong>
+      {label} <strong>{formatUsd(amount)}</strong>
     </span>
   );
 }

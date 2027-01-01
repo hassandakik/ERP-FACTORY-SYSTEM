@@ -1,4 +1,3 @@
-import type { DayBale } from "@/pages/factory/bale-stock-entry/DailyScanTypes";
 // Extracted from ./DailyScan.tsx. Memoized: the scan input re-renders the page on
 // every keystroke, and this content can hold thousands of bale rows.
 import { memo } from "react";
@@ -167,25 +166,14 @@ export const DailyScanContent = memo(function DailyScanContent({
     <div className="space-y-4">
       {/* ── All-done banner ── */}
       {allDone && (
-        <div className="daily-scan-success flex items-center gap-2 rounded-md border border-success-soft-border bg-success-soft px-4 py-3 text-sm text-success-soft-foreground">
+        <div className="flex items-center gap-2 rounded-lg border border-success-soft-border bg-success-soft px-4 py-3 text-sm text-success-soft-foreground">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
           {tNode("factory-production.allBalesVerifiedFor", { totalBales, selectedDate: formatDisplay(selectedDate) })}
         </div>
       )}
 
       {/* ── Unscanned section (top) ── */}
-      {unscanned.length > 0 && (
-        <div className="space-y-2">
-          <UnverifiedBalesRemainingSection unscanned={unscanned} />
-          <DataTable
-            wrapperClassName="daily-scan-table"
-            columns={baleColumns<UnscannedBale>(false)}
-            rows={unscanned}
-            rowKey={(b) => b.id}
-            rowProps={(b) => ({ "data-testid": `row-unscanned-bale-${b.id}` })}
-          />
-        </div>
-      )}
+      {unscanned.length > 0 && <UnverifiedBalesSection unscanned={unscanned} />}
 
       {/* ── Scanned section (bottom, collapsible) ── */}
       {scanned.length > 0 && (
@@ -193,7 +181,7 @@ export const DailyScanContent = memo(function DailyScanContent({
           <button
             type="button"
             onClick={() => setShowScanned((v) => !v)}
-            className="daily-scan-scanned-toggle flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+            className="flex min-h-11 items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors sm:min-h-9"
             data-testid="button-toggle-scanned-section"
           >
             {showScanned ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
@@ -203,7 +191,8 @@ export const DailyScanContent = memo(function DailyScanContent({
 
           {showScanned && (
             <DataTable
-              wrapperClassName="daily-scan-table daily-scan-table-completed opacity-80"
+              minimumWidth="54rem"
+              wrapperClassName="opacity-80"
               columns={scannedBaleColumns({ scannedRefMap, removeScan, removePending })}
               rows={scanned}
               rowKey={(b) => b.id}
@@ -216,14 +205,23 @@ export const DailyScanContent = memo(function DailyScanContent({
   );
 });
 
-function UnverifiedBalesRemainingSection({ unscanned }: { unscanned: DayBale[] }) {
+function UnverifiedBalesSection({ unscanned }: Pick<DailyScanState, "unscanned">) {
   const { tNode } = useModuleTranslation(factoryProductionCatalog);
   return (
-    <div className="daily-scan-alert flex items-center gap-2">
-      <AlertCircle className="h-4 w-4 text-warning-soft-foreground shrink-0" />
-      <span className="text-sm font-medium">
-        {tNode("factory-production.unverifiedBalesRemaining", { count: unscanned.length })}
-      </span>
+    <div className="space-y-2">
+      <div className="flex items-center gap-2 rounded-lg border border-warning-soft-border bg-warning-soft px-4 py-3 text-warning-soft-foreground">
+        <AlertCircle className="h-4 w-4 shrink-0" />
+        <span className="text-sm font-medium">
+          {tNode("factory-production.unverifiedBalesRemaining", { count: unscanned.length })}
+        </span>
+      </div>
+      <DataTable
+        minimumWidth="54rem"
+        columns={baleColumns<UnscannedBale>(false)}
+        rows={unscanned}
+        rowKey={(b) => b.id}
+        rowProps={(b) => ({ "data-testid": `row-unscanned-bale-${b.id}` })}
+      />
     </div>
   );
 }

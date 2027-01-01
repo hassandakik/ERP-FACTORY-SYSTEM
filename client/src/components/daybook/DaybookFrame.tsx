@@ -10,23 +10,22 @@ import { ErrorText } from "@/components/error-help/ErrorText";
 import type { ReactNode } from "react";
 import { ClipboardList, EyeOff, History, type LucideIcon } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
-import { QUIET_HEADER_CLASS } from "@/components/pageLook";
+import { BLUE_HEAD_CLASS, QUIET_HEADER_CLASS } from "@/components/pageLook";
 import { ReportExportMenu, type ReportExportOption } from "@/components/export/ReportExportMenu";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/page-state";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AuditLog } from "@/pages/settings/AuditLog";
 import { cn } from "@/lib/utils";
 import type { DaybookTab } from "./useDaybookTab";
-import "./daybook-frame.css";
-import "./daybook-filter-and-table.css";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { daybookCatalog, daybookText } from "@/i18n/catalog/daybook";
 
 export function DaybookPage({ className, children, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn("daybook-premium flex min-w-0 flex-col gap-4 md:gap-5", className)} {...props}>
+    <div className={cn("flex min-w-0 flex-col gap-4 md:gap-5", className)} {...props}>
       {children}
     </div>
   );
@@ -128,20 +127,28 @@ export function DaybookTabs({
         </TabsContent>
       )}
       {tabs.includes("activity") && (
-        <TabsContent value="activity" className="daybook-activity-panel mt-2">
-          {value === "activity" && <AuditLog context="daybook" defaultActions="all" />}
+        <TabsContent value="activity" className="mt-2">
+          <Card className="rounded-2xl p-3 sm:p-4">
+            {value === "activity" && <AuditLog context="daybook" defaultActions="all" />}
+          </Card>
         </TabsContent>
       )}
     </Tabs>
   );
 }
 
-/** One white box holding a Daybook's filters and its transactions. */
+/** The one box holding a Daybook's filters (`DaybookFilterBar`) and its transactions (`DaybookResults`). */
 export function DaybookLedger({ children }: { children: ReactNode }) {
-  return <div className="daybook-ledger">{children}</div>;
+  return <Card className="overflow-hidden rounded-2xl">{children}</Card>;
 }
 
-/** "Transactions" title row, its right-hand tools, and the bordered table shell. */
+/** Edge-to-edge table in the box, under the solid blue heading row. */
+const RESULTS_TABLE_CLASS = cn(
+  "border-t [&_[data-table-scroll-region]]:rounded-none [&_[data-table-scroll-region]]:border-0",
+  BLUE_HEAD_CLASS
+);
+
+/** "Transactions" title row, its right-hand tools and the table. Goes inside a `DaybookLedger`. */
 export function DaybookResults({
   title = daybookText("daybook.transactions2"),
   description,
@@ -161,9 +168,9 @@ export function DaybookResults({
   useModuleTranslation(daybookCatalog);
   return (
     <section aria-label={title}>
-      <div className="daybook-results-bar mb-3 flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 p-3">
         <div className="min-w-0">
-          <h2 className="daybook-results-title flex items-center gap-2">
+          <h2 className="flex items-center gap-2 text-lg font-semibold">
             {title}
             {count !== undefined && count !== null && (
               <span className="text-sm font-normal text-muted-foreground tabular-nums" data-testid="daybook-count">
@@ -175,8 +182,8 @@ export function DaybookResults({
         </div>
         {tools ? <div className="flex flex-wrap items-center gap-2">{tools}</div> : null}
       </div>
-      <div className="daybook-table-shell">{children}</div>
-      {footer ? <div className="daybook-results-footer">{footer}</div> : null}
+      <div className={RESULTS_TABLE_CLASS}>{children}</div>
+      {footer ? <div className="border-t px-3 pb-3">{footer}</div> : null}
     </section>
   );
 }

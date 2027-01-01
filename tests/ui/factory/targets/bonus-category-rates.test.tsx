@@ -88,7 +88,7 @@ describe("Production bonus category rates", () => {
     expect(page.api.callsTo("GET", RATES)[0].query.toString()).toBe("asOf=2026-11-18");
     expect(cells("Bags").slice(0, 4)).toEqual(["Bags", "$1.25", "2026-11-01", "Enabled"]);
     expect(cells("Shoes").slice(0, 4)).toEqual(["Shoes", "Not set", "—", "Unconfigured"]);
-    expect(cells("Toys").slice(0, 4)).toEqual(["Toys", "$0", "2026-10-01", "Disabled"]);
+    expect(cells("Toys").slice(0, 4)).toEqual(["Toys", "$0.00", "2026-10-01", "Disabled"]);
     const history = screen.getByText("Rate change history");
     await page.user.click(history);
     expect(await screen.findByText("Rate change history (3)")).toBeInTheDocument();

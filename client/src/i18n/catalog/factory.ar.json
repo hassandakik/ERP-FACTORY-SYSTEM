@@ -563,7 +563,7 @@
   "factory.payrollPreviewDialog.remaining": "المتبقي:",
   "factory.payrollPreviewDialog.removeThisDeduction": "إزالة هذا الخصم",
   "factory.payrollPreviewDialog.salaryDeduction": "خصم المرتبات:",
-  "factory.payrollPreviewDialog.workersToNetTotal": "عدد العمال: {count} · من {periodStart} إلى {periodEnd} · إجمالي الصافي: $",
+  "factory.payrollPreviewDialog.workersToNetTotal": "عدد العمال: {count} · من {periodStart} إلى {periodEnd} · إجمالي الصافي: {netTotal}",
   "factory.payrollRunDialogs.allActive": "كل النشطين ({count})",
   "factory.payrollRunDialogs.autoCalculated": "يُحسب تلقائيًا",
   "factory.payrollRunDialogs.bonusPerWorker": "المكافأة لكل عامل",

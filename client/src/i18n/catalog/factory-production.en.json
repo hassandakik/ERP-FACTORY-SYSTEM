@@ -952,7 +952,7 @@
   "factory-production.pendingProposal2": "Pending Proposal",
   "factory-production.pendingScansAreNot": "Pending scans are not counted. This device displays original server receipts; supervisors may subsequently void them. Current totals are in Permanent Pressing History.",
   "factory-production.perDayBreakdownRows": "Per-day breakdown ({count} rows)",
-  "factory-production.perEligibleWorkerWeek": "${amount} per eligible worker/week",
+  "factory-production.perEligibleWorkerWeek": "{amount} per eligible worker/week",
   "factory-production.perExtraBale": "Per extra bale",
   "factory-production.perExtraBaleExisting": "Per extra bale (existing)",
   "factory-production.perKg": "per kg",

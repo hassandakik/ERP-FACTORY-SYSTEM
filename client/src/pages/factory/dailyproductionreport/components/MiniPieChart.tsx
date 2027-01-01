@@ -50,18 +50,21 @@ function MiniPieChart({
 
   return (
     <ResponsiveChartPanel data-testid={testId} aria-label={t("factory-production.chart", { title: String(title) })}>
-      <div className="production-premium-chart-title">
-        <Boxes className="h-4 w-4" aria-hidden="true" />
+      <div className="mb-2 grid min-h-8 grid-cols-[auto_1fr] items-center gap-2 text-xs font-extrabold uppercase tracking-wide">
+        <Boxes className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
         {title}
       </div>
-      <div className="production-premium-chart-content grid min-w-0">
-        <ResponsiveLegendList aria-label={t("factory-production.legend", { title: String(title) })}>
+      <div className="production-premium-chart-content grid min-w-0 grid-cols-1 items-start gap-3 min-[420px]:grid-cols-[minmax(0,1fr)_7rem]">
+        <ResponsiveLegendList
+          className="gap-1 min-[420px]:grid-cols-1"
+          aria-label={t("factory-production.legend", { title: String(title) })}
+        >
           <ProductionDonutLegend slices={slices} total={total} />
         </ResponsiveLegendList>
 
         <ResponsiveChartViewport
           label={t("factory-production.pieChart", { title: String(title) })}
-          className="w-full min-w-0 max-w-[9rem]"
+          className="w-full min-w-0"
         >
           <ProductionDonutPlot slices={slices} total={total} />
           {belowPie}

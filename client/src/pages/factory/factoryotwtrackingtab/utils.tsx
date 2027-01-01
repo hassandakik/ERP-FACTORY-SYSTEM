@@ -15,6 +15,7 @@ export function num(v: string | null | undefined): number {
   return isNaN(n) ? 0 : n;
 }
 
+/** A foreign cost with its sign. US dollars use formatUsd. */
 export function fmtAmt(symbol: string, amount: number): string {
   if (amount === 0) return "—";
   return `${symbol} ${formatNumber(amount, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;

@@ -1,0 +1,7 @@
+{
+  "bump": "minor",
+  "created": "2027-01-01T02:56:56.450Z",
+  "changes": [
+    "Every page uses the same headers, cards, filters and tables, with the same dollar format, and printing a page from the browser prints the page instead of a blank sheet."
+  ]
+}

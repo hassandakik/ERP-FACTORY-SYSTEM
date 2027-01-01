@@ -1,11 +1,10 @@
+import type { ReactNode } from "react";
 import { ProductionTargetRowFilters } from "./ProductionTargetRowFilters";
 import { CalendarDays } from "lucide-react";
 import { ProductionTargetDefaultsDialog } from "../productiontargets/ProductionTargetDefaultsDialog";
 import { ProductionTargetsEditorDialog } from "../productiontargets/ProductionTargetsEditorDialog";
 import { ProductionExcelRangeDialog } from "../productiontargets/ProductionExcelRangeDialog";
 import { ProductionTargetsDateRangeDialog } from "../productiontargets/ProductionTargetsDateRangeDialog";
-import "../productiontargets/productionTargetsPremium.css";
-import "../productiontargets/productionTargetsTableAndLightTheme.css";
 import { ProductionTargetKpiGrid } from "../productiontargets/ProductionTargetKpiGrid";
 import { ProductionBonusesLauncher } from "../productiontargets/ProductionBonusesLauncher";
 import { ProductionTargetNotices } from "../productiontargets/ProductionTargetNotices";
@@ -56,7 +55,7 @@ export default function FactoryProductionTargets() {
   } = state;
 
   return (
-    <div className="production-targets-modern space-y-4">
+    <div className="min-w-0 space-y-4">
       <FactoryProductionTargetsContent
         busy={busy}
         customRange={customRange}
@@ -78,14 +77,9 @@ export default function FactoryProductionTargets() {
         tr={tr}
       />
 
-      <div className="pt-note">
-        <CalendarDays className="me-1.5 inline h-3.5 w-3.5" />
-        {period.start}
-        {period.end !== period.start ? ` — ${period.end}` : ""}
-        <span className="ms-3">
-          {periodType === "daily" ? tr("useEditorToManageTargets") : t("factory-production.targetsAndAttendanceAre")}
-        </span>
-      </div>
+      <TargetsPeriodNote period={period}>
+        {periodType === "daily" ? tr("useEditorToManageTargets") : t("factory-production.targetsAndAttendanceAre")}
+      </TargetsPeriodNote>
 
       <ProductionTargetNotices
         tr={tr}
@@ -164,6 +158,20 @@ export default function FactoryProductionTargets() {
         totals={totals}
         tr={tr}
       />
+    </div>
+  );
+}
+
+/** The dates on screen and how targets work in this view. */
+function TargetsPeriodNote({ period, children }: { period: { start: string; end: string }; children: ReactNode }) {
+  return (
+    <div className="flex w-fit max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+      <CalendarDays className="h-3.5 w-3.5 shrink-0" />
+      <span className="font-medium tabular-nums text-foreground">
+        {period.start}
+        {period.end !== period.start ? ` — ${period.end}` : ""}
+      </span>
+      <span>{children}</span>
     </div>
   );
 }

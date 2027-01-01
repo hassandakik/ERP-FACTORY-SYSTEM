@@ -77,10 +77,10 @@ export function StockEntryTabSection({
   return (
     <div className="stock-entry-main min-w-0 space-y-4 xl:col-span-8">
       <Card className="border-none shadow-none bg-transparent">
-        <CardHeader className="stock-entry-page-heading px-0 pb-4 pt-0">
+        <CardHeader className="px-0 pb-4 pt-0">
           <div className="flex items-center justify-between gap-4 flex-wrap">
             <div className="flex items-center gap-2">
-              <div className="stock-entry-heading-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-brand-soft-foreground">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-soft-foreground">
                 <Package className="h-5 w-5" />
               </div>
               <NewProductionEntrySection />
@@ -89,7 +89,7 @@ export function StockEntryTabSection({
               {showHistory && onOpenHistory && (
                 <Button
                   variant="outline"
-                  className="stock-entry-toolbar-button gap-1.5"
+                  className="gap-1.5"
                   onClick={onOpenHistory}
                   data-testid="button-stock-entry-history"
                 >
@@ -98,8 +98,8 @@ export function StockEntryTabSection({
                 </Button>
               )}
               <Button
-                variant="ghost"
-                className="stock-entry-toolbar-button gap-1.5"
+                variant="outline"
+                className="gap-1.5"
                 onClick={() => {
                   setAdminAuthOpen(true);
                   setPendingCreateName("");
@@ -113,7 +113,7 @@ export function StockEntryTabSection({
           </div>
         </CardHeader>
         <CardContent className="stock-entry-content space-y-4 px-0">
-          <div className="stock-entry-scan-shell">
+          <div>
             <StockEntryScanner
               scanRef={scanRef}
               scanInput={scanInput}
@@ -130,7 +130,7 @@ export function StockEntryTabSection({
             />
           </div>
 
-          <div className="stock-entry-cart-shell">
+          <div>
             <StockEntryCart
               cart={cart}
               workers={workers}

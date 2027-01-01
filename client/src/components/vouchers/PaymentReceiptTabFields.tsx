@@ -64,7 +64,7 @@ export function PaymentReceiptTabFields({ m, tab }: { m: PaymentReceiptTabModel;
   } = tab;
   const { t, tNode } = useModuleTranslation(vouchersCatalog);
   return (
-    <div className="voucher-fields p-4 sm:p-5 space-y-6">
+    <div className="p-4 sm:p-5 space-y-6">
       {/* ── Source account + running total ── */}
       <PaymentReceiptSourceAccountFields m={m} tab={tab} />
 

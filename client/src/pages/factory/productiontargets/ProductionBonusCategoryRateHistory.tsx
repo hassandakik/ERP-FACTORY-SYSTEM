@@ -11,6 +11,7 @@ import { isBonusCategoryDate } from "@shared/productionTargetBonusCategoryRates"
 import { categoryRatesEndpoint as endpoint, type CategoryRate } from "./productionBonusCategoryRatesApi";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
+import { formatUsd } from "@/lib/format";
 
 function rateMatchesSearch(row: CategoryRate, historySearch: string) {
   return [
@@ -98,7 +99,7 @@ export function CategoryRateHistory({ state }: { state: CategoryRateHistoryState
                   {version.note ? " · " + version.note : ""}
                 </span>
                 <span className="tabular-nums">
-                  {version.enabled ? "$" + version.ratePerExtraBale : t("factory-production.disabled")}
+                  {version.enabled ? formatUsd(version.ratePerExtraBale, 2, 4) : t("factory-production.disabled")}
                 </span>
               </div>
             ))}

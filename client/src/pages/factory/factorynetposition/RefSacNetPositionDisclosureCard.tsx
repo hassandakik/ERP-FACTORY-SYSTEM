@@ -1,6 +1,7 @@
 import type { RefSacNetPositionDisclosure } from "@shared/factoryRefSacReports";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryBooksCatalog } from "@/i18n/catalog/factory-books";
+import { formatUsd } from "@/lib/moneyDisplay";
 
 export function RefSacNetPositionDisclosureCard({ stock }: { stock?: RefSacNetPositionDisclosure }) {
   const { t, tNode } = useModuleTranslation(factoryBooksCatalog);
@@ -32,14 +33,14 @@ export function RefSacNetPositionDisclosureCard({ stock }: { stock?: RefSacNetPo
         </div>
         <div>
           <p className="text-xs text-muted-foreground">{t("factory-books.knownSellingValueUsd")}</p>
-          <strong>${stock.availableSellingUsd}</strong>
+          <strong>{formatUsd(stock.availableSellingUsd)}</strong>
         </div>
       </div>
       <p className="text-sm text-muted-foreground">
         {tNode("factory-books.masterRemainderAndAll", {
           value:
             stock.includedSellingUsd !== "0.00"
-              ? t("factory-books.isAlreadyIncludedIn", { includedSellingUsd: String(stock.includedSellingUsd) })
+              ? t("factory-books.isAlreadyIncludedIn", { includedSellingUsd: formatUsd(stock.includedSellingUsd) })
               : t("factory-books.noIndependentStockValue"),
           value2: stock.nonUsdAvailableCount > 0 && t("factory-books.nonUsdPricesAre"),
         })}

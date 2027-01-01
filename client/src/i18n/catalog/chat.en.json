@@ -224,7 +224,7 @@
   "chat.you": "You",
   "chat.helpful": "Helpful",
   "chat.notHelpful": "Not helpful",
-  "chat.voucherCreatedMessage": "Voucher created: {type} of ${amount} on {date}",
+  "chat.voucherCreatedMessage": "Voucher created: {type} of {amount} on {date}",
   "chat.voucherFailedMessage": "Voucher creation failed: {error}",
   "chat.transferDraftMessage": "Optional stock transfer draft created from \"{source}\" to \"{destination}\"{voucher}. {count} item(s). Inventory has NOT moved — open Stock Transfers to review and approve/post it.",
   "chat.transferVoucherRef": " (voucher {number})",

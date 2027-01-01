@@ -11,7 +11,7 @@ import { DaybookLinkedVoucherPreview } from "@/pages/daybook/DaybookVoucherPrevi
  */
 import { useQuery } from "@tanstack/react-query";
 import { RestrictedTabsState } from "@/components/RestrictedTabsState";
-import { DaybookHeader, DaybookPage, DaybookTabs } from "@/components/daybook/DaybookFrame";
+import { DaybookHeader, DaybookLedger, DaybookPage, DaybookTabs } from "@/components/daybook/DaybookFrame";
 import { useDaybookTab, type DaybookTab } from "@/components/daybook/useDaybookTab";
 import { useFactoryDaybookModel } from "./useFactoryDaybookModel";
 import { FactoryDaybookFilters } from "./FactoryDaybookFilters";
@@ -137,8 +137,10 @@ function AuthorizedDaybook({
         tabs={tabs}
         label={t("factory-books.factoryDaybookSections")}
       >
-        <FactoryDaybookFilters model={model} />
-        <FactoryDaybookTable model={model} />
+        <DaybookLedger>
+          <FactoryDaybookFilters model={model} />
+          <FactoryDaybookTable model={model} />
+        </DaybookLedger>
         <FactoryDaybookDialogs model={model} />
       </DaybookTabs>
       {model.showAmounts && <DaybookLinkedVoucherPreview />}

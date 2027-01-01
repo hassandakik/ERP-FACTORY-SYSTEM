@@ -8,6 +8,7 @@
 import { DataTable } from "@/components/ui/data-table";
 import { AlertTriangle, CheckCircle, XCircle } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatUsd, formatMoneyDisplay } from "@/lib/moneyDisplay";
 import { formatNumber } from "@/lib/format";
 import type { PosImportItem, PosImportPreview } from "./types";
 import type { PosImportModel } from "./usePosImportModel";
@@ -96,18 +97,19 @@ export function PosImportPreview({ model }: { model: PosImportModel }) {
 
   const { preview, validationResult, saleCurrency, exchangeRate } = model;
   if (!preview) return null;
-  const prefix = saleCurrency === "CFA" ? "CFA " : "$";
   const checked = (index: number) => validationResult?.validatedItems?.[index];
   return (
     <Card>
       <CardHeader>
         <CardTitle>{tNode("pos.posImportResults.previewItems", { count: preview.items.length })}</CardTitle>
         <CardDescription>
-          {tNode("pos.posImportResults.totalSalesValue", { prefix, totalValue: formatNumber(preview.totalValue) })}
+          {tNode("pos.posImportResults.totalSalesValue", {
+            totalValue: importAmount(preview.totalValue, saleCurrency),
+          })}
           {saleCurrency === "CFA" && exchangeRate && (
             <span className="ms-2 text-muted-foreground">
               {tNode("pos.posImportResults.usdAfterConversion", {
-                value: formatNumber(preview.totalValue / exchangeRate),
+                value: formatUsd(preview.totalValue / exchangeRate, 0, 2),
               })}
             </span>
           )}
@@ -115,23 +117,29 @@ export function PosImportPreview({ model }: { model: PosImportModel }) {
       </CardHeader>
       <CardContent>
         <div className="rounded-md border">
-          <ImportPreviewTable preview={preview} checked={checked} saleCurrency={saleCurrency} prefix={prefix} />
+          <ImportPreviewTable preview={preview} checked={checked} saleCurrency={saleCurrency} />
         </div>
       </CardContent>
     </Card>
   );
 }
 
+/** A price from the file, in CFA or in US dollars, with cents only when it has them. */
+const importAmount = (amount: number, saleCurrency: string) =>
+  formatMoneyDisplay(amount || 0, {
+    currency: saleCurrency === "CFA" ? "CFA" : "USD",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  });
+
 function ImportPreviewTable({
   preview,
   checked,
   saleCurrency,
-  prefix,
 }: {
   preview: PosImportPreview;
   checked: (index: number) => PosImportItem | undefined;
   saleCurrency: string;
-  prefix: string;
 }) {
   const { t, tNode } = useModuleTranslation(posCatalog);
   return (
@@ -165,26 +173,19 @@ function ImportPreviewTable({
           id: "rate",
           header: tNode("pos.posImportResults.rate", { saleCurrency }),
           align: "end",
-          cell: (item) => (
-            <>
-              {prefix}
-              {formatNumber(Number(item.rate))}
-            </>
-          ),
+          cell: (item) => importAmount(Number(item.rate), saleCurrency),
         },
         {
           id: "total",
           header: tNode("pos.posImportResults.total", { saleCurrency }),
           align: "end",
           className: "font-medium",
-          cell: (item) => (
-            <>
-              {prefix}
-              {formatNumber(Number(item.quantity) * Number(item.rate))}
-            </>
-          ),
+          cell: (item) => importAmount(Number(item.quantity) * Number(item.rate), saleCurrency),
           total: (rows) =>
-            `${prefix}${formatNumber(sumRows(rows, (item) => Number(item.quantity) * Number(item.rate)))}`,
+            importAmount(
+              sumRows(rows, (item) => Number(item.quantity) * Number(item.rate)),
+              saleCurrency
+            ),
         },
         {
           id: "status",

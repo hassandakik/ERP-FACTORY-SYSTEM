@@ -78,7 +78,7 @@
   "barcodelookup.inTheOrder": "{replacedRef} ← {replacementRef} في الطلب.{invoiceMessage}",
   "barcodelookup.invoice": "فاتورة",
   "barcodelookup.invoiceNo": "رقم الفاتورة",
-  "barcodelookup.invoiceUpdatedTo": "تم تحديث الفاتورة {invoiceNumber} إلى ${newGrandTotal}.",
+  "barcodelookup.invoiceUpdatedTo": "تم تحديث الفاتورة {invoiceNumber} إلى {newGrandTotal}.",
   "barcodelookup.iPhysicallyVerified": "تحققت من هذه البالة فعليًا وأؤكد أنها محتسبة بالفعل في مخزون ERP في الموقع المحدد.",
   "barcodelookup.kg": "({weightKg} كغ)",
   "barcodelookup.kgUsed": "الكيلوغرامات المستخدمة",

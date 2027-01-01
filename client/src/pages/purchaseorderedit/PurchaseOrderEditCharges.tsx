@@ -24,7 +24,7 @@ type ChargeEditorModel = Pick<
   | "ledgerAccounts"
   | "otherCharges"
   | "parentFreightAccounts"
-  | "priceSymbol"
+  | "priceText"
   | "setDiscount"
   | "setDocumentCharges"
   | "setFreight"
@@ -61,7 +61,7 @@ export function PurchaseOrderEditCharges({
     ledgerAccounts,
     otherCharges,
     parentFreightAccounts,
-    priceSymbol,
+    priceText,
     setDiscount,
     setDocumentCharges,
     setFreight,
@@ -141,7 +141,7 @@ export function PurchaseOrderEditCharges({
           />
         </div>
       </div>
-      <OrderCostSummary {...{ itemsTotal, chargesTotal, grandTotal, priceSymbol }} />
+      <OrderCostSummary {...{ itemsTotal, chargesTotal, grandTotal, priceText }} />
     </div>
   );
 }

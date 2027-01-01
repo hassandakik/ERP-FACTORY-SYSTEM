@@ -2,9 +2,8 @@
 import { formatKg, formatDate, formatQuantity, formatNumber } from "@/lib/format";
 import { type ComponentProps, memo, useEffect, useRef, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Layers3, Package, TrendingDown, TrendingUp } from "lucide-react";
+import { Package } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ResponsiveChartPanel, ResponsiveChartViewport } from "@/components/ui/responsive-report";
 import type { ProductRow } from "@/pages/factory/productioncomparison/types";
@@ -15,8 +14,6 @@ import {
   type Metric,
   type BaleProductCatalogRow,
   type CategoryRow,
-  type StatKind,
-  type StatTone,
 } from "./ProductComparisonChartsStatHelpers";
 export {
   localeFor,
@@ -76,38 +73,6 @@ export function formatRangeLabel(range: ComparisonRange, period: ProductComparis
   return `${formatDate(from)} – ${formatDate(to)}`;
 }
 
-export function Stat({
-  label,
-  value,
-  sub,
-  kind,
-  tone,
-}: {
-  label: string;
-  value: string;
-  sub?: string;
-  kind: StatKind;
-  tone: StatTone;
-}) {
-  const Icon =
-    kind === "products" ? Layers3 : kind === "selected" ? Package : kind === "compared" ? TrendingUp : TrendingDown;
-
-  return (
-    <Card className={`pc-stat-card pc-stat-card--${tone} min-w-0`}>
-      <CardContent className="flex h-full min-h-[112px] items-center gap-3 p-4 sm:p-5">
-        <span className="pc-stat-icon" aria-hidden="true">
-          <Icon className="h-6 w-6" />
-        </span>
-        <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wide pc-stat-label">{label}</p>
-          <p className="mt-1 break-words text-2xl font-extrabold tabular-nums tracking-tight">{value}</p>
-          {sub ? <p className="mt-0.5 break-words text-xs pc-stat-sub">{sub}</p> : null}
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
 const ProductChartCard = memo(function ProductChartCard({
   product,
   selectedRow,
@@ -157,13 +122,16 @@ const ProductChartCard = memo(function ProductChartCard({
 
   return (
     <ResponsiveChartPanel
-      className="pc-product-chart min-h-[410px]"
+      className="min-h-[410px]"
       data-testid={`product-comparison-chart-${product.id}`}
       style={{ contentVisibility: "auto", containIntrinsicSize: "410px" }}
     >
       <div className="mb-3 flex min-w-0 items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="pc-product-icon" aria-hidden="true">
+          <span
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand-soft-foreground"
+            aria-hidden="true"
+          >
             <Package className="h-4 w-4" />
           </span>
           <h3 className="min-w-0 wrap-break-word text-base font-bold">{localizedName}</h3>
@@ -176,16 +144,16 @@ const ProductChartCard = memo(function ProductChartCard({
       </div>
 
       <div className="mb-3 grid grid-cols-2 gap-2 text-xs">
-        <div className="pc-value-card pc-value-card--selected p-3">
+        <div className="min-w-0 rounded-lg border border-chart-1/30 bg-chart-1/10 p-3">
           <p className="flex items-center gap-1.5 text-muted-foreground">
-            <span className="h-2.5 w-2.5 rounded-full pc-value-dot--selected" aria-hidden="true" />
+            <span className="h-2.5 w-2.5 rounded-full bg-chart-1" aria-hidden="true" />
             {currentLabel}
           </p>
           <p className="mt-1 text-base font-bold tabular-nums">{formatMetric(selectedValue, metric)}</p>
         </div>
-        <div className="pc-value-card pc-value-card--compared p-3">
+        <div className="min-w-0 rounded-lg border border-chart-2/30 bg-chart-2/10 p-3">
           <p className="flex items-center gap-1.5 text-muted-foreground">
-            <span className="h-2.5 w-2.5 rounded-full pc-value-dot--compared" aria-hidden="true" />
+            <span className="h-2.5 w-2.5 rounded-full bg-chart-2" aria-hidden="true" />
             {comparedLabel}
           </p>
           <p className="mt-1 font-semibold tabular-nums">{formatMetric(comparisonValue, metric)}</p>
@@ -196,46 +164,36 @@ const ProductChartCard = memo(function ProductChartCard({
         <div className="h-[245px]">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={chartData} margin={{ top: 12, right: 12, left: 0, bottom: 8 }}>
-              <defs>
-                <linearGradient id={`pc-current-bar-${product.id}`} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="var(--pc-bar-blue-top)" />
-                  <stop offset="100%" stopColor="var(--pc-bar-blue-bottom)" />
-                </linearGradient>
-                <linearGradient id={`pc-compared-bar-${product.id}`} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="var(--pc-bar-green-top)" />
-                  <stop offset="100%" stopColor="var(--pc-bar-green-bottom)" />
-                </linearGradient>
-              </defs>
-              <CartesianGrid stroke="var(--pc-chart-grid)" strokeDasharray="3 4" vertical={false} />
-              <XAxis dataKey="period" tick={{ fontSize: 11, fill: "var(--pc-chart-label)" }} interval={0} />
+              <CartesianGrid strokeDasharray="3 3" className="stroke-muted" vertical={false} />
+              <XAxis dataKey="period" tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} interval={0} />
               <YAxis
                 allowDecimals={metric === "weight"}
-                tick={{ fontSize: 11, fill: "var(--pc-chart-label)" }}
+                tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
                 tickFormatter={(value) => formatQuantity(value, 1)}
               />
               <Tooltip
                 contentStyle={{
-                  background: "var(--pc-tooltip-bg)",
-                  border: "1px solid var(--pc-border)",
-                  color: "var(--pc-text)",
-                  borderRadius: 12,
+                  background: "hsl(var(--popover))",
+                  border: "1px solid hsl(var(--border))",
+                  color: "hsl(var(--popover-foreground))",
+                  borderRadius: 8,
                 }}
-                labelStyle={{ color: "var(--pc-text)" }}
+                labelStyle={{ color: "hsl(var(--popover-foreground))" }}
                 formatter={(value) => [
                   formatMetric(Number(value), metric),
                   metric === "bales" ? balesLabel : weightLabel,
                 ]}
               />
               <Bar dataKey="value" radius={[6, 6, 0, 0]} maxBarSize={96}>
-                <Cell fill={`url(#pc-current-bar-${product.id})`} />
-                <Cell fill={`url(#pc-compared-bar-${product.id})`} />
+                <Cell fill="hsl(var(--chart-1))" />
+                <Cell fill="hsl(var(--chart-2))" />
               </Bar>
             </BarChart>
           </ResponsiveContainer>
         </div>
       </ResponsiveChartViewport>
 
-      <div className="pc-chart-footer mt-3 grid grid-cols-2 gap-2 border-t pt-3 text-xs">
+      <div className="mt-3 grid grid-cols-2 gap-2 border-t pt-3 text-xs" data-testid="product-comparison-chart-footer">
         <div>
           <p className="text-muted-foreground">{differenceLabel}</p>
           <p className="mt-0.5 font-semibold tabular-nums">

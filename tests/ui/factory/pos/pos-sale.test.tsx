@@ -86,8 +86,8 @@ describe("saving", () => {
       items: [{ productId: 11, productName: "Jeans A", articleCode: "J-11", quantity: 2, unitPrice: "50" }],
       expenses: [{ accountId: "61", description: "Taxi", amount: "15" }],
     });
-    for (const text of ["#FPS-9", "Walk-in", "Jeans A (J-11)", "NET CASH RECEIVED:$\u00a085", "Fragile"])
-      expect(dialog).toHaveTextContent(text.replace("\u00a0", " "));
+    for (const text of ["#FPS-9", "Walk-in", "Jeans A (J-11)", "NET CASH RECEIVED:$85", "Fragile"])
+      expect(dialog).toHaveTextContent(text);
     // The next sale must start from the stock that is left.
     await waitFor(() => expect(page.api.callsTo("GET", STOCK).length).toBeGreaterThan(reads));
     await page.user.click(screen.getByTestId("button-cancel-print"));
