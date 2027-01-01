@@ -113,8 +113,7 @@ export function StockAdjustmentDialog({
       resetValues={startValues}
       onSubmit={(values) => wrapAdminAction(() => adjust(values), t("factory-raw.adjustStock2"))}
       pending={createAdjustmentMutation.isPending}
-      submitLabel={t("factory-raw.saveAdjustment")}
-      pendingLabel={t("factory-raw.saving")}
+      submit={{ label: t("factory-raw.saveAdjustment"), pendingLabel: t("factory-raw.saving") }}
       otherErrors="caller"
       contentClassName="max-w-md"
     >

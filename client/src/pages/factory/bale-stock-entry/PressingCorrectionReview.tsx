@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SearchField } from "@/components/ui/search-field";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
+import { refreshLists } from "@/lib/refreshGroups";
 import {
   fetchPressingReport,
   type PressingDetailRow,
@@ -110,9 +111,7 @@ export default function PressingCorrectionReview({
     errorText: (error) => explanation(error),
     onFailed: () => {
       // A stale record may have been changed from another device.
-      void queryClient.invalidateQueries({ queryKey: [ROOT, "data", companyId, userId] });
-      void queryClient.invalidateQueries({ queryKey: [ROOT, "voided", companyId, userId] });
-      void queryClient.invalidateQueries({ queryKey: [ROOT, "active", companyId, userId] });
+      refreshLists(["data", "voided", "active"].map((list) => [ROOT, list, companyId, userId]));
     },
   });
   const archivedRows = (voided.data?.rows || []).filter((row): row is PressingDetailRow => "id" in row);

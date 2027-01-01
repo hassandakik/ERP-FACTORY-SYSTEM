@@ -2,14 +2,14 @@ import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { SearchField } from "@/components/ui/search-field";
 import { type SetStateAction, type Dispatch, useEffect, useState } from "react";
+import { z } from "zod";
+import { FormTextField } from "@/components/form-dialog/FormDialogFields";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { BaleProductArabicEditBridge } from "@/components/BaleProductArabicEditBridge";
 import { FACTORY_CATALOG_LANGUAGE_EVENT } from "@/components/FactoryCatalogLanguageSwitch";
@@ -23,6 +23,10 @@ import type { TranslationFilter } from "./BaleProductsBilingualHelpers";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { productNamesCatalog } from "@/i18n/catalog/product-names";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+
+const categorySchema = z.object({ categoryNameEn: z.string(), categoryNameAr: z.string() });
+const EMPTY_CATEGORY = { categoryNameEn: "", categoryNameAr: "" };
 
 export default function BaleProductsBilingual({ embedded = false }: { embedded?: boolean }) {
   const { t } = useModuleTranslation(productNamesCatalog);
@@ -33,8 +37,7 @@ export default function BaleProductsBilingual({ embedded = false }: { embedded?:
   const requestSearch = useDebounce(catalogSearch.trim(), 250);
   const [translationFilter, setTranslationFilter] = useState<TranslationFilter>("all");
   const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
-  const [categoryNameEn, setCategoryNameEn] = useState("");
-  const [categoryNameAr, setCategoryNameAr] = useState("");
+  const categoryForm = useFormDialogForm(categorySchema, EMPTY_CATEGORY);
   const appMode = useAppMode();
   const { selectedCompany } = useCompany();
   const modeApiRequest = getApiRequest(appMode);
@@ -54,7 +57,7 @@ export default function BaleProductsBilingual({ embedded = false }: { embedded?:
   }, []);
 
   const createCategoryMutation = useSaveAction({
-    mutationFn: async () => {
+    mutationFn: async ({ categoryNameEn, categoryNameAr }: z.infer<typeof categorySchema>) => {
       const response = await modeApiRequest("POST", API.factory.categories.path, {
         name: categoryNameEn.trim(),
         nameAr: categoryNameAr.trim() || null,
@@ -66,8 +69,7 @@ export default function BaleProductsBilingual({ embedded = false }: { embedded?:
     invalidate: [[API.factory.categories.path]],
     success: language === "ar" ? "تم إنشاء الفئة" : t("product-names.categoryCreated"),
     onSaved: () => {
-      setCategoryNameEn("");
-      setCategoryNameAr("");
+      categoryForm.reset(EMPTY_CATEGORY);
       setCategoryDialogOpen(false);
     },
     errorTitle: t("product-names.saveFailed"),
@@ -129,45 +131,39 @@ export default function BaleProductsBilingual({ embedded = false }: { embedded?:
       />
       {isAdmin && recordChanges.allowed && <BaleProductArabicEditBridge />}
 
-      <Dialog open={categoryDialogOpen} onOpenChange={setCategoryDialogOpen}>
-        <DialogContent className="max-w-lg" dir="ltr">
-          <DialogHeader>
-            <DialogTitle>{t("product-names.createBilingualCategory")}</DialogTitle>
-            <DialogDescription>{t("product-names.englishAndArabicAre")}</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="category-name-en">{t("product-names.categoryNameEnglish")}</Label>
-              <Input
-                id="category-name-en"
-                value={categoryNameEn}
-                onChange={(event) => setCategoryNameEn(event.target.value)}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="category-name-ar">اسم الفئة — العربية</Label>
-              <Input
-                id="category-name-ar"
-                value={categoryNameAr}
-                onChange={(event) => setCategoryNameAr(event.target.value)}
-                dir="rtl"
-              />
-            </div>
-            <div className="flex justify-end gap-2">
-              <Button type="button" variant="outline" onClick={() => setCategoryDialogOpen(false)}>
-                {t("product-names.cancel")}
-              </Button>
-              <Button
-                type="button"
-                disabled={!categoryNameEn.trim() || createCategoryMutation.isPending}
-                onClick={() => createCategoryMutation.mutate()}
-              >
-                {createCategoryMutation.isPending ? t("product-names.creating") : t("product-names.createCategory")}
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <FormDialog
+        open={categoryDialogOpen}
+        onOpenChange={setCategoryDialogOpen}
+        title={t("product-names.createBilingualCategory")}
+        description={t("product-names.englishAndArabicAre")}
+        contentClassName="max-w-lg"
+        form={categoryForm}
+        resetValues={() => categoryForm.getValues()}
+        onSubmit={(values) => createCategoryMutation.mutateAsync(values)}
+        submit={{
+          label: t("product-names.createCategory"),
+          pendingLabel: t("product-names.creating"),
+          disabled: !categoryForm.watch("categoryNameEn").trim(),
+        }}
+        cancel={{ label: t("product-names.cancel") }}
+        pending={createCategoryMutation.isPending}
+        submitKey="none"
+        otherErrors="caller"
+      >
+        <div className="space-y-4" dir="ltr">
+          <FormTextField
+            control={categoryForm.control}
+            name="categoryNameEn"
+            label={t("product-names.categoryNameEnglish")}
+          />
+          <FormTextField
+            control={categoryForm.control}
+            name="categoryNameAr"
+            label="اسم الفئة — العربية"
+            inputProps={{ dir: "rtl" }}
+          />
+        </div>
+      </FormDialog>
     </div>
   );
 }

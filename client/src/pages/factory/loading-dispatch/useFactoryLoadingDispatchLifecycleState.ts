@@ -4,7 +4,7 @@ import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useLocation } from "wouter";
 import { useDateFormat } from "@/contexts/DateFormatContext";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { factoryActionCapabilities } from "@shared/factoryActionCapabilities";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -13,6 +13,9 @@ import { parseDispatchClosureTarget, type DispatchClosureTarget } from "./dispat
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
+import { refreshLists } from "@/lib/refreshGroups";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
+import { z } from "zod";
 
 interface ClosingSummary {
   expectedBales: number | null;
@@ -103,6 +106,8 @@ export interface Props {
   onChanged: () => void;
 }
 
+const closeSchema = z.object({ discrepancyReason: z.string() });
+
 export function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : factoryLoadingText("factory-loading.unexpectedServerError");
 }
@@ -145,7 +150,8 @@ export function useFactoryLoadingDispatchLifecycleState({
   const canClose = capabilities["dispatch.close"] && status === "OPEN";
   const [closeOpen, setCloseOpen] = useState(false);
   const [reopenOpen, setReopenOpen] = useState(false);
-  const [discrepancyReason, setDiscrepancyReason] = useState("");
+  const closeForm = useFormDialogForm(closeSchema, { discrepancyReason: "" });
+  const discrepancyReason = closeForm.watch("discrepancyReason");
   const [frozenClosureId, setFrozenClosureId] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);
   const [downloadTarget, setDownloadTarget] = useState<DispatchClosureTarget | null>(null);
@@ -191,7 +197,6 @@ export function useFactoryLoadingDispatchLifecycleState({
     }),
     onSaved: ({ target }) => {
       setCloseOpen(false);
-      setDiscrepancyReason("");
       setDownloadTarget(target);
       invalidate();
     },
@@ -239,7 +244,7 @@ export function useFactoryLoadingDispatchLifecycleState({
     closeOpen,
     closures,
     companyId,
-    discrepancyReason,
+    closeForm,
     dispatchId,
     downloadTarget,
     dismissDownload: () => setDownloadTarget(null),
@@ -259,7 +264,6 @@ export function useFactoryLoadingDispatchLifecycleState({
     reopenOpen,
     s,
     setCloseOpen,
-    setDiscrepancyReason,
     setFrozenClosureId,
     setReopenOpen,
     setShowHistory,
@@ -292,18 +296,9 @@ function createInvalidate({
 }) {
   return () => {
     const listUrl = "/api/factory/customer-orders/" + orderId + "/loading-dispatches";
-    for (const url of [
-      listUrl,
-      base,
-      base + "/scans",
-      base + "/allocations",
-      previewUrl,
-      lifecycleUrl,
-      base + "/comparison",
-      listUrl + "/comparison",
-    ]) {
-      void queryClient.invalidateQueries({ queryKey: companyQueryKey(url, companyId) });
-    }
+    const dispatchLists = ["", "/scans", "/allocations", "/comparison"].map((part) => base + part);
+    const lists = [listUrl, listUrl + "/comparison", previewUrl, lifecycleUrl, ...dispatchLists];
+    refreshLists(lists.map((url) => companyQueryKey(url, companyId)));
     onChanged();
   };
 }

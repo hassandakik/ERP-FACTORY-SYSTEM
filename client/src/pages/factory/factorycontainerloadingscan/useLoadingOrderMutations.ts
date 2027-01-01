@@ -1,18 +1,19 @@
+import type { ClientErrorLike } from "@/lib/clientError";
+import type { RefreshTargets } from "@/lib/refreshGroups";
 /**
  * Order-maintenance mutations for the factory container loading scan model:
  * bale removal, emptying the container, Excel bulk import, finalize, and the
  * loading note. Extracted verbatim from useFactoryContainerLoadingScanModel;
  * the hooks run in the same order at the same call site.
  */
-import { saveErrorToast } from "@/lib/saveErrorToast";
-import { useMutation } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { queryClient, keyStartsWith } from "@/lib/queryClient";
+import { keyStartsWith } from "@/lib/queryClient";
+import { refreshLists } from "@/lib/refreshGroups";
 import type { LoadingOrderMutationsInput } from "./useLoadingOrderMutationsTypes";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
+import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
 export type { LoadingOrderMutationsInput } from "./useLoadingOrderMutationsTypes";
 
 export function useLoadingOrderMutations({
@@ -20,7 +21,6 @@ export function useLoadingOrderMutations({
   selectedLocationId,
   capacityProformaId,
   modeApiRequest,
-  toast,
   tr,
   navigate,
   refreshSharedLoadingQueues,
@@ -48,28 +48,28 @@ export function useLoadingOrderMutations({
   const assertCanChange = () => {
     if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
   };
+  // A refresh already under way is enough for the open order.
+  const refreshOrder = () =>
+    refreshLists([{ queryKey: [API.factory.customerOrders.path, orderId], exact: true, refetchType: "active" }], {
+      cancelRefetch: false,
+    });
+  /** Stock counts, and what is left to load on the chosen proforma. */
+  const stockAndCapacity: RefreshTargets = [
+    { queryKey: ["/api/factory/bale-stock-count"], refetchType: "active" },
+    ...(capacityProformaId
+      ? [{ queryKey: ["/api/factory/customer-proformas/capacity", capacityProformaId], refetchType: "active" as const }]
+      : []),
+  ];
   const removeBaleMutation = useSaveAction({
     mutationFn: async (baleId: number) => {
       assertCanChange();
       await modeApiRequest("DELETE", `/api/factory/customer-orders/${orderId}/bales/${baleId}`);
     },
-    invalidate: [
-      [API.factory.customerOrders.path, orderId, "bale-removals"],
-      { queryKey: ["/api/factory/bale-stock-count"], refetchType: "active" },
-    ],
+    invalidate: [[API.factory.customerOrders.path, orderId, "bale-removals"], ...stockAndCapacity],
     success: t("factory-loading.baleRemoved"),
     onSaved: () => {
-      void queryClient.invalidateQueries(
-        { queryKey: [API.factory.customerOrders.path, orderId], exact: true, refetchType: "active" },
-        { cancelRefetch: false }
-      );
+      refreshOrder();
       refreshSharedLoadingQueues();
-      if (capacityProformaId) {
-        void queryClient.invalidateQueries({
-          queryKey: ["/api/factory/customer-proformas/capacity", capacityProformaId],
-          refetchType: "active",
-        });
-      }
       setBaleToDelete(null);
     },
     errorTitle: t("factory-loading.removeFailed"),
@@ -81,26 +81,14 @@ export function useLoadingOrderMutations({
       const res = await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/bales/empty`, {});
       return (await res.json()) as { removed: number };
     },
-    invalidate: [
-      [API.factory.customerOrders.path, orderId, "bale-removals"],
-      { queryKey: ["/api/factory/bale-stock-count"], refetchType: "active" },
-    ],
+    invalidate: [[API.factory.customerOrders.path, orderId, "bale-removals"], ...stockAndCapacity],
     success: (data) => ({
       title: tr("containerEmptied"),
       description: data.removed === 1 ? tr("oneBaleReturned") : tr("manyBalesReturned", { count: data.removed }),
     }),
     onSaved: () => {
-      void queryClient.invalidateQueries(
-        { queryKey: [API.factory.customerOrders.path, orderId], exact: true, refetchType: "active" },
-        { cancelRefetch: false }
-      );
+      refreshOrder();
       refreshSharedLoadingQueues();
-      if (capacityProformaId) {
-        void queryClient.invalidateQueries({
-          queryKey: ["/api/factory/customer-proformas/capacity", capacityProformaId],
-          refetchType: "active",
-        });
-      }
       setShowEmptyContainerConfirm(false);
       setLastScannedRef(null);
       setShowLastScannedPopup(false);
@@ -113,7 +101,7 @@ export function useLoadingOrderMutations({
     errorTitle: tr("couldNotEmptyContainer"),
   });
 
-  const bulkImportMutation = useMutation({
+  const bulkImportMutation = useSaveAction({
     mutationFn: createBulkImportRequest({
       assertCanChange,
       selectedLocationId,
@@ -121,50 +109,20 @@ export function useLoadingOrderMutations({
       modeApiRequest,
       orderId,
     }),
-    onSuccess: (data) => {
-      void queryClient.invalidateQueries(
-        { queryKey: [API.factory.customerOrders.path, orderId], exact: true, refetchType: "active" },
-        { cancelRefetch: false }
-      );
+    invalidate: stockAndCapacity,
+    success: (data) => importedMessage(data, t),
+    onSaved: () => {
+      refreshOrder();
       refreshSharedLoadingQueues();
-      void queryClient.invalidateQueries({
-        queryKey: ["/api/factory/bale-stock-count"],
-        refetchType: "active",
-      });
-      if (capacityProformaId) {
-        void queryClient.invalidateQueries({
-          queryKey: ["/api/factory/customer-proformas/capacity", capacityProformaId],
-          refetchType: "active",
-        });
-      }
       setShowImportDialog(false);
       setImportPreview([]);
       setImportRefNumbers([]);
-      const notFoundMsgs = (data.notFound || []).map(
-        (n: { articleCode: string; requestedQty: number; foundQty: number }) =>
-          t("factory-loading.requestedFound", {
-            articleCode: n.articleCode,
-            requested: String(n.requestedQty),
-            found: String(n.foundQty),
-          })
-      );
-      const notFoundRefMsgs =
-        (data.notFoundRefs || []).length > 0
-          ? t("factory-loading.notFoundRefs", { refs: (data.notFoundRefs as string[]).join(", ") })
-          : undefined;
-      toast({
-        title: t("factory-loading.importCompleteBalesAdded", { count: Number(data.added), added: String(data.added) }),
-        description:
-          notFoundMsgs.length > 0
-            ? t("factory-loading.short", { notFoundMsgs: String(notFoundMsgs.join(", ")) })
-            : notFoundRefMsgs,
-      });
       setTimeout(() => scannerRef.current?.focus(), 100);
     },
-    onError: saveErrorToast(toast, { title: t("factory-loading.importFailed") }),
+    errorTitle: t("factory-loading.importFailed"),
   });
 
-  const finalizeMutation = useMutation({
+  const finalizeMutation = useSaveAction({
     mutationFn: async (variables: {
       txDate?: string;
       overrideLoadingDate?: boolean;
@@ -175,11 +133,11 @@ export function useLoadingOrderMutations({
       const res = await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/finalize-loading`, variables);
       return await res.json();
     },
-    onSuccess: (data) => {
-      void queryClient.invalidateQueries(
-        { predicate: keyStartsWith(API.factory.customerOrders.path), refetchType: "active" },
-        { cancelRefetch: false }
-      );
+    success: (data) => finalizedMessage(data, t),
+    onSaved: (data) => {
+      refreshLists([{ predicate: keyStartsWith(API.factory.customerOrders.path), refetchType: "active" }], {
+        cancelRefetch: false,
+      });
       const nextLoading = data?.nextLoading as { id: number; remainingBales: number } | undefined;
       if (nextLoading?.id) {
         // The next order is empty. Do not carry the previous container's
@@ -192,46 +150,23 @@ export function useLoadingOrderMutations({
         setPendingBypassBaleRef(null);
         setPendingBypassOverloadRef(null);
         setShowFinalizeDialog(false);
-        toast({
-          title: t("factory-loading.loadingFinalizedNewLoading"),
-          description: t("factory-loading.loadingIsReadyWith", {
-            id: String(nextLoading.id),
-            remainingBales: String(nextLoading.remainingBales),
-          }),
-        });
         navigate(`/factory/sales/loading/new?orderId=${nextLoading.id}`);
         return;
       }
-      const carriedOverProforma = data?.carriedOverProforma;
-      toast({
-        title: t("factory-loading.loadingFinalized"),
-        description: carriedOverProforma
-          ? t("factory-loading.loadingSentForVerification", { name: String(carriedOverProforma.name) })
-          : t("factory-loading.loadingHasBeenSent"),
-      });
       setShowFinalizeDialog(false);
       navigate("/factory/invoicing?tab=invoices");
     },
-    onError: (error: Error) => {
-      if (
-        orderId &&
-        ((error as Error & { code?: string }).code === "DISPATCH_CONSOLIDATION_REQUIRED" ||
-          error.message.includes("DISPATCH_CONSOLIDATION_REQUIRED"))
-      ) {
-        setShowFinalizeDialog(false);
-        toast({
-          title: t("factory-loading.continueInDispatchComparison"),
-          description: t("factory-loading.closeAndPostAll"),
-        });
-        navigate(`/factory/sales/loading/dispatch/${orderId}/compare`);
-        return;
-      }
-      if ((error as Error & { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({
-        title: t("factory-loading.finalizeFailed"),
-        description: error.message,
-        variant: "destructive",
-      });
+    errorTitle: (error) =>
+      orderId && needsDispatchComparison(error)
+        ? {
+            title: t("factory-loading.continueInDispatchComparison"),
+            description: t("factory-loading.closeAndPostAll"),
+          }
+        : t("factory-loading.finalizeFailed"),
+    onFailed: (error) => {
+      if (!orderId || !needsDispatchComparison(error)) return;
+      setShowFinalizeDialog(false);
+      navigate(`/factory/sales/loading/dispatch/${orderId}/compare`);
     },
   });
 
@@ -242,10 +177,9 @@ export function useLoadingOrderMutations({
     },
     success: t("factory-loading.noteSaved"),
     onSaved: () => {
-      void queryClient.invalidateQueries(
-        { predicate: keyStartsWith(API.factory.customerOrders.path), refetchType: "active" },
-        { cancelRefetch: false }
-      );
+      refreshLists([{ predicate: keyStartsWith(API.factory.customerOrders.path), refetchType: "active" }], {
+        cancelRefetch: false,
+      });
     },
     errorTitle: t("factory-loading.failedToSaveNote"),
   });
@@ -293,5 +227,64 @@ function createBulkImportRequest({
           };
     const res = await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/bales/bulk-import`, body);
     return await res.json();
+  };
+}
+
+/** Some bales came from a dispatch trip whose accounting must be closed first. */
+function needsDispatchComparison(error: ClientErrorLike) {
+  return (
+    error.code === "DISPATCH_CONSOLIDATION_REQUIRED" ||
+    Boolean(error.message?.includes("DISPATCH_CONSOLIDATION_REQUIRED"))
+  );
+}
+
+interface FinalizedLoading {
+  nextLoading?: { id: number; remainingBales: number };
+  carriedOverProforma?: { name: string };
+}
+
+function finalizedMessage(data: FinalizedLoading | null, t: typeof factoryLoadingText) {
+  const nextLoading = data?.nextLoading;
+  if (nextLoading?.id) {
+    return {
+      title: t("factory-loading.loadingFinalizedNewLoading"),
+      description: t("factory-loading.loadingIsReadyWith", {
+        id: String(nextLoading.id),
+        remainingBales: String(nextLoading.remainingBales),
+      }),
+    };
+  }
+  const carriedOverProforma = data?.carriedOverProforma;
+  return {
+    title: t("factory-loading.loadingFinalized"),
+    description: carriedOverProforma
+      ? t("factory-loading.loadingSentForVerification", { name: String(carriedOverProforma.name) })
+      : t("factory-loading.loadingHasBeenSent"),
+  };
+}
+
+interface ImportedBales {
+  added: number;
+  notFound?: { articleCode: string; requestedQty: number; foundQty: number }[];
+  notFoundRefs?: string[];
+}
+
+function importedMessage(data: ImportedBales, t: typeof factoryLoadingText) {
+  const short = (data.notFound || []).map((n) =>
+    t("factory-loading.requestedFound", {
+      articleCode: n.articleCode,
+      requested: String(n.requestedQty),
+      found: String(n.foundQty),
+    })
+  );
+  const missingRefs = data.notFoundRefs || [];
+  return {
+    title: t("factory-loading.importCompleteBalesAdded", { count: Number(data.added), added: String(data.added) }),
+    description:
+      short.length > 0
+        ? t("factory-loading.short", { notFoundMsgs: String(short.join(", ")) })
+        : missingRefs.length > 0
+          ? t("factory-loading.notFoundRefs", { refs: missingRefs.join(", ") })
+          : undefined,
   };
 }

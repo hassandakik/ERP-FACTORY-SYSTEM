@@ -1,14 +1,5 @@
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ChevronDown } from "lucide-react";
 import { InvoiceDashboardMetrics } from "./InvoiceDashboardMetrics";
 import { InvoiceSummaryBar } from "@/components/InvoiceSummaryBar";
@@ -21,7 +12,10 @@ import { FactoryInvoicesFilterTabs } from "./FactoryInvoicesFilterTabs";
 import { FactoryInvoicesSearchToolbar } from "./FactoryInvoicesSearchToolbar";
 import { useInvoiceDirectoryColumnRules } from "./useInvoiceDirectoryColumnRules";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { factorySalesCatalog, factorySalesText, FactorySalesMessage } from "@/i18n/catalog/factory-sales";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormSelectField } from "@/components/form-dialog/FormDialogFields";
+import { useLinkedDialogForm } from "@/components/form-dialog/useFormDialogForm";
 
 export default function FactoryInvoices() {
   const { t, tNode } = useModuleTranslation(factorySalesCatalog);
@@ -29,9 +23,7 @@ export default function FactoryInvoices() {
     allowedInvoiceColumns,
     changeCustomerMutation,
     changingCustomerOrderId,
-    colCount,
     customerFilter,
-    customerGroups,
     customers,
     dragIdxRef,
     dropIdx,
@@ -79,6 +71,7 @@ export default function FactoryInvoices() {
     !isLoading && !isError
   );
 
+  const customerForm = useLinkedDialogForm({ customerId: newCustomerId });
   const resolveValue = () => ({
     fromDate,
     toDate,
@@ -86,35 +79,38 @@ export default function FactoryInvoices() {
   });
   return (
     <div className="flex min-w-0 flex-col gap-3 p-3 sm:p-4" data-testid="invoicing-modern-dashboard">
-      <Dialog
+      <FormDialog
         open={changingCustomerOrderId !== null}
         onOpenChange={(open) => {
           if (!open) setChangingCustomerOrderId(null);
         }}
+        form={customerForm}
+        title={t("factory-sales.changeLoadingCustomer")}
+        description={t("factory-sales.keepAllExistingLoaded")}
+        onSubmit={() => {
+          if (changingCustomerOrderId !== null && newCustomerId) {
+            changeCustomerMutation.mutate({ orderId: changingCustomerOrderId, customerId: Number(newCustomerId) });
+          }
+        }}
+        submit={{
+          disabled: !newCustomerId,
+          label: t("factory-sales.saveCustomer"),
+          pendingLabel: t("factory-sales.saveCustomer"),
+        }}
+        pending={changeCustomerMutation.isPending}
+        cancel={{ label: t("factory-sales.cancel") }}
+        otherErrors="caller"
       >
-        <DialogContent>
-          {renderDialogHeader()}
-          {renderSelectNewLoadingCustomer(newCustomerId, setNewCustomerId, customers)}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setChangingCustomerOrderId(null)}>
-              {t("factory-sales.cancel")}
-            </Button>
-            <Button
-              disabled={!newCustomerId || changeCustomerMutation.isPending}
-              onClick={() => {
-                if (changingCustomerOrderId !== null && newCustomerId) {
-                  changeCustomerMutation.mutate({
-                    orderId: changingCustomerOrderId,
-                    customerId: Number(newCustomerId),
-                  });
-                }
-              }}
-            >
-              {t("factory-sales.saveCustomer")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        <FormSelectField
+          control={customerForm.control}
+          name="customerId"
+          label={<span className="sr-only">{t("factory-sales.chooseNewCustomer")}</span>}
+          onValueChange={setNewCustomerId}
+          placeholder={t("factory-sales.chooseNewCustomer")}
+          options={customers.map((customer) => ({ value: String(customer.id), label: customer.legalName }))}
+          testId="select-new-loading-customer"
+        />
+      </FormDialog>
       {isError && <FailedToLoadDataSection />}
 
       {!isLoading && <InvoiceDashboardMetrics orders={scopedOrders} hideTotalsUsd={hideTotalsUsd} />}
@@ -212,9 +208,7 @@ export default function FactoryInvoices() {
           </div>
         ) : (
           <FactoryInvoicesSection
-            colCount={colCount}
             flatOrders={columnRules.active && !isError ? columnRules.filteredRows : undefined}
-            customerGroups={customerGroups}
             dragIdxRef={dragIdxRef}
             dropIdx={dropIdx}
             expandedCustomers={expandedCustomers}
@@ -223,7 +217,6 @@ export default function FactoryInvoices() {
             handleDragStart={handleDragStart}
             handleDrop={handleDrop}
             moveGroup={moveGroup}
-            isColumnVisible={isColumnVisible}
             orderRowContext={orderRowContext}
             orderedCustomerGroups={orderedCustomerGroups}
             toggleCustomer={toggleCustomer}
@@ -237,40 +230,6 @@ export default function FactoryInvoices() {
         </div>
       </div>
     </div>
-  );
-}
-
-function renderSelectNewLoadingCustomer(
-  newCustomerId: string,
-  setNewCustomerId: React.Dispatch<React.SetStateAction<string>>,
-  customers: ReturnType<typeof useFactoryInvoicesState>["customers"]
-) {
-  return (
-    <Select value={newCustomerId} onValueChange={setNewCustomerId}>
-      <SelectTrigger data-testid="select-new-loading-customer">
-        <SelectValue placeholder={factorySalesText("factory-sales.chooseNewCustomer")} />
-      </SelectTrigger>
-      <SelectContent>
-        {customers.map((customer) => (
-          <SelectItem key={customer.id} value={String(customer.id)}>
-            {customer.legalName}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
-}
-
-function renderDialogHeader() {
-  return (
-    <DialogHeader>
-      <DialogTitle>
-        <FactorySalesMessage k="factory-sales.changeLoadingCustomer" />
-      </DialogTitle>
-      <DialogDescription>
-        <FactorySalesMessage k="factory-sales.keepAllExistingLoaded" />
-      </DialogDescription>
-    </DialogHeader>
   );
 }
 

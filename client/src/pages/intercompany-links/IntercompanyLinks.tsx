@@ -68,6 +68,7 @@ export default function IntercompanyLinks() {
     dstAccounts,
     editingLink,
     form,
+    linkForm,
     handleSave,
     isLoading,
     isSaving,
@@ -76,13 +77,11 @@ export default function IntercompanyLinks() {
     openEdit,
     openRecipients,
     recipientForm,
-    recipientUserIds,
     recipientsData,
     recipientsDialogLink,
     saveRecipientsMutation,
     setForm,
     setRecipientForm,
-    setRecipientUserIds,
     setRecipientsDialogLink,
     srcAccounts,
     toggleActiveMutation,
@@ -158,19 +157,7 @@ export default function IntercompanyLinks() {
                       >
                         <Pencil className="h-3.5 w-3.5" />
                       </Button>
-                      <Button
-                        aria-label={t("intercompany.delete")}
-                        size="icon"
-                        variant="ghost"
-                        onClick={voidAsync(async () => {
-                          if (await confirmAction({ title: t("intercompany.deleteThisLink"), tone: "destructive" }))
-                            deleteMutation.mutate(link.id);
-                        })}
-                        disabled={deleteMutation.isPending}
-                        data-testid={`button-delete-${link.id}`}
-                      >
-                        <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                      </Button>
+                      <DeleteLinkButton deleteMutation={deleteMutation} link={link} />
                     </div>
                   ),
                 },
@@ -194,11 +181,10 @@ export default function IntercompanyLinks() {
         dstAccounts={dstAccounts}
         editingLink={editingLink}
         form={form}
+        linkForm={linkForm}
         handleSave={handleSave}
         isSaving={isSaving}
-        recipientUserIds={recipientUserIds}
         setForm={setForm}
-        setRecipientUserIds={setRecipientUserIds}
         srcAccounts={srcAccounts}
       />
 
@@ -267,5 +253,30 @@ export default function IntercompanyLinks() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+function DeleteLinkButton({
+  deleteMutation,
+  link,
+}: {
+  deleteMutation: ReturnType<typeof useIntercompanyLinksState>["deleteMutation"];
+  link: ReturnType<typeof useIntercompanyLinksState>["links"][number];
+}) {
+  const { t } = useModuleTranslation(intercompanyCatalog);
+  return (
+    <Button
+      aria-label={t("intercompany.delete")}
+      size="icon"
+      variant="ghost"
+      onClick={voidAsync(async () => {
+        if (await confirmAction({ title: t("intercompany.deleteThisLink"), tone: "destructive" }))
+          deleteMutation.mutate(link.id);
+      })}
+      disabled={deleteMutation.isPending}
+      data-testid={`button-delete-${link.id}`}
+    >
+      <Trash2 className="h-3.5 w-3.5 text-destructive" />
+    </Button>
   );
 }

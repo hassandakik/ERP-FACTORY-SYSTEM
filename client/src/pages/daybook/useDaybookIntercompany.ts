@@ -15,6 +15,7 @@ import { API } from "@/lib/api/endpoints";
 import { daybookText, daybookText as t, daybookCatalog } from "@/i18n/catalog/daybook";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { useSaveAction } from "@/hooks/use-save-action";
+import { refreshLists } from "@/lib/refreshGroups";
 
 const LINKED_IDS_PER_REQUEST = 100;
 type LinkedVouchersResponse = { linked: Record<number, { tradeId: number; version: number }> };
@@ -159,7 +160,7 @@ export function useDaybookDeleteMutation({
       void invalidateCompanyApiFamily(queryClient, API.vouchers.root.path, companyId);
       void invalidateCompanyApiFamily(queryClient, API.daybook.root.path, companyId);
       const keys = retailTransfer ? [...RETAIL_TRANSFER_KEYS, ...DELETE_KEYS] : DELETE_KEYS;
-      for (const key of keys) void queryClient.invalidateQueries({ queryKey: [key] });
+      refreshLists(keys.map((key) => [key]));
       refreshBalances();
       setDeleteDialogOpen(false);
     },

@@ -2,7 +2,7 @@ import { CodeLabel } from "@/components/CodeLabel";
 import { formatDateTime } from "@/lib/format";
 import { visibleTabInterval } from "@/lib/queryPolicies";
 import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle, RefreshCw, Trash2, ChevronDown, ChevronUp, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +17,8 @@ import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { conflictCenterCatalog } from "@/i18n/catalog/conflict-center";
 import { doneToast } from "@/lib/errorToast";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
+import { refreshLists } from "@/lib/refreshGroups";
 
 function tryPrettyJson(raw: string): string {
   try {
@@ -144,8 +146,6 @@ function ConflictCard({ conflict, onResolved }: { conflict: Conflict; onResolved
 
 export default function ConflictCenter() {
   const { t, tNode } = useModuleTranslation(conflictCenterCatalog);
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
 
   const {
     data: conflicts = [],
@@ -158,19 +158,18 @@ export default function ConflictCenter() {
     refetchInterval: visibleTabInterval(60_000),
   });
 
-  const clearAllMutation = useMutation({
+  const clearAllMutation = useSaveAction({
     mutationFn: async () => {
       const all = await getUnresolvedConflicts();
       await Promise.all(all.map((c) => (c.id ? resolveConflict(c.id, "server") : Promise.resolve())));
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["conflicts"] });
-      toast(doneToast(t("conflict-center.allConflictsDismissed"), t("conflict-center.allConflictsMarkedAs")));
-    },
+    invalidate: [["conflicts"]],
+    success: doneToast(t("conflict-center.allConflictsDismissed"), t("conflict-center.allConflictsMarkedAs")),
+    errorTitle: shownOnScreen,
   });
 
   const handleResolved = () => {
-    void queryClient.invalidateQueries({ queryKey: ["conflicts"] });
+    refreshLists([["conflicts"]]);
   };
 
   return (
@@ -185,7 +184,7 @@ export default function ConflictCenter() {
           size="sm"
           onClick={() => {
             void refetch();
-            void queryClient.invalidateQueries({ queryKey: [NEGATIVE_STOCK_FLAGS_URL] });
+            refreshLists([[NEGATIVE_STOCK_FLAGS_URL]]);
           }}
           data-testid="btn-refresh-conflicts"
         >

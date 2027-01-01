@@ -1,9 +1,8 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useCompany } from "@/contexts/CompanyContext";
-import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
@@ -12,7 +11,8 @@ import { NonBalePriorityManager } from "./NonBalePriorityManager";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySetupCatalog } from "@/i18n/catalog/factory-setup";
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
+import { refreshLists } from "@/lib/refreshGroups";
 
 const URL = "/api/factory/automatic-priority-mode";
 
@@ -30,7 +30,6 @@ export function AutomaticPriorityPrintingCard() {
   const { t } = useModuleTranslation(factorySetupCatalog);
   const queryClient = useQueryClient();
   const { selectedCompany } = useCompany();
-  const { toast } = useToast();
   const companyId = selectedCompany?.id ?? null;
   const queryKey = companyQueryKey(URL, companyId);
   const { data, isPending, isError, refetch } = useQuery<ModeResponse>({
@@ -43,25 +42,23 @@ export function AutomaticPriorityPrintingCard() {
     staleTime: 0,
     refetchOnWindowFocus: true,
   });
-  const mutation = useMutation({
+  const mutation = useSaveAction({
     mutationFn: async (enabled: boolean): Promise<ModeResponse> => {
       const response = await factoryApiRequest("PUT", URL, { enabled });
       return response.json();
     },
-    onSuccess: (updated) => {
+    success: (updated) =>
+      updated.enabled
+        ? t("factory-setup.automaticPriorityPrintingEnabl")
+        : t("factory-setup.automaticPriorityPrintingDisab"),
+    onSaved: (updated) => {
       // Never locally flip the switch before the server confirms the commit.
       queryClient.setQueryData(queryKey, (previous: ModeResponse | undefined) =>
         previous ? { ...previous, enabled: updated.enabled } : updated
       );
-      void queryClient.invalidateQueries({ queryKey: [URL] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.settings.path] });
-      toast({
-        title: updated.enabled
-          ? t("factory-setup.automaticPriorityPrintingEnabl")
-          : t("factory-setup.automaticPriorityPrintingDisab"),
-      });
+      refreshLists([[URL], [API.factory.settings.path]]);
     },
-    onError: saveErrorToast(toast, { title: t("factory-setup.couldNotChangeAutomatic") }),
+    errorTitle: t("factory-setup.couldNotChangeAutomatic"),
   });
 
   const canEdit = data?.canEdit === true;

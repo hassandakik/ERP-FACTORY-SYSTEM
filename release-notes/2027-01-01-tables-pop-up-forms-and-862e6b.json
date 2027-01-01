@@ -1,0 +1,7 @@
+{
+  "bump": "minor",
+  "created": "2027-01-01T02:56:40.379Z",
+  "changes": [
+    "Tables, pop-up forms and saving work the same way on every page: on a phone rows turn into cards, a form asks before unsaved changes are lost, and a window stays open while it saves."
+  ]
+}

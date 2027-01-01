@@ -1,15 +1,10 @@
 // Extracted from ./SilentTransferDialog.tsx
-import { Button } from "@/components/ui/button";
-import { DialogFooter } from "@/components/ui/dialog";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { formatNumber } from "@/lib/format";
-import { getErrorDetails } from "@shared/errorUtils";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-import { AlertTriangle, CheckCircle2, Loader2 } from "lucide-react";
-import type { SilentTransferErrorLine, SilentTransferItem, SilentTransferStep, SilentTransferWarnItem } from "./types";
+import { AlertTriangle, CheckCircle2 } from "lucide-react";
+import type { SilentTransferErrorLine, SilentTransferItem, SilentTransferWarnItem } from "./types";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
-import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { settingsDataToolsCatalog, settingsDataToolsText } from "@/i18n/catalog/settings-data-tools";
 
@@ -177,28 +172,12 @@ export function SilentTransferValidationIssues({
   silentErrorLines,
   silentIncludeWarnings,
   setSilentIncludeWarnings,
-  setSilentStep,
-  isSilentApplying,
-  applyItems,
-  setIsSilentApplying,
-  silentSrcId,
-  silentDstId,
-  setSilentAppliedCount,
-  setSilentParseError,
 }: {
   silentValidItems: SilentTransferItem[];
   silentWarnItems: SilentTransferWarnItem[];
   silentErrorLines: SilentTransferErrorLine[];
   silentIncludeWarnings: boolean;
   setSilentIncludeWarnings: Dispatch<SetStateAction<boolean>>;
-  setSilentStep: Dispatch<SetStateAction<SilentTransferStep>>;
-  isSilentApplying: boolean;
-  applyItems: SilentTransferItem[];
-  setIsSilentApplying: Dispatch<SetStateAction<boolean>>;
-  silentSrcId: string;
-  silentDstId: string;
-  setSilentAppliedCount: Dispatch<SetStateAction<number>>;
-  setSilentParseError: Dispatch<SetStateAction<string>>;
 }) {
   const { t, tNode } = useModuleTranslation(settingsDataToolsCatalog);
   const renderDataTable = () => (
@@ -285,49 +264,6 @@ export function SilentTransferValidationIssues({
         )}
       </div>
       {renderDataTable()}
-
-      <DialogFooter>
-        <Button variant="outline" onClick={() => setSilentStep("setup")} disabled={isSilentApplying}>
-          {t("settings-data-tools.back")}
-        </Button>
-        <Button
-          onClick={voidAsync(async () => {
-            if (applyItems.length === 0) return;
-            setIsSilentApplying(true);
-            try {
-              const res = await apiRequest("POST", "/api/inventory/silent-transfer/apply", {
-                sourceLocationId: parseInt(silentSrcId),
-                destinationLocationId: parseInt(silentDstId),
-                items: applyItems,
-              });
-              const data = await res.json();
-              if (!res.ok) throw new Error(data.message);
-              void queryClient.invalidateQueries({ queryKey: ["/api/inventory-by-location"] });
-              void queryClient.invalidateQueries({ queryKey: ["/api/location-summary"] });
-              setSilentAppliedCount(applyItems.length);
-              setSilentStep("done");
-            } catch (error) {
-              setSilentParseError(getErrorDetails(error).message);
-              setSilentStep("setup");
-            } finally {
-              setIsSilentApplying(false);
-            }
-          })}
-          disabled={applyItems.length === 0 || isSilentApplying}
-          data-testid="button-silent-transfer-apply"
-        >
-          {isSilentApplying ? (
-            <>
-              <Loader2 className="h-4 w-4 me-2 animate-spin" />
-              {t("settings-data-tools.applying2")}
-            </>
-          ) : applyItems.length === 0 ? (
-            settingsDataToolsText("settings-data-tools.noItemsToTransfer")
-          ) : (
-            settingsDataToolsText("settings-data-tools.applyTransferItems", { count: applyItems.length })
-          )}
-        </Button>
-      </DialogFooter>
     </div>
   );
 }

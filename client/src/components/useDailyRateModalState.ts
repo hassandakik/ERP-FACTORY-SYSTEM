@@ -2,6 +2,7 @@
 import { formatDate } from "@/lib/format";
 import { useState, useEffect } from "react";
 import { sessionKeys } from "@/lib/queryKeys";
+import { exchangeRatePaths } from "@/lib/api/exchangeRatePaths";
 import { apiRequest } from "@/lib/queryClient";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@/lib/form-resolver";
@@ -52,9 +53,9 @@ export function useDailyRateModalState(companyId: DailyRateModalProps["companyId
     latestRate?: DailyExchangeRate;
     today: string;
   }>({
-    queryKey: ["/api/exchange-rates/check-today", companyId],
+    queryKey: [exchangeRatePaths.checkToday, companyId],
     queryFn: async () => {
-      const res = await apiRequest("GET", `/api/exchange-rates/check-today?companyId=${companyId}`);
+      const res = await apiRequest("GET", `${exchangeRatePaths.checkToday}?companyId=${companyId}`);
       return res.json();
     },
     enabled: canEditRate && !!companyId && !!company?.displayCurrency && company.displayCurrency !== "none",

@@ -1,18 +1,17 @@
 // Extracted from ./FactoryOpeningBalanceEdit.tsx
 import { useSaveAction } from "@/hooks/use-save-action";
 import { getErrorDetails } from "@shared/errorUtils";
-import { useState, useEffect, type Dispatch, type SetStateAction } from "react";
+import { useState, useEffect } from "react";
 import { useLocation, useParams } from "wouter";
 import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { factoryContainersCatalog, factoryContainersText } from "@/i18n/catalog/factory-containers";
+import { factoryContainersCatalog } from "@/i18n/catalog/factory-containers";
+import { isHandledGlobally } from "@/lib/saveErrorToast";
 
 interface OBRecord {
   id: number;
@@ -47,7 +46,6 @@ export function useFactoryOpeningBalanceEditState() {
   const { id } = useParams<{ id: string }>();
   const [, navigate] = useLocation();
   useEscapeToParent("/factory/raw-materials");
-  const { toast } = useToast();
 
   const [form, setForm] = useState({
     supplierId: "",
@@ -106,18 +104,18 @@ export function useFactoryOpeningBalanceEditState() {
     errorTitle: t("factory-containers.saveFailed"),
   });
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useSaveAction({
     mutationFn: () => readOpeningBalance("DELETE", id),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/by-container"] });
-      toast({
-        title: t("factory-containers.deleted"),
-        description: t("factory-containers.openingBalanceRemovedBales"),
-      });
-      navigate("/factory/raw-materials");
+    invalidate: [[API.factory.rawStock.path], ["/api/factory/raw-stock/by-container"]],
+    success: {
+      title: t("factory-containers.deleted"),
+      description: t("factory-containers.openingBalanceRemovedBales"),
     },
-    onError: createDeleteOnError({ toast, t, setDeleteDialogOpen }),
+    onSaved: () => navigate("/factory/raw-materials"),
+    errorTitle: t("factory-containers.deleteFailed2"),
+    onFailed: (error) => {
+      if (!isHandledGlobally(error)) setDeleteDialogOpen(false);
+    },
   });
 
   const handleFieldChange = (field: string, value: string) => {
@@ -170,20 +168,4 @@ async function saveOpeningBalance(
   }
   const res = await factoryApiRequest("PATCH", `/api/factory/raw-stock/opening-balance/${id}`, body);
   return res.json();
-}
-
-function createDeleteOnError({
-  toast,
-  t,
-  setDeleteDialogOpen,
-}: {
-  toast: ReturnType<typeof useToast>["toast"];
-  t: typeof factoryContainersText;
-  setDeleteDialogOpen: Dispatch<SetStateAction<boolean>>;
-}) {
-  return (err: Error) => {
-    if (err?._handledGlobally) return;
-    toast({ title: t("factory-containers.deleteFailed2"), description: err.message, variant: "destructive" });
-    setDeleteDialogOpen(false);
-  };
 }

@@ -1,24 +1,16 @@
 // Extracted from ./FactoryLoadingDispatch.tsx to keep that module under the source-size cap.
-import type { FormEvent } from "react";
-import { Loader2, Package } from "lucide-react";
+import { Package } from "lucide-react";
 import { StatusBadge } from "@/components/StatusBadge";
-import { Button } from "@/components/ui/button";
-import { NumericInput } from "@/components/ui/numeric-input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { FACTORY_DISPATCH_TRIP_STATUS_LABELS, type FactoryDispatchTripStatus } from "@shared/factoryStatusPresentation";
 import { formatNumber } from "@/lib/format/numbers";
 import { StatCard as SharedStatCard } from "@/components/StatCard";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormNumberField, FormTextareaField } from "@/components/form-dialog/FormDialogFields";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
+import { numberText } from "@/components/form-dialog/formSchemas";
+import { z } from "zod";
 
 interface OrderBale {
   id: number;
@@ -158,11 +150,15 @@ export function StatCard({
   );
 }
 
+const tripSchema = z.object({
+  tripNumber: numberText({ integer: true, positive: true }),
+  notes: z.string(),
+});
+
 export function TripEditor({
   open,
   onOpenChange,
-  value,
-  onChange,
+  startValues,
   onSubmit,
   title,
   submitLabel,
@@ -170,57 +166,43 @@ export function TripEditor({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  value: TripForm;
-  onChange: (next: TripForm) => void;
-  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  /** What the window shows each time it opens. */
+  startValues: TripForm;
+  onSubmit: (values: TripForm) => unknown;
   title: string;
   submitLabel: string;
   busy: boolean;
 }) {
   const { t } = useModuleTranslation(factoryLoadingCatalog);
+  const form = useFormDialogForm(tripSchema, startValues);
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{t("factory-loading.chooseAUniqueTrip")}</DialogDescription>
-        </DialogHeader>
-        <form onSubmit={onSubmit} className="space-y-4" data-testid="dispatch-trip-form">
-          <div className="space-y-1.5">
-            <Label htmlFor="dispatch-trip-number">{t("factory-loading.tripNumber2")}</Label>
-            <NumericInput
-              id="dispatch-trip-number"
-              min={1}
-              max={2147483647}
-              step={1}
-              required
-              value={value.tripNumber}
-              placeholder="e.g. 1"
-              onChange={(e) => onChange({ ...value, tripNumber: e.target.value })}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="dispatch-notes">{t("factory-loading.notes")}</Label>
-            <Textarea
-              id="dispatch-notes"
-              maxLength={3000}
-              rows={3}
-              value={value.notes}
-              placeholder={t("factory-loading.optionalInstructionsOrLoading")}
-              onChange={(e) => onChange({ ...value, notes: e.target.value })}
-            />
-          </div>
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>
-              {t("factory-loading.cancel")}
-            </Button>
-            <Button type="submit" disabled={busy} data-testid="button-save-dispatch">
-              {busy && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
-              {submitLabel}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      form={form}
+      title={title}
+      description={t("factory-loading.chooseAUniqueTrip")}
+      resetValues={startValues}
+      onSubmit={onSubmit}
+      pending={busy}
+      submit={{ label: submitLabel, testId: "button-save-dispatch" }}
+      otherErrors="caller"
+      contentClassName="max-w-lg"
+      formTestId="dispatch-trip-form"
+    >
+      <FormNumberField
+        control={form.control}
+        name="tripNumber"
+        label={t("factory-loading.tripNumber2")}
+        required
+        inputProps={{ min: 1, max: 2147483647, step: 1, placeholder: "e.g. 1" }}
+      />
+      <FormTextareaField
+        control={form.control}
+        name="notes"
+        label={t("factory-loading.notes")}
+        textareaProps={{ maxLength: 3000, rows: 3, placeholder: t("factory-loading.optionalInstructionsOrLoading") }}
+      />
+    </FormDialog>
   );
 }

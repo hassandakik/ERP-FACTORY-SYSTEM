@@ -4,10 +4,10 @@ import { useAppMode } from "@/contexts/AppModeContext";
 import { useToast } from "@/hooks/use-toast";
 import { API } from "@/lib/api/endpoints";
 import { getApiRequest } from "@/lib/factoryApi";
-import { queryClient } from "@/lib/queryClient";
 import type { StockImportRow } from "./types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { settingsDataToolsCatalog, settingsDataToolsText } from "@/i18n/catalog/settings-data-tools";
+import { refreshLists } from "@/lib/refreshGroups";
 
 export interface StockImportController {
   file: File | null;
@@ -119,8 +119,7 @@ export function useStockImport(locationId: string): StockImportController {
     try {
       const res = await modeApiRequest("POST", `/api/locations/${locationId}/import-inventory`, { items: preview });
       const response = await res.json();
-      void queryClient.invalidateQueries({ queryKey: [`/api/locations/${locationId}/inventory`] });
-      void queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
+      refreshLists([[`/api/locations/${locationId}/inventory`], [API.locations.list.path]]);
       setIsComplete(true);
       toast(stockImportedMessage(response, preview));
     } catch (error: unknown) {

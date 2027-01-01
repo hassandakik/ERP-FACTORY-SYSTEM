@@ -1,3 +1,4 @@
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { formatDate } from "@/lib/format";
 import { type SetStateAction, type Dispatch, useState } from "react";
 import { CalendarIcon, ChevronDown, FileDown, List, Settings2, MessageCircle } from "lucide-react";
@@ -133,20 +134,15 @@ function StockTransferOrderTitle({
         </Button>
       )}
 
-      <Dialog open={confirmSwitch} onOpenChange={setConfirmSwitch}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("stock-transfer-order.openNormalView")}</DialogTitle>
-          </DialogHeader>
-          <p>{t("stock-transfer-order.normalViewOpensThe")}</p>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirmSwitch(false)}>
-              {t("stock-transfer-order.cancel")}
-            </Button>
-            <Button onClick={openNormalView}>{t("stock-transfer-order.openNormalView2")}</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={confirmSwitch}
+        onOpenChange={setConfirmSwitch}
+        title={t("stock-transfer-order.openNormalView")}
+        description={t("stock-transfer-order.normalViewOpensThe")}
+        confirmText={t("stock-transfer-order.openNormalView2")}
+        cancelText={t("stock-transfer-order.cancel")}
+        onConfirm={openNormalView}
+      />
       <StockTransferExportMenu model={model} onSendWhatsApp={onSendWhatsApp} />
     </>
   );

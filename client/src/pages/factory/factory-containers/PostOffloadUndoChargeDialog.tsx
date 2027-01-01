@@ -45,9 +45,7 @@ export function PostOffloadUndoChargeDialog({
     <>
       <FormDialog
         open={!!container}
-        onOpenChange={(open) => {
-          if (!open) handleClose();
-        }}
+        onOpenChange={(open) => !open && handleClose()}
         form={form}
         title={
           <span className="flex items-center gap-2 text-destructive-soft-foreground">
@@ -57,13 +55,15 @@ export function PostOffloadUndoChargeDialog({
         resetValues={{ legacyRate: "", undoDate }}
         onSubmit={handleConfirmUndo}
         pending={undoMutation.isPending}
-        submitLabel={t("factory-containers.confirmUndo")}
-        pendingLabel={t("factory-containers.undoing")}
-        submitVariant="destructive"
+        submit={{
+          label: t("factory-containers.confirmUndo"),
+          pendingLabel: t("factory-containers.undoing"),
+          variant: "destructive",
+        }}
         otherErrors="caller"
         contentClassName="max-w-lg"
         bodyClassName="text-sm"
-        hideCancel
+        cancel={{ hidden: true }}
         extraActions={
           <Button type="button" variant="outline" onClick={() => setUndoCharge(null)}>
             {t("factory-containers.cancel")}

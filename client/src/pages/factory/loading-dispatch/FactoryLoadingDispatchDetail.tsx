@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import { queryClient } from "@/lib/queryClient";
 import FactoryLoadingDispatchFinance from "./FactoryLoadingDispatchFinance";
 import FactoryLoadingDispatchPostingPanel from "./FactoryLoadingDispatchPostingPanel";
 import { fromTrip, numberValue, printNumber, TripStatusBadge, tripPath } from "./FactoryLoadingDispatchTripEditor";
@@ -13,6 +12,7 @@ import { useFactoryLoadingDispatchState } from "./useFactoryLoadingDispatchState
 import { FactoryLoadingDispatchTripSummary } from "./FactoryLoadingDispatchTripSummary";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
+import { refreshLists } from "@/lib/refreshGroups";
 
 type State = ReturnType<typeof useFactoryLoadingDispatchState>;
 
@@ -53,15 +53,12 @@ export default function FactoryLoadingDispatchDetail({ state }: { state: State }
   const weight = numberValue(selectedTrip.scannedWeightKg ?? tripInList?.scannedWeightKg);
   const role = user?.currentRole ?? user?.role ?? "";
   const onChanged = () => {
-    void queryClient.invalidateQueries({ queryKey: companyQueryKey(listUrl, companyId) });
-    if (selectedUrl) {
-      void queryClient.invalidateQueries({ queryKey: companyQueryKey(selectedUrl, companyId) });
-    }
+    refreshLists([listUrl, ...(selectedUrl ? [selectedUrl] : [])].map((url) => companyQueryKey(url, companyId)));
   };
   const onRefresh = () => {
     void refresh();
     if (selectedUrl) {
-      void queryClient.invalidateQueries({ queryKey: companyQueryKey(selectedUrl + "/scans", companyId) });
+      refreshLists([companyQueryKey(selectedUrl + "/scans", companyId)]);
     }
   };
   const compare = () => navigate(tripPath(orderId) + "/compare");

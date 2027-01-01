@@ -5,7 +5,6 @@ import { FRESH_START_OTW_SOURCE_NAME } from "@shared/goldenCoastOtwSource";
 import { SpInvoiceChargeTable } from "./SpInvoiceChargeTable";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 // Extracted from ./ContainerDetailPage.tsx to keep that module under the source-size cap.
-import { queryClient } from "@/lib/queryClient";
 import { SpOffloadDialog } from "@/components/SpOffloadDialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -23,6 +22,7 @@ import { SpContainerPrepaidChargesCard } from "./SpContainerPrepaidChargesCard";
 import { SpContainerOffloadChargesTable } from "./SpContainerOffloadChargesTable";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { containerDetailPageText, containerDetailPageCatalog } from "@/i18n/catalog/container-detail-page";
+import { refreshLists } from "@/lib/refreshGroups";
 
 export function SpContainerDetailView() {
   const { t } = useModuleTranslation(containerDetailPageCatalog);
@@ -190,8 +190,7 @@ export function SpContainerDetailView() {
         onOpenChange={setShowOffloadDialog}
         container={spc}
         onSuccess={() => {
-          void queryClient.invalidateQueries({ queryKey: [`/api/sp/containers/${id}`] });
-          void queryClient.invalidateQueries({ queryKey: ["/api/sp/containers"] });
+          refreshLists([[`/api/sp/containers/${id}`], ["/api/sp/containers"]]);
           setShowOffloadDialog(false);
         }}
       />

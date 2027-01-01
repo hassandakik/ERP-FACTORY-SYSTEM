@@ -1,113 +1,40 @@
-import { formatDate } from "@/lib/format";
 /**
  * The All Daybook voucher list: header controls (hide amounts, hidden rows),
  * the desktop table, the mobile card list and the shared PaginationBar.
  *
  * Keeps the original test IDs, actions and conditional Amount column.
  */
-import { AlertCircle, ChevronRight, Eye, EyeOff, RefreshCw, X } from "lucide-react";
+import { AlertCircle, Eye, EyeOff, RefreshCw, X } from "lucide-react";
 import { JournalPaginationFooter } from "./JournalPaginationFooter";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { BLUE_HEAD_CLASS } from "@/components/pageLook";
 import { cn } from "@/lib/utils";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { companyColor, formatAmount } from "../utils";
-import { VoucherTypeBadge } from "./VoucherTypeBadge";
+import { DataTable } from "@/components/ui/data-table";
+import { journalRowKey, journalRowProps, journalVoucherColumns } from "./journalVoucherColumns";
 import type { TransactionJournalModel } from "../useTransactionJournalModel";
-import { emptyStateText, RowActions, MobileCards } from "./JournalVoucherListParts";
+import { emptyStateText, MobileCards } from "./JournalVoucherListParts";
 import { voidAsync } from "@/lib/voidAsync";
 import { JournalColumnFilters } from "./JournalColumnFilters";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { transactionJournalCatalog } from "@/i18n/catalog/transaction-journal";
 
 function DesktopTable({ model }: { model: TransactionJournalModel }) {
-  const { t } = useModuleTranslation(transactionJournalCatalog);
-  const { hideAmounts, isLoading, visibleVouchers } = model;
+  const { hiddenRowIds, isLoading, showHidden, visibleVouchers } = model;
   return (
-    <div className="hidden md:block">
+    // A phone on its side is wider than md; it keeps the phone cards.
+    <div className="hidden md:block phone-land:hidden">
       <div className={cn("table-responsive", BLUE_HEAD_CLASS)}>
-        {/* Phone landscape is wider than md; the rows restack as cards there too. */}
-        <Table mobileLayout="cards" className="text-sm">
-          <JournalTableHeader hideAmounts={hideAmounts} />
-          <TableBody>
-            {isLoading ? (
-              Array.from({ length: 10 }).map((_, i) => (
-                <TableRow key={i}>
-                  {Array.from({ length: hideAmounts ? 5 : 6 }).map((__, j) => (
-                    <TableCell key={j}>
-                      <Skeleton className="h-4 w-full" />
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))
-            ) : visibleVouchers.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={hideAmounts ? 5 : 6} className="text-center py-12 text-muted-foreground">
-                  {emptyStateText(model)}
-                </TableCell>
-              </TableRow>
-            ) : (
-              visibleVouchers.map((v) => {
-                const isHidden = model.hiddenRowIds.has(v.id);
-                return (
-                  <TableRow
-                    key={`${v.entryType || "voucher"}-${v.id}`}
-                    data-testid={`row-voucher-${v.id}`}
-                    className={`border-b border-border transition-colors hover:bg-muted/40 ${isHidden && model.showHidden ? "opacity-50" : ""}`}
-                  >
-                    <TableCell className="whitespace-nowrap py-2.5 text-xs font-medium text-muted-foreground">
-                      {formatDate(v.voucherDate)}
-                    </TableCell>
-                    <TableCell>
-                      <span
-                        className={`inline-block max-w-[140px] truncate rounded-md px-2 py-1 text-xs font-semibold ${companyColor(v.companyId)}`}
-                      >
-                        {v.companyName}
-                      </span>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-1 flex-wrap">
-                        <VoucherTypeBadge
-                          type={v.voucherType}
-                          label={v.isImportedPo ? t("transaction-journal.importPo") : undefined}
-                        />
-                        {v.optional && (
-                          <Badge variant="outline" className="text-xs">
-                            {t("transaction-journal.optional")}
-                          </Badge>
-                        )}
-                        {v.deletedAt && (
-                          <Badge variant="destructive" className="text-xs">
-                            {t("transaction-journal.deleted")}
-                          </Badge>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell className="max-w-xs py-2.5 text-sm text-foreground">
-                      <div className="flex items-center gap-1 truncate">
-                        <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60 rtl:-scale-x-100" />
-                        <span className="truncate">{v.description || v.narration || "—"}</span>
-                      </div>
-                    </TableCell>
-                    {!hideAmounts && (
-                      <TableCell className="py-2.5 text-end font-mono text-sm font-semibold tabular-nums text-foreground dark:text-white">
-                        <span className="text-xs text-muted-foreground me-1">{v.currency}</span>
-                        {formatAmount(v.totalAmount)}
-                      </TableCell>
-                    )}
-                    <TableCell>
-                      <div className="flex items-center justify-center gap-0.5">
-                        <RowActions voucher={v} model={model} suffix="" />
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                );
-              })
-            )}
-          </TableBody>
-        </Table>
+        <DataTable
+          mobileLayout="scroll"
+          className="text-sm"
+          columns={journalVoucherColumns(model)}
+          rows={visibleVouchers}
+          rowKey={journalRowKey}
+          rowProps={(voucher) => journalRowProps(voucher, showHidden && hiddenRowIds.has(voucher.id))}
+          loading={isLoading}
+          emptyMessage={emptyStateText(model)}
+        />
       </div>
     </div>
   );
@@ -202,21 +129,5 @@ export function JournalVoucherList({ model }: { model: TransactionJournalModel }
       <MobileCards model={model} />
       <JournalPaginationFooter model={model} />
     </>
-  );
-}
-
-function JournalTableHeader({ hideAmounts }: { hideAmounts: boolean }) {
-  const { t } = useModuleTranslation(transactionJournalCatalog);
-  return (
-    <TableHeader>
-      <TableRow>
-        <TableHead className="w-[110px]">{t("transaction-journal.date")}</TableHead>
-        <TableHead className="w-[150px]">{t("transaction-journal.company")}</TableHead>
-        <TableHead className="w-[160px]">{t("transaction-journal.type")}</TableHead>
-        <TableHead>{t("transaction-journal.description")}</TableHead>
-        {!hideAmounts && <TableHead className="w-[130px] text-end">{t("transaction-journal.amount")}</TableHead>}
-        <TableHead className="w-[120px] text-center">{t("transaction-journal.actions")}</TableHead>
-      </TableRow>
-    </TableHeader>
   );
 }

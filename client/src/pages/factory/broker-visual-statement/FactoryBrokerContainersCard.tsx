@@ -3,18 +3,16 @@ import { labelSet } from "@/i18n/labelSet";
 // Extracted from ./FactoryBrokerVisualStatement.tsx
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { PhoneFilterRow } from "@/components/ui/phone-filter-row";
 import { TrendingUp } from "lucide-react";
-import {
-  FactoryBrokerVisualStatementTableHeaderSection,
-  type useFactoryBrokerVisualStatementState,
-} from "./useFactoryBrokerVisualStatementState";
+import { ccySymbol, type useFactoryBrokerVisualStatementState } from "./useFactoryBrokerVisualStatementState";
 import { containerGrandTotal } from "./BrokerStatementExportMenu";
 import type { BrokerContainer } from "./useFactoryBrokerVisualStatementData";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySuppliersCatalog, factorySuppliersText } from "@/i18n/catalog/factory-suppliers";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
+import { type ReactNode } from "react";
 
 const brokerContainerColumns = defineLoadedTableColumns(
   ["supplier", "container", "date", "unitPrice", "weight"] as const,
@@ -38,12 +36,101 @@ const brokerContainerColumns = defineLoadedTableColumns(
   }
 );
 
-/** The totals row, in column order. */
-const TOTAL_KINDS = [
-  { kind: "goods", tone: "text-brand-soft-foreground" },
-  { kind: "freight", tone: "text-warning-soft-foreground" },
-  { kind: "commission", tone: "text-brand-soft-foreground" },
-] as const;
+type ContainerTotals = Record<string, { goods: number; freight: number; commission: number }>;
+type ColumnMenus = {
+  render: (field: (typeof brokerContainerColumns.fields)[number], surface: "desktop" | "mobile") => ReactNode;
+};
+
+/** Currency symbol shown in an amount heading. */
+const headingSymbol = (cc: string) => (cc === "USD" ? "$" : ccySymbol(cc));
+
+const AMOUNT_COLUMNS = {
+  goods: {
+    heading: "factory-suppliers.goods2",
+    tone: "text-brand-soft-foreground",
+    read: (c: BrokerContainer) => ({ currency: c.goodsCurrency, amount: c.goodsAmount }),
+  },
+  freight: {
+    heading: "factory-suppliers.freight2",
+    tone: "text-warning-soft-foreground",
+    read: (c: BrokerContainer) => ({ currency: c.freightCurrency, amount: c.freightAmount }),
+  },
+  commission: {
+    heading: "factory-suppliers.comm2",
+    tone: "text-brand-soft-foreground",
+    read: (c: BrokerContainer) => ({ currency: c.commissionCurrency, amount: c.commissionAmount }),
+  },
+} as const;
+
+function containerColumns(
+  headers: ColumnMenus,
+  formatDisplayDate: (date: Date | string) => string,
+  count: number | undefined
+): DataTableColumn<BrokerContainer>[] {
+  const heading = (field: (typeof brokerContainerColumns.fields)[number]) => ({
+    id: field,
+    header: brokerContainerColumns.labels[field],
+    headerMenu: headers.render(field, "desktop"),
+  });
+  return [
+    {
+      ...heading("supplier"),
+      className: "font-medium whitespace-nowrap",
+      cell: (c) => c.supplierName,
+      footer: factorySuppliersText("factory-suppliers.totalContainers2", { count: String(count) }),
+      footerClassName: "whitespace-nowrap",
+    },
+    { ...heading("container"), className: "font-mono whitespace-nowrap", cell: (c) => c.containerNumber },
+    {
+      ...heading("date"),
+      className: "whitespace-nowrap text-muted-foreground",
+      cell: (c) => (c.arrivalDate ? formatDisplayDate(c.arrivalDate) : "—"),
+    },
+    { ...heading("unitPrice"), numeric: true, cell: (c) => (c.ratePerKg > 0 ? c.ratePerKg : "—") },
+    { ...heading("weight"), numeric: true, cell: (c) => formatCount(c.weight, { zero: "" }) },
+  ];
+}
+
+/** Goods, freight or commission in one currency. */
+function amountColumn(
+  cc: string,
+  kind: keyof typeof AMOUNT_COLUMNS,
+  totals: ContainerTotals
+): DataTableColumn<BrokerContainer> {
+  const { heading, tone, read } = AMOUNT_COLUMNS[kind];
+  const total = totals[cc]?.[kind];
+  return {
+    id: `${kind}-${cc}`,
+    header: factorySuppliersText(heading, { value: headingSymbol(cc) }),
+    numeric: true,
+    headerClassName: tone,
+    className: tone,
+    footerClassName: tone,
+    cell: (c) => {
+      const { currency, amount } = read(c);
+      return currency === cc && amount > 0 ? formatNumber(amount) : "";
+    },
+    footer: total ? formatNumber(Math.abs(total)) : undefined,
+  };
+}
+
+function grandTotalColumn(cc: string, totals: ContainerTotals): DataTableColumn<BrokerContainer> {
+  const t = totals[cc];
+  const grand = t ? t.goods + t.freight + t.commission : 0;
+  return {
+    id: `total-${cc}`,
+    header: factorySuppliersText("factory-suppliers.total3", { value: headingSymbol(cc) }),
+    numeric: true,
+    headerClassName: "font-bold",
+    className: "font-semibold",
+    footerClassName: "font-bold",
+    cell: (c) => {
+      const amount = containerGrandTotal(c)[cc];
+      return amount ? formatNumber(Math.abs(amount)) : "";
+    },
+    footer: grand > 0 ? formatNumber(grand) : undefined,
+  };
+}
 
 export function FactoryBrokerContainersCard({
   statement,
@@ -59,7 +146,7 @@ export function FactoryBrokerContainersCard({
   to: string;
   allCurrencies: string[];
   formatDisplayDate: (date: Date | string) => string;
-  containerTotals: Record<string, { goods: number; freight: number; commission: number }>;
+  containerTotals: ContainerTotals;
   filterScope: string;
 }) {
   const { t: mt, tNode: mtNode } = useModuleTranslation(factorySuppliersCatalog);
@@ -99,88 +186,20 @@ export function FactoryBrokerContainersCard({
             })}
           </p>
         ) : (
-          <Table mobileLayout="cards">
-            <FactoryBrokerVisualStatementTableHeaderSection allCurrencies={allCurrencies} headers={headers} />
-            <TableBody>
-              {headers.filteredRows.map((c) => {
-                const grandTotal = containerGrandTotal(c);
-                return (
-                  <TableRow key={c.id} className="text-xs" data-testid={`row-container-${c.id}`}>
-                    <TableCell className="py-1.5 font-medium whitespace-nowrap">{c.supplierName}</TableCell>
-                    <TableCell className="py-1.5 font-mono whitespace-nowrap">{c.containerNumber}</TableCell>
-                    <TableCell className="py-1.5 whitespace-nowrap text-muted-foreground">
-                      {c.arrivalDate ? formatDisplayDate(c.arrivalDate) : "—"}
-                    </TableCell>
-                    <TableCell className="py-1.5 text-end tabular-nums">
-                      {c.ratePerKg > 0 ? c.ratePerKg : "—"}
-                    </TableCell>
-                    <TableCell className="py-1.5 text-end tabular-nums">
-                      {formatCount(c.weight, { zero: "" })}
-                    </TableCell>
-                    {/* Goods */}
-                    {allCurrencies.map((cc) => (
-                      <TableCell key={`g-${cc}`} className="py-1.5 text-end tabular-nums text-brand-soft-foreground">
-                        {c.goodsCurrency === cc && c.goodsAmount > 0 ? formatNumber(c.goodsAmount) : ""}
-                      </TableCell>
-                    ))}
-                    {/* Freight */}
-                    {allCurrencies.map((cc) => (
-                      <TableCell key={`f-${cc}`} className="py-1.5 text-end tabular-nums text-warning-soft-foreground">
-                        {c.freightCurrency === cc && c.freightAmount > 0 ? formatNumber(c.freightAmount) : ""}
-                      </TableCell>
-                    ))}
-                    {/* Commission */}
-                    {allCurrencies.map((cc) => (
-                      <TableCell key={`c-${cc}`} className="py-1.5 text-end tabular-nums text-brand-soft-foreground">
-                        {c.commissionCurrency === cc && c.commissionAmount > 0 ? formatNumber(c.commissionAmount) : ""}
-                      </TableCell>
-                    ))}
-                    {/* Grand Total */}
-                    {allCurrencies.map((cc) => (
-                      <TableCell key={`t-${cc}`} className="py-1.5 text-end tabular-nums font-semibold">
-                        {grandTotal[cc] ? formatNumber(Math.abs(grandTotal[cc] ?? 0)) : ""}
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                );
-              })}
-
-              {headers.filteredRows.length === 0 && (
-                <TableRow>
-                  <TableCell
-                    colSpan={5 + allCurrencies.length * 4}
-                    className="py-6 text-center text-sm text-muted-foreground"
-                  >
-                    {mt("factory-suppliers.noContainersMatchThese")}
-                  </TableCell>
-                </TableRow>
-              )}
-
-              {/* Totals row */}
-              <TableRow className="bg-muted/60 font-semibold text-xs border-t-2">
-                <TableCell className="py-2" colSpan={5}>
-                  {mtNode("factory-suppliers.totalContainers2", { count: statement.containers?.length })}
-                </TableCell>
-                {TOTAL_KINDS.map(({ kind, tone }) =>
-                  allCurrencies.map((cc) => (
-                    <TableCell key={`gt-${kind}-${cc}`} className={`py-2 text-end tabular-nums ${tone}`}>
-                      {containerTotals[cc]?.[kind] ? formatNumber(Math.abs(containerTotals[cc][kind])) : ""}
-                    </TableCell>
-                  ))
-                )}
-                {/* Grand totals */}
-                {allCurrencies.map((cc) => {
-                  const t = containerTotals[cc];
-                  const grand = t ? t.goods + t.freight + t.commission : 0;
-                  return (
-                    <TableCell key={`gt-t-${cc}`} className="py-2 text-end tabular-nums font-bold">
-                      {grand > 0 ? formatNumber(grand) : ""}
-                    </TableCell>
-                  );
-                })}
-              </TableRow>
-            </TableBody>
-          </Table>
+          <DataTable
+            columns={[
+              ...containerColumns(headers, formatDisplayDate, statement.containers?.length),
+              ...allCurrencies.map((cc) => amountColumn(cc, "goods", containerTotals)),
+              ...allCurrencies.map((cc) => amountColumn(cc, "freight", containerTotals)),
+              ...allCurrencies.map((cc) => amountColumn(cc, "commission", containerTotals)),
+              ...allCurrencies.map((cc) => grandTotalColumn(cc, containerTotals)),
+            ]}
+            rows={headers.filteredRows}
+            rowKey={(c) => c.id}
+            rowProps={(c) => ({ "data-testid": `row-container-${c.id}` })}
+            emptyMessage={mt("factory-suppliers.noContainersMatchThese")}
+            footerWhenEmpty
+          />
         )}
       </CardContent>
     </Card>

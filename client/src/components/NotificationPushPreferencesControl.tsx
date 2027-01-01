@@ -1,5 +1,5 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { Switch } from "@/components/ui/switch";
@@ -12,6 +12,7 @@ import {
 } from "@/lib/browserPushAccount";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { panelsCatalog, panelsText } from "@/i18n/catalog/panels";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
 
 type Preferences = { muteAll: boolean; muteErp: boolean; muteFactory: boolean };
 const CONTROLS = [
@@ -35,6 +36,21 @@ const CONTROLS = [
   },
 ] as const;
 
+type PreferenceChange = { account: BrowserPushAccount; companyId: number; preferences: Preferences };
+
+/** Saves for the account the switch was shown for, never for one signed in since. */
+async function savePreferences(account: BrowserPushAccount, preferences: Preferences) {
+  const response = await fetchBrowserPush(account, "/api/notifications/push/preferences", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(preferences),
+  });
+  if (!response.ok) throw new Error(panelsText("panels.couldNotSavePreferences"));
+  const saved = (await response.json()) as Preferences;
+  assertBrowserPushAccount(account);
+  return saved;
+}
+
 export function NotificationPushPreferencesControl() {
   const { t } = useModuleTranslation(panelsCatalog);
   const { selectedCompany } = useCompany();
@@ -56,32 +72,16 @@ export function NotificationPushPreferencesControl() {
       return preferences;
     },
   });
-  const save = useMutation({
-    mutationFn: async ({
-      account: actionAccount,
-      preferences,
-    }: {
-      account: BrowserPushAccount;
-      companyId: number;
-      preferences: Preferences;
-    }) => {
-      const response = await fetchBrowserPush(actionAccount, "/api/notifications/push/preferences", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(preferences),
-      });
-      if (!response.ok) throw new Error(t("panels.couldNotSavePreferences"));
-      const saved = (await response.json()) as Preferences;
-      assertBrowserPushAccount(actionAccount);
-      return saved;
-    },
-    onSuccess: (preferences, variables) => {
+  const save = useSaveAction({
+    mutationFn: ({ account: target, preferences }: PreferenceChange) => savePreferences(target, preferences),
+    onSaved: (preferences, variables) => {
       if (!isBrowserPushAccountCurrent(variables.account)) return;
       queryClient.setQueryData(
         companyQueryKey("/api/notifications/push/preferences", variables.companyId, variables.account.userId),
         preferences
       );
     },
+    errorTitle: shownOnScreen,
   });
 
   if (!companyId || !account) return null;

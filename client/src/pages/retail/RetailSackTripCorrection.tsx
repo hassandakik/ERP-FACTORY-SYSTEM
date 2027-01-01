@@ -1,16 +1,17 @@
 import { codeLabel } from "@/components/CodeLabel";
 import { useSackReviewApproval } from "./useSackReviewGuard";
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { confirmAction } from "@/components/ConfirmHost";
 import { useSackOperatorAccess } from "./useSackOperatorAccess";
 import { getJson } from "./retailInventoryTypes";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog, retailText } from "@/i18n/catalog/retail";
 import { voidAsync } from "@/lib/voidAsync";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
 type Review = {
   identity: { dispatchId: number; revision: number };
   totalBales: number;
@@ -68,6 +69,22 @@ export function RetailSackTripCorrection({
   );
 }
 
+/** A reversed trip changes the sacks, the stock and both companies' books. */
+const TRIP_LISTS = [
+  "retail-sack-intakes",
+  "retail-sack-intake-detail",
+  "retail-sack-reservations",
+  "retail-sack-factory-reconciliation",
+  "retail-inventory-reconciliation",
+  "retail-sack-location-inventory",
+  "retail-products",
+  "retail-pos-items",
+  API.suppliers.list.path,
+  API.customers.list.path,
+  API.daybook.root.path,
+  API.vouchers.root.path,
+].map((key) => [key]);
+
 function useTripCorrection(companyId: number, sackId: number, disabled: boolean) {
   const { t } = useModuleTranslation(retailCatalog);
   const [open, setOpen] = useState(false),
@@ -87,7 +104,7 @@ function useTripCorrection(companyId: number, sackId: number, disabled: boolean)
     q.data?.reviewFingerprint,
     disabled || q.isFetching
   );
-  const apply = useMutation({
+  const apply = useSaveAction({
     mutationFn: async ({ reviewFingerprint, reason }: { reviewFingerprint: string; reason: string }) => {
       if (!active) throw Error(t("retail.reopenThisSackIn"));
       return (
@@ -100,28 +117,11 @@ function useTripCorrection(companyId: number, sackId: number, disabled: boolean)
         })
       ).json();
     },
-    onError: () => {
-      void q.refetch();
-    },
-    onSuccess: async () => {
-      setOpen(false);
-      await Promise.all(
-        [
-          "retail-sack-intakes",
-          "retail-sack-intake-detail",
-          "retail-sack-reservations",
-          "retail-sack-factory-reconciliation",
-          "retail-inventory-reconciliation",
-          "retail-sack-location-inventory",
-          "retail-products",
-          "retail-pos-items",
-          API.suppliers.list.path,
-          API.customers.list.path,
-          API.daybook.root.path,
-          API.vouchers.root.path,
-        ].map((k) => queryClient.invalidateQueries({ queryKey: [k] }))
-      );
-    },
+    onAccepted: () => setOpen(false),
+    invalidate: TRIP_LISTS,
+    waitForRefresh: true,
+    errorTitle: shownOnScreen,
+    onFailed: () => void q.refetch(),
   });
 
   return { open, setOpen, active, q, apply, reviewIsCurrent, locked: disabled || apply.isPending };

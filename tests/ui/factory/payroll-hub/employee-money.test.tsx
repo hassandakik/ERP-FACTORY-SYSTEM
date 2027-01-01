@@ -113,12 +113,12 @@ describe("advances", () => {
   it("deletes an advance after confirmation", async () => {
     const page = open({ api: (api) => api.delete(`${PATH}/1`, respond(404, { message: "Advance not found" })) });
     await click(page, "button-delete-advance-1");
-    expect(await screen.findByRole("dialog")).toHaveTextContent("the advance of $200.00 for Alice Uwase");
+    expect(await screen.findByRole("alertdialog")).toHaveTextContent("the advance of $200.00 for Alice Uwase");
     await page.user.click(screen.getByRole("button", { name: "Cancel" }));
     expect(page.writes()).toEqual([]);
     await click(page, "button-delete-advance-1");
     await click(page, "button-confirm-delete-advance");
-    expect(await screen.findByText("Advance not found")).toBeInTheDocument();
+    expect((await screen.findAllByText("Advance not found")).length).toBeGreaterThan(0);
     page.api.delete(`${PATH}/1`, { message: "Advance deleted" });
     await click(page, "button-confirm-delete-advance");
     expect(await screen.findByText("Advance deleted")).toBeInTheDocument();

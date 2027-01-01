@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { useForm, type UseFormReturn } from "react-hook-form";
 import type { Employee } from "@shared/schema";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
-import { queryClient } from "@/lib/queryClient";
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
 import type { PayrollActionEnv, PayrollMutation } from "./payrollContracts";
@@ -12,6 +11,7 @@ import { salaryRateFields } from "./salaryRateFields";
 import { confirmAndDeleteEmployee, forceDeleteEmployee } from "./useEmployeeRecords";
 import { usePayrollSaveAction } from "./usePayrollSaveAction";
 import { payrollText as t, payrollText } from "@/i18n/catalog/payroll";
+import { refreshLists } from "@/lib/refreshGroups";
 
 /** Edit-worker form values; the rate is the live rate when the edit opens. */
 export function workerEditDefaults(worker: Employee, exchangeRate: number | string | null | undefined): WorkerFormData {
@@ -77,8 +77,7 @@ export function useWorkerRecords(env: PayrollActionEnv): {
     }
   }, [editWorkerForm, selectedWorkerForEdit]);
 
-  const invalidateEmployees = () =>
-    queryClient.invalidateQueries({ queryKey: [API.employees.list.path, env.companyId] });
+  const invalidateEmployees = () => refreshLists([[API.employees.list.path, env.companyId]]);
 
   const createWorkerMutation = usePayrollSaveAction({
     mutationFn: async (data: WorkerFormData & { joinDate?: string }) =>
@@ -91,7 +90,7 @@ export function useWorkerRecords(env: PayrollActionEnv): {
       }),
     success: t("payroll.workerCreated"),
     onSaved: () => {
-      void invalidateEmployees();
+      invalidateEmployees();
       setNewWorkerDialogOpen(false);
       newWorkerForm.reset();
     },
@@ -118,17 +117,11 @@ export function useWorkerRecords(env: PayrollActionEnv): {
   });
 
   const deleteWorker = (worker: Employee) =>
-    confirmAndDeleteEmployee(
-      env,
-      worker,
-      deleteWorkerTexts(worker),
-      () => void invalidateEmployees(),
-      setDeleteWorkerConflict
-    );
+    confirmAndDeleteEmployee(env, worker, deleteWorkerTexts(worker), invalidateEmployees, setDeleteWorkerConflict);
 
   const handleForceDeleteWorker = () =>
     forceDeleteEmployee(env, deleteWorkerConflict, payrollText("payroll.workerForceDeleted"), () => {
-      void invalidateEmployees();
+      invalidateEmployees();
       setDeleteWorkerConflict(null);
     });
 

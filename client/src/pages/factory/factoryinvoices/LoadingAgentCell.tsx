@@ -1,21 +1,20 @@
 import type { Dispatch, SetStateAction } from "react";
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { CustomerOrder } from "./types";
-import type { EditableShippingField } from "./InvoiceOrderRow";
+import type { EditableShippingField } from "./InvoiceOrderRowParts";
 import { StopRowActivation } from "@/components/StopRowActivation";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 /** Company-scoped reusable agents; never stored only in local component state. */
 export function LoadingAgentCell({
@@ -36,7 +35,7 @@ export function LoadingAgentCell({
   const { data } = useQuery<string[]>({ queryKey: key });
   // Render only names: an unexpected payload must not take the invoice list down.
   const agents = Array.isArray(data) ? data.filter((agent): agent is string => typeof agent === "string") : [];
-  const createAgent = useMutation({
+  const createAgent = useSaveAction({
     mutationFn: async (value: string) => {
       const response = await api("POST", "/api/factory/loading-agents", { name: value });
       if (!response.ok) {
@@ -45,17 +44,16 @@ export function LoadingAgentCell({
       }
       return (await response.json()) as { name: string };
     },
-    onSuccess: async ({ name: saved }) => {
-      await queryClient.invalidateQueries({ queryKey: key });
+    invalidate: [key],
+    waitForRefresh: true,
+    onSaved: ({ name: saved }) => {
       setCreating(false);
       setName("");
-      try {
-        await onSave(order.id, "agentName", saved);
-      } catch (error) {
-        toast({ title: t("factory-sales.agentCreatedButNot"), description: String(error), variant: "destructive" });
-      }
+      void onSave(order.id, "agentName", saved).catch((error) =>
+        toast({ title: t("factory-sales.agentCreatedButNot"), description: String(error), variant: "destructive" })
+      );
     },
-    onError: saveErrorToast(toast, { title: t("factory-sales.couldNotCreateAgent") }),
+    errorTitle: t("factory-sales.couldNotCreateAgent"),
   });
 
   return (

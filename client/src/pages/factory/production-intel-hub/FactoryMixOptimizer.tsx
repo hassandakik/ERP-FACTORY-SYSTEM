@@ -1,6 +1,6 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState, useEffect } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
@@ -19,6 +19,7 @@ import { labelled } from "../shared/factoryA11yProps";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
 
 export default function FactoryMixOptimizer() {
   const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
@@ -43,17 +44,16 @@ export default function FactoryMixOptimizer() {
     enabled: Boolean(selectedCompany?.id),
   });
 
-  const optimizeMutation = useMutation<OptimizeSuggestion[], Error>({
+  const optimizeMutation = useSaveAction<OptimizeSuggestion[]>({
     mutationFn: async () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      const res = await factoryApiRequest("POST", "/api/factory/mix/optimize", {
-        targetProduct,
-        desiredMargin,
-        materials,
-      });
+      const request = { targetProduct, desiredMargin, materials };
+      const res = await factoryApiRequest("POST", "/api/factory/mix/optimize", request);
       const data = await res.json();
       return data.suggestions || [];
     },
+    // The page shows the reason in place of the results.
+    errorTitle: shownOnScreen,
   });
 
   function addMaterial() {

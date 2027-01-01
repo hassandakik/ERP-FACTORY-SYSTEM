@@ -1,9 +1,7 @@
 // Extracted from ./PriorityScanLoadingControl.tsx
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useCallback, useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { apiRequest } from "@/lib/queryClient";
 import { visibleTabInterval } from "@/lib/queryPolicies";
@@ -17,6 +15,9 @@ import {
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
+import { useSaveAction } from "@/hooks/use-save-action";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
+import { z } from "zod";
 
 const PRIORITY_SCAN_CONFIGS_URL = "/api/factory/customer-orders/loading-list/priority-scan-configs";
 
@@ -42,6 +43,10 @@ export function normalizeColorKey(value: string): string {
   return value.trim().replace(/\s+/g, " ").toLocaleLowerCase("en-US");
 }
 
+const prioritySchema = z.object({ color: z.string(), priority: z.string() });
+
+const PRIORITY_QUEUE = [[PRIORITY_SCAN_CONFIGS_URL]];
+
 export function usePriorityScanLoadingControlState({ load }: Pick<PriorityScanLoadingControlProps, "load">) {
   const { t } = useModuleTranslation(factoryLoadingCatalog);
   const { language } = useApplicationLanguage();
@@ -50,12 +55,10 @@ export function usePriorityScanLoadingControlState({ load }: Pick<PriorityScanLo
       translatePriorityScanText(key, language, params),
     [language]
   );
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
   const recordChanges = useExistingRecordChangeAccess();
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [selectedColor, setSelectedColor] = useState<string>(DEFAULT_COLOR);
-  const [selectedPriority, setSelectedPriority] = useState(1);
+  const form = useFormDialogForm(prioritySchema, { color: DEFAULT_COLOR, priority: "1" });
+  const selectedColor = form.watch("color");
 
   const { data: configs = [] } = useQuery<PriorityScanConfig[]>({
     queryKey: [PRIORITY_SCAN_CONFIGS_URL],
@@ -90,24 +93,19 @@ export function usePriorityScanLoadingControlState({ load }: Pick<PriorityScanLo
     normalizeColorKey(selectedColor) === normalizeColorKey(activeConfig?.color ?? "");
   const canSaveColor = selectedColorApproved || (keepsLegacyColor && canManagePriority);
 
-  const refreshQueue = async () => {
-    await queryClient.invalidateQueries({ queryKey: [PRIORITY_SCAN_CONFIGS_URL] });
-  };
-
-  const saveMutation = useMutation({
+  const saveMutation = useSaveAction({
     mutationFn: createSaveRequest({ recordChanges, t, canManagePriority, load }),
-    onSuccess: async (saved) => {
-      await refreshQueue();
-      setDialogOpen(false);
-      toast({
-        title: canManagePriority ? tr("prioritySaved", { priority: saved.priority }) : tr("colorSaved"),
-        description: tr("loadingNowQueued", { orderId: load.id }),
-      });
-    },
-    onError: saveErrorToast(toast, { title: tr("priorityUpdateFailed") }),
+    invalidate: PRIORITY_QUEUE,
+    waitForRefresh: true,
+    success: (saved) => ({
+      title: canManagePriority ? tr("prioritySaved", { priority: saved.priority }) : tr("colorSaved"),
+      description: tr("loadingNowQueued", { orderId: load.id }),
+    }),
+    onSaved: () => setDialogOpen(false),
+    errorTitle: tr("priorityUpdateFailed"),
   });
 
-  const moveMutation = useMutation({
+  const moveMutation = useSaveAction({
     mutationFn: async (priority: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       if (!activeConfig) throw new Error(tr("priorityNotActive"));
@@ -118,21 +116,21 @@ export function usePriorityScanLoadingControlState({ load }: Pick<PriorityScanLo
       });
       return res.json() as Promise<PriorityScanConfig>;
     },
-    onSuccess: refreshQueue,
-    onError: saveErrorToast(toast, { title: tr("couldNotMove") }),
+    invalidate: PRIORITY_QUEUE,
+    waitForRefresh: true,
+    errorTitle: tr("couldNotMove"),
   });
 
-  const removeMutation = useMutation({
+  const removeMutation = useSaveAction({
     mutationFn: async () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       await apiRequest("DELETE", `/api/factory/customer-orders/${load.id}/loading-list/priority-scan-config`);
     },
-    onSuccess: async () => {
-      await refreshQueue();
-      setDialogOpen(false);
-      toast({ title: tr("priorityRemoved"), description: tr("loadingRemovedFromQueue", { orderId: load.id }) });
-    },
-    onError: saveErrorToast(toast, { title: tr("couldNotRemove") }),
+    invalidate: PRIORITY_QUEUE,
+    waitForRefresh: true,
+    success: { title: tr("priorityRemoved"), description: tr("loadingRemovedFromQueue", { orderId: load.id }) },
+    onSaved: () => setDialogOpen(false),
+    errorTitle: tr("couldNotRemove"),
   });
 
   const openEditor = () => {
@@ -147,14 +145,16 @@ export function usePriorityScanLoadingControlState({ load }: Pick<PriorityScanLo
           availableDefault)
         : config.color
       : availableDefault;
-    setSelectedColor(initialColor);
-    setSelectedPriority(Math.min(config?.priority ?? maxSelectablePriority, maxSelectablePriority));
+    form.reset({
+      color: initialColor,
+      priority: String(Math.min(config?.priority ?? maxSelectablePriority, maxSelectablePriority)),
+    });
     setDialogOpen(true);
   };
 
   const selectPreset = (color: string) => {
     if (!isApprovedPriorityScanColor(color) || usedColorKeys.has(normalizeColorKey(color))) return;
-    setSelectedColor(color);
+    form.setValue("color", color, { shouldDirty: true });
   };
 
   const busy = saveMutation.isPending || moveMutation.isPending || removeMutation.isPending;
@@ -164,8 +164,7 @@ export function usePriorityScanLoadingControlState({ load }: Pick<PriorityScanLo
     dialogOpen,
     setDialogOpen,
     selectedColor,
-    selectedPriority,
-    setSelectedPriority,
+    form,
     canManagePriority,
     activeConfigs,
     config,

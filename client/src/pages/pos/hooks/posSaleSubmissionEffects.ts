@@ -2,11 +2,12 @@
 // correction revision, refreshing the queries a sale changes and announcing a
 // closed-period correction (which is not a replacement POS receipt).
 import { useRef } from "react";
-import { queryClient, invalidateCustomerBalances, keyStartsWith } from "@/lib/queryClient";
+import { invalidateCustomerBalances, keyStartsWith } from "@/lib/queryClient";
 import { invalidateLocationInventoryQueries } from "@/api/inventoryApi";
 import type { Location, PosEditVoucher, PosToast } from "../pos-components/posTypes";
 import { API } from "@/lib/api/endpoints";
 import { posText } from "@/i18n/catalog/pos";
+import { refreshLists } from "@/lib/refreshGroups";
 
 /** Pin the loaded correction revision to this editing session. A background
  * refetch must not authorize a stale cart against a newer revision. */
@@ -36,15 +37,14 @@ export function invalidatePosSaleQueries(
   const { activeLocation, editVoucher, editVoucherId, isSpCompany } = scope;
   const locationId = activeLocation?.id || data.location?.id || editVoucher?.locationId;
   if (isSpCompany) {
-    void queryClient.invalidateQueries({ queryKey: [API.sp.stock.path] });
-    void queryClient.invalidateQueries({ queryKey: [API.sp.goldenCoastCashTransferReadiness.path] });
+    refreshLists([[API.sp.stock.path], [API.sp.goldenCoastCashTransferReadiness.path]]);
   }
   // A Supplier Partner's POS reads the shop's quantities from the same inventory list.
   invalidateLocationInventoryQueries(locationId);
-  void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-  if (editVoucherId) void queryClient.invalidateQueries({ queryKey: [`${API.vouchers.root.path}/${editVoucherId}`] });
+  refreshLists([[API.vouchers.root.path]]);
+  if (editVoucherId) refreshLists([[`${API.vouchers.root.path}/${editVoucherId}`]]);
   if (isSpCompany) {
-    void queryClient.invalidateQueries({ predicate: keyStartsWith(API.sp.profitReport.path) });
+    refreshLists([{ predicate: keyStartsWith(API.sp.profitReport.path) }]);
   }
   invalidateCustomerBalances(data?.voucher?.customerId ?? undefined);
 }

@@ -1,19 +1,18 @@
 import { addDays } from "@shared/factoryIntelligence/calendar";
 import { defined } from "@shared/defined";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useState, useEffect } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { invalidateApiFamily } from "@/lib/frontendDataArchitecture";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
 import { EnrichedContainerRow, DrawerForm, seedForm, canEditTrackedContainer } from "./gitContainerTypes";
 import { ContainerDrawerForm } from "./ContainerDrawerForm";
 import { gitTrackingPatchUrl } from "./gitTrackingPatchUrl";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { gitContainersCatalog, gitContainersText } from "@/i18n/catalog/git-containers";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 function computeMaxOffload(form: DrawerForm | null): string | null {
   if (!form?.borderDate) return null;
@@ -59,12 +58,6 @@ function drawerFormPayload(form: DrawerForm): Record<string, unknown> {
 }
 
 /** Why the container was not saved. */
-const saveFailedMessage = (err: ClientErrorLike) => ({
-  title: gitContainersText("git-containers.saveFailed"),
-  description: err?.message ?? gitContainersText("git-containers.unknownError"),
-  variant: "destructive" as const,
-});
-
 /** Which container was saved. */
 const savedMessage = (container: EnrichedContainerRow | null) => ({
   title: gitContainersText("git-containers.saved"),
@@ -85,7 +78,6 @@ export function ContainerDrawer({
   readOnly?: boolean;
 }) {
   const { t: mt, tNode: mtNode } = useModuleTranslation(gitContainersCatalog);
-  const { toast } = useToast();
   const queryClient = useQueryClient();
   const [form, setForm] = useState<DrawerForm | null>(null);
 
@@ -104,17 +96,16 @@ export function ContainerDrawer({
 
   const daysDelayed = computeDaysDelayed(form);
 
-  const mutation = useMutation({
+  const mutation = useSaveAction({
     mutationFn: (data: Record<string, unknown>) =>
       apiRequest("PATCH", gitTrackingPatchUrl(defined(container, "tracked container").id), data),
-    onSuccess: () => {
+    success: () => savedMessage(container),
+    onSaved: () => {
       void invalidateApiFamily(queryClient, "/api/git/containers");
-      toast(savedMessage(container));
       onClose();
     },
-    onError: (err: ClientErrorLike) => {
-      toast(saveFailedMessage(err));
-    },
+    errorTitle: gitContainersText("git-containers.saveFailed"),
+    errorFallback: gitContainersText("git-containers.unknownError"),
   });
 
   function handleSave() {

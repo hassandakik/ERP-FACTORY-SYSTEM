@@ -69,7 +69,6 @@ async function setup(options: { offlineBuild?: boolean; offline?: boolean; args?
   const request = vi.fn<Request>(async (method, url) =>
     method === "POST" && url === "/api/stock-transfers" ? json({ voucher: { id: 55 } }) : json({ ok: true })
   );
-  const toast = vi.fn();
   const fns = {
     setApproveRevisionTarget: vi.fn(),
     setImportDestLocation: vi.fn(),
@@ -106,7 +105,6 @@ async function setup(options: { offlineBuild?: boolean; offline?: boolean; args?
         selectedCompany: company,
         stockTransferForm: form,
         stockTransferToEdit: undefined,
-        toast,
         voucherIdToEdit: null,
         voucherToEdit: undefined,
         ...options.args,
@@ -115,7 +113,7 @@ async function setup(options: { offlineBuild?: boolean; offline?: boolean; args?
     },
     { wrapper }
   );
-  return { result, request, toast, fns, refs, invalidate, connectivity };
+  return { result, request, fns, refs, invalidate, connectivity };
 }
 
 afterEach(async () => {
@@ -127,7 +125,7 @@ afterEach(async () => {
 
 describe("saving a transfer online", () => {
   it("creates the voucher with its lines, refreshes the books and clears the form", async () => {
-    const { result, request, toast, invalidate } = await setup();
+    const { result, request, invalidate } = await setup();
     await act(() => result.current.mutations.stockTransferMutation.mutateAsync(transfer()));
     expect(request.mock.calls).toEqual([
       [
@@ -143,29 +141,32 @@ describe("saving a transfer online", () => {
         },
       ],
     ]);
-    expect(toast).toHaveBeenCalledWith({ title: "Saved", description: "Stock transfer created successfully" });
+    expect(result.current.message).toMatchObject({
+      title: "Saved",
+      description: "Stock transfer created successfully",
+    });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["/api/stock-transfers/list"] });
     expect(result.current.form.getValues("notes")).toBe("");
     expect(result.current.form.getValues("destinationLocationId")).toBe(0);
   });
 
   it("names a failed create and leaves errors already shown globally alone", async () => {
-    const { result, request, toast } = await setup();
+    const { result, request } = await setup();
     request.mockRejectedValueOnce(new Error(""));
     await act(() => result.current.mutations.stockTransferMutation.mutateAsync(transfer()).catch(() => undefined));
-    expect(toast).toHaveBeenLastCalledWith({
+    expect(result.current.message).toMatchObject({
       title: "Save failed",
       description: "Failed to create stock transfer",
       variant: "destructive",
     });
-    toast.mockClear();
+    const shown = result.current.message?.id;
     request.mockRejectedValueOnce(Object.assign(new Error("shown"), { _handledGlobally: true }));
     await act(() => result.current.mutations.stockTransferMutation.mutateAsync(transfer()).catch(() => undefined));
-    expect(toast).not.toHaveBeenCalled();
+    expect(result.current.message?.id).toBe(shown);
   });
 
   it("updates an edited transfer, finalizes a draft that is no longer optional and returns to the daybook", async () => {
-    const { result, request, toast, fns } = await setup({
+    const { result, request, fns } = await setup({
       args: { voucherIdToEdit: 90, voucherToEdit: { id: 90, optional: true }, stockTransferToEdit: { id: 9 } },
     });
     await act(() => result.current.mutations.stockTransferMutation.mutateAsync(transfer({ notes: " moved " })));
@@ -174,12 +175,15 @@ describe("saving a transfer online", () => {
       ["PUT", "/api/stock-transfers/9", { destinationLocationId: 8, notes: " moved ", items: expectedItems }],
       ["POST", "/api/vouchers/90/finalize", {}],
     ]);
-    expect(toast).toHaveBeenCalledWith({ title: "Saved", description: "Stock transfer updated successfully" });
+    expect(result.current.message).toMatchObject({
+      title: "Saved",
+      description: "Stock transfer updated successfully",
+    });
     expect(fns.setLocation).toHaveBeenCalledWith("/factory/daybook");
   });
 
   it("adds lines to an edited voucher that has none and keeps it optional when asked", async () => {
-    const { result, request, toast, fns, refs } = await setup({
+    const { result, request, fns, refs } = await setup({
       args: { voucherIdToEdit: 90, voucherToEdit: { id: 90, optional: false } },
     });
     refs.savingTransferRevisionRef.current = true;
@@ -193,11 +197,11 @@ describe("saving a transfer online", () => {
       ["POST", "/api/stock-transfers", { voucherId: 90, destinationLocationId: 8, notes: "", items: expectedItems }],
     ]);
     // Saving as a revision reports through the revision dialog, not here.
-    expect(toast).not.toHaveBeenCalled();
+    expect(result.current.message).toBeUndefined();
     expect(fns.setLocation).not.toHaveBeenCalled();
     request.mockRejectedValueOnce(new Error(""));
     await act(() => result.current.mutations.stockTransferMutation.mutateAsync(transfer()).catch(() => undefined));
-    expect(toast).toHaveBeenLastCalledWith({
+    expect(result.current.message).toMatchObject({
       title: "Save failed",
       description: "Failed to update stock transfer",
       variant: "destructive",
@@ -207,7 +211,7 @@ describe("saving a transfer online", () => {
 
 describe("saving a transfer while offline", () => {
   it("submits one transfer with its lines and clears the form once it is saved on the device", async () => {
-    const { result, request, toast } = await setup({ offlineBuild: true, offline: true });
+    const { result, request } = await setup({ offlineBuild: true, offline: true });
     request.mockRejectedValueOnce(Object.assign(new Error("OFFLINE_SAVED_ON_DEVICE"), { name: "OfflineQueued" }));
     await act(() =>
       result.current.mutations.stockTransferMutation
@@ -228,7 +232,7 @@ describe("saving a transfer while offline", () => {
         },
       ],
     ]);
-    expect(toast).not.toHaveBeenCalled();
+    expect(result.current.message).toBeUndefined();
     expect(result.current.form.getValues("notes")).toBe("");
   });
 
@@ -243,14 +247,14 @@ describe("saving a transfer while offline", () => {
   });
 
   it("asks to reconnect before revising a transfer, and sends nothing", async () => {
-    const { result, request, toast } = await setup({
+    const { result, request } = await setup({
       offlineBuild: true,
       offline: true,
       args: { voucherIdToEdit: 90, voucherToEdit: { id: 90 } },
     });
     await act(() => result.current.mutations.stockTransferMutation.mutateAsync(transfer()).catch(() => undefined));
     expect(request).not.toHaveBeenCalled();
-    expect(toast).toHaveBeenCalledWith({
+    expect(result.current.message).toMatchObject({
       title: "Save failed",
       description: "Reconnect to revise a transfer.",
       variant: "destructive",
@@ -266,7 +270,7 @@ describe("saving a transfer while offline", () => {
 
 describe("revision approval", () => {
   it("applies every pending revision, reopens the history and reloads the transfer", async () => {
-    const { result, request, toast, fns, refs, invalidate } = await setup({
+    const { result, request, fns, refs, invalidate } = await setup({
       args: {
         voucherIdToEdit: 90,
         pendingTransferRevisions: [
@@ -277,7 +281,10 @@ describe("revision approval", () => {
     });
     await act(() => result.current.mutations.approveRevisionMutation.mutateAsync(42));
     expect(request).toHaveBeenCalledWith("POST", "/api/stock-transfer-revisions/42/approve", {});
-    expect(toast).toHaveBeenCalledWith({ title: "2 revisions approved", description: "Quantities have been updated." });
+    expect(result.current.message).toMatchObject({
+      title: "2 revisions approved",
+      description: "Quantities have been updated.",
+    });
     expect(fns.setApproveRevisionTarget).toHaveBeenCalledWith(null);
     expect(fns.setTransferRevisionsExpanded).toHaveBeenCalledWith(true);
     expect(refs.hydratedVoucherIdRef.current).toBeNull();
@@ -286,15 +293,15 @@ describe("revision approval", () => {
   });
 
   it("reports a single approval and a failed one", async () => {
-    const { result, request, toast } = await setup();
+    const { result, request } = await setup();
     await act(() => result.current.mutations.approveRevisionMutation.mutateAsync(41));
-    expect(toast).toHaveBeenLastCalledWith({
+    expect(result.current.message).toMatchObject({
       title: "Revision approved",
       description: "Quantities have been updated.",
     });
     request.mockRejectedValueOnce(new Error("Revision already applied"));
     await act(() => result.current.mutations.approveRevisionMutation.mutateAsync(41).catch(() => undefined));
-    expect(toast).toHaveBeenLastCalledWith({
+    expect(result.current.message).toMatchObject({
       title: "Approval failed",
       description: "Revision already applied",
       variant: "destructive",

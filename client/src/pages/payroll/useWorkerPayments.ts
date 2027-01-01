@@ -1,14 +1,13 @@
 import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
-import { useMutation } from "@tanstack/react-query";
 import { zodResolver } from "@/lib/form-resolver";
-import { queryClient } from "@/lib/queryClient";
 import { API } from "@/lib/api/endpoints";
 import type { BulkPaymentDialogProps } from "./BulkPaymentDialog";
 import type { PayrollActionEnv, PayrollEmployee, WorkerOverrideMap, WorkerPaymentMap } from "./payrollContracts";
 import { type BulkPaymentFormData, bulkPaymentSchema } from "./payrollSchemas";
 import { bulkPayWorkerLines } from "./payrollUtils";
 import type { PayrollDirectory } from "./usePayrollData";
+import { usePayrollSaveAction } from "./usePayrollSaveAction";
 import { payrollText } from "@/i18n/catalog/payroll";
 
 /** Merges each worker's monthly salary (the default pay) with what the user changed. */
@@ -75,7 +74,7 @@ export function useWorkerPayments(
     [selectedPayments, workerPayments]
   );
 
-  const bulkPaymentMutation = useMutation({
+  const bulkPaymentMutation = usePayrollSaveAction({
     mutationFn: async (data: BulkPaymentFormData) => {
       env.assertCanChangeRecords();
       const payments = bulkPayWorkerLines(selectedPayments, workerPayments).map((payment) => ({
@@ -95,14 +94,14 @@ export function useWorkerPayments(
         notes: data.notes || "",
       });
     },
-    onSuccess: () => {
-      env.toast(workersPaidMessage(selectedPayments));
-      void queryClient.invalidateQueries({ queryKey: [API.employees.list.path, env.companyId] });
+    invalidate: [[API.employees.list.path, env.companyId]],
+    success: () => workersPaidMessage(selectedPayments),
+    onSaved: () => {
       setBulkPaymentDialogOpen(false);
-      bulkPaymentForm.reset();
+      bulkPaymentForm.reset({});
       setWorkerOverrides({});
     },
-    onError: env.showError(payrollText("payroll.saveFailed")),
+    errorTitle: payrollText("payroll.saveFailed"),
   });
 
   return {

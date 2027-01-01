@@ -1,4 +1,6 @@
 // Extracted from ./useEditMixBatchDialogState.ts
+import { useFormDialogForm, useFormDialogValue } from "@/components/form-dialog/useFormDialogForm";
+import { z } from "zod";
 import { defined } from "@shared/defined";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -26,6 +28,28 @@ async function fetchMixBatchSources(batchId: number): Promise<StoredMixBatchSour
   return response.json();
 }
 
+const mixBatchEditSchema = z.object({
+  selectedSources: z.custom<SourceSelection[]>(),
+  addSourceType: z.custom<SourceType>(),
+  selectedSourceId: z.string(),
+  weightInput: z.string(),
+  batchName: z.string(),
+  notes: z.string(),
+  batchDate: z.string(),
+  sourceEditReason: z.string(),
+});
+
+const EMPTY_EDIT: z.input<typeof mixBatchEditSchema> = {
+  selectedSources: [],
+  addSourceType: "supplier",
+  selectedSourceId: "",
+  weightInput: "",
+  batchName: "",
+  notes: "",
+  batchDate: "",
+  sourceEditReason: "",
+};
+
 export function useEditMixBatchFormState(
   readOnlyProp: Exclude<EditMixBatchDialogProps["readOnly"], undefined>,
   open: EditMixBatchDialogProps["open"],
@@ -36,16 +60,17 @@ export function useEditMixBatchFormState(
   const recordChanges = useExistingRecordChangeAccess();
   const initiallyReadOnly =
     readOnlyProp || !recordChanges.allowed || (batch && "costVisible" in batch && batch.costVisible === false);
-  const [selectedSources, setSelectedSources] = useState<SourceSelection[]>([]);
-  const [addSourceType, setAddSourceType] = useState<SourceType>("supplier");
-  const [selectedSourceId, setSelectedSourceId] = useState<string>("");
-  const [weightInput, setWeightInput] = useState<string>("");
-  const [batchName, setBatchName] = useState("");
-  const [notes, setNotes] = useState("");
-  const [batchDate, setBatchDate] = useState<string>("");
+  const form = useFormDialogForm(mixBatchEditSchema, EMPTY_EDIT);
+  const [selectedSources, setSelectedSources] = useFormDialogValue(form, "selectedSources");
+  const [addSourceType, setAddSourceType] = useFormDialogValue(form, "addSourceType");
+  const [selectedSourceId, setSelectedSourceId] = useFormDialogValue(form, "selectedSourceId");
+  const [weightInput, setWeightInput] = useFormDialogValue(form, "weightInput");
+  const [batchName, setBatchName] = useFormDialogValue(form, "batchName");
+  const [notes, setNotes] = useFormDialogValue(form, "notes");
+  const [batchDate, setBatchDate] = useFormDialogValue(form, "batchDate");
   const [initialized, setInitialized] = useState(false);
   const [sourceTouched, setSourceTouched] = useState(false);
-  const [sourceEditReason, setSourceEditReason] = useState("");
+  const [sourceEditReason, setSourceEditReason] = useFormDialogValue(form, "sourceEditReason");
   const [sourceReview, setSourceReview] = useState<SourceEditReview | null>(null);
 
   const { data: supplierStock } = useQuery<SupplierRawStock[]>({
@@ -79,10 +104,6 @@ export function useEditMixBatchFormState(
   // Pre-load fields when batch + sources are ready
   useEffect(() => {
     if (readOnly || !open || !batch || !currentSources || !supplierStock || initialized) return;
-    setBatchName(batch.name || "");
-    setNotes(batch.notes || "");
-    setBatchDate(batch.batchDate || toIsoLocalDate(new Date()));
-
     // Aggregate supplier sources by supplierId
     const supplierMap = new Map<
       number,
@@ -102,26 +123,25 @@ export function useEditMixBatchFormState(
 
     const supplierSources: SourceSelection[] = buildSupplierSources(supplierMap);
 
-    setSelectedSources([...supplierSources, ...batchSourceList]);
+    form.reset({
+      ...EMPTY_EDIT,
+      batchName: batch.name || "",
+      notes: batch.notes || "",
+      batchDate: batch.batchDate || toIsoLocalDate(new Date()),
+      selectedSources: [...supplierSources, ...batchSourceList],
+    });
     setInitialized(true);
-  }, [open, batch, currentSources, supplierStock, existingBatches, initialized, readOnly]);
+  }, [open, batch, currentSources, supplierStock, existingBatches, initialized, readOnly, form]);
 
   // Reset when dialog closes
   useEffect(() => {
     if (!open) {
-      setSelectedSources([]);
-      setSelectedSourceId("");
-      setWeightInput("");
-      setBatchName("");
-      setNotes("");
-      setBatchDate("");
+      form.reset(EMPTY_EDIT);
       setInitialized(false);
-      setAddSourceType("supplier");
       setSourceTouched(false);
-      setSourceEditReason("");
       setSourceReview(null);
     }
-  }, [open]);
+  }, [open, form]);
   const sourceSelection = {
     selectedSources,
     setSelectedSources,
@@ -131,6 +151,7 @@ export function useEditMixBatchFormState(
     setSelectedSourceId,
   };
   return {
+    form,
     toast,
     recordChanges,
     readOnly,

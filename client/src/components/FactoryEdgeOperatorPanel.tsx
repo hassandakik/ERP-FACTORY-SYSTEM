@@ -6,6 +6,8 @@ import { useOptionalApplicationLanguage } from "@/contexts/ApplicationLanguageCo
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { applicationEnglishTranslations } from "@/i18n/applicationTranslations";
 import { parseEdgeOperatorStatus, type EdgeOperatorStatus } from "@/lib/offline/edgeOperatorStatus";
+import { DataTable } from "@/components/ui/data-table";
+import type { DataTableColumn } from "@/components/ui/data-table-model";
 
 const REFRESH_MS = 15_000;
 
@@ -115,36 +117,7 @@ function ScopedFactoryEdgeOperatorPanel() {
         {t("edge.operator.pendingTotal")}:{" "}
         <strong data-testid="factory-edge-pending-total">{status.pendingTotal}</strong>
       </p>
-      <table className="w-full text-xs">
-        <thead>
-          <tr className="text-start text-muted-foreground">
-            <th className="font-medium">{t("edge.operator.stream")}</th>
-            <th className="font-medium">{t("edge.operator.pending")}</th>
-            <th className="font-medium">{t("edge.operator.stagedNotApplied")}</th>
-            <th className="font-medium">{t("edge.operator.applied")}</th>
-            <th className="font-medium">{t("edge.operator.rejected")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {status.streams.map((stream) => (
-            <tr key={stream.stream} data-testid={`factory-edge-stream-${stream.stream}`}>
-              <td className="font-mono">{stream.stream}</td>
-              {stream.installed ? (
-                <>
-                  <td>{stream.pending}</td>
-                  <td>{stream.stagedNotApplied}</td>
-                  <td>{stream.applied}</td>
-                  <td>{stream.rejectedByOperator}</td>
-                </>
-              ) : (
-                <td colSpan={4} className="text-muted-foreground">
-                  {t("edge.operator.notInstalled")}
-                </td>
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <EdgeStreamsTable streams={status.streams} t={t} />
       <p className="text-[11px] text-muted-foreground">{t("edge.operator.changesViaTools")}</p>
       <FactoryEdgeOperatorConfirmDialog
         open={confirming}
@@ -159,6 +132,49 @@ function ScopedFactoryEdgeOperatorPanel() {
         onConfirm={(input) => void control(input)}
       />
     </section>
+  );
+}
+
+type EdgeStream = EdgeOperatorStatus["streams"][number];
+type StreamCount = (stream: EdgeStream) => number;
+
+/** Pending, staged, applied and rejected events of each stream. */
+function EdgeStreamsTable({
+  streams,
+  t,
+}: {
+  streams: readonly EdgeStream[];
+  t: (key: keyof typeof applicationEnglishTranslations) => string;
+}) {
+  // A stream that is not installed says so across its number columns.
+  const count = (id: string, header: string, value: StreamCount): DataTableColumn<EdgeStream> => ({
+    id,
+    header,
+    rowSpan: (stream) => (stream.installed ? 1 : 0),
+    cell: (stream) => value(stream),
+  });
+  return (
+    <DataTable
+      rows={streams}
+      rowKey={(stream) => stream.stream}
+      rowProps={(stream) => ({ "data-testid": `factory-edge-stream-${stream.stream}` })}
+      mobileLayout="scroll"
+      density="compact"
+      className="w-full text-xs"
+      columns={[
+        { id: "stream", header: t("edge.operator.stream"), className: "font-mono", cell: (stream) => stream.stream },
+        {
+          id: "pending",
+          header: t("edge.operator.pending"),
+          cellProps: (stream) => (stream.installed ? {} : { colSpan: 4 }),
+          className: (stream) => (stream.installed ? undefined : "text-muted-foreground"),
+          cell: (stream) => (stream.installed ? stream.pending : t("edge.operator.notInstalled")),
+        },
+        count("staged", t("edge.operator.stagedNotApplied"), (stream) => stream.stagedNotApplied),
+        count("applied", t("edge.operator.applied"), (stream) => stream.applied),
+        count("rejected", t("edge.operator.rejected"), (stream) => stream.rejectedByOperator),
+      ]}
+    />
   );
 }
 

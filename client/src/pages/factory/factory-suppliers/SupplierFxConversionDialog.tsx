@@ -107,9 +107,7 @@ export function SupplierFxConversionDialog({
   return (
     <FormDialog
       open={fxConversionOpen}
-      onOpenChange={(open) => {
-        if (!open) setFxConversionOpen(false);
-      }}
+      onOpenChange={(open) => !open && setFxConversionOpen(false)}
       form={form}
       title={
         <span className="flex items-center gap-2">
@@ -126,10 +124,12 @@ export function SupplierFxConversionDialog({
         )
       }
       pending={fxConversionMutation.isPending}
-      submitLabel={isUsd ? t("factory-suppliers.recordTransfer") : t("factory-suppliers.recordSettlement")}
-      pendingLabel={t("factory-suppliers.recording")}
+      submit={{
+        label: isUsd ? t("factory-suppliers.recordTransfer") : t("factory-suppliers.recordSettlement"),
+        pendingLabel: t("factory-suppliers.recording"),
+        testId: "button-submit-fx-conversion",
+      }}
       otherErrors="caller"
-      submitTestId="button-submit-fx-conversion"
     >
       <div>
         <Label className="text-xs text-muted-foreground mb-1 block">{t("factory-suppliers.settlementSource")}</Label>

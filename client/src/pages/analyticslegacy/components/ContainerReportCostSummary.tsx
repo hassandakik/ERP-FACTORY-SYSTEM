@@ -2,9 +2,9 @@
 import { useMemo } from "react";
 import { DirectoryChunks } from "@/components/DirectoryChunks";
 import type { useContainerCostReportRows } from "./useContainerCostReportRows";
-import { ContainerCostCardItem, ContainerCostTableRow } from "./ContainerReportCostItems";
+import { ContainerCostCardItem } from "./ContainerReportCostItems";
+import { ContainerCostTable } from "./ContainerCostTable";
 import { Card, CardContent } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { ReportContainer } from "../types";
 import type { AnalyticsLegacyState } from "../useAnalyticsLegacy";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -32,7 +32,6 @@ export function ContainerReportCostSummary({
   renderFilter,
   supplierGroups,
   getDate,
-  colSpan,
 }: {
   formatAmount: { analytics: AnalyticsLegacyState }["analytics"]["formatAmount"];
   visibleGrandTotal: number;
@@ -44,7 +43,6 @@ export function ContainerReportCostSummary({
   renderFilter: ReturnType<typeof useContainerCostReportRows>["renderFilter"];
   supplierGroups: SupplierGroup[];
   getDate: (c: ReportContainer) => string;
-  colSpan: 8 | 7;
 }) {
   const { t, tNode } = useModuleTranslation(analyticsCatalog);
   // Only the layout on screen is mounted, and its rows mount in nearby chunks:
@@ -67,7 +65,7 @@ export function ContainerReportCostSummary({
       ]),
     [supplierGroups]
   );
-  const itemProps = { isAllCompanies, colSpan, getDate, formatAmount };
+  const itemProps = { isAllCompanies, getDate, formatAmount };
   return (
     <div className="space-y-4">
       <ContainerReportTotals
@@ -79,35 +77,19 @@ export function ContainerReportCostSummary({
       />
       {!cardLayout && (
         <div className="overflow-x-auto">
-          <Table mobileLayout="cards">
-            <ContainerTableHeader isAllCompanies={isAllCompanies} renderFilter={renderFilter} />
-            <DirectoryChunks
-              table
-              columns={colSpan}
-              count={rows.length}
-              render={(start, end) =>
-                rows
-                  .slice(start, end)
-                  .map((item) => (
-                    <ContainerCostTableRow
-                      key={item.kind === "container" ? item.container.id : "subtotal-" + item.group.supplierId}
-                      item={item}
-                      {...itemProps}
-                    />
-                  ))
-              }
-            />
-            <TableBody>
-              <TableRow className="font-bold border-t-2">
-                <TableCell colSpan={colSpan - 3}>
-                  {tNode("analytics.totalsContainers", { count: visibleContainers.length })}
-                </TableCell>
-                <TableCell className="text-end font-mono">{formatAmount(visibleGrandTotal)}</TableCell>
-                <TableCell className="text-end font-mono">{formatAmount(visibleOffloadingCharges)}</TableCell>
-                <TableCell className="text-end font-mono">{formatAmount(visibleTotalCost)}</TableCell>
-              </TableRow>
-            </TableBody>
-          </Table>
+          <ContainerCostTable
+            rows={rows}
+            isAllCompanies={isAllCompanies}
+            getDate={getDate}
+            formatAmount={formatAmount}
+            renderFilter={renderFilter}
+            totals={{
+              count: visibleContainers.length,
+              grandTotal: visibleGrandTotal,
+              offloadingCharges: visibleOffloadingCharges,
+              totalCost: visibleTotalCost,
+            }}
+          />
         </div>
       )}
       {cardLayout && (
@@ -149,30 +131,6 @@ export function ContainerReportCostSummary({
         </div>
       )}
     </div>
-  );
-}
-
-function ContainerTableHeader({
-  isAllCompanies,
-  renderFilter,
-}: {
-  isAllCompanies: boolean;
-  renderFilter: ReturnType<typeof useContainerCostReportRows>["renderFilter"];
-}) {
-  const { t } = useModuleTranslation(analyticsCatalog);
-  return (
-    <TableHeader className="sticky top-0 z-30 bg-background">
-      <TableRow>
-        <TableHead>{renderFilter("container", "desktop")}</TableHead>
-        <TableHead>{renderFilter("supplier", "desktop")}</TableHead>
-        {isAllCompanies && <TableHead>{renderFilter("company", "desktop")}</TableHead>}
-        <TableHead>{renderFilter("status", "desktop")}</TableHead>
-        <TableHead>{renderFilter("date", "desktop")}</TableHead>
-        <TableHead className="text-end">{t("analytics.grandTotal")}</TableHead>
-        <TableHead className="text-end">{t("analytics.offloadingExtras")}</TableHead>
-        <TableHead className="text-end">{t("analytics.totalContainerCostLabel")}</TableHead>
-      </TableRow>
-    </TableHeader>
   );
 }
 

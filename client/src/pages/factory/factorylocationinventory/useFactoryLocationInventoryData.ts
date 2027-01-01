@@ -105,7 +105,6 @@ export function useFactoryLocationInventoryData() {
     setShowSelectedOnly,
     showSelectedOnly,
     showZeroStock,
-    toast,
   });
   return {
     ...passthrough,

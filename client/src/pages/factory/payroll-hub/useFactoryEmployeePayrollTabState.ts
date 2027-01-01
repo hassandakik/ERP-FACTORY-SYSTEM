@@ -12,6 +12,8 @@ import { API } from "@/lib/api/endpoints";
 import { readEmployeeDirectory } from "../employees/readEmployeeDirectory";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryPayrollCatalog, factoryPayrollText } from "@/i18n/catalog/factory-payroll";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
+import { z } from "zod";
 interface Employee {
   id: number;
   code: string;
@@ -52,6 +54,28 @@ const currentMonthEnd = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()).padStart(2, "0")}`;
 };
 
+const payrollSchema = z.object({
+  startDate: z.string(),
+  endDate: z.string(),
+  payDate: z.string(),
+  effectiveDate: z.string(),
+  notes: z.string(),
+  /** Typed salary and deduction by employee id. */
+  amounts: z.record(z.string(), z.string()),
+  deductions: z.record(z.string(), z.string()),
+});
+type PayrollRun = z.infer<typeof payrollSchema>;
+
+const startingPayroll = (): PayrollRun => ({
+  startDate: currentMonthStart(),
+  endDate: currentMonthEnd(),
+  payDate: today(),
+  effectiveDate: "",
+  notes: "",
+  amounts: {},
+  deductions: {},
+});
+
 function groupEmployeesByDepartment(employees: Employee[]) {
   const map: Record<string, Employee[]> = {};
   for (const e of employees) {
@@ -80,13 +104,13 @@ export function useFactoryEmployeePayrollTabState() {
   const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
   const [payrollOpen, setPayrollOpen] = useState(false);
-  const [payDate, setPayDate] = useState(today());
-  const [payEffectiveDate, setPayEffectiveDate] = useState("");
-  const [startDate, setStartDate] = useState(currentMonthStart());
-  const [endDate, setEndDate] = useState(currentMonthEnd());
-  const [payNotes, setPayNotes] = useState("");
-  const [amounts, setAmounts] = useState<Record<number, string>>({});
-  const [deductions, setDeductions] = useState<Record<number, string>>({});
+  const payrollForm = useFormDialogForm(payrollSchema, startingPayroll());
+  const [startDate, endDate, amounts, deductions] = payrollForm.watch([
+    "startDate",
+    "endDate",
+    "amounts",
+    "deductions",
+  ]);
   const [previewRows, setPreviewRows] = useState<Record<number, PayrollPreview>>({});
   const [expandedGroup, setExpandedGroup] = useState<string | null>(null);
   const { employeesData, employees, listComplete, isLoading, isError, refetch } =
@@ -99,10 +123,10 @@ export function useFactoryEmployeePayrollTabState() {
 
   useEffect(() => {
     setPreviewRows({});
-    setAmounts({});
-    setDeductions({});
+    payrollForm.setValue("amounts", {});
+    payrollForm.setValue("deductions", {});
     setPayrollOpen(false);
-  }, [selectedCompany?.id]);
+  }, [selectedCompany?.id, payrollForm]);
 
   const loadPreview = async () => {
     if (!selectedCompany?.id) return;
@@ -114,8 +138,8 @@ export function useFactoryEmployeePayrollTabState() {
     const preview = data?.preview || [];
     const { rows, initialAmounts, initialDeductions } = indexPayrollPreview(preview);
     setPreviewRows(rows);
-    setAmounts(initialAmounts);
-    setDeductions(initialDeductions);
+    payrollForm.setValue("amounts", initialAmounts);
+    payrollForm.setValue("deductions", initialDeductions);
   };
 
   const openPayroll = async () => {
@@ -135,21 +159,21 @@ export function useFactoryEmployeePayrollTabState() {
   const totalNet = useMemo(() => employees.reduce((s, e) => s + getNet(e.id), 0), [employees, getNet]);
 
   const payrollMutation = useSaveAction({
-    mutationFn: async () => {
+    mutationFn: async (run: PayrollRun) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const deposits = employees
         .map((e) => ({
           employeeId: e.id,
-          amount: parseFloat(amounts[e.id] || "0") || 0,
-          deduction: parseFloat(deductions[e.id] || "0") || 0,
+          amount: parseFloat(run.amounts[e.id] || "0") || 0,
+          deduction: parseFloat(run.deductions[e.id] || "0") || 0,
         }))
         .filter((d) => d.amount > 0 || d.deduction > 0);
       if (deposits.length === 0) throw new Error(t("factory-payroll.noAmountsEntered"));
       return postBulkPayroll({
         deposits,
-        date: payDate,
-        notes: payNotes || null,
-        effectiveDate: payEffectiveDate || null,
+        date: run.payDate,
+        notes: run.notes || null,
+        effectiveDate: run.effectiveDate || null,
       });
     },
     invalidate: [[API.factory.employees.path], ["/api/factory/employee-advances"]],
@@ -159,10 +183,10 @@ export function useFactoryEmployeePayrollTabState() {
     },
     onSaved: () => {
       setPayrollOpen(false);
-      setAmounts({});
-      setDeductions({});
-      setPayNotes("");
-      setPayEffectiveDate("");
+      payrollForm.setValue("amounts", {});
+      payrollForm.setValue("deductions", {});
+      payrollForm.setValue("notes", "");
+      payrollForm.setValue("effectiveDate", "");
     },
     errorTitle: t("factory-payroll.runFailed"),
   });
@@ -176,33 +200,20 @@ export function useFactoryEmployeePayrollTabState() {
   const payrollSource = { refetch, isError, employeesData, listComplete };
   return {
     ...payrollSource,
-    amounts,
-    deductions,
     employees,
-    endDate,
     expandedGroup,
     grouped,
     isLoading,
     loadPreview,
     openPayroll,
-    payDate,
-    payEffectiveDate,
-    payNotes,
+    payrollForm,
     payrollMutation,
     payrollOpen,
     previewLoading,
     previewRows,
     recordChanges,
-    setAmounts,
-    setDeductions,
-    setEndDate,
     setExpandedGroup,
-    setPayDate,
-    setPayEffectiveDate,
-    setPayNotes,
     setPayrollOpen,
-    setStartDate,
-    startDate,
     totalMonthlyBase,
     totalNet,
   };

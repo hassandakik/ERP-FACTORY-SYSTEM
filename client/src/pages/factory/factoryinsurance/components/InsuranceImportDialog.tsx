@@ -1,17 +1,18 @@
 import { useRef, useState } from "react";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, Loader2, Upload } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, Upload } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { NumericInput } from "@/components/ui/numeric-input";
 import type { InsuranceImportPreview } from "../types";
 import { useInsuranceImportApply } from "../useInsuranceImportApply";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStaffCatalog, FactoryStaffMessage, factoryStaffText } from "@/i18n/catalog/factory-staff";
 import { useSaveAction } from "@/hooks/use-save-action";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormNumberField } from "@/components/form-dialog/FormDialogFields";
+import { useLinkedDialogForm } from "@/components/form-dialog/useFormDialogForm";
 
 interface InsuranceImportDialogProps {
   open: boolean;
@@ -63,80 +64,72 @@ export function InsuranceImportDialog({ open, onClose }: InsuranceImportDialogPr
     onClose();
   });
 
+  const form = useLinkedDialogForm({ year: String(workbookYear) });
   return (
-    <Dialog open={open} onOpenChange={(value) => !value && close()}>
-      <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <FileSpreadsheet className="h-5 w-5" />
-            {t("factory-staff.importInsuranceExcel")}
-          </DialogTitle>
-        </DialogHeader>
+    <FormDialog
+      open={open}
+      onOpenChange={(value) => !value && close()}
+      form={form}
+      title={
+        <span className="flex items-center gap-2">
+          <FileSpreadsheet className="h-5 w-5" />
+          {t("factory-staff.importInsuranceExcel")}
+        </span>
+      }
+      onSubmit={() => applyMutation.mutate()}
+      submitKey="none"
+      submit={{
+        disabled: !preview || preview.errors.length > 0 || preview.rows.length === 0,
+        hidden: !recordChanges.allowed,
+        label: tNode("factory-staff.importRows", { count: preview?.rows.length ?? 0 }),
+        pendingLabel: t("factory-staff.importRows", { count: preview?.rows.length ?? 0 }),
+        testId: "button-apply-insurance-import",
+      }}
+      pending={previewMutation.isPending || applyMutation.isPending}
+      cancel={{ label: t("factory-staff.cancel") }}
+      otherErrors="caller"
+      contentClassName="max-w-2xl max-h-[85vh] overflow-y-auto"
+    >
+      <WorkbookFormatHelp />
 
-        <div className="space-y-4">
-          <WorkbookFormatHelp />
+      <div className="grid gap-3 sm:grid-cols-[140px_1fr_auto] sm:items-end">
+        <FormNumberField
+          control={form.control}
+          name="year"
+          label={t("factory-staff.workbookYear")}
+          onValueChange={(year) => {
+            setWorkbookYear(Number(year));
+            setPreview(null);
+          }}
+          inputProps={{ min: 2000, max: 2100 }}
+          testId="input-insurance-import-year"
+        />
+        <Input
+          ref={fileInputRef}
+          type="file"
+          accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          onChange={(event) => {
+            setFile(event.target.files?.[0] ?? null);
+            setPreview(null);
+          }}
+          aria-label={t("factory-staff.workbook")}
+          data-testid="input-insurance-import-file"
+        />
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => previewMutation.mutate()}
+          disabled={!file || !Number.isInteger(workbookYear) || workbookYear < 2000 || workbookYear > 2100}
+          isLoading={previewMutation.isPending && t("factory-staff.preview")}
+          data-testid="button-preview-insurance-import"
+        >
+          <Upload className="me-1 h-4 w-4" />
+          {t("factory-staff.preview")}
+        </Button>
+      </div>
 
-          <div className="grid gap-3 sm:grid-cols-[140px_1fr_auto] sm:items-end">
-            <div className="space-y-1">
-              <label htmlFor="insurance-import-year" className="text-sm font-medium">
-                {t("factory-staff.workbookYear")}
-              </label>
-              <NumericInput
-                id="insurance-import-year"
-                min={2000}
-                max={2100}
-                value={workbookYear}
-                onChange={(event) => {
-                  setWorkbookYear(Number(event.target.value));
-                  setPreview(null);
-                }}
-                data-testid="input-insurance-import-year"
-              />
-            </div>
-            <Input
-              ref={fileInputRef}
-              type="file"
-              accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-              onChange={(event) => {
-                setFile(event.target.files?.[0] ?? null);
-                setPreview(null);
-              }}
-              aria-label={t("factory-staff.workbook")}
-              data-testid="input-insurance-import-file"
-            />
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => previewMutation.mutate()}
-              disabled={!file || !Number.isInteger(workbookYear) || workbookYear < 2000 || workbookYear > 2100}
-              isLoading={previewMutation.isPending && t("factory-staff.preview")}
-              data-testid="button-preview-insurance-import"
-            >
-              <Upload className="me-1 h-4 w-4" />
-              {t("factory-staff.preview")}
-            </Button>
-          </div>
-
-          {renderPreview(preview)}
-        </div>
-
-        <DialogFooter>
-          <Button variant="outline" onClick={close} disabled={previewMutation.isPending || applyMutation.isPending}>
-            {t("factory-staff.cancel")}
-          </Button>
-          {recordChanges.allowed && (
-            <Button
-              onClick={() => applyMutation.mutate()}
-              disabled={!preview || preview.errors.length > 0 || preview.rows.length === 0 || applyMutation.isPending}
-              data-testid="button-apply-insurance-import"
-            >
-              {applyMutation.isPending && <Loader2 className="me-1 h-4 w-4 animate-spin" />}
-              {tNode("factory-staff.importRows", { count: preview?.rows.length ?? 0 })}
-            </Button>
-          )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      {renderPreview(preview)}
+    </FormDialog>
   );
 }
 

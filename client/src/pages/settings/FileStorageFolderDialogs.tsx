@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
 import {
   AlertDialog,
@@ -11,9 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { useToast } from "@/hooks/use-toast";
-import type { ClientErrorLike } from "@/lib/clientError";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { FileStorageNameDialog } from "./FileStorageFileDialogs";
 import { useArrivingDialogRequest, type DialogRequest } from "./useDialogRequest";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -32,13 +29,6 @@ export interface FileStorageFolderDialogsProps {
 
 type FolderRequest = DialogRequest<FolderDialogRequest> | null;
 
-function useFailureToast() {
-  const { toast } = useToast();
-  return (title: string) => (e: ClientErrorLike) => {
-    if (!e?._handledGlobally) toast({ title, description: e.message, variant: "destructive" });
-  };
-}
-
 /** New / rename / delete folder dialogs. Each owns its draft and mutation. */
 export function FileStorageFolderDialogs({ request, onFolderDeleted }: FileStorageFolderDialogsProps) {
   return (
@@ -53,7 +43,6 @@ export function FileStorageFolderDialogs({ request, onFolderDeleted }: FileStora
 function NewFolderDialog({ request }: { request: FolderRequest }) {
   const { t } = useModuleTranslation(settingsExportsCatalog);
   const [open, setOpen] = useState(false);
-  const [name, setName] = useState("");
   if (useArrivingDialogRequest(request)?.kind === "new") setOpen(true);
 
   const createFolderMutation = useSaveAction({
@@ -61,7 +50,6 @@ function NewFolderDialog({ request }: { request: FolderRequest }) {
     invalidate: [["/api/file-folders"]],
     success: t("settings-exports.folderCreated"),
     onSaved: () => {
-      setName("");
       setOpen(false);
     },
     errorTitle: t("settings-exports.saveFailed"),
@@ -73,8 +61,7 @@ function NewFolderDialog({ request }: { request: FolderRequest }) {
       onOpenChange={setOpen}
       title={t("settings-exports.newFolder")}
       placeholder={t("settings-exports.folderName")}
-      value={name}
-      onValueChange={setName}
+      initialName=""
       onSubmit={(folderName) => createFolderMutation.mutate(folderName)}
       pending={createFolderMutation.isPending}
       confirmLabel={t("settings-exports.create")}
@@ -112,8 +99,7 @@ function RenameFolderDialog({ request }: { request: FolderRequest }) {
       onOpenChange={setOpen}
       title={t("settings-exports.renameFolder")}
       placeholder={t("settings-exports.folderName")}
-      value={name}
-      onValueChange={setName}
+      initialName={name}
       onSubmit={(folderName) => {
         if (folderId) renameFolderMutation.mutate({ id: folderId, name: folderName });
       }}
@@ -132,8 +118,6 @@ function DeleteFolderDialog({
   onFolderDeleted: (folderId: number) => void;
 }) {
   const { t, tNode } = useModuleTranslation(settingsExportsCatalog);
-  const { toast } = useToast();
-  const onError = useFailureToast();
   const [folderId, setFolderId] = useState<number | null>(null);
   // The name and file flag stay while the dialog animates closed.
   const [folder, setFolder] = useState({ name: "", hasFiles: false });
@@ -143,18 +127,16 @@ function DeleteFolderDialog({
     setFolder({ name: arrived.name, hasFiles: arrived.hasFiles });
   }
 
-  const deleteFolderMutation = useMutation({
+  const deleteFolderMutation = useSaveAction({
     mutationFn: async (id: number) => apiRequest("DELETE", `/api/file-folders/${id}`),
-    onSuccess: (_result, id) => {
-      toast({ title: t("settings-exports.folderDeleted") });
+    invalidate: [["/api/file-folders"]],
+    success: t("settings-exports.folderDeleted"),
+    onSaved: (_result, id) => {
       setFolderId(null);
       onFolderDeleted(id);
-      void queryClient.invalidateQueries({ queryKey: ["/api/file-folders"] });
     },
-    onError: (e: ClientErrorLike) => {
-      onError(t("settings-exports.cannotDelete"))(e);
-      setFolderId(null);
-    },
+    onFailed: () => setFolderId(null),
+    errorTitle: t("settings-exports.cannotDelete"),
   });
 
   return (

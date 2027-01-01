@@ -100,7 +100,7 @@ export function ItemFormDialog({
         })
       }
       pending={saveMutation.isPending}
-      submitLabel={existing ? mt("factory-stock.update") : mt("factory-stock.addItem")}
+      submit={{ label: existing ? mt("factory-stock.update") : mt("factory-stock.addItem") }}
       otherErrors="caller"
       contentClassName="max-w-md"
     >

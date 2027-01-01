@@ -1,20 +1,16 @@
 // Extracted from ./ProductionBonusCheckoutPanel.tsx to keep that module under the source-size cap.
-import { Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { isDate, usd } from "./ProductionBonusCheckoutPanelSummarizeByWorker";
 import { useProductionBonusCheckoutPanelState } from "./useProductionBonusCheckoutPanelState";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormTextField } from "@/components/form-dialog/FormDialogFields";
+import { FormAccountField } from "@/components/form-dialog/FormAccountField";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
+import { requiredChoice } from "@/components/form-dialog/formSchemas";
+import { z } from "zod";
 
 type PanelState = ReturnType<typeof useProductionBonusCheckoutPanelState>;
+
+const checkoutSchema = z.object({ accountId: requiredChoice(), paymentDate: z.string() });
 
 function ChosenDay({ row, t }: { row: PanelState["chosen"][number]; t: PanelState["t"] }) {
   return (
@@ -58,56 +54,54 @@ export function ProductionBonusCheckoutPanelDialogSection({
   | "tooMany"
   | "total"
 >) {
+  const form = useFormDialogForm(checkoutSchema, { accountId, paymentDate });
   return (
-    <Dialog open={confirmPay} onOpenChange={setConfirmPay}>
-      <DialogContent className="max-w-xl">
-        <DialogHeader>
-          <DialogTitle>{t("confirmTitle")}</DialogTitle>
-          <DialogDescription>{t("confirmHint")}</DialogDescription>
-        </DialogHeader>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label className="space-y-1.5 text-sm">
-            {t("payFrom")}
-            <UnifiedAccountPicker
-              options={cashAccounts.map((account) => ({ value: String(account.id), name: account.name }))}
-              value={accountId}
-              onChange={setAccountId}
-              placeholder={t("chooseAccount")}
-              ariaLabel={t("payFrom")}
-            />
-          </label>
-          <label className="space-y-1.5 text-sm">
-            {t("paymentDate")}
-            <Input
-              aria-label={t("paymentDate")}
-              type="date"
-              value={paymentDate}
-              onChange={(event) => setPaymentDate(event.target.value)}
-            />
-          </label>
-        </div>
-        <div className="max-h-[250px] overflow-y-auto rounded-lg border max-sm:max-h-none max-sm:overflow-visible">
-          {chosen.map((row) => (
-            <ChosenDay key={row.date + ":" + row.workerId} row={row} t={t} />
-          ))}
-        </div>
-        <div className="flex justify-between text-base font-bold">
-          <span>{t("total")}</span>
-          <span>{usd(total)}</span>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => setConfirmPay(false)}>
-            {t("cancel")}
-          </Button>
-          <Button
-            disabled={pay.isPending || !chosen.length || !accountId || !isDate(paymentDate) || tooMany}
-            onClick={() => pay.mutate()}
-          >
-            {pay.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
-            {t("approvePay")} {usd(total)}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={confirmPay}
+      onOpenChange={setConfirmPay}
+      form={form}
+      title={t("confirmTitle")}
+      description={t("confirmHint")}
+      resetValues={{ accountId, paymentDate }}
+      onSubmit={(values) => {
+        // The page keeps the account and date for the next payment.
+        setAccountId(values.accountId);
+        setPaymentDate(values.paymentDate);
+        return pay.mutateAsync(values);
+      }}
+      pending={pay.isPending}
+      submit={{
+        disabled: !chosen.length || !isDate(form.watch("paymentDate")) || tooMany,
+        label: [t("approvePay"), usd(total)].join(" "),
+      }}
+      cancel={{ label: t("cancel") }}
+      otherErrors="caller"
+      contentClassName="max-w-xl"
+    >
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <FormAccountField
+          control={form.control}
+          name="accountId"
+          label={t("payFrom")}
+          options={cashAccounts.map((account) => ({ value: String(account.id), name: account.name }))}
+          placeholder={t("chooseAccount")}
+        />
+        <FormTextField
+          control={form.control}
+          name="paymentDate"
+          label={t("paymentDate")}
+          inputProps={{ type: "date" }}
+        />
+      </div>
+      <div className="max-h-[250px] overflow-y-auto rounded-lg border max-sm:max-h-none max-sm:overflow-visible">
+        {chosen.map((row) => (
+          <ChosenDay key={row.date + ":" + row.workerId} row={row} t={t} />
+        ))}
+      </div>
+      <div className="flex justify-between text-base font-bold">
+        <span>{t("total")}</span>
+        <span>{usd(total)}</span>
+      </div>
+    </FormDialog>
   );
 }

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { ChevronDown, ChevronUp, GitBranch, Trash2 } from "lucide-react";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import type { StockTransferRevision } from "./types";
 import { confirmAction } from "@/components/ConfirmHost";
 import { RevisionHistoryLines } from "./RevisionHistoryLines";
@@ -13,6 +13,7 @@ import { API } from "@/lib/api/endpoints";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { stockTransferOrderCatalog, stockTransferOrderText } from "@/i18n/catalog/stock-transfer-order";
+import { refreshLists } from "@/lib/refreshGroups";
 
 type RevisionHistoryPanelProps = {
   editVoucherId: number | null;
@@ -28,9 +29,7 @@ async function setRevisionOptional(revisionId: number, transferId: number, check
       optional: checked,
     });
   } finally {
-    void queryClient.invalidateQueries({
-      queryKey: [API.stockTransfers.root.path, transferId, "revisions"],
-    });
+    refreshLists([[API.stockTransfers.root.path, transferId, "revisions"]]);
   }
 }
 
@@ -45,9 +44,7 @@ async function deleteRevision(revision: StockTransferRevision, transferId: numbe
   )
     return;
   await apiRequest("DELETE", `/api/stock-transfer-revisions/${revision.id}`);
-  void queryClient.invalidateQueries({
-    queryKey: [API.stockTransfers.root.path, transferId, "revisions"],
-  });
+  refreshLists([[API.stockTransfers.root.path, transferId, "revisions"]]);
 }
 
 export function RevisionHistoryPanel({

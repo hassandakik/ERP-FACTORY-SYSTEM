@@ -234,7 +234,7 @@ export function CutoverPhase3Locked({
   );
 }
 
-export function SupplierMappingPager({
+export function SupplierMappingActions({
   audit,
   rowCount,
   verifyDisabled,
@@ -244,20 +244,9 @@ export function SupplierMappingPager({
   verifyDisabled: boolean;
 }) {
   const { t, tNode } = useModuleTranslation(poimportCatalog);
-  const { page, busy, draft } = audit;
+  const { draft } = audit;
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Button variant="outline" type="button" disabled={page === 0 || busy} onClick={() => audit.setPage((p) => p - 1)}>
-        {t("poimport.previous")}
-      </Button>
-      <Button
-        variant="outline"
-        type="button"
-        disabled={(page + 1) * 50 >= rowCount || busy}
-        onClick={() => audit.setPage((p) => p + 1)}
-      >
-        {t("poimport.next")}
-      </Button>
       <span className="text-sm">{tNode("poimport.decisions", { count: Object.keys(draft).length, rowCount })}</span>
       <Button type="button" disabled={verifyDisabled} onClick={() => audit.verify.mutate()}>
         {audit.verify.isPending ? t("poimport.recheckingEvidence") : t("poimport.verifyMappingAndBalances")}

@@ -1,16 +1,9 @@
+import { ScanRemovalQuestions } from "./ScanRemovalQuestions";
 import { AlertTriangle, CheckCircle2, Loader2, ScanLine, XCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { MobileBarcodeScanner } from "@/components/MobileBarcodeScanner";
 import { useFactoryLoadingDispatchScannerState, type Props } from "./useFactoryLoadingDispatchScannerState";
 import { FactoryLoadingDispatchScannerCardSection } from "./FactoryLoadingDispatchScannerCardSection";
@@ -63,37 +56,6 @@ export default function FactoryLoadingDispatchScanner(props: Props & { embedded?
     writable,
   } = useFactoryLoadingDispatchScannerState(props);
 
-  const renderDialogDescription = () => (
-    <DialogContent className="max-w-md">
-      <DialogHeader>
-        <DeleteAllVerifiedScansDialog bulkMode={bulkMode} />
-        <DialogDescription>
-          {tNode("factory-loading.theOperationIsAtomic", {
-            value:
-              bulkMode === "all"
-                ? t("factory-loading.thisRemovesAllActive", { count: String(active.length) })
-                : t("factory-loading.thisRemovesSelectedActive", { count: String(activeSelection.length) }),
-          })}
-        </DialogDescription>
-      </DialogHeader>
-      <DialogFooter>
-        <Button variant="outline" disabled={bulkBusy} onClick={() => setBulkMode(null)}>
-          {t("factory-loading.cancel")}
-        </Button>
-        <Button
-          variant="destructive"
-          disabled={
-            bulkBusy || !canCorrect || pendingCount > 0 || (bulkMode === "selected" && activeSelection.length === 0)
-          }
-          onClick={() => void removeBulk()}
-          data-testid="button-confirm-bulk-dispatch-removal"
-        >
-          {bulkBusy && <Loader2 className="me-1.5 h-4 w-4 animate-spin" />}
-          {bulkMode === "all" ? t("factory-loading.deleteAllScans") : t("factory-loading.deleteSelectedScans")}
-        </Button>
-      </DialogFooter>
-    </DialogContent>
-  );
   return (
     <div className={embedded ? "space-y-3" : "space-y-4"} data-testid="dispatch-verification-scanner">
       <Card
@@ -194,62 +156,11 @@ export default function FactoryLoadingDispatchScanner(props: Props & { embedded?
         visibleCount={visibleCount}
         visibleScans={visibleScans}
       />
-      <Dialog
-        open={bulkMode !== null}
-        onOpenChange={(open) => {
-          if (!open && !bulkBusy) setBulkMode(null);
-        }}
-      >
-        {renderDialogDescription()}
-      </Dialog>
-
-      <Dialog
-        open={Boolean(correction)}
-        onOpenChange={(open) => {
-          if (!open && !correcting) setCorrection(null);
-        }}
-      >
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>{t("factory-loading.correctDispatchVerification")}</DialogTitle>
-            <DialogDescription>
-              {tNode("factory-loading.removeFromActiveTruck", {
-                baleReference: correction?.baleReference || t("factory-loading.thisBale"),
-              })}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="outline" disabled={correcting} onClick={() => setCorrection(null)}>
-              {t("factory-loading.cancel")}
-            </Button>
-            <Button
-              variant="destructive"
-              disabled={correcting || !canCorrect || !correction}
-              onClick={() => void removeScan()}
-              data-testid="button-confirm-dispatch-correction"
-            >
-              {correcting && <Loader2 className="me-1.5 h-4 w-4 animate-spin" />}{" "}
-              {t("factory-loading.removeVerification")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ScanRemovalQuestions
+        {...{ active, activeSelection, bulkBusy, bulkMode, canCorrect, correcting, correction, pendingCount }}
+        {...{ removeBulk, removeScan, setBulkMode, setCorrection }}
+      />
     </div>
-  );
-}
-
-function DeleteAllVerifiedScansDialog({
-  bulkMode,
-}: {
-  bulkMode: ReturnType<typeof useFactoryLoadingDispatchScannerState>["bulkMode"];
-}) {
-  const { t } = useModuleTranslation(factoryLoadingCatalog);
-  return (
-    <DialogTitle>
-      {bulkMode === "all"
-        ? t("factory-loading.deleteAllVerifiedScans")
-        : t("factory-loading.deleteSelectedVerifiedScans")}
-    </DialogTitle>
   );
 }
 

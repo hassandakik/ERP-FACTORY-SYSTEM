@@ -3,13 +3,10 @@ import type { SupplierDayRow } from "@/pages/factory/productioncomparison/types"
 import { type DataTableColumn, DataTable } from "@/components/ui/data-table";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ChevronDown, Layers3 } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { MultiSelectFilter } from "./MultiSelectFilter";
-import { DiffCell } from "./DiffCell";
-import { SupplierDailyTrend } from "./SupplierDailyTrend";
+import { SupplierMixTable } from "./SupplierMixTable";
 import type { ProductionComparisonModel } from "../useProductionComparisonModel";
 import { useProductionSupplierColumnRules } from "../productionComparisonColumnRules";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -56,44 +53,7 @@ export function SupplierMixSection({ m }: { m: ProductionComparisonModel }) {
   const { labelA, labelB, costsHidden } = m;
   const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
   const fmtUsd = useDisplayUsdFormatter();
-  const costPerKgUsd = (cost: number, kg: number) => (kg > 0 ? fmtUsd(cost / kg, 4) : "—");
   const { summary, daily } = useProductionSupplierColumnRules(m);
-  const renderTableHead = () => (
-    <TableRow className="bg-muted/80 hover:bg-muted/80 dark:bg-[hsl(var(--factory-hue)_44%_17%)] dark:hover:bg-[hsl(var(--factory-hue)_44%_17%)]">
-      <TableHead className="w-9">#</TableHead>
-      <TableHead className="min-w-[150px] font-semibold">{t("factory-production.supplier")}</TableHead>
-      <TableHead className="min-w-[105px] text-end font-semibold text-brand-soft-foreground">
-        {tNode("factory-production.kg11", { labelA })}
-      </TableHead>
-      {!costsHidden && (
-        <TableHead className="text-end font-semibold text-brand-soft-foreground">
-          {tNode("factory-production.cost2", { labelA })}
-        </TableHead>
-      )}
-      {!costsHidden && (
-        <TableHead className="text-end font-semibold text-brand-soft-foreground">
-          {tNode("factory-production.rateKg", { labelA })}
-        </TableHead>
-      )}
-      <TableHead className="text-end font-semibold text-brand-soft-foreground">
-        {tNode("factory-production.kg12", { labelB })}
-      </TableHead>
-      {!costsHidden && (
-        <TableHead className="text-end font-semibold text-brand-soft-foreground">
-          {tNode("factory-production.cost3", { labelB })}
-        </TableHead>
-      )}
-      {!costsHidden && (
-        <TableHead className="text-end font-semibold text-brand-soft-foreground">
-          {tNode("factory-production.rateKg2", { labelB })}
-        </TableHead>
-      )}
-      <TableHead className="text-end font-semibold">{t("factory-production.kgDiff")}</TableHead>
-      {!costsHidden && <TableHead className="text-end font-semibold">{t("factory-production.costDiff")}</TableHead>}
-      <TableHead className="text-end font-semibold">{t("factory-production.change")}</TableHead>
-      <TableHead className="text-end font-semibold">{t("factory-production.dailyTrend")}</TableHead>
-    </TableRow>
-  );
   return (
     <>
       {(m.supplierBreakdownA.length > 0 || m.supplierBreakdownB.length > 0) && (
@@ -134,94 +94,7 @@ export function SupplierMixSection({ m }: { m: ProductionComparisonModel }) {
             </div>
           </div>
           <div className="px-4 pt-3">{summary.controls}</div>
-          <Table
-            mobileLayout="cards"
-            data-mobile-card-density="compact"
-            className="text-xs"
-            wrapperClassName="overflow-x-auto"
-          >
-            <TableHeader>{renderTableHead()}</TableHeader>
-            <TableBody>
-              {summary.filteredRows.map((row, index) => {
-                const kd = row.aKg - row.bKg;
-                const cd = row.aCost - row.bCost;
-                const percent = row.bKg > 0 ? (kd / row.bKg) * 100 : null;
-                const resolvePercentClassNameMuted = () =>
-                  percent == null ? (
-                    <span className="text-muted-foreground">{row.aKg > 0 ? t("factory-production.new") : "—"}</span>
-                  ) : (
-                    <span
-                      className={cn(
-                        "font-semibold tabular-nums",
-                        percent > 0
-                          ? "text-success-soft-foreground"
-                          : percent < 0
-                            ? "text-destructive-soft-foreground"
-                            : "text-muted-foreground"
-                      )}
-                    >
-                      {percent > 0 ? "+" : ""}
-                      {percent.toFixed(1)}%
-                    </span>
-                  );
-                return (
-                  <TableRow
-                    key={row.supplier}
-                    className="border-border/40 transition-colors hover:bg-brand/[0.04]/[0.08]"
-                  >
-                    <TableCell className="text-muted-foreground">{index + 1}</TableCell>
-                    <TableCell className="font-semibold">{row.supplier}</TableCell>
-                    <TableCell className="text-end font-semibold tabular-nums">
-                      {tNode("factory-production.kg10", { fmtKg: formatQuantity(row.aKg, 1) })}
-                    </TableCell>
-                    {!costsHidden && (
-                      <TableCell className="text-end tabular-nums text-muted-foreground">{fmtUsd(row.aCost)}</TableCell>
-                    )}
-                    {!costsHidden && (
-                      <TableCell className="text-end tabular-nums text-muted-foreground">
-                        {costPerKgUsd(row.aCost, row.aKg)}
-                      </TableCell>
-                    )}
-                    <TableCell className="text-end tabular-nums">
-                      {tNode("factory-production.kg10", { fmtKg: formatQuantity(row.bKg, 1) })}
-                    </TableCell>
-                    {!costsHidden && (
-                      <TableCell className="text-end tabular-nums text-muted-foreground">{fmtUsd(row.bCost)}</TableCell>
-                    )}
-                    {!costsHidden && (
-                      <TableCell className="text-end tabular-nums text-muted-foreground">
-                        {costPerKgUsd(row.bCost, row.bKg)}
-                      </TableCell>
-                    )}
-                    <TableCell className="text-end">
-                      <DiffCell value={kd} fmt={(n) => (n > 0 ? "+" : "") + formatQuantity(n, 1) + " kg"} />
-                    </TableCell>
-                    {!costsHidden && (
-                      <TableCell className="text-end">
-                        <DiffCell value={cd} fmt={(n) => (n > 0 ? "+" : "") + fmtUsd(Math.abs(n))} />
-                      </TableCell>
-                    )}
-                    <TableCell className="text-end">{resolvePercentClassNameMuted()}</TableCell>
-                    <TableCell className="text-end">
-                      <SupplierDailyTrend rows={m.supplierBreakdownA} supplier={row.supplier} increased={kd >= 0} />
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-              {summary.filteredRows.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={costsHidden ? 7 : 12} className="py-8 text-center text-sm text-muted-foreground">
-                    {summary.active
-                      ? t("factory-production.noSuppliersMatchThe")
-                      : m.hasSupplierFilter
-                        ? t("factory-production.noDataForSelected")
-                        : t("factory-production.noMixBatchData")}
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-            {m.supplierSummary.length > 0 && <SupplierMixTotals m={m} />}
-          </Table>
+          <SupplierMixTable m={m} rows={summary.filteredRows} filtered={summary.active} />
           {/* Daily detail (collapsible-style: always shown when ≤30 rows, hidden behind toggle otherwise) */}
           {m.dailyBreakdown.length > 0 && (
             <details className="group">
@@ -256,53 +129,5 @@ export function SupplierMixSection({ m }: { m: ProductionComparisonModel }) {
         </div>
       )}
     </>
-  );
-}
-
-function SupplierMixTotals({ m }: { m: ProductionComparisonModel }) {
-  const { tNode } = useModuleTranslation(factoryProductionCatalog);
-  const fmtUsd = useDisplayUsdFormatter();
-  const costPerKgUsd = (cost: number, kg: number) => (kg > 0 ? fmtUsd(cost / kg, 4) : "—");
-  return (
-    <TableFooter>
-      <TableRow className="border-t-2 border-brand/30 bg-brand/10 font-bold hover:bg-brand/15">
-        <TableCell className="text-brand-soft-foreground">∑</TableCell>
-        <TableCell className="whitespace-nowrap font-bold text-brand-soft-foreground">
-          {tNode("factory-production.totalSuppliers", { count: m.supplierSummary.length })}
-        </TableCell>
-        <TableCell className="text-end font-bold tabular-nums">
-          {tNode("factory-production.kg10", { fmtKg: formatQuantity(m.totalSupAKg, 1) })}
-        </TableCell>
-        {!m.costsHidden && <TableCell className="text-end font-bold tabular-nums">{fmtUsd(m.totalSupACost)}</TableCell>}
-        {!m.costsHidden && (
-          <TableCell className="text-end font-bold tabular-nums">
-            {costPerKgUsd(m.totalSupACost, m.totalSupAKg)}
-          </TableCell>
-        )}
-        <TableCell className="text-end font-bold tabular-nums">
-          {tNode("factory-production.kg10", { fmtKg: formatQuantity(m.totalSupBKg, 1) })}
-        </TableCell>
-        {!m.costsHidden && <TableCell className="text-end font-bold tabular-nums">{fmtUsd(m.totalSupBCost)}</TableCell>}
-        {!m.costsHidden && (
-          <TableCell className="text-end font-bold tabular-nums">
-            {costPerKgUsd(m.totalSupBCost, m.totalSupBKg)}
-          </TableCell>
-        )}
-        <TableCell className="text-end font-bold">
-          <DiffCell value={m.totalSupKgDiff} fmt={(n) => (n > 0 ? "+" : "") + formatQuantity(n, 1) + " kg"} />
-        </TableCell>
-        {!m.costsHidden && (
-          <TableCell className="text-end font-bold">
-            <DiffCell value={m.totalSupCostDiff} fmt={(n) => (n > 0 ? "+" : "") + fmtUsd(Math.abs(n))} />
-          </TableCell>
-        )}
-        <TableCell className="text-end font-bold tabular-nums">
-          {m.totalSupBKg > 0 ? ((m.totalSupKgDiff / m.totalSupBKg) * 100).toFixed(1) + "%" : "—"}
-        </TableCell>
-        <TableCell className="text-end">
-          <SupplierDailyTrend rows={m.supplierBreakdownA} increased={m.totalSupKgDiff >= 0} />
-        </TableCell>
-      </TableRow>
-    </TableFooter>
   );
 }

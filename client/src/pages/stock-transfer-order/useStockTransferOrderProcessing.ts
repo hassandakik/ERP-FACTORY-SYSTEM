@@ -1,8 +1,7 @@
 // Extracted from ./useStockTransferOrderModel.tsx to keep that module under the source-size cap.
-import { useMutation } from "@tanstack/react-query";
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { useStockTransferOrderWorkflows } from "./useStockTransferOrderWorkflows";
-import { isGloballyHandledError, useStockTransferOrderQueries } from "./useStockTransferOrderQueries";
+import { useStockTransferOrderQueries } from "./useStockTransferOrderQueries";
 import { useStockTransferOrderSelection } from "./useStockTransferOrderSelection";
 import { useStockTransferOrderItemActions } from "./useStockTransferOrderItemActions";
 import {
@@ -11,19 +10,18 @@ import {
   confirmRemoveDraftCharges,
   confirmRepost,
 } from "./stockTransferOrderConfirmations";
-import { useSaveErrorText } from "@/hooks/use-save-error-text";
 import { matchesSavedDraft } from "./stockTransferChargeGuards";
 import { orderShape, type ChargeOrderForm } from "./stockTransferChargeActions";
 import {
   clearSubmittedDraft,
-  invalidateSavedOrderQueries,
+  savedOrderLists,
   savedOrderDestination,
   savedOrderToast,
   submitStockTransferOrder,
-  type StockTransferOrderSaveResult,
 } from "./stockTransferOrderSubmit";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { stockTransferOrderCatalog, stockTransferOrderText } from "@/i18n/catalog/stock-transfer-order";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 export function useStockTransferOrderProcessing({
   draftKey,
@@ -39,7 +37,6 @@ export function useStockTransferOrderProcessing({
   mobileSourceLocationId,
   navigate,
   orderItems,
-  pickerQuantity,
   quantityPicker,
   selectedCompany,
   setAutosaveStatus,
@@ -70,7 +67,6 @@ export function useStockTransferOrderProcessing({
   | "mobileSourceLocationId"
   | "navigate"
   | "orderItems"
-  | "pickerQuantity"
   | "quantityPicker"
   | "selectedCompany"
   | "setAutosaveStatus"
@@ -96,7 +92,6 @@ export function useStockTransferOrderProcessing({
       mobileSelectedItemId,
       mobileSourceLocationId,
       orderItems,
-      pickerQuantity,
       quantityPicker,
       selectedCompany,
       setMobileQty,
@@ -112,27 +107,20 @@ export function useStockTransferOrderProcessing({
       transferDate,
     });
 
-  const saveErrorText = useSaveErrorText();
-  const processOrderMutation = useMutation({
+  const processOrderMutation = useSaveAction({
     mutationFn: (data: ChargeOrderForm) =>
       submitStockTransferOrder({ hasDraft, draftKey, charges, editVoucherId, existingTransfer, existingVoucher }, data),
-    onSuccess: (result: StockTransferOrderSaveResult) => {
+    invalidate: savedOrderLists(editVoucherId),
+    success: (result) => savedOrderToast(result, editVoucherId),
+    onSaved: (result) => {
       clearSubmittedDraft(draftKey);
       setAutosaveStatus("idle");
       setCharges([]);
-      toast(savedOrderToast(result, editVoucherId));
-      invalidateSavedOrderQueries(editVoucherId);
       const destination = savedOrderDestination(result, editVoucherId);
       if (destination) navigate(destination);
     },
-    onError: (error: unknown) => {
-      if (isGloballyHandledError(error)) return;
-      const description =
-        error instanceof Error
-          ? saveErrorText(error, error.message)
-          : stockTransferOrderText("stock-transfer-order.failedToProcessOrder");
-      toast({ title: t("stock-transfer-order.saveFailed"), description, variant: "destructive" });
-    },
+    errorTitle: t("stock-transfer-order.saveFailed"),
+    errorFallback: stockTransferOrderText("stock-transfer-order.failedToProcessOrder"),
   });
   return {
     handleAddToOrder,

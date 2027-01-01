@@ -2,198 +2,204 @@
  * Item-grouped view of the Sales Report Detail page: expandable item rows,
  * per-location sub-rows, and the individual sale records beneath.
  *
- * Extracted from SalesReportDetail.tsx during the P1 god-file split. Purely
- * presentational — grouping, colors, and P/L filtering live in
+ * Purely presentational — grouping, colors, and P/L filtering live in
  * useSalesReportDetailModel. The mobile rendering stays in
- * SalesReportItemMobileView, matching the pre-extraction split.
+ * SalesReportItemMobileView.
  */
-
+import { Badge } from "@/components/ui/badge";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { usePartnerTexts } from "@/hooks/usePartnerName";
-import { Table, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ExpandHeadCell } from "./ExpandHeadCell";
-import { formatNumber } from "@/lib/format";
-import { profitColor } from "../utils";
-import type { SalesReportItemsViewProps } from "./SalesReportItemsViewTypes";
-import { SalesReportItemsViewTableBody } from "./SalesReportItemsViewTableBody";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { salesReportCatalog } from "@/i18n/catalog/sales-report";
-import { type ItemGroup } from "@/pages/salesreportdetail/types";
+import { salesReportCatalog, salesReportText } from "@/i18n/catalog/sales-report";
+import { formatNumber } from "@/lib/format";
+import type { ItemGroup, LocationSummary, SalesReportItem } from "../types";
+import { formatNumericValue } from "../utils";
+import type { SalesReportItemsViewProps } from "./SalesReportItemsViewTypes";
+import {
+  expandColumn,
+  groupFigures,
+  profitFigure,
+  saleFigureColumns,
+  type SaleFigureRow,
+  type SaleFigures,
+} from "./saleFigureColumns";
 
-import { type JSX } from "react";
+type LocationLook = Pick<SalesReportItemsViewProps, "locationColorMap" | "multipleLocations">;
 
-export function SalesReportItemsView({
+type ItemRow = SaleFigureRow &
+  (
+    | { kind: "item"; key: string; open: boolean; group: ItemGroup }
+    | { kind: "location"; key: string; open: boolean; location: LocationSummary }
+    | { kind: "sale"; key: string; item: SalesReportItem }
+  );
+
+function saleFigures(item: SalesReportItem, formatAmount: SalesReportItemsViewProps["formatAmount"]): SaleFigures {
+  const quantity = parseFloat(item.quantity) || 0;
+  const costProfit = parseFloat(item.costProfit) || 0;
+  const perBale = (profit: number) =>
+    profitFigure(quantity > 0 ? formatAmount(Math.abs(profit) / quantity) : "—", profit);
+  return {
+    qty: { text: formatNumericValue(item.quantity) },
+    costPrice: { text: formatAmount(item.costPrice) },
+    pricePerBale: { text: formatAmount(item.actualSellingPrice) },
+    costProfitBale: perBale(costProfit),
+    hassanPrice: { text: formatAmount(item.configuredSellingPrice) },
+    hassanProfitBale: perBale(item.configuredProfit),
+    hassanProfitTotal: profitFigure(formatAmount(Math.abs(item.configuredProfit)), item.configuredProfit),
+    costProfitTotal: profitFigure(formatAmount(Math.abs(costProfit)), costProfit),
+  };
+}
+
+/** Every line on show: items, the locations of open items, and the sales of open locations. */
+function visibleRows({
   itemGroups,
   expandedItems,
-  toggleItem,
   expandedLocations,
-  toggleLocation,
-  locationColorMap,
-  multipleLocations,
-  col,
-  plFilter,
-  totalQty,
-  totalSales,
-  totalCost,
-  totalConfiguredCost,
-  costProfit,
-  configuredProfit,
   formatAmount,
-}: SalesReportItemsViewProps) {
-  const { tNode } = useModuleTranslation(salesReportCatalog);
-  function renderItemTotals() {
-    return (
-      <TableFooter className="sticky bottom-0 bg-background border-t">
-        <TableRow className="font-semibold">
-          <TableCell></TableCell>
-          <TableCell>
-            {tNode("sales-report.totalItems", { count: itemGroups.length, filterSaleLines: filterSaleLines(plFilter) })}
-          </TableCell>
-          {col("qty") && <TableCell className="text-end font-mono">{formatNumber(totalQty)}</TableCell>}
-          {col("costPrice") && (
-            <TableCell className="text-end font-mono text-muted-foreground">
-              {totalQty > 0 ? formatAmount(totalCost / totalQty) : "—"}
-            </TableCell>
-          )}
-          {col("pricePerBale") && (
-            <TableCell className="text-end font-mono">
-              {totalQty > 0 ? formatAmount(totalSales / totalQty) : "—"}
-            </TableCell>
-          )}
-          {col("costProfitBale") && (
-            <TableCell className={`text-end font-mono ${profitColor(costProfit)}`}>
-              {profitPerBale(totalQty, formatAmount, costProfit)}
-            </TableCell>
-          )}
-          {col("hassanPrice") && (
-            <TableCell className="text-end font-mono text-muted-foreground">
-              {renderConfiguredCost(totalQty, formatAmount, totalConfiguredCost)}
-            </TableCell>
-          )}
-          {col("hassanProfitBale") && (
-            <TableCell className={`text-end font-mono ${profitColor(configuredProfit)}`}>
-              {profitPerBale(totalQty, formatAmount, configuredProfit)}
-            </TableCell>
-          )}
-          {col("hassanProfitTotal") && (
-            <TableCell className={`text-end font-mono ${profitColor(configuredProfit)}`}>
-              {formatAmount(Math.abs(configuredProfit))}
-            </TableCell>
-          )}
-          {col("costProfitTotal") && (
-            <TableCell className={`text-end font-mono ${profitColor(costProfit)}`}>
-              {formatAmount(Math.abs(costProfit))}
-            </TableCell>
-          )}
-        </TableRow>
-      </TableFooter>
-    );
-  }
+}: Pick<SalesReportItemsViewProps, "itemGroups" | "expandedItems" | "expandedLocations" | "formatAmount">): ItemRow[] {
+  const locationRows = (itemKey: string, location: LocationSummary): ItemRow[] => {
+    const key = `${itemKey}-${location.locationKey}`;
+    const open = expandedLocations.has(key);
+    const figures = groupFigures(location, formatNumber(location.totalQty), formatAmount);
+    return [
+      { kind: "location", key, open, location, padding: "py-1.5", figures },
+      ...(open ? location.items : []).map((item): ItemRow => ({
+        kind: "sale",
+        key: String(item.id),
+        item,
+        padding: "py-1",
+        figures: saleFigures(item, formatAmount),
+      })),
+    ];
+  };
+  return itemGroups.flatMap((group): ItemRow[] => {
+    const key = String(group.stockItemId);
+    const open = expandedItems.has(key);
+    const figures = groupFigures(group, formatNumber(group.totalQty), formatAmount);
+    return [
+      { kind: "item", key, open, group, padding: "py-2", figures },
+      ...(open ? group.locationBreakdown.flatMap((location) => locationRows(key, location)) : []),
+    ];
+  });
+}
+
+const ROW_LOOK = {
+  item: { testId: "row-item", className: "bg-muted/30 hover-elevate font-medium" },
+  location: { testId: "row-loc", className: "hover-elevate text-sm" },
+  sale: { testId: "row-detail", className: "text-xs bg-muted/10 cursor-default" },
+} as const;
+
+const NAME_INDENT = { item: "", location: "ps-4", sale: "ps-10 text-muted-foreground" } as const;
+
+export function SalesReportItemsView(props: SalesReportItemsViewProps) {
+  const { itemGroups, toggleItem, toggleLocation, col, plFilter, formatAmount } = props;
+  const { t, tNode, partner } = usePartnerTexts(salesReportCatalog);
+  const columns: DataTableColumn<ItemRow>[] = [
+    expandColumn({
+      isOpen: (row) => (row.kind === "sale" ? undefined : row.open),
+      className: (row) => (row.kind === "item" ? "pe-0" : row.kind === "location" ? "pe-0 ps-8" : ""),
+      iconClassName: (row) => (row.kind === "location" ? "h-3.5 w-3.5" : "h-4 w-4"),
+    }),
+    {
+      id: "name",
+      header: t("sales-report.itemLocation"),
+      className: (row) => `${row.padding} ${NAME_INDENT[row.kind]}`,
+      cell: (row) => <RowName row={row} {...props} />,
+      footer: tNode("sales-report.totalItems", {
+        count: itemGroups.length,
+        filterSaleLines: filterSaleLines(plFilter),
+      }),
+    },
+    ...saleFigureColumns<ItemRow>(col, groupFigures(props, formatNumber(props.totalQty), formatAmount), {
+      qty: salesReportText("sales-report.qty"),
+      costPrice: salesReportText("sales-report.costPrice"),
+      partner,
+    }),
+  ];
   return (
-    <>
-      <div className="hidden md:block">
-        <ItemsByLocationTable
-          col={col}
-          expandedItems={expandedItems}
-          expandedLocations={expandedLocations}
-          formatAmount={formatAmount}
-          itemGroups={itemGroups}
-          locationColorMap={locationColorMap}
-          multipleLocations={multipleLocations}
-          toggleItem={toggleItem}
-          toggleLocation={toggleLocation}
-          renderItemTotals={renderItemTotals}
-        />
-      </div>
-    </>
+    <div className="hidden md:block">
+      <DataTable
+        columns={columns}
+        rows={visibleRows(props)}
+        rowKey={(row) => `${row.kind}-${row.key}`}
+        rowProps={(row) => ({
+          "data-testid": `${ROW_LOOK[row.kind].testId}-${row.key}`,
+          className: ROW_LOOK[row.kind].className,
+          tabIndex: row.kind === "sale" ? -1 : 0,
+        })}
+        onRowClick={(row) => {
+          if (row.kind === "item") toggleItem(row.key);
+          if (row.kind === "location") toggleLocation(row.key);
+        }}
+        emptyMessage=""
+        footerWhenEmpty
+        stickyFooter
+      />
+    </div>
   );
 }
 
-function ItemsByLocationTable({
-  col,
-  expandedItems,
-  expandedLocations,
-  formatAmount,
-  itemGroups,
-  locationColorMap,
-  multipleLocations,
-  toggleItem,
-  toggleLocation,
-  renderItemTotals,
-}: {
-  col: (
-    id:
-      | "qty"
-      | "costPrice"
-      | "hassanPrice"
-      | "pricePerBale"
-      | "costProfitBale"
-      | "hassanProfitBale"
-      | "costProfitTotal"
-      | "hassanProfitTotal"
-  ) => boolean;
-  expandedItems: Set<string>;
-  expandedLocations: Set<string>;
-  formatAmount: (amount: number | string | null | undefined) => string;
-  itemGroups: ItemGroup[];
-  locationColorMap: Map<string, { dot: string; text: string; badge: string }>;
-  multipleLocations: boolean;
-  toggleItem: (key: string) => void;
-  toggleLocation: (key: string) => void;
-  renderItemTotals: () => JSX.Element;
-}) {
-  const { t, partner } = usePartnerTexts(salesReportCatalog);
+function RowName({ row, ...look }: { row: ItemRow } & LocationLook) {
+  if (row.kind === "item") return <ItemName group={row.group} {...look} />;
+  if (row.kind === "location") return <LocationName location={row.location} {...look} />;
   return (
-    <Table mobileLayout="cards">
-      <TableHeader className="sticky top-0 z-30 bg-background">
-        <TableRow>
-          <ExpandHeadCell />
-          <TableHead>{t("sales-report.itemLocation")}</TableHead>
-          {col("qty") && <TableHead className="text-end">{t("sales-report.qty")}</TableHead>}
-          {col("costPrice") && <TableHead className="text-end">{t("sales-report.costPrice")}</TableHead>}
-          {col("pricePerBale") && <TableHead className="text-end">{t("sales-report.priceBale")}</TableHead>}
-          {col("costProfitBale") && <TableHead className="text-end">{t("sales-report.costProfitBale")}</TableHead>}
-          {col("hassanPrice") && <TableHead className="text-end">{t("sales-report.hassanSPrice", partner)}</TableHead>}
-          {col("hassanProfitBale") && (
-            <TableHead className="text-end">{t("sales-report.hassanSProfitBale", partner)}</TableHead>
-          )}
-          {col("hassanProfitTotal") && (
-            <TableHead className="text-end">{t("sales-report.hassanSProfit", partner)}</TableHead>
-          )}
-          {col("costProfitTotal") && <TableHead className="text-end">{t("sales-report.costProfit")}</TableHead>}
-        </TableRow>
-      </TableHeader>
-      <SalesReportItemsViewTableBody
-        col={col}
-        expandedItems={expandedItems}
-        expandedLocations={expandedLocations}
-        formatAmount={formatAmount}
-        itemGroups={itemGroups}
-        locationColorMap={locationColorMap}
-        multipleLocations={multipleLocations}
-        toggleItem={toggleItem}
-        toggleLocation={toggleLocation}
-      />
-      {renderItemTotals()}
-    </Table>
+    <div className="flex items-center gap-2">
+      <span className="font-mono text-foreground/80">{row.item.voucherNumber}</span>
+      <span className="text-muted-foreground/60">{row.item.voucherDate?.slice(0, 10)}</span>
+    </div>
+  );
+}
+
+function ItemName({ group, locationColorMap, multipleLocations }: { group: ItemGroup } & LocationLook) {
+  const { tNode } = useModuleTranslation(salesReportCatalog);
+  const count = group.locationBreakdown.length;
+  return (
+    <div className="flex items-center gap-2 flex-wrap">
+      <span>{group.stockItemName}</span>
+      {multipleLocations && count > 1 ? (
+        <div className="flex items-center gap-1">
+          {group.locationBreakdown.map((location) => {
+            const color = locationColorMap.get(location.locationKey);
+            return color ? (
+              <span
+                key={location.locationKey}
+                title={location.locationName}
+                className={`inline-block h-2 w-2 rounded-full ${color.dot}`}
+              />
+            ) : null;
+          })}
+          <span className="text-xs text-muted-foreground">{tNode("sales-report.locs", { count })}</span>
+        </div>
+      ) : (
+        <Badge variant="secondary" className="text-xs font-normal">
+          {tNode("sales-report.locs2", { count })}
+        </Badge>
+      )}
+    </div>
+  );
+}
+
+function LocationName({ location, locationColorMap, multipleLocations }: { location: LocationSummary } & LocationLook) {
+  const { tNode } = useModuleTranslation(salesReportCatalog);
+  const color = multipleLocations ? locationColorMap.get(location.locationKey) : undefined;
+  const sales = tNode("sales-report.sales2", { count: location.items.length });
+  return (
+    <div className="flex items-center gap-2">
+      {color && <span className={`inline-block h-2 w-2 rounded-full shrink-0 ${color.dot}`} />}
+      <span className={color?.text ?? "text-muted-foreground"}>{location.locationName}</span>
+      {multipleLocations ? (
+        <span className={`inline-flex items-center px-1.5 py-0.5 rounded-sm text-xs font-normal ${color?.badge ?? ""}`}>
+          {sales}
+        </span>
+      ) : (
+        <Badge variant="outline" className="text-xs font-normal">
+          {sales}
+        </Badge>
+      )}
+    </div>
   );
 }
 
 function filterSaleLines(plFilter: "all" | "gain" | "loss") {
   return plFilter !== "all" ? `, ${plFilter === "gain" ? "gaining" : "losing"} only` : "";
-}
-
-function profitPerBale(
-  totalQty: number,
-  formatAmount: (amount: number | string | null | undefined) => string,
-  profit: number
-) {
-  return totalQty > 0 ? formatAmount(Math.abs(profit) / totalQty) : "—";
-}
-
-function renderConfiguredCost(
-  totalQty: number,
-  formatAmount: (amount: number | string | null | undefined) => string,
-  totalConfiguredCost: number
-) {
-  return totalQty > 0 ? formatAmount(totalConfiguredCost / totalQty) : "—";
 }

@@ -57,7 +57,7 @@ export function FinalizeProformaSaved({
         />
       </div>
       <div className="flex justify-center pt-2">
-        <Button onClick={handleCloseFinalizeDialog} data-testid="button-done-proforma">
+        <Button type="button" onClick={handleCloseFinalizeDialog} data-testid="button-done-proforma">
           {t("factory-stock.done")}
         </Button>
       </div>

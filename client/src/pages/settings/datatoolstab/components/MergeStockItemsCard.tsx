@@ -18,7 +18,7 @@ import { DataTable } from "@/components/ui/data-table";
 import { useToast } from "@/hooks/use-toast";
 import { StockItemAutocomplete } from "@/components/StockItemAutocomplete";
 import { useQuery } from "@tanstack/react-query";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { Loader2, AlertTriangle, Eye, ArrowLeftRight } from "lucide-react";
 import { formatNumber, formatQuantity } from "@/lib/format";
@@ -262,8 +262,7 @@ export function MergeStockItemsCard({ embedded: _embedded }: { embedded?: boolea
         }),
       });
       refreshLists(refreshGroups.stockItems);
-      void queryClient.invalidateQueries({ queryKey: ["/api/location-summary"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/stats/net-profit"] });
+      refreshLists([["/api/location-summary"], ["/api/stats/net-profit"]]);
       setKeptItem(null);
       setDupItem(null);
       setPreview(null);

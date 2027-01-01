@@ -2,7 +2,6 @@ import { useSaveAction } from "@/hooks/use-save-action";
 import { productImportNotice, sourceImportNotice, detectedColumnLabels } from "./baleImportNotices";
 
 // Extracted from ./useBaleProductsModel.tsx to keep that module under the source-size cap.
-import { queryClient } from "@/lib/queryClient";
 import type { FactoryBaleProduct } from "@shared/schema";
 import { downloadNoPriceBaleOrderSheet, downloadPricedBaleOrderSheet } from "./baleOrderSheetExport";
 import { useBaleProductsState } from "./useBaleProductsState";
@@ -12,6 +11,22 @@ import { baleproductsText } from "@/i18n/catalog/baleproducts";
 import { type ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { type RequestDelegate } from "@/lib/factoryApiHelpers";
 import { type Dispatch, type SetStateAction } from "react";
+import { refreshLists } from "@/lib/refreshGroups";
+
+async function importProducts(recordChanges: ExistingRecordChangeAccess, file: File) {
+  if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
+  const formData = new FormData();
+  formData.append("file", file);
+  const response = await fetch("/api/factory/bale-products/import-excel", {
+    method: "POST",
+    body: formData,
+  });
+  if (!response.ok) {
+    const err = await response.json();
+    throw new Error(err.message || baleproductsText("baleproducts.importFailed"));
+  }
+  return response.json();
+}
 
 export function useBaleProductsMutations({
   activeProducts,
@@ -44,24 +59,13 @@ export function useBaleProductsMutations({
   | "toast"
 >) {
   const importMutation = useSaveAction({
-    mutationFn: async (file: File) => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      const formData = new FormData();
-      formData.append("file", file);
-      const response = await fetch("/api/factory/bale-products/import-excel", {
-        method: "POST",
-        body: formData,
-      });
-      if (!response.ok) {
-        const err = await response.json();
-        throw new Error(err.message || baleproductsText("baleproducts.importFailed"));
-      }
-      return response.json();
-    },
+    mutationFn: (file: File) => importProducts(recordChanges, file),
     onSaved: (result) => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.categories.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory"], exact: false });
+      refreshLists([
+        [API.factory.baleProducts.path],
+        [API.factory.categories.path],
+        { queryKey: ["/api/factory/location-inventory"], exact: false },
+      ]);
 
       const cols = result.detectedColumns || {};
       const detectedInfo = detectedColumnLabels(cols);
@@ -242,10 +246,12 @@ function finishProductEdit(
 ) {
   if (editingProduct && result.product.name !== editingProduct.name) {
     // Factory query keys include URL suffixes and company scopes.
-    void queryClient.invalidateQueries({
-      predicate: ({ queryKey }) => queryKey.some((key) => typeof key === "string" && key.startsWith("/api/factory/")),
-      refetchType: "active",
-    });
+    refreshLists([
+      {
+        predicate: ({ queryKey }) => queryKey.some((key) => typeof key === "string" && key.startsWith("/api/factory/")),
+        refetchType: "active",
+      },
+    ]);
   }
   setEditingProduct(null);
 }

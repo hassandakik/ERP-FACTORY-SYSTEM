@@ -1,7 +1,6 @@
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import { AlertCircle, Check, FileDown, FileSpreadsheet, TrendingDown, TrendingUp, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { formatQuantity } from "@/lib/format";
 import type { ImportPreviewRow } from "../types";
@@ -9,6 +8,9 @@ import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { stockTransferOrderCatalog } from "@/i18n/catalog/stock-transfer-order";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
+import { z } from "zod";
 
 type ImportDialogProps = {
   applyImport: () => void;
@@ -36,6 +38,9 @@ function ImportRowStatus({ status }: { status: ImportPreviewRow["status"] }) {
   );
 }
 
+/** The file's preview is the page's state; the window itself has no typed values. */
+const importSchema = z.object({});
+
 export function ImportDialog({
   applyImport,
   downloadImportTemplate,
@@ -50,158 +55,147 @@ export function ImportDialog({
   setImportPreview,
 }: ImportDialogProps) {
   const { t, tNode } = useModuleTranslation(stockTransferOrderCatalog);
+  const form = useFormDialogForm(importSchema, {});
   const updateCount = importPreview.filter((row) => row.status === "ok" || row.status === "new_item").length;
   const removeCount = importPreview.filter((row) => row.status === "remove").length;
   const unmatchedCount = importPreview.filter((row) => row.status === "not_found").length;
 
   return (
-    <Dialog
+    <FormDialog
       open={importDialogOpen}
       onOpenChange={(open) => {
         setImportDialogOpen(open);
         if (!open) setImportPreview([]);
       }}
+      form={form}
+      title={
+        <span className="flex items-center gap-2">
+          <FileSpreadsheet className="h-4 w-4" />
+          {t("stock-transfer-order.importFromExcel")}
+        </span>
+      }
+      onSubmit={applyImport}
+      // There is nothing to apply until a file has been read.
+      submit={{
+        hidden: importPreview.length === 0,
+        disabled: importPreview.every((row) => row.status === "not_found"),
+        label: t("stock-transfer-order.applyToOrder"),
+        testId: "button-apply-import",
+      }}
+      cancel={{ label: t("stock-transfer-order.cancel"), testId: "button-cancel-import" }}
+      contentClassName="sm:max-w-[680px]"
     >
-      <DialogContent className="sm:max-w-[680px]">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <FileSpreadsheet className="h-4 w-4" />
-            {t("stock-transfer-order.importFromExcel")}
-          </DialogTitle>
-        </DialogHeader>
-
+      {importPreview.length === 0 ? (
         <div className="space-y-4">
-          {importPreview.length === 0 ? (
-            <div className="space-y-4">
-              <p className="text-sm text-muted-foreground">
-                {tNode("stock-transfer-order.uploadAnExcelFile", {
-                  strong: <strong>{t("stock-transfer-order.code")}</strong>,
-                  strong2: <strong>{t("stock-transfer-order.name")}</strong>,
-                  strong3: <strong>{t("stock-transfer-order.qtyChange")}</strong>,
-                })}
-              </p>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={voidAsync(downloadImportTemplate)}
-                  data-testid="button-download-template"
-                >
-                  <FileDown className="h-4 w-4 me-1" />
-                  {t("stock-transfer-order.downloadTemplate")}
-                </Button>
-              </div>
-              <label
-                className="flex flex-col items-center justify-center gap-2 border-2 border-dashed rounded-md p-8 cursor-pointer hover-elevate text-muted-foreground"
-                data-testid="label-import-dropzone"
-                onDragOver={(event) => event.preventDefault()}
-                onDrop={(event) => {
-                  event.preventDefault();
-                  const file = event.dataTransfer.files[0];
-                  if (file) void handleImportFile(file);
-                }}
-              >
-                <input
-                  ref={importFileRef}
-                  type="file"
-                  accept=".xlsx,.xls"
-                  className="hidden"
-                  data-testid="input-import-file"
-                  onChange={(event) => {
-                    const file = event.target.files?.[0];
-                    if (file) void handleImportFile(file);
-                    event.target.value = "";
-                  }}
-                />
-                <Upload className="h-8 w-8 opacity-40" />
-                <span className="text-sm font-medium">
-                  {importLoading ? t("stock-transfer-order.parsing") : t("stock-transfer-order.clickOrDragDrop")}
-                </span>
-                <span className="text-xs">{t("stock-transfer-order.xlsxXlsSupported")}</span>
-              </label>
-              {importLoading && (
-                <p className="text-sm text-center text-muted-foreground">{t("stock-transfer-order.readingFile")}</p>
-              )}
-            </div>
-          ) : (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <div className="flex gap-2 text-xs">
-                  <span className="text-success-soft-foreground font-medium">
-                    {tNode("stock-transfer-order.toUpdate", { updateCount })}
-                  </span>
-                  {removeCount > 0 && (
-                    <span className="text-destructive font-medium">
-                      {tNode("stock-transfer-order.toRemove", { removeCount })}
-                    </span>
-                  )}
-                  {unmatchedCount > 0 && (
-                    <span className="text-muted-foreground">
-                      {tNode("stock-transfer-order.unmatched", { unmatchedCount })}
-                    </span>
-                  )}
-                </div>
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={voidAsync(exportPreviewExcel)}
-                    data-testid="button-export-preview-excel"
-                  >
-                    <FileDown className="h-3 w-3 me-1" />
-                    {t("stock-transfer-order.excel")}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={voidAsync(exportPreviewPDF)}
-                    data-testid="button-export-preview-pdf"
-                  >
-                    <FileDown className="h-3 w-3 me-1" />
-                    PDF
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                      setImportPreview([]);
-                      if (importFileRef.current) importFileRef.current.value = "";
-                    }}
-                    data-testid="button-clear-import"
-                  >
-                    {t("stock-transfer-order.clear")}
-                  </Button>
-                </div>
-              </div>
-
-              <ImportPreviewTable importPreview={importPreview} />
-            </div>
+          <p className="text-sm text-muted-foreground">
+            {tNode("stock-transfer-order.uploadAnExcelFile", {
+              strong: <strong>{t("stock-transfer-order.code")}</strong>,
+              strong2: <strong>{t("stock-transfer-order.name")}</strong>,
+              strong3: <strong>{t("stock-transfer-order.qtyChange")}</strong>,
+            })}
+          </p>
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={voidAsync(downloadImportTemplate)}
+              data-testid="button-download-template"
+            >
+              <FileDown className="h-4 w-4 me-1" />
+              {t("stock-transfer-order.downloadTemplate")}
+            </Button>
+          </div>
+          <label
+            className="flex flex-col items-center justify-center gap-2 border-2 border-dashed rounded-md p-8 cursor-pointer hover-elevate text-muted-foreground"
+            data-testid="label-import-dropzone"
+            onDragOver={(event) => event.preventDefault()}
+            onDrop={(event) => {
+              event.preventDefault();
+              const file = event.dataTransfer.files[0];
+              if (file) void handleImportFile(file);
+            }}
+          >
+            <input
+              ref={importFileRef}
+              type="file"
+              accept=".xlsx,.xls"
+              className="hidden"
+              data-testid="input-import-file"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file) void handleImportFile(file);
+                event.target.value = "";
+              }}
+            />
+            <Upload className="h-8 w-8 opacity-40" />
+            <span className="text-sm font-medium">
+              {importLoading ? t("stock-transfer-order.parsing") : t("stock-transfer-order.clickOrDragDrop")}
+            </span>
+            <span className="text-xs">{t("stock-transfer-order.xlsxXlsSupported")}</span>
+          </label>
+          {importLoading && (
+            <p className="text-sm text-center text-muted-foreground">{t("stock-transfer-order.readingFile")}</p>
           )}
         </div>
+      ) : (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex gap-2 text-xs">
+              <span className="text-success-soft-foreground font-medium">
+                {tNode("stock-transfer-order.toUpdate", { updateCount })}
+              </span>
+              {removeCount > 0 && (
+                <span className="text-destructive font-medium">
+                  {tNode("stock-transfer-order.toRemove", { removeCount })}
+                </span>
+              )}
+              {unmatchedCount > 0 && (
+                <span className="text-muted-foreground">
+                  {tNode("stock-transfer-order.unmatched", { unmatchedCount })}
+                </span>
+              )}
+            </div>
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={voidAsync(exportPreviewExcel)}
+                data-testid="button-export-preview-excel"
+              >
+                <FileDown className="h-3 w-3 me-1" />
+                {t("stock-transfer-order.excel")}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={voidAsync(exportPreviewPDF)}
+                data-testid="button-export-preview-pdf"
+              >
+                <FileDown className="h-3 w-3 me-1" />
+                PDF
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setImportPreview([]);
+                  if (importFileRef.current) importFileRef.current.value = "";
+                }}
+                data-testid="button-clear-import"
+              >
+                {t("stock-transfer-order.clear")}
+              </Button>
+            </div>
+          </div>
 
-        <DialogFooter>
-          <Button
-            variant="outline"
-            onClick={() => {
-              setImportDialogOpen(false);
-              setImportPreview([]);
-            }}
-            data-testid="button-cancel-import"
-          >
-            {t("stock-transfer-order.cancel")}
-          </Button>
-          {importPreview.length > 0 && (
-            <Button
-              onClick={applyImport}
-              disabled={importPreview.every((row) => row.status === "not_found")}
-              data-testid="button-apply-import"
-            >
-              {t("stock-transfer-order.applyToOrder")}
-            </Button>
-          )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          <ImportPreviewTable importPreview={importPreview} />
+        </div>
+      )}
+    </FormDialog>
   );
 }
 

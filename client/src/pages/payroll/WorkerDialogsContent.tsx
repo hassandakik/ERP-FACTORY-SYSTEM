@@ -1,3 +1,4 @@
+import { FormTextField } from "@/components/form-dialog/FormDialogFields";
 import { SalaryCurrencySelector } from "./SalaryCurrencySelector";
 // Extracted from ./WorkerDialogs.tsx
 import { FormDialog } from "@/components/form-dialog/FormDialog";
@@ -65,13 +66,15 @@ export function WorkerDialogsContent({
       resetValues={() => newWorkerForm.getValues()}
       onSubmit={(data) => createWorkerMutation.mutateAsync(data)}
       pending={createWorkerMutation.isPending}
-      submitLabel={t("payroll.createWorker")}
-      pendingLabel={t("payroll.creating2")}
+      submit={{
+        label: t("payroll.createWorker"),
+        pendingLabel: t("payroll.creating2"),
+        testId: "button-submit-new-worker",
+      }}
       otherErrors="caller"
       confirmDiscard={false}
       contentTestId="dialog-new-worker"
-      submitTestId="button-submit-new-worker"
-      cancelTestId="button-cancel-new-worker"
+      cancel={{ testId: "button-cancel-new-worker" }}
     >
       <WorkerNameFields newWorkerForm={newWorkerForm} />
 
@@ -115,18 +118,11 @@ export function WorkerDialogsContent({
         )}
       />
 
-      <FormField
+      <FormTextField
         control={newWorkerForm.control}
         name="department"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>{t("payroll.departmentOptional")}</FormLabel>
-            <FormControl>
-              <Input {...field} data-testid="input-new-worker-department" />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
+        label={t("payroll.departmentOptional")}
+        testId="input-new-worker-department"
       />
 
       <FormField

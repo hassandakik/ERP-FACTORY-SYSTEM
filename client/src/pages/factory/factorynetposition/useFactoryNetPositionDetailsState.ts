@@ -1,6 +1,5 @@
 // Extracted from ./FactoryNetPositionDetails.tsx
 import { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useAccountDisplayOrder } from "@/hooks/useAccountDisplayOrder";
 import { type InlineOrderActions } from "@/components/accounts/InlineOrderButtons";
@@ -21,7 +20,6 @@ export function useFactoryNetPositionDetailsState() {
   // A browser in a different timezone must not pick the accounting cutoff.
   const [asOf, setAsOf] = useState<string>("");
   const [fxHistorySide, setFxHistorySide] = useState<"gain" | "loss" | null>(null);
-  const queryClient = useQueryClient();
   const report = useFactoryNetPositionReport(asOf, false);
   return {
     formatAmount,
@@ -32,7 +30,6 @@ export function useFactoryNetPositionDetailsState() {
     setAsOf,
     setFxHistorySide,
     fxHistorySide,
-    queryClient,
     ...report,
   };
 }

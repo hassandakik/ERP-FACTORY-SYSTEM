@@ -122,17 +122,15 @@ export function ParentCreditAccountSelect({ company }: { company: Pick<Company, 
           data-testid={`input-new-credit-account-${company.id}`}
         />
         <Button
+          type="button"
           size="sm"
           variant="ghost"
           onClick={() => newAccountName && createAccountMutation.mutate(newAccountName)}
+          aria-label={t("settings-preferences.save")}
           disabled={!newAccountName || createAccountMutation.isPending}
           data-testid={`button-save-credit-account-${company.id}`}
         >
-          {createAccountMutation.isPending ? (
-            <Loader2 className="h-3 w-3 animate-spin" />
-          ) : (
-            <Plus className="h-3 w-3" />
-          )}
+          <AddAccountIcon saving={createAccountMutation.isPending} />
         </Button>
         <CancelNewAccountButton setIsCreating={setIsCreating} setNewAccountName={setNewAccountName} company={company} />
       </div>
@@ -166,6 +164,9 @@ export function ParentCreditAccountSelect({ company }: { company: Pick<Company, 
   );
 }
 
+const AddAccountIcon = ({ saving }: { saving: boolean }) =>
+  saving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Plus className="h-3 w-3" />;
+
 function CancelNewAccountButton({
   setIsCreating,
   setNewAccountName,
@@ -178,6 +179,7 @@ function CancelNewAccountButton({
   const { t } = useModuleTranslation(settingsPreferencesCatalog);
   return (
     <Button
+      type="button"
       aria-label={t("settings-preferences.cancel")}
       size="sm"
       variant="ghost"

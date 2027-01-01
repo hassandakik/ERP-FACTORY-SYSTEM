@@ -3,7 +3,6 @@
  * on the proforma and location-inventory screens. Kept here so those screens stay small.
  */
 import React from "react";
-import { TableHead } from "@/components/ui/table";
 import { factorySetupText } from "@/i18n/catalog/factory-setup";
 
 type HeadProps = { className: string; label: string };
@@ -12,13 +11,6 @@ export function SrTh({ className, label }: HeadProps) {
     <th className={className}>
       <span className="sr-only">{label}</span>
     </th>
-  );
-}
-export function SrTableHead({ className, label }: HeadProps) {
-  return (
-    <TableHead className={className}>
-      <span className="sr-only">{label}</span>
-    </TableHead>
   );
 }
 

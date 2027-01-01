@@ -1,10 +1,9 @@
 import { useState } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { z } from "zod";
-import { useMutation, useQuery, type QueryKey } from "@tanstack/react-query";
+import { useQuery, type QueryKey } from "@tanstack/react-query";
 import { requiredText } from "@/components/form-dialog/formSchemas";
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
-import { queryClient } from "@/lib/queryClient";
 import { fetchEmployeeGroupMembers } from "@/lib/api/payrollReads";
 import type { PayrollActionEnv, PayrollMutation } from "./payrollContracts";
 import type { EmployeeGroup } from "./payrollTypes";
@@ -71,22 +70,24 @@ export function useEmployeeGroups(env: PayrollActionEnv): {
 
   const groupMembers = useGroupMembers(selectedGroupForMembers, membersKey);
 
-  const addWorkerToGroupMutation = useMutation({
+  const addWorkerToGroupMutation = usePayrollSaveAction({
     mutationFn: async ({ groupId, employeeId }: MembershipChange) => {
       env.assertCanChangeRecords();
       return env.apiRequest("POST", `/api/employee-groups/${groupId}/members/${employeeId}`, undefined);
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: membersKey }),
-    onError: env.showError(t("payroll.updateFailed")),
+    invalidate: [membersKey],
+    waitForRefresh: true,
+    errorTitle: t("payroll.updateFailed"),
   });
 
-  const removeWorkerFromGroupMutation = useMutation({
+  const removeWorkerFromGroupMutation = usePayrollSaveAction({
     mutationFn: async ({ groupId, employeeId }: MembershipChange) => {
       env.assertCanChangeRecords();
       return env.apiRequest("DELETE", `/api/employee-groups/${groupId}/members/${employeeId}`, undefined);
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: membersKey }),
-    onError: env.showError(t("payroll.updateFailed")),
+    invalidate: [membersKey],
+    waitForRefresh: true,
+    errorTitle: t("payroll.updateFailed"),
   });
 
   return {

@@ -1,8 +1,11 @@
-import { DataTable } from "@/components/ui/data-table";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { downloadJson } from "@/lib/downloadBlob";
-import type { HistoricalOtwPreview, HistoricalOtwPreviewProps } from "./HistoricalOtwPreviewTypes";
+import type {
+  HistoricalOtwCandidate,
+  HistoricalOtwPreview,
+  HistoricalOtwPreviewProps,
+} from "./HistoricalOtwPreviewTypes";
 import { useHistoricalOtwPreview, type HistoricalOtwPreviewState } from "./useHistoricalOtwPreview";
 import {
   HistoricalOtwPreviewSummary,
@@ -21,60 +24,61 @@ type Projection = NonNullable<HistoricalOtwPreview["data"]["groupBridgeProjectio
 function CandidateTable({ otw, props }: { otw: HistoricalOtwPreviewState; props: HistoricalOtwPreviewProps }) {
   const { t } = useModuleTranslation(poimportCatalog);
   const { form, run, pageRows } = otw;
-  return (
-    <Table mobileLayout="cards">
-      <TableHeader>
-        <TableRow>
-          <TableHead>{t("poimport.select")}</TableHead>
-          <TableHead>{t("poimport.containerHeading")}</TableHead>
-          <TableHead>{t("poimport.originalCompany")}</TableHead>
-          <TableHead>{t("poimport.scope")}</TableHead>
-          <TableHead>{t("poimport.originalLandedUsd")}</TableHead>
-          <TableHead>{t("poimport.invoiceCostEvidence")}</TableHead>
-          <TableHead>{t("poimport.reviewedParentJournal")}</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {pageRows.map((c) => (
-          <TableRow key={c.containerId}>
-            <TableCell data-mobile-cell="select">
-              <input
-                className="size-5 accent-primary"
-                aria-label={t("poimport.selectRow", { name: c.containerNumber ?? c.containerId })}
-                type="checkbox"
-                checked={form.chosen.includes(c.containerId)}
-                disabled={run.isPending || (!form.chosen.includes(c.containerId) && form.chosen.length >= 200)}
-                onChange={() => otw.toggle(c.containerId)}
-              />
-            </TableCell>
-            <TableCell data-mobile-cell="title" className="font-semibold [overflow-wrap:anywhere]">
-              {c.containerNumber ?? "#" + c.containerId}
-            </TableCell>
-            <TableCell>{c.companyId ?? props.erpCompanyId}</TableCell>
-            <TableCell>{c.scope}</TableCell>
-            <TableCell>{c.cost ?? t("poimport.unresolved")}</TableCell>
-            <TableCell data-mobile-cell="wide">
-              <input
-                aria-label={t("poimport.costEvidenceFor", { name: c.containerNumber ?? c.containerId })}
-                className="h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 text-base sm:text-sm"
-                disabled={run.isPending || !form.chosen.includes(c.containerId)}
-                value={form.evidence[c.containerId] ?? ""}
-                maxLength={2000}
-                onChange={(e) => otw.setContainerEvidence(c.containerId, e.target.value)}
-              />
-            </TableCell>
-            <TableCell data-mobile-cell="wide">
-              {c.companyId !== undefined && c.companyId !== props.erpCompanyId ? (
-                <ParentProofInputs otw={otw} candidate={c} />
-              ) : (
-                "—"
-              )}
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
-  );
+  const rowName = (c: HistoricalOtwCandidate) => c.containerNumber ?? c.containerId;
+  const columns: DataTableColumn<HistoricalOtwCandidate>[] = [
+    {
+      id: "select",
+      header: t("poimport.select"),
+      phone: "actions",
+      cell: (c) => (
+        <input
+          className="size-5 accent-primary"
+          aria-label={t("poimport.selectRow", { name: rowName(c) })}
+          type="checkbox"
+          checked={form.chosen.includes(c.containerId)}
+          disabled={run.isPending || (!form.chosen.includes(c.containerId) && form.chosen.length >= 200)}
+          onChange={() => otw.toggle(c.containerId)}
+        />
+      ),
+    },
+    {
+      id: "container",
+      header: t("poimport.containerHeading"),
+      phone: "title",
+      className: "font-semibold [overflow-wrap:anywhere]",
+      cell: (c) => c.containerNumber ?? "#" + c.containerId,
+    },
+    { id: "company", header: t("poimport.originalCompany"), cell: (c) => c.companyId ?? props.erpCompanyId },
+    { id: "scope", header: t("poimport.scope"), cell: (c) => c.scope },
+    { id: "landed", header: t("poimport.originalLandedUsd"), cell: (c) => c.cost ?? t("poimport.unresolved") },
+    {
+      id: "evidence",
+      header: t("poimport.invoiceCostEvidence"),
+      phone: "wide",
+      cell: (c) => (
+        <input
+          aria-label={t("poimport.costEvidenceFor", { name: rowName(c) })}
+          className="h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 text-base sm:text-sm"
+          disabled={run.isPending || !form.chosen.includes(c.containerId)}
+          value={form.evidence[c.containerId] ?? ""}
+          maxLength={2000}
+          onChange={(e) => otw.setContainerEvidence(c.containerId, e.target.value)}
+        />
+      ),
+    },
+    {
+      id: "parentJournal",
+      header: t("poimport.reviewedParentJournal"),
+      phone: "wide",
+      cell: (c) =>
+        c.companyId !== undefined && c.companyId !== props.erpCompanyId ? (
+          <ParentProofInputs otw={otw} candidate={c} />
+        ) : (
+          "—"
+        ),
+    },
+  ];
+  return <DataTable columns={columns} rows={pageRows} rowKey={(c) => c.containerId} emptyMessage="" />;
 }
 
 function BridgeProjectionTable({ projection }: { projection: Projection }) {

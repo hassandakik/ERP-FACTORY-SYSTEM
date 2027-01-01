@@ -10,20 +10,14 @@ type FactoryLocationInventoryModel = ReturnType<typeof useFactoryLocationInvento
 import { useState } from "react";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { apiRequest } from "@/lib/queryClient";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormTextField } from "@/components/form-dialog/FormDialogFields";
+import { useLinkedDialogForm } from "@/components/form-dialog/useFormDialogForm";
 
 export function RenameLocationDialog({
   renameDialogOpen,
@@ -67,101 +61,80 @@ export function RenameLocationDialog({
     setRenameDialogOpen(false);
   };
 
+  const form = useLinkedDialogForm({ name: renameInput });
+  const submit = () => {
+    if (!renamingLocation) return;
+    if (deleteMode) deleteLocationMutation.mutate(renamingLocation.id);
+    else if (renameInput.trim()) {
+      renameLocationMutation.mutate({ id: renamingLocation.id, name: renameInput.trim() });
+    }
+  };
+
   return (
-    <Dialog
+    <FormDialog
       open={renameDialogOpen}
       onOpenChange={(open) => {
-        if (!open && !deleteLocationMutation.isPending) closeDialog();
+        if (!open) closeDialog();
       }}
-    >
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>
-            {deleteMode ? t("factory-stock.deleteLocation") : t("factory-stock.manageLocation")}
-          </DialogTitle>
-          <ThisSafelyArchivesHistoricalDialog deleteMode={deleteMode} renamingLocation={renamingLocation} />
-        </DialogHeader>
-
-        {deleteMode ? (
-          <div className="space-y-3 py-2">
-            <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm">
-              {t("factory-stock.aLocationWithStock")}
-            </div>
-          </div>
+      form={form}
+      title={deleteMode ? t("factory-stock.deleteLocation") : t("factory-stock.manageLocation")}
+      description={<LocationDialogDescription deleteMode={deleteMode} renamingLocation={renamingLocation} />}
+      onSubmit={submit}
+      submit={{
+        disabled: deleteMode ? !renamingLocation : !renameInput.trim(),
+        hidden: !recordChanges.allowed,
+        variant: deleteMode ? "destructive" : undefined,
+        label: deleteMode ? t("factory-stock.deleteLocation") : t("factory-stock.rename"),
+        pendingLabel: deleteMode ? t("factory-stock.deleting") : t("factory-stock.saving2"),
+        testId: deleteMode ? "button-delete-location-confirm" : "button-rename-confirm",
+      }}
+      pending={deleteMode ? deleteLocationMutation.isPending : renameLocationMutation.isPending}
+      cancel={{ hidden: deleteMode, label: t("factory-stock.cancel"), testId: "button-rename-cancel" }}
+      otherErrors="caller"
+      extraActions={
+        deleteMode ? (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={deleteLocationMutation.isPending}
+            onClick={() => setDeleteMode(false)}
+          >
+            {t("factory-stock.cancel")}
+          </Button>
         ) : (
-          <div className="py-2">
-            <Input
-              value={renameInput}
-              onChange={(e) => setRenameInput(e.target.value)}
-              placeholder={t("factory-stock.locationName")}
-              data-testid="input-rename-location"
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && recordChanges.allowed && renameInput.trim() && renamingLocation) {
-                  renameLocationMutation.mutate({ id: renamingLocation.id, name: renameInput.trim() });
-                }
-              }}
-              autoFocus
-            />
-          </div>
-        )}
-
-        <DialogFooter className="sm:justify-between">
-          {deleteMode ? (
-            <>
-              <Button
-                variant="outline"
-                disabled={deleteLocationMutation.isPending}
-                onClick={() => {
-                  setDeleteMode(false);
-                }}
-              >
-                {t("factory-stock.cancel")}
-              </Button>
-              {recordChanges.allowed && (
-                <Button
-                  variant="destructive"
-                  onClick={() => renamingLocation && deleteLocationMutation.mutate(renamingLocation.id)}
-                  disabled={!renamingLocation || deleteLocationMutation.isPending}
-                  data-testid="button-delete-location-confirm"
-                >
-                  {deleteLocationMutation.isPending ? t("factory-stock.deleting") : t("factory-stock.deleteLocation")}
-                </Button>
-              )}
-            </>
-          ) : (
-            <>
-              {recordChanges.allowed && (
-                <Button variant="destructive" onClick={() => setDeleteMode(true)} data-testid="button-delete-location">
-                  {t("factory-stock.deleteLocation")}
-                </Button>
-              )}
-              <div className="flex gap-2">
-                <Button variant="outline" onClick={closeDialog} data-testid="button-rename-cancel">
-                  {t("factory-stock.cancel")}
-                </Button>
-                {recordChanges.allowed && (
-                  <Button
-                    onClick={() => {
-                      if (renameInput.trim() && renamingLocation) {
-                        renameLocationMutation.mutate({ id: renamingLocation.id, name: renameInput.trim() });
-                      }
-                    }}
-                    disabled={!renameInput.trim() || renameLocationMutation.isPending}
-                    data-testid="button-rename-confirm"
-                  >
-                    {renameLocationMutation.isPending ? t("factory-stock.saving2") : t("factory-stock.rename")}
-                  </Button>
-                )}
-              </div>
-            </>
-          )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          recordChanges.allowed && (
+            <Button
+              type="button"
+              variant="destructive"
+              className="sm:me-auto"
+              onClick={() => setDeleteMode(true)}
+              data-testid="button-delete-location"
+            >
+              {t("factory-stock.deleteLocation")}
+            </Button>
+          )
+        )
+      }
+    >
+      {deleteMode ? (
+        <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm">
+          {t("factory-stock.aLocationWithStock")}
+        </div>
+      ) : (
+        <FormTextField
+          control={form.control}
+          name="name"
+          label={<span className="sr-only">{t("factory-stock.locationName")}</span>}
+          onValueChange={setRenameInput}
+          inputProps={{ placeholder: t("factory-stock.locationName"), autoFocus: true }}
+          testId="input-rename-location"
+        />
+      )}
+    </FormDialog>
   );
 }
 
-function ThisSafelyArchivesHistoricalDialog({
+function LocationDialogDescription({
   deleteMode,
   renamingLocation,
 }: {
@@ -170,7 +143,7 @@ function ThisSafelyArchivesHistoricalDialog({
 }) {
   const { tNode } = useModuleTranslation(factoryStockCatalog);
   return (
-    <DialogDescription>
+    <>
       {deleteMode ? (
         <>
           {tNode("factory-stock.thisSafelyArchivesHistorical", {
@@ -180,6 +153,6 @@ function ThisSafelyArchivesHistoricalDialog({
       ) : (
         <>{tNode("factory-stock.renameOrDeleteIt", { name: <strong>{renamingLocation?.name}</strong> })}</>
       )}
-    </DialogDescription>
+    </>
   );
 }

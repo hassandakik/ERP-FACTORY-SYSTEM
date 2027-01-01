@@ -1,23 +1,19 @@
 import { PageHeader } from "@/components/PageHeader";
 import { DataTableToolbar } from "@/components/DataTableToolbar";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { Plus, Users, DollarSign } from "lucide-react";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { usePOSCustomersState } from "./usePOSCustomersState";
 import { POSCustomersDialogSection } from "./POSCustomersDialogSection";
 import { POSCustomersSection } from "./POSCustomersSection";
-import { POSCustomerOpeningFields } from "./POSCustomerOpeningFields";
+import { POSCustomerCreateDialog } from "./POSCustomerCreateDialog";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import type { POSCustomer } from "./usePOSCustomersState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog, posText } from "@/i18n/catalog/pos";
-import { voidAsync } from "@/lib/voidAsync";
-import { CustomerBalanceRow } from "./CustomerBalanceRow";
+import { posCustomerBalanceColumns } from "./posCustomerBalanceColumns";
 
 const customerColumns = defineLoadedTableColumns(
   ["name", "phone"] as const,
@@ -110,33 +106,17 @@ export default function POSCustomers() {
         </div>
         <div className="border rounded-xl overflow-hidden">
           <div className="table-responsive">
-            <Table mobileLayout="cards">
-              <TableHeader>
-                <TableRow className="bg-muted/40 hover:bg-muted/40">
-                  <TableHead className="text-xs">
-                    <span className="sm:hidden">{t("pos.pOSCustomers.customerName2")}</span>
-                    <span className="hidden sm:inline">{customerHeaders.render("name", "desktop")}</span>
-                  </TableHead>
-                  <TableHead className="text-xs hidden sm:table-cell">
-                    {customerHeaders.render("phone", "desktop")}
-                  </TableHead>
-                  <TableHead className="text-xs text-end">{t("pos.pOSCustomers.balance")}</TableHead>
-                  <TableHead className="text-xs">{t("pos.pOSCustomers.side")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {displayedCustomers.map((customer) => (
-                  <CustomerBalanceRow key={customer.id} {...{ customer, setStatementCustomer, formatCashAmount }} />
-                ))}
-                {displayedCustomers.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={4} className="py-8 text-center text-sm text-muted-foreground">
-                      {t("pos.pOSCustomers.noCustomersMatchTheseColumnRules")}
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
+            <DataTable
+              columns={posCustomerBalanceColumns(formatCashAmount, (field) => customerHeaders.render(field, "desktop"))}
+              rows={displayedCustomers}
+              rowKey={(customer) => customer.id}
+              rowProps={(customer) => ({
+                className: "hover-elevate",
+                "data-testid": `row-customer-${customer.id}`,
+              })}
+              onRowClick={setStatementCustomer}
+              emptyMessage={t("pos.pOSCustomers.noCustomersMatchTheseColumnRules")}
+            />
           </div>
         </div>
       </div>
@@ -145,57 +125,13 @@ export default function POSCustomers() {
     <div className="w-full min-w-0 max-w-full p-4 md:p-6 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <PageHeader title={t("pos.pOSCustomers.customers")} subtitle={t("pos.manageCustomerAccounts")} />
-        <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-          {canCreateCustomer && (
-            <DialogTrigger asChild>
-              <Button size="sm" data-testid="button-create-customer">
-                <Plus className="me-2 h-4 w-4" />
-                {t("pos.pOSCustomers.newCustomer")}
-              </Button>
-            </DialogTrigger>
-          )}
-          <DialogContent className="max-w-md">
-            <DialogHeader>
-              <DialogTitle>{t("pos.pOSCustomers.createNewCustomer")}</DialogTitle>
-            </DialogHeader>
-            <Form {...form}>
-              <form onSubmit={voidAsync(form.handleSubmit(onSubmit))} className="space-y-4" noValidate>
-                <FormField
-                  control={form.control}
-                  name="legalName"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t("pos.pOSCustomers.customerName")}</FormLabel>
-                      <FormControl>
-                        <Input
-                          {...field}
-                          placeholder={t("pos.pOSCustomers.enterCustomerName")}
-                          data-testid="input-legal-name"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <PhoneNumberSection form={form} />
-                {!isPosCashier && <POSCustomerOpeningFields control={form.control} />}
-                <div className="flex justify-end gap-2 pt-4">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setIsCreateOpen(false)}
-                    data-testid="button-cancel"
-                  >
-                    {t("pos.pOSCustomers.cancel")}
-                  </Button>
-                  <Button type="submit" disabled={createMutation.isPending} data-testid="button-submit-customer">
-                    {createMutation.isPending ? t("pos.creating") : t("pos.createCustomer")}
-                  </Button>
-                </div>
-              </form>
-            </Form>
-          </DialogContent>
-        </Dialog>
+        {canCreateCustomer && (
+          <Button size="sm" onClick={() => setIsCreateOpen(true)} data-testid="button-create-customer">
+            <Plus className="me-2 h-4 w-4" />
+            {t("pos.pOSCustomers.newCustomer")}
+          </Button>
+        )}
+        <POSCustomerCreateDialog {...{ createMutation, form, isCreateOpen, isPosCashier, onSubmit, setIsCreateOpen }} />
       </div>
 
       <div className="flex flex-wrap gap-3">
@@ -283,24 +219,5 @@ export default function POSCustomers() {
         totalDr={totalDr}
       />
     </div>
-  );
-}
-
-function PhoneNumberSection({ form }: { form: ReturnType<typeof usePOSCustomersState>["form"] }) {
-  const { t } = useModuleTranslation(posCatalog);
-  return (
-    <FormField
-      control={form.control}
-      name="phone"
-      render={({ field }) => (
-        <FormItem>
-          <FormLabel>{t("pos.pOSCustomers.phoneNumber")}</FormLabel>
-          <FormControl>
-            <Input {...field} value={field.value || ""} placeholder="+1234567890" data-testid="input-phone" />
-          </FormControl>
-          <FormMessage />
-        </FormItem>
-      )}
-    />
   );
 }

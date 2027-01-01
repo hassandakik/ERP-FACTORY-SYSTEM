@@ -1,10 +1,7 @@
 // Extracted from ./CompanyDataReset.tsx
 import { useSaveAction } from "@/hooks/use-save-action";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import type { Company, LedgerAccount } from "@shared/schema";
@@ -12,7 +9,6 @@ import { API } from "@/lib/api/endpoints";
 import { companyDataResetText as t } from "@/i18n/catalog/company-data-reset";
 
 export function useCompanyDataResetState() {
-  const { toast } = useToast();
   const appMode = useAppMode();
   const modeApiRequest = getApiRequest(appMode);
   const [selectedCompanyId, setSelectedCompanyId] = useState<string>("");
@@ -50,23 +46,19 @@ export function useCompanyDataResetState() {
     errorTitle: t("company-data-reset.resetFailed"),
   });
 
-  const undoMutation = useMutation({
+  const undoMutation = useSaveAction({
     mutationFn: async () => {
-      return modeApiRequest("POST", "/api/admin/undo-company-reset", {
+      const res = await modeApiRequest("POST", "/api/admin/undo-company-reset", {
         companyId: parseInt(selectedCompanyId),
       });
+      return (await res.json()) as { vouchersRestored?: number };
     },
-    onSuccess: async (res) => {
-      const data = (await res.json()) as { vouchersRestored?: number };
-      toast({
-        title: t("company-data-reset.undoComplete"),
-        description: t("company-data-reset.restoredVouchers", { vouchersRestored: String(data.vouchersRestored || 0) }),
-      });
-      void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
-    },
-    onError: saveErrorToast(toast, { title: t("company-data-reset.undoFailed") }),
+    invalidate: [[API.ledgerAccounts.list.path], [API.vouchers.root.path], [API.accounts.all.path]],
+    success: (data) => ({
+      title: t("company-data-reset.undoComplete"),
+      description: t("company-data-reset.restoredVouchers", { vouchersRestored: String(data.vouchersRestored || 0) }),
+    }),
+    errorTitle: t("company-data-reset.undoFailed"),
   });
 
   const handleUndo = () => {

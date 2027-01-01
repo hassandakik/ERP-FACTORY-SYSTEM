@@ -42,12 +42,14 @@ export function EditEntryDialog({ model }: { model: FactoryDaybookModel }) {
       resetValues={startValues}
       onSubmit={(values) => model.wrapAdminAction(() => model.handleEditSubmit(values), t("factory-books.editEntry"))}
       pending={model.editMutation.isPending}
-      submitLabel={t("factory-books.update")}
-      pendingLabel={t("factory-books.updating")}
+      submit={{
+        label: t("factory-books.update"),
+        pendingLabel: t("factory-books.updating"),
+        testId: "button-submit-edit",
+      }}
       otherErrors="caller"
       contentTestId="dialog-edit-daybook"
-      cancelTestId="button-cancel-edit"
-      submitTestId="button-submit-edit"
+      cancel={{ testId: "button-cancel-edit" }}
     >
       {isVoucherBacked && (
         <div

@@ -6,11 +6,12 @@ import { FormTextField } from "@/components/form-dialog/FormDialogFields";
 import { requiredText } from "@/components/form-dialog/formSchemas";
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
 import { saveErrorToast } from "@/lib/saveErrorToast";
+import { refreshLists } from "@/lib/refreshGroups";
 
 export interface CreateLocationDialogProps {
   open: boolean;
@@ -34,7 +35,7 @@ export function useCreateLocationDialog(onCreated?: () => void): {
     },
     onSuccess: () => {
       toast({ title: t("location-inventory.locationCreated") });
-      void queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
+      refreshLists([[API.locations.list.path]]);
       setOpen(false);
       onCreated?.();
     },
@@ -65,10 +66,9 @@ export function CreateLocationDialog({ open, onOpenChange, onCreate, isPending }
       resetValues={{ name: "" }}
       onSubmit={(values) => onCreate(values.name)}
       pending={isPending}
-      submitLabel={t("location-inventory.create")}
+      submit={{ label: t("location-inventory.create"), testId: "button-confirm-create-location" }}
       otherErrors="caller"
       contentClassName="sm:max-w-sm"
-      submitTestId="button-confirm-create-location"
     >
       <FormTextField
         control={form.control}

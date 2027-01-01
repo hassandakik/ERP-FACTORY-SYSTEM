@@ -66,11 +66,9 @@ export function WasteEntryDialog({ open, onOpenChange, form, saving, onSave }: W
         onSubmit={(values) => onSave(wasteEntryPayload(values))}
         otherErrors="caller"
         title={t("factory-raw.addWasteEntry")}
-        submitLabel={t("factory-raw.save")}
-        pendingLabel={t("factory-raw.save")}
+        submit={{ label: t("factory-raw.save"), pendingLabel: t("factory-raw.save"), testId: "button-submit-waste" }}
         pending={saving}
-        hideCancel
-        submitTestId="button-submit-waste"
+        cancel={{ hidden: true }}
       >
         <FormTextField
           control={control}

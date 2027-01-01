@@ -12,7 +12,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { ErpReportExportMenu, ErpReportPrintFooter } from "@/erp-core";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { formatQuantity } from "@/lib/format";
 import { useStockInSalesReportDetailModel } from "./StockInSalesReportDetailModel";
 import { StockInSalesReportStockInTable } from "./StockInSalesReportStockInTable";
@@ -224,24 +224,24 @@ export default function StockInSalesReportDetail() {
           )}
           <div className="overflow-hidden rounded-xl border">
             <div className="max-h-[420px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
-              <Table className="min-w-[1050px]" mobileLayout="cards">
-                {renderAdjustmentHeader(adjustmentsComplete, adjustmentMenus)}
-                <TableBody>
-                  {m.isLoading ? (
-                    Array.from({ length: 3 }).map((_, i) => <LoadingRow key={i} />)
-                  ) : visibleAdjustments.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={9} className="py-8 text-center text-sm text-muted-foreground">
-                        {adjustmentMenus.active
-                          ? t("stock-in-sales-report.noAdjustmentsMatchThe")
-                          : t("stock-in-sales-report.noStockAdjustmentsFound")}
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    visibleAdjustments.map((row) => <AdjustmentRow key={row.id} row={row} m={m} />)
-                  )}
-                </TableBody>
-              </Table>
+              <DataTable
+                className="w-full min-w-[1050px]"
+                columns={ADJUSTMENT_COLUMNS.map((column) => ({
+                  id: column.id,
+                  header: column.label,
+                  headerMenu: adjustmentsComplete ? adjustmentMenus.render(column.id, "desktop") : undefined,
+                  align: column.kind === "number" ? "end" : "start",
+                  ...adjustmentCells(m)[column.id],
+                }))}
+                rows={visibleAdjustments}
+                rowKey={(row) => row.id}
+                loading={m.isLoading}
+                emptyMessage={
+                  adjustmentMenus.active
+                    ? t("stock-in-sales-report.noAdjustmentsMatchThe")
+                    : t("stock-in-sales-report.noStockAdjustmentsFound")
+                }
+              />
             </div>
           </div>
         </section>
@@ -307,27 +307,6 @@ export default function StockInSalesReportDetail() {
   return renderErpReportPrintFooter();
 }
 
-function LoadingRow() {
-  return (
-    <TableRow>
-      <TableCell colSpan={9}>
-        <Skeleton className="h-5 w-full" />
-      </TableCell>
-    </TableRow>
-  );
-}
-
-function renderTableCell(row: StockAdjustmentRow) {
-  return (
-    <TableCell className="font-medium">
-      {row.direction === "In" ? (
-        <StockInSalesReportMessage k="stock-in-sales-report.stockIn" />
-      ) : (
-        <StockInSalesReportMessage k="stock-in-sales-report.stockOut" />
-      )}
-    </TableCell>
-  );
-}
 function stockFlowError(m: ReturnType<typeof useStockInSalesReportDetailModel>) {
   return (
     <div className="rounded-xl border border-destructive/30 p-8 text-center">
@@ -342,93 +321,24 @@ function stockFlowError(m: ReturnType<typeof useStockInSalesReportDetailModel>) 
     </div>
   );
 }
-function renderAdjustmentHeader(
-  adjustmentsComplete: boolean,
-  adjustmentMenus: Pick<ReturnType<typeof useStockReportColumnMenus>, "render">
-) {
-  return (
-    <TableHeader>
-      <TableRow className="bg-muted/40 hover:bg-muted/40">
-        <TableHead>
-          {adjustmentsComplete ? (
-            adjustmentMenus.render("date", "desktop")
-          ) : (
-            <StockInSalesReportMessage k="stock-in-sales-report.date" />
-          )}
-        </TableHead>
-        <TableHead>
-          {adjustmentsComplete ? (
-            adjustmentMenus.render("voucher", "desktop")
-          ) : (
-            <StockInSalesReportMessage k="stock-in-sales-report.voucher" />
-          )}
-        </TableHead>
-        <TableHead>
-          {adjustmentsComplete ? (
-            adjustmentMenus.render("type", "desktop")
-          ) : (
-            <StockInSalesReportMessage k="stock-in-sales-report.type" />
-          )}
-        </TableHead>
-        <TableHead>
-          {adjustmentsComplete ? (
-            adjustmentMenus.render("direction", "desktop")
-          ) : (
-            <StockInSalesReportMessage k="stock-in-sales-report.direction" />
-          )}
-        </TableHead>
-        <TableHead>
-          {adjustmentsComplete ? (
-            adjustmentMenus.render("location", "desktop")
-          ) : (
-            <StockInSalesReportMessage k="stock-in-sales-report.location" />
-          )}
-        </TableHead>
-        <TableHead>
-          {adjustmentsComplete ? (
-            adjustmentMenus.render("item", "desktop")
-          ) : (
-            <StockInSalesReportMessage k="stock-in-sales-report.item" />
-          )}
-        </TableHead>
-        <TableHead className="text-end">
-          {adjustmentsComplete ? (
-            adjustmentMenus.render("qty", "desktop")
-          ) : (
-            <StockInSalesReportMessage k="stock-in-sales-report.qty" />
-          )}
-        </TableHead>
-        <TableHead className="text-end">
-          {adjustmentsComplete ? (
-            adjustmentMenus.render("rate", "desktop")
-          ) : (
-            <StockInSalesReportMessage k="stock-in-sales-report.rate" />
-          )}
-        </TableHead>
-        <TableHead className="text-end">
-          {adjustmentsComplete ? (
-            adjustmentMenus.render("value", "desktop")
-          ) : (
-            <StockInSalesReportMessage k="stock-in-sales-report.value" />
-          )}
-        </TableHead>
-      </TableRow>
-    </TableHeader>
-  );
-}
+type AdjustmentLook = Pick<DataTableColumn<StockAdjustmentRow>, "cell" | "className" | "phone">;
 
-function AdjustmentRow({ row, m }: { row: StockAdjustmentRow; m: StockInSalesReportDetailModel }) {
-  return (
-    <TableRow>
-      <TableCell>{m.displayDate(row.activityDate)}</TableCell>
-      <TableCell className="font-mono">{row.voucherNumber}</TableCell>
-      <TableCell>{row.adjustmentType}</TableCell>
-      {renderTableCell(row)}
-      <TableCell>{row.locationName}</TableCell>
-      <TableCell className="font-medium">{row.stockItemName}</TableCell>
-      <TableCell className="text-end font-mono">{formatQuantity(row.quantity, 0)}</TableCell>
-      <TableCell className="text-end font-mono">{m.rate(row.unitRate)}</TableCell>
-      <TableCell className="text-end font-mono">{m.formatAmount(row.totalValue)}</TableCell>
-    </TableRow>
-  );
-}
+/** What each adjustment column shows, by column id. */
+const adjustmentCells = (m: StockInSalesReportDetailModel): Record<string, AdjustmentLook> => ({
+  date: { cell: (row) => m.displayDate(row.activityDate) },
+  voucher: { cell: (row) => row.voucherNumber, className: "font-mono" },
+  type: { cell: (row) => row.adjustmentType },
+  direction: {
+    cell: (row) => (
+      <StockInSalesReportMessage
+        k={row.direction === "In" ? "stock-in-sales-report.stockIn" : "stock-in-sales-report.stockOut"}
+      />
+    ),
+    className: "font-medium",
+  },
+  location: { cell: (row) => row.locationName },
+  item: { cell: (row) => row.stockItemName, className: "font-medium", phone: "title" },
+  qty: { cell: (row) => formatQuantity(row.quantity, 0), className: "font-mono" },
+  rate: { cell: (row) => m.rate(row.unitRate), className: "font-mono" },
+  value: { cell: (row) => m.formatAmount(row.totalValue), className: "font-mono" },
+});

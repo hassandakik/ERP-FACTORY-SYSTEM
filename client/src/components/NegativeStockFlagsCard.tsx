@@ -10,7 +10,7 @@
 import { formatDateTime } from "@/lib/format";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { useCallback, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,7 +19,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { useOptionalApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { applicationEnglishTranslations, type ApplicationTranslationKey } from "@/i18n/applicationTranslations";
 import { apiRequest } from "@/lib/queryClient";
-import { voidAsync } from "@/lib/voidAsync";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
+import { refreshLists } from "@/lib/refreshGroups";
 
 export interface NegativeStockFlag {
   id: number;
@@ -60,11 +61,12 @@ function FlagRow({
   onResolved: () => void;
 }) {
   const [note, setNote] = useState("");
-  const resolve = useMutation({
+  const resolve = useSaveAction({
     mutationFn: async () => {
       await apiRequest("POST", `${FLAGS_URL}/${flag.id}/resolve`, { note: note.trim() });
     },
-    onSuccess: onResolved,
+    onSaved: onResolved,
+    errorTitle: shownOnScreen,
   });
   const created = formatDateTime(flag.createdAt);
   return (
@@ -124,7 +126,6 @@ export function NegativeStockFlagsCard() {
     [language]
   );
   const [showAll, setShowAll] = useState(false);
-  const queryClient = useQueryClient();
   const status = showAll ? "all" : "open";
   // Always reload on return: the shared defaults keep a cached list, and new
   // flags arrive from PCs without a live update on this endpoint.
@@ -136,7 +137,6 @@ export function NegativeStockFlagsCard() {
 
   if (flags.isLoading || (flags.data && flags.data.state === "hidden")) return null;
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: [FLAGS_URL] });
   const list = flags.data?.state === "ready" ? flags.data.flags : [];
 
   return (
@@ -161,7 +161,7 @@ export function NegativeStockFlagsCard() {
         ) : (
           <ul className="space-y-2">
             {list.map((flag) => (
-              <FlagRow key={flag.id} flag={flag} t={t} onResolved={voidAsync(refresh)} />
+              <FlagRow key={flag.id} flag={flag} t={t} onResolved={() => refreshLists([[FLAGS_URL]])} />
             ))}
           </ul>
         )}

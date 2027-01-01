@@ -1,6 +1,6 @@
 // Extracted from ./useFactoryWorkersRosterModel.ts
 import { useSaveAction } from "@/hooks/use-save-action";
-import { queryClient } from "@/lib/queryClient";
+import { refreshLists } from "@/lib/refreshGroups";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import type { FactoryWorker } from "@shared/schema";
 import { getErrorMessage } from "./factoryWorkerErrors";
@@ -44,7 +44,7 @@ export function useFactoryWorkersImportAndReactivate({
       });
       const result = await res.json();
       if (!res.ok) throw new Error(result.message || t("factory-staff.importFailed"));
-      void queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
+      refreshLists([[API.factory.workers.path]]);
       toast({ title: t("factory-staff.importComplete"), description: describeImport(result) });
     } catch (err: unknown) {
       toast({ title: t("factory-staff.importFailed"), description: getErrorMessage(err), variant: "destructive" });

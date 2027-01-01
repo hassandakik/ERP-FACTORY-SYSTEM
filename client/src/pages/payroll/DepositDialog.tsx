@@ -37,12 +37,10 @@ export function DepositDialog({ open, onOpenChange, selectedEmployee, form, muta
       resetValues={() => form.getValues()}
       onSubmit={(data) => mutation.mutateAsync(data)}
       pending={mutation.isPending}
-      submitLabel={t("payroll.deposit")}
-      pendingLabel={t("payroll.processing2")}
+      submit={{ label: t("payroll.deposit"), pendingLabel: t("payroll.processing2"), testId: "button-submit-deposit" }}
       otherErrors="caller"
       contentTestId="dialog-deposit"
-      submitTestId="button-submit-deposit"
-      cancelTestId="button-cancel-deposit"
+      cancel={{ testId: "button-cancel-deposit" }}
     >
       <FormField
         control={form.control}

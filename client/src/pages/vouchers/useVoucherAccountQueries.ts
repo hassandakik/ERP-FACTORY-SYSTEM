@@ -2,7 +2,7 @@ import { retryVoucherRead } from "./retryVoucherRead";
 // Extracted from ./useVoucherQueries.ts
 import { useState, useEffect } from "react";
 import { useDebounce } from "@/hooks/use-debounce";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { stockItemKeys } from "@/lib/queryKeys";
 import type {
   BankAccount,
@@ -15,6 +15,7 @@ import type {
   Location,
 } from "./voucherTypes";
 import { API } from "@/lib/api/endpoints";
+import { refreshLists } from "@/lib/refreshGroups";
 
 export interface UseVoucherQueriesProps {
   selectedCompany: { id: number; companyType?: string } | null;
@@ -43,7 +44,6 @@ export function useVoucherAccountQueries({
   | "activeTab"
   | "isPOS"
 >) {
-  const queryClient = useQueryClient();
   const [liveAccountSearch, setLiveAccountSearch] = useState("");
   const debouncedAccountSearch = useDebounce(liveAccountSearch, 300);
 
@@ -58,17 +58,11 @@ export function useVoucherAccountQueries({
   // these editor transitions without broad cache churn elsewhere in Vouchers.
   useEffect(() => {
     if (!isStockTransferEditor || !voucherIdToEdit) return;
-    void queryClient.invalidateQueries({
-      queryKey: [API.stockTransfers.root.path, voucherIdToEdit],
-      exact: true,
-      refetchType: "active",
-    });
-    void queryClient.invalidateQueries({
-      queryKey: [API.vouchers.root.path, voucherIdToEdit],
-      exact: true,
-      refetchType: "active",
-    });
-  }, [activeTab, isStockTransferEditor, queryClient, voucherIdToEdit]);
+    refreshLists([
+      { queryKey: [API.stockTransfers.root.path, voucherIdToEdit], exact: true, refetchType: "active" },
+      { queryKey: [API.vouchers.root.path, voucherIdToEdit], exact: true, refetchType: "active" },
+    ]);
+  }, [activeTab, isStockTransferEditor, voucherIdToEdit]);
 
   // Normal Stock Transfer owns its own lightweight stock/location queries inside
   // StockTransferForm. Do not fetch a second copy in the Vouchers shell.

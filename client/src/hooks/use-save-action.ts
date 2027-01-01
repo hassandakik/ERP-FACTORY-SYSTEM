@@ -3,7 +3,6 @@ import {
   useMutation,
   type InvalidateQueryFilters,
   type NetworkMode,
-  type QueryKey,
   type UseMutationResult,
 } from "@tanstack/react-query";
 
@@ -11,6 +10,7 @@ import { useSaveErrorText } from "@/hooks/use-save-error-text";
 import { useToast } from "@/hooks/use-toast";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { queryClient } from "@/lib/queryClient";
+import type { RefreshTargets } from "@/lib/refreshGroups";
 import { isHandledGlobally } from "@/lib/saveErrorToast";
 
 interface SaveMessage {
@@ -20,14 +20,20 @@ interface SaveMessage {
   variant?: "default" | "destructive";
 }
 
-/** Query keys, or filters for anything else, to load again after a save. */
-export type RefreshTargets = readonly (QueryKey | InvalidateQueryFilters)[];
+export type { RefreshTargets };
+
+/** For `errorTitle`: the screen itself shows the failure, so no message is added. */
+export const shownOnScreen = () => undefined;
 
 export interface SaveActionOptions<TData, TVariables> {
   /** Sends the change. Throw (or reject) to report a failure. */
   mutationFn: (variables: TVariables) => Promise<TData>;
   /** "always" for a save that must be tried, and may fail, while the device is offline. */
   networkMode?: NetworkMode;
+  /** Runs as the save starts, before anything is sent: clear the old error, lock the screen. */
+  onStart?: (variables: TVariables) => void;
+  /** Runs as soon as the server accepted, before the lists load again. For a step that must not wait for waitForRefresh. */
+  onAccepted?: (data: TData, variables: TVariables) => void;
   /** What to load again after a save: query keys, or filters for anything else. */
   invalidate?: RefreshTargets | ((data: TData, variables: TVariables) => RefreshTargets);
   /** Keep the save running until the lists are loaded again, so nobody acts on an old row. */
@@ -36,8 +42,11 @@ export interface SaveActionOptions<TData, TVariables> {
   success?: string | SaveMessage | ((data: TData, variables: TVariables) => string | SaveMessage | undefined);
   /** Runs last after a save: close the dialog, clear the form. */
   onSaved?: (data: TData, variables: TVariables) => void;
-  /** Title of the message when the save fails; the server's reason goes under it. */
-  errorTitle: string;
+  /**
+   * Title of the message when the save fails; the server's reason goes under it. As a function it may
+   * return a whole message instead, or nothing when the screen itself shows that failure.
+   */
+  errorTitle: string | ((error: ClientErrorLike, variables: TVariables) => string | SaveMessage | undefined);
   /** Shown when the failure carries no reason of its own. */
   errorFallback?: string;
   /** The reason to show, when the server's own words need changing first. */
@@ -65,6 +74,8 @@ const resolve = <T, TData, TVariables>(
 export function useSaveAction<TData = unknown, TVariables = void>({
   mutationFn,
   networkMode,
+  onStart,
+  onAccepted,
   invalidate = [],
   waitForRefresh = false,
   success,
@@ -79,7 +90,9 @@ export function useSaveAction<TData = unknown, TVariables = void>({
   return useMutation<TData, ClientErrorLike, TVariables>({
     mutationFn: (variables) => mutationFn(variables),
     networkMode,
+    onMutate: (variables) => onStart?.(variables),
     onSuccess: (data, variables) => {
+      onAccepted?.(data, variables);
       const refreshes = resolve(invalidate, data, variables).map((target) =>
         queryClient.invalidateQueries(Array.isArray(target) ? { queryKey: target } : (target as InvalidateQueryFilters))
       );
@@ -94,8 +107,11 @@ export function useSaveAction<TData = unknown, TVariables = void>({
     onError: (error, variables) => {
       onFailed?.(error, variables);
       if (isHandledGlobally(error)) return;
+      const title = resolve(errorTitle, error, variables);
+      if (title === undefined) return;
+      if (typeof title !== "string") return void toast(title);
       const reason = errorText ? errorText(error) : saveErrorText(error ?? {}, errorFallback);
-      toast({ title: errorTitle, description: reason, variant: "destructive" });
+      toast({ title, description: reason, variant: "destructive" });
     },
   });
 }

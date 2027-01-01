@@ -1,19 +1,11 @@
-import type { RecalcRow } from "@/pages/factory/production-raw-stock/rawstockrecalculate/types";
 // Extracted from ./RawStockOperationsPanel.tsx to keep that module under the source-size cap.
-import { Fragment } from "react";
-import { ChevronDown, ChevronRight, Layers } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Layers } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
-import { formatNumber, formatDate, formatUsd } from "@/lib/format";
-import { labelled } from "../../shared/factoryA11yProps";
-import { badgePct, signedUsd, statusBadge } from "./presentation";
 import { getRawStockErrorMessage } from "../useRawStockRecalculate";
 import { useRawStockOperationsPanelState } from "./useRawStockOperationsPanelState";
 import { RawStockRecalcActions } from "./RawStockRecalcActions";
-import { RawStockRecalcContainersHeader } from "./RawStockRecalcContainersHeader";
-import { RawStockRecalcBatchesHeader } from "./RawStockRecalcBatchesHeader";
+import { RawStockRecalcContainersTable } from "./RawStockRecalcContainersTable";
+import { RawStockRecalcBatchesTable } from "./RawStockRecalcBatchesTable";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryRawCatalog, factoryRawText } from "@/i18n/catalog/factory-raw";
@@ -91,12 +83,7 @@ export function RawStockOperationsPanelSection({
                 : ".",
           })}
         </div>
-        <div className="border rounded-md overflow-hidden bg-card shadow-xs">
-          <Table mobileLayout="cards">
-            <RawStockRecalcContainersHeader allSelected={allSelected} toggleAll={toggleAll} />
-            <SelectSection visibleChangedRows={visibleChangedRows} selected={selected} toggleOne={toggleOne} />
-          </Table>
-        </div>
+        <RawStockRecalcContainersTable {...{ allSelected, toggleAll, selected, toggleOne }} rows={visibleChangedRows} />
       </>
     );
   const matchesBatchesLoadingAffectedBatches = () => !batchesLoading && (affectedBatches || []).length === 0;
@@ -163,98 +150,10 @@ export function RawStockOperationsPanelSection({
                   })}
                 </div>
               ) : (
-                <div className="border rounded-md overflow-hidden bg-card shadow-xs">
-                  <Table mobileLayout="cards">
-                    <RawStockRecalcBatchesHeader />
-                    <TableBody>
-                      {(affectedBatches || []).map((b) => (
-                        <Fragment key={b.batchId}>
-                          <TableRow
-                            className="cursor-pointer hover:bg-muted/40"
-                            onClick={() => toggleBatchSourcesExpanded(b.batchId)}
-                            data-testid={`row-affected-batch-${b.batchId}`}
-                          >
-                            <TableCell className="text-muted-foreground">
-                              {expandedBatchSources.has(b.batchId) ? (
-                                <ChevronDown className="h-3.5 w-3.5" />
-                              ) : (
-                                <ChevronRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
-                              )}
-                            </TableCell>
-                            <TableCell
-                              className="font-mono text-xs"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setDetailBatchId(b.batchId);
-                              }}
-                            >
-                              <span className="hover:underline cursor-pointer">{b.batchCode}</span>
-                              {b.name ? <span className="text-muted-foreground"> — {b.name}</span> : null}
-                            </TableCell>
-                            <TableCell className="text-xs text-muted-foreground">
-                              {b.batchDate ? formatDate(b.batchDate) : "—"}
-                            </TableCell>
-                            <TableCell>
-                              <Badge
-                                variant="outline"
-                                className={
-                                  b.wasCompleted
-                                    ? "text-warning-soft-foreground border-warning-soft-border bg-warning-soft"
-                                    : "text-muted-foreground"
-                                }
-                              >
-                                {b.status}
-                              </Badge>
-                            </TableCell>
-                            <TableCell className="text-end font-mono text-xs text-muted-foreground">
-                              {formatNumber(b.totalWeightKg)}
-                            </TableCell>
-                            <TableCell className="text-end font-mono text-xs text-muted-foreground">
-                              {formatNumber(b.weightKgFromSelectedContainers)}
-                            </TableCell>
-                            <TableCell className="text-end font-mono text-xs text-muted-foreground">
-                              {formatUsd(b.oldCostPerKg ?? 0, 6)}
-                            </TableCell>
-                            <TableCell className="text-end font-mono text-xs font-medium">
-                              {formatUsd(b.newCostPerKg ?? 0, 6)}
-                            </TableCell>
-                            <TableCell className="text-end font-mono text-xs">
-                              {signedUsd(b.costDifferencePerKg ?? 0, 6)}
-                            </TableCell>
-                            <TableCell className="text-end font-mono text-xs">
-                              {signedUsd(b.totalCostDifference ?? 0)}
-                            </TableCell>
-                            <TableCell className="text-end">{badgePct(b.diffPct)}</TableCell>
-                            <TableCell className="text-end font-mono text-xs text-muted-foreground">
-                              {b.baleCount}
-                            </TableCell>
-                          </TableRow>
-                          {expandedBatchSources.has(b.batchId) &&
-                            (b.sourceChanges || []).map((sc) => (
-                              <TableRow key={`${b.batchId}-${sc.containerId}`} className="bg-muted/20">
-                                <TableCell />
-                                <TableCell colSpan={2} className="font-mono text-[11px] text-muted-foreground ps-8">
-                                  ↳ {sc.containerNumber}
-                                </TableCell>
-                                <TableCell />
-                                <TableCell />
-                                <TableCell className="text-end font-mono text-[11px] text-muted-foreground">
-                                  {tNode("factory-raw.kg19", { weightKg: formatNumber(sc.weightKg) })}
-                                </TableCell>
-                                <TableCell className="text-end font-mono text-[11px] text-muted-foreground">
-                                  {formatUsd(sc.oldCostPerKgUsd ?? 0, 6)}
-                                </TableCell>
-                                <TableCell className="text-end font-mono text-[11px]">
-                                  {formatUsd(sc.newCostPerKgUsd ?? 0, 6)}
-                                </TableCell>
-                                <TableCell colSpan={4} />
-                              </TableRow>
-                            ))}
-                        </Fragment>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
+                <RawStockRecalcBatchesTable
+                  {...{ expandedBatchSources, toggleBatchSourcesExpanded, setDetailBatchId }}
+                  batches={affectedBatches || []}
+                />
               )}
               <div className="text-xs text-muted-foreground">{t("factory-raw.clickABatchRow")}</div>
             </div>
@@ -262,55 +161,5 @@ export function RawStockOperationsPanelSection({
         </>
       )}
     </>
-  );
-}
-
-function SelectSection({
-  visibleChangedRows,
-  selected,
-  toggleOne,
-}: {
-  visibleChangedRows: RecalcRow[];
-  selected: Set<number>;
-  toggleOne: (containerId: number) => void;
-}) {
-  const { t } = useModuleTranslation(factoryRawCatalog);
-  return (
-    <TableBody>
-      {visibleChangedRows.map((row) => (
-        <TableRow key={row.containerId} className="group">
-          <TableCell>
-            <Checkbox
-              checked={selected.has(row.containerId)}
-              onCheckedChange={() => toggleOne(row.containerId)}
-              {...labelled(
-                t("factory-raw.select4", { containerNumber: String(row.containerNumber) }),
-                `checkbox-row-${row.containerId}`
-              )}
-            />
-          </TableCell>
-          <TableCell className="font-mono text-xs">{row.containerNumber}</TableCell>
-          <TableCell>{statusBadge(row.containerStatus)}</TableCell>
-          <TableCell className="text-sm">{row.supplierName}</TableCell>
-          <TableCell className="text-end font-mono text-xs text-muted-foreground">
-            {formatNumber(row.receivedKg)}
-          </TableCell>
-          <TableCell className="text-end font-mono text-xs text-muted-foreground">
-            {row.fullyUsed ? (
-              <span className="text-warning-soft-foreground">{t("factory-raw.fullyUsed")}</span>
-            ) : (
-              formatNumber(row.remainingKg)
-            )}
-          </TableCell>
-          <TableCell className="text-end font-mono text-xs text-muted-foreground">
-            {formatUsd(row.old?.costPerKgUsd ?? 0, 6)}
-          </TableCell>
-          <TableCell className="text-end font-mono text-xs font-medium text-foreground">
-            {formatUsd(row.next?.costPerKgUsd ?? 0, 6)}
-          </TableCell>
-          <TableCell className="text-end">{badgePct(row.diffPct)}</TableCell>
-        </TableRow>
-      ))}
-    </TableBody>
   );
 }

@@ -3,30 +3,24 @@ import { type SetStateAction, type Dispatch, useState } from "react";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { useCompany } from "@/contexts/CompanyContext";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import {
   parseCorrectionPaste,
   parseCorrectionRows,
   validQuantity,
   type CorrectionInput,
 } from "./bulkStockCorrectionInput";
-import { StockCorrectionHeadings, CorrectionFilePicker } from "./StockCorrectionHeadings";
+import {
+  CorrectionFilePicker,
+  CorrectionRowsTable,
+  type CorrectionPreview as Preview,
+} from "./StockCorrectionHeadings";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { bulkStockCorrectionText, bulkStockCorrectionCatalog } from "@/i18n/catalog/bulk-stock-correction";
+import { refreshListsAndWait } from "@/lib/refreshGroups";
 
-type Match = {
-  voucherId: number;
-  voucherNumber: string;
-  lineId: number;
-  itemCode: string;
-  token: string;
-  produced: number;
-};
-type Preview = { match: Match | null; message: string };
 type Receipt = { vouchers: number; lines: number; removed: number };
 const endpoint = "/api/stock-adjustments/bulk-correction";
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -130,7 +124,7 @@ function CorrectionWorkspace({ companyId, companyName }: { companyId: number; co
       });
       setReceipt((await response.json()) as Receipt);
       setPreview([]);
-      await queryClient.invalidateQueries();
+      await refreshListsAndWait([{}]);
     } catch (e) {
       setError(bulkStockCorrectionText("bulk-stock-correction.eRunAFreshPreview", { e: errorText(e) }));
       setPreview([]);
@@ -191,54 +185,15 @@ function CorrectionWorkspace({ companyId, companyName }: { companyId: number; co
               {t("bulk-stock-correction.setMatchedRowsFull")}
             </Button>
           </div>
-          <div className="overflow-x-auto">
-            <Table mobileLayout="cards">
-              <StockCorrectionHeadings />
-              <TableBody>
-                {rows.map((r, i) => (
-                  <TableRow key={i}>
-                    <TableCell>{r.date}</TableCell>
-                    <TableCell>{r.location}</TableCell>
-                    <TableCell>{r.name}</TableCell>
-                    <TableCell>{r.produced}</TableCell>
-                    <TableCell>
-                      <Input
-                        type="number"
-                        min={0}
-                        max={r.produced}
-                        step="0.001"
-                        className="w-28"
-                        aria-label={bulkStockCorrectionText("bulk-stock-correction.quantityToRemoveRowNumber", {
-                          number: i + 1,
-                        })}
-                        value={r.remove}
-                        disabled={busy || !!receipt}
-                        onChange={(e) => {
-                          const remove = e.target.value;
-                          setRows((old) => old.map((row, j) => (j === i ? { ...row, remove } : row)));
-                        }}
-                      />
-                    </TableCell>
-                    <TableCell>
-                      {validQuantity(Number(r.remove)) && Number(r.remove) <= r.produced
-                        ? Number((r.produced - Number(r.remove)).toFixed(3))
-                        : t("bulk-stock-correction.invalid")}
-                    </TableCell>
-                    <TableCell>
-                      {preview[i]?.match?.voucherNumber ??
-                        preview[i]?.message ??
-                        t("bulk-stock-correction.notPreviewed")}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-          {duplicate && (
-            <ErrorText role="alert" className="text-sm text-destructive">
-              {t("bulk-stock-correction.duplicateOriginal")}
-            </ErrorText>
-          )}
+          <CorrectionRowsTable
+            rows={rows}
+            preview={preview}
+            disabled={busy || !!receipt}
+            onRemoveChange={(index, remove) =>
+              setRows((old) => old.map((row, j) => (j === index ? { ...row, remove } : row)))
+            }
+          />
+          <DuplicateOriginalError duplicate={duplicate} />
           {!valid && (
             <ErrorText role="alert" className="text-sm text-destructive">
               {t("bulk-stock-correction.everyNonzeroRemoval")}
@@ -305,4 +260,14 @@ function getPreviewRows(
   duplicate: boolean
 ) {
   return preview.length === rows.length && selected.length > 0 && valid && !duplicate;
+}
+
+function DuplicateOriginalError({ duplicate }: { duplicate: boolean }) {
+  const { t } = useModuleTranslation(bulkStockCorrectionCatalog);
+  if (!duplicate) return null;
+  return (
+    <ErrorText role="alert" className="text-sm text-destructive">
+      {t("bulk-stock-correction.duplicateOriginal")}
+    </ErrorText>
+  );
 }

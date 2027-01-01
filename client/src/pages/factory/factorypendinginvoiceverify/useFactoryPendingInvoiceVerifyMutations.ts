@@ -1,13 +1,11 @@
 // Extracted from ./useFactoryPendingInvoiceVerifyModel.tsx to keep that module under the source-size cap.
 import { useSaveAction } from "@/hooks/use-save-action";
 import { getErrorDetails } from "@shared/errorUtils";
-import { useMutation } from "@tanstack/react-query";
-import { keyStartsWith, queryClient } from "@/lib/queryClient";
+import { keyStartsWith } from "@/lib/queryClient";
 import { useFactoryPendingInvoiceVerifyData } from "./useFactoryPendingInvoiceVerifyData";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySalesCatalog, factorySalesText } from "@/i18n/catalog/factory-sales";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 function repricedBalesDescription(data: { updated?: number; repriced?: number; skippedPosted?: number } | undefined) {
   const updated = data?.updated ?? data?.repriced ?? 0;
@@ -34,6 +32,31 @@ function recoveredBalesMessage(data: { message: string; linked: number; notFound
             ),
           })
         : data.message,
+  };
+}
+
+interface RepricedOrder {
+  repriced?: number;
+  retainedPerKg?: number;
+  unmatched?: number;
+  skippedPosted?: number;
+}
+
+function proformaPricesMessage(data: RepricedOrder | undefined, saved: boolean, t: typeof factorySalesText) {
+  const repriced = data?.repriced ?? 0;
+  return {
+    title: saved ? t("factory-sales.savedAgreedPricesApplied2") : t("factory-sales.proformaPricesApplied"),
+    description:
+      factorySalesText("factory-sales.balesRepriced", { count: repriced }) +
+      (saved && data?.retainedPerKg
+        ? `; ${factorySalesText("factory-sales.perKgBaleSRetained", { count: data.retainedPerKg })}`
+        : "") +
+      (saved && data?.unmatched
+        ? `; ${factorySalesText("factory-sales.baleSWithoutASaved", { count: data.unmatched })}`
+        : "") +
+      (data?.skippedPosted
+        ? `; ${factorySalesText("factory-sales.protectedDispatchBaleSSkipped", { count: data.skippedPosted })}`
+        : ""),
   };
 }
 
@@ -150,34 +173,19 @@ export function useFactoryPendingInvoiceVerifyMutations({
     errorTitle: t("factory-sales.autoRecoverFailed"),
   });
 
-  const applyProformaMutation = useMutation({
+  const applyProformaMutation = useSaveAction({
     mutationFn: async (source: number | "saved-agreed") => {
       const body = source === "saved-agreed" ? { source } : { proformaId: source };
       const res = await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/apply-proforma-prices`, body);
       return res.json();
     },
-    onSuccess: (data, source) => {
-      const repriced = data?.repriced ?? 0;
-      const saved = source === "saved-agreed";
-      toast({
-        title: saved ? t("factory-sales.savedAgreedPricesApplied2") : t("factory-sales.proformaPricesApplied"),
-        description:
-          factorySalesText("factory-sales.balesRepriced", { count: repriced }) +
-          (saved && data?.retainedPerKg
-            ? `; ${factorySalesText("factory-sales.perKgBaleSRetained", { count: data.retainedPerKg })}`
-            : "") +
-          (saved && data?.unmatched
-            ? `; ${factorySalesText("factory-sales.baleSWithoutASaved", { count: data.unmatched })}`
-            : "") +
-          (data?.skippedPosted
-            ? `; ${factorySalesText("factory-sales.protectedDispatchBaleSSkipped", { count: data.skippedPosted })}`
-            : ""),
-      });
-      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
+    invalidate: [{ predicate: keyStartsWith(API.factory.customerOrders.path) }],
+    success: (data, source) => proformaPricesMessage(data, source === "saved-agreed", t),
+    onSaved: () => {
       setShowProformaDialog(false);
       setSelectedProformaId("");
     },
-    onError: saveErrorToast(toast, { title: t("factory-sales.updateFailed") }),
+    errorTitle: t("factory-sales.updateFailed"),
   });
 
   const applySellingPricesMutation = useSaveAction({

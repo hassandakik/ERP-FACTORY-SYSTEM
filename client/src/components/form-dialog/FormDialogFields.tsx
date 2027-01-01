@@ -157,7 +157,12 @@ export function FormTextareaField<T extends FieldValues>({
   disabled,
   className,
   textareaProps,
-}: BaseFieldProps<T> & { textareaProps?: TextareaProps }) {
+  onValueChange,
+}: BaseFieldProps<T> & {
+  textareaProps?: TextareaProps;
+  /** Runs after the form value changes (to update dependent fields). */
+  onValueChange?: (value: string) => void;
+}) {
   return (
     <FormField
       control={control}
@@ -169,6 +174,10 @@ export function FormTextareaField<T extends FieldValues>({
             <Textarea
               {...textareaProps}
               {...field}
+              onChange={(event) => {
+                field.onChange(event.target.value);
+                onValueChange?.(event.target.value);
+              }}
               value={field.value ?? ""}
               disabled={disabled ?? field.disabled}
               aria-required={required || undefined}

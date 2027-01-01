@@ -4,10 +4,11 @@ import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { getErrorDetails } from "@shared/errorUtils";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { useSupplierProformasData, type ProformaLine } from "./useSupplierProformasData";
 import { API } from "@/lib/api/endpoints";
 import { supplierProformasText as t } from "@/i18n/catalog/supplier-proformas";
+import { refreshLists } from "@/lib/refreshGroups";
 
 export function useSupplierProformasImportExport({
   importTarget,
@@ -28,9 +29,7 @@ export function useSupplierProformasImportExport({
       return res.json();
     },
     onSuccess: (data) => {
-      void queryClient.invalidateQueries({
-        queryKey: [API.suppliers.list.path, supplierId, "proformas", selectedProformaId],
-      });
+      refreshLists([[API.suppliers.list.path, supplierId, "proformas", selectedProformaId]]);
       toast({
         title: t("supplier-proformas.importComplete"),
         description: t("supplier-proformas.linesImported", { imported: String(data.imported) }),

@@ -1,7 +1,7 @@
 // Extracted from ./FactoryEmployeeWithdrawalsTab.tsx
 import { formatFixed } from "@/lib/format";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useAdminOverride } from "@/hooks/use-admin-override";
@@ -12,6 +12,13 @@ import { API } from "@/lib/api/endpoints";
 import { readEmployeeDirectory } from "../employees/readEmployeeDirectory";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
+
+export const emptyBulkWithdrawal = () => ({
+  date: today(),
+  cashAccountId: "",
+  notes: "",
+  amounts: {} as Record<string, string>,
+});
 
 /** POSTs a withdrawal request; a non-2xx response throws the server message. */
 async function postWithdrawal(url: string, body: Record<string, unknown>) {
@@ -43,13 +50,6 @@ export function useFactoryEmployeeWithdrawalsTabState() {
     cashAccountId: "",
     notes: "",
   });
-
-  const [bulkForm, setBulkForm] = useState({
-    date: today(),
-    cashAccountId: "",
-    notes: "",
-  });
-  const [bulkAmounts, setBulkAmounts] = useState<Record<number, string>>({});
 
   const {
     data: directory,
@@ -99,17 +99,17 @@ export function useFactoryEmployeeWithdrawalsTabState() {
   });
 
   const bulkMutation = useSaveAction({
-    mutationFn: async () => {
+    mutationFn: async (bulk: ReturnType<typeof emptyBulkWithdrawal>) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const withdrawals = employees
-        .filter((e) => bulkAmounts[e.id] && parseFloat(bulkAmounts[e.id]) > 0)
-        .map((e) => ({ employeeId: e.id, amount: bulkAmounts[e.id] }));
+        .filter((e) => bulk.amounts[e.id] && parseFloat(bulk.amounts[e.id]) > 0)
+        .map((e) => ({ employeeId: e.id, amount: bulk.amounts[e.id] }));
       if (withdrawals.length === 0) throw new Error(t("factory-payroll.enterAtLeastOne"));
       return postWithdrawal("/api/factory/employees/bulk-withdraw", {
         withdrawals,
-        date: bulkForm.date,
-        cashAccountId: bulkForm.cashAccountId,
-        notes: bulkForm.notes || undefined,
+        date: bulk.date,
+        cashAccountId: bulk.cashAccountId,
+        notes: bulk.notes || undefined,
       });
     },
     invalidate: [companyQueryKey(API.factory.employees.path, selectedCompany?.id)],
@@ -122,16 +122,9 @@ export function useFactoryEmployeeWithdrawalsTabState() {
     }),
     onSaved: () => {
       setBulkOpen(false);
-      setBulkAmounts({});
-      setBulkForm({ date: today(), cashAccountId: "", notes: "" });
     },
     errorTitle: t("factory-payroll.saveFailed"),
   });
-
-  const bulkTotal = useMemo(
-    () => Object.values(bulkAmounts).reduce((s, v) => s + (parseFloat(v) || 0), 0),
-    [bulkAmounts]
-  );
 
   return {
     wrapAdminAction,
@@ -143,10 +136,6 @@ export function useFactoryEmployeeWithdrawalsTabState() {
     bulkOpen,
     setSingleForm,
     singleForm,
-    bulkForm,
-    setBulkForm,
-    bulkAmounts,
-    setBulkAmounts,
     isError,
     employeesData,
     listComplete,
@@ -155,7 +144,6 @@ export function useFactoryEmployeeWithdrawalsTabState() {
     cashAccounts,
     singleMutation,
     bulkMutation,
-    bulkTotal,
   };
 }
 

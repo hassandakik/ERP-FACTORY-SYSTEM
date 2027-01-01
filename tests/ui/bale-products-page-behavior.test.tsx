@@ -11,7 +11,6 @@ type MutationConfig = {
   mutationFn: (value?: unknown) => Promise<unknown>;
   onSuccess?: (result: unknown, value?: unknown) => void;
   onError?: (error: unknown) => void;
-  onSettled?: () => void;
 };
 
 const harness = vi.hoisted(() => ({
@@ -107,9 +106,8 @@ vi.mock("@tanstack/react-query", async (importOriginal) => ({
     }
     return { data: [] };
   },
-  useMutation: (config: MutationConfig) => ({
-    isPending: false,
-    mutate: vi.fn(async (value?: unknown) => {
+  useMutation: (config: MutationConfig) => {
+    const run = vi.fn(async (value?: unknown) => {
       try {
         const result = await config.mutationFn(value);
         config.onSuccess?.(result, value);
@@ -118,8 +116,9 @@ vi.mock("@tanstack/react-query", async (importOriginal) => ({
         config.onError?.(error);
         throw error;
       }
-    }),
-  }),
+    });
+    return { isPending: false, mutate: run, mutateAsync: run };
+  },
   useInfiniteQuery: () => ({
     data: { pages: [{ values: [], nextOffset: null }] },
     isLoading: false,
@@ -207,6 +206,7 @@ vi.mock("@/components/ui/dialog", () => ({
   Dialog: ({ open, children }: { open?: boolean; children?: ReactNode }) => (open ? <div>{children}</div> : null),
   DialogContent: ({ children }: ChildrenProps) => <div>{children}</div>,
   DialogDescription: ({ children }: ChildrenProps) => <p>{children}</p>,
+  DialogFooter: ({ children }: ChildrenProps) => <div>{children}</div>,
   DialogHeader: ({ children }: ChildrenProps) => <div>{children}</div>,
   DialogTitle: ({ children }: ChildrenProps) => <h2>{children}</h2>,
 }));

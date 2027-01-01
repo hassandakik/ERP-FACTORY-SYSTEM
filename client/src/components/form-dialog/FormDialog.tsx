@@ -25,7 +25,7 @@
  */
 import { ErrorText } from "@/components/error-help/ErrorText";
 import * as React from "react";
-import type { FieldValues, UseFormReturn } from "react-hook-form";
+import type { FieldValues, SubmitErrorHandler, UseFormReturn } from "react-hook-form";
 
 import { FormSubmitButton } from "@/components/FormSubmitButton";
 import { Button } from "@/components/ui/button";
@@ -41,9 +41,30 @@ import { Form } from "@/components/ui/form";
 import { usePhoneSheet } from "@/components/ui/phone-sheet";
 import { cn } from "@/lib/utils";
 import { FORM_MESSAGES } from "./formSchemas";
-import { FORM_DIALOG_TEXT, useFormDialogController } from "./useFormDialogController";
+import { FORM_DIALOG_TEXT, useFormDialogController, type SubmitKey } from "./useFormDialogController";
 
 export { FORM_DIALOG_TEXT };
+
+/** The button that saves. */
+export interface FormDialogSubmit {
+  label?: React.ReactNode;
+  pendingLabel?: string;
+  variant?: React.ComponentProps<typeof Button>["variant"];
+  /** Extra reason to keep the button disabled (a value equal to the current one, a missing lookup). */
+  disabled?: boolean;
+  /** Keep the button pressable while values are invalid, so pressing it says what is missing. Default false. */
+  whenInvalid?: boolean;
+  /** Leave the button out (a view-only user looking at the values). */
+  hidden?: boolean;
+  testId?: string;
+}
+
+/** The button that closes without saving. */
+export interface FormDialogCancel {
+  label?: React.ReactNode;
+  hidden?: boolean;
+  testId?: string;
+}
 
 export interface FormDialogProps<T extends FieldValues> {
   open: boolean;
@@ -56,14 +77,12 @@ export interface FormDialogProps<T extends FieldValues> {
   children: React.ReactNode;
   /** Values the form is reset to each time the dialog opens. */
   resetValues?: T | (() => T);
-  submitLabel?: React.ReactNode;
-  pendingLabel?: string;
-  cancelLabel?: React.ReactNode;
+  submit?: FormDialogSubmit;
+  cancel?: FormDialogCancel;
   /** An external pending flag (a mutation's isPending) on top of the submit's own promise. */
   pending?: boolean;
-  /** Extra reason to keep the submit button disabled (a value equal to the current one, a missing lookup). */
-  submitDisabled?: boolean;
-  submitVariant?: React.ComponentProps<typeof Button>["variant"];
+  /** Called with the invalid fields when a submit is refused, on top of the messages under them. */
+  onInvalid?: SubmitErrorHandler<T>;
   /** Ask before closing with unsaved changes (default true). */
   confirmDiscard?: boolean;
   /** Server paths whose form field has another name. */
@@ -78,15 +97,30 @@ export interface FormDialogProps<T extends FieldValues> {
   otherErrors?: "inline" | "caller";
   /** Actions rendered before Cancel (secondary buttons). */
   extraActions?: React.ReactNode;
-  hideCancel?: boolean;
-  /** Leave out the submit button (a view-only user looking at the values). */
-  hideSubmit?: boolean;
+  /** Runs before Escape closes the dialog; preventDefault keeps it open (Escape first ends an inline edit). */
+  onEscapeKeyDown?: (event: KeyboardEvent) => void;
+  /**
+   * Which key press submits: "enter" (default) in a text field, "ctrl-enter" from
+   * anywhere in the form, or "none" when only the button may save (a list of amounts, a step that posts money):
+   * Enter then only ends the typing.
+   */
+  submitKey?: SubmitKey;
   contentClassName?: string;
   bodyClassName?: string;
   contentTestId?: string;
   formTestId?: string;
-  submitTestId?: string;
-  cancelTestId?: string;
+}
+
+const PHONE_SHEET_CLASS =
+  "min-h-[calc(var(--erp-visual-viewport-height,var(--app-viewport-height,100dvh))-0.75rem)] content-start";
+
+function FormDialogHeading({ title, description }: { title: React.ReactNode; description?: React.ReactNode }) {
+  return (
+    <DialogHeader>
+      <DialogTitle>{title}</DialogTitle>
+      {description ? <DialogDescription>{description}</DialogDescription> : null}
+    </DialogHeader>
+  );
 }
 
 function FormDialogFeedback({ formError, invalid }: { formError: string | null; invalid: boolean }) {
@@ -114,56 +148,38 @@ function FormDialogFeedback({ formError, invalid }: { formError: string | null; 
 
 interface FormDialogActionsProps {
   extraActions?: React.ReactNode;
-  hideCancel: boolean;
-  hideSubmit: boolean;
+  submit: FormDialogSubmit;
+  cancel: FormDialogCancel;
   busy: boolean;
+  invalid: boolean;
   onCancel: () => void;
-  cancelLabel: React.ReactNode;
-  cancelTestId?: string;
-  submitLabel: React.ReactNode;
-  pendingLabel: string;
-  submitVariant?: React.ComponentProps<typeof Button>["variant"];
-  submitBlocked: boolean;
-  submitTestId?: string;
 }
 
-function FormDialogActions({
-  extraActions,
-  hideCancel,
-  hideSubmit,
-  busy,
-  onCancel,
-  cancelLabel,
-  cancelTestId,
-  submitLabel,
-  pendingLabel,
-  submitVariant,
-  submitBlocked,
-  submitTestId,
-}: FormDialogActionsProps) {
+function FormDialogActions({ extraActions, submit, cancel, busy, invalid, onCancel }: FormDialogActionsProps) {
   return (
     <DialogFooter>
       {extraActions}
-      {hideCancel ? null : (
-        <Button type="button" variant="outline" onClick={onCancel} disabled={busy} data-testid={cancelTestId}>
-          {cancelLabel}
+      {cancel.hidden ? null : (
+        <Button type="button" variant="outline" onClick={onCancel} disabled={busy} data-testid={cancel.testId}>
+          {cancel.label ?? FORM_DIALOG_TEXT.cancel}
         </Button>
       )}
-      {hideSubmit ? null : (
+      {submit.hidden ? null : (
         <FormSubmitButton
           pending={busy}
-          pendingLabel={pendingLabel}
-          variant={submitVariant}
-          disabled={submitBlocked}
-          data-testid={submitTestId}
+          pendingLabel={submit.pendingLabel ?? FORM_DIALOG_TEXT.pending}
+          variant={submit.variant}
+          disabled={submit.disabled || (invalid && !submit.whenInvalid)}
+          data-testid={submit.testId}
         >
-          {submitLabel}
+          {submit.label ?? FORM_DIALOG_TEXT.submit}
         </FormSubmitButton>
       )}
     </DialogFooter>
   );
 }
 
+/** On a phone the dialog fills the screen above the keyboard. */
 export function FormDialog<T extends FieldValues>({
   open,
   onOpenChange,
@@ -173,25 +189,21 @@ export function FormDialog<T extends FieldValues>({
   description,
   children,
   resetValues,
-  submitLabel = FORM_DIALOG_TEXT.submit,
-  pendingLabel = FORM_DIALOG_TEXT.pending,
-  cancelLabel = FORM_DIALOG_TEXT.cancel,
+  submit = {},
+  cancel = {},
   pending = false,
-  submitDisabled = false,
-  submitVariant,
+  onInvalid,
   confirmDiscard = true,
   serverFieldMap,
   onSubmitError,
   otherErrors = "inline",
   extraActions,
-  hideCancel = false,
-  hideSubmit = false,
+  onEscapeKeyDown,
+  submitKey = "enter",
   contentClassName,
   bodyClassName,
   contentTestId,
   formTestId,
-  submitTestId,
-  cancelTestId,
 }: FormDialogProps<T>) {
   const sheet = usePhoneSheet();
   const formId = React.useId();
@@ -201,10 +213,12 @@ export function FormDialog<T extends FieldValues>({
     onOpenChange,
     form,
     onSubmit,
+    onInvalid,
     resetValues,
     pending,
-    submitDisabled,
-    hideSubmit,
+    submitDisabled: submit.disabled ?? false,
+    hideSubmit: submit.hidden ?? false,
+    submitKey,
     confirmDiscard,
     serverFieldMap,
     onSubmitError,
@@ -214,25 +228,19 @@ export function FormDialog<T extends FieldValues>({
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : void requestClose())}>
       <DialogContent
-        className={cn(
-          sheet &&
-            "min-h-[calc(var(--erp-visual-viewport-height,var(--app-viewport-height,100dvh))-0.75rem)] content-start",
-          contentClassName
-        )}
+        className={cn(sheet && PHONE_SHEET_CLASS, contentClassName)}
+        onEscapeKeyDown={onEscapeKeyDown}
+        onKeyDown={onFormKeyDown}
         data-testid={contentTestId}
         data-form-dialog="true"
         data-dirty={isDirty ? "true" : undefined}
       >
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          {description ? <DialogDescription>{description}</DialogDescription> : null}
-        </DialogHeader>
+        <FormDialogHeading title={title} description={description} />
         <Form {...form}>
           <form
             id={formId}
             noValidate
             onSubmit={onFormSubmit}
-            onKeyDown={onFormKeyDown}
             className="grid min-w-0 gap-4"
             data-testid={formTestId}
             aria-busy={busy || undefined}
@@ -240,18 +248,9 @@ export function FormDialog<T extends FieldValues>({
             <div className={cn("grid min-w-0 gap-4", bodyClassName)}>{children}</div>
             <FormDialogFeedback formError={formError} invalid={isSubmitted && !isValid} />
             <FormDialogActions
-              extraActions={extraActions}
-              hideCancel={hideCancel}
-              hideSubmit={hideSubmit}
-              busy={busy}
+              {...{ extraActions, submit, cancel, busy }}
+              invalid={!isValid}
               onCancel={() => void requestClose()}
-              cancelLabel={cancelLabel}
-              cancelTestId={cancelTestId}
-              submitLabel={submitLabel}
-              pendingLabel={pendingLabel}
-              submitVariant={submitVariant}
-              submitBlocked={submitDisabled || !isValid}
-              submitTestId={submitTestId}
             />
           </form>
         </Form>

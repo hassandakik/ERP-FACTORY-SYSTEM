@@ -3,11 +3,12 @@ import { useSaveAction } from "@/hooks/use-save-action";
 import { useEffect, useState } from "react";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useQuery } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { blankForm, type Schedule, type Group, type Delivery, type Form } from "./ScheduledWhatsAppMessagesTabHelpers";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { settingsWhatsappCatalog } from "@/i18n/catalog/settings-whatsapp";
+import { refreshLists } from "@/lib/refreshGroups";
 
 function formFromSchedule(item: Schedule): Form {
   return {
@@ -61,8 +62,7 @@ export function useScheduledWhatsAppMessagesTabState() {
   const groups = recipients.filter((r) => r.active && r.isGroup);
 
   const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/message-schedules"] });
-    void queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/message-schedules/history"] });
+    refreshLists([["/api/whatsapp/message-schedules"], ["/api/whatsapp/message-schedules/history"]]);
   };
   const save = useSaveAction({
     mutationFn: async (payload: { id?: string; values: Form }) =>

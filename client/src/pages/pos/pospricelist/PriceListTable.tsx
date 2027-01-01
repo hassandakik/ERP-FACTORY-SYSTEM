@@ -1,4 +1,3 @@
-import { formatNumber } from "@/lib/format";
 /**
  * Price list body: stats pills, the item table with its inline price editor,
  * and the empty/loading/error states.
@@ -12,7 +11,7 @@ import { AlertCircle, Layers, MapPin } from "lucide-react";
 import { useLocation } from "wouter";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 import { cn } from "@/lib/utils";
 import { getDefaultPeriodValue } from "@/components/ui/period-filter";
 import { StockMovementDialog } from "@/pages/location-inventory/StockMovementDialog";
@@ -22,19 +21,16 @@ import type {
   StockMovementPeriod,
 } from "@/pages/location-inventory/locationInventoryTypes";
 import type { PosPriceListModel } from "./usePosPriceListModel";
-import { MasterPriceCells, SingleLocationPriceCell, StatsBar, EmptyState } from "./PriceListTableParts";
+import { StatsBar, EmptyState } from "./PriceListTableParts";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
-import { PriceColumnHeadings } from "./PriceColumnHeadings";
-
-const DASH_WHEN_NONE = { maximumFractionDigits: 3, zero: "—", placeholder: "—" };
+import { priceListColumns } from "./priceListColumns";
 
 function ItemsTable({ model }: { model: PosPriceListModel }) {
   const { t, tNode } = useModuleTranslation(posCatalog);
 
   const {
     isAllMode,
-    showCostPrice,
     canEditPrices: canEdit,
     formatAmount,
     filteredItems,
@@ -86,97 +82,16 @@ function ItemsTable({ model }: { model: PosPriceListModel }) {
         >
           {(["item", "quantity"] as const).map((field) => columnHeaders.render(field, "mobile"))}
         </div>
-        <Table mobileLayout="cards">
-          <PriceColumnHeadings model={model} />
-          <TableBody>
-            {filteredItems.map((item) => (
-              <TableRow
-                key={item.stockItemId}
-                data-testid={`row-price-${item.stockItemId}`}
-                className={cn(canEdit && !isAllMode && "group", model.isItemUnpriced(item) && "bg-warning-soft/50")}
-              >
-                <TableCell data-mobile-cell="title">
-                  <button
-                    type="button"
-                    onClick={() => openItemHistory(item.stockItemId, item.name)}
-                    className="font-medium text-start text-primary hover:underline cursor-pointer"
-                    data-testid={`link-price-history-${item.stockItemId}`}
-                    title={t("pos.priceListTable.viewStockMovementHistory")}
-                  >
-                    {item.name}
-                  </button>
-                </TableCell>
-
-                {showCostPrice && (
-                  <TableCell
-                    className="text-end hidden sm:table-cell text-sm tabular-nums text-muted-foreground"
-                    data-testid={`text-cost-${item.stockItemId}`}
-                  >
-                    {item.costPrice && parseFloat(item.costPrice) > 0 ? formatAmount(parseFloat(item.costPrice)) : "—"}
-                  </TableCell>
-                )}
-                {showCostPrice && (
-                  <TableCell
-                    className="text-end hidden sm:table-cell text-sm tabular-nums text-muted-foreground"
-                    data-testid={`text-offloading-cost-${item.stockItemId}`}
-                  >
-                    {(() => {
-                      const total = parseFloat(item.costPrice ?? "0") + parseFloat(item.offloadingCost ?? "0");
-                      return total > 0 ? formatAmount(total) : "—";
-                    })()}
-                  </TableCell>
-                )}
-
-                {isAllMode ? (
-                  <>
-                    <MasterPriceCells model={model} item={item} />
-                    <TableCell
-                      className="text-end text-sm text-muted-foreground tabular-nums"
-                      data-testid={`text-total-qty-${item.stockItemId}`}
-                    >
-                      {formatNumber(item.totalQuantity ?? "0", DASH_WHEN_NONE)}
-                    </TableCell>
-                  </>
-                ) : (
-                  <>
-                    <TableCell
-                      className="text-end text-sm tabular-nums"
-                      data-testid={`text-highest-sold-${item.stockItemId}`}
-                    >
-                      {item.highestPriceSold == null ? "—" : formatAmount(Number(item.highestPriceSold))}
-                    </TableCell>
-                    <TableCell
-                      className="text-end text-sm tabular-nums"
-                      data-testid={`text-lowest-sold-${item.stockItemId}`}
-                    >
-                      {item.lowestPriceSold == null ? "—" : formatAmount(Number(item.lowestPriceSold))}
-                    </TableCell>
-                    <TableCell
-                      className="text-end text-sm tabular-nums"
-                      data-testid={`text-qty-sold-${item.stockItemId}`}
-                    >
-                      {formatNumber(item.qtySold ?? "0", DASH_WHEN_NONE)}
-                    </TableCell>
-                    <SingleLocationPriceCell model={model} item={item} />
-                    <TableCell
-                      className="text-end hidden sm:table-cell text-sm text-muted-foreground tabular-nums"
-                      data-testid={`text-qty-${item.stockItemId}`}
-                    >
-                      {formatNumber(item.quantity, DASH_WHEN_NONE)}
-                    </TableCell>
-                  </>
-                )}
-              </TableRow>
-            ))}
-            {filteredItems.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={12} className="py-8 text-center text-sm text-muted-foreground">
-                  {t("pos.priceListTable.noPriceListItemsMatchThese")}
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
+        <DataTable
+          columns={priceListColumns(model, openItemHistory)}
+          rows={filteredItems}
+          rowKey={(item) => item.stockItemId}
+          rowProps={(item) => ({
+            "data-testid": `row-price-${item.stockItemId}`,
+            className: cn(canEdit && !isAllMode && "group", model.isItemUnpriced(item) && "bg-warning-soft/50"),
+          })}
+          emptyMessage={t("pos.priceListTable.noPriceListItemsMatchThese")}
+        />
       </div>
 
       <p className="text-xs text-muted-foreground text-end mt-2" data-testid="text-item-count">

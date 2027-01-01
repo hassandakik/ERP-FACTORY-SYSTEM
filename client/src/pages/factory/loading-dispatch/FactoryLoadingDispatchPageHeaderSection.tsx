@@ -11,7 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { blankForm, tripPath } from "./FactoryLoadingDispatchTripEditor";
+import { tripPath } from "./FactoryLoadingDispatchTripEditor";
 import { useFactoryLoadingDispatchState } from "./useFactoryLoadingDispatchState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
@@ -25,7 +25,6 @@ export function FactoryLoadingDispatchPageHeaderSection({
   orderQuery,
   refresh,
   setCreateOpen,
-  setNewTrip,
   tripsQuery,
 }: Pick<
   ReturnType<typeof useFactoryLoadingDispatchState>,
@@ -37,7 +36,6 @@ export function FactoryLoadingDispatchPageHeaderSection({
   | "orderQuery"
   | "refresh"
   | "setCreateOpen"
-  | "setNewTrip"
   | "tripsQuery"
 >) {
   const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
@@ -94,7 +92,6 @@ export function FactoryLoadingDispatchPageHeaderSection({
             <Button
               size="sm"
               onClick={() => {
-                setNewTrip(blankForm);
                 setCreateOpen(true);
               }}
               data-testid="button-new-dispatch"

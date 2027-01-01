@@ -1,19 +1,17 @@
 import { formatUsdOrZero } from "@/lib/moneyDisplay";
 import type { ReactNode } from "react";
-import { activationProps } from "@/lib/keyboardActivation";
-import { useMobileCardTable } from "@/components/ui/mobile-card-table";
+import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import {
   transporterFields,
-  transporterKinds,
   transporterLabels,
   type TransporterDirectoryRow,
   type TransporterField,
 } from "./factoryTransporterFilterModel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
-import { TableTotals } from "@/components/ui/table-totals";
 import { PhoneFilterRow } from "@/components/ui/phone-filter-row";
 import { sumRows } from "@/lib/sumRows";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 
 export function FactoryTransportersFilterTable({
   rows,
@@ -25,67 +23,60 @@ export function FactoryTransportersFilterTable({
   onSelect: (id: number) => void;
 }) {
   const { t: mt } = useModuleTranslation(factoryLoadingCatalog);
-  const mobileCards = useMobileCardTable();
+  const phone = useErpPhoneLayout();
+  const heading = (field: TransporterField) => ({
+    id: field,
+    header: transporterLabels[field],
+    headerMenu: renderFilter(field, "desktop"),
+    headerClassName: "px-4 py-3",
+  });
+  const amount = (field: AmountField, className: (row: TransporterDirectoryRow) => string) => ({
+    ...heading(field),
+    numeric: true,
+    className: (row: TransporterDirectoryRow) => `px-4 py-3 text-sm ${className(row)}`,
+    cell: (row: TransporterDirectoryRow) => formatUsdOrZero(row[field]),
+    total: (listed: readonly TransporterDirectoryRow[]) => formatUsdOrZero(sumRows(listed, (row) => row[field])),
+    footerClassName: "px-4 py-3",
+  });
+  const columns: DataTableColumn<TransporterDirectoryRow>[] = [
+    {
+      ...heading("name"),
+      phone: "title",
+      className: "px-4 py-3 text-sm font-semibold [overflow-wrap:anywhere]",
+      cell: (row) => row.name,
+    },
+    {
+      ...heading("phone"),
+      phone: "wide",
+      className: "px-4 py-3 text-sm text-muted-foreground [overflow-wrap:anywhere]",
+      cell: (row) => row.phone || "—",
+    },
+    amount("totalCharged", () => ""),
+    amount("totalPaid", (row) => (row.totalPaid > 0 ? "text-success-soft-foreground" : "")),
+    amount("outstanding", (row) => `font-medium ${outstandingTone(row.outstanding)}`),
+  ];
   return (
     <>
-      {mobileCards.cards && <TransporterColumnFiltersSection renderFilter={renderFilter} />}
-      <div
-        className="min-w-0 overflow-x-auto"
-        role="region"
-        aria-label={mt("factory-loading.transporterDirectory")}
-        tabIndex={0}
-      >
-        <table {...mobileCards.tableProps} className="w-full text-sm">
-          <thead className="sticky top-0 z-30 bg-muted">
-            <tr className="border-b text-start text-muted-foreground">
-              {transporterFields.map((field) => (
-                <th
-                  key={field}
-                  scope="col"
-                  data-label={transporterLabels[field]}
-                  className={`px-4 py-3 font-medium ${transporterKinds[field] === "number" ? "text-end" : ""}`}
-                >
-                  {mobileCards.cards ? transporterLabels[field] : renderFilter(field, "desktop")}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.length === 0 && <NoTransportersRow />}
-            {rows.map((t) => (
-              <tr
-                key={t.id}
-                className="border-b hover-elevate cursor-pointer"
-                {...activationProps(() => onSelect(t.id), { role: null })}
-                data-testid={`row-transporter-${t.id}`}
-              >
-                <td data-mobile-cell="title" className="px-4 py-3 font-semibold [overflow-wrap:anywhere]">
-                  {t.name}
-                </td>
-                <td data-mobile-cell="wide" className="px-4 py-3 text-muted-foreground [overflow-wrap:anywhere]">
-                  {t.phone || "—"}
-                </td>
-                <td data-mobile-cell="field" className="px-4 py-3 text-end tabular-nums">
-                  {formatUsdOrZero(t.totalCharged)}
-                </td>
-                <td
-                  className={`px-4 py-3 text-end tabular-nums ${t.totalPaid > 0 ? "text-success-soft-foreground" : ""}`}
-                >
-                  {formatUsdOrZero(t.totalPaid)}
-                </td>
-                <td
-                  className={`px-4 py-3 text-end tabular-nums font-medium ${t.outstanding > 0 ? "text-destructive-soft-foreground" : t.outstanding < 0 ? "text-success-soft-foreground" : ""}`}
-                >
-                  {formatUsdOrZero(t.outstanding)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-          <TransporterTotals rows={rows} />
-        </table>
-      </div>
+      {phone && <TransporterColumnFiltersSection renderFilter={renderFilter} />}
+      <section aria-label={mt("factory-loading.transporterDirectory")} className="min-w-0">
+        <DataTable
+          columns={columns}
+          rows={rows}
+          rowKey={(row) => row.id}
+          rowProps={(row) => ({ className: "hover-elevate", "data-testid": `row-transporter-${row.id}` })}
+          onRowClick={(row) => onSelect(row.id)}
+          emptyMessage={mt("factory-loading.noTransportersMatchThese")}
+        />
+      </section>
     </>
   );
+}
+
+type AmountField = "totalCharged" | "totalPaid" | "outstanding";
+
+function outstandingTone(outstanding: number) {
+  if (outstanding > 0) return "text-destructive-soft-foreground";
+  return outstanding < 0 ? "text-success-soft-foreground" : "";
 }
 
 function TransporterColumnFiltersSection({
@@ -104,31 +95,5 @@ function TransporterColumnFiltersSection({
         <span key={field}>{renderFilter(field, "mobile")}</span>
       ))}
     </PhoneFilterRow>
-  );
-}
-
-function NoTransportersRow() {
-  const { t: mt } = useModuleTranslation(factoryLoadingCatalog);
-  return (
-    <tr>
-      <td colSpan={transporterFields.length} className="p-6 text-center text-muted-foreground">
-        {mt("factory-loading.noTransportersMatchThese")}
-      </td>
-    </tr>
-  );
-}
-
-function TransporterTotals({ rows }: { rows: readonly TransporterDirectoryRow[] }) {
-  if (rows.length === 0) return null;
-  return (
-    <TableTotals
-      labelSpan={2}
-      totals={[
-        formatUsdOrZero(sumRows(rows, (row) => row.totalCharged)),
-        formatUsdOrZero(sumRows(rows, (row) => row.totalPaid)),
-        formatUsdOrZero(sumRows(rows, (row) => row.outstanding)),
-      ]}
-      cellClassName="px-4 py-3"
-    />
   );
 }

@@ -5,6 +5,7 @@ import { type ImportedPriceRow, type ImportPreview } from "./useSupplierProfitCh
 import { effectivePoPrice, effectiveSellPrice } from "./safeModel";
 import { useSupplierProfitCheckOverrides, parsedPositiveOrNull } from "./useSupplierProfitCheckOverrides";
 import { supplierprofitcheckText } from "@/i18n/catalog/supplierprofitcheck";
+import { refreshListsAndWait } from "@/lib/refreshGroups";
 
 interface ImportMatch {
   inputIndex: number;
@@ -38,7 +39,6 @@ function importedValuesByStockItem(matches: ImportMatch[], parsed: ImportedPrice
 export function useSupplierProfitCheckSafeModel() {
   const {
     base,
-    queryClient,
     scopedSuppliers,
     selectedSupplier,
     derived,
@@ -58,12 +58,10 @@ export function useSupplierProfitCheckSafeModel() {
           supplierId: Number(base.supplierId),
           stockItemId,
           poPrice: null,
-        }).then(() =>
-          queryClient.invalidateQueries({ queryKey: ["/api/supplier-profit-check/po-overrides", base.supplierId] })
-        );
+        }).then(() => refreshListsAndWait([["/api/supplier-profit-check/po-overrides", base.supplierId]]));
       }
     },
-    [base, queryClient]
+    [base]
   );
 
   const handleManualAvgChange = useCallback(
@@ -76,12 +74,10 @@ export function useSupplierProfitCheckSafeModel() {
           supplierId: Number(base.supplierId),
           stockItemId,
           avgPrice: null,
-        }).then(() =>
-          queryClient.invalidateQueries({ queryKey: ["/api/supplier-profit-check/po-overrides", base.supplierId] })
-        );
+        }).then(() => refreshListsAndWait([["/api/supplier-profit-check/po-overrides", base.supplierId]]));
       }
     },
-    [base, queryClient]
+    [base]
   );
   const handleConfirmImport = useCallback(async () => {
     const preview = base.importPreview as ExtendedImportPreview | null;

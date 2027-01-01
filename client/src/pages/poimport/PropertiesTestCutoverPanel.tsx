@@ -1,7 +1,7 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { PropertiesProductionCutoverPanel } from "./PropertiesProductionCutoverPanel";
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/lib/queryClient";
 import { API } from "./PropertiesIntercompanyPOImportTypes";
@@ -24,6 +24,7 @@ import {
 } from "./PropertiesTestCutoverSections";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { poimportCatalog, poimportText } from "@/i18n/catalog/poimport";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
 
 export type { TestOtwReview, TestParentReview } from "./propertiesTestCutoverRules";
 
@@ -58,13 +59,12 @@ function useTestCutoverStatus(erpCompanyId: number, asOf: string) {
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
-  const commit = useMutation({
-    retry: false,
+  const commit = useSaveAction({
     mutationFn: commitTestCutover,
-    onMutate: () => setNeedsStatusCheck(true),
-    onSuccess: () => {
-      void status.refetch();
-    },
+    onStart: () => setNeedsStatusCheck(true),
+    onSaved: () => void status.refetch(),
+    // The panel shows the reason with what to check next.
+    errorTitle: shownOnScreen,
   });
   const check = async () => {
     const refreshed = await status.refetch();

@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
@@ -17,7 +16,8 @@ import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
 import type { BaleProductHistoryResponse } from "./types";
 import { BACK_BUTTON } from "./historyA11y";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
+import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 
 // ── Main bale-product history page (monthly overview) ────────────────────────
 export function FactoryBaleProductHistory() {
@@ -162,61 +162,60 @@ export function FactoryBaleProductHistory() {
 
       <Card>
         <CardContent className="pt-4">
-          <Table mobileLayout="cards">
-            <BalesInTableHeader />
-            <TableBody>
-              {monthlyData.map((m) => (
-                <TableRow
-                  key={m.month}
-                  className="cursor-pointer hover:bg-muted/50"
-                  onClick={() =>
-                    navigate(`/factory/bale-product-history/${productId}/${locationId}/${year}/${m.month}`)
-                  }
-                  data-testid={`row-month-${m.month}`}
-                >
-                  <TableCell>{m.monthName}</TableCell>
-                  <TableCell className="text-end font-mono">{m.balesIn}</TableCell>
-                  <TableCell className="text-end font-mono">{m.balesOut}</TableCell>
-                  <TableCell className="text-end font-mono">{formatQuantity(m.totalWeight)}</TableCell>
-                </TableRow>
-              ))}
-              {grandTotal && (
-                <TableRow className="font-bold border-t-2" data-testid="row-grand-total">
-                  <TableCell>{uiLabel("grandTotal")}</TableCell>
-                  <TableCell className="text-end font-mono" data-testid="text-total-bales-in">
-                    {grandTotal.balesIn}
-                  </TableCell>
-                  <TableCell className="text-end font-mono">{grandTotal.balesOut}</TableCell>
-                  <TableCell className="text-end font-mono">{formatQuantity(grandTotal.totalWeight)}</TableCell>
-                </TableRow>
-              )}
-              {monthlyData.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={4} className="text-center text-muted-foreground py-8">
-                    {tNode("factory-production.noDataFor", { year })}
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
+          <DataTable
+            columns={monthColumns(t, grandTotal)}
+            rows={monthlyData}
+            rowKey={(m) => m.month}
+            onRowClick={(m) => navigate(`/factory/bale-product-history/${productId}/${locationId}/${year}/${m.month}`)}
+            rowProps={(m) => ({ "data-testid": `row-month-${m.month}` })}
+            footerProps={{ "data-testid": "row-grand-total" }}
+            footerWhenEmpty
+            emptyMessage={tNode("factory-production.noDataFor", { year })}
+          />
         </CardContent>
       </Card>
     </div>
   );
 }
 
-function BalesInTableHeader() {
-  const { t } = useModuleTranslation(factoryProductionCatalog);
-  return (
-    <TableHeader>
-      <TableRow>
-        <TableHead>{uiLabel("month")}</TableHead>
-        <TableHead className="text-end">{t("factory-production.balesIn")}</TableHead>
-        <TableHead className="text-end">{t("factory-production.balesOut")}</TableHead>
-        <TableHead className="text-end">{t("factory-production.weightKg")}</TableHead>
-      </TableRow>
-    </TableHeader>
-  );
+type MonthRow = NonNullable<BaleProductHistoryResponse["monthlyData"]>[number];
+
+function monthColumns(
+  t: typeof factoryProductionText,
+  grandTotal: BaleProductHistoryResponse["grandTotal"] | undefined
+): DataTableColumn<MonthRow>[] {
+  return [
+    {
+      id: "month",
+      header: uiLabel("month"),
+      cell: (m) => m.monthName,
+      footer: grandTotal ? uiLabel("grandTotal") : undefined,
+    },
+    {
+      id: "balesIn",
+      header: t("factory-production.balesIn"),
+      numeric: true,
+      className: "font-mono",
+      cell: (m) => m.balesIn,
+      footer: grandTotal ? <span data-testid="text-total-bales-in">{grandTotal.balesIn}</span> : undefined,
+    },
+    {
+      id: "balesOut",
+      header: t("factory-production.balesOut"),
+      numeric: true,
+      className: "font-mono",
+      cell: (m) => m.balesOut,
+      footer: grandTotal?.balesOut,
+    },
+    {
+      id: "weightKg",
+      header: t("factory-production.weightKg"),
+      numeric: true,
+      className: "font-mono",
+      cell: (m) => formatQuantity(m.totalWeight),
+      footer: grandTotal ? formatQuantity(grandTotal.totalWeight) : undefined,
+    },
+  ];
 }
 
 function InStockSection({ chartData }: { chartData: { month: string; "In Stock": number; Out: number }[] }) {

@@ -3,12 +3,10 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { useAdminOverride } from "@/hooks/use-admin-override";
-import { useToast } from "@/hooks/use-toast";
 import { getApiRequest } from "@/lib/factoryApi";
 import type { PreparedReplayData, RecalcRow, SupplierRatePreviewRow } from "./rawstockrecalculate/types";
 
 export function useRawStockRecalculateState() {
-  const { toast } = useToast();
   const { wrapAdminAction, AdminDialog } = useAdminOverride();
   const appMode = useAppMode();
   const modeApiRequest = getApiRequest(appMode);
@@ -59,7 +57,6 @@ export function useRawStockRecalculateState() {
     retry: false,
   });
   return {
-    toast,
     wrapAdminAction,
     AdminDialog,
     modeApiRequest,

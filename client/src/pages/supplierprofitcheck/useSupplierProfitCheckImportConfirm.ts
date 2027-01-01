@@ -7,6 +7,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { errorMessage, type useSupplierProfitCheckState } from "./useSupplierProfitCheckState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { supplierprofitcheckCatalog, supplierprofitcheckText } from "@/i18n/catalog/supplierprofitcheck";
+import { refreshLists } from "@/lib/refreshGroups";
 
 /** How many items were added, and which codes were unknown. */
 const itemsImportedMessage = (newRows: AnalysisRow[], importPreview: ImportPreview) => ({
@@ -24,7 +25,6 @@ const itemsImportedMessage = (newRows: AnalysisRow[], importPreview: ImportPrevi
 export function useSupplierProfitCheckImportConfirm({
   importParsed,
   importPreview,
-  queryClient,
   setImportPreview,
   setImportedRows,
   setManualAvgPrices,
@@ -38,7 +38,6 @@ export function useSupplierProfitCheckImportConfirm({
   Awaited<ReturnType<typeof useSupplierProfitCheckState>>,
   | "importParsed"
   | "importPreview"
-  | "queryClient"
   | "setImportPreview"
   | "setImportedRows"
   | "setManualAvgPrices"
@@ -114,8 +113,7 @@ export function useSupplierProfitCheckImportConfirm({
       return data;
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/supplier-profit-check/analyze"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/supplier-profit-check/po-overrides", supplierId] });
+      refreshLists([["/api/supplier-profit-check/analyze"], ["/api/supplier-profit-check/po-overrides", supplierId]]);
       setShowAddItemDialog(false);
       toast({ title: t("supplierprofitcheck.itemAdded"), description: t("supplierprofitcheck.theItemIsNow") });
     },

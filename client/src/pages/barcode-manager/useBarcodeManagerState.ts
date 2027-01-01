@@ -1,12 +1,11 @@
 // Extracted from ./BarcodeManager.tsx
 import { useSaveAction } from "@/hooks/use-save-action";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState, useRef } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import { useToast } from "@/hooks/use-toast";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { API } from "@/lib/api/endpoints";
 import { apiGetFresh } from "@/lib/api/request";
 import { useDateFormat } from "@/contexts/DateFormatContext";
@@ -267,18 +266,16 @@ function useDeleteBarcode(
   toast: ReturnType<typeof useToast>["toast"],
   setManualBarcode: React.Dispatch<React.SetStateAction<string>>
 ) {
-  const importBarcodes = useMutation({
+  const importBarcodes = useSaveAction({
     mutationFn: async (barcodeList: string[]) => {
-      return await apiRequest("POST", "/api/pending-barcodes/import", {
+      const res = await apiRequest("POST", "/api/pending-barcodes/import", {
         barcodes: barcodeList.map((b) => ({ barcode: b })),
       });
+      return (await res.json()) as { count: number };
     },
-    onSuccess: async (res) => {
-      const data = (await res.json()) as { count: number };
-      void queryClient.invalidateQueries({ queryKey: [API.pendingBarcodes.root.path, selectedCompany?.id] });
-      toast({ title: t("barcode-manager.importedBarcodes", { count: String(data.count) }) });
-    },
-    onError: saveErrorToast(toast, { title: t("barcode-manager.importFailed") }),
+    invalidate: [[API.pendingBarcodes.root.path, selectedCompany?.id]],
+    success: (data) => t("barcode-manager.importedBarcodes", { count: String(data.count) }),
+    errorTitle: t("barcode-manager.importFailed"),
   });
 
   const addBarcode = useSaveAction({

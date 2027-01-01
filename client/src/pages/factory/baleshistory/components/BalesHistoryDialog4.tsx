@@ -1,20 +1,13 @@
 import { BrowseRangeNavigation } from "@/components/ui/browse-date-navigation";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import type { useBalesHistoryModel } from "../useBalesHistoryModel";
-import { ExportButton } from "@/components/export/ReportExportMenu";
-import { EXPORT_FROM_INPUT, EXPORT_TO_INPUT } from "../balesHistoryA11y";
-import { voidAsync } from "@/lib/voidAsync";
+import { REPORT_EXPORT_LABELS } from "@/components/export/ReportExportMenu";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
+import { panelsText } from "@/i18n/catalog/panels";
+import { Download } from "lucide-react";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormTextField } from "@/components/form-dialog/FormDialogFields";
+import { useLinkedDialogForm } from "@/components/form-dialog/useFormDialogForm";
 
 type Model = ReturnType<typeof useBalesHistoryModel>;
 
@@ -30,62 +23,63 @@ export function BalesHistoryDialog4({ model }: { model: Model }) {
     exportLoading,
     handleExport,
   } = model;
+  const form = useLinkedDialogForm({ exportFrom, exportTo });
   return (
-    <Dialog open={showExportDialog} onOpenChange={setShowExportDialog}>
-      <DialogContent className="max-w-sm">
-        <DialogHeader>
-          <DialogTitle>{t("factory-stock.exportStockRegister")}</DialogTitle>
-          <DialogDescription>{t("factory-stock.exportsAllBalesAll")}</DialogDescription>
-        </DialogHeader>
-        <div className="space-y-3 py-2">
-          <div className="flex gap-3">
-            <BrowseRangeNavigation
-              from={exportFrom}
-              to={exportTo}
-              onChange={(from, to) => {
-                setExportFrom(from);
-                setExportTo(to);
-              }}
-              scopeKey="bales-export"
-              active={!exportLoading}
-              primary={false}
-            >
-              <div className="flex min-w-0 flex-wrap items-end gap-2">
-                <div className="flex-1">
-                  <p className="text-sm text-muted-foreground mb-1">{t("factory-stock.fromDate")}</p>
-                  <Input
-                    type="date"
-                    value={exportFrom}
-                    onChange={(e) => setExportFrom(e.target.value)}
-                    {...EXPORT_FROM_INPUT}
-                  />
-                </div>
-                <div className="flex-1">
-                  <p className="text-sm text-muted-foreground mb-1">{t("factory-stock.toDate")}</p>
-                  <Input
-                    type="date"
-                    value={exportTo}
-                    onChange={(e) => setExportTo(e.target.value)}
-                    {...EXPORT_TO_INPUT}
-                  />
-                </div>
-              </div>
-            </BrowseRangeNavigation>
+    <FormDialog
+      open={showExportDialog}
+      onOpenChange={setShowExportDialog}
+      form={form}
+      title={t("factory-stock.exportStockRegister")}
+      description={t("factory-stock.exportsAllBalesAll")}
+      onSubmit={handleExport}
+      pending={exportLoading}
+      submit={{
+        label: (
+          <>
+            <Download className="me-2 h-4 w-4" aria-hidden="true" />
+            {REPORT_EXPORT_LABELS.excel}
+          </>
+        ),
+        pendingLabel: panelsText("panels.exporting"),
+        testId: "button-confirm-export",
+      }}
+      cancel={{ label: t("factory-stock.cancel") }}
+      contentClassName="max-w-sm"
+    >
+      <div className="flex gap-3">
+        <BrowseRangeNavigation
+          from={exportFrom}
+          to={exportTo}
+          onChange={(from, to) => {
+            setExportFrom(from);
+            setExportTo(to);
+          }}
+          scopeKey="bales-export"
+          active={!exportLoading}
+          primary={false}
+        >
+          <div className="flex min-w-0 flex-wrap items-end gap-2">
+            <FormTextField
+              control={form.control}
+              name="exportFrom"
+              label={t("factory-stock.fromDate")}
+              onValueChange={setExportFrom}
+              inputProps={{ type: "date" }}
+              testId="input-export-from"
+              className="flex-1"
+            />
+            <FormTextField
+              control={form.control}
+              name="exportTo"
+              label={t("factory-stock.toDate")}
+              onValueChange={setExportTo}
+              inputProps={{ type: "date" }}
+              testId="input-export-to"
+              className="flex-1"
+            />
           </div>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => setShowExportDialog(false)} disabled={exportLoading}>
-            {t("factory-stock.cancel")}
-          </Button>
-          <ExportButton
-            variant="default"
-            onClick={voidAsync(handleExport)}
-            disabled={exportLoading}
-            busy={exportLoading}
-            data-testid="button-confirm-export"
-          />
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </BrowseRangeNavigation>
+      </div>
+    </FormDialog>
   );
 }

@@ -1,7 +1,7 @@
 // Extracted from ./useBarcodeLookupModel.tsx
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { searchAny } from "@shared/searchNormalization";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
 import type { BaleProduct } from "@shared/schema";
 import type { ArticleLookupResult } from "./types";
@@ -10,10 +10,8 @@ import type { useBarcodeLookupUiState } from "./useBarcodeLookupUiState";
 import { invalidateBaleCorrectionQueries } from "./invalidateBaleCorrectionQueries";
 import { API } from "@/lib/api/endpoints";
 import { barcodelookupText as text, barcodelookupText } from "@/i18n/catalog/barcodelookup";
-import { doneToast, errorToast } from "@/lib/errorToast";
-
-const requestFailure = (error: unknown) =>
-  error instanceof Error ? error.message : text("barcodelookup.requestFailed");
+import { doneToast } from "@/lib/errorToast";
+import { isHandledGlobally } from "@/lib/saveErrorToast";
 
 export function isGloballyHandledError(error: unknown): boolean {
   return (
@@ -37,7 +35,6 @@ export function useBarcodeLookupScanActions({
   modeApiRequest,
   setArticleResult,
   setReferenceResult,
-  toast,
   recordChanges,
   showChangeProductDialog,
   changeProductSearch,
@@ -48,7 +45,6 @@ export function useBarcodeLookupScanActions({
     ReturnType<typeof useBarcodeLookupUiState>,
     | "setArticleResult"
     | "setReferenceResult"
-    | "toast"
     | "recordChanges"
     | "showChangeProductDialog"
     | "changeProductSearch"
@@ -56,7 +52,7 @@ export function useBarcodeLookupScanActions({
     | "setSearchValue"
   >) {
   const queryClient = useQueryClient();
-  const articleLookup = useMutation({
+  const articleLookup = useSaveAction({
     mutationFn: async (lookup: string | { search: string; productId: number }): Promise<ArticleLookupResult> => {
       const articleCode = typeof lookup === "string" ? lookup : lookup.search;
       const selection = typeof lookup === "string" ? "" : `?factoryProductId=${lookup.productId}`;
@@ -67,14 +63,14 @@ export function useBarcodeLookupScanActions({
       if (!response.ok) throw await readError(response, barcodelookupText("barcodelookup.lookupFailed2"));
       return (await response.json()) as ArticleLookupResult;
     },
-    onSuccess: (data) => {
+    onSaved: (data) => {
       setArticleResult(data);
       setReferenceResult(null);
     },
-    onError: (error: unknown) => {
-      if (isGloballyHandledError(error)) return;
-      toast(errorToast(text("barcodelookup.notFound"), requestFailure(error)));
-      setArticleResult(null);
+    errorTitle: text("barcodelookup.notFound"),
+    errorFallback: text("barcodelookup.requestFailed"),
+    onFailed: (error) => {
+      if (!isHandledGlobally(error)) setArticleResult(null);
     },
   });
 

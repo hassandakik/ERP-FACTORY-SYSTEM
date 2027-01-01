@@ -57,7 +57,7 @@ export function ClosedPayrollCorrection({ run, cashAccounts }: { run: PayrollRun
         form={form}
         title={t("payroll.correctPaidPayroll", { id: run.id })}
         description={t("payroll.keepHistoricalRun")}
-        submitLabel={t("payroll.postCorrection")}
+        submit={{ label: t("payroll.postCorrection") }}
         pending={m.isPending}
         onSubmit={async (values) => {
           if (

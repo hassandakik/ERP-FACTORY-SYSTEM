@@ -1,5 +1,4 @@
 // Extracted from ./RetailSupplierImportDialog.tsx to keep that module under the source-size cap.
-import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import type { RetailSupplierPurchaseDetail } from "./RetailSupplierImportHistory";
 import type { SupplierPurchaseResult } from "./retailSupplierImportTypes";
@@ -7,6 +6,7 @@ import { confirmAction } from "@/components/ConfirmHost";
 import { useRetailSupplierImportForm } from "./useRetailSupplierImportForm";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog, retailText } from "@/i18n/catalog/retail";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
 export { useRetailSupplierImportSpreadsheet } from "./useRetailSupplierImportSpreadsheet";
 
 export function useRetailSupplierImportSave({
@@ -148,7 +148,7 @@ export function useRetailSupplierImportSave({
     setImportKey(`retail-supplier-${crypto.randomUUID()}`);
   };
 
-  const saveMutation = useMutation<SupplierPurchaseResult>({
+  const saveMutation = useSaveAction<SupplierPurchaseResult>({
     mutationFn: async () => {
       if (!readyForPosting || !catalogPreview) throw new Error(retailText("retail.resolveAllImportValidation"));
       const confirmed = await confirmAction({
@@ -221,16 +221,15 @@ export function useRetailSupplierImportSave({
       });
       return response.json();
     },
-    onSuccess: (result) => showSavedPurchase(result),
-    onError: (error) => {
+    onSaved: (result) => showSavedPurchase(result),
+    errorTitle: shownOnScreen, // The dialog keeps the reason, and an unconfirmed purchase is not a failure.
+    onFailed: (error) => {
       setUploadProgress("");
       if (error.message !== retailText("retail.purchaseConfirmationCancelled")) {
-        setPostingError(error instanceof Error ? error.message : String(error));
-        toast({
-          title: t("retail.useRetailSupplierImportSave.supplierPurchaseNotPosted"),
-          description: error instanceof Error ? error.message : String(error),
-          variant: "destructive",
-        });
+        const title = t("retail.useRetailSupplierImportSave.supplierPurchaseNotPosted");
+        const description = error instanceof Error ? error.message : String(error);
+        setPostingError(description);
+        toast({ title, description, variant: "destructive" });
       }
     },
   });

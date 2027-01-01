@@ -1,17 +1,11 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
+import { z } from "zod";
+import { useFormDialogForm, useFormDialogValue } from "@/components/form-dialog/useFormDialogForm";
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeftRight, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useAppMode } from "@/contexts/AppModeContext";
@@ -21,6 +15,8 @@ import type { FactoryBaleStockActionResult } from "@shared/factoryLostBales";
 import type { BaleInfo } from "./types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { barcodelookupCatalog } from "@/i18n/catalog/barcodelookup";
+import { refreshLists } from "@/lib/refreshGroups";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
 
 const BASE = "/api/factory/bales/lookup/stock-actions";
 
@@ -91,67 +87,62 @@ export function BarcodeBaleStockActions(props: Parameters<typeof useStockAction>
   const { t, tNode } = useModuleTranslation(barcodelookupCatalog);
   const state = useStockAction(props);
   if (state.unavailable) return null;
+  const { form, destination, options, submit } = state;
   const { reference, bale, location, recover, open, setOpen, busy, requestId, setError, error, notes, setNotes } =
     state;
   return (
     <>
-      <Button
-        size="sm"
-        variant="outline"
-        onClick={() => setOpen(true)}
-        data-testid={recover ? "button-recover-lost-bale" : "button-move-stock-bale"}
-      >
-        {recover ? <Undo2 className="me-1 h-4 w-4" /> : <ArrowLeftRight className="me-1 h-4 w-4" />}
-        {recover ? t("barcodelookup.returnStock") : t("barcodelookup.moveLocation")}
-      </Button>
-      <Dialog
+      <OpenStockActionButton recover={recover} setOpen={setOpen} />
+      <FormDialog
         open={open}
         onOpenChange={(next) => {
           if (!busy) setOpen(next);
         }}
+        title={recover ? t("barcodelookup.recoverLostBale") : t("barcodelookup.moveBaleAnother")}
+        description={recover ? t("barcodelookup.confirmBale") : t("barcodelookup.sameRefCostBasis")}
+        bodyClassName="gap-3"
+        form={form}
+        resetValues={() => form.getValues()}
+        onSubmit={submit}
+        submit={{
+          label: recover ? t("barcodelookup.returnStock") : t("barcodelookup.confirmMove"),
+          pendingLabel: t("barcodelookup.saving"),
+          disabled: !destination || !options.data?.some((row) => row.id === Number(destination)),
+        }}
+        cancel={{ label: t("barcodelookup.cancel") }}
+        pending={busy}
+        submitKey="none"
+        confirmDiscard={false}
       >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              {recover ? t("barcodelookup.recoverLostBale") : t("barcodelookup.moveBaleAnother")}
-            </DialogTitle>
-            <DialogDescription>
-              {recover ? t("barcodelookup.confirmBale") : t("barcodelookup.sameRefCostBasis")}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-3">
-            <p className="text-sm">
-              <strong>{reference}</strong> · {bale.productName}
-            </p>
-            <p className="text-sm text-muted-foreground">
-              {tNode("barcodelookup.location", {
-                value: recover ? t("barcodelookup.lastKnown") : t("barcodelookup.current"),
-                name: location.name,
-              })}
-            </p>
-            <DestinationSelector {...state} />
-            <label className="block space-y-1 text-sm">
-              {t("barcodelookup.notesOptional")}
-              <Input
-                maxLength={500}
-                value={notes}
-                disabled={busy}
-                onChange={(event) => {
-                  setNotes(event.target.value);
-                  requestId.current = null;
-                  setError("");
-                }}
-              />
-            </label>
-            {error && (
-              <ErrorText role="alert" className="text-sm text-destructive">
-                {error}
-              </ErrorText>
-            )}
-          </div>
-          <StockActionFooter {...state} />
-        </DialogContent>
-      </Dialog>
+        <p className="text-sm">
+          <strong>{reference}</strong> · {bale.productName}
+        </p>
+        <p className="text-sm text-muted-foreground">
+          {tNode("barcodelookup.location", {
+            value: recover ? t("barcodelookup.lastKnown") : t("barcodelookup.current"),
+            name: location.name,
+          })}
+        </p>
+        <DestinationSelector {...state} />
+        <label className="block space-y-1 text-sm">
+          {t("barcodelookup.notesOptional")}
+          <Input
+            maxLength={500}
+            value={notes}
+            disabled={busy}
+            onChange={(event) => {
+              setNotes(event.target.value);
+              requestId.current = null;
+              setError("");
+            }}
+          />
+        </label>
+        {error && (
+          <ErrorText role="alert" className="text-sm text-destructive">
+            {error}
+          </ErrorText>
+        )}
+      </FormDialog>
     </>
   );
 }
@@ -193,7 +184,7 @@ function DestinationSelector({
         </select>
       </label>
       {options.isError && (
-        <Button size="sm" variant="outline" onClick={() => void options.refetch()}>
+        <Button type="button" size="sm" variant="outline" onClick={() => void options.refetch()}>
           {t("barcodelookup.retryLoading")}
         </Button>
       )}
@@ -218,42 +209,22 @@ async function postBaleAction(input: {
 
 function refreshBaleQueries(queryClient: ReturnType<typeof useQueryClient>) {
   invalidateBaleCorrectionQueries(queryClient);
-  void queryClient.invalidateQueries({
-    predicate: (query) => {
-      const key = query.queryKey[0];
-      return (
-        typeof key === "string" &&
-        (key.startsWith("/api/factory/ref-stock-transfers") ||
-          key.startsWith("/api/factory/stock-query") ||
-          key.startsWith("/api/factory/net-position"))
-      );
+  refreshLists([
+    {
+      predicate: (query) => {
+        const key = query.queryKey[0];
+        return (
+          typeof key === "string" &&
+          (key.startsWith("/api/factory/ref-stock-transfers") ||
+            key.startsWith("/api/factory/stock-query") ||
+            key.startsWith("/api/factory/net-position"))
+        );
+      },
     },
-  });
+  ]);
 }
 
-function StockActionFooter({
-  busy,
-  setOpen,
-  destination,
-  options,
-  submit,
-  recover,
-}: ReturnType<typeof useStockAction>) {
-  const { t } = useModuleTranslation(barcodelookupCatalog);
-  return (
-    <DialogFooter>
-      <Button variant="outline" disabled={busy} onClick={() => setOpen(false)}>
-        {t("barcodelookup.cancel")}
-      </Button>
-      <Button
-        disabled={busy || !destination || !options.data?.some((row) => row.id === Number(destination))}
-        onClick={() => void submit()}
-      >
-        {busy ? t("barcodelookup.saving") : recover ? t("barcodelookup.returnStock") : t("barcodelookup.confirmMove")}
-      </Button>
-    </DialogFooter>
-  );
-}
+const destinationSchema = z.object({ destination: z.string(), notes: z.string() });
 
 function useDestinationForm(
   recover: boolean,
@@ -262,8 +233,9 @@ function useDestinationForm(
   companyId: number
 ) {
   const [open, setOpen] = useState(false);
-  const [destination, setDestination] = useState(recover ? String(locationId) : "");
-  const [notes, setNotes] = useState("");
+  const form = useFormDialogForm(destinationSchema, { destination: recover ? String(locationId) : "", notes: "" });
+  const [destination, setDestination] = useFormDialogValue(form, "destination");
+  const [notes, setNotes] = useFormDialogValue(form, "notes");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const requestId = useRef<string | null>(null);
@@ -276,6 +248,7 @@ function useDestinationForm(
   });
 
   return {
+    form,
     destination,
     setDestination,
     notes,
@@ -289,4 +262,25 @@ function useDestinationForm(
     open,
     setOpen,
   };
+}
+
+function OpenStockActionButton({
+  recover,
+  setOpen,
+}: {
+  recover: boolean | undefined;
+  setOpen: (open: boolean) => void;
+}) {
+  const { t } = useModuleTranslation(barcodelookupCatalog);
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      onClick={() => setOpen(true)}
+      data-testid={recover ? "button-recover-lost-bale" : "button-move-stock-bale"}
+    >
+      {recover ? <Undo2 className="me-1 h-4 w-4" /> : <ArrowLeftRight className="me-1 h-4 w-4" />}
+      {recover ? t("barcodelookup.returnStock") : t("barcodelookup.moveLocation")}
+    </Button>
+  );
 }

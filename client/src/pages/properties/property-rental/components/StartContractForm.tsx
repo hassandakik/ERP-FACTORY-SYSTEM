@@ -6,7 +6,7 @@ import { LabelledInput, LabelledNumericInput, LabelledTextarea } from "@/compone
  */
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -23,6 +23,7 @@ import { getAppDate } from "@/lib/queryClientGetAppDate";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { propertyRentalCatalog, propertyRentalText } from "@/i18n/catalog/property-rental";
 import { useSaveAction } from "@/hooks/use-save-action";
+import { refreshLists } from "@/lib/refreshGroups";
 
 /** ZMW when the user is viewing ZMW; otherwise the company base currency when it is a lease currency, else USD. */
 function defaultContractCurrency(baseCurrency: string, selectedCurrency: string, displayCurrency: string | null) {
@@ -114,7 +115,7 @@ export function StartContractForm({
     onFailed: () => {
       // A contract insert may have committed before a later ledger-row error.
       // Refetch the unit so the operator cannot keep working from stale "Vacant" state.
-      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
+      refreshLists([[apiBase + "/units"]]);
     },
   });
   const renderButton = () => (

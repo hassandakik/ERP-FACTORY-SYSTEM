@@ -268,3 +268,12 @@ it("keeps an unlinked shipping record on the board and allows clearing its ETA",
   fireEvent.keyDown(eta, { key: "Enter" });
   await waitFor(() => expect(page.sent("PATCH", `${LIST}/12`)).toEqual([{ eta: null }]));
 });
+
+it("shows a container's cost in the viewing currency", async () => {
+  openShipping({
+    rows: [shippingRow({ id: 13, invoiceNumber: "INV-113", grandTotal: "8000.5" })],
+    currency: { base: "USD", display: "CFA", rate: 600, selected: "CFA" },
+  });
+  const row = await screen.findByTestId("row-record-13");
+  await waitFor(() => expect(row.textContent).toMatch(/4,800,300/));
+});

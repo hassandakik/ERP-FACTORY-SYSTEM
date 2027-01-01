@@ -1,24 +1,25 @@
 // Extracted from ./SalesReportLegacy.tsx
 import { usePartnerName } from "@/hooks/usePartnerName";
 import { CodeLabel } from "@/components/CodeLabel";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { TrendingUp, ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
 import { formatQuantity } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { ErrorState } from "@/components/ui/page-state";
 import type { useSalesReportLegacyModel } from "./SalesReportLegacyModel";
 import { useMemo } from "react";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
-import { NoMatches } from "@/pages/stock-ledger/columnFilterParts";
+import { FilterNoMatchesMessage } from "@/pages/stock-ledger/columnFilterParts";
 import { TABLE_CLASS, TOOLBAR_CLASS } from "./salesReportStyles";
 import { salesReportGroupColumns } from "./salesReportGroupColumns";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { salesReportCatalog, SalesReportMessage } from "@/i18n/catalog/sales-report";
+import { salesReportCatalog, salesReportText } from "@/i18n/catalog/sales-report";
 
 export function SalesReportGroupedTable({ sr }: { sr: ReturnType<typeof useSalesReportLegacyModel> }) {
   const { t, tNode } = useModuleTranslation(salesReportCatalog);
   const multi = sr.isMultiCompanyMode;
+  const partner = usePartnerName();
   const columns = useMemo(() => salesReportGroupColumns(sr.grouping, multi), [sr.grouping, multi]);
   const rules = useToolbarColumnRules(
     sr.isLoading || sr.isError ? [] : sr.filteredGroupedData,
@@ -28,37 +29,7 @@ export function SalesReportGroupedTable({ sr }: { sr: ReturnType<typeof useSales
     "sales-report-groups",
     t("sales-report.salesReportColumnFilters")
   );
-  const renderTableCell = () => (
-    <TableRow className="bg-muted/40 hover:bg-muted/40 font-semibold">
-      <TableCell className="py-3 text-xs uppercase tracking-wide text-muted-foreground">
-        {t("sales-report.total")}
-      </TableCell>
-      <TableCell className="py-3 text-end text-sm hidden sm:table-cell">
-        {formatQuantity(sr.totals.itemCount, 0)}
-      </TableCell>
-      <TableCell className="py-3 text-end text-sm">{formatQuantity(sr.totals.totalQty, 0)}</TableCell>
-      <TableCell className="py-3 text-end text-sm">{sr.formatAmount(sr.totals.totalSales)}</TableCell>
-      <TableCell className="py-3 text-end text-sm hidden sm:table-cell">
-        {sr.formatAmount(sr.totals.totalCost)}
-      </TableCell>
-      <TableCell
-        className={`py-3 text-end text-sm hidden sm:table-cell ${sr.totals.costProfit >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
-      >
-        {sr.totals.costProfit < 0 ? "-" : ""}
-        {sr.formatAmount(Math.abs(sr.totals.costProfit))}
-      </TableCell>
-      <TableCell className="py-3 text-end text-sm hidden sm:table-cell">
-        {sr.formatAmount(sr.totals.totalConfiguredCost)}
-      </TableCell>
-      <TableCell
-        className={`py-3 text-end text-sm hidden sm:table-cell ${sr.totals.configuredProfit >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
-      >
-        {sr.totals.configuredProfit < 0 ? "-" : ""}
-        {sr.formatAmount(Math.abs(sr.totals.configuredProfit))}
-      </TableCell>
-      <TableCell></TableCell>
-    </TableRow>
-  );
+  const hasGroups = sr.filteredGroupedData.length > 0;
   return (
     <div className="space-y-2">
       <div className={TOOLBAR_CLASS}>{rules.controls}</div>
@@ -71,115 +42,26 @@ export function SalesReportGroupedTable({ sr }: { sr: ReturnType<typeof useSales
         })}
       </p>
       <div className={TABLE_CLASS}>
-        <div className="overflow-x-auto">
-          <Table mobileLayout="cards">
-            <GroupedTableHeader />
-            <TableBody>
-              {sr.isLoading ? (
-                [...Array(6)].map((_, i) => (
-                  <TableRow key={i}>
-                    <TableCell>
-                      <Skeleton className="h-4 w-24" />
-                    </TableCell>
-                    <TableCell className="hidden sm:table-cell">
-                      <Skeleton className="h-4 w-8 ms-auto" />
-                    </TableCell>
-                    <TableCell>
-                      <Skeleton className="h-4 w-10 ms-auto" />
-                    </TableCell>
-                    <TableCell>
-                      <Skeleton className="h-4 w-20 ms-auto" />
-                    </TableCell>
-                    <TableCell className="hidden sm:table-cell">
-                      <Skeleton className="h-4 w-20 ms-auto" />
-                    </TableCell>
-                    <TableCell className="hidden sm:table-cell">
-                      <Skeleton className="h-4 w-16 ms-auto" />
-                    </TableCell>
-                    <TableCell className="hidden sm:table-cell">
-                      <Skeleton className="h-4 w-20 ms-auto" />
-                    </TableCell>
-                    <TableCell className="hidden sm:table-cell">
-                      <Skeleton className="h-4 w-16 ms-auto" />
-                    </TableCell>
-                    <TableCell></TableCell>
-                  </TableRow>
-                ))
-              ) : sr.isError ? (
-                <TableRow>
-                  <TableCell colSpan={8}>
-                    <ErrorState
-                      title={t("sales-report.salesReportUnavailable")}
-                      description={t("sales-report.theSalesDataCould")}
-                      actionLabel={t("sales-report.retryReport")}
-                      onAction={() => void sr.refetchReport()}
-                    />
-                  </TableCell>
-                </TableRow>
-              ) : sr.filteredGroupedData.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={9}>
-                    <NoSales />
-                  </TableCell>
-                </TableRow>
-              ) : (
-                <>
-                  {rules.noMatches && <NoMatches colSpan={9} />}
-                  {rules.filteredRows.map((group) => (
-                    <TableRow
-                      key={group.date}
-                      data-testid={`row-sale-${group.date}`}
-                      data-state={sr.selectedRowDate === group.date ? "selected" : undefined}
-                      className="cursor-pointer hover:bg-muted/40"
-                      onClick={() => sr.handleRowClick(group)}
-                    >
-                      <TableCell className="font-medium py-3">
-                        <div className="flex items-center gap-2">
-                          {group.displayDate}
-                          {group.hasMixedSales ? (
-                            <Badge variant="info" className="text-xs no-default-active-elevate">
-                              {t("sales-report.creditCash")}
-                            </Badge>
-                          ) : group.isCreditSale ? (
-                            <CreditSaleBadge />
-                          ) : null}
-                        </div>
-                      </TableCell>
-                      <TableCell className="py-3 text-end text-sm hidden sm:table-cell">
-                        {formatQuantity(group.itemCount, 0)}
-                      </TableCell>
-                      <TableCell className="py-3 text-end text-sm">{formatQuantity(group.totalQty, 0)}</TableCell>
-                      <TableCell className="py-3 text-end text-sm">{sr.formatAmount(group.totalSales)}</TableCell>
-                      <TableCell className="py-3 text-end text-sm text-muted-foreground hidden sm:table-cell">
-                        {sr.formatAmount(group.totalCost)}
-                      </TableCell>
-                      <TableCell
-                        className={`py-3 text-end text-sm font-semibold hidden sm:table-cell ${group.costProfit >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
-                      >
-                        {group.costProfit < 0 ? "-" : ""}
-                        {sr.formatAmount(Math.abs(group.costProfit))}
-                      </TableCell>
-                      <TableCell className="py-3 text-end text-sm text-muted-foreground hidden sm:table-cell">
-                        {sr.formatAmount(group.totalConfiguredCost)}
-                      </TableCell>
-                      <TableCell
-                        className={`py-3 text-end text-sm font-semibold hidden sm:table-cell ${group.configuredProfit >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
-                      >
-                        {group.configuredProfit < 0 ? "-" : ""}
-                        {sr.formatAmount(Math.abs(group.configuredProfit))}
-                      </TableCell>
-                      <TableCell className="py-3">
-                        <ChevronRight className="h-4 w-4 text-muted-foreground rtl:-scale-x-100" />
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                  {/* Totals Row: the report's server totals, not the column-filtered rows */}
-                  {renderTableCell()}
-                </>
-              )}
-            </TableBody>
-          </Table>
-        </div>
+        <DataTable
+          columns={salesGroupColumns(sr, partner)}
+          rows={rules.filteredRows}
+          rowKey={(group) => group.date}
+          rowProps={(group) => ({ "data-testid": `row-sale-${group.date}`, className: "hover:bg-muted/40" })}
+          isRowSelected={(group) => sr.selectedRowDate === group.date}
+          onRowClick={(group) => sr.handleRowClick(group)}
+          loading={sr.isLoading}
+          error={!sr.isLoading && sr.isError}
+          errorMessage={
+            <ErrorState
+              title={t("sales-report.salesReportUnavailable")}
+              description={t("sales-report.theSalesDataCould")}
+              actionLabel={t("sales-report.retryReport")}
+              onAction={() => void sr.refetchReport()}
+            />
+          }
+          emptyMessage={hasGroups ? <FilterNoMatchesMessage /> : <NoSales />}
+          footerWhenEmpty={hasGroups}
+        />
       </div>
     </div>
   );
@@ -209,37 +91,130 @@ function CreditSaleBadge() {
   );
 }
 
-function GroupedTableHeader() {
-  const partner = usePartnerName();
-  return (
-    <TableHeader>
-      <TableRow className="bg-muted/40 hover:bg-muted/40">
-        <TableHead className="text-xs h-9 font-semibold">
-          <SalesReportMessage k="sales-report.date" />
-        </TableHead>
-        <TableHead className="text-xs h-9 font-semibold text-end hidden sm:table-cell">
-          <SalesReportMessage k="sales-report.items" />
-        </TableHead>
-        <TableHead className="text-xs h-9 font-semibold text-end">
-          <SalesReportMessage k="sales-report.qty" />
-        </TableHead>
-        <TableHead className="text-xs h-9 font-semibold text-end">
-          <SalesReportMessage k="sales-report.totalSales" />
-        </TableHead>
-        <TableHead className="text-xs h-9 font-semibold text-end hidden sm:table-cell">
-          <SalesReportMessage k="sales-report.costPrice" />
-        </TableHead>
-        <TableHead className="text-xs h-9 font-semibold text-end hidden sm:table-cell">
-          <SalesReportMessage k="sales-report.costProfit" />
-        </TableHead>
-        <TableHead className="text-xs h-9 font-semibold text-end hidden sm:table-cell">
-          <SalesReportMessage k="sales-report.hassanSPrice" params={partner} />
-        </TableHead>
-        <TableHead className="text-xs h-9 font-semibold text-end hidden sm:table-cell">
-          <SalesReportMessage k="sales-report.hassanSProfit" params={partner} />
-        </TableHead>
-        <TableHead className="text-xs h-9 w-8"></TableHead>
-      </TableRow>
-    </TableHeader>
-  );
+type SalesReportModel = ReturnType<typeof useSalesReportLegacyModel>;
+type SalesGroup = SalesReportModel["filteredGroupedData"][number];
+
+const profitClass = (profit: number) =>
+  profit >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground";
+
+/** An amount of the group, with the report's own total under it. */
+function amountColumn(
+  id: string,
+  header: string,
+  read: (group: SalesGroup) => string,
+  total: string,
+  look: { wideScreenOnly?: boolean; tone?: (group: SalesGroup) => string; totalTone?: string } = {}
+): DataTableColumn<SalesGroup> {
+  const visibility = look.wideScreenOnly ? "hidden sm:table-cell" : "";
+  return {
+    id,
+    header,
+    headerClassName: cn("text-xs h-9 font-semibold", visibility),
+    align: "end",
+    className: (group) => cn("py-3 text-sm", visibility, look.tone?.(group)),
+    cell: read,
+    footer: total,
+    footerClassName: cn("py-3 text-sm", visibility, look.totalTone),
+    phone: look.wideScreenOnly ? "hidden" : undefined,
+  };
+}
+
+/** Totals are the report's server totals, not the column-filtered rows. */
+function salesGroupColumns(
+  { formatAmount, totals }: SalesReportModel,
+  partner: { partner: string }
+): DataTableColumn<SalesGroup>[] {
+  const muted = () => "text-muted-foreground";
+  const signed = (profit: number) => `${profit < 0 ? "-" : ""}${formatAmount(Math.abs(profit))}`;
+  return [
+    {
+      id: "date",
+      header: salesReportText("sales-report.date"),
+      headerClassName: "text-xs h-9 font-semibold",
+      className: "font-medium py-3",
+      cell: (group) => (
+        <div className="flex items-center gap-2">
+          {group.displayDate}
+          <SaleKindBadge group={group} />
+        </div>
+      ),
+      footer: salesReportText("sales-report.total"),
+      footerClassName: "py-3 text-xs uppercase tracking-wide text-muted-foreground",
+    },
+    amountColumn(
+      "items",
+      salesReportText("sales-report.items"),
+      (group) => formatQuantity(group.itemCount, 0),
+      formatQuantity(totals.itemCount, 0),
+      { wideScreenOnly: true }
+    ),
+    amountColumn(
+      "quantity",
+      salesReportText("sales-report.qty"),
+      (group) => formatQuantity(group.totalQty, 0),
+      formatQuantity(totals.totalQty, 0)
+    ),
+    amountColumn(
+      "sales",
+      salesReportText("sales-report.totalSales"),
+      (group) => formatAmount(group.totalSales),
+      formatAmount(totals.totalSales)
+    ),
+    amountColumn(
+      "cost",
+      salesReportText("sales-report.costPrice"),
+      (group) => formatAmount(group.totalCost),
+      formatAmount(totals.totalCost),
+      { wideScreenOnly: true, tone: muted }
+    ),
+    amountColumn(
+      "cost-profit",
+      salesReportText("sales-report.costProfit"),
+      (group) => signed(group.costProfit),
+      signed(totals.costProfit),
+      {
+        wideScreenOnly: true,
+        tone: (group) => `font-semibold ${profitClass(group.costProfit)}`,
+        totalTone: profitClass(totals.costProfit),
+      }
+    ),
+    amountColumn(
+      "configured-cost",
+      salesReportText("sales-report.hassanSPrice", partner),
+      (group) => formatAmount(group.totalConfiguredCost),
+      formatAmount(totals.totalConfiguredCost),
+      { wideScreenOnly: true, tone: muted }
+    ),
+    amountColumn(
+      "configured-profit",
+      salesReportText("sales-report.hassanSProfit", partner),
+      (group) => signed(group.configuredProfit),
+      signed(totals.configuredProfit),
+      {
+        wideScreenOnly: true,
+        tone: (group) => `font-semibold ${profitClass(group.configuredProfit)}`,
+        totalTone: profitClass(totals.configuredProfit),
+      }
+    ),
+    {
+      id: "open",
+      header: "",
+      headerClassName: "text-xs h-9 w-8",
+      className: "py-3",
+      cell: () => <ChevronRight className="h-4 w-4 text-muted-foreground rtl:-scale-x-100" />,
+      phone: "hidden",
+    },
+  ];
+}
+
+function SaleKindBadge({ group }: { group: SalesGroup }) {
+  const { t } = useModuleTranslation(salesReportCatalog);
+  if (group.hasMixedSales) {
+    return (
+      <Badge variant="info" className="text-xs no-default-active-elevate">
+        {t("sales-report.creditCash")}
+      </Badge>
+    );
+  }
+  return group.isCreditSale ? <CreditSaleBadge /> : null;
 }

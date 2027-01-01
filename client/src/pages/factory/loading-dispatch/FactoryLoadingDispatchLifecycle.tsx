@@ -33,7 +33,7 @@ export default function FactoryLoadingDispatchLifecycle(props: Props & { compact
     closeOpen,
     closures,
     companyId,
-    discrepancyReason,
+    closeForm,
     dispatchId,
     downloadTarget,
     dismissDownload,
@@ -53,7 +53,6 @@ export default function FactoryLoadingDispatchLifecycle(props: Props & { compact
     reopenOpen,
     s,
     setCloseOpen,
-    setDiscrepancyReason,
     setFrozenClosureId,
     setReopenOpen,
     setShowHistory,
@@ -78,7 +77,6 @@ export default function FactoryLoadingDispatchLifecycle(props: Props & { compact
         orderId={orderId}
         previewUrl={previewUrl}
         setCloseOpen={setCloseOpen}
-        setDiscrepancyReason={setDiscrepancyReason}
         setFrozenClosureId={setFrozenClosureId}
         setReopenOpen={setReopenOpen}
         setShowHistory={setShowHistory}
@@ -89,7 +87,7 @@ export default function FactoryLoadingDispatchLifecycle(props: Props & { compact
       <FactoryLoadingDispatchLifecycleDialog
         canConfirmEnd={canConfirmEnd}
         closeOpen={closeOpen}
-        discrepancyReason={discrepancyReason}
+        closeForm={closeForm}
         dispatchId={dispatchId}
         endMutation={endMutation}
         hasApproval={hasApproval}
@@ -99,7 +97,6 @@ export default function FactoryLoadingDispatchLifecycle(props: Props & { compact
         preview={preview}
         s={s}
         setCloseOpen={setCloseOpen}
-        setDiscrepancyReason={setDiscrepancyReason}
         supervisory={supervisory}
       />
 

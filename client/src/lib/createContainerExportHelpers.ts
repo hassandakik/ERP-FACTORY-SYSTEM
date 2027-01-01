@@ -77,11 +77,6 @@ export function createContainerExportHelpers(FULL_EXPORT_HEADERS: readonly ["COD
     ].filter((charge) => Math.abs(charge.amount) > 0.0000001);
   }
 
-  function currentContainerId(): string | null {
-    const match = window.location.pathname.match(/^\/(?:properties\/)?containers\/(\d+)\/?$/);
-    return match?.[1] ?? null;
-  }
-
   function supplierLabel(data: ContainerExportPayload | null): string {
     return (
       data?.supplier?.code ||
@@ -183,7 +178,6 @@ export function createContainerExportHelpers(FULL_EXPORT_HEADERS: readonly ["COD
   return {
     parseNumber,
     collectFullExportCharges,
-    currentContainerId,
     supplierLabel,
     containerNumber,
     truckNumber,

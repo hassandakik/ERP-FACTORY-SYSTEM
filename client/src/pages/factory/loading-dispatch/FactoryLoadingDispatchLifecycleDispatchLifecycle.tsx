@@ -16,12 +16,12 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { queryClient } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { factoryStatusLabel } from "@shared/factoryStatusPresentation";
 import { errorMessage, useFactoryLoadingDispatchLifecycleState } from "./useFactoryLoadingDispatchLifecycleState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog, FactoryLoadingMessage, factoryLoadingText } from "@/i18n/catalog/factory-loading";
+import { refreshLists } from "@/lib/refreshGroups";
 
 export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
   canClose,
@@ -36,7 +36,6 @@ export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
   orderId,
   previewUrl,
   setCloseOpen,
-  setDiscrepancyReason,
   setFrozenClosureId,
   setReopenOpen,
   setShowHistory,
@@ -57,7 +56,6 @@ export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
   | "orderId"
   | "previewUrl"
   | "setCloseOpen"
-  | "setDiscrepancyReason"
   | "setFrozenClosureId"
   | "setReopenOpen"
   | "setShowHistory"
@@ -72,9 +70,8 @@ export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
       className={compact ? "w-full justify-start" : undefined}
       variant={compact ? "outline" : "default"}
       onClick={() => {
-        setDiscrepancyReason("");
         setCloseOpen(true);
-        void queryClient.invalidateQueries({ queryKey: companyQueryKey(previewUrl, companyId) });
+        refreshLists([companyQueryKey(previewUrl, companyId)]);
       }}
       data-testid="button-end-dispatch"
     >

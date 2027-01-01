@@ -1,81 +1,59 @@
 // Extracted from ./PostOffloadDialog.tsx
 import { FACTORY_CHARGE_CURRENCIES } from "@shared/currencyCatalog";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
-import { Input } from "@/components/ui/input";
-import { NumericInput } from "@/components/ui/numeric-input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import type { Dispatch } from "react";
-import type { SetStateAction } from "react";
-import type { ApiListRow } from "@shared/apiTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { factoryContainersCatalog, factoryContainersText } from "@/i18n/catalog/factory-containers";
+import { factoryContainersCatalog } from "@/i18n/catalog/factory-containers";
+import { FormTextField, FormNumberField, FormSelectField } from "@/components/form-dialog/FormDialogFields";
+import { type UseFormReturn } from "react-hook-form";
+import { type usePostOffloadDialogState } from "./usePostOffloadDialogState";
 
-const DATE_INPUT = {
-  type: "date",
-  get "aria-label"() {
-    return factoryContainersText("factory-containers.date");
-  },
-  className: "w-48",
-} as const;
+type DialogState = ReturnType<typeof usePostOffloadDialogState>;
 
 export function PostOffloadEditChargeFields({
-  editDesc,
-  setEditDesc,
-  editAmount,
-  setEditAmount,
-  editCcy,
-  setEditCcy,
-  ledgerAccounts,
-  editLedgerId,
-  setEditLedgerId,
-  editTxDate,
-  setEditTxDate,
+  form,
+  state,
 }: {
-  editDesc: string;
-  setEditDesc: Dispatch<SetStateAction<string>>;
-  editAmount: string;
-  setEditAmount: Dispatch<SetStateAction<string>>;
-  editCcy: string;
-  setEditCcy: Dispatch<SetStateAction<string>>;
-  ledgerAccounts: ApiListRow[];
-  editLedgerId: string;
-  setEditLedgerId: Dispatch<SetStateAction<string>>;
-  editTxDate: string;
-  setEditTxDate: Dispatch<SetStateAction<string>>;
+  form: UseFormReturn<{
+    description: string;
+    amount: string;
+    currencyCode: string;
+    txDate: string;
+    legacyRate: string;
+  }>;
+  state: DialogState;
 }) {
   const { t } = useModuleTranslation(factoryContainersCatalog);
+  const { editLedgerId, ledgerAccounts, setEditAmount, setEditCcy, setEditDesc, setEditLedgerId, setEditTxDate } =
+    state;
   return (
     <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
-      <DescriptionSection editDesc={editDesc} setEditDesc={setEditDesc} />
-      <div className="space-y-1">
-        <label className="text-sm font-medium">{t("factory-containers.amount")}</label>
-        <NumericInput
-          value={editAmount}
-          onChange={(e) => setEditAmount(e.target.value)}
-          step="0.01"
-          placeholder="0.00"
-        />
-      </div>
-      <div className="space-y-1">
-        <label className="text-sm font-medium">{t("factory-containers.currency")}</label>
-        <Select value={editCcy} onValueChange={setEditCcy}>
-          <SelectTrigger aria-label={t("factory-containers.currency")}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {FACTORY_CHARGE_CURRENCIES.map((c) => (
-              <SelectItem key={c} value={c}>
-                {c}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-      <div className="col-span-2 space-y-1">
+      <FormTextField
+        control={form.control}
+        name="description"
+        label={t("factory-containers.description")}
+        onValueChange={setEditDesc}
+        inputProps={{ placeholder: t("factory-containers.eGPortDuty") }}
+        className="col-span-full"
+      />
+      <FormNumberField
+        control={form.control}
+        name="amount"
+        label={t("factory-containers.amount")}
+        onValueChange={setEditAmount}
+        inputProps={{ step: "0.01", placeholder: "0.00" }}
+      />
+      <FormSelectField
+        control={form.control}
+        name="currencyCode"
+        label={t("factory-containers.currency")}
+        onValueChange={setEditCcy}
+        options={FACTORY_CHARGE_CURRENCIES.map((code) => ({ value: code, label: code }))}
+      />
+      <div className="col-span-full space-y-1">
         <label className="text-sm font-medium">{t("factory-containers.accountOptional")}</label>
         <UnifiedAccountPicker
           options={[
-            { value: "__none__", name: factoryContainersText("factory-containers.none") },
+            { value: "__none__", name: t("factory-containers.none") },
             ...ledgerAccounts
               .filter((a) => a.isPostingLeaf !== false)
               .map((a) => ({ value: String(a.id), name: String(a.name ?? "") })),
@@ -86,29 +64,13 @@ export function PostOffloadEditChargeFields({
           placeholder={t("factory-containers.selectAccountOptional")}
         />
       </div>
-      <div className="col-span-2 space-y-1">
-        <label className="text-sm font-medium">{t("factory-containers.date")}</label>
-        <Input {...DATE_INPUT} value={editTxDate} onChange={(e) => setEditTxDate(e.target.value)} />
-      </div>
-    </div>
-  );
-}
-
-function DescriptionSection({
-  editDesc,
-  setEditDesc,
-}: {
-  editDesc: string;
-  setEditDesc: Dispatch<SetStateAction<string>>;
-}) {
-  const { t } = useModuleTranslation(factoryContainersCatalog);
-  return (
-    <div className="col-span-2 space-y-1">
-      <label className="text-sm font-medium">{t("factory-containers.description")}</label>
-      <Input
-        value={editDesc}
-        onChange={(e) => setEditDesc(e.target.value)}
-        placeholder={t("factory-containers.eGPortDuty")}
+      <FormTextField
+        control={form.control}
+        name="txDate"
+        label={t("factory-containers.date")}
+        onValueChange={setEditTxDate}
+        inputProps={{ type: "date", className: "w-48" }}
+        className="col-span-full"
       />
     </div>
   );

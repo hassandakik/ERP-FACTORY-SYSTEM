@@ -8,14 +8,11 @@ import { WorkerSummaryHover } from "./WorkerSummaryHover";
 import { useProductionArticleColumnRules } from "../productionComparisonColumnRules";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog, FactoryProductionMessage } from "@/i18n/catalog/factory-production";
-import { TableTotals } from "@/components/ui/table-totals";
 import { sumRows } from "@/lib/sumRows";
-
-const PERIOD_A_CELL = "px-4 py-2.5 text-end tabular-nums font-semibold text-foreground";
-const PERIOD_B_CELL = "px-4 py-2.5 text-end tabular-nums text-muted-foreground";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
+import { TableCell, TableRow, TableHead } from "@/components/ui/table";
 
 export function BaleComparisonTable({ m }: { m: ProductionComparisonModel }) {
-  const { t } = useModuleTranslation(factoryProductionCatalog);
   const rules = useProductionArticleColumnRules(m);
   return (
     <>
@@ -27,146 +24,161 @@ export function BaleComparisonTable({ m }: { m: ProductionComparisonModel }) {
         <div className="space-y-2">
           {/* Phones read one card per product by default; the full matrix stays one tap away. */}
           {m.isPhoneLayout && <div className="flex justify-end">{renderComparisonViewButton(m)}</div>}
-          <div
-            className={cn(
-              "overflow-hidden",
-              !m.comparisonCards.cards && "rounded-2xl border border-border/70 bg-card shadow-sm"
-            )}
-          >
-            <div className="overflow-x-auto">
-              <table
-                className="w-full border-collapse text-sm"
-                {...m.comparisonCards.tableProps}
-                data-testid="table-production-comparison"
-              >
-                <thead>
-                  {/* Group row */}
-                  <tr className="border-b border-border bg-brand/[0.055] dark:bg-[hsl(var(--factory-hue)_48%_16%)]">
-                    <th
-                      rowSpan={2}
-                      className="px-4 py-3 text-start text-xs font-bold uppercase tracking-wider text-muted-foreground min-w-[200px] border-e border-border/50 align-bottom"
-                    >
-                      {t("factory-production.product")}
-                    </th>
-                    <th
-                      rowSpan={2}
-                      className="px-3 py-3 text-end text-xs font-bold uppercase tracking-wider text-muted-foreground border-e border-border/50 align-bottom min-w-[180px]"
-                    >
-                      {t("factory-production.productArabic")}
-                    </th>
-                    <th
-                      rowSpan={2}
-                      className="px-3 py-3 text-start text-xs font-bold uppercase tracking-wider text-muted-foreground border-e border-border/50 align-bottom"
-                    >
-                      {t("factory-production.category")}
-                    </th>
-                    <th
-                      rowSpan={2}
-                      className="px-3 py-3 text-start text-xs font-bold uppercase tracking-wider text-muted-foreground border-e border-border/50 align-bottom"
-                    >
-                      {t("factory-production.grade")}
-                    </th>
-                    <th
-                      rowSpan={2}
-                      className="px-3 py-3 text-start text-xs font-bold uppercase tracking-wider text-muted-foreground border-e border-border/50 align-bottom min-w-[100px]"
-                    >
-                      {t("factory-production.workers2")}
-                    </th>
-                    <th
-                      colSpan={3}
-                      className="px-4 py-2 text-center text-xs font-bold uppercase tracking-widest text-brand-soft-foreground border-b border-border/50 border-e"
-                    >
-                      {t("factory-production.quantityBales")}
-                    </th>
-                    <th
-                      colSpan={3}
-                      className="px-4 py-2 text-center text-xs font-bold uppercase tracking-widest text-brand-soft-foreground border-b border-border/50"
-                    >
-                      {t("factory-production.weightKg2")}
-                    </th>
-                  </tr>
-                  <PeriodHeaderRow m={m} />
-                </thead>
-                <tbody>
-                  {rules.filteredRows.map((row, idx) => {
-                    const qDiff = row.aQty - row.bQty;
-                    const kDiff = row.aKg - row.bKg;
-                    const workerSummary = m.workerSummaryByArticle.get(row.articleCode) ?? [];
-                    const arabicName = m.arabicNameByArticle.get(row.articleCode.trim().toUpperCase()) ?? "";
-                    return (
-                      <tr
-                        key={row.articleCode}
-                        className={cn(
-                          "border-b border-border/30 hover:bg-accent/40 transition-colors",
-                          idx % 2 === 1 && "bg-muted/10"
-                        )}
-                      >
-                        <td className="px-4 py-2.5 border-e border-border/30">
-                          <span className="font-medium text-sm leading-snug">{row.productName || row.articleCode}</span>
-                        </td>
-                        <td className="px-3 py-2.5 text-sm text-end border-e border-border/30 min-w-[180px]" dir="rtl">
-                          <span className={arabicName ? "font-medium" : "text-muted-foreground"}>
-                            {arabicName || "—"}
-                          </span>
-                        </td>
-                        <td className="px-3 py-2.5 text-sm text-muted-foreground border-e border-border/30">
-                          {row.categoryName || "—"}
-                        </td>
-                        <td className="px-3 py-2.5 border-e border-border/30">
-                          {row.grade !== "—" ? (
-                            <Badge variant="secondary" className="text-xs font-semibold px-2">
-                              {row.grade}
-                            </Badge>
-                          ) : (
-                            <span className="text-muted-foreground text-xs">—</span>
-                          )}
-                        </td>
-                        <td className="px-3 py-2.5 border-e border-border/30">
-                          <WorkerSummaryHover workers={workerSummary} labelA={m.labelA} labelB={m.labelB} />
-                        </td>
-                        <td className={PERIOD_A_CELL}>{formatNumber(row.aQty)}</td>
-                        <td className={PERIOD_B_CELL}>{formatNumber(row.bQty)}</td>
-                        <td className="px-4 py-2.5 text-end border-e border-border/30">
-                          <DiffCell value={qDiff} fmt={(n) => (n > 0 ? "+" : "") + formatNumber(n)} />
-                        </td>
-                        <td className={PERIOD_A_CELL}>{formatQuantity(row.aKg, 1)}</td>
-                        <td className={PERIOD_B_CELL}>{formatQuantity(row.bKg, 1)}</td>
-                        <td className="px-4 py-2.5 text-end">
-                          <DiffCell value={kDiff} fmt={(n) => (n > 0 ? "+" : "") + formatQuantity(n, 1)} />
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-                <BaleComparisonTotals rows={rules.filteredRows} />
-              </table>
-            </div>
-          </div>
+          <BaleComparisonMatrix m={m} rows={rules.filteredRows} />
         </div>
       )}
     </>
   );
 }
 
-function BaleComparisonTotals({ rows }: { rows: ProductionComparisonModel["mergedAll"] }) {
-  const aQty = sumRows(rows, (row) => row.aQty);
-  const bQty = sumRows(rows, (row) => row.bQty);
-  const aKg = sumRows(rows, (row) => row.aKg);
-  const bKg = sumRows(rows, (row) => row.bKg);
+type ComparisonRow = ProductionComparisonModel["mergedAll"][number];
+
+const signedCount = (n: number) => (n > 0 ? "+" : "") + formatNumber(n);
+const signedKilos = (n: number) => (n > 0 ? "+" : "") + formatQuantity(n, 1);
+
+const PLAIN_CELL = "px-3 py-2.5 text-sm";
+
+function BaleComparisonMatrix({ m, rows }: { m: ProductionComparisonModel; rows: ComparisonRow[] }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
+  const arabicName = (row: ComparisonRow) => m.arabicNameByArticle.get(row.articleCode.trim().toUpperCase()) ?? "";
+  const columns: DataTableColumn<ComparisonRow>[] = [
+    {
+      id: "product",
+      header: t("factory-production.product"),
+      headerClassName: "min-w-[200px]",
+      className: "px-4 py-2.5",
+      cell: (row) => <span className="font-medium text-sm leading-snug">{row.productName || row.articleCode}</span>,
+    },
+    {
+      id: "arabicName",
+      header: t("factory-production.productArabic"),
+      align: "end",
+      headerClassName: "min-w-[180px]",
+      className: `${PLAIN_CELL} min-w-[180px]`,
+      cellProps: () => ({ dir: "rtl" }),
+      cell: (row) => (
+        <span className={arabicName(row) ? "font-medium" : "text-muted-foreground"}>{arabicName(row) || "—"}</span>
+      ),
+    },
+    {
+      id: "category",
+      header: t("factory-production.category"),
+      className: `${PLAIN_CELL} text-muted-foreground`,
+      cell: (row) => row.categoryName || "—",
+    },
+    {
+      id: "grade",
+      header: t("factory-production.grade"),
+      className: "px-3 py-2.5",
+      cell: (row) =>
+        row.grade !== "—" ? (
+          <Badge variant="secondary" className="text-xs font-semibold px-2">
+            {row.grade}
+          </Badge>
+        ) : (
+          <span className="text-muted-foreground text-xs">—</span>
+        ),
+    },
+    {
+      id: "workers",
+      header: t("factory-production.workers2"),
+      headerClassName: "min-w-[100px]",
+      className: "px-3 py-2.5",
+      cell: (row) => (
+        <WorkerSummaryHover
+          workers={m.workerSummaryByArticle.get(row.articleCode) ?? []}
+          labelA={m.labelA}
+          labelB={m.labelB}
+        />
+      ),
+    },
+    ...periodColumns({
+      id: "qty",
+      group: t("factory-production.quantityBales"),
+      labels: [m.labelA, m.labelB, t("factory-production.diff")],
+      read: (row) => [row.aQty, row.bQty],
+      format: formatNumber,
+      formatDiff: signedCount,
+    }),
+    ...periodColumns({
+      id: "kg",
+      group: t("factory-production.weightKg2"),
+      labels: [m.labelA, m.labelB, t("factory-production.diff")],
+      read: (row) => [row.aKg, row.bKg],
+      format: (value) => formatQuantity(value, 1),
+      formatDiff: signedKilos,
+    }),
+  ];
   return (
-    <TableTotals
-      labelSpan={5}
-      totals={[
-        formatNumber(aQty),
-        formatNumber(bQty),
-        <DiffCell key="qty" value={aQty - bQty} fmt={(n) => (n > 0 ? "+" : "") + formatNumber(n)} />,
-        formatQuantity(aKg, 1),
-        formatQuantity(bKg, 1),
-        <DiffCell key="kg" value={aKg - bKg} fmt={(n) => (n > 0 ? "+" : "") + formatQuantity(n, 1)} />,
-      ]}
-      cellClassName="px-4 py-2.5"
+    <DataTable
+      columns={columns}
+      rows={rows}
+      rowKey={(row) => row.articleCode}
+      rowProps={(_, index) => ({ className: cn("hover:bg-accent/40", index % 2 === 1 && "bg-muted/10") })}
+      headerRows={
+        <TableRow>
+          <TableCell colSpan={5} />
+          <TableHead colSpan={3} className="text-center text-brand-soft-foreground">
+            {t("factory-production.quantityBales")}
+          </TableHead>
+          <TableHead colSpan={3} className="text-center text-brand-soft-foreground">
+            {t("factory-production.weightKg2")}
+          </TableHead>
+        </TableRow>
+      }
+      mobileLayout={m.phoneTableView ? "scroll" : "cards"}
+      wrapperClassName="rounded-2xl border-border/70 bg-card shadow-sm"
+      data-testid="table-production-comparison"
     />
   );
+}
+
+/** One measure in both periods, and how far apart they are. */
+function periodColumns({
+  id,
+  group,
+  labels: [labelA, labelB, labelDiff],
+  read,
+  format,
+  formatDiff,
+}: {
+  id: string;
+  group: string;
+  labels: [string, string, string];
+  read: (row: ComparisonRow) => [number, number];
+  format: (value: number) => string;
+  formatDiff: (value: number) => string;
+}): DataTableColumn<ComparisonRow>[] {
+  const totalOf = (rows: readonly ComparisonRow[], period: 0 | 1) => sumRows(rows, (row) => read(row)[period]);
+  return [
+    {
+      id: `${id}-a`,
+      header: labelA,
+      label: [group, labelA].join(" · "),
+      numeric: true,
+      className: "px-4 py-2.5 font-semibold text-foreground",
+      cell: (row) => format(read(row)[0]),
+      total: (rows) => format(totalOf(rows, 0)),
+    },
+    {
+      id: `${id}-b`,
+      header: labelB,
+      label: [group, labelB].join(" · "),
+      numeric: true,
+      className: "px-4 py-2.5 text-muted-foreground",
+      cell: (row) => format(read(row)[1]),
+      total: (rows) => format(totalOf(rows, 1)),
+    },
+    {
+      id: `${id}-diff`,
+      header: labelDiff,
+      label: [group, labelDiff].join(" · "),
+      numeric: true,
+      className: "px-4 py-2.5",
+      cell: (row) => <DiffCell value={read(row)[0] - read(row)[1]} fmt={formatDiff} />,
+      total: (rows) => <DiffCell value={totalOf(rows, 0) - totalOf(rows, 1)} fmt={formatDiff} />,
+    },
+  ];
 }
 
 function NoProductionDataFoundSection({ m }: { m: ProductionComparisonModel }) {
@@ -196,22 +208,5 @@ function renderComparisonViewButton(m: ProductionComparisonModel) {
         <FactoryProductionMessage k="factory-production.tableView" />
       )}
     </Button>
-  );
-}
-
-/** Names the two periods and their difference under each group heading. */
-function PeriodHeaderRow({ m }: { m: ProductionComparisonModel }) {
-  const { t } = useModuleTranslation(factoryProductionCatalog);
-  return (
-    <tr className="border-b border-border bg-brand/[0.035] dark:bg-[hsl(var(--factory-hue)_47%_15%)]">
-      <th className="px-4 py-2 text-end text-xs font-semibold text-foreground whitespace-nowrap">{m.labelA}</th>
-      <th className="px-4 py-2 text-end text-xs font-medium text-muted-foreground whitespace-nowrap">{m.labelB}</th>
-      <th className="px-4 py-2 text-end text-xs font-semibold text-foreground border-e border-border/50">
-        {t("factory-production.diff")}
-      </th>
-      <th className="px-4 py-2 text-end text-xs font-semibold text-foreground whitespace-nowrap">{m.labelA}</th>
-      <th className="px-4 py-2 text-end text-xs font-medium text-muted-foreground whitespace-nowrap">{m.labelB}</th>
-      <th className="px-4 py-2 text-end text-xs font-semibold text-foreground">{t("factory-production.diff")}</th>
-    </tr>
   );
 }

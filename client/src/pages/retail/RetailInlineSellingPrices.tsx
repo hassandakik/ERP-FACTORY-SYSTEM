@@ -1,10 +1,11 @@
 import { useRef, useState, type KeyboardEvent } from "react";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import type { RetailProduct, RetailVariant } from "./retailInventoryTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
+import { refreshListsAndWait, refreshGroups } from "@/lib/refreshGroups";
 
 function moveFocus(input: HTMLInputElement, direction: number, fallback = false) {
   const scope = input.closest("[data-retail-price-editor-scope]");
@@ -52,13 +53,7 @@ function PriceInput({ product, variant }: { product: RetailProduct; variant: Ret
       });
       // Advance before reloading: the saved row may disappear under the price filter.
       if (document.activeElement === input) moveFocus(input, 1, true);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["retail-products"] }),
-        queryClient.invalidateQueries({ queryKey: ["retail-product"] }),
-        queryClient.invalidateQueries({ queryKey: ["retail-catalog-navigation"] }),
-        queryClient.invalidateQueries({ queryKey: ["retail-catalog-facets"] }),
-        queryClient.invalidateQueries({ queryKey: ["retail-pos-items"] }),
-      ]);
+      await refreshListsAndWait(refreshGroups.retailCatalog);
       setDraft(null);
       toast({ title: t("retail.retailInlineSellingPrices.sellingPriceSaved") });
     } catch (error) {

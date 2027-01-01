@@ -2,13 +2,13 @@ import { erpEndpoints } from "@/lib/api/erpEndpoints";
 // Extracted from ./RetailSackPayments.tsx
 import { useSackReviewGuard } from "./useSackReviewGuard";
 import { useState, useMemo } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { useSackOperatorAccess } from "./useSackOperatorAccess";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { localISODate } from "./retailSupplierImportSpreadsheet";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
 
 export type Account = { id: number; name: string; type: "bank" | "cash" };
 export type Payment = {
@@ -47,7 +47,7 @@ export type PaymentProps = {
   disabled: boolean;
   refreshing?: boolean;
   canApproveInFactory: boolean;
-  onChanged: () => Promise<unknown>;
+  onChanged: () => void;
 };
 
 function allocatePayment(amounts: Record<string, string>, remaining: Record<string, string>) {
@@ -62,14 +62,27 @@ function allocatePayment(amounts: Record<string, string>, remaining: Record<stri
   return { allocations, valid, total };
 }
 
-function usePaymentPost(canPay: boolean, sackId: number, onSuccess: () => Promise<void>) {
+/** The sack's own balances are one of these, so the payment stays busy until they are loaded again. */
+const PAYMENT_LISTS = [
+  "retail-inventory-reconciliation",
+  "retail-sack-factory-reconciliation",
+  API.vouchers.root.path,
+  API.daybook.root.path,
+  API.suppliers.list.path,
+  API.customers.list.path,
+].map((key) => [key]);
+
+function usePaymentPost(canPay: boolean, sackId: number, onAccepted: () => void) {
   const { t } = useModuleTranslation(retailCatalog);
-  return useMutation({
+  return useSaveAction({
     mutationFn: async (action: { path: string; body: Record<string, unknown> }) => {
       if (!canPay) throw Error(t("retail.reopenThisSackIn"));
       return (await apiRequest("POST", erpEndpoints.sackAction(sackId, action.path), action.body)).json();
     },
-    onSuccess,
+    onAccepted,
+    invalidate: PAYMENT_LISTS,
+    waitForRefresh: true,
+    errorTitle: shownOnScreen,
   });
 }
 
@@ -95,22 +108,12 @@ export function usePayment({
   const changed = () => setAttempt(crypto.randomUUID());
   const identity = useMemo(() => ({ sackId, data, attempt }), [sackId, data, attempt]);
   const reviewIsCurrent = useSackReviewGuard(companyId, canPay && !disabled && !refreshing, identity);
-  const post = usePaymentPost(canPay, sackId, async () => {
+  const post = usePaymentPost(canPay, sackId, () => {
     changed();
     setAmounts({});
     setReference("");
     setEvidence("");
-    await Promise.all([
-      onChanged(),
-      ...[
-        "retail-inventory-reconciliation",
-        "retail-sack-factory-reconciliation",
-        API.vouchers.root.path,
-        API.daybook.root.path,
-        API.suppliers.list.path,
-        API.customers.list.path,
-      ].map((k) => queryClient.invalidateQueries({ queryKey: [k] })),
-    ]);
+    onChanged();
   });
   const editLocked = disabled || post.isPending || !canPay;
   const locked = editLocked || refreshing;

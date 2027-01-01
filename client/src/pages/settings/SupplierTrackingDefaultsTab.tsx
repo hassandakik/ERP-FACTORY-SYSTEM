@@ -1,8 +1,7 @@
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { EmptyState, LoadingState } from "@/components/ui/page-state";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -20,7 +19,6 @@ import {
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { settingsPreferencesCatalog } from "@/i18n/catalog/settings-preferences";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 /** Explains what filling existing containers changes. */
 function ExistingContainersHeading() {
@@ -40,7 +38,6 @@ function ExistingContainersHeading() {
 
 export function SupplierTrackingDefaultsTab({ canManage = false }: { canManage?: boolean }) {
   const { t, tNode } = useModuleTranslation(settingsPreferencesCatalog);
-  const { toast } = useToast();
   const [search, setSearch] = useState("");
   const [drafts, setDrafts] = useState<Record<number, DraftValue>>({});
   const [savingSupplierId, setSavingSupplierId] = useState<number | null>(null);
@@ -68,7 +65,7 @@ export function SupplierTrackingDefaultsTab({ canManage = false }: { canManage?:
     );
   }, [data?.suppliers, search]);
 
-  const saveMutation = useMutation({
+  const saveMutation = useSaveAction({
     mutationFn: async ({ supplierId, draft }: { supplierId: number; draft: DraftValue }) => {
       setSavingSupplierId(supplierId);
       const res = await apiRequest("PUT", `/api/tracking-defaults/suppliers/${supplierId}`, {
@@ -79,15 +76,15 @@ export function SupplierTrackingDefaultsTab({ canManage = false }: { canManage?:
       });
       return await res.json();
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["/api/tracking-defaults/suppliers"] });
-      toast({
-        title: t("settings-preferences.trackingDefaultSaved"),
-        description: t("settings-preferences.newContainersWillUse"),
-      });
+    invalidate: [["/api/tracking-defaults/suppliers"]],
+    waitForRefresh: true,
+    success: {
+      title: t("settings-preferences.trackingDefaultSaved"),
+      description: t("settings-preferences.newContainersWillUse"),
     },
-    onError: saveErrorToast(toast, { title: t("settings-preferences.couldNotSaveTracking") }),
-    onSettled: () => setSavingSupplierId(null),
+    onSaved: () => setSavingSupplierId(null),
+    onFailed: () => setSavingSupplierId(null),
+    errorTitle: t("settings-preferences.couldNotSaveTracking"),
   });
 
   const backfillMutation = useSaveAction({

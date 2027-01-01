@@ -40,6 +40,9 @@ interface AddToBatchDialogProps {
   wrapAdminAction: (action: () => void, title: string) => void;
 }
 
+/** Batches that can still take raw stock. */
+const OPEN_STATUSES = ["ACTIVE", "OPEN", "CARRY_FORWARD"];
+
 export function AddToBatchDialog({
   open,
   onOpenChange,
@@ -53,8 +56,7 @@ export function AddToBatchDialog({
 
   if (!addToBatchSource) return null;
 
-  const activeBatches =
-    mixBatches?.filter((b) => b.status === "ACTIVE" || b.status === "OPEN" || b.status === "CARRY_FORWARD") ?? [];
+  const activeBatches = mixBatches?.filter((b) => OPEN_STATUSES.includes(b.status)) ?? [];
   const freeKg = formatNumber(parseFloat(addToBatchSource.remainingKg));
 
   return (
@@ -72,20 +74,21 @@ export function AddToBatchDialog({
         wrapAdminAction(
           () =>
             addToBatchMutation.mutate({
+              ...values,
               batchId: parseInt(values.batchId),
               supplierId: addToBatchSource.supplierId,
-              weightKg: values.weightKg,
-              costPerKg: values.costPerKg,
             }),
           t("factory-raw.addToBatch")
         )
       }
       pending={addToBatchMutation.isPending}
-      submitLabel={t("factory-raw.addToBatch")}
-      pendingLabel={t("factory-raw.adding")}
+      submit={{
+        label: t("factory-raw.addToBatch"),
+        pendingLabel: t("factory-raw.adding"),
+        testId: "button-confirm-add-to-batch",
+      }}
       otherErrors="caller"
       contentClassName="max-w-md"
-      submitTestId="button-confirm-add-to-batch"
     >
       <FormSelectField
         control={form.control}

@@ -1,11 +1,11 @@
 /** Removing deleted items for good, one at a time or several together. */
 import { API } from "@/lib/api/endpoints";
-import { queryClient } from "@/lib/queryClient";
 import type { RequestDelegate } from "@/lib/factoryApiHelpers";
 import type { DeletedItem } from "./useDeletedItemsStateModel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { deletedItemsCatalog } from "@/i18n/catalog/deleted-items";
 import { useSaveAction } from "@/hooks/use-save-action";
+import { refreshLists } from "@/lib/refreshGroups";
 
 export function usePermanentDeleteMutation(
   modeApiRequest: RequestDelegate,
@@ -51,7 +51,7 @@ export function useBulkDeleteMutation(modeApiRequest: RequestDelegate, onDeleted
     errorFallback: t("deleted-items.failedDeleteSome"),
     onFailed: () => {
       // Some of them may be gone already.
-      void queryClient.invalidateQueries({ queryKey: [API.deletedItems.root.path] });
+      refreshLists([[API.deletedItems.root.path]]);
     },
   });
 }

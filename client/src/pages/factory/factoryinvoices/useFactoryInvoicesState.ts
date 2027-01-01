@@ -50,7 +50,6 @@ export function useFactoryInvoicesState() {
     visibleOptionalColumns,
   } = useFactoryInvoicesData();
   const {
-    colCount,
     customerGroups,
     filteredOrders,
     handleDragEnd,
@@ -85,13 +84,11 @@ export function useFactoryInvoicesState() {
     showHidden,
     statusFilter,
     toDate,
-    visibleOptionalColumns,
   });
   return {
     allowedInvoiceColumns,
     changeCustomerMutation,
     changingCustomerOrderId,
-    colCount,
     customerFilter,
     customerGroups,
     customers,

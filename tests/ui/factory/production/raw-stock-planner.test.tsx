@@ -285,4 +285,13 @@ describe("Fixed Production Planner", () => {
     await page.user.click(within(dialog).getByRole("button", { name: "Refresh" }));
     expect(page.writes()).toEqual([]);
   });
+
+  it("says so instead of planning on unknown stock when the suppliers cannot be loaded", async () => {
+    const { dialog } = await openPlanner({
+      settled: false,
+      plannerApi: (api) => api.get("/api/factory/suppliers", respond(500, { message: "Suppliers unavailable" })),
+    });
+    expect(await within(dialog).findByRole("alert")).toBeInTheDocument();
+    expect(within(dialog).queryByText("Cyprus")).toBeNull();
+  });
 });

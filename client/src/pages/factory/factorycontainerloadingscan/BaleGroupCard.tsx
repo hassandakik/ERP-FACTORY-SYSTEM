@@ -9,9 +9,10 @@ import { memo, useMemo } from "react";
 import { Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import type { BaleGroup } from "./loadedBales";
 import type { FactoryContainerLoadingScanModel } from "./useFactoryContainerLoadingScanModel";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
+import { factoryLoadingText } from "@/i18n/catalog/factory-loading";
 
 export interface BaleScanAudit {
   id: number;
@@ -83,56 +84,62 @@ export const BaleGroupCard = memo(function BaleGroupCard({
 
       {detailed && (
         <div className="border-t bg-muted/5">
-          <Table mobileLayout="cards">
-            <TableBody>
-              {newestFirst.map((bale) => (
-                <LoadedBaleRow
-                  key={bale.id}
-                  bale={bale}
-                  scanAudit={scanAuditByBaleId.get(bale.id)}
-                  canChange={canChange}
-                  removePending={removePending}
-                  tr={tr}
-                  onRemove={onRemove}
-                />
-              ))}
-            </TableBody>
-          </Table>
+          <DataTable
+            // The group's own heading names what is listed, so the column headings stay for screen readers only.
+            className="[&_thead]:sr-only"
+            columns={loadedBaleColumns({ scanAuditByBaleId, canChange, removePending, tr, onRemove })}
+            rows={newestFirst}
+            rowKey={(bale) => bale.id}
+            rowProps={(bale) => ({
+              className: "border-border/60 hover:bg-muted/30",
+              "data-testid": `row-bale-${bale.id}`,
+            })}
+            wrapperClassName="rounded-none border-0"
+          />
         </div>
       )}
     </div>
   );
 });
 
-function LoadedBaleRow({
-  bale,
-  scanAudit,
+type LoadedBale = BaleGroup["bales"][number];
+
+function loadedBaleColumns({
+  scanAuditByBaleId,
   canChange,
   removePending,
   tr,
   onRemove,
-}: Pick<BaleGroupCardProps, "canChange" | "removePending" | "tr" | "onRemove"> & {
-  bale: BaleGroupCardProps["group"]["bales"][number];
-  scanAudit: BaleScanAudit | undefined;
-}) {
-  const scannedAtText = formatScanDateTime(scanAudit?.scannedAt ?? null);
-  return (
-    <TableRow className="border-border/60 hover:bg-muted/30" data-testid={`row-bale-${bale.id}`}>
-      <TableCell className="py-2.5" data-testid={`text-bale-ref-${bale.id}`}>
-        <div className="font-mono text-sm font-medium">{bale.baleReference}</div>
-        {bale.baleName && <div className="mt-0.5 text-xs text-muted-foreground">{bale.baleName}</div>}
-        {scanAudit && (scanAudit.scannedBy || scannedAtText) && (
-          <div className="mt-0.5 text-[11px] text-muted-foreground/80" data-testid={`text-bale-scan-audit-${bale.id}`}>
-            {scanAudit.scannedBy ? tr("scannedBy", { name: scanAudit.scannedBy }) : tr("scanned")}
-            {scannedAtText ? ` • ${scannedAtText}` : ""}
-          </div>
-        )}
-      </TableCell>
-      <TableCell className="py-2.5 text-end font-mono text-sm text-muted-foreground">
-        {formatNumber(parseFloat(bale.weight || "0"))} {tr("kgUnit")}
-      </TableCell>
-      <TableCell className="w-[44px] py-2.5">
-        {canChange && (
+}: Pick<
+  BaleGroupCardProps,
+  "scanAuditByBaleId" | "canChange" | "removePending" | "tr" | "onRemove"
+>): DataTableColumn<LoadedBale>[] {
+  return [
+    {
+      id: "bale",
+      header: factoryLoadingText("factory-loading.bale"),
+      phone: "title",
+      className: "py-2.5",
+      cellProps: (bale) => ({ "data-testid": `text-bale-ref-${bale.id}` }),
+      cell: (bale) => <LoadedBaleName bale={bale} scanAudit={scanAuditByBaleId.get(bale.id)} tr={tr} />,
+    },
+    {
+      id: "weight",
+      header: tr("weight"),
+      numeric: true,
+      className: "py-2.5 font-mono text-sm text-muted-foreground",
+      cell: (bale) => `${formatNumber(parseFloat(bale.weight || "0"))} ${tr("kgUnit")}`,
+    },
+    {
+      id: "actions",
+      header: "",
+      label: tr("returnBaleToStock"),
+      width: "44px",
+      phone: "actions",
+      className: "py-2.5",
+      cell: (bale) => {
+        if (!canChange) return null;
+        return (
           <Button
             variant="ghost"
             size="icon"
@@ -145,8 +152,32 @@ function LoadedBaleRow({
           >
             <Trash2 className="h-3.5 w-3.5" />
           </Button>
-        )}
-      </TableCell>
-    </TableRow>
+        );
+      },
+    },
+  ];
+}
+
+function LoadedBaleName({
+  bale,
+  scanAudit,
+  tr,
+}: {
+  bale: LoadedBale;
+  scanAudit: BaleScanAudit | undefined;
+  tr: BaleGroupCardProps["tr"];
+}) {
+  const scannedAtText = formatScanDateTime(scanAudit?.scannedAt ?? null);
+  return (
+    <>
+      <div className="font-mono text-sm font-medium">{bale.baleReference}</div>
+      {bale.baleName && <div className="mt-0.5 text-xs text-muted-foreground">{bale.baleName}</div>}
+      {scanAudit && (scanAudit.scannedBy || scannedAtText) && (
+        <div className="mt-0.5 text-[11px] text-muted-foreground/80" data-testid={`text-bale-scan-audit-${bale.id}`}>
+          {scanAudit.scannedBy ? tr("scannedBy", { name: scanAudit.scannedBy }) : tr("scanned")}
+          {scannedAtText ? ` • ${scannedAtText}` : ""}
+        </div>
+      )}
+    </>
   );
 }

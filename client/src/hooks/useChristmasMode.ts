@@ -1,6 +1,8 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { sessionKeys } from "@/lib/queryKeys";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
+import { refreshLists } from "@/lib/refreshGroups";
 
 const CHRISTMAS_MODE_API = "/api/seasonal/christmas-mode";
 export const christmasModeQueryKey = sessionKeys.christmasMode();
@@ -51,26 +53,28 @@ export function useChristmasMode(poll = false) {
     },
   });
 
-  const updateSetting = useMutation<ChristmasModeSetting, Error, boolean>({
+  const updateSetting = useSaveAction<ChristmasModeSetting, boolean>({
     mutationFn: async (enabled) => {
       const response = await apiRequest("PUT", CHRISTMAS_MODE_API, { enabled });
       return (await response.json()) as ChristmasModeSetting;
     },
-    onSuccess: (result) => {
+    onSaved: (result) => {
       queryClient.setQueryData(christmasModeQueryKey, result);
-      void queryClient.invalidateQueries({ queryKey: christmasModeQueryKey });
+      refreshLists([christmasModeQueryKey]);
     },
+    errorTitle: shownOnScreen,
   });
 
-  const updatePersonalPreference = useMutation<ChristmasModeSetting, Error, boolean>({
+  const updatePersonalPreference = useSaveAction<ChristmasModeSetting, boolean>({
     mutationFn: async (enabled) => {
       const response = await apiRequest("PUT", `${CHRISTMAS_MODE_API}/preference`, { enabled });
       return (await response.json()) as ChristmasModeSetting;
     },
-    onSuccess: (result) => {
+    onSaved: (result) => {
       queryClient.setQueryData(christmasModeQueryKey, result);
-      void queryClient.invalidateQueries({ queryKey: christmasModeQueryKey });
+      refreshLists([christmasModeQueryKey]);
     },
+    errorTitle: shownOnScreen,
   });
 
   return { settingQuery, updateSetting, updatePersonalPreference };
@@ -99,24 +103,23 @@ export function useChristmasModeConfiguration() {
     refetchOnWindowFocus: true,
   });
 
-  const saveConfig = useMutation<
+  const saveConfig = useSaveAction<
     { enabled: boolean; userIds: string[]; visuals: ChristmasVisualSettings },
-    Error,
     { enabled: boolean; userIds: string[]; visuals: ChristmasVisualSettings }
   >({
     mutationFn: async (nextConfig) => {
       const response = await apiRequest("PUT", CHRISTMAS_MODE_CONFIG_API, nextConfig);
       return (await response.json()) as { enabled: boolean; userIds: string[]; visuals: ChristmasVisualSettings };
     },
-    onSuccess: (saved) => {
+    onSaved: (saved) => {
       queryClient.setQueryData<ChristmasModeConfiguration>(christmasModeConfigQueryKey, (old) =>
         old ? { ...old, enabled: saved.enabled, userIds: saved.userIds, visuals: saved.visuals } : old
       );
       // In particular, if the Developer selected their own account, the
       // snowfall and login layer react immediately without a page refresh.
-      void queryClient.invalidateQueries({ queryKey: christmasModeQueryKey });
-      void queryClient.invalidateQueries({ queryKey: christmasModeConfigQueryKey });
+      refreshLists([christmasModeQueryKey, christmasModeConfigQueryKey]);
     },
+    errorTitle: shownOnScreen,
   });
 
   return { configQuery, saveConfig };

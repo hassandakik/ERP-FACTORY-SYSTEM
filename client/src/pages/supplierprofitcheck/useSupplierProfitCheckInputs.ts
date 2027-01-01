@@ -1,13 +1,12 @@
 // Extracted from ./useSupplierProfitCheckState.ts
 import { useRef, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import type { PeriodFilterValue } from "@/components/ui/period-filter";
 import { apiRequest } from "@/lib/queryClient";
 import type { AnalysisRow, ColVisibility, LocationGroup, OtwContainer } from "./types";
 import { loadColVisibility } from "./utils";
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import type { QueryClient } from "@tanstack/query-core";
-import type { useSupplierProfitCheckContext } from "./useSupplierProfitCheckContext";
 import { useAutosaveStatus } from "./useAutosaveStatus";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -76,11 +75,9 @@ const updateFailedMessage = (error: unknown) => ({
 });
 
 export function useSupplierProfitCheckInputs(
-  { toast }: Pick<ReturnType<typeof useSupplierProfitCheckContext>, "toast">,
   companyId: number | undefined,
   supplierId: string,
   recordChanges: ExistingRecordChangeAccess,
-  queryClient: QueryClient,
   sourceType: ProfitSourceType,
   proformaId: string,
   otwContainerIds: number[],
@@ -137,17 +134,15 @@ export function useSupplierProfitCheckInputs(
 
   const selectedSupplier = suppliers.find((supplier) => String(supplier.id) === supplierId);
 
-  const linkStockGroupMutation = useMutation({
+  const linkStockGroupMutation = useSaveAction({
     mutationFn: async (stockGroupId: number | null) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const response = await apiRequest("PATCH", `/api/suppliers/${supplierId}/stock-group`, { stockGroupId });
       return response.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path, companyId] });
-      toast({ title: t("supplierprofitcheck.supplierStockGroupUpdated") });
-    },
-    onError: (error: unknown) => toast(updateFailedMessage(error)),
+    invalidate: [[API.suppliers.list.path, companyId]],
+    success: t("supplierprofitcheck.supplierStockGroupUpdated"),
+    errorTitle: updateFailedMessage,
   });
 
   const { data: proformas = [] } = useQuery<ProformaOption[]>({

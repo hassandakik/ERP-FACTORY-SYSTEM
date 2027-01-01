@@ -13,7 +13,10 @@ import {
 } from "@shared/priorityScanColors";
 import { PriorityScanColorLetter } from "@/pages/factory/priority-scan/PriorityScanColorLetter";
 
-vi.mock("@/contexts/ApplicationLanguageContext", () => ({ useApplicationLanguage: () => ({ language: "en" }) }));
+vi.mock("@/contexts/ApplicationLanguageContext", () => ({
+  useApplicationLanguage: () => ({ language: "en" }),
+  useOptionalApplicationLanguage: () => null,
+}));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock("@/lib/queryClient", () => ({ apiRequest: vi.fn() }));
 
@@ -122,6 +125,7 @@ describe("Priority Scan fixed palette", () => {
     expect(swatch).toHaveTextContent(letter);
     fireEvent.click(swatch);
     expect(screen.getByText(`${letter} · ${color}`)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId("button-save-priority-42")).toBeEnabled());
     fireEvent.click(screen.getByTestId("button-save-priority-42"));
     await waitFor(() =>
       expect(apiRequest).toHaveBeenCalledWith(
@@ -198,6 +202,7 @@ describe("Priority Scan fixed palette", () => {
       expect(screen.getByRole("button", { name: `Use color ${color}` }).className).not.toContain("scale-110");
     }
     expect(screen.getByTestId("legacy-priority-color-42")).toHaveTextContent("Navy");
+    await waitFor(() => expect(screen.getByTestId("button-save-priority-42")).toBeEnabled());
     fireEvent.click(screen.getByTestId("button-save-priority-42"));
     await waitFor(() =>
       expect(apiRequest).toHaveBeenCalledWith(
@@ -212,6 +217,7 @@ describe("Priority Scan fixed palette", () => {
     mount([{ id: 1, orderId: 42, color: "Navy", priority: 1, enabled: true }]);
     fireEvent.click(screen.getByTestId("button-priority-config-42"));
     fireEvent.click(screen.getByRole("button", { name: "Use color #B0E0E6" }));
+    await waitFor(() => expect(screen.getByTestId("button-save-priority-42")).toBeEnabled());
     fireEvent.click(screen.getByTestId("button-save-priority-42"));
     await waitFor(() =>
       expect(apiRequest).toHaveBeenCalledWith("PUT", expect.any(String), {
@@ -222,21 +228,21 @@ describe("Priority Scan fixed palette", () => {
     );
   });
 
-  it("requires ordinary users to pick a swatch before saving a legacy priority", () => {
+  it("requires ordinary users to pick a swatch before saving a legacy priority", async () => {
     mount([{ id: 1, orderId: 42, color: "Navy", priority: 1, enabled: true }], "User");
     fireEvent.click(screen.getByTestId("button-priority-config-42"));
     expect(screen.getByTestId("button-save-priority-42")).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Use color #FFD700" }));
-    expect(screen.getByTestId("button-save-priority-42")).toBeEnabled();
+    await waitFor(() => expect(screen.getByTestId("button-save-priority-42")).toBeEnabled());
   });
 
-  it("requires a swatch before re-enabling an inactive legacy priority", () => {
+  it("requires a swatch before re-enabling an inactive legacy priority", async () => {
     mount([{ id: 1, orderId: 42, color: "Navy", priority: 1, enabled: false }]);
     fireEvent.click(screen.getByTestId("button-set-priority-42"));
     expect(screen.getByTestId("button-save-priority-42")).toBeDisabled();
     expect(apiRequest).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Use color #39FF14" }));
-    expect(screen.getByTestId("button-save-priority-42")).toBeEnabled();
+    await waitFor(() => expect(screen.getByTestId("button-save-priority-42")).toBeEnabled());
   });
 
   it("restricts ordinary users to color edits without priority controls", async () => {
@@ -245,6 +251,7 @@ describe("Priority Scan fixed palette", () => {
     fireEvent.click(screen.getByTestId("button-priority-config-42"));
     expect(screen.queryByTestId("select-priority-42")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Use color #B22222" }));
+    await waitFor(() => expect(screen.getByTestId("button-save-priority-42")).toBeEnabled());
     fireEvent.click(screen.getByTestId("button-save-priority-42"));
     await waitFor(() =>
       expect(apiRequest).toHaveBeenCalledWith("PUT", expect.any(String), { color: "#B22222", enabled: true })

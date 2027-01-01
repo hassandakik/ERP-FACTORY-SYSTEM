@@ -51,7 +51,6 @@ export function ContainerCostReport({
           renderFilter={report.renderFilter}
           supplierGroups={report.supplierGroups}
           getDate={getDate}
-          colSpan={report.isAllCompanies ? 8 : 7}
         />
       )}
     </div>

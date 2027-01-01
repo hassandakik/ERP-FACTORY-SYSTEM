@@ -16,7 +16,7 @@ vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import { InvoiceListExport } from "./InvoiceListExport";
-import type { InvoiceColumnKey } from "./InvoiceOrderRow";
+import type { InvoiceColumnKey } from "./InvoiceOrderRowParts";
 import type { CustomerOrder } from "./types";
 
 const order = (overrides: Partial<CustomerOrder>): CustomerOrder => ({

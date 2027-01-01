@@ -1,6 +1,5 @@
 import { useRef, useState } from "react";
-import { useMutation } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useSackReviewGuard } from "./useSackReviewGuard";
 import { uploadRetailPhoto } from "./retailPhotoUpload";
@@ -16,6 +15,7 @@ import {
   type Change,
 } from "./retailSackContentsForm";
 import { retailText } from "@/i18n/catalog/retail";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
 function useContentsForm() {
   const [form, setForm] = useState<Form>(empty);
   const [edit, setEdit] = useState<number | null>(null);
@@ -52,7 +52,7 @@ function useContentsChange(props: ContentsProps, state: ContentsForm, active: bo
   const { companyId, record, onBusyChange } = props;
   const { editVersion, setError, setNotice, setFile, setForm, setEdit, setEditVersion } = state;
   const retry = useRef<{ key: string; payload: Change & { expectedVersion: number; requestId: string } } | null>(null);
-  return useMutation({
+  return useSaveAction({
     mutationFn: async (change: Change) => {
       if (!active) throw new Error(retailText("retail.companyChangedReopenSack"));
       const expectedVersion = change.kind === "edit" ? editVersion : record.version;
@@ -66,12 +66,12 @@ function useContentsChange(props: ContentsProps, state: ContentsForm, active: bo
       const payload = attempt.payload;
       return (await apiRequest("POST", `/api/retail/sack-intake/${record.operationId}/contents`, payload)).json();
     },
-    onMutate: () => {
+    onStart: () => {
       onBusyChange(true);
       setError("");
       setNotice("");
     },
-    onSuccess: async (_result, change) => {
+    onAccepted: (_result, change) => {
       retry.current = null;
       if (change.kind === "append" && change.source === "excel") setFile(null);
       else if (change.kind !== "remove") {
@@ -80,13 +80,18 @@ function useContentsChange(props: ContentsProps, state: ContentsForm, active: bo
         setEditVersion(null);
       }
       setNotice(retailText("retail.sackContentsSaved"));
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["retail-sack-intake-detail", companyId, record.operationId] }),
-        queryClient.invalidateQueries({ queryKey: ["retail-sack-intakes", companyId] }),
-      ]);
     },
-    onError: (e) => setError(e.message),
-    onSettled: () => onBusyChange(false),
+    invalidate: [
+      ["retail-sack-intake-detail", companyId, record.operationId],
+      ["retail-sack-intakes", companyId],
+    ],
+    waitForRefresh: true,
+    onSaved: () => onBusyChange(false),
+    errorTitle: shownOnScreen,
+    onFailed: (e) => {
+      setError(e.message ?? "");
+      onBusyChange(false);
+    },
   });
 }
 export function useSackContents(props: ContentsProps) {

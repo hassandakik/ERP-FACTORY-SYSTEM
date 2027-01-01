@@ -65,6 +65,8 @@ export interface DataTableProps<Row> {
   stickyFooter?: boolean;
   /** Shows the column totals even when no row is listed (totals that ignore the filters). */
   footerWhenEmpty?: boolean;
+  /** Attributes of the column-totals row (data-testid, className). */
+  footerProps?: DataTableRowProps;
   /** Groups large desktop tables into multiple row bodies. Same as `virtualize`. */
   chunked?: boolean;
   /** Legacy option controlling row grouping. Every supplied row is always mounted. */
@@ -81,6 +83,7 @@ export interface DataTableProps<Row> {
   stickyFirstColumn?: boolean;
   density?: TableDensity;
   scrollLabel?: string;
+  scrollDescription?: string;
   caption?: React.ReactNode;
 }
 
@@ -186,6 +189,7 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
         state={state}
         showTotals={showTotals}
         totalsHeading={totalLabel}
+        totalsProps={props.footerProps}
         testId={props["data-testid"]}
         ariaLabel={props["aria-label"]}
         className={props.cardsClassName}
@@ -265,6 +269,7 @@ function DataTableDesktop<Row>({
       stickyFirstColumn={props.stickyFirstColumn}
       density={props.density}
       scrollLabel={props.scrollLabel}
+      scrollDescription={props.scrollDescription}
       mobileLayout="scroll"
     >
       {props.caption ? <caption className="sr-only">{props.caption}</caption> : null}
@@ -286,6 +291,7 @@ function DataTableDesktop<Row>({
           columns={columns}
           showColumnFooter={hasColumnFooter && showTotals}
           footerRows={footerRows}
+          rowProps={props.footerProps}
           sticky={props.stickyFooter ?? hasComputedTotals(columns)}
         />
       ) : null}

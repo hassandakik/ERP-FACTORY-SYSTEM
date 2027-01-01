@@ -1,11 +1,9 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { Boxes, Wallet, Settings2, Pencil } from "lucide-react";
 import { InventoryDisclosure } from "./InventoryDisclosure";
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { useToast } from "@/hooks/use-toast";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { apiRequest } from "@/lib/queryClient";
 import { API } from "@/lib/api/endpoints";
@@ -15,6 +13,7 @@ import { AddRetailLocationButton } from "./AddRetailLocationButton";
 import { RetailLocationManageDialog } from "./RetailLocationManageDialog";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog, retailText } from "@/i18n/catalog/retail";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 const units = (value: number) => value.toLocaleString();
 
@@ -33,47 +32,43 @@ export function RetailInventoryOverview(props: {
   const formatDisplayUsd = useDisplayUsdFormatter();
 
   const queryClient = useQueryClient();
-  const { toast } = useToast();
   const [editing, setEditing] = useState<Location | null>(null);
   const [deleteMode, setDeleteMode] = useState(false);
   const close = () => {
     setEditing(null);
     setDeleteMode(false);
   };
-  const mutation = useMutation({
+  const mutation = useSaveAction({
     mutationFn: async (action: { location: Location; name: string } | { location: Location; remove: true }) => {
       if (!canManageLocations || !props.companyId) throw new Error(t("retail.locationManagementIsNot"));
       const path = `${API.locations.list.path}/${action.location.id}`;
       if ("remove" in action) await apiRequest("DELETE", path);
       else await apiRequest("PATCH", path, { name: action.name });
     },
-    onSuccess: (_, action) => {
-      const removed = "remove" in action;
-      if (removed && props.locationId === String(action.location.id)) props.onLocation("");
+    onAccepted: (_, action) => {
+      if ("remove" in action && props.locationId === String(action.location.id)) props.onLocation("");
       queryClient.setQueryData<Location[]>(["retail-locations", props.companyId], (previous) =>
         previous?.flatMap((location) => {
           if (location.id !== action.location.id) return [location];
           return "remove" in action ? [] : [{ ...location, name: action.name }];
         })
       );
-      for (const key of [
-        [API.locations.list.path],
-        ["retail-locations", props.companyId],
-        ["retail-catalog-facets", props.companyId],
-        ["retail-catalog-navigation", props.companyId],
-        ["retail-products"],
-        ["retail-product"],
-        ["retail-pos-items"],
-        ["retail-transfer-options"],
-        ["retail-sack-location-options", props.companyId],
-        ["retail-sack-location-inventory", props.companyId],
-      ]) {
-        void queryClient.invalidateQueries({ queryKey: key });
-      }
-      toast({ title: removed ? t("retail.locationDeleted") : t("retail.locationRenamed") });
-      close();
     },
-    onError: saveErrorToast(toast, { title: t("retail.location.error") }),
+    invalidate: [
+      [API.locations.list.path],
+      ["retail-locations", props.companyId],
+      ["retail-catalog-facets", props.companyId],
+      ["retail-catalog-navigation", props.companyId],
+      ["retail-products"],
+      ["retail-product"],
+      ["retail-pos-items"],
+      ["retail-transfer-options"],
+      ["retail-sack-location-options", props.companyId],
+      ["retail-sack-location-inventory", props.companyId],
+    ],
+    success: (_, action) => ("remove" in action ? t("retail.locationDeleted") : t("retail.locationRenamed")),
+    onSaved: close,
+    errorTitle: t("retail.location.error"),
   });
   const metrics = [
     {

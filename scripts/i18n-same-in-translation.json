@@ -447,12 +447,6 @@
         "YYYY-MM-DD"
       ]
     },
-    "pages/factory/factorypendinginvoiceverify/components/FactoryPendingInvoiceVerifyDialog7.tsx": {
-      "reason": "Example barcodes.",
-      "texts": [
-        "BAL-001 BAL-002 BAL-003"
-      ]
-    },
     "pages/factory/factorysettings/BalePrefixCard.tsx": {
       "reason": "Example bale code.",
       "texts": [

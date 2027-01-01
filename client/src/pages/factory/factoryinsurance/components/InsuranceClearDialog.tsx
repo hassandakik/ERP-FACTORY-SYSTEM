@@ -2,7 +2,8 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import { useSaveAction } from "@/hooks/use-save-action";
 import { AlertTriangle, Trash2 } from "lucide-react";
 import { z } from "zod";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
+import { refreshLists } from "@/lib/refreshGroups";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { FormDialog } from "@/components/form-dialog/FormDialog";
 import { FormTextField } from "@/components/form-dialog/FormDialogFields";
@@ -40,7 +41,7 @@ export function InsuranceClearDialog({ open, companyName, onClose }: InsuranceCl
       }),
     }),
     onSaved: () => {
-      void queryClient.invalidateQueries();
+      refreshLists([{}]);
       onClose();
     },
     errorTitle: t("factory-staff.clearFailed"),
@@ -61,13 +62,15 @@ export function InsuranceClearDialog({ open, companyName, onClose }: InsuranceCl
       }
       onSubmit={(values) => clearMutation.mutateAsync(values.confirmation)}
       pending={clearMutation.isPending}
-      submitDisabled={confirmation !== CONFIRMATION}
-      hideSubmit={!recordChanges.allowed}
-      submitVariant="destructive"
-      submitLabel={t("factory-staff.deleteAllInsuranceData")}
+      submit={{
+        disabled: confirmation !== CONFIRMATION,
+        hidden: !recordChanges.allowed,
+        variant: "destructive",
+        label: t("factory-staff.deleteAllInsuranceData"),
+        testId: "button-confirm-clear-insurance",
+      }}
       otherErrors="caller"
       contentClassName="max-w-md"
-      submitTestId="button-confirm-clear-insurance"
     >
       <Alert variant="destructive">
         <AlertTriangle className="h-4 w-4" />

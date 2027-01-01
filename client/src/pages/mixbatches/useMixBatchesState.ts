@@ -1,4 +1,6 @@
 // Extracted from ./MixBatches.tsx to keep that module under the source-size cap.
+import { useFormDialogForm, useFormDialogValue } from "@/components/form-dialog/useFormDialogForm";
+import { z } from "zod";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useState } from "react";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
@@ -28,6 +30,11 @@ interface UnlinkedBale {
 const balesAssignedToast = (balesUpdated: number) =>
   doneToast(text("mixbatches.updated"), text("mixbatches.baleSAssignedTo", { balesUpdated }));
 
+const assignSchema = z.object({
+  sourceBatchId: z.string(),
+  selectedBaleIds: z.custom<Set<number>>(),
+});
+
 export function useMixBatchesState() {
   const { formatDisplayDate } = useDateFormat();
   const recordChanges = useExistingRecordChangeAccess();
@@ -37,8 +44,9 @@ export function useMixBatchesState() {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [selectedBatchId, setSelectedBatchId] = useState<number | null>(null);
   const [assignDialogOpen, setAssignDialogOpen] = useState(false);
-  const [sourceBatchId, setSourceBatchId] = useState<string>("");
-  const [selectedBaleIds, setSelectedBaleIds] = useState<Set<number>>(new Set());
+  const assignForm = useFormDialogForm(assignSchema, { sourceBatchId: "", selectedBaleIds: new Set<number>() });
+  const [sourceBatchId, setSourceBatchId] = useFormDialogValue(assignForm, "sourceBatchId");
+  const [selectedBaleIds, setSelectedBaleIds] = useFormDialogValue(assignForm, "selectedBaleIds");
 
   // Edit state
   const [editBatch, setEditBatch] = useState<FactoryMixBatch | null>(null);
@@ -183,6 +191,7 @@ export function useMixBatchesState() {
     isError,
     activeBatchesWithStock,
     assignDialogOpen,
+    assignForm,
     assignMutation,
     availableKg,
     canCreateBatch,
@@ -197,21 +206,17 @@ export function useMixBatchesState() {
     isLoading,
     overLimit,
     recordChanges,
-    selectedBaleIds,
     selectedBatchId,
     selectedKg,
     setAssignDialogOpen,
     setCreateDialogOpen,
     setDeleteId,
     setEditBatch,
-    setSelectedBaleIds,
     setSelectedBatchId,
     setShowAllBatches,
-    setSourceBatchId,
     setStatusFilter,
     showAllBatches,
     sourceBatch,
-    sourceBatchId,
     statusFilter,
     unlinkedBales,
   };

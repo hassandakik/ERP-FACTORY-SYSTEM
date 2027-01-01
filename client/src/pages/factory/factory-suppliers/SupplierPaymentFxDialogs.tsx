@@ -53,9 +53,7 @@ function RecordPaymentDialog({
   return (
     <FormDialog
       open={!!paymentDialogSupplier}
-      onOpenChange={(open) => {
-        if (!open) setPaymentDialogSupplier(null);
-      }}
+      onOpenChange={(open) => !open && setPaymentDialogSupplier(null)}
       form={form}
       title={t("factory-suppliers.recordPayment")}
       description={
@@ -74,10 +72,12 @@ function RecordPaymentDialog({
         )
       }
       pending={paymentMutation.isPending}
-      submitLabel={t("factory-suppliers.recordPayment")}
-      pendingLabel={t("factory-suppliers.recording")}
+      submit={{
+        label: t("factory-suppliers.recordPayment"),
+        pendingLabel: t("factory-suppliers.recording"),
+        testId: "button-submit-payment",
+      }}
       otherErrors="caller"
-      submitTestId="button-submit-payment"
     >
       {paymentDialogSupplier && children.length > 0 && (
         <FormAccountField

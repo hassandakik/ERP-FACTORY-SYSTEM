@@ -1,6 +1,5 @@
 // Extracted from ./POImport.tsx to keep that module under the source-size cap.
 import { useEffect, useRef, useState } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
@@ -30,7 +29,7 @@ import {
 } from "./useImportReferenceData";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { poimportCatalog, poimportText } from "@/i18n/catalog/poimport";
-import { useSaveAction } from "@/hooks/use-save-action";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
 
 export function useErpPOImportData() {
   const { t } = useModuleTranslation(poimportCatalog);
@@ -168,24 +167,24 @@ export function useErpPOImportData() {
     selectedCompany,
     setValidationResult,
     setContainerNumber,
-    toast,
   });
 
   // Silent refresh: the already-parsed spreadsheet stays in memory while newly
   // created stock items are resolved against current server data.
-  const refreshStockItemsMutation = useMutation({
+  const refreshStockItemsMutation = useSaveAction({
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async (payload: POImportPayload): Promise<POValidationResult> => {
       requireLive();
-      const res = await apiRequest("POST", API.poImport.validate.path, payload);
-      return await res.json();
+      return (await apiRequest("POST", API.poImport.validate.path, payload)).json();
     },
-    onSuccess: (data, payload) => {
+    onSaved: (data, payload) => {
+      refreshInFlight.current = false;
       setPreview((current) => withResolvedStockItems(current, payload, data));
       // Don't turn a background lookup into an explicit user validation.
       setValidationResult((previous) => (previous === null ? null : data));
     },
-    onSettled: () => {
+    errorTitle: shownOnScreen, // A background lookup: the page keeps the rows it has.
+    onFailed: () => {
       refreshInFlight.current = false;
     },
   });

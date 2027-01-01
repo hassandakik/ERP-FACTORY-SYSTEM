@@ -1,10 +1,16 @@
-import { useState } from "react";
+import type { UseFormReturn } from "react-hook-form";
+import { useFormDialogValue } from "@/components/form-dialog/useFormDialogForm";
+import type { OffloadFormValues } from "./useOffloadFormFields";
 import type { AdditionalCharge } from "./offloadDialogTypes";
 import { containerChargeRate, loadChargeRate } from "./useChargeRate";
 
 /** The offload's extra charge rows, each with its own currency and exchange rate. */
-export function useAdditionalCharges(currencyCode: string, fxRateToUsd: string) {
-  const [additionalCharges, setAdditionalCharges] = useState<AdditionalCharge[]>([]);
+export function useAdditionalCharges(
+  form: UseFormReturn<OffloadFormValues>,
+  currencyCode: string,
+  fxRateToUsd: string
+) {
+  const [additionalCharges, setAdditionalCharges] = useFormDialogValue(form, "additionalCharges");
 
   const handleAddAdditionalCharge = () => {
     setAdditionalCharges((prev) => [

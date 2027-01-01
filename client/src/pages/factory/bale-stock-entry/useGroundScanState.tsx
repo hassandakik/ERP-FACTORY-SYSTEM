@@ -5,12 +5,13 @@ import { useQuery } from "@tanstack/react-query";
 import { MapPin } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { visibleTabInterval } from "@/lib/queryPolicies";
 import type { GroundScanItem, ScannedBale, StockLocation } from "../groundscan/types";
 import { loadLocalBales, LOCATION_KEY, deriveGroundScanList } from "../groundscan/utils";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
+import { refreshListsAndWait } from "@/lib/refreshGroups";
 
 /** The selected location's Ground Scan list, derived once per response. */
 function useGroundScanList(selectedLocationId: string) {
@@ -208,8 +209,8 @@ export function GroundScanSection({
 
 function createInvalidate({ selectedLocationId }: { selectedLocationId: string }) {
   return () =>
-    queryClient.invalidateQueries(
-      { queryKey: ["/api/factory/ground-scan-items", selectedLocationId], exact: true, refetchType: "active" },
+    refreshListsAndWait(
+      [{ queryKey: ["/api/factory/ground-scan-items", selectedLocationId], exact: true, refetchType: "active" }],
       { cancelRefetch: false }
     );
 }

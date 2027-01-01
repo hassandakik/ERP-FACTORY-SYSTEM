@@ -41,7 +41,6 @@ async function mount(overrides: Partial<Inputs> = {}) {
   const { useToast } = await import("@/hooks/use-toast");
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
   const request = vi.fn(async (_method: string, _url: string, _payload?: unknown) => Response.json({ id: 42 }));
-  const toast = vi.fn();
   const inputs = {
     hydratedVoucherIdRef: { current: null },
     lastKnownTransferIdRef: { current: null },
@@ -61,7 +60,6 @@ async function mount(overrides: Partial<Inputs> = {}) {
     setLocation: vi.fn(),
     setTransferRevisionsExpanded: vi.fn(),
     stockTransferToEdit: undefined,
-    toast,
     voucherIdToEdit: null,
     voucherToEdit: undefined,
     ...overrides,
@@ -77,7 +75,7 @@ async function mount(overrides: Partial<Inputs> = {}) {
     },
     { wrapper }
   );
-  return { ...hook, request, toast, inputs };
+  return { ...hook, request, inputs };
 }
 
 describe("offline stock transfer mutations", () => {
@@ -95,7 +93,7 @@ describe("offline stock transfer mutations", () => {
   });
 
   it("queues one complete transfer and resets the form without reporting a save failure", async () => {
-    const { result, request, toast } = await mount({
+    const { result, request } = await mount({
       selectedCompany: { id: 1, code: "C1", name: "Company", active: true, companyType: "erp" },
     });
     const queued = new Error("Queued");
@@ -113,13 +111,13 @@ describe("offline stock transfer mutations", () => {
       items: [{ stockItemId: 7, sourceLocationId: 2, quantity: "3", rate: "4" }],
     });
     expect(result.current.stockTransferForm.getValues("destinationLocationId")).toBe(0);
-    expect(toast).not.toHaveBeenCalled();
+    expect(result.current.message).toBeUndefined();
   });
 
   it.each([{ voucherIdToEdit: 12 }, { savingTransferRevisionRef: { current: true } }, { selectedCompany: null }])(
     "refuses unsafe offline revisions or missing companies",
     async (overrides) => {
-      const { result, request, toast } = await mount({
+      const { result, request } = await mount({
         selectedCompany: { id: 1, code: "C1", name: "Company", active: true, companyType: "erp" },
         ...overrides,
       });
@@ -129,13 +127,13 @@ describe("offline stock transfer mutations", () => {
         );
       });
       expect(request).not.toHaveBeenCalled();
-      expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Save failed", variant: "destructive" }));
+      expect(result.current.message).toMatchObject({ title: "Save failed", variant: "destructive" });
       expect(result.current.stockTransferForm.getValues("destinationLocationId")).toBe(5);
     }
   );
   it("creates the voucher with its transfer when online", async () => {
     setKnownOffline(false);
-    const { result, request, toast } = await mount();
+    const { result, request } = await mount();
     await act(async () => {
       await result.current.stockTransferMutation.mutateAsync(data);
     });
@@ -147,7 +145,7 @@ describe("offline stock transfer mutations", () => {
       clientRequestId: expect.any(String),
       items: [{ stockItemId: 7, sourceLocationId: 2, quantity: "3", rate: "4" }],
     });
-    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ description: "Stock transfer created successfully" }));
+    expect(result.current.message).toMatchObject({ description: "Stock transfer created successfully" });
   });
 
   it.each([true, false])(
@@ -181,7 +179,7 @@ describe("offline stock transfer mutations", () => {
 
   it("keeps an edited transfer optional and avoids navigation during a revision save", async () => {
     setKnownOffline(false);
-    const { result, request, inputs, toast } = await mount({
+    const { result, request, inputs } = await mount({
       voucherIdToEdit: 12,
       savingTransferRevisionRef: { current: true },
     });
@@ -196,11 +194,11 @@ describe("offline stock transfer mutations", () => {
     );
     expect(request).toHaveBeenCalledTimes(2);
     expect(inputs.setLocation).not.toHaveBeenCalled();
-    expect(toast).not.toHaveBeenCalled();
+    expect(result.current.message).toBeUndefined();
   });
 
   it("reports successful approval, then reports an approval failure", async () => {
-    const { result, request, inputs, toast } = await mount();
+    const { result, request, inputs } = await mount();
     await act(async () => {
       await result.current.approveRevisionMutation.mutateAsync(2);
     });
@@ -211,7 +209,7 @@ describe("offline stock transfer mutations", () => {
     await act(async () => {
       await expect(result.current.approveRevisionMutation.mutateAsync(2)).rejects.toThrow("Forbidden");
     });
-    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Approval failed", description: "Forbidden" }));
+    expect(result.current.message).toMatchObject({ title: "Approval failed", description: "Forbidden" });
   });
 
   it("handles import parsing success, refusal and globally handled errors", async () => {

@@ -1,96 +1,82 @@
-import type { Dispatch, RefObject, SetStateAction } from "react";
+import { z } from "zod";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormNumberField } from "@/components/form-dialog/FormDialogFields";
+import { numberText } from "@/components/form-dialog/formSchemas";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
+import type { Dispatch, SetStateAction } from "react";
 import { AlertCircle } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { NumericInput } from "@/components/ui/numeric-input";
-import { Label } from "@/components/ui/label";
 import { formatQuantity } from "@/lib/format";
 import type { QuantityPickerState } from "../types";
-import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { stockTransferOrderCatalog } from "@/i18n/catalog/stock-transfer-order";
 
 type QuantityPickerDialogProps = {
   editVoucherId: number | null;
-  handleAddToOrder: () => void | Promise<void>;
-  pickerQuantity: string;
-  quantityInputRef: RefObject<HTMLInputElement | null>;
+  handleAddToOrder: (quantity: string) => void | Promise<void>;
   quantityPicker: QuantityPickerState;
-  setPickerQuantity: Dispatch<SetStateAction<string>>;
   setQuantityPicker: Dispatch<SetStateAction<QuantityPickerState>>;
 };
+
+const quantitySchema = z.object({ quantity: numberText() });
 
 export function QuantityPickerDialog({
   editVoucherId,
   handleAddToOrder,
-  pickerQuantity,
-  quantityInputRef,
   quantityPicker,
-  setPickerQuantity,
   setQuantityPicker,
 }: QuantityPickerDialogProps) {
   const { t } = useModuleTranslation(stockTransferOrderCatalog);
+  const form = useFormDialogForm(quantitySchema, { quantity: "" });
+  const quantity = parseFloat(form.watch("quantity"));
+  const exceedsStock = quantity > 0 && quantity > quantityPicker.availableQty;
+  const blocked = quantity === 0 || isNaN(quantity) || exceedsStock;
   return (
-    <Dialog open={quantityPicker.open} onOpenChange={(open) => setQuantityPicker({ ...quantityPicker, open })}>
-      <DialogContent className="sm:max-w-[400px]">
-        <DialogHeader>
-          <DialogTitle>{t("stock-transfer-order.addToOrder")}</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-4">
-          <PickedItemSummary quantityPicker={quantityPicker} />
-
-          <div className="space-y-2">
-            <Label htmlFor="picker-quantity">
-              {t("stock-transfer-order.quantity")}
-              {editVoucherId ? (
-                <span className="text-muted-foreground font-normal ms-1 text-xs">
-                  {t("stock-transfer-order.negativeReduceEG")}
-                </span>
-              ) : (
-                ""
-              )}
-            </Label>
-            <NumericInput
-              id="picker-quantity"
-              ref={quantityInputRef}
-              step="0.001"
-              value={pickerQuantity}
-              onChange={(event) => setPickerQuantity(event.target.value)}
-              placeholder={editVoucherId ? t("stock-transfer-order.eG1To") : t("stock-transfer-order.enterQuantity")}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") void handleAddToOrder();
-              }}
-              data-testid="input-picker-quantity"
-            />
-            {parseFloat(pickerQuantity) > quantityPicker.availableQty && parseFloat(pickerQuantity) > 0 && (
-              <p className="text-sm text-destructive flex items-center gap-1">
-                <AlertCircle className="h-3 w-3" />
-                {t("stock-transfer-order.exceedsAvailableStock")}
-              </p>
-            )}
-          </div>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => setQuantityPicker({ ...quantityPicker, open: false })}>
-            {t("stock-transfer-order.cancel")}
-          </Button>
-          <Button
-            onClick={voidAsync(handleAddToOrder)}
-            disabled={
-              !pickerQuantity ||
-              parseFloat(pickerQuantity) === 0 ||
-              isNaN(parseFloat(pickerQuantity)) ||
-              (parseFloat(pickerQuantity) > 0 && parseFloat(pickerQuantity) > quantityPicker.availableQty)
-            }
-            data-testid="button-confirm-add"
-          >
-            {parseFloat(pickerQuantity) < 0
-              ? t("stock-transfer-order.reduceQty")
-              : t("stock-transfer-order.addToOrder")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={quantityPicker.open}
+      onOpenChange={(open) => setQuantityPicker({ ...quantityPicker, open })}
+      form={form}
+      resetValues={{ quantity: "" }}
+      title={t("stock-transfer-order.addToOrder")}
+      onSubmit={(values) => handleAddToOrder(values.quantity)}
+      submit={{
+        disabled: blocked,
+        label: quantity < 0 ? t("stock-transfer-order.reduceQty") : t("stock-transfer-order.addToOrder"),
+        testId: "button-confirm-add",
+      }}
+      cancel={{ label: t("stock-transfer-order.cancel") }}
+      contentClassName="sm:max-w-[400px]"
+    >
+      <PickedItemSummary quantityPicker={quantityPicker} />
+      <FormNumberField
+        control={form.control}
+        name="quantity"
+        label={
+          <>
+            {t("stock-transfer-order.quantity")}
+            {editVoucherId ? (
+              <span className="text-muted-foreground font-normal ms-1 text-xs">
+                {t("stock-transfer-order.negativeReduceEG")}
+              </span>
+            ) : null}
+          </>
+        }
+        testId="input-picker-quantity"
+        inputProps={{
+          step: "0.001",
+          // Enter on a quantity that cannot be added says why.
+          onKeyDown: (event) => {
+            if (event.key === "Enter" && blocked) void handleAddToOrder(form.getValues("quantity"));
+          },
+          placeholder: editVoucherId ? t("stock-transfer-order.eG1To") : t("stock-transfer-order.enterQuantity"),
+        }}
+      />
+      {exceedsStock && (
+        <p className="text-sm text-destructive flex items-center gap-1">
+          <AlertCircle className="h-3 w-3" />
+          {t("stock-transfer-order.exceedsAvailableStock")}
+        </p>
+      )}
+    </FormDialog>
   );
 }
 

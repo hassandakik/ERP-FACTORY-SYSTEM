@@ -1,4 +1,6 @@
 // Extracted from ./FactoryArabicTranslationActions.tsx
+import { useFormDialogForm, useFormDialogValue } from "@/components/form-dialog/useFormDialogForm";
+import { z } from "zod";
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
@@ -68,13 +70,27 @@ function createFormData(file: File, mode: FactoryArabicImportMode, previewToken?
   return form;
 }
 
+/** Every list that shows an Arabic product or category name. */
+const TRANSLATED_LISTS = [
+  [API.factory.baleProducts.path],
+  [API.factory.categories.path],
+  ["/api/factory/bale-products/lookup"],
+  ["/api/bale-products"],
+];
+
+const arabicImportSchema = z.object({
+  file: z.custom<File | null>(),
+  mode: z.custom<FactoryArabicImportMode>(),
+});
+
 export function useFactoryArabicTranslationActionsState() {
   const { t } = useModuleTranslation(productNamesCatalog);
   const { toast } = useToast();
   const inputRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
-  const [file, setFile] = useState<File | null>(null);
-  const [mode, setMode] = useState<FactoryArabicImportMode>("fill-missing");
+  const form = useFormDialogForm(arabicImportSchema, { file: null, mode: "fill-missing" });
+  const [file, setFile] = useFormDialogValue(form, "file");
+  const [mode, setMode] = useFormDialogValue(form, "mode");
   const [preview, setPreview] = useState<TranslationPreview | null>(null);
   const [exporting, setExporting] = useState(false);
   const recordChanges = useExistingRecordChangeAccess();
@@ -137,12 +153,7 @@ export function useFactoryArabicTranslationActionsState() {
       }
       return payload;
     },
-    invalidate: [
-      [API.factory.baleProducts.path],
-      [API.factory.categories.path],
-      ["/api/factory/bale-products/lookup"],
-      ["/api/bale-products"],
-    ],
+    invalidate: TRANSLATED_LISTS,
     waitForRefresh: true,
     success: (result) => ({
       title: t("product-names.arabicTranslations"),
@@ -191,6 +202,7 @@ export function useFactoryArabicTranslationActionsState() {
     }
   };
   return {
+    form,
     toast,
     inputRef,
     setOpen,

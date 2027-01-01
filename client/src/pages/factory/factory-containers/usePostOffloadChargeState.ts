@@ -1,6 +1,6 @@
 // Extracted from ./usePostOffloadDialogState.ts
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { useAdminOverride } from "@/hooks/use-admin-override";
@@ -10,7 +10,6 @@ import { invalidateChargeQueries } from "./postoffloaddialog/utils";
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryContainersCatalog } from "@/i18n/catalog/factory-containers";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useSaveAction } from "@/hooks/use-save-action";
 export function usePostOffloadChargeState(container: PostOffloadDialogProps["container"]) {
   const { t } = useModuleTranslation(factoryContainersCatalog);
@@ -119,7 +118,7 @@ export function usePostOffloadChargeState(container: PostOffloadDialogProps["con
   });
 
   // ── Undo mutation ────────────────────────────────────────────────────────
-  const undoMutation = useMutation({
+  const undoMutation = useSaveAction({
     mutationFn: async ({ containerId, chargeId, body }: { containerId: number; chargeId: number; body: unknown }) => {
       const res = await factoryApiRequest(
         "DELETE",
@@ -128,20 +127,19 @@ export function usePostOffloadChargeState(container: PostOffloadDialogProps["con
       );
       return res.json();
     },
-    onSuccess: (data) => {
+    success: (data) =>
+      data.alreadyUndone
+        ? {
+            title: t("factory-containers.alreadyUndone"),
+            description: t("factory-containers.thisChargeWasAlready"),
+          }
+        : undefined,
+    onSaved: (data) => {
       if (container) invalidateChargeQueries(container.id);
-      if (data.alreadyUndone) {
-        toast({
-          title: t("factory-containers.alreadyUndone"),
-          description: t("factory-containers.thisChargeWasAlready"),
-        });
-        setUndoCharge(null);
-      } else {
-        setUndoResult(data);
-        setUndoCharge(null);
-      }
+      if (!data.alreadyUndone) setUndoResult(data);
+      setUndoCharge(null);
     },
-    onError: saveErrorToast(toast, { title: t("factory-containers.undoFailed") }),
+    errorTitle: t("factory-containers.undoFailed"),
   });
   return {
     toast,

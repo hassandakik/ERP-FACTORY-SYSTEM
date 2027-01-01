@@ -65,7 +65,7 @@ export function LocationCombobox({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="outline" {...trigger} className="w-full justify-between" data-testid={testId}>
+        <Button type="button" variant="outline" {...trigger} className="w-full justify-between" data-testid={testId}>
           {selectedLocation ? selectedLocation.name : placeholder}
           <ChevronsUpDown className="ms-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>

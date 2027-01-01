@@ -1,62 +1,63 @@
-// Extracted from ./LoadedItemsCard.tsx: the inline edit and display cells of a loaded-item row.
+// Extracted from ./LoadedItemsCard.tsx: the inline edit fields and the row buttons of a loaded item.
 import { Pencil, Save, Trash2, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
-import { TableCell } from "@/components/ui/table";
 
-import type { LoadedItem, LoadedItemDraft } from "./types";
+import type { LoadedItemDraft } from "./types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { containerverificationCatalog } from "@/i18n/catalog/containerverification";
 
-/** The cells being typed into; the row being added also says what goes where while it is still empty. */
-export function LoadedItemEditCells({
+/** One field being typed into; the row being added also says what goes where while it is still empty. */
+export function LoadedItemField({
+  field,
   draft,
   setDraft,
-  onSave,
-  onCancel,
-  isNew = false,
+  isNew,
 }: {
-  isNew?: boolean;
+  field: keyof LoadedItemDraft;
+  isNew: boolean;
   draft: LoadedItemDraft;
   setDraft: (draft: LoadedItemDraft) => void;
-  onSave: () => void;
-  onCancel: () => void;
 }) {
   const { t } = useModuleTranslation(containerverificationCatalog);
-  return (
-    <>
-      <TableCell>
+  const whenNew = (text: string) => (isNew ? text : undefined);
+  switch (field) {
+    case "barcode":
+      return (
         <Input
           aria-label={t("containerverification.barcode")}
-          placeholder={isNew ? t("containerverification.barcode") : undefined}
-          data-testid={isNew ? "input-new-loaded-barcode" : undefined}
+          placeholder={whenNew(t("containerverification.barcode"))}
+          data-testid={whenNew("input-new-loaded-barcode")}
           value={draft.barcode}
           onChange={(e) => setDraft({ ...draft, barcode: e.target.value })}
           className="h-8 text-xs"
         />
-      </TableCell>
-      <TableCell>
+      );
+    case "itemName":
+      return (
         <Input
           aria-label={t("containerverification.item")}
-          placeholder={isNew ? t("containerverification.name") : undefined}
-          data-testid={isNew ? "input-new-loaded-name" : undefined}
+          placeholder={whenNew(t("containerverification.name"))}
+          data-testid={whenNew("input-new-loaded-name")}
           value={draft.itemName}
           onChange={(e) => setDraft({ ...draft, itemName: e.target.value })}
           className="h-8 text-xs"
         />
-      </TableCell>
-      <TableCell>
+      );
+    case "qty":
+      return (
         <NumericInput
           aria-label={t("containerverification.qty")}
-          data-testid={isNew ? "input-new-loaded-qty" : undefined}
+          data-testid={whenNew("input-new-loaded-qty")}
           value={draft.qty}
           onChange={(e) => setDraft({ ...draft, qty: e.target.value })}
           className="h-8 text-xs w-14 text-end"
         />
-      </TableCell>
-      <TableCell>
+      );
+    case "weightPerBale":
+      return (
         <NumericInput
           step="0.001"
           aria-label="Wt/Bale"
@@ -64,8 +65,9 @@ export function LoadedItemEditCells({
           onChange={(e) => setDraft({ ...draft, weightPerBale: e.target.value })}
           className="h-8 text-xs w-16 text-end"
         />
-      </TableCell>
-      <TableCell>
+      );
+    default:
+      return (
         <NumericInput
           step="0.01"
           aria-label="Price/Bale"
@@ -73,15 +75,11 @@ export function LoadedItemEditCells({
           onChange={(e) => setDraft({ ...draft, pricePerBale: e.target.value })}
           className="h-8 text-xs w-16 text-end"
         />
-      </TableCell>
-      <TableCell>
-        <SaveSection onSave={onSave} onCancel={onCancel} />
-      </TableCell>
-    </>
-  );
+      );
+  }
 }
 
-function SaveSection({ onSave, onCancel }: { onSave: () => void; onCancel: () => void }) {
+export function LoadedItemEditButtons({ onSave, onCancel }: { onSave: () => void; onCancel: () => void }) {
   const { t } = useModuleTranslation(containerverificationCatalog);
   return (
     <div className="flex items-center gap-1">
@@ -95,37 +93,16 @@ function SaveSection({ onSave, onCancel }: { onSave: () => void; onCancel: () =>
   );
 }
 
-export function LoadedItemDisplayCells({
-  item,
-  onEdit,
-  onDelete,
-}: {
-  item: LoadedItem;
-  onEdit: () => void;
-  onDelete: () => void;
-}) {
+export function LoadedItemRowButtons({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => void }) {
   const { t } = useModuleTranslation(containerverificationCatalog);
   return (
-    <>
-      <TableCell className="font-mono text-xs">{item.barcode}</TableCell>
-      <TableCell className="text-xs">{item.itemName || "-"}</TableCell>
-      <TableCell className="text-end font-mono text-xs">{item.qty}</TableCell>
-      <TableCell className="text-end font-mono text-xs">
-        {item.weightPerBale ? parseFloat(item.weightPerBale).toFixed(3) : "-"}
-      </TableCell>
-      <TableCell className="text-end font-mono text-xs">
-        {item.pricePerBale ? parseFloat(item.pricePerBale).toFixed(2) : "-"}
-      </TableCell>
-      <TableCell>
-        <div className="flex items-center gap-1">
-          <Button aria-label={t("containerverification.edit")} size="icon" variant="ghost" onClick={onEdit}>
-            <Pencil className="h-3 w-3" />
-          </Button>
-          <Button aria-label={t("containerverification.delete")} size="icon" variant="ghost" onClick={onDelete}>
-            <Trash2 className="h-3 w-3" />
-          </Button>
-        </div>
-      </TableCell>
-    </>
+    <div className="flex items-center gap-1">
+      <Button aria-label={t("containerverification.edit")} size="icon" variant="ghost" onClick={onEdit}>
+        <Pencil className="h-3 w-3" />
+      </Button>
+      <Button aria-label={t("containerverification.delete")} size="icon" variant="ghost" onClick={onDelete}>
+        <Trash2 className="h-3 w-3" />
+      </Button>
+    </div>
   );
 }

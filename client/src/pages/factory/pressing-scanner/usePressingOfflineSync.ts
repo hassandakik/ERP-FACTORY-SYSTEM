@@ -5,7 +5,6 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PressingScanCapture, PressingScanOutcome } from "../bale-stock-entry/ContinuousPressingScanner";
-import { queryClient } from "@/lib/queryClient";
 import { isPressingDuplicate, sendQueuedPressingScan, type PressingTransportResult } from "./pressingConfirmClient";
 import {
   enqueuePressingScan,
@@ -20,6 +19,7 @@ import { requestPersistentPressingStorage, type PressingStoragePersistence } fro
 import { INITIAL, outcomeFromRow, type PressingQueueSnapshot } from "./usePressingOfflineSyncOutcomeFromRow";
 import { actorStillAuthenticated } from "../../../lib/factory/pressing-scanner/actorStillAuthenticated";
 import { factorySetupText } from "@/i18n/catalog/factory-setup";
+import { refreshLists } from "@/lib/refreshGroups";
 export type { PressingQueueSnapshot } from "./usePressingOfflineSyncOutcomeFromRow";
 
 function summarize(items: PressingQueuedScan[], error: string | null): PressingQueueSnapshot {
@@ -293,6 +293,5 @@ export function usePressingOfflineSync(actor: PressingActor | null, active: bool
 
 function refreshPressingReports(companyId: number) {
   const root = "/api/factory/pressing-machines/report";
-  void queryClient.invalidateQueries({ queryKey: [root] });
-  void queryClient.invalidateQueries({ queryKey: [root + "/hourly-targets", companyId] });
+  refreshLists([[root], [root + "/hourly-targets", companyId]]);
 }

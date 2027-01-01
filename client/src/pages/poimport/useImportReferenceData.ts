@@ -1,8 +1,7 @@
 import { fetchParentFreightAccounts } from "@/lib/api/parentFreightAccounts";
 import { parsePurchaseOrderUpload } from "@/lib/api/parsePurchaseOrderUpload";
 // Extracted from ./POImport.tsx to keep that module under the source-size cap.
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -23,7 +22,6 @@ import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/com
 import { useOfflineReviewDraft } from "@/components/useOfflineReviewDraft";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { poimportCatalog, poimportText } from "@/i18n/catalog/poimport";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useSaveAction } from "@/hooks/use-save-action";
 
 /** Revalidate the exact current payload online before importing; saved validation is never authoritative. */
@@ -128,7 +126,6 @@ export function usePOParseValidation({
   selectedCompany,
   setValidationResult,
   setContainerNumber,
-  toast,
 }: {
   requireLive: () => void;
   reviewDraft: ReturnType<typeof useOfflineReviewDraft<POImportDraft>>;
@@ -138,7 +135,6 @@ export function usePOParseValidation({
   selectedCompany: ReturnType<typeof useCompany>["selectedCompany"];
   setValidationResult: (value: POValidationResult | null) => void;
   setContainerNumber: (value: string) => void;
-  toast: ReturnType<typeof useToast>["toast"];
 }) {
   const { t } = useModuleTranslation(poimportCatalog);
   const parseMutation = useSaveAction({
@@ -165,20 +161,19 @@ export function usePOParseValidation({
     errorTitle: t("poimport.parseError"),
   });
 
-  const validateMutation = useMutation({
+  const validateMutation = useSaveAction({
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
-    mutationFn: async (data: POImportPayload) => {
+    mutationFn: async (data: POImportPayload): Promise<POValidationResult> => {
       requireLive();
       const res = await apiRequest("POST", API.poImport.validate.path, data);
       return await res.json();
     },
-    onSuccess: (data: POValidationResult, payload: POImportPayload) => {
+    success: (data) => validationToast(data.errors?.length || 0),
+    onSaved: (data, payload) => {
       setPreview((current) => withResolvedStockItems(current, payload, data));
       setValidationResult(data);
-      const errorCount = data.errors?.length || 0;
-      toast(validationToast(errorCount));
     },
-    onError: saveErrorToast(toast, { title: t("poimport.validationError") }),
+    errorTitle: t("poimport.validationError"),
   });
 
   return { parseMutation, validateMutation };

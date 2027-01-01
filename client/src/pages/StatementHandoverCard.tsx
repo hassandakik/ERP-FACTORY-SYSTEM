@@ -1,6 +1,5 @@
 import { defined } from "@shared/defined";
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -13,7 +12,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import type { LedgerAccount } from "@shared/schema";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -59,7 +57,6 @@ export function StatementHandoverCard({
   accounts: LedgerAccount[];
 }) {
   const { t, tNode } = useModuleTranslation(accountsCatalog);
-  const { toast } = useToast();
   const [accountId, setAccountId] = useState("");
   const [preview, setPreview] = useState<HandoverPreview | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -69,20 +66,16 @@ export function StatementHandoverCard({
     destCompanyId: Number(destCompanyId),
     accountId: Number(accountId),
   };
-  const fail = (title: string) => (err: Error) => {
-    if ((err as { _handledGlobally?: boolean })?._handledGlobally) return;
-    toast({ title, description: err.message, variant: "destructive" });
-  };
-  const previewMutation = useMutation({
+  const previewMutation = useSaveAction({
     mutationFn: async () =>
       (
         await apiRequest("POST", "/api/admin/account-migration/statement-handover/preview", pair)
       ).json() as Promise<HandoverPreview>,
-    onSuccess: (data) => {
+    onSaved: (data) => {
       setPreview(data);
       setReceipt(null);
     },
-    onError: fail(t("accounts.handoverPreviewFailed")),
+    errorTitle: t("accounts.handoverPreviewFailed"),
   });
   const executeMutation = useSaveAction({
     mutationFn: async () =>

@@ -22,11 +22,11 @@ const line = (code: string, qty: number, totalWeight: number, totalPrice: number
 });
 const order = invoice({ lines: [line("A", 1, 20, 55), line("B", 5, 95, 500)] });
 
-/** The filled cells of the total row. */
+/** The filled totals of the lines on screen: a table row, or a labelled card on phones. */
 async function totals() {
-  const footer = await screen.findByTestId("invoice-line-totals");
-  return within(footer)
-    .getAllByRole("cell")
+  await screen.findAllByText("Bale A");
+  const lines = screen.queryByTestId("invoice-filtered-lines") ?? document.body;
+  return [...lines.querySelectorAll("tfoot td, [data-data-table-totals] dd")]
     .map((cell) => cell.textContent)
     .filter(Boolean);
 }
@@ -81,5 +81,5 @@ it("keeps the menus available on phones and hides prices from users without full
     expect(screen.queryByTestId(`factory-invoice-lines-desktop-${column}`)).toBeNull();
   }
   await keepArticles(page, "mobile", ["A"]);
-  expect(await totals()).toEqual(["Total", "1", "20"]);
+  expect(await totals()).toEqual(["1", "20"]);
 });

@@ -4,11 +4,11 @@ import { PaginationBar } from "@/components/PaginationBar";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/page-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 import { AuditLogDialog } from "./AuditLogDialog";
 import { type AuditLogProps } from "./AuditLogGroupLogsByDay";
 import { AuditLogDayCards } from "./AuditLogDayCards";
-import { AuditLogDayRows } from "./AuditLogDayRows";
+import { auditLogColumns, auditLogRows } from "./auditLogColumns";
 import { useAuditLogFilters } from "./useAuditLogFilters";
 import { useAuditLogData } from "./useAuditLogData";
 import { useAuditLogStatus } from "./useAuditLogStatus";
@@ -16,29 +16,6 @@ import { renderAuditLogFilters } from "./renderAuditLogFilters";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { settingsEditLogCatalog, SettingsEditLogMessage } from "@/i18n/catalog/settings-edit-log";
-
-/** Column headings of the edit log. */
-function AuditLogHeadings() {
-  const { t } = useModuleTranslation(settingsEditLogCatalog);
-  return (
-    <TableHeader>
-      <TableRow className="bg-muted/30 hover:bg-muted/30">
-        <TableHead className="w-[150px] h-10 ps-5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-          {t("settings-edit-log.time")}
-        </TableHead>
-        <TableHead className="w-[220px] h-10 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-          {t("settings-edit-log.user")}
-        </TableHead>
-        <TableHead className="w-[170px] h-10 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-          {t("settings-edit-log.action")}
-        </TableHead>
-        <TableHead className="h-10 pe-5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-          {t("settings-edit-log.module")}
-        </TableHead>
-      </TableRow>
-    </TableHeader>
-  );
-}
 
 export function AuditLog({
   defaultActions = "update,delete",
@@ -128,68 +105,53 @@ export function AuditLog({
       </div>
     ) : (
       <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
-        <Table mobileLayout="cards">
-          <AuditLogHeadings />
-          <TableBody>
-            {groupedDays.map(({ dateKey, dateLabel, logs }) => (
-              <AuditLogDayRows
-                key={`day-${dateKey}`}
-                dateLabel={dateLabel}
-                logs={logs}
-                setSelectedLog={setSelectedLog}
-              />
-            ))}
-          </TableBody>
-        </Table>
+        <DataTable
+          mobileLayout="scroll"
+          columns={auditLogColumns()}
+          rows={auditLogRows(groupedDays)}
+          rowKey={(row) => (row.kind === "day" ? `day-${row.dateKey}` : row.log.id)}
+          rowProps={(row) =>
+            row.kind === "day"
+              ? { className: "bg-muted/20 hover:bg-muted/20 pointer-events-none select-none border-y", tabIndex: -1 }
+              : {
+                  className: "border-b last:border-b-0 hover:bg-muted/30 transition-colors",
+                  title: t("settings-edit-log.openActivityHint"),
+                }
+          }
+          onRowClick={(row) => {
+            if (row.kind === "log") setSelectedLog(row.log);
+          }}
+        />
       </div>
     );
   return (
     <div className="space-y-4">
       {renderAuditHeading(showHeading, context, selectedCompany)}
 
-      {(() => {
-        return renderAuditLogFilters(
-          {
-            erpPhone,
-            filterSearch,
-            setFilterSearch,
-            filterAction,
-            setFilterAction,
-            filterModule,
-            setFilterModule,
-            filterDateFrom,
-            setFilterDateFrom,
-            filterDateTo,
-            setFilterDateTo,
-            refetch,
-            isFetching,
-            activityLoading,
-            knownModules,
-            isDirty,
-            handleReset,
-          },
-          defaultActions
-        );
-      })()}
-
-      {selectedCompany && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
-          <span>
-            <span className="font-medium text-foreground">{selectedCompany.name}</span>
-            {selectedCompany.code ? ` · ${selectedCompany.code}` : ""}
-          </span>
-          {total !== null && !activityLoading && (
-            <span className="tabular-nums">
-              {total === 0
-                ? t("settings-edit-log.noResults")
-                : t("settings-edit-log.activities", {
-                    count: Number(total),
-                    total: String(total.toLocaleString()),
-                  })}
-            </span>
-          )}
-        </div>
+      {renderAuditLogFilters(
+        {
+          erpPhone,
+          filterSearch,
+          setFilterSearch,
+          filterAction,
+          setFilterAction,
+          filterModule,
+          setFilterModule,
+          filterDateFrom,
+          setFilterDateFrom,
+          filterDateTo,
+          setFilterDateTo,
+          refetch,
+          isFetching,
+          activityLoading,
+          knownModules,
+          isDirty,
+          handleReset,
+        },
+        defaultActions
       )}
+
+      {selectedCompany && <AuditCompanyBar company={selectedCompany} total={activityLoading ? null : total} />}
       {activityLoading ? (
         <div className="space-y-2">
           {[1, 2, 3, 4, 5].map((item) => (
@@ -210,6 +172,26 @@ export function AuditLog({
       )}
 
       {selectedLog && <AuditLogDialog log={selectedLogDetail || selectedLog} onClose={() => setSelectedLog(null)} />}
+    </div>
+  );
+}
+
+/** The company the log belongs to, and how many activities match. */
+function AuditCompanyBar({ company, total }: { company: Company; total: number | null }) {
+  const { t } = useModuleTranslation(settingsEditLogCatalog);
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
+      <span>
+        <span className="font-medium text-foreground">{company.name}</span>
+        {company.code ? ` · ${company.code}` : ""}
+      </span>
+      {total !== null && (
+        <span className="tabular-nums">
+          {total === 0
+            ? t("settings-edit-log.noResults")
+            : t("settings-edit-log.activities", { count: Number(total), total: String(total.toLocaleString()) })}
+        </span>
+      )}
     </div>
   );
 }

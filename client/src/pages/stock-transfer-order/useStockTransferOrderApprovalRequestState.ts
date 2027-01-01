@@ -1,13 +1,12 @@
 // Extracted from ./StockTransferOrderApprovalRequestPanel.tsx
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
-import { useToast } from "@/hooks/use-toast";
-import { getErrorDetails } from "@shared/errorUtils";
 import type { useStockTransferOrderModel } from "./useStockTransferOrderModel";
 import type { StockTransferOrderWaSettings } from "../settings/StockTransferOrderApprovalSettings";
-import { stockTransferOrderText, type StockTransferOrderMessageKey } from "@/i18n/catalog/stock-transfer-order";
+import { stockTransferOrderText } from "@/i18n/catalog/stock-transfer-order";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 export type Model = ReturnType<typeof useStockTransferOrderModel>;
 
@@ -51,7 +50,6 @@ export function useStockTransferOrderApprovalRequestState(
   model: { model: Model; open: boolean }["model"]
 ) {
   const { selectedCompany } = useCompany();
-  const { toast } = useToast();
   const [destinationId, setDestinationId] = useState<number | null>(null);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [legacyIds, setLegacyIds] = useState<number[]>([]);
@@ -117,7 +115,7 @@ export function useStockTransferOrderApprovalRequestState(
   const pendingCount = available
     .filter((o) => selectedIds.includes(o.transferId))
     .reduce((sum, o) => sum + o.pendingRevisions, 0);
-  const send = useMutation<RequestOutcome>({
+  const send = useSaveAction<RequestOutcome>({
     mutationFn: async () => {
       const response = await apiRequest("POST", base + "/requests", {
         destinationLocationId: destinationId,
@@ -125,21 +123,18 @@ export function useStockTransferOrderApprovalRequestState(
       });
       return response.json();
     },
-    onSuccess: (data) => {
-      setResult(data);
-      void queryClient.invalidateQueries({ queryKey: [base + "/eligible"] });
-      void queryClient.invalidateQueries({ queryKey: [base + "/recent"] });
-      toast({
-        title: data.ok
-          ? stockTransferOrderText("stock-transfer-order.approvalRequestSent")
-          : stockTransferOrderText("stock-transfer-order.deliveryNeedsVerification"),
-        description: data.message,
-        variant: data.ok ? "default" : "destructive",
-      });
-    },
-    onError: (error) => toast(failure("stock-transfer-order.approvalRequestNotSent", error)),
+    invalidate: [[base + "/eligible"], [base + "/recent"]],
+    success: (data) => ({
+      title: data.ok
+        ? stockTransferOrderText("stock-transfer-order.approvalRequestSent")
+        : stockTransferOrderText("stock-transfer-order.deliveryNeedsVerification"),
+      description: data.message,
+      variant: data.ok ? "default" : "destructive",
+    }),
+    onSaved: (data) => setResult(data),
+    errorTitle: stockTransferOrderText("stock-transfer-order.approvalRequestNotSent"),
   });
-  const enrollLegacy = useMutation({
+  const enrollLegacy = useSaveAction({
     mutationFn: async () =>
       (
         await apiRequest("POST", base + "/enroll-legacy", {
@@ -148,24 +143,18 @@ export function useStockTransferOrderApprovalRequestState(
           acknowledge: true,
         })
       ).json(),
-    onSuccess: () => {
-      setLegacyIds([]);
-      void queryClient.invalidateQueries({ queryKey: [base + "/legacy"] });
-      void queryClient.invalidateQueries({ queryKey: [base + "/eligible"] });
-      toast({ title: stockTransferOrderText("stock-transfer-order.historicalStockTransferOrders") });
-    },
-    onError: (error) => toast(failure("stock-transfer-order.historicalOrderEnrollmentFaile", error)),
+    invalidate: [[base + "/legacy"], [base + "/eligible"]],
+    success: stockTransferOrderText("stock-transfer-order.historicalStockTransferOrders"),
+    onSaved: () => setLegacyIds([]),
+    errorTitle: stockTransferOrderText("stock-transfer-order.historicalOrderEnrollmentFaile"),
   });
-  const cancel = useMutation({
+  const cancel = useSaveAction({
     mutationFn: async (batchId: number) =>
       (await apiRequest("POST", base + "/requests/" + batchId + "/cancel", {})).json(),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [base + "/eligible"] });
-      void queryClient.invalidateQueries({ queryKey: [base + "/recent"] });
-      setSelectedIds([]);
-      toast({ title: stockTransferOrderText("stock-transfer-order.approvalRequestCancelled") });
-    },
-    onError: (error) => toast(failure("stock-transfer-order.couldNotCancelApproval", error)),
+    invalidate: [[base + "/eligible"], [base + "/recent"]],
+    success: stockTransferOrderText("stock-transfer-order.approvalRequestCancelled"),
+    onSaved: () => setSelectedIds([]),
+    errorTitle: stockTransferOrderText("stock-transfer-order.couldNotCancelApproval"),
   });
 
   function selectDestination(value: string) {
@@ -201,13 +190,5 @@ export function useStockTransferOrderApprovalRequestState(
     cancel,
     selectDestination,
     toggle,
-  };
-}
-
-function failure(titleKey: StockTransferOrderMessageKey, error: unknown) {
-  return {
-    title: stockTransferOrderText(titleKey),
-    description: getErrorDetails(error).message,
-    variant: "destructive" as const,
   };
 }

@@ -1,10 +1,10 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
-import { queryClient } from "@/lib/queryClient";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { daybookText, daybookCatalog } from "@/i18n/catalog/daybook";
+import { refreshListsAndWait } from "@/lib/refreshGroups";
 
 export type Preview = {
   status: "ready" | "blocked";
@@ -53,12 +53,14 @@ const FX_CORRECTION_AFFECTED_PATHS = [
 
 /** Refetch every list and balance a posted FX date correction can change. */
 export function invalidateAfterFxCorrection() {
-  return queryClient.invalidateQueries({
-    predicate: (query) => {
-      const key = JSON.stringify(query.queryKey);
-      return FX_CORRECTION_AFFECTED_PATHS.some((path) => key.includes(path));
+  return refreshListsAndWait([
+    {
+      predicate: (query) => {
+        const key = JSON.stringify(query.queryKey);
+        return FX_CORRECTION_AFFECTED_PATHS.some((path) => key.includes(path));
+      },
     },
-  });
+  ]);
 }
 
 function UsdTotal({ label, amount }: { label: string; amount: string }) {

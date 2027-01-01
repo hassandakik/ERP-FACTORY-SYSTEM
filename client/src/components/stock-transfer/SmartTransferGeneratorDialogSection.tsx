@@ -5,22 +5,10 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useSmartTransferGeneratorDialogState } from "./useSmartTransferGeneratorDialogState";
-import { SmartTransferGeneratorDialogSectionTableBody } from "./SmartTransferGeneratorDialogSectionTableBody";
+import { SmartTransferLinesTable } from "./SmartTransferLinesTable";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { stockTransferText, stockTransferCatalog, StockTransferMessage } from "@/i18n/catalog/stock-transfer";
-
-const DETAILS_HEADING = (
-  <span className="sr-only">
-    <StockTransferMessage k="stock-transfer.details" />
-  </span>
-);
-const ACTIONS_HEADING = (
-  <span className="sr-only">
-    <StockTransferMessage k="stock-transfer.actions" />
-  </span>
-);
+import { stockTransferText, stockTransferCatalog } from "@/i18n/catalog/stock-transfer";
 
 const QUANTITY_FIELD = {
   min: "1",
@@ -127,32 +115,17 @@ export function SmartTransferGeneratorDialogSection({
           </div>
 
           <div className="min-h-0 flex-1 overflow-auto">
-            <Table mobileLayout="cards">
-              <TableHeader className="sticky top-0 z-20 bg-background">
-                <TableRow>
-                  <TableHead className="w-9">{DETAILS_HEADING}</TableHead>
-                  <TableHead className="min-w-[190px]">{t("stock-transfer.item")}</TableHead>
-                  <TableHead className="min-w-[150px]">{t("stock-transfer.source")}</TableHead>
-                  <TableHead className="text-end">{t("stock-transfer.available")}</TableHead>
-                  <TableHead className="text-end">{t("stock-transfer.last2Sent")}</TableHead>
-                  <TableHead className="text-end">{t("stock-transfer.soldSince")}</TableHead>
-                  <TableHead className="text-end">{t("stock-transfer.destOtw")}</TableHead>
-                  <TableHead className="w-28 text-end">{t("stock-transfer.suggested")}</TableHead>
-                  <TableHead className="w-10">{ACTIONS_HEADING}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <SmartTransferGeneratorDialogSectionTableBody
-                expandedLineIds={expandedLineIds}
-                getInventory={getInventory}
-                lines={lines}
-                setExpandedLineIds={setExpandedLineIds}
-                setLines={setLines}
-                sourceLocationIds={sourceLocationIds}
-                sourceNameById={sourceNameById}
-                updateLineQuantity={updateLineQuantity}
-                updateLineSource={updateLineSource}
-              />
-            </Table>
+            <SmartTransferLinesTable
+              expandedLineIds={expandedLineIds}
+              getInventory={getInventory}
+              lines={lines}
+              setExpandedLineIds={setExpandedLineIds}
+              setLines={setLines}
+              sourceLocationIds={sourceLocationIds}
+              sourceNameById={sourceNameById}
+              updateLineQuantity={updateLineQuantity}
+              updateLineSource={updateLineSource}
+            />
           </div>
 
           <div className="border-t p-4" data-testid="smart-transfer-manual">

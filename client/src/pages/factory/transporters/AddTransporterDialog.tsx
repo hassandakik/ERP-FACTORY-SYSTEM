@@ -25,9 +25,11 @@ export function AddTransporterDialog({ open, onClose }: { open: boolean; onClose
         title={t("factory-loading.addTransporter")}
         resetValues={defaults}
         contentClassName="max-w-md"
-        submitTestId="button-create-transporter"
-        submitLabel={t("factory-loading.create")}
-        pendingLabel={t("factory-loading.creating")}
+        submit={{
+          testId: "button-create-transporter",
+          label: t("factory-loading.create"),
+          pendingLabel: t("factory-loading.creating"),
+        }}
         pending={create.isPending}
         otherErrors="caller"
         confirmDiscard={false}

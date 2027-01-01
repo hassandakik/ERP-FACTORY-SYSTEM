@@ -9,6 +9,9 @@ import { useAccountsLegacyDialogsState } from "./useAccountsLegacyDialogsState";
 import { API } from "@/lib/api/endpoints";
 import { accountsText as t, accountsText } from "@/i18n/catalog/accounts";
 
+const editAccountSchema = updateLedgerAccountSchema.omit({ id: true, companyId: true });
+type EditAccountValues = Omit<UpdateLedgerAccount, "id" | "companyId">;
+
 export function useAccountsLegacyDialogsModel() {
   const dialogsState = useAccountsLegacyDialogsState();
   const {
@@ -59,9 +62,7 @@ export function useAccountsLegacyDialogsModel() {
   } = dialogsState;
 
   // Form instances are created before the mutations whose callbacks reset them.
-  const editForm = useForm<Omit<UpdateLedgerAccount, "id" | "companyId">>({
-    resolver: zodResolver(updateLedgerAccountSchema.omit({ id: true, companyId: true })),
-  });
+  const editForm = useForm<EditAccountValues>({ resolver: zodResolver(editAccountSchema) });
 
   const deleteLedgerMutation = useSaveAction({
     mutationFn: async (id: number) => {

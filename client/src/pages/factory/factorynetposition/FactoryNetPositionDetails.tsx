@@ -27,7 +27,6 @@ export default function FactoryNetPositionDetails() {
     setAsOf,
     setFxHistorySide,
     fxHistorySide,
-    queryClient,
     isToday,
     isLoading,
     error,
@@ -76,7 +75,6 @@ export default function FactoryNetPositionDetails() {
         displayAsOf={displayAsOf}
         isFetching={isFetching}
         isToday={isToday}
-        queryClient={queryClient}
         refetch={refetch}
         setAsOf={setAsOf}
       />

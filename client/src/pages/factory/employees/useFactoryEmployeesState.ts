@@ -1,11 +1,9 @@
 // Extracted from ./FactoryEmployees.tsx to keep that module under the source-size cap.
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import type { ClientErrorLike } from "@/lib/clientError";
-import { useState, type Dispatch, type SetStateAction } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { factoryApiRequest } from "@/lib/factoryApi";
@@ -13,7 +11,9 @@ import { factoryApiRequest } from "@/lib/factoryApi";
 import { API } from "@/lib/api/endpoints";
 import { readEmployeeDirectory } from "./readEmployeeDirectory";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { factoryStaffCatalog, factoryStaffText } from "@/i18n/catalog/factory-staff";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
+import { useSaveAction } from "@/hooks/use-save-action";
+import { serverReasonOnly } from "./serverReasonOnly";
 export interface Employee {
   id: number;
   code: string;
@@ -39,10 +39,6 @@ export const emptyForm = {
   monthlySalary: "",
   joinDate: "",
 };
-
-function invalidateEmployeeList(companyId: number | undefined) {
-  void queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, companyId) });
-}
 
 function readFactoryEmployeeDirectory(signal: AbortSignal) {
   return readEmployeeDirectory<Employee>(API.factory.employees.path, (path) => factoryApiRequest("GET", path), signal);
@@ -97,50 +93,42 @@ export function useFactoryEmployeesState() {
     statusFilter,
     departmentFilter,
   ]);
-  const createMutation = useMutation({
+  const employeeLists = [companyQueryKey(API.factory.employees.path, selectedCompany?.id)];
+  const createMutation = useSaveAction({
     mutationFn: async (data: typeof formData) => {
       const res = await factoryApiRequest("POST", API.factory.employees.path, data);
       return res.json();
     },
-    onSuccess: () => {
-      invalidateEmployeeList(selectedCompany?.id);
-      toast({ title: t("factory-staff.employeeCreated") });
+    invalidate: employeeLists,
+    success: t("factory-staff.employeeCreated"),
+    onSaved: () => {
       setCreateOpen(false);
       setFormData({ ...emptyForm });
     },
-    onError: (e: ClientErrorLike) => {
-      if (e?._handledGlobally) return;
-      toast({ variant: "destructive", title: e.message });
-    },
+    errorTitle: serverReasonOnly,
   });
 
-  const updateMutation = useUpdateMutation(formData, recordChanges, selectedCompany, toast, setEditingEmployee);
+  const updateMutation = useUpdateMutation(formData, recordChanges, selectedCompany, setEditingEmployee);
 
-  const deactivateMutation = useMutation({
+  const deactivateMutation = useSaveAction({
     mutationFn: async (id: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return setEmployeeActive(id, false);
     },
-    onSuccess: createDeactivateOnSuccess({ selectedCompany, toast, t, setEndingContractEmployee }),
-    onError: (e: ClientErrorLike) => {
-      if (e?._handledGlobally) return;
-      toast({ variant: "destructive", title: e.message });
-    },
+    invalidate: employeeLists,
+    success: { title: t("factory-staff.contractEnded"), description: t("factory-staff.employeeHasBeenDeactivated") },
+    onSaved: () => setEndingContractEmployee(null),
+    errorTitle: serverReasonOnly,
   });
 
-  const reactivateMutation = useMutation({
+  const reactivateMutation = useSaveAction({
     mutationFn: async (id: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return setEmployeeActive(id, true);
     },
-    onSuccess: () => {
-      invalidateEmployeeList(selectedCompany?.id);
-      toast({ title: t("factory-staff.employeeReactivated") });
-    },
-    onError: (e: ClientErrorLike) => {
-      if (e?._handledGlobally) return;
-      toast({ variant: "destructive", title: e.message });
-    },
+    invalidate: employeeLists,
+    success: t("factory-staff.employeeReactivated"),
+    errorTitle: serverReasonOnly,
   });
 
   const departmentControls = { departmentFilter, filtersOpen, setDepartmentFilter, setFiltersOpen };
@@ -189,45 +177,21 @@ function useUpdateMutation(
   },
   recordChanges: import("@/hooks/useExistingRecordChangeAccess").ExistingRecordChangeAccess,
   selectedCompany: ReturnType<typeof useCompany>["selectedCompany"],
-  toast: ReturnType<typeof useToast>["toast"],
   setEditingEmployee: React.Dispatch<React.SetStateAction<Employee | null>>
 ) {
   const { t } = useModuleTranslation(factoryStaffCatalog);
-  return useMutation({
+  return useSaveAction({
     mutationFn: async ({ id, data }: { id: number; data: Partial<typeof formData> }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await factoryApiRequest("PATCH", `/api/factory/employees/${id}`, data);
       return res.json();
     },
-    onSuccess: (emp: Employee) => {
-      invalidateEmployeeList(selectedCompany?.id);
-      void queryClient.invalidateQueries({
-        queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id, emp.id),
-      });
-      toast({ title: t("factory-staff.employeeUpdated") });
-      setEditingEmployee(null);
-    },
-    onError: (e: ClientErrorLike) => {
-      if (e?._handledGlobally) return;
-      toast({ variant: "destructive", title: e.message });
-    },
+    invalidate: (emp: Employee) => [
+      companyQueryKey(API.factory.employees.path, selectedCompany?.id),
+      companyQueryKey(API.factory.employees.path, selectedCompany?.id, emp.id),
+    ],
+    success: t("factory-staff.employeeUpdated"),
+    onSaved: () => setEditingEmployee(null),
+    errorTitle: serverReasonOnly,
   });
-}
-
-function createDeactivateOnSuccess({
-  selectedCompany,
-  toast,
-  t,
-  setEndingContractEmployee,
-}: {
-  selectedCompany: ReturnType<typeof useCompany>["selectedCompany"];
-  toast: ReturnType<typeof useToast>["toast"];
-  t: typeof factoryStaffText;
-  setEndingContractEmployee: Dispatch<SetStateAction<Employee | null>>;
-}) {
-  return () => {
-    invalidateEmployeeList(selectedCompany?.id);
-    toast({ title: t("factory-staff.contractEnded"), description: t("factory-staff.employeeHasBeenDeactivated") });
-    setEndingContractEmployee(null);
-  };
 }

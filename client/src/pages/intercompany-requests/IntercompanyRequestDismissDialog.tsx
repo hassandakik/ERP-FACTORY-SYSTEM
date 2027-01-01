@@ -38,11 +38,13 @@ export function IntercompanyRequestDismissDialog({
       description={t("intercompany.thisWillMarkThe")}
       onSubmit={(values) => handleDismiss(values.note)}
       pending={dismissMutation.isPending}
-      pendingLabel={t("intercompany.dismissing")}
-      submitVariant="destructive"
-      submitLabel={t("intercompany.dismiss")}
+      submit={{
+        pendingLabel: t("intercompany.dismissing"),
+        variant: "destructive",
+        label: t("intercompany.dismiss"),
+        testId: "button-confirm-dismiss",
+      }}
       otherErrors="caller"
-      submitTestId="button-confirm-dismiss"
     >
       <FormTextareaField
         control={form.control}

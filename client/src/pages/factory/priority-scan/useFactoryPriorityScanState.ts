@@ -1,6 +1,6 @@
 import type { PriorityScanTranslationKey } from "@/i18n/priorityScanTranslations";
 // Extracted from ./FactoryPriorityScan.tsx to keep that module under the source-size cap.
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { PRIORITY_SCAN_HISTORY_URL } from "./priorityScanHistory";
 import {
   PENDING_LOADS_URL,
@@ -13,6 +13,7 @@ import { useFactoryPriorityScanSession } from "./useFactoryPriorityScanSession";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
+import { refreshListsAndWait } from "@/lib/refreshGroups";
 
 export function useFactoryPriorityScanState() {
   const { t } = useModuleTranslation(factoryLoadingCatalog);
@@ -63,19 +64,14 @@ export function useFactoryPriorityScanState() {
     try {
       const routed = await allocatePriorityScan(referenceNumber);
       flashConfirmedRoute(routed);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: [PENDING_LOADS_URL] }),
-        queryClient.invalidateQueries({ queryKey: [PRIORITY_SCAN_CONFIGS_URL] }),
-        queryClient.invalidateQueries({
-          queryKey: [API.factory.customerOrders.path, routed.target.orderId],
-          exact: true,
-        }),
-        queryClient.invalidateQueries({
-          queryKey: ["/api/factory/customer-proformas/capacity", routed.target.proformaId],
-        }),
-        queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-stock-count"] }),
-        queryClient.invalidateQueries({ queryKey: ["/api/factory/daily-bale-scans"] }),
-        queryClient.invalidateQueries({ queryKey: [PRIORITY_SCAN_HISTORY_URL] }),
+      await refreshListsAndWait([
+        [PENDING_LOADS_URL],
+        [PRIORITY_SCAN_CONFIGS_URL],
+        { queryKey: [API.factory.customerOrders.path, routed.target.orderId], exact: true },
+        ["/api/factory/customer-proformas/capacity", routed.target.proformaId],
+        ["/api/factory/bale-stock-count"],
+        ["/api/factory/daily-bale-scans"],
+        [PRIORITY_SCAN_HISTORY_URL],
       ]);
 
       const completedThisLoading = routed.advance?.completedOrderIds.includes(routed.target.orderId) === true;
@@ -100,7 +96,7 @@ export function useFactoryPriorityScanState() {
           }
         }
 
-        await queryClient.invalidateQueries({ queryKey: ["/api/factory/daily-bale-scans"] });
+        await refreshListsAndWait([["/api/factory/daily-bale-scans"]]);
 
         reportScanSuccess();
 

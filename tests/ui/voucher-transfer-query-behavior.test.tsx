@@ -9,15 +9,14 @@ interface QueryOptionsSeen {
 
 const harness = vi.hoisted(() => ({
   queryOptions: [] as QueryOptionsSeen[],
-  invalidateQueries: vi.fn(),
 }));
 
-vi.mock("@tanstack/react-query", () => ({
+vi.mock("@tanstack/react-query", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tanstack/react-query")>()),
   useQuery: (options: QueryOptionsSeen) => {
     harness.queryOptions.push(options);
     return { data: [], isFetched: true, isLoading: false };
   },
-  useQueryClient: () => ({ invalidateQueries: harness.invalidateQueries }),
 }));
 
 vi.mock("@/lib/queryKeys", () => ({
@@ -26,7 +25,10 @@ vi.mock("@/lib/queryKeys", () => ({
   },
 }));
 
+import { queryClient } from "@/lib/queryClient";
 import { useVoucherQueries } from "@/pages/vouchers/useVoucherQueries";
+
+const invalidateQueries = vi.spyOn(queryClient, "invalidateQueries");
 
 function HookHarness({ activeTab }: { activeTab: string }) {
   useVoucherQueries({
@@ -48,8 +50,8 @@ function optionFor(firstKey: string) {
 describe("voucher stock-transfer query behavior", () => {
   beforeEach(() => {
     harness.queryOptions.length = 0;
-    harness.invalidateQueries.mockReset();
-    harness.invalidateQueries.mockResolvedValue(undefined);
+    invalidateQueries.mockReset();
+    invalidateQueries.mockResolvedValue(undefined);
   });
 
   it("keeps Normal Stock Transfer lightweight and refreshes the exact saved transfer state", async () => {
@@ -69,12 +71,12 @@ describe("voucher stock-transfer query behavior", () => {
     expect(optionFor("/api/vouchers")?.enabled).toBe(false);
 
     await waitFor(() => {
-      expect(harness.invalidateQueries).toHaveBeenCalledWith({
+      expect(invalidateQueries).toHaveBeenCalledWith({
         queryKey: ["/api/stock-transfers", 90],
         exact: true,
         refetchType: "active",
       });
-      expect(harness.invalidateQueries).toHaveBeenCalledWith({
+      expect(invalidateQueries).toHaveBeenCalledWith({
         queryKey: ["/api/vouchers", 90],
         exact: true,
         refetchType: "active",
@@ -85,11 +87,11 @@ describe("voucher stock-transfer query behavior", () => {
   it("refreshes again when switching between Transfer Order and Normal View", async () => {
     const { rerender } = render(<HookHarness activeTab="transferorder" />);
 
-    await waitFor(() => expect(harness.invalidateQueries).toHaveBeenCalledTimes(2));
-    harness.invalidateQueries.mockClear();
+    await waitFor(() => expect(invalidateQueries).toHaveBeenCalledTimes(2));
+    invalidateQueries.mockClear();
 
     rerender(<HookHarness activeTab="transfer" />);
 
-    await waitFor(() => expect(harness.invalidateQueries).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(invalidateQueries).toHaveBeenCalledTimes(2));
   });
 });

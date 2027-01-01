@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { API } from "@/lib/api/endpoints";
 import {
   BASE,
@@ -15,6 +15,7 @@ import {
   type AllocationPreview,
 } from "./useLinkedTradesEditorContentStateHelpers";
 import { intercompanyText } from "@/i18n/catalog/intercompany";
+import { refreshLists } from "@/lib/refreshGroups";
 
 interface SharedInvoiceDraft {
   proposal: AllocationPreview;
@@ -52,13 +53,15 @@ async function confirmSharedInvoice(companyId: number, draft: SharedInvoiceDraft
 
 /** The landed cost of the containers changed, so everything that shows it reloads. */
 function refreshCostViews() {
-  void queryClient.invalidateQueries({
-    predicate: (query) =>
-      typeof query.queryKey[0] === "string" &&
-      /^\/api\/(containers|purchase-orders|ledger-accounts|suppliers|daybook|vouchers)(\/|\?|$)/.test(
-        query.queryKey[0]
-      ),
-  });
+  refreshLists([
+    {
+      predicate: (query) =>
+        typeof query.queryKey[0] === "string" &&
+        /^\/api\/(containers|purchase-orders|ledger-accounts|suppliers|daybook|vouchers)(\/|\?|$)/.test(
+          query.queryKey[0]
+        ),
+    },
+  ]);
 }
 
 /** The invoice's own facts, as typed: number, evidence, date, amount, charge type and who is owed. */

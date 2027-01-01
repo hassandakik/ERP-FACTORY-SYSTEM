@@ -8,8 +8,10 @@ import {
   type FactoryStaffTrackingTranslationKey,
 } from "@/i18n/factoryStaffTrackingTranslations";
 import { factoryApiRequest } from "@/lib/factoryApi";
-import { queryClient } from "@/lib/queryClient";
 import type { ProductionRow } from "../factoryProductionTargetsModel";
+import { refreshLists } from "@/lib/refreshGroups";
+import { useFormDialogForm, useFormDialogValue } from "@/components/form-dialog/useFormDialogForm";
+import { z } from "zod";
 
 export interface ProductionWorkerLinkControlProps {
   row: ProductionRow;
@@ -18,7 +20,23 @@ export interface ProductionWorkerLinkControlProps {
   disabled?: boolean;
 }
 
+/** Typed daily targets by worker id. */
+const unlinkSchema = z.object({ targets: z.record(z.string(), z.string()) });
+
 const MAX_LINKED_WORKERS = 10;
+
+function refreshLinkedProduction() {
+  refreshLists([
+    {
+      queryKey: ["/api/factory/staff-tracking"],
+      refetchType: "active",
+    },
+    {
+      queryKey: ["/api/factory/staff-tracking/production-target-defaults"],
+      refetchType: "active",
+    },
+  ]);
+}
 
 export function useProductionWorkerLinkControlState({
   row,
@@ -32,7 +50,8 @@ export function useProductionWorkerLinkControlState({
   const [partnerSelectValue, setPartnerSelectValue] = useState("");
   const [unlinkOpen, setUnlinkOpen] = useState(false);
   const [unlinkTarget, setUnlinkTarget] = useState<number | null>(null);
-  const [unlinkDraft, setUnlinkDraft] = useState<Record<number, string>>({});
+  const unlinkForm = useFormDialogForm(unlinkSchema, { targets: {} });
+  const [unlinkDraft, setUnlinkDraft] = useFormDialogValue(unlinkForm, "targets");
 
   const currentMemberIds = useMemo(() => {
     const linkedIds = row.linkedWorkerIds?.length
@@ -90,11 +109,11 @@ export function useProductionWorkerLinkControlState({
       ? fixedTargets.reduce<number>((sum, value) => sum + Math.round((value ?? 0) * 100), 0) / 100
       : null;
     setUnlinkTarget(combined);
-    setUnlinkDraft(
-      complete
+    unlinkForm.reset({
+      targets: complete
         ? Object.fromEntries(currentMemberIds.map((workerId, index) => [workerId, String(fixedTargets[index])]))
-        : {}
-    );
+        : {},
+    });
     setUnlinkOpen(true);
   };
 
@@ -124,17 +143,6 @@ export function useProductionWorkerLinkControlState({
     setSelectingPartners(false);
     setSelectedPartnerIds([]);
     setPartnerSelectValue("");
-  };
-
-  const refreshLinkedProduction = () => {
-    void queryClient.invalidateQueries({
-      queryKey: ["/api/factory/staff-tracking"],
-      refetchType: "active",
-    });
-    void queryClient.invalidateQueries({
-      queryKey: ["/api/factory/staff-tracking/production-target-defaults"],
-      refetchType: "active",
-    });
   };
 
   const linkMutation = useSaveAction({
@@ -213,8 +221,7 @@ export function useProductionWorkerLinkControlState({
     unlinkOpen,
     setUnlinkOpen,
     unlinkTarget,
-    unlinkDraft,
-    setUnlinkDraft,
+    unlinkForm,
     remainingSlots,
     unlinkMembers,
     allocatedTotal,

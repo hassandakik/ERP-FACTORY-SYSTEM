@@ -1,7 +1,6 @@
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useEffect } from "react";
 import { format } from "date-fns";
-import { queryClient } from "@/lib/queryClient";
 import { parseDateLocal } from "@/components/vouchers/PrintTemplate";
 import { savedStockItem } from "../savedStockLine";
 import type { StockAdjustmentFormData, StockAdjustmentFormProps } from "../stockadjustmentform/types";
@@ -12,6 +11,17 @@ import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { exportStockAdjustment } from "./exportStockAdjustment";
 import { vouchersCatalog } from "@/i18n/catalog/vouchers";
+
+/** The lists a stock adjustment changes. */
+const ADJUSTMENT_LISTS = [
+  [API.vouchers.root.path],
+  [API.daybook.root.path],
+  ["/api/inventory-by-location"],
+  ["/api/location-summary"],
+  ["/api/stock-adjustments"],
+  ["/api/stats/net-profit"],
+  ["analytics-period-expenses"],
+];
 
 // Save sends only the valid lines: a negative consumption quantity would otherwise be negated into stock added.
 export function useStockAdjustmentFormModel({ voucherIdToEdit }: StockAdjustmentFormProps) {
@@ -155,19 +165,13 @@ export function useStockAdjustmentFormModel({ voucherIdToEdit }: StockAdjustment
       const created = await adjustmentRes.json();
       return created.voucher;
     },
+    invalidate: ADJUSTMENT_LISTS,
     onSaved: () => {
       const isEditMode = !!voucherIdToEdit;
       toast({
         title: t("vouchers.saved"),
         description: t(isEditMode ? "vouchers.productionVoucherUpdated" : "vouchers.productionVoucherCreated"),
       });
-      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/inventory-by-location"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/location-summary"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/stock-adjustments"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/stats/net-profit"] });
-      void queryClient.invalidateQueries({ queryKey: ["analytics-period-expenses"] });
       if (isEditMode) {
         setLocation(`${modePrefix}/daybook`);
       } else {

@@ -1,21 +1,16 @@
 import { Printer } from "lucide-react";
 import { confirmAction } from "@/components/ConfirmHost";
 import { Button } from "@/components/ui/button";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import type { RetailProduct, RetailVariant } from "./retailInventoryTypes";
 import { phoneActionBarClasses } from "@/components/ui/phone-action-bar";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog, retailText } from "@/i18n/catalog/retail";
+import { refreshListsAndWait, refreshGroups } from "@/lib/refreshGroups";
 
 /** Every cached query that shows Retail catalog stock, styles or variants. */
 export function refreshRetailCatalog() {
-  return Promise.all([
-    queryClient.invalidateQueries({ queryKey: ["retail-products"] }),
-    queryClient.invalidateQueries({ queryKey: ["retail-catalog-navigation"] }),
-    queryClient.invalidateQueries({ queryKey: ["retail-catalog-facets"] }),
-    queryClient.invalidateQueries({ queryKey: ["retail-product"] }),
-    queryClient.invalidateQueries({ queryKey: ["retail-pos-items"] }),
-  ]);
+  return refreshListsAndWait(refreshGroups.retailCatalog);
 }
 
 interface SupplierCreditPreview {

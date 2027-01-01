@@ -25,13 +25,11 @@ const harness = vi.hoisted(() => ({
   toast: vi.fn(),
   invalidateQueries: vi.fn(),
   apiRequest: vi.fn(),
-  formResets: [] as ReturnType<typeof vi.fn>[],
 }));
 
-vi.mock("@tanstack/react-query", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@tanstack/react-query")>()),
-  useQuery: ({ queryKey }: { queryKey?: readonly unknown[] }) => {
-    const root = queryKey?.[0];
+/** One result per address, so its data keeps its identity between renders as the real cache does. */
+const queryResults = vi.hoisted(() => {
+  const answer = (root: unknown) => {
     if (root === "/api/employees") {
       return {
         data: [
@@ -79,7 +77,17 @@ vi.mock("@tanstack/react-query", async (importOriginal) => ({
     if (root === "/api/employee-groups") return { data: [] };
     if (root === "/api/accounts/employee") return { data: [], isLoading: false };
     return { data: [] };
-  },
+  };
+  const results = new Map<unknown, ReturnType<typeof answer>>();
+  return (root: unknown) => {
+    const result = results.get(root) ?? answer(root);
+    results.set(root, result);
+    return result;
+  };
+});
+vi.mock("@tanstack/react-query", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tanstack/react-query")>()),
+  useQuery: ({ queryKey }: { queryKey?: readonly unknown[] }) => queryResults(queryKey?.[0]),
   useMutation: (config: MutationConfigStub) => ({
     isPending: false,
     mutate: vi.fn(async (value?: unknown) => {
@@ -114,21 +122,6 @@ vi.mock("@/contexts/CurrencyContext", () => ({
 }));
 vi.mock("@/lib/factoryApi", () => ({ getApiRequest: () => harness.apiRequest }));
 vi.mock("@/lib/queryClient", () => ({ queryClient: { invalidateQueries: harness.invalidateQueries } }));
-vi.mock("@hookform/resolvers/zod", () => ({ zodResolver: () => undefined }));
-vi.mock("react-hook-form", () => ({
-  useForm: () => {
-    const reset = vi.fn();
-    harness.formResets.push(reset);
-    return {
-      reset,
-      handleSubmit: <T,>(fn: T) => fn,
-      register: vi.fn(),
-      watch: vi.fn(),
-      setValue: vi.fn(),
-      formState: { errors: {} },
-    };
-  },
-}));
 vi.mock("@/components/PageHeader", () => ({
   PageHeader: ({ title }: { title?: React.ReactNode }) => <h1>{title}</h1>,
 }));
@@ -228,18 +221,13 @@ vi.mock("@/pages/payroll/EditEmployeeDialog", () => ({
     open ? <div data-testid="edit-dialog">editing</div> : null,
 }));
 vi.mock("@/pages/payroll/PayrollDialogs", () => ({
-  WorkerDeductionDialog: ({
-    target,
-    setAmount,
-    setReason,
-    mutation,
-  }: PropsOf<typeof WorkerDeductionDialogComponent>) =>
+  WorkerDeductionDialog: ({ target, form, mutation }: PropsOf<typeof WorkerDeductionDialogComponent>) =>
     target ? (
       <div data-testid="deduction-dialog">
         <button
           onClick={() => {
-            setAmount("25");
-            setReason("uniform");
+            form.setValue("amount", "25");
+            form.setValue("reason", "uniform");
           }}
         >
           Fill deduction
@@ -272,7 +260,6 @@ import Payroll from "@/pages/payroll/Payroll";
 describe("ERP payroll page behavior", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    harness.formResets.splice(0);
     harness.apiRequest.mockResolvedValue({ json: async () => ({ results: [] }) });
     vi.stubGlobal(
       "fetch",

@@ -2,13 +2,14 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useState, useRef, type ChangeEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import type { MasterItem, POSPriceListProps, PriceEdit } from "./types";
 import { usePosPriceListDataModel } from "./usePosPriceListDataModel";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog, posText } from "@/i18n/catalog/pos";
+import { refreshLists } from "@/lib/refreshGroups";
 const usePosTranslation = () => useModuleTranslation(posCatalog);
 
 export type ImportPreviewRow = {
@@ -275,8 +276,7 @@ export function usePosPriceListEditing({ posUser }: Pick<POSPriceListProps, "pos
       });
       setImportDialogOpen(false);
       setImportPreview([]);
-      void queryClient.invalidateQueries({ queryKey: ["/api/pos/price-list-by-masters"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/pos/price-list", pd.selectedLocationId] });
+      refreshLists([["/api/pos/price-list-by-masters"], ["/api/pos/price-list", pd.selectedLocationId]]);
     } catch (err) {
       pd.toast({
         title: t("pos.usePosPriceListEditing.uploadFailed"),

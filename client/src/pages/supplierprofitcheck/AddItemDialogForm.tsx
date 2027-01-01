@@ -73,10 +73,12 @@ export function AddItemDialogForm({ model }: { model: ProfitModel }) {
         })
       }
       pending={model.addItemMutation.isPending}
-      submitLabel={t("supplierprofitcheck.addItem")}
-      pendingLabel={t("supplierprofitcheck.adding")}
+      submit={{
+        label: t("supplierprofitcheck.addItem"),
+        pendingLabel: t("supplierprofitcheck.adding"),
+        testId: "button-confirm-add-item",
+      }}
       otherErrors="caller"
-      submitTestId="button-confirm-add-item"
     >
       <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
         <ItemCodeField form={form} />

@@ -1,14 +1,14 @@
 // Extracted from ./IntercompanyRequests.tsx
+import { useFormDialogForm, useFormDialogValue } from "@/components/form-dialog/useFormDialogForm";
+import { z } from "zod";
 import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { apiRequest } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
 import { type ICRequest } from "./IntercompanyRequestActions";
 import { API } from "@/lib/api/endpoints";
 import { intercompanyText as text } from "@/i18n/catalog/intercompany";
 import { doneToast } from "@/lib/errorToast";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 interface LedgerAccount {
   id: number;
@@ -19,15 +19,18 @@ interface LedgerAccount {
 const approvedToast = (voucherNumber?: string) =>
   doneToast(text("intercompany.approved"), text("intercompany.mirrorVoucherCreatedIn", { voucherNumber }));
 
-export function useIntercompanyRequestsData() {
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
+const approveSchema = z.object({
+  selectedAccountId: z.string(),
+  approveDescription: z.string(),
+});
 
+export function useIntercompanyRequestsData() {
   const [statusFilter, setStatusFilter] = useState("pending");
   const [approveDialogRequest, setApproveDialogRequest] = useState<ICRequest | null>(null);
   const [dismissDialogRequest, setDismissDialogRequest] = useState<ICRequest | null>(null);
-  const [selectedAccountId, setSelectedAccountId] = useState<string>("");
-  const [approveDescription, setApproveDescription] = useState<string>("");
+  const approveForm = useFormDialogForm(approveSchema, { selectedAccountId: "", approveDescription: "" });
+  const [selectedAccountId, setSelectedAccountId] = useFormDialogValue(approveForm, "selectedAccountId");
+  const [approveDescription, setApproveDescription] = useFormDialogValue(approveForm, "approveDescription");
   const [dismissNote, setDismissNote] = useState("");
 
   const {
@@ -58,7 +61,7 @@ export function useIntercompanyRequestsData() {
     enabled: !!approveDialogRequest,
   });
 
-  const approveMutation = useMutation({
+  const approveMutation = useSaveAction({
     mutationFn: async ({
       id,
       destLedgerAccountId,
@@ -68,21 +71,20 @@ export function useIntercompanyRequestsData() {
       destLedgerAccountId: number;
       description?: string;
     }) => {
-      return apiRequest("POST", `/api/intercompany-requests/${id}/approve`, {
+      const response = await apiRequest("POST", `/api/intercompany-requests/${id}/approve`, {
         destLedgerAccountId,
         description: description || undefined,
       });
+      return (await response.json()) as { voucherNumber?: string };
     },
-    onSuccess: async (response) => {
-      const data = (await response.json()) as { voucherNumber?: string };
-      toast(approvedToast(data.voucherNumber));
-      void queryClient.invalidateQueries({ queryKey: ["/api/intercompany-requests"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/intercompany-requests/pending-count"] });
+    invalidate: [["/api/intercompany-requests"], ["/api/intercompany-requests/pending-count"]],
+    success: (data) => approvedToast(data.voucherNumber),
+    onSaved: () => {
       setApproveDialogRequest(null);
       setSelectedAccountId("");
       setApproveDescription("");
     },
-    onError: saveErrorToast(toast, { title: text("intercompany.approvalFailed") }),
+    errorTitle: text("intercompany.approvalFailed"),
   });
 
   const dismissMutation = useSaveAction({
@@ -98,9 +100,9 @@ export function useIntercompanyRequestsData() {
     errorTitle: text("intercompany.dismissFailed"),
   });
 
-  function handleApprove() {
+  async function handleApprove() {
     if (!approveDialogRequest || !selectedAccountId) return;
-    approveMutation.mutate({
+    await approveMutation.mutateAsync({
       id: approveDialogRequest.id,
       destLedgerAccountId: parseInt(selectedAccountId),
       description: approveDescription.trim() || undefined,
@@ -113,6 +115,7 @@ export function useIntercompanyRequestsData() {
     await dismissMutation.mutateAsync({ id: dismissDialogRequest.id, note });
   }
   return {
+    approveForm,
     statusFilter,
     setStatusFilter,
     approveDialogRequest,

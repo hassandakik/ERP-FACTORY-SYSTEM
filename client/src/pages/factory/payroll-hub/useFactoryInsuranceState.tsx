@@ -5,12 +5,11 @@ import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRule
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { searchAny } from "@shared/searchNormalization";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { useMemo, useState, type SetStateAction } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useLocation } from "wouter";
-import { useToast } from "@/hooks/use-toast";
-import { getQueryFn, apiRequest, queryClient } from "@/lib/queryClient";
+import { getQueryFn, apiRequest } from "@/lib/queryClient";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useCompany } from "@/contexts/CompanyContext";
 import type { InsuranceMember } from "../factoryinsurance/types";
@@ -19,7 +18,6 @@ import { useInsuranceExtraCharges } from "../factoryinsurance/useInsuranceExtraC
 import { formatUsd } from "@/lib/moneyDisplay";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryPayrollCatalog, factoryPayrollText } from "@/i18n/catalog/factory-payroll";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 const day = (v: unknown) => (v ? (v instanceof Date ? v.toISOString() : String(v)).slice(0, 10) : null);
 const memberColumns = defineLoadedTableColumns(
@@ -73,7 +71,6 @@ function GeneratedInsuranceSummary({
 
 export function useFactoryInsuranceState() {
   const { t } = useModuleTranslation(factoryPayrollCatalog);
-  const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
   const { formatDisplayDate } = useDateFormat();
   const { selectedCompany } = useCompany();
@@ -113,22 +110,21 @@ export function useFactoryInsuranceState() {
     errorTitle: t("factory-payroll.updateFailed"),
   });
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useSaveAction({
     mutationFn: async (id: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return apiRequest("DELETE", `/api/insurance/members/${id}`, undefined);
     },
-    onSuccess: createDeleteOnSuccess({ toast, t, setDeleteMember }),
-    onError: saveErrorToast(toast, { title: t("factory-payroll.failedToDelete") }),
+    invalidate: [["/api/insurance/members"]],
+    success: t("factory-payroll.memberDeleted"),
+    onSaved: () => setDeleteMember(null),
+    errorTitle: t("factory-payroll.failedToDelete"),
   });
 
   const generateMutation = useSaveAction({
     mutationFn: async () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      const res = await apiRequest("POST", "/api/insurance/generate", {
-        month: genMonth,
-        year: genYear,
-      });
+      const res = await apiRequest("POST", "/api/insurance/generate", { month: genMonth, year: genYear });
       return res.json();
     },
     success: (data) => ({
@@ -177,21 +173,5 @@ export function useFactoryInsuranceState() {
     setSearch,
     stats,
     toggleMutation,
-  };
-}
-
-function createDeleteOnSuccess({
-  toast,
-  t,
-  setDeleteMember,
-}: {
-  toast: ReturnType<typeof useToast>["toast"];
-  t: typeof factoryPayrollText;
-  setDeleteMember: (value: SetStateAction<InsuranceMember | null>) => void;
-}) {
-  return () => {
-    void queryClient.invalidateQueries({ queryKey: ["/api/insurance/members"] });
-    toast({ title: t("factory-payroll.memberDeleted") });
-    setDeleteMember(null);
   };
 }

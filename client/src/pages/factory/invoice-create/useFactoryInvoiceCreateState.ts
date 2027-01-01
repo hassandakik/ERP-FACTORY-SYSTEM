@@ -1,13 +1,13 @@
 // Extracted from ./FactoryInvoiceCreate.tsx to keep that module under the source-size cap.
-import { useMutation } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
-import { invalidateCustomerBalances, keyStartsWith, queryClient } from "@/lib/queryClient";
+import { invalidateCustomerBalances, keyStartsWith } from "@/lib/queryClient";
 import { useCallback, useEffect } from "react";
 import type { OrderBale } from "./FactoryInvoiceCreateTypes";
 import { useFactoryInvoiceCreateData } from "./useFactoryInvoiceCreateData";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
+import { isHandledGlobally } from "@/lib/saveErrorToast";
 
 function useRelinkVouchers({
   orderId,
@@ -45,7 +45,6 @@ export function useFactoryInvoiceCreateState() {
   const { t } = useModuleTranslation(factorySalesCatalog);
   const factoryInvoiceCreateData = useFactoryInvoiceCreateData();
   const {
-    toast,
     selectedCompany,
     navigate,
     modeApiRequest,
@@ -87,22 +86,20 @@ export function useFactoryInvoiceCreateState() {
 
   const relinkVouchersMutation = useRelinkVouchers({ orderId, modeApiRequest });
 
-  const finalizeMutation = useMutation({
+  const finalizeMutation = useSaveAction({
     mutationFn: async () => {
       await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/finalize`);
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
+    invalidate: [{ predicate: keyStartsWith(API.factory.customerOrders.path) }],
+    success: { title: t("factory-sales.invoiceFinalized"), description: t("factory-sales.invoiceHasBeenCreated") },
+    onSaved: () => {
       invalidateCustomerBalances(customerId ?? undefined);
-      toast({ title: t("factory-sales.invoiceFinalized"), description: t("factory-sales.invoiceHasBeenCreated") });
       setShowFinalizeDialog(false);
       navigate(`/factory/sales/invoices/${orderId}`);
     },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
-      setShowFinalizeDialog(false);
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: t("factory-sales.finalizeFailed"), description: error.message, variant: "destructive" });
+    errorTitle: t("factory-sales.finalizeFailed"),
+    onFailed: (error) => {
+      if (!isHandledGlobally(error)) setShowFinalizeDialog(false);
     },
   });
 

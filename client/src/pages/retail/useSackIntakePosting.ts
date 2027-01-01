@@ -1,9 +1,9 @@
-import { useMutation } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-import { invalidateCompanyApiFamily } from "@/lib/frontendDataArchitecture";
+import { apiRequest } from "@/lib/queryClient";
 import { base, type Intake } from "./useSackIntakeQueries";
 import { API } from "@/lib/api/endpoints";
 import { retailText } from "@/i18n/catalog/retail";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
+import { companyApiFamily } from "@/lib/frontendDataArchitecture";
 type Context = {
   companyId: number;
   selected: number | null;
@@ -13,24 +13,25 @@ type Context = {
   setError: (message: string) => void;
 };
 function useDiscardIntake({ companyId, selected, active, setError }: Context) {
-  return useMutation({
+  return useSaveAction({
     mutationFn: async (record: Intake) => {
       if (!active) throw new Error(retailText("retail.companyChangedReopenSack"));
       return (
         await apiRequest("POST", `${base}/${record.operationId}/discard`, { expectedVersion: record.version })
       ).json();
     },
-    onSuccess: () => {
-      setError("");
-      void queryClient.invalidateQueries({ queryKey: ["retail-sack-intakes", companyId] });
-      void queryClient.invalidateQueries({ queryKey: ["retail-sack-intake-detail", companyId, selected] });
-      void queryClient.invalidateQueries({ queryKey: ["retail-sack-reservations", companyId] });
-    },
-    onError: (e) => setError(e.message),
+    invalidate: [
+      ["retail-sack-intakes", companyId],
+      ["retail-sack-intake-detail", companyId, selected],
+      ["retail-sack-reservations", companyId],
+    ],
+    onSaved: () => setError(""),
+    errorTitle: shownOnScreen,
+    onFailed: (e) => setError(e.message ?? ""),
   });
 }
 function useConfirmIntake({ companyId, selected, canPostReceipt, setError }: Context) {
-  return useMutation<Intake, Error, { record: Intake; mode: "receive" | "book" | "adopt" }>({
+  return useSaveAction<Intake, { record: Intake; mode: "receive" | "book" | "adopt" }>({
     mutationFn: async ({ record, mode }) => {
       if (!canPostReceipt) throw new Error(retailText("retail.receiptPostingIsUnavailable"));
       return (
@@ -44,19 +45,20 @@ function useConfirmIntake({ companyId, selected, canPostReceipt, setError }: Con
         })
       ).json();
     },
-    onSuccess: () => {
-      setError("");
-      void queryClient.invalidateQueries({ queryKey: ["retail-sack-intakes", companyId] });
-      void queryClient.invalidateQueries({ queryKey: ["retail-sack-intake-detail", companyId, selected] });
-      void queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path] });
-      void invalidateCompanyApiFamily(queryClient, API.daybook.root.path, companyId);
-      void invalidateCompanyApiFamily(queryClient, API.vouchers.root.path, companyId);
-    },
-    onError: (e) => setError(e.message),
+    invalidate: [
+      ["retail-sack-intakes", companyId],
+      ["retail-sack-intake-detail", companyId, selected],
+      [API.suppliers.list.path],
+      companyApiFamily(API.daybook.root.path, companyId),
+      companyApiFamily(API.vouchers.root.path, companyId),
+    ],
+    onSaved: () => setError(""),
+    errorTitle: shownOnScreen,
+    onFailed: (e) => setError(e.message ?? ""),
   });
 }
 function useReverseIntake({ companyId, selected, canReverse, setError }: Context) {
-  return useMutation<Intake, Error, { record: Intake; reason: string; restore?: boolean }>({
+  return useSaveAction<Intake, { record: Intake; reason: string; restore?: boolean }>({
     mutationFn: async ({ record, reason, restore }) => {
       const reversible = validReversalStatus(record, restore);
       if (!canReverse || !reversible || record.receiptKind !== "external" || !record.reversalAvailable)
@@ -71,26 +73,26 @@ function useReverseIntake({ companyId, selected, canReverse, setError }: Context
         })
       ).json();
     },
-    onSuccess: async () => {
-      setError("");
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["retail-sack-intakes", companyId] }),
-        queryClient.invalidateQueries({ queryKey: ["retail-sack-intake-detail", companyId, selected] }),
-        queryClient.invalidateQueries({ queryKey: ["retail-inventory-reconciliation", companyId] }),
-        queryClient.invalidateQueries({ queryKey: ["retail-sack-location-inventory", companyId] }),
-        queryClient.invalidateQueries({ queryKey: ["retail-sack-location-options", companyId] }),
-        queryClient.invalidateQueries({ queryKey: ["retail-sack-offload-preview", companyId] }),
-        queryClient.invalidateQueries({ queryKey: ["retail-sack-offload-history", companyId] }),
-        queryClient.invalidateQueries({ queryKey: ["retail-products"] }),
-        queryClient.invalidateQueries({ queryKey: ["retail-catalog-navigation"] }),
-        queryClient.invalidateQueries({ queryKey: ["retail-catalog-facets"] }),
-        queryClient.invalidateQueries({ queryKey: ["retail-pos-items"] }),
-        queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path] }),
-        invalidateCompanyApiFamily(queryClient, API.daybook.root.path, companyId),
-        invalidateCompanyApiFamily(queryClient, API.vouchers.root.path, companyId),
-      ]);
-    },
-    onError: (e) => setError(e.message),
+    onAccepted: () => setError(""),
+    invalidate: [
+      ["retail-sack-intakes", companyId],
+      ["retail-sack-intake-detail", companyId, selected],
+      ["retail-inventory-reconciliation", companyId],
+      ["retail-sack-location-inventory", companyId],
+      ["retail-sack-location-options", companyId],
+      ["retail-sack-offload-preview", companyId],
+      ["retail-sack-offload-history", companyId],
+      ["retail-products"],
+      ["retail-catalog-navigation"],
+      ["retail-catalog-facets"],
+      ["retail-pos-items"],
+      [API.suppliers.list.path],
+      companyApiFamily(API.daybook.root.path, companyId),
+      companyApiFamily(API.vouchers.root.path, companyId),
+    ],
+    waitForRefresh: true,
+    errorTitle: shownOnScreen,
+    onFailed: (e) => setError(e.message ?? ""),
   });
 }
 export function useSackIntakePosting(context: Context) {

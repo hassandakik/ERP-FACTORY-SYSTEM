@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useEscapeBack } from "@/hooks/use-escape-back";
-import type { EditableShippingField } from "./InvoiceOrderRow";
+import type { EditableShippingField } from "./InvoiceOrderRowParts";
 import { labelled } from "../shared/factoryA11yProps";
 import { StopRowActivation } from "@/components/StopRowActivation";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";

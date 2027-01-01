@@ -223,7 +223,6 @@ export default function POSContainerTracking(props: { posUser?: PosUserContext }
         isLoading={isLoading}
         setLocation={setLocation}
         todayISO={todayISO}
-        visibleColumns={visibleColumns}
         visibleContainers={visibleContainers}
       />
     </div>

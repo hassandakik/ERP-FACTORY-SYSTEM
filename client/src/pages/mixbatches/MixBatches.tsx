@@ -25,6 +25,7 @@ export default function MixBatches() {
     isError,
     activeBatchesWithStock,
     assignDialogOpen,
+    assignForm,
     assignMutation,
     availableKg,
     canCreateBatch,
@@ -39,21 +40,17 @@ export default function MixBatches() {
     isLoading,
     overLimit,
     recordChanges,
-    selectedBaleIds,
     selectedBatchId,
     selectedKg,
     setAssignDialogOpen,
     setCreateDialogOpen,
     setDeleteId,
     setEditBatch,
-    setSelectedBaleIds,
     setSelectedBatchId,
     setShowAllBatches,
-    setSourceBatchId,
     setStatusFilter,
     showAllBatches,
     sourceBatch,
-    sourceBatchId,
     statusFilter,
     unlinkedBales,
   } = useMixBatchesState();
@@ -94,8 +91,6 @@ export default function MixBatches() {
       <MixBatchesHeader
         handleExportReport={handleExportReport}
         recordChanges={recordChanges}
-        setSourceBatchId={setSourceBatchId}
-        setSelectedBaleIds={setSelectedBaleIds}
         setAssignDialogOpen={setAssignDialogOpen}
         canCreateBatch={canCreateBatch}
         setCreateDialogOpen={setCreateDialogOpen}
@@ -257,16 +252,13 @@ export default function MixBatches() {
       <MixBatchesDialogSection
         activeBatchesWithStock={activeBatchesWithStock}
         assignDialogOpen={assignDialogOpen}
+        assignForm={assignForm}
         assignMutation={assignMutation}
         availableKg={availableKg}
         overLimit={overLimit}
-        selectedBaleIds={selectedBaleIds}
         selectedKg={selectedKg}
         setAssignDialogOpen={setAssignDialogOpen}
-        setSelectedBaleIds={setSelectedBaleIds}
-        setSourceBatchId={setSourceBatchId}
         sourceBatch={sourceBatch}
-        sourceBatchId={sourceBatchId}
         unlinkedBales={unlinkedBales}
       />
     </div>

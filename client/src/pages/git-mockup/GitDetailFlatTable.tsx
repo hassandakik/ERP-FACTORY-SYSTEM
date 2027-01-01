@@ -1,7 +1,6 @@
+import type { ReactNode } from "react";
 import { PhoneTableFilters } from "@/components/ui/phone-filter-row";
-import type { JSX } from "react";
 import { CheckCircle2, XCircle } from "lucide-react";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
@@ -12,6 +11,7 @@ import { gitFlatFields, gitFlatKinds, gitFlatLabels, gitFlatValues, gitDetailTot
 import type { EnrichedContainerApi } from "./types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { gitMockupCatalog } from "@/i18n/catalog/git-mockup";
+import { DataTable } from "@/components/ui/data-table";
 
 type GitFlatField = (typeof gitFlatFields)[number];
 
@@ -21,39 +21,12 @@ function DelayedDays({ days }: { days: number | null | undefined }) {
 
 const columns = defineLoadedTableColumns(gitFlatFields, gitFlatLabels, gitFlatKinds, gitFlatValues, true);
 
-/** Column headings with their filters. */
-function GitDetailHeadings({ head }: { head: (field: GitFlatField) => string | JSX.Element }) {
-  const { t } = useModuleTranslation(gitMockupCatalog);
-  return (
-    <TableHeader>
-      <TableRow className="bg-muted/70">
-        <TableHead>{head("container")}</TableHead>
-        <TableHead className="text-end">{t("git-mockup.amount")}</TableHead>
-        <TableHead>{head("company")}</TableHead>
-        <TableHead>{head("eta")}</TableHead>
-        <TableHead>{head("truck")}</TableHead>
-        <TableHead>{head("location")}</TableHead>
-        <TableHead>{head("border")}</TableHead>
-        <TableHead>{head("maxOffload")}</TableHead>
-        <TableHead className="text-center">{head("docs")}</TableHead>
-        <TableHead>{head("transporter")}</TableHead>
-        <TableHead className="text-end">{t("git-mockup.fee")}</TableHead>
-        <TableHead>{head("agent")}</TableHead>
-        <TableHead className="text-end">{t("git-mockup.duty")}</TableHead>
-        <TableHead>{head("notes")}</TableHead>
-      </TableRow>
-    </TableHeader>
-  );
-}
-
 export function GitDetailFlatTable({ rows, scope }: { rows: EnrichedContainerApi[]; scope: string }) {
   const { t } = useModuleTranslation(gitMockupCatalog);
-  const formatUsd = useDisplayUsdFormatter();
   const isPhone = useErpPhoneLayout();
   const menu = useLoadedTableColumnMenus(rows, columns, scope, "git-flat");
   const filtered = menu.filteredRows;
   const totals = gitDetailTotals(filtered);
-  const head = (field: GitFlatField) => (isPhone ? gitFlatLabels[field] : menu.render(field, "desktop"));
 
   return (
     <section aria-label={t("git-mockup.gitFlatTable")}>
@@ -70,93 +43,118 @@ export function GitDetailFlatTable({ rows, scope }: { rows: EnrichedContainerApi
           )}
         </div>
       )}
-      <div className="overflow-x-auto rounded-2xl border border-border/70 bg-card/85 shadow-sm">
-        <Table
-          className="text-xs whitespace-nowrap [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wide"
-          mobileLayout="cards"
-        >
-          <GitDetailHeadings head={head} />
-          <TableBody>
-            {filtered.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={14} className="py-8 text-center">
-                  {t("git-mockup.noContainersMatchThe")}
-                </TableCell>
-              </TableRow>
-            )}
-            {filtered.map((r) => (
-              <TableRow
-                key={r.id}
-                className={cn("transition-colors hover:bg-brand/10", getRealRowBg(r))}
-                data-testid={`row-git-${r.containerNumber}`}
-              >
-                <TableCell className="font-mono font-semibold">{r.containerNumber}</TableCell>
-                <TableCell className="text-end font-medium">{formatUsd(parseNum(r.grandTotal), 2)}</TableCell>
-                <TableCell>{gitFlatValues.company(r)}</TableCell>
-                <TableCell>{fmtD(gitFlatValues.eta(r))}</TableCell>
-                <TableCell className="font-mono">{r.numberPlate ?? "—"}</TableCell>
-                <TableCell>{r.trackingLocation ?? "—"}</TableCell>
-                <TableCell>{fmtD(gitFlatValues.border(r))}</TableCell>
-                <TableCell className={cn(r.isOverdue ? "text-destructive-soft-foreground font-bold" : "")}>
-                  {fmtD(gitFlatValues.maxOffload(r))}
-                  <DelayedDays days={r.daysDelayed} />
-                </TableCell>
-                <TableCell className="text-center">
-                  {r.docReceived ? (
-                    <CheckCircle2
-                      className="h-3.5 w-3.5 text-success-soft-foreground mx-auto"
-                      aria-label={t("git-mockup.yes")}
-                    />
-                  ) : (
-                    <XCircle
-                      className="h-3.5 w-3.5 text-destructive-soft-foreground mx-auto"
-                      aria-label={t("git-mockup.no")}
-                    />
-                  )}
-                </TableCell>
-                <TableCell>{r.transporter ?? "—"}</TableCell>
-                <TableCell className="text-end">
-                  {parseNum(r.transportFee) > 0 ? formatUsd(parseNum(r.transportFee), 0) : "—"}
-                </TableCell>
-                <TableCell>{r.agent ?? "—"}</TableCell>
-                <TableCell className="text-end">
-                  {parseNum(r.dutyFee) > 0 ? formatUsd(parseNum(r.dutyFee), 0) : "—"}
-                </TableCell>
-                <TableCell className="max-w-32 truncate text-muted-foreground">
-                  {r.trackingDescription ?? "—"}
-                </TableCell>
-              </TableRow>
-            ))}
-            <GitFlatTotalsRow totals={totals} active={menu.active} count={filtered.length} />
-          </TableBody>
-        </Table>
-      </div>
+      <GitDetailTable
+        rows={filtered}
+        totals={totals}
+        totalsLabel={menu.active ? t("git-mockup.displayedTotals") : t("git-mockup.totals")}
+        renderHeader={(field) => menu.render(field, "desktop")}
+      />
     </section>
   );
 }
 
-function GitFlatTotalsRow({
+function DocumentsMark({ received }: { received: boolean }) {
+  const { t } = useModuleTranslation(gitMockupCatalog);
+  return received ? (
+    <CheckCircle2 className="h-3.5 w-3.5 text-success-soft-foreground mx-auto" aria-label={t("git-mockup.yes")} />
+  ) : (
+    <XCircle className="h-3.5 w-3.5 text-destructive-soft-foreground mx-auto" aria-label={t("git-mockup.no")} />
+  );
+}
+
+/** Every container of the report on one line, with the totals of what is displayed. */
+function GitDetailTable({
+  rows,
   totals,
-  active,
-  count,
+  totalsLabel,
+  renderHeader,
 }: {
+  rows: EnrichedContainerApi[];
   totals: ReturnType<typeof gitDetailTotals>;
-  active: boolean;
-  count: number;
+  totalsLabel: string;
+  renderHeader: (field: GitFlatField) => ReactNode;
 }) {
   const { t } = useModuleTranslation(gitMockupCatalog);
   const formatUsd = useDisplayUsdFormatter();
+  const feeOrDash = (value: string | null | undefined) => (parseNum(value) > 0 ? formatUsd(parseNum(value), 0) : "—");
+  const filtered = (field: GitFlatField) => ({
+    id: field,
+    header: gitFlatLabels[field],
+    headerMenu: renderHeader(field),
+  });
   return (
-    <TableRow className="border-t-2 font-semibold bg-muted/40">
-      <TableCell className="text-center">
-        {active ? t("git-mockup.displayedTotals") : t("git-mockup.totals")} ({count})
-      </TableCell>
-      <TableCell className="text-end">{formatUsd(totals.amount, 2)}</TableCell>
-      <TableCell colSpan={8} />
-      <TableCell className="text-end">{formatUsd(totals.fee, 0)}</TableCell>
-      <TableCell />
-      <TableCell className="text-end">{formatUsd(totals.duty, 0)}</TableCell>
-      <TableCell colSpan={1} />
-    </TableRow>
+    <DataTable
+      rows={rows}
+      rowKey={(r) => r.id}
+      emptyMessage={t("git-mockup.noContainersMatchThe")}
+      footerWhenEmpty
+      wrapperClassName="rounded-2xl border border-border/70 bg-card/85 shadow-sm"
+      className="text-xs whitespace-nowrap [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wide"
+      rowProps={(r) => ({
+        className: cn("transition-colors hover:bg-brand/10", getRealRowBg(r)),
+        "data-testid": `row-git-${r.containerNumber}`,
+      })}
+      columns={[
+        {
+          ...filtered("container"),
+          className: "font-mono font-semibold",
+          cell: (r) => r.containerNumber,
+          footer: (
+            <>
+              {totalsLabel} ({rows.length})
+            </>
+          ),
+        },
+        {
+          id: "amount",
+          header: t("git-mockup.amount"),
+          numeric: true,
+          className: "font-medium",
+          cell: (r) => formatUsd(parseNum(r.grandTotal), 2),
+          footer: formatUsd(totals.amount, 2),
+        },
+        { ...filtered("company"), cell: (r) => gitFlatValues.company(r) },
+        { ...filtered("eta"), cell: (r) => fmtD(gitFlatValues.eta(r)) },
+        { ...filtered("truck"), className: "font-mono", cell: (r) => r.numberPlate ?? "—" },
+        { ...filtered("location"), cell: (r) => r.trackingLocation ?? "—" },
+        { ...filtered("border"), cell: (r) => fmtD(gitFlatValues.border(r)) },
+        {
+          ...filtered("maxOffload"),
+          className: (r) => (r.isOverdue ? "text-destructive-soft-foreground font-bold" : undefined),
+          cell: (r) => <MaxOffloadDate r={r} />,
+        },
+        { ...filtered("docs"), align: "center", cell: (r) => <DocumentsMark received={Boolean(r.docReceived)} /> },
+        { ...filtered("transporter"), cell: (r) => r.transporter ?? "—" },
+        {
+          id: "fee",
+          header: t("git-mockup.fee"),
+          numeric: true,
+          cell: (r) => feeOrDash(r.transportFee),
+          footer: formatUsd(totals.fee, 0),
+        },
+        { ...filtered("agent"), cell: (r) => r.agent ?? "—" },
+        {
+          id: "duty",
+          header: t("git-mockup.duty"),
+          numeric: true,
+          cell: (r) => feeOrDash(r.dutyFee),
+          footer: formatUsd(totals.duty, 0),
+        },
+        {
+          ...filtered("notes"),
+          className: "max-w-32 truncate text-muted-foreground",
+          cell: (r) => r.trackingDescription ?? "—",
+        },
+      ]}
+    />
+  );
+}
+
+function MaxOffloadDate({ r }: { r: EnrichedContainerApi }) {
+  return (
+    <>
+      {fmtD(gitFlatValues.maxOffload(r))}
+      <DelayedDays days={r.daysDelayed} />
+    </>
   );
 }

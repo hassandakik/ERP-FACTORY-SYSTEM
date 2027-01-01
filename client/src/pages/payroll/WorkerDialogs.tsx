@@ -14,11 +14,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
+import { CreateWorkerGroupDialog } from "./CreateWorkerGroupDialog";
 import { EditWorkerDialog } from "./EditWorkerDialog";
 import type { WorkerDialogsProps } from "./WorkerDialogsTypes";
 import { WorkerDialogsContent } from "./WorkerDialogsContent";
@@ -102,13 +102,6 @@ export function WorkerDialogs({ records, groups, allWorkerGroups, allWorkers }: 
     handleForceDeleteWorker,
   } = records;
   const {
-    createWorkerGroupDialogOpen,
-    setCreateWorkerGroupDialogOpen,
-    workerGroupName,
-    setWorkerGroupName,
-    workerGroupDescription,
-    setWorkerGroupDescription,
-    createWorkerGroupMutation,
     workerGroupMembersDialogOpen,
     setWorkerGroupMembersDialogOpen,
     selectedWorkerGroupForMembers,
@@ -144,60 +137,7 @@ export function WorkerDialogs({ records, groups, allWorkerGroups, allWorkers }: 
         updateWorkerMutation={updateWorkerMutation}
       />
 
-      {/* Create Worker Group Dialog */}
-      <Dialog open={createWorkerGroupDialogOpen} onOpenChange={setCreateWorkerGroupDialogOpen}>
-        <DialogContent data-testid="dialog-create-worker-group">
-          <DialogHeader>
-            <DialogTitle>{t("payroll.createGroup")}</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 py-2">
-            <div className="space-y-2">
-              <label className="text-sm font-medium" htmlFor="worker-group-name">
-                {t("payroll.groupName")}
-              </label>
-              <Input
-                id="worker-group-name"
-                value={workerGroupName}
-                onChange={(event) => setWorkerGroupName(event.target.value)}
-                placeholder={t("payroll.eGLubumbashiWorkers")}
-                data-testid="input-worker-group-name"
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium" htmlFor="worker-group-description">
-                {t("payroll.descriptionOptional")}
-              </label>
-              <Input
-                id="worker-group-description"
-                value={workerGroupDescription}
-                onChange={(event) => setWorkerGroupDescription(event.target.value)}
-                placeholder={t("payroll.briefDescriptionOfThe")}
-                data-testid="input-worker-group-description"
-              />
-            </div>
-            <div className="flex justify-end gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setCreateWorkerGroupDialogOpen(false)}
-                data-testid="button-cancel-worker-group"
-              >
-                {t("payroll.cancel")}
-              </Button>
-              {canCreateWorkerGroup && (
-                <Button
-                  type="button"
-                  onClick={() => createWorkerGroupMutation.mutate()}
-                  disabled={!workerGroupName.trim() || createWorkerGroupMutation.isPending}
-                  data-testid="button-submit-worker-group"
-                >
-                  {t("payroll.createGroup")}
-                </Button>
-              )}
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <CreateWorkerGroupDialog groups={groups} canCreateWorkerGroup={canCreateWorkerGroup} />
 
       {/* Manage Group Members Dialog */}
       <Dialog open={workerGroupMembersDialogOpen} onOpenChange={setWorkerGroupMembersDialogOpen}>

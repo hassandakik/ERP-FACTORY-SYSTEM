@@ -1,5 +1,4 @@
 // Extracted from ./ExchangeRateSettings.tsx
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@/lib/form-resolver";
@@ -8,15 +7,16 @@ import { companyRateValueSchema, companyRateDateSchema } from "@shared/companyRa
 import { authenticatedUserQueryOptions } from "@/contracts/sessionQueryContracts";
 import { canEditExchangeRates } from "@/lib/exchangeRateEditors";
 import { useToast } from "@/hooks/use-toast";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { fxRevaluationSummary, readFxRevaluation, refreshAfterFxRevaluation } from "@/lib/fxRevaluationSummary";
-import { invalidateExchangeRateReadModels } from "@/lib/invalidateExchangeRateReadModels";
+import { exchangeRateReadModels } from "@/lib/invalidateExchangeRateReadModels";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import type { Company, ExchangeRate } from "@shared/schema";
 import type { Serialized } from "@shared/apiTypes";
 import { currencyText as t, currencyText } from "@/i18n/catalog/currency";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 const exchangeRateFormSchema = z.object({
   rate: companyRateValueSchema,
@@ -24,6 +24,16 @@ const exchangeRateFormSchema = z.object({
 });
 
 export type ExchangeRateFormData = z.infer<typeof exchangeRateFormSchema>;
+
+/** The rate is saved; the balances revalued with it, or why they were not. */
+function rateSavedToast(fxRevaluation: Parameters<typeof fxRevaluationSummary>[0]) {
+  const revaluation = fxRevaluationSummary(fxRevaluation);
+  return {
+    title: t("currency.exchangeRateSaved"),
+    description: t("currency.nativeBalances", { description: revaluation.description }),
+    ...(revaluation.problem ? { variant: "destructive" as const } : {}),
+  };
+}
 
 export function useExchangeRateSettingsData() {
   const { toast } = useToast();
@@ -110,7 +120,7 @@ export function useExchangeRateSettingsData() {
     refetchOnWindowFocus: true,
   });
 
-  const createRateMutation = useMutation({
+  const createRateMutation = useSaveAction({
     mutationFn: async (data: ExchangeRateFormData) => {
       if (!canEditRate || !hasPair || !todayRateCheck?.today) {
         throw new Error(currencyText("currency.companyExchangeRateSettings"));
@@ -131,15 +141,11 @@ export function useExchangeRateSettingsData() {
         fxRevaluation: await readFxRevaluation(response),
       };
     },
-    onSuccess: async ({ savedCompanyId, savedDate, fxRevaluation }) => {
-      const revaluation = fxRevaluationSummary(fxRevaluation);
-      toast({
-        title: t("currency.exchangeRateSaved"),
-        description: t("currency.nativeBalances", { description: revaluation.description }),
-        ...(revaluation.problem ? { variant: "destructive" as const } : {}),
-      });
+    invalidate: ({ savedCompanyId }) => exchangeRateReadModels(savedCompanyId),
+    waitForRefresh: true,
+    success: ({ fxRevaluation }) => rateSavedToast(fxRevaluation),
+    onSaved: ({ savedCompanyId, savedDate, fxRevaluation }) => {
       refreshAfterFxRevaluation(fxRevaluation);
-      await invalidateExchangeRateReadModels(savedCompanyId);
       // Don't reset an in-progress draft for a different company if the user
       // switched while this request was in flight.
       if (Number(activeCompanyId) === savedCompanyId) {
@@ -147,7 +153,7 @@ export function useExchangeRateSettingsData() {
         setShowForm(false);
       }
     },
-    onError: saveErrorToast(toast, { title: t("currency.saveFailed") }),
+    errorTitle: t("currency.saveFailed"),
   });
   return {
     toast,

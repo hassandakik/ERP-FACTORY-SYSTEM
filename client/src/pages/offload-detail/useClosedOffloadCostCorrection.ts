@@ -3,12 +3,13 @@ import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useState } from "react";
 import { z } from "zod";
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { OffloadDetailData } from "./OffloadDetailChargeRow";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { offloadDetailText, offloadDetailCatalog } from "@/i18n/catalog/offload-detail";
+import { refreshLists } from "@/lib/refreshGroups";
 
 const schema = z.object({
   voucher: z.string().min(1, { error: () => offloadDetailText("offload-detail.selectTheOriginalChargeVoucher") }),
@@ -66,7 +67,7 @@ export function useClosedOffloadCostCorrection(offload: OffloadDetailData) {
     },
     onSuccess: (r) => {
       setOpen(false);
-      void queryClient.invalidateQueries();
+      refreshLists([{}]);
       toast({
         title: r.changed ? t("offload-detail.landedCostCorrection") : t("offload-detail.noCostChange"),
         description: r.changed

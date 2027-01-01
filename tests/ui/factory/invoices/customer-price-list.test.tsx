@@ -169,12 +169,12 @@ describe("Factory customer price list", () => {
     expect(page.writes()).toEqual([]);
   });
 
-  it("says so when the uploaded file cannot be read, and sends nothing", async () => {
+  it("says when a sheet cannot be read, and sends nothing", async () => {
     const page = await openPrices();
     await screen.findByTestId("row-price-A1");
-    const sheet = new File(["article_code,price\nA1,130\n"], "prices.csv");
-    Object.defineProperty(sheet, "arrayBuffer", { value: () => Promise.reject(new Error("file moved")) });
-    await page.user.upload(screen.getByLabelText("Upload Excel"), sheet);
+    const unreadable = new File(["x"], "prices.xlsx");
+    unreadable.arrayBuffer = () => Promise.reject(new Error("The file could not be read"));
+    await page.user.upload(screen.getByLabelText("Upload Excel"), unreadable);
     expect(await screen.findByText("Failed to read file")).toBeInTheDocument();
     expect(page.writes()).toEqual([]);
   });

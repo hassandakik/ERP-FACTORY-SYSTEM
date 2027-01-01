@@ -1,8 +1,9 @@
 import { XL } from "@shared/reportColors";
+import { refreshListsAndWait } from "@/lib/refreshGroups";
 import { formatDateTime } from "@/lib/format";
 import type { MessageParamValue } from "@shared/i18n/messageFormat";
 import { useEffect, useRef, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -46,7 +47,6 @@ export function MhdViewManager() {
   const t =
     useOptionalApplicationLanguage()?.t ?? ((key: ApplicationTranslationKey) => translateApplicationText(key, "en"));
   const { selectedCompany } = useCompany();
-  const client = useQueryClient();
   const { toast } = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<InputRow[] | null>(null);
@@ -159,7 +159,7 @@ export function MhdViewManager() {
         body: JSON.stringify({ rows: preview, expectedRevision: data.revision }),
       });
       setPreview(null);
-      await client.invalidateQueries({ queryKey });
+      await refreshListsAndWait([queryKey]);
       toast({ title: t("mhd.published"), description: t("mhd.publishedDescription") });
     } catch (cause) {
       toast({

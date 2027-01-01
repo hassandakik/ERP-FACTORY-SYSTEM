@@ -81,6 +81,7 @@ export type OffloadDialogModel = ReturnType<typeof useOffloadDialogModel>;
 
 function offloadFormFields(form: ReturnType<typeof useOffloadDialogFormState>) {
   return {
+    form: form.form,
     recordChanges: form.recordChanges,
     isSpCompany: form.isSpCompany,
     locationId: form.locationId,

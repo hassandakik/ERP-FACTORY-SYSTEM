@@ -70,12 +70,14 @@ export function AdvanceReassignDialog({ target, workers, companyId, apiRequest, 
         await reassignAdvanceMutation.mutateAsync({ advanceId: target.id, employeeId: Number(values.workerId) });
       }}
       pending={reassignAdvanceMutation.isPending}
-      submitDisabled={!target || Number(workerId) === target?.employeeId}
-      hideSubmit={!recordChanges.allowed}
-      submitLabel={t("payroll.saveWorker")}
+      submit={{
+        disabled: !target || Number(workerId) === target?.employeeId,
+        hidden: !recordChanges.allowed,
+        label: t("payroll.saveWorker"),
+        testId: "button-confirm-reassign-advance",
+      }}
       otherErrors="caller"
       contentClassName="max-w-md"
-      submitTestId="button-confirm-reassign-advance"
     >
       <FormSelectField
         control={form.control}

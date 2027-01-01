@@ -5,7 +5,6 @@ import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import type { CurrencyGroup } from "../factory-suppliers/factorySupplierTypes";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatNumber } from "@/lib/format";
 import {
   FactorySupplierStatementCardSection,
@@ -18,7 +17,12 @@ import { FactorySupplierStatementUsdEstimate } from "./FactorySupplierStatementU
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { brokerCommissionTableColumns } from "./brokerCommissionColumns";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { factorySuppliersCatalog, FactorySuppliersMessage } from "@/i18n/catalog/factory-suppliers";
+import {
+  factorySuppliersCatalog,
+  FactorySuppliersMessage,
+  factorySuppliersText,
+} from "@/i18n/catalog/factory-suppliers";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 
 export default function FactorySupplierStatement() {
   const { t, tNode } = useModuleTranslation(factorySuppliersCatalog);
@@ -92,21 +96,13 @@ export default function FactorySupplierStatement() {
             {renderBrokerHeader()}
             <CardContent>
               {brokerRules.controls}
-              <div className="table-responsive">
-                <Table mobileLayout="cards">
-                  {renderTableHeader()}
-                  <TableBody>
-                    {brokerRules.noMatches && (
-                      <TableRow>
-                        <TableCell colSpan={6} className="py-6 text-center text-muted-foreground">
-                          {t("factory-suppliers.noContainersMatchThe")}
-                        </TableCell>
-                      </TableRow>
-                    )}
-                    {brokerRules.filteredRows.map((c: StatementRow) => renderTableRow(c, formatDisplayDate))}
-                  </TableBody>
-                </Table>
-              </div>
+              <DataTable
+                columns={brokerColumns(formatDisplayDate)}
+                rows={brokerRules.filteredRows as StatementRow[]}
+                rowKey={(c) => c.id}
+                rowProps={(c) => ({ "data-testid": `row-broker-container-${c.id}` })}
+                emptyMessage={t("factory-suppliers.noContainersMatchThe")}
+              />
               <div className="mt-3 flex justify-end">
                 <div className="text-sm font-medium">
                   {tNode("factory-suppliers.totalCommissionEarned", {
@@ -172,54 +168,50 @@ export default function FactorySupplierStatement() {
   );
 }
 
-function renderTableRow(
-  c: StatementRow,
+function brokerColumns(
   formatDisplayDate: ReturnType<typeof useFactorySupplierStatementState>["formatDisplayDate"]
-) {
-  return (
-    <TableRow key={c.id} data-testid={`row-broker-container-${c.id}`}>
-      <TableCell className="font-mono font-medium">{c.containerNumber}</TableCell>
-      <TableCell className="text-muted-foreground text-sm">{c.supplierName || "—"}</TableCell>
-      <TableCell className="text-muted-foreground text-sm">
-        {c.arrivalDate ? formatDisplayDate(c.arrivalDate) : "—"}
-      </TableCell>
-      <TableCell>
-        <Badge variant="outline">{c.status}</Badge>
-      </TableCell>
-      <TableCell className="text-end font-mono font-medium text-success-soft-foreground">
-        {formatNumber(parseFloat(c.commissionAmount || "0"))}
-      </TableCell>
-      <TableCell className="text-end text-muted-foreground text-sm">{c.commissionCurrencyCode || "USD"}</TableCell>
-    </TableRow>
-  );
+): DataTableColumn<StatementRow>[] {
+  return [
+    {
+      id: "container",
+      header: factorySuppliersText("factory-suppliers.container"),
+      className: "font-mono font-medium",
+      cell: (c) => c.containerNumber,
+    },
+    {
+      id: "supplier",
+      header: factorySuppliersText("factory-suppliers.purchaseSupplier"),
+      className: "text-muted-foreground text-sm",
+      cell: (c) => c.supplierName || "—",
+    },
+    {
+      id: "date",
+      header: factorySuppliersText("factory-suppliers.date"),
+      className: "text-muted-foreground text-sm",
+      cell: (c) => (c.arrivalDate ? formatDisplayDate(c.arrivalDate) : "—"),
+    },
+    {
+      id: "status",
+      header: factorySuppliersText("factory-suppliers.status"),
+      cell: (c) => <Badge variant="outline">{c.status}</Badge>,
+    },
+    {
+      id: "commission",
+      header: factorySuppliersText("factory-suppliers.commissionEarned2"),
+      align: "end",
+      className: "font-mono font-medium text-success-soft-foreground",
+      cell: (c) => formatNumber(parseFloat(c.commissionAmount || "0")),
+    },
+    {
+      id: "currency",
+      header: factorySuppliersText("factory-suppliers.currency"),
+      align: "end",
+      className: "text-muted-foreground text-sm",
+      cell: (c) => c.commissionCurrencyCode || "USD",
+    },
+  ];
 }
 
-function renderTableHeader() {
-  return (
-    <TableHeader className="sticky top-0 z-30 bg-background">
-      <TableRow>
-        <TableHead>
-          <FactorySuppliersMessage k="factory-suppliers.container" />
-        </TableHead>
-        <TableHead>
-          <FactorySuppliersMessage k="factory-suppliers.purchaseSupplier" />
-        </TableHead>
-        <TableHead>
-          <FactorySuppliersMessage k="factory-suppliers.date" />
-        </TableHead>
-        <TableHead>
-          <FactorySuppliersMessage k="factory-suppliers.status" />
-        </TableHead>
-        <TableHead className="text-end">
-          <FactorySuppliersMessage k="factory-suppliers.commissionEarned2" />
-        </TableHead>
-        <TableHead className="text-end">
-          <FactorySuppliersMessage k="factory-suppliers.currency" />
-        </TableHead>
-      </TableRow>
-    </TableHeader>
-  );
-}
 function supplierAmounts(group: CurrencyGroup) {
   // Goods value owed to this supplier (before commission deduction)
   const groupTotalValue = parseFloat(group.totalValue || "0");

@@ -11,7 +11,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { DataTable } from "@/components/ui/data-table";
-import { TableCell } from "@/components/ui/table";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import Papa from "papaparse";
 
@@ -198,62 +197,60 @@ export function RawStockImport() {
       onSubmit={() => importMutation.mutate(rows.filter((r) => r.containerNumber && r.receivedKg))}
       isPending={importMutation.isPending}
       onBack={() => setMode("choose")}
-      renderRow={(row, i, onChange) => (
-        <>
-          <TableCell>
-            <Input
-              value={row.containerNumber}
-              onChange={(e) => onChange(i, "containerNumber", e.target.value)}
-              placeholder={t("factory-containers.containerNumber3")}
-              data-testid={`input-rawstock-container-${i}`}
-            />
-          </TableCell>
-          <TableCell>
-            <Input
-              value={row.supplierName}
-              onChange={(e) => onChange(i, "supplierName", e.target.value)}
-              placeholder={t("factory-containers.supplierName")}
-              data-testid={`input-rawstock-supplier-${i}`}
-            />
-          </TableCell>
-          <TableCell>
-            <NumericInput
-              value={row.receivedKg}
-              onChange={(e) => onChange(i, "receivedKg", e.target.value)}
-              placeholder="0"
-              step="0.001"
-              data-testid={`input-rawstock-received-${i}`}
-            />
-          </TableCell>
-          <TableCell>
-            <NumericInput
-              value={row.usedKg}
-              onChange={(e) => onChange(i, "usedKg", e.target.value)}
-              placeholder="0"
-              step="0.001"
-              data-testid={`input-rawstock-used-${i}`}
-            />
-          </TableCell>
-          <TableCell>
-            <NumericInput
-              value={row.costPerKg}
-              onChange={(e) => onChange(i, "costPerKg", e.target.value)}
-              placeholder="0"
-              step="0.0001"
-              data-testid={`input-rawstock-cost-${i}`}
-            />
-          </TableCell>
-          <TableCell>
-            <Input
-              value={row.arrivalDate}
-              onChange={(e) => onChange(i, "arrivalDate", e.target.value)}
-              placeholder="YYYY-MM-DD"
-              type="date"
-              data-testid={`input-rawstock-date-${i}`}
-            />
-          </TableCell>
-        </>
-      )}
+      cells={[
+        (row, i, onChange) => (
+          <Input
+            value={row.containerNumber}
+            onChange={(e) => onChange(i, "containerNumber", e.target.value)}
+            placeholder={t("factory-containers.containerNumber3")}
+            data-testid={`input-rawstock-container-${i}`}
+          />
+        ),
+        (row, i, onChange) => (
+          <Input
+            value={row.supplierName}
+            onChange={(e) => onChange(i, "supplierName", e.target.value)}
+            placeholder={t("factory-containers.supplierName")}
+            data-testid={`input-rawstock-supplier-${i}`}
+          />
+        ),
+        (row, i, onChange) => (
+          <NumericInput
+            value={row.receivedKg}
+            onChange={(e) => onChange(i, "receivedKg", e.target.value)}
+            placeholder="0"
+            step="0.001"
+            data-testid={`input-rawstock-received-${i}`}
+          />
+        ),
+        (row, i, onChange) => (
+          <NumericInput
+            value={row.usedKg}
+            onChange={(e) => onChange(i, "usedKg", e.target.value)}
+            placeholder="0"
+            step="0.001"
+            data-testid={`input-rawstock-used-${i}`}
+          />
+        ),
+        (row, i, onChange) => (
+          <NumericInput
+            value={row.costPerKg}
+            onChange={(e) => onChange(i, "costPerKg", e.target.value)}
+            placeholder="0"
+            step="0.0001"
+            data-testid={`input-rawstock-cost-${i}`}
+          />
+        ),
+        (row, i, onChange) => (
+          <Input
+            value={row.arrivalDate}
+            onChange={(e) => onChange(i, "arrivalDate", e.target.value)}
+            placeholder="YYYY-MM-DD"
+            type="date"
+            data-testid={`input-rawstock-date-${i}`}
+          />
+        ),
+      ]}
     />
   );
 }

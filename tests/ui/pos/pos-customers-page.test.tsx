@@ -113,8 +113,10 @@ describe("POS customers", () => {
     const page = openCustomers();
     await page.user.click(await screen.findByTestId("button-create-customer"));
     const dialog = await screen.findByRole("dialog", { name: "Add Customer" });
-    await page.user.click(within(dialog).getByTestId("button-submit-customer"));
+    await page.user.click(within(dialog).getByTestId("input-legal-name"));
+    await page.user.tab();
     expect(await within(dialog).findByText("Customer name is required")).toBeInTheDocument();
+    expect(within(dialog).getByTestId("button-submit-customer")).toBeDisabled();
     expect(page.writes()).toEqual([]);
   });
 

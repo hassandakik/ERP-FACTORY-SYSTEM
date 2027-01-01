@@ -2,7 +2,6 @@ import { useSaveAction } from "@/hooks/use-save-action";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 // Extracted from ./FiscalPeriodTab.tsx to keep that module under the source-size cap.
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@/lib/form-resolver";
@@ -12,9 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
-import { useToast } from "@/hooks/use-toast";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import type { FiscalPeriodClosure, LedgerAccount } from "@shared/schema";
 import type { Serialized } from "@shared/apiTypes";
@@ -23,6 +21,7 @@ import { voidAsync } from "@/lib/voidAsync";
 import { fiscalCloseSchema } from "./fiscalCloseSchema";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { fiscalPeriodCatalog } from "@/i18n/catalog/fiscal-period";
+import { isHandledGlobally } from "@/lib/saveErrorToast";
 
 type FiscalCloseFormData = z.infer<typeof fiscalCloseSchema>;
 
@@ -33,7 +32,6 @@ export interface FiscalPeriodTabProps {
 
 export function useFiscalPeriodTabState({ currentCompanyId, userRole }: FiscalPeriodTabProps) {
   const { t } = useModuleTranslation(fiscalPeriodCatalog);
-  const { toast } = useToast();
   const { formatDisplayDate } = useDateFormat();
   const [isConfirmDialogOpen, setIsConfirmDialogOpen] = useState(false);
   const [pendingFormData, setPendingFormData] = useState<FiscalCloseFormData | null>(null);
@@ -74,7 +72,7 @@ export function useFiscalPeriodTabState({ currentCompanyId, userRole }: FiscalPe
     },
   });
 
-  const closePeriodMutation = useMutation({
+  const closePeriodMutation = useSaveAction({
     mutationFn: async (data: FiscalCloseFormData) => {
       const res = await apiRequest("POST", "/api/fiscal-period/close", {
         ...data,
@@ -82,23 +80,17 @@ export function useFiscalPeriodTabState({ currentCompanyId, userRole }: FiscalPe
       });
       return await res.json();
     },
-    onSuccess: () => {
-      toast({ title: t("fiscal-period.fiscalPeriodClosed"), description: t("fiscal-period.fiscalPeriod") });
-      // Invalidate relevant queries
-      void queryClient.invalidateQueries({ queryKey: ["/api/fiscal-period/closures"] });
-      void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+    invalidate: [["/api/fiscal-period/closures"], [API.ledgerAccounts.list.path], [API.vouchers.root.path]],
+    success: { title: t("fiscal-period.fiscalPeriodClosed"), description: t("fiscal-period.fiscalPeriod") },
+    onSaved: () => {
       form.reset();
       setIsConfirmDialogOpen(false);
       setPendingFormData(null);
     },
-    onError: (error: ClientErrorLike) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({
-        variant: "destructive",
-        title: t("fiscal-period.updateFailed"),
-        description: error.message || t("fiscal-period.failedCloseFiscal"),
-      });
+    errorTitle: t("fiscal-period.updateFailed"),
+    errorFallback: t("fiscal-period.failedCloseFiscal"),
+    onFailed: (error) => {
+      if (isHandledGlobally(error)) return;
       setIsConfirmDialogOpen(false);
       setPendingFormData(null);
     },

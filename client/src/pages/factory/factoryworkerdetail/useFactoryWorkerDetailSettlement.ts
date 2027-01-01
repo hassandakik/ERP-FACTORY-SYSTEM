@@ -2,7 +2,7 @@ import type { Dispatch, SetStateAction } from "react";
 import type { WorkerWithStats } from "@/pages/factory/factoryworkerdetail/types";
 // Extracted from ./useFactoryWorkerDetailModel.tsx to keep that module under the source-size cap.
 import { formatUsdOrZero } from "@/lib/moneyDisplay";
-import { queryClient } from "@/lib/queryClient";
+import { refreshLists } from "@/lib/refreshGroups";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { errorMessage } from "./useFactoryWorkerDetailModelTypes";
 import { useFactoryWorkerDetailState } from "./useFactoryWorkerDetailState";
@@ -67,7 +67,7 @@ export function useFactoryWorkerDetailSettlement({
         const err = await res.json();
         throw new Error(err.message || factoryStaffText("factory-staff.uploadFailed"));
       }
-      void queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
+      refreshLists([[API.factory.workers.path]]);
       toast({ title: factoryStaffText("factory-staff.photoUpdated") });
     } catch (err: unknown) {
       toast({
@@ -143,7 +143,7 @@ export function useFactoryWorkerDetailSettlement({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || factoryStaffText("factory-staff.failedToEndContract"));
-      void queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
+      refreshLists([[API.factory.workers.path]]);
       toast({
         title: factoryStaffText("factory-staff.contractEnded"),
         description: payNow
@@ -182,7 +182,7 @@ export function useFactoryWorkerDetailSettlement({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || factoryStaffText("factory-staff.failedToEndContract"));
-      void queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
+      refreshLists([[API.factory.workers.path]]);
       toast({
         title: factoryStaffText("factory-staff.contractEnded"),
         description: factoryStaffText("factory-staff.workerDeactivatedNoSettlement"),

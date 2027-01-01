@@ -78,11 +78,13 @@ export function AssignCategoryDialog({
       confirmDiscard={false}
       onSubmit={onAssign}
       otherErrors="caller"
-      submitLabel={t("stock-items.assign")}
-      pendingLabel={t("stock-items.saving2")}
+      submit={{
+        label: t("stock-items.assign"),
+        pendingLabel: t("stock-items.saving2"),
+        testId: "button-confirm-assign-category",
+      }}
       contentTestId="dialog-assign-category"
-      cancelTestId="button-cancel-assign-category"
-      submitTestId="button-confirm-assign-category"
+      cancel={{ testId: "button-cancel-assign-category" }}
     >
       <FormSelectField
         control={form.control}

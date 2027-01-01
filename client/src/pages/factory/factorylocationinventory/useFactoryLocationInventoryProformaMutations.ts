@@ -1,7 +1,7 @@
 // Extracted from ./useFactoryLocationInventoryActions.ts
 import { useSaveAction } from "@/hooks/use-save-action";
-import { useMutation } from "@tanstack/react-query";
-import { apiRequest, keyStartsWith, queryClient } from "@/lib/queryClient";
+import { apiRequest, keyStartsWith } from "@/lib/queryClient";
+import { refreshLists } from "@/lib/refreshGroups";
 import type { FactoryProformaLine, ProformaMutationResult, RemoveBalesResult } from "./types";
 import { useFactoryLocationInventoryState } from "./useFactoryLocationInventoryState";
 import { API } from "@/lib/api/endpoints";
@@ -9,13 +9,13 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 
 function invalidateAfterBaleRemoval(locationId: number | undefined) {
-  void queryClient.invalidateQueries({ queryKey: [`/api/factory/location-inventory/${locationId}`] });
-  void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path], refetchType: "active" });
-  void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
-  void queryClient.invalidateQueries({
-    queryKey: ["/api/factory/customer-orders/loading-list/priority-scan-configs"],
-  });
-  void queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders/loading-list"] });
+  refreshLists([
+    [`/api/factory/location-inventory/${locationId}`],
+    { queryKey: [API.factory.bales.path], refetchType: "active" },
+    [API.factory.daybook.path],
+    ["/api/factory/customer-orders/loading-list/priority-scan-configs"],
+    ["/api/factory/customer-orders/loading-list"],
+  ]);
 }
 
 export function useFactoryLocationInventoryProformaMutations({
@@ -29,7 +29,6 @@ export function useFactoryLocationInventoryProformaMutations({
   setRenameDialogOpen,
   setSavedProformaId,
   setSelectedLocation,
-  toast,
 }: Pick<
   Awaited<ReturnType<typeof useFactoryLocationInventoryState>>,
   | "isSilentAutoSaveRef"
@@ -42,7 +41,6 @@ export function useFactoryLocationInventoryProformaMutations({
   | "setRenameDialogOpen"
   | "setSavedProformaId"
   | "setSelectedLocation"
-  | "toast"
 >) {
   const { t } = useModuleTranslation(factoryStockCatalog);
   const bulkCreateMutation = useSaveAction({
@@ -61,7 +59,7 @@ export function useFactoryLocationInventoryProformaMutations({
     errorTitle: t("factory-stock.saveFailed"),
   });
 
-  const replaceLinesMutation = useMutation({
+  const replaceLinesMutation = useSaveAction({
     mutationFn: async (data: { id: number; lines: FactoryProformaLine[] }): Promise<ProformaMutationResult> => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await modeApiRequest("PUT", `/api/factory/customer-proformas/${data.id}/replace-lines`, {
@@ -69,23 +67,20 @@ export function useFactoryLocationInventoryProformaMutations({
       });
       return await res.json();
     },
-    onSuccess: (result: ProformaMutationResult) => {
+    invalidate: [{ predicate: keyStartsWith("/api/factory/customer-proformas") }, ["/api/factory/location-inventory"]],
+    success: () =>
+      isSilentAutoSaveRef.current
+        ? { title: t("factory-stock.autoSaved"), description: t("factory-stock.proformaSavedAutomatically") }
+        : { title: t("factory-stock.proformaUpdated"), description: t("factory-stock.linesSavedSuccessfully") },
+    onSaved: (result) => {
       const silent = isSilentAutoSaveRef.current;
       isSilentAutoSaveRef.current = false;
-      void queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customer-proformas") });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory"] });
       setSavedProformaId(result.id);
-      if (silent) {
-        toast({ title: t("factory-stock.autoSaved"), description: t("factory-stock.proformaSavedAutomatically") });
-      } else {
-        toast({ title: t("factory-stock.proformaUpdated"), description: t("factory-stock.linesSavedSuccessfully") });
-        setTimeout(() => navigate("/factory/invoicing?tab=proformas"), 800);
-      }
+      if (!silent) setTimeout(() => navigate("/factory/invoicing?tab=proformas"), 800);
     },
-    onError: (error: Error) => {
+    errorTitle: t("factory-stock.updateFailed"),
+    onFailed: () => {
       isSilentAutoSaveRef.current = false;
-      if (error?._handledGlobally) return;
-      toast({ title: t("factory-stock.updateFailed"), description: error.message, variant: "destructive" });
     },
   });
 

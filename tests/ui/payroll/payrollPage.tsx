@@ -142,3 +142,9 @@ export async function openWorkers(options: RenderPageOptions = {}): Promise<Rend
   await screen.findByTestId("card-worker-4");
   return page;
 }
+
+/** Leaving a dialog with typed amounts asks first. */
+export async function cancelAndDiscard(page: RenderedPage, cancelTestId: string) {
+  await page.user.click(screen.getByTestId(cancelTestId));
+  await page.user.click(await screen.findByRole("button", { name: "Discard" }));
+}

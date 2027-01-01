@@ -7,11 +7,11 @@
  * still computed over the *filtered* rows, matching the original.
  */
 import { usePartnerTexts } from "@/hooks/usePartnerName";
-import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { ViewVoucherEntry } from ".././types";
 import { formatNumber } from "@/lib/format/numbers";
 import { salesLines } from "./utils";
 import { daybookCatalog, DaybookMessage } from "@/i18n/catalog/daybook";
+import { DataTable } from "@/components/ui/data-table";
 
 type ProfitFilter = "all" | "gain" | "loss" | "even";
 
@@ -20,6 +20,13 @@ function profitColor(profit: number): string {
   if (profit < -0.01) return "text-destructive";
   return "text-muted-foreground";
 }
+
+const AMOUNT = { numeric: true, className: "font-mono", footerClassName: "font-mono" } as const;
+const MUTED_AMOUNT = {
+  numeric: true,
+  className: "font-mono text-muted-foreground",
+  footerClassName: "font-mono text-muted-foreground",
+} as const;
 
 export function SalesVoucherEntries({
   viewVoucherEntries,
@@ -59,19 +66,6 @@ export function SalesVoucherEntries({
   );
   const totalHassansProfit = filteredItems.reduce((s, e) => s + parseFloat(e.hassansProfit || "0"), 0);
   const totalHassansPercentage = totalHassansPrice > 0 ? (totalHassansProfit / totalHassansPrice) * 100 : 0;
-  const renderTableHead = () => (
-    <TableRow>
-      <TableHead>{t("daybook.itemName")}</TableHead>
-      <TableHead className="text-end">{t("daybook.qty")}</TableHead>
-      {!isPOSUser && <TableHead className="text-end">{t("daybook.price")}</TableHead>}
-      {!isPOSUser && <TableHead className="text-end">{t("daybook.cost")}</TableHead>}
-      {!isPOSUser && <TableHead className="text-end">{t("daybook.total")}</TableHead>}
-      {!isPOSUser && <TableHead className="text-end">{t("daybook.profit")}</TableHead>}
-      {hasHassans && <TableHead className="text-end">{t("daybook.hassansPrice", partner)}</TableHead>}
-      {hasHassans && <TableHead className="text-end">{t("daybook.hassansProfit", partner)}</TableHead>}
-      {hasHassans && <TableHead className="text-end">{t("daybook.hassans", partner)}</TableHead>}
-    </TableRow>
-  );
   return (
     <div>
       {/* Payment account card */}
@@ -81,98 +75,85 @@ export function SalesVoucherEntries({
         <p className="text-xs text-muted-foreground text-end px-4 py-1.5 border-b">{t("daybook.hoverUseSelectAlt")}</p>
       )}
       {/* Items table */}
-      <Table mobileLayout="cards">
-        <TableHeader className="sticky top-0 z-30 bg-background">{renderTableHead()}</TableHeader>
-        <TableBody>
-          {filteredItems.length === 0 && (
-            <TableRow>
-              <TableCell colSpan={hasHassans ? 9 : 6} className="text-center text-muted-foreground py-8 text-sm">
-                {t("daybook.noItemsFoundVoucher")}
-              </TableCell>
-            </TableRow>
-          )}
-          {filteredItems.map((entry, idx) => {
-            const isSelected = selectedDialogRow === idx;
-            const resolveEntryProfit = () => entry.profit || "0";
-            const profit = parseFloat(resolveEntryProfit());
-            const pColor = profitColor(profit);
-            const costPerUnit = entry.costPrice != null ? parseFloat(entry.costPrice) : null;
-            const renderTableCell = () =>
-              !isPOSUser && (
-                <TableCell className="text-end font-mono">
-                  {entry.rate != null ? formatAmount(entry.rate) : "-"}
-                </TableCell>
-              );
-            return (
-              <TableRow
-                key={entry.id}
-                data-dialog-row={idx}
-                className={isSelected ? "bg-accent/40" : ""}
-                onClick={() => setSelectedDialogRow(idx)}
-              >
-                <TableCell className="font-medium">{entry.stockItemName || entry.accountName}</TableCell>
-                <TableCell className="text-end font-mono">{parseFloat(entry.quantity || "0")}</TableCell>
-                {renderTableCell()}
-                {!isPOSUser && (
-                  <TableCell className="text-end font-mono text-muted-foreground">
-                    {costPerUnit != null ? formatAmount(costPerUnit) : "-"}
-                  </TableCell>
-                )}
-                {!isPOSUser && (
-                  <TableCell className="text-end font-mono">
-                    {formatAmount(entry.totalAmount || entry.totalSales)}
-                  </TableCell>
-                )}
-                {!isPOSUser && (
-                  <TableCell className={`text-end font-mono font-semibold ${pColor}`}>{formatAmount(profit)}</TableCell>
-                )}
-                {hasHassans && (
-                  <TableCell className="text-end font-mono text-muted-foreground">
-                    {entry.hassansPrice != null ? formatAmount(entry.hassansPrice) : "-"}
-                  </TableCell>
-                )}
-                {hasHassans && (
-                  <TableCell className="text-end font-mono text-muted-foreground">
-                    {entry.hassansProfit != null ? formatAmount(entry.hassansProfit) : "-"}
-                  </TableCell>
-                )}
-                {hasHassans && (
-                  <TableCell className="text-end font-mono text-muted-foreground">
-                    {entry.hassansPercentage != null ? `${parseFloat(entry.hassansPercentage).toFixed(1)}%` : "-"}
-                  </TableCell>
-                )}
-              </TableRow>
-            );
-          })}
-        </TableBody>
-        {!isPOSUser && filteredItems.length > 0 && (
-          <TableFooter>
-            <TableRow className="bg-muted/20 hover:bg-muted/20 font-semibold">
-              <TableCell>{t("daybook.total")}</TableCell>
-              <TableCell className="text-end font-mono text-muted-foreground">{totalQty}</TableCell>
-              <TableCell aria-label={t("daybook.noPriceTotal")} />
-              <TableCell className="text-end font-mono text-muted-foreground">{formatAmount(totalCost)}</TableCell>
-              <TableCell className="text-end font-mono">{formatAmount(totalAmt)}</TableCell>
-              <TableCell className={`text-end font-mono ${profitColor(totalProfit)}`}>
-                {formatAmount(totalProfit)}
-              </TableCell>
-              {hasHassans && (
-                <>
-                  <TableCell className="text-end font-mono text-muted-foreground">
-                    {formatAmount(totalHassansPrice)}
-                  </TableCell>
-                  <TableCell className={`text-end font-mono ${profitColor(totalHassansProfit)}`}>
-                    {formatAmount(totalHassansProfit)}
-                  </TableCell>
-                  <TableCell className="text-end font-mono text-muted-foreground">
-                    {totalHassansPercentage.toFixed(1)}%
-                  </TableCell>
-                </>
-              )}
-            </TableRow>
-          </TableFooter>
-        )}
-      </Table>
+      <DataTable
+        rows={filteredItems}
+        rowKey={(entry) => entry.id}
+        emptyMessage={t("daybook.noItemsFoundVoucher")}
+        rowProps={(_entry, index) => ({
+          "data-dialog-row": index,
+          className: selectedDialogRow === index ? "bg-accent/40" : "",
+          onClick: () => setSelectedDialogRow(index),
+        })}
+        columns={[
+          {
+            id: "item",
+            header: t("daybook.itemName"),
+            className: "font-medium",
+            cell: (entry) => entry.stockItemName || entry.accountName,
+            footer: isPOSUser ? undefined : t("daybook.total"),
+          },
+          {
+            ...AMOUNT,
+            id: "quantity",
+            header: t("daybook.qty"),
+            cell: (entry) => parseFloat(entry.quantity || "0"),
+            footer: isPOSUser ? undefined : totalQty,
+            footerClassName: "font-mono text-muted-foreground",
+          },
+          !isPOSUser && {
+            ...AMOUNT,
+            id: "price",
+            header: t("daybook.price"),
+            cell: (entry) => (entry.rate != null ? formatAmount(entry.rate) : "-"),
+          },
+          !isPOSUser && {
+            ...MUTED_AMOUNT,
+            id: "cost",
+            header: t("daybook.cost"),
+            cell: (entry) => (entry.costPrice != null ? formatAmount(parseFloat(entry.costPrice)) : "-"),
+            footer: formatAmount(totalCost),
+          },
+          !isPOSUser && {
+            ...AMOUNT,
+            id: "total",
+            header: t("daybook.total"),
+            cell: (entry) => formatAmount(entry.totalAmount || entry.totalSales),
+            footer: formatAmount(totalAmt),
+          },
+          !isPOSUser && {
+            id: "profit",
+            header: t("daybook.profit"),
+            numeric: true,
+            className: (entry) => `font-mono font-semibold ${profitColor(parseFloat(entry.profit || "0"))}`,
+            cell: (entry) => formatAmount(parseFloat(entry.profit || "0")),
+            footer: formatAmount(totalProfit),
+            footerClassName: `font-mono ${profitColor(totalProfit)}`,
+          },
+          hasHassans && {
+            ...MUTED_AMOUNT,
+            id: "hassansPrice",
+            header: t("daybook.hassansPrice", partner),
+            cell: (entry) => (entry.hassansPrice != null ? formatAmount(entry.hassansPrice) : "-"),
+            footer: formatAmount(totalHassansPrice),
+          },
+          hasHassans && {
+            ...MUTED_AMOUNT,
+            id: "hassansProfit",
+            header: t("daybook.hassansProfit", partner),
+            cell: (entry) => (entry.hassansProfit != null ? formatAmount(entry.hassansProfit) : "-"),
+            footer: formatAmount(totalHassansProfit),
+            footerClassName: `font-mono ${profitColor(totalHassansProfit)}`,
+          },
+          hasHassans && {
+            ...MUTED_AMOUNT,
+            id: "hassansPercentage",
+            header: t("daybook.hassans", partner),
+            cell: (entry) =>
+              entry.hassansPercentage != null ? `${parseFloat(entry.hassansPercentage).toFixed(1)}%` : "-",
+            footer: `${totalHassansPercentage.toFixed(1)}%`,
+          },
+        ]}
+      />
     </div>
   );
 }

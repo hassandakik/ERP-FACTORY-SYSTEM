@@ -1,9 +1,7 @@
 import { DataTable } from "@/components/ui/data-table";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 // Extracted from ./AdvancesTab.tsx to keep that module under the source-size cap.
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
@@ -13,7 +11,8 @@ import { Loader2 } from "lucide-react";
 import { format } from "date-fns";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAdvancesTabState } from "./useAdvancesTabState";
-import { voidAsync } from "@/lib/voidAsync";
+import { emptyAdvance } from "./useAdvancesTabData";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { payrollCatalog } from "@/i18n/catalog/payroll";
 import { sumRows } from "@/lib/sumRows";
@@ -94,104 +93,101 @@ export function AdvancesTabDialogSection({
 >) {
   const { t } = useModuleTranslation(payrollCatalog);
   return (
-    <Dialog open={advanceDialogOpen} onOpenChange={setAdvanceDialogOpen}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>{t("payroll.newSalaryAdvance")}</DialogTitle>
-          <DialogDescription>{t("payroll.recordCashAdvance")}</DialogDescription>
-        </DialogHeader>
-        <Form {...advanceForm}>
-          <form
-            onSubmit={voidAsync(advanceForm.handleSubmit((data) => advanceMutation.mutate(data)))}
-            className="space-y-4"
-          >
-            <FormField
-              control={advanceForm.control}
-              name="employeeId"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t("payroll.worker")}</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <FormControl>
-                      <SelectTrigger data-testid="select-advance-worker">
-                        <SelectValue placeholder={t("payroll.selectWorker")} />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {workerStaff.map((w) => (
-                        <SelectItem key={w.id} value={String(w.id)}>
-                          {w.code} - {w.firstName} {w.lastName}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <AdvanceAmountDateFields advanceForm={advanceForm} />
-            <FormField
-              control={advanceForm.control}
-              name="isOpeningBalance"
-              render={({ field }) => (
-                <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
-                  <FormControl>
-                    <Checkbox checked={field.value} onCheckedChange={field.onChange} />
-                  </FormControl>
-                  <div className="space-y-1 leading-none">
-                    <FormLabel>{t("payroll.openingBalance")}</FormLabel>
-                    <p className="text-xs text-muted-foreground">{t("payroll.tickIfExisting")}</p>
-                  </div>
-                </FormItem>
-              )}
-            />
-            {!advanceForm.watch("isOpeningBalance") && (
-              <FormField
-                control={advanceForm.control}
-                name="cashAccountId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t("payroll.cashAccount")}</FormLabel>
-                    <UnifiedAccountPicker
-                      options={cashAccounts.flatMap((account) =>
-                        account.name?.trim() ? [{ value: String(account.id), name: account.name }] : []
-                      )}
-                      value={field.value ?? ""}
-                      onChange={field.onChange}
-                      placeholder={t("payroll.selectAccount")}
-                      testId="select-advance-cash"
-                      ariaLabel={t("payroll.cashAccountLabel")}
-                    />
-                    <FormMessage />
-                  </FormItem>
+    <FormDialog
+      open={advanceDialogOpen}
+      onOpenChange={setAdvanceDialogOpen}
+      title={t("payroll.newSalaryAdvance")}
+      description={t("payroll.recordCashAdvance")}
+      contentClassName="max-w-md"
+      form={advanceForm}
+      resetValues={emptyAdvance}
+      submit={{
+        whenInvalid: true,
+        label: t("payroll.saveAdvance"),
+        pendingLabel: t("payroll.saveAdvance"),
+        testId: "button-save-advance",
+      }}
+      onSubmit={(data) => advanceMutation.mutateAsync(data)}
+      otherErrors="caller"
+      pending={advanceMutation.isPending}
+      cancel={{ hidden: true }}
+    >
+      <FormField
+        control={advanceForm.control}
+        name="employeeId"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>{t("payroll.worker")}</FormLabel>
+            <Select onValueChange={field.onChange} defaultValue={field.value}>
+              <FormControl>
+                <SelectTrigger data-testid="select-advance-worker">
+                  <SelectValue placeholder={t("payroll.selectWorker")} />
+                </SelectTrigger>
+              </FormControl>
+              <SelectContent>
+                {workerStaff.map((w) => (
+                  <SelectItem key={w.id} value={String(w.id)}>
+                    {w.code} - {w.firstName} {w.lastName}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+      <AdvanceAmountDateFields advanceForm={advanceForm} />
+      <FormField
+        control={advanceForm.control}
+        name="isOpeningBalance"
+        render={({ field }) => (
+          <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
+            <FormControl>
+              <Checkbox checked={field.value} onCheckedChange={field.onChange} />
+            </FormControl>
+            <div className="space-y-1 leading-none">
+              <FormLabel>{t("payroll.openingBalance")}</FormLabel>
+              <p className="text-xs text-muted-foreground">{t("payroll.tickIfExisting")}</p>
+            </div>
+          </FormItem>
+        )}
+      />
+      {!advanceForm.watch("isOpeningBalance") && (
+        <FormField
+          control={advanceForm.control}
+          name="cashAccountId"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>{t("payroll.cashAccount")}</FormLabel>
+              <UnifiedAccountPicker
+                options={cashAccounts.flatMap((account) =>
+                  account.name?.trim() ? [{ value: String(account.id), name: account.name }] : []
                 )}
+                value={field.value ?? ""}
+                onChange={field.onChange}
+                placeholder={t("payroll.selectAccount")}
+                testId="select-advance-cash"
+                ariaLabel={t("payroll.cashAccountLabel")}
               />
-            )}
-            <FormField
-              control={advanceForm.control}
-              name="notes"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t("payroll.notesOptional")}</FormLabel>
-                  <FormControl>
-                    <Textarea {...field} data-testid="textarea-advance-notes" />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <Button
-              type="submit"
-              className="w-full"
-              isLoading={advanceMutation.isPending && t("payroll.saveAdvance")}
-              data-testid="button-save-advance"
-            >
-              {t("payroll.saveAdvance")}
-            </Button>
-          </form>
-        </Form>
-      </DialogContent>
-    </Dialog>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+      )}
+      <FormField
+        control={advanceForm.control}
+        name="notes"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>{t("payroll.notesOptional")}</FormLabel>
+            <FormControl>
+              <Textarea {...field} data-testid="textarea-advance-notes" />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+    </FormDialog>
   );
 }
 

@@ -3,11 +3,9 @@ import type { ClientErrorLike } from "@/lib/clientError";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { defined } from "@shared/defined";
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { intercompanyCatalog } from "@/i18n/catalog/intercompany";
@@ -40,7 +38,6 @@ export function LegacyFreightAdjustmentCard({
   destCompanyId: string;
 }) {
   const { t } = useModuleTranslation(intercompanyCatalog);
-  const { toast } = useToast();
   const [poId, setPoId] = useState("");
   const [freightAfter, setFreightAfter] = useState("");
   const [reason, setReason] = useState("");
@@ -52,17 +49,13 @@ export function LegacyFreightAdjustmentCard({
     poId: Number(poId),
     freightAfter,
   };
-  const fail = (title: string) => (err: Error) => {
-    if ((err as { _handledGlobally?: boolean })?._handledGlobally) return;
-    toast({ title, description: err.message, variant: "destructive" });
-  };
-  const previewMutation = useMutation({
+  const previewMutation = useSaveAction({
     mutationFn: async () =>
       (
         await apiRequest("POST", "/api/admin/account-migration/legacy-freight-adjustment/preview", body)
       ).json() as Promise<FreightPreview>,
-    onSuccess: setPreview,
-    onError: fail(t("intercompany.freightPreviewFailed")),
+    onSaved: setPreview,
+    errorTitle: t("intercompany.freightPreviewFailed"),
   });
   const executeMutation = useSaveAction({
     mutationFn: async () =>

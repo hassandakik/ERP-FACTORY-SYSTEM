@@ -1,7 +1,7 @@
 // Extracted from ./CreateMixBatchDialog.tsx to keep that module under the source-size cap.
+import { useFormDialogForm, useFormDialogValue } from "@/components/form-dialog/useFormDialogForm";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { getErrorDetails } from "@shared/errorUtils";
-import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { formatNumber } from "@/lib/format";
@@ -11,17 +11,10 @@ import type { FactoryMixBatch } from "@shared/schema";
 import { selectMixBatchTarget } from "@/pages/factory/production-raw-stock/mixBatchCategoryTargets";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { mixBatchTargetTranslation } from "@/i18n/mixBatchCategoryTargetTranslations";
-import {
-  getSupplierRate,
-  type CreateMixBatchDialogProps,
-  type DialogMode,
-  type SourceSelection,
-  type SourceType,
-  type SupplierRawStock,
-} from "./CreateMixBatchDialogTypes";
+import { getSupplierRate, type CreateMixBatchDialogProps, type SupplierRawStock } from "./CreateMixBatchDialogTypes";
+import { mixBatchSchema, newMixBatch } from "./createMixBatchForm";
 import { buildCreateMixBatchDialogSourceHandlers } from "./useCreateMixBatchDialogStateSourceHandlers";
 
-import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -42,19 +35,20 @@ export function useCreateMixBatchDialogState({ open, onOpenChange, onCreated }: 
   const { language } = useApplicationLanguage();
   const tierText = (key: Parameters<typeof mixBatchTargetTranslation>[0], values?: Record<string, string | number>) =>
     mixBatchTargetTranslation(key, language, values);
-  const [mode, setMode] = useState<DialogMode>("new");
+  const form = useFormDialogForm(mixBatchSchema, newMixBatch());
+  const [mode, setMode] = useFormDialogValue(form, "mode");
   const recordChanges = useExistingRecordChangeAccess();
   const canCreateBatch = recordChanges.canCreate("POST", API.factory.mixBatches.path);
   // Topping up and undoing change an existing batch, which read-only roles never do.
   const canSubmitMode = mode === "topup" ? recordChanges.allowed : canCreateBatch;
-  const [targetBatchId, setTargetBatchId] = useState<string>("");
-  const [selectedSources, setSelectedSources] = useState<SourceSelection[]>([]);
-  const [addSourceType, setAddSourceType] = useState<SourceType>("supplier");
-  const [selectedSourceId, setSelectedSourceId] = useState<string>("");
-  const [weightInput, setWeightInput] = useState<string>("");
-  const [batchName, setBatchName] = useState("");
-  const [notes, setNotes] = useState("");
-  const [batchDate, setBatchDate] = useState<string>(toIsoLocalDate(new Date()));
+  const [targetBatchId, setTargetBatchId] = useFormDialogValue(form, "targetBatchId");
+  const [selectedSources, setSelectedSources] = useFormDialogValue(form, "selectedSources");
+  const [addSourceType, setAddSourceType] = useFormDialogValue(form, "addSourceType");
+  const [selectedSourceId, setSelectedSourceId] = useFormDialogValue(form, "selectedSourceId");
+  const [weightInput, setWeightInput] = useFormDialogValue(form, "weightInput");
+  const [batchName, setBatchName] = useFormDialogValue(form, "batchName");
+  const notes = form.watch("notes");
+  const [batchDate, setBatchDate] = useFormDialogValue(form, "batchDate");
 
   const { data: supplierStock } = useQuery<SupplierRawStock[]>({
     queryKey: [API.factory.rawStock.path],
@@ -225,15 +219,7 @@ export function useCreateMixBatchDialogState({ open, onOpenChange, onCreated }: 
 
   const handleClose = () => {
     onOpenChange(false);
-    setMode("new");
-    setTargetBatchId("");
-    setSelectedSources([]);
-    setSelectedSourceId("");
-    setWeightInput("");
-    setBatchName("");
-    setNotes("");
-    setBatchDate(toIsoLocalDate(new Date()));
-    setAddSourceType("supplier");
+    form.reset(newMixBatch());
   };
 
   const totalWeight = selectedSources.reduce((sum, s) => sum + s.weightKg, 0);
@@ -253,6 +239,7 @@ export function useCreateMixBatchDialogState({ open, onOpenChange, onCreated }: 
     blendedCostPerKg,
     canSubmitMode,
     createMutation,
+    form,
     handleAddSource,
     handleClose,
     handleRemoveSource,
@@ -260,7 +247,6 @@ export function useCreateMixBatchDialogState({ open, onOpenChange, onCreated }: 
     hasAnySources,
     isPending,
     mode,
-    notes,
     open,
     recordChanges,
     selectedSourceId,
@@ -269,7 +255,6 @@ export function useCreateMixBatchDialogState({ open, onOpenChange, onCreated }: 
     setBatchDate,
     setBatchName,
     setMode,
-    setNotes,
     setSelectedSourceId,
     setTargetBatchId,
     setWeightInput,

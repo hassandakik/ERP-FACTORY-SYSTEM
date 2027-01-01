@@ -1,8 +1,7 @@
 // Extracted from ./useCompanyCustomersState.tsx
 import { useSaveAction } from "@/hooks/use-save-action";
 import { defined } from "@shared/defined";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { customersApi } from "@/api/customersApi";
 import { fetchRetailCustomerHistory } from "../pos/retailApi";
@@ -26,7 +25,6 @@ export const formSchema = insertCustomerSchema.extend({
 });
 
 export function useCompanyCustomersData() {
-  const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const { formatAmount: formatHistoricalBaseAmount } = useCurrencyContext(); // Display-only conversion; ledger data remains USD.
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -81,43 +79,35 @@ export function useCompanyCustomersData() {
 
   const form = useCompanyCustomerForm(selectedCompany?.id);
 
-  const createMutation = useMutation({
+  const closeCreate = () => {
+    setIsCreateOpen(false);
+    form.reset({
+      companyId: selectedCompany?.id || 0,
+      legalName: "",
+      phone: "",
+      openingBalance: "0",
+      openingBalanceSide: "Dr",
+    });
+  };
+  const createMutation = useSaveAction({
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async (data: z.infer<typeof formSchema>) => {
       return await customersApi.create(data);
     },
-    onSuccess: () => {
-      toast({ title: t("parties-hub.created"), description: t("parties-hub.customerCreated") });
+    success: { title: t("parties-hub.created"), description: t("parties-hub.customerCreated") },
+    onSaved: () => {
       void invalidateErpDataFamilies(queryClient, [
         API.customers.list.path,
         API.accounts.all.path,
         API.ledgerAccounts.list.path,
       ]);
-      setIsCreateOpen(false);
-      form.reset({
-        companyId: selectedCompany?.id || 0,
-        legalName: "",
-        phone: "",
-        openingBalance: "0",
-        openingBalanceSide: "Dr",
-      });
+      closeCreate();
     },
-    onError: (error: Error) => {
-      if (error.name === "OfflineQueued") {
-        setIsCreateOpen(false);
-        form.reset({
-          companyId: selectedCompany?.id || 0,
-          legalName: "",
-          phone: "",
-          openingBalance: "0",
-          openingBalanceSide: "Dr",
-        });
-        // The queue is the only source of pending records. No temporary
-        // customer ID is added to the live account picker.
-        return;
-      }
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: t("parties-hub.saveFailed"), description: error.message, variant: "destructive" });
+    errorTitle: t("parties-hub.saveFailed"),
+    // The queue is the only source of pending records. No temporary
+    // customer ID is added to the live account picker.
+    onFailed: (error) => {
+      if (error.name === "OfflineQueued") closeCreate();
     },
   });
 

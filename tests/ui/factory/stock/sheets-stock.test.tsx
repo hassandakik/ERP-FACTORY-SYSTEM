@@ -85,6 +85,9 @@ describe("Sheets and sacks stock", () => {
     await page.user.click(screen.getByRole("checkbox", { name: "Select Grey Sack" }));
     await page.user.click(screen.getByRole("checkbox", { name: "Select Strapping Tape" }));
     expect(screen.getByText("2 selected")).toBeInTheDocument();
+    await page.user.click(screen.getByRole("checkbox", { name: "Select Strapping Tape" }));
+    expect(screen.getByText("1 selected")).toBeInTheDocument();
+    await page.user.click(screen.getByRole("checkbox", { name: "Select Strapping Tape" }));
     await page.user.click(screen.getByRole("button", { name: /CSV/ }));
 
     expect(downloadBlob).toHaveBeenCalledTimes(1);

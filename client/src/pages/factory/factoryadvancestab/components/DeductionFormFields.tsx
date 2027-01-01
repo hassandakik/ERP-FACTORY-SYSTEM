@@ -31,10 +31,8 @@ export function AddDeductionDialog({
       title={t("factory-payroll.addWorkerDeduction")}
       description={t("factory-payroll.thisDeductionWillBe")}
       contentTestId="dialog-add-deduction"
-      submitTestId="button-submit-deduction"
-      submitLabel={t("factory-payroll.saveDeduction")}
+      submit={{ testId: "button-submit-deduction", label: t("factory-payroll.saveDeduction"), disabled: blocked }}
       pending={createMutation.isPending}
-      submitDisabled={blocked}
       otherErrors="caller"
       onSubmit={() => {
         if (!blocked) return createMutation.mutateAsync();

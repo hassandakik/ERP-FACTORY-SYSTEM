@@ -20,7 +20,7 @@ function Checkout() {
   const state = useProductionBonusCheckoutPanelState({ initialDate: "2026-11-18" });
   return (
     <>
-      <button onClick={() => state.pay.mutate()}>Pay</button>
+      <button onClick={() => state.pay.mutate({ accountId: "1", paymentDate: "2026-11-18" })}>Pay</button>
       <button onClick={() => state.saveRate.mutate("2")}>Save rate</button>
       <button onClick={() => state.reverseMutation.mutate("Wrong worker")}>Reverse</button>
     </>
@@ -33,7 +33,7 @@ function Weekly({ initialDate = "2026-11-18" }: { initialDate?: string }) {
     <>
       <p>{state.error instanceof Error ? state.error.message : `${state.rows.length} weeks, valid ${state.valid}`}</p>
       <button onClick={() => state.payment.mutate()}>Pay</button>
-      <button onClick={() => state.reversal.mutate()}>Reverse</button>
+      <button onClick={() => state.reversal.mutate("2026-11-18")}>Reverse</button>
     </>
   );
 }

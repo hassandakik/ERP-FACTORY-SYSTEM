@@ -5,8 +5,9 @@ import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
 // Extracted from ./UnifiedRentalAccounting.tsx to keep that module under the source-size cap.
 import { useState } from "react";
 import { useLocation } from "wouter";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
+import type { ClientErrorLike } from "@/lib/clientError";
 import { useCompany } from "@/contexts/CompanyContext";
 import { apiRequest } from "@/lib/queryClient";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -36,14 +37,14 @@ async function get<T>(u: string): Promise<T> {
 }
 
 /** Why the link was not cancelled. */
-const cannotCancelMessage = (e: Error) => ({
+const cannotCancelMessage = (e: ClientErrorLike) => ({
   title: unifiedRentalText("unified-rental.cannotCancelLink"),
   description: e.message,
   variant: "destructive" as const,
 });
 
 /** Why the expense was not attributed. */
-const allocationRefusedMessage = (e: Error) => ({
+const allocationRefusedMessage = (e: ClientErrorLike) => ({
   title: unifiedRentalText("unified-rental.allocationRefused"),
   description: e.message,
   variant: "destructive" as const,
@@ -66,8 +67,6 @@ export function useUnifiedRentalAccountingState() {
   const mod: Mod = path.startsWith("/factory/") ? "FACTORY" : path.startsWith("/properties/") ? "PROPERTIES" : "ERP";
   const { selectedCompany } = useCompany();
   const companyId = selectedCompany?.id;
-  const { toast } = useToast();
-  const client = useQueryClient();
   const [id, setId] = useState("");
   const [asOf, setAsOf] = useState("");
   const [category, setCategory] = useState<Category>("maintenance");
@@ -91,7 +90,7 @@ export function useUnifiedRentalAccountingState() {
     enabled: !!companyId && active,
     retry: false,
   });
-  const post = useMutation({
+  const post = useSaveAction({
     mutationFn: async () => {
       if (!active) throw new Error(unifiedRentalText("unified-rental.chooseAContract"));
       const r = await apiRequest("POST", "/api/accounting/rentals/expense-links", {
@@ -105,28 +104,28 @@ export function useUnifiedRentalAccountingState() {
       });
       return r.json();
     },
-    onSuccess: async () => {
-      toast(expenseAttributedMessage());
+    invalidate: [["/api/accounting/rentals/contracts"]],
+    waitForRefresh: true,
+    success: expenseAttributedMessage,
+    onSaved: () => {
       setVoucher("");
       setAmount("");
       setNote("");
       setRequestId(crypto.randomUUID());
-      await client.invalidateQueries({ queryKey: ["/api/accounting/rentals/contracts"] });
     },
-    onError: (e: Error) => toast(allocationRefusedMessage(e)),
+    errorTitle: allocationRefusedMessage,
   });
-  const voidLink = useMutation({
+  const voidLink = useSaveAction({
     mutationFn: async (linkId: number) => {
       const r = await apiRequest("POST", `/api/accounting/rentals/expense-links/${linkId}/void`, {
         reason: `Remove rental expense allocation #${linkId}`,
       });
       return r.json();
     },
-    onSuccess: async () => {
-      toast(linkCancelledMessage());
-      await client.invalidateQueries({ queryKey: ["/api/accounting/rentals/contracts"] });
-    },
-    onError: (e: Error) => toast(cannotCancelMessage(e)),
+    invalidate: [["/api/accounting/rentals/contracts"]],
+    waitForRefresh: true,
+    success: linkCancelledMessage,
+    errorTitle: cannotCancelMessage,
   });
   const voucherLink = (n: number) =>
     mod === "FACTORY"

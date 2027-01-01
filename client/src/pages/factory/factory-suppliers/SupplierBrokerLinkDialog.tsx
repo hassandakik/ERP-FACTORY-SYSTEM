@@ -53,13 +53,13 @@ export function SupplierBrokerLinkDialog({ supplier, allSuppliers, onClose, isPe
         else if (selectedBroker) onConfirm(selectedBroker.id);
       }}
       pending={isPending}
-      pendingLabel={t("factory-suppliers.saving")}
-      submitDisabled={!validDestination}
-      submitLabel={
-        destination === "standalone" ? t("factory-suppliers.confirmUnlink") : t("factory-suppliers.confirmMove")
-      }
+      submit={{
+        pendingLabel: t("factory-suppliers.saving"),
+        disabled: !validDestination,
+        label: destination === "standalone" ? t("factory-suppliers.confirmUnlink") : t("factory-suppliers.confirmMove"),
+        testId: "button-confirm-supplier-broker-link",
+      }}
       otherErrors="caller"
-      submitTestId="button-confirm-supplier-broker-link"
     >
       <FormSelectField
         control={form.control}

@@ -2,7 +2,6 @@ import { SearchField } from "@/components/ui/search-field";
 import { useState, useRef, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
-import { queryClient } from "@/lib/queryClient";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Loader2, Upload, Trash2, ImagePlus, Images, ChevronLeft } from "lucide-react";
@@ -46,6 +45,8 @@ export default function BaleProductImages() {
     ? `/api/factory/bale-product-images?articleCode=${encodeURIComponent(selectedProduct.articleCode)}`
     : null;
 
+  const imageLists = imagesQueryKey ? [[imagesQueryKey]] : [];
+
   const imagesQuery = useQuery<FactoryBaleProductImage[]>({
     queryKey: [imagesQueryKey],
     enabled: !!imagesQueryKey,
@@ -54,9 +55,7 @@ export default function BaleProductImages() {
   const uploadMutation = useSaveAction({
     mutationFn: createUploadRequest({ selectedProduct, t }),
     success: t("factory-setup.imageUploaded"),
-    onSaved: () => {
-      if (imagesQueryKey) void queryClient.invalidateQueries({ queryKey: [imagesQueryKey] });
-    },
+    invalidate: imageLists,
     errorTitle: t("factory-setup.uploadFailed"),
   });
 
@@ -73,9 +72,7 @@ export default function BaleProductImages() {
       return res.json();
     },
     success: t("factory-setup.imageDeleted"),
-    onSaved: () => {
-      if (imagesQueryKey) void queryClient.invalidateQueries({ queryKey: [imagesQueryKey] });
-    },
+    invalidate: imageLists,
     errorTitle: t("factory-setup.deleteFailed"),
   });
 

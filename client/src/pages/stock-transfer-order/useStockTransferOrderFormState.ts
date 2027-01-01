@@ -83,14 +83,11 @@ export function useStockTransferOrderFormState() {
     locationName: "",
     availableQty: 0,
   });
-  const [pickerQuantity, setPickerQuantity] = useState("");
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
   const [transferDate, setTransferDate] = useState<Date>(new Date());
   const [isOptional, setIsOptional] = useState(false);
   const [editDataLoaded, setEditDataLoaded] = useState(false);
-
-  const quantityInputRef = useRef<HTMLInputElement>(null);
   const matrixRef = useRef<HTMLDivElement>(null);
   const [focusedCell, setFocusedCell] = useState<{ row: number; col: number } | null>(null);
   const prevDialogOpen = useRef(false);
@@ -131,8 +128,6 @@ export function useStockTransferOrderFormState() {
     setOrderItems,
     quantityPicker,
     setQuantityPicker,
-    pickerQuantity,
-    setPickerQuantity,
     validationErrors,
     setValidationErrors,
     isProcessing,
@@ -143,7 +138,6 @@ export function useStockTransferOrderFormState() {
     setIsOptional,
     editDataLoaded,
     setEditDataLoaded,
-    quantityInputRef,
     matrixRef,
     focusedCell,
     setFocusedCell,

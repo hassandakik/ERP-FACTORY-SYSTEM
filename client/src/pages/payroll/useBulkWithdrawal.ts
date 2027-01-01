@@ -1,17 +1,19 @@
+import type { UseFormReturn } from "react-hook-form";
+import { useFormDialogForm, useFormDialogValue } from "@/components/form-dialog/useFormDialogForm";
+import { z } from "zod";
 import { useState, type Dispatch, type SetStateAction } from "react";
-import { useMutation } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
 import type { PayrollActionEnv, PayrollMutation } from "./payrollContracts";
 import type { PayrollPaymentFx } from "./PayrollCurrencyControl";
-import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { payrollCatalog } from "@/i18n/catalog/payroll";
+import { usePayrollSaveAction } from "./usePayrollSaveAction";
+import { payrollText } from "@/i18n/catalog/payroll";
 
 /** The bulk withdrawal dialog: one paying account, an amount per employee. */
 export interface BulkWithdrawalController {
   bulkWithdrawalDialogOpen: boolean;
   setBulkWithdrawalDialogOpen: (open: boolean) => void;
+  bulkWithdrawalForm: UseFormReturn<BulkWithdrawalForm>;
   bulkWithdrawalDate: string;
   setBulkWithdrawalDate: (date: string) => void;
   bulkWithdrawalAccountType: "bank" | "cash";
@@ -25,26 +27,59 @@ export interface BulkWithdrawalController {
   bulkWithdrawalMutation: PayrollMutation<PayrollPaymentFx | undefined>;
 }
 
+const bulkWithdrawalSchema = z.object({
+  bulkWithdrawalDate: z.string(),
+  bulkWithdrawalNotes: z.string(),
+  bulkWithdrawalAmounts: z.custom<Record<number, string>>(),
+  bulkWithdrawalAccountType: z.enum(["bank", "cash"]),
+  bulkWithdrawalAccountId: z.string(),
+});
+
+type BulkWithdrawalForm = z.input<typeof bulkWithdrawalSchema>;
+
+const positiveWithdrawals = (amounts: Record<number, string>) =>
+  Object.entries(amounts)
+    .filter(([, amt]) => parseFloat(amt) > 0)
+    .map(([empId, amount]) => ({ employeeId: parseInt(empId), amount }));
+
+/** How many withdrawals were recorded. */
+const withdrawalsSavedMessage = (count: number) => ({
+  title: payrollText("payroll.saved"),
+  description: payrollText("payroll.processedWithdrawals", { count: String(count) }),
+});
+
 export function useBulkWithdrawal(env: PayrollActionEnv): {
   openBulkWithdrawal: () => void;
   controller: BulkWithdrawalController;
 } {
-  const { t } = useModuleTranslation(payrollCatalog);
   const [bulkWithdrawalDialogOpen, setBulkWithdrawalDialogOpen] = useState(false);
-  const [bulkWithdrawalDate, setBulkWithdrawalDate] = useState(toIsoLocalDate(new Date()));
-  const [bulkWithdrawalNotes, setBulkWithdrawalNotes] = useState("");
-  const [bulkWithdrawalAmounts, setBulkWithdrawalAmounts] = useState<Record<number, string>>({});
-  const [bulkWithdrawalAccountType, setBulkWithdrawalAccountType] = useState<"bank" | "cash">("cash");
-  const [bulkWithdrawalAccountId, setBulkWithdrawalAccountId] = useState("");
+  const bulkWithdrawalForm = useFormDialogForm(bulkWithdrawalSchema, {
+    bulkWithdrawalDate: toIsoLocalDate(new Date()),
+    bulkWithdrawalNotes: "",
+    bulkWithdrawalAmounts: {},
+    bulkWithdrawalAccountType: "cash",
+    bulkWithdrawalAccountId: "",
+  });
+  const [bulkWithdrawalDate, setBulkWithdrawalDate] = useFormDialogValue(bulkWithdrawalForm, "bulkWithdrawalDate");
+  const [bulkWithdrawalNotes, setBulkWithdrawalNotes] = useFormDialogValue(bulkWithdrawalForm, "bulkWithdrawalNotes");
+  const [bulkWithdrawalAmounts, setBulkWithdrawalAmounts] = useFormDialogValue(
+    bulkWithdrawalForm,
+    "bulkWithdrawalAmounts"
+  );
+  const [bulkWithdrawalAccountType, setBulkWithdrawalAccountType] = useFormDialogValue(
+    bulkWithdrawalForm,
+    "bulkWithdrawalAccountType"
+  );
+  const [bulkWithdrawalAccountId, setBulkWithdrawalAccountId] = useFormDialogValue(
+    bulkWithdrawalForm,
+    "bulkWithdrawalAccountId"
+  );
 
-  const bulkWithdrawalMutation = useMutation({
+  const bulkWithdrawalMutation = usePayrollSaveAction({
     mutationFn: async (fx?: PayrollPaymentFx) => {
       env.assertCanChangeRecords();
-      const withdrawals = Object.entries(bulkWithdrawalAmounts)
-        .filter(([, amt]) => parseFloat(amt) > 0)
-        .map(([empId, amount]) => ({ employeeId: parseInt(empId), amount }));
       return env.apiRequest("POST", "/api/payroll/bulk-withdraw-employees", {
-        withdrawals,
+        withdrawals: positiveWithdrawals(bulkWithdrawalAmounts),
         ...fx,
         date: bulkWithdrawalDate,
         notes: bulkWithdrawalNotes || "",
@@ -52,26 +87,26 @@ export function useBulkWithdrawal(env: PayrollActionEnv): {
         paymentAccountId: bulkWithdrawalAccountId,
       });
     },
-    onSuccess: () => {
-      const count = Object.values(bulkWithdrawalAmounts).filter((amt) => parseFloat(amt) > 0).length;
-      env.toast({
-        title: t("payroll.saved"),
-        description: t("payroll.processedWithdrawals", { count: String(count) }),
-      });
-      void queryClient.invalidateQueries({ queryKey: [API.employees.list.path, env.companyId] });
+    invalidate: [[API.employees.list.path, env.companyId]],
+    success: () => withdrawalsSavedMessage(positiveWithdrawals(bulkWithdrawalAmounts).length),
+    onSaved: () => {
       setBulkWithdrawalDialogOpen(false);
       setBulkWithdrawalAmounts({});
     },
-    onError: env.showError(t("payroll.saveFailed")),
+    errorTitle: payrollText("payroll.saveFailed"),
   });
 
   return {
     openBulkWithdrawal: () => {
-      setBulkWithdrawalAmounts({});
-      setBulkWithdrawalAccountId("");
+      bulkWithdrawalForm.reset({
+        ...bulkWithdrawalForm.getValues(),
+        bulkWithdrawalAmounts: {},
+        bulkWithdrawalAccountId: "",
+      });
       setBulkWithdrawalDialogOpen(true);
     },
     controller: {
+      bulkWithdrawalForm,
       bulkWithdrawalDialogOpen,
       setBulkWithdrawalDialogOpen,
       bulkWithdrawalDate,

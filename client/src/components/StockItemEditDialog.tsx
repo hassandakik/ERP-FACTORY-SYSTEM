@@ -1,9 +1,5 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { NumericInput } from "@/components/ui/numeric-input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,29 +13,19 @@ import {
 import { Trash2 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { LoadingState } from "@/components/ui/page-state";
-import { useStockItemEditDialogState, type StockItemEditDialogProps } from "./useStockItemEditDialogState";
+import { editValues, useStockItemEditDialogState, type StockItemEditDialogProps } from "./useStockItemEditDialogState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { stockItemsCatalog } from "@/i18n/catalog/stock-items";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormTextField, FormNumberField, FormSelectField } from "@/components/form-dialog/FormDialogFields";
+import { FormField, FormItem, FormLabel, FormControl } from "@/components/ui/form";
 
 export function StockItemEditDialog({ open, onOpenChange, stockItemId }: StockItemEditDialogProps) {
   const { t } = useModuleTranslation(stockItemsCatalog);
   const {
     setShowDeleteDialog,
     showDeleteDialog,
-    code,
-    setCode,
-    name,
-    setName,
-    barcode,
-    setBarcode,
-    uom,
-    setUom,
-    stockGroupId,
-    setStockGroupId,
-    sellingPrice,
-    setSellingPrice,
-    active,
-    setActive,
+    form,
     isLoading,
     stockItem,
     stockGroups,
@@ -61,100 +47,33 @@ export function StockItemEditDialog({ open, onOpenChange, stockItemId }: StockIt
 
   return (
     <>
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle data-testid="text-dialog-title">{t("stock-items.editStockItem")}</DialogTitle>
-          </DialogHeader>
-
-          <div className="space-y-4 py-4">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="code">{t("stock-items.code")}</Label>
-                <Input id="code" value={code} onChange={(e) => setCode(e.target.value)} data-testid="input-code" />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="name">{t("stock-items.name")}</Label>
-                <Input id="name" value={name} onChange={(e) => setName(e.target.value)} data-testid="input-name" />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="barcode">{t("stock-items.barcode")}</Label>
-                <Input
-                  id="barcode"
-                  value={barcode}
-                  onChange={(e) => setBarcode(e.target.value)}
-                  data-testid="input-barcode"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="uom">{t("stock-items.unitMeasure")}</Label>
-                <Input id="uom" value={uom} onChange={(e) => setUom(e.target.value)} data-testid="input-uom" />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="stockGroup">{t("stock-items.stockGroup")}</Label>
-                {!stockGroupId && <p className="text-xs text-destructive">{t("stock-items.itemMustAssigned")}</p>}
-                <Select
-                  value={stockGroupId?.toString() || ""}
-                  onValueChange={(value) => setStockGroupId(parseInt(value))}
-                >
-                  <SelectTrigger id="stockGroup" data-testid="select-stock-group">
-                    <SelectValue placeholder={t("stock-items.selectStockGroup")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {stockGroups.map((group) => (
-                      <SelectItem key={group.id} value={group.id.toString()}>
-                        {group.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="sellingPrice">{t("stock-items.sellingPrice")}</Label>
-                <NumericInput
-                  id="sellingPrice"
-                  step="0.01"
-                  value={sellingPrice}
-                  onChange={(e) => setSellingPrice(e.target.value)}
-                  data-testid="input-selling-price"
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <Switch id="active" checked={active} onCheckedChange={setActive} data-testid="switch-active" />
-              <Label htmlFor="active">{t("stock-items.active")}</Label>
-            </div>
-          </div>
-
-          <DialogFooter className="gap-2">
-            <Button
-              variant="destructive"
-              onClick={() => setShowDeleteDialog(true)}
-              className="me-auto gap-2"
-              data-testid="button-delete"
-            >
-              <Trash2 className="h-4 w-4" />
-              {t("stock-items.delete")}
-            </Button>
-            <Button variant="outline" onClick={() => onOpenChange(false)} data-testid="button-cancel">
-              {t("stock-items.cancel")}
-            </Button>
-            <Button onClick={handleSave} disabled={updateMutation.isPending} data-testid="button-save">
-              {updateMutation.isPending ? t("stock-items.saving") : t("stock-items.save")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <FormDialog
+        open={open}
+        onOpenChange={onOpenChange}
+        form={form}
+        resetValues={() => editValues(stockItem)}
+        onSubmit={handleSave}
+        otherErrors="caller"
+        title={<span data-testid="text-dialog-title">{t("stock-items.editStockItem")}</span>}
+        submit={{ label: t("stock-items.save"), pendingLabel: t("stock-items.saving"), testId: "button-save" }}
+        cancel={{ label: t("stock-items.cancel"), testId: "button-cancel" }}
+        pending={updateMutation.isPending}
+        extraActions={
+          <Button
+            type="button"
+            variant="destructive"
+            onClick={() => setShowDeleteDialog(true)}
+            className="me-auto gap-2"
+            data-testid="button-delete"
+          >
+            <Trash2 className="h-4 w-4" />
+            {t("stock-items.delete")}
+          </Button>
+        }
+        contentClassName="max-w-2xl"
+      >
+        <StockItemEditFields form={form} stockGroups={stockGroups} />
+      </FormDialog>
 
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
         <AlertDialogContent>
@@ -182,6 +101,56 @@ export function StockItemEditDialog({ open, onOpenChange, stockItemId }: StockIt
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+    </>
+  );
+}
+
+function StockItemEditFields({
+  form,
+  stockGroups,
+}: Pick<ReturnType<typeof useStockItemEditDialogState>, "form" | "stockGroups">) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
+  const { control } = form;
+  return (
+    <>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <FormTextField control={control} name="code" label={t("stock-items.code")} testId="input-code" />
+        <FormTextField control={control} name="name" label={t("stock-items.name")} testId="input-name" />
+        <FormTextField control={control} name="barcode" label={t("stock-items.barcode")} testId="input-barcode" />
+        <FormTextField control={control} name="uom" label={t("stock-items.unitMeasure")} testId="input-uom" />
+        <FormSelectField
+          control={control}
+          name="stockGroupId"
+          label={t("stock-items.stockGroup")}
+          placeholder={t("stock-items.selectStockGroup")}
+          options={stockGroups.map((group) => ({ value: group.id.toString(), label: group.name }))}
+          description={
+            form.watch("stockGroupId") ? undefined : (
+              <span className="text-xs text-destructive">{t("stock-items.itemMustAssigned")}</span>
+            )
+          }
+          testId="select-stock-group"
+        />
+        <FormNumberField
+          control={control}
+          name="sellingPrice"
+          label={t("stock-items.sellingPrice")}
+          inputProps={{ step: "0.01" }}
+          testId="input-selling-price"
+        />
+      </div>
+      <FormField
+        control={control}
+        name="active"
+        render={({ field }) => (
+          <FormItem className="flex items-center gap-2 space-y-0">
+            <FormControl>
+              <Switch checked={field.value} onCheckedChange={field.onChange} data-testid="switch-active" />
+            </FormControl>
+            <FormLabel>{t("stock-items.active")}</FormLabel>
+          </FormItem>
+        )}
+      />
     </>
   );
 }

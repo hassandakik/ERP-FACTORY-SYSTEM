@@ -1,10 +1,9 @@
 // Extracted from ./SupplierStatement.tsx
 import { useMemo } from "react";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { ArrowRightLeft, BookOpen, ChevronDown, Trash2 } from "lucide-react";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
-import { NoMatches } from "@/pages/stock-ledger/columnFilterParts";
+import { FilterNoMatchesMessage } from "@/pages/stock-ledger/columnFilterParts";
 import type { FxTransfer, StatementResponse } from "./factorySupplierTypes";
 import type { SupplierStatementLedgerData } from "./SupplierStatementRowsTypes";
 import { fxTransferColumns, fxTransferDirection } from "./supplierStatementColumns";
@@ -13,7 +12,8 @@ import { SupplierStatementRows } from "./SupplierStatementRows";
 import type { SupplierStatementProps } from "./SupplierStatement";
 import { activationProps } from "@/lib/keyboardActivation";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { factorySuppliersCatalog } from "@/i18n/catalog/factory-suppliers";
+import { factorySuppliersCatalog, factorySuppliersText } from "@/i18n/catalog/factory-suppliers";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 
 interface SupplierFxSettlementLogProps {
   fxTransfers: FxTransfer[];
@@ -42,30 +42,61 @@ type FxTransferRowProps = Pick<
   | "deleteFxTransferMutation"
 >;
 
-function FxTransferRow({
-  transfer: f,
+function fxTransferTableColumns({
   statementSupplierId,
   formatDate,
   formatNum,
   canChangeExistingRecords,
   wrapAdminAction,
   deleteFxTransferMutation,
-}: FxTransferRowProps & { transfer: FxTransfer }) {
-  const { t } = useModuleTranslation(factorySuppliersCatalog);
-  const displayRate = parseFloat(f.fxRateToUsd) > 0 ? 1 / parseFloat(f.fxRateToUsd) : 0;
-  return (
-    <TableRow data-testid={`row-fx-transfer-${f.id}`}>
-      <TableCell className="text-sm">{formatDate(f.date)}</TableCell>
-      <TableCell className="text-sm">
-        {fxTransferDirection(f, statementSupplierId)}
-        {f.sourceType && <span className="ms-1 opacity-60">({f.sourceType})</span>}
-      </TableCell>
-      <TableCell className="text-end text-sm tabular-nums">
-        {f.fromCurrencyCode} {formatNum(f.fromAmount)} @ {displayRate.toFixed(4)}
-      </TableCell>
-      <TableCell className="text-end text-sm font-bold tabular-nums">${formatNum(f.toAmountUsd)}</TableCell>
-      <TableCell className="text-end">
-        {canChangeExistingRecords && (
+}: FxTransferRowProps): DataTableColumn<FxTransfer>[] {
+  const t = factorySuppliersText;
+  return [
+    {
+      id: "date",
+      header: t("factory-suppliers.date"),
+      width: "8rem",
+      className: "text-sm",
+      cell: (f) => formatDate(f.date),
+    },
+    {
+      id: "type",
+      header: t("factory-suppliers.type"),
+      className: "text-sm",
+      cell: (f) => (
+        <>
+          {fxTransferDirection(f, statementSupplierId)}
+          {f.sourceType && <span className="ms-1 opacity-60">({f.sourceType})</span>}
+        </>
+      ),
+    },
+    {
+      id: "from",
+      header: t("factory-suppliers.from"),
+      numeric: true,
+      className: "text-sm",
+      cell: (f) => {
+        const displayRate = parseFloat(f.fxRateToUsd) > 0 ? 1 / parseFloat(f.fxRateToUsd) : 0;
+        return `${f.fromCurrencyCode} ${formatNum(f.fromAmount)} @ ${displayRate.toFixed(4)}`;
+      },
+    },
+    {
+      id: "costUsd",
+      header: t("factory-suppliers.costUsd"),
+      numeric: true,
+      className: "text-sm font-bold",
+      cell: (f) => `$${formatNum(f.toAmountUsd)}`,
+    },
+    {
+      id: "actions",
+      header: "",
+      label: t("factory-suppliers.actions"),
+      width: "3rem",
+      align: "end",
+      phone: "actions",
+      cell: (f) => {
+        if (!canChangeExistingRecords) return null;
+        return (
           <Button
             aria-label={t("factory-suppliers.delete")}
             variant="ghost"
@@ -78,10 +109,10 @@ function FxTransferRow({
           >
             <Trash2 className="h-3.5 w-3.5" />
           </Button>
-        )}
-      </TableCell>
-    </TableRow>
-  );
+        );
+      },
+    },
+  ];
 }
 
 function SupplierFxSettlementLog({
@@ -119,27 +150,14 @@ function SupplierFxSettlementLog({
       {!collapsed && (
         <div>
           {rules.controls && <div className="px-4 pt-3">{rules.controls}</div>}
-          <div className="table-responsive">
-            <Table mobileLayout="cards">
-              <TableHeader>
-                <TableRow className="bg-muted/50">
-                  <TableHead className="w-32">{t("factory-suppliers.date")}</TableHead>
-                  <TableHead>{t("factory-suppliers.type")}</TableHead>
-                  <TableHead className="text-end">{t("factory-suppliers.from")}</TableHead>
-                  <TableHead className="text-end">{t("factory-suppliers.costUsd")}</TableHead>
-                  <TableHead className="w-12">
-                    <span className="sr-only">{t("factory-suppliers.actions")}</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rules.noMatches && <NoMatches colSpan={5} />}
-                {rules.filteredRows.map((f) => (
-                  <FxTransferRow key={f.id} transfer={f} {...rowProps} />
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+          <DataTable
+            columns={fxTransferTableColumns(rowProps)}
+            rows={rules.filteredRows}
+            rowKey={(f) => f.id}
+            rowProps={(f) => ({ "data-testid": `row-fx-transfer-${f.id}` })}
+            emptyMessage={<FilterNoMatchesMessage />}
+            wrapperClassName="rounded-none border-0"
+          />
         </div>
       )}
     </div>

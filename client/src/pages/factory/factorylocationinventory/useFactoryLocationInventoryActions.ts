@@ -58,7 +58,6 @@ export function useFactoryLocationInventoryActions({
   setShowSelectedOnly,
   showSelectedOnly,
   showZeroStock,
-  toast,
 }: Pick<
   Awaited<ReturnType<typeof useFactoryLocationInventoryState>>,
   | "activeInventoryData"
@@ -102,7 +101,6 @@ export function useFactoryLocationInventoryActions({
   | "setShowSelectedOnly"
   | "showSelectedOnly"
   | "showZeroStock"
-  | "toast"
 >) {
   const { bulkCreateMutation, replaceLinesMutation, removeBalesMutation, renameLocationMutation } =
     useFactoryLocationInventoryProformaMutations({
@@ -116,7 +114,6 @@ export function useFactoryLocationInventoryActions({
       setRenameDialogOpen,
       setSavedProformaId,
       setSelectedLocation,
-      toast,
     });
 
   const openRenameDialog = (loc: Location, e?: { stopPropagation: () => void }) => {

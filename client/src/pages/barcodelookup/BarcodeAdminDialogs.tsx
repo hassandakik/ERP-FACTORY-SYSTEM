@@ -1,5 +1,7 @@
 import { lookupReferenceNumber } from "./lookupReferenceNumber";
-import { useEffect, useState } from "react";
+import { z } from "zod";
+import { useFormDialogForm, useFormDialogValue } from "@/components/form-dialog/useFormDialogForm";
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
@@ -19,10 +21,12 @@ import { ReturnToStockDialog } from "./BarcodeAdminReturnDialog";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { barcodelookupCatalog } from "@/i18n/catalog/barcodelookup";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
 
 export function BarcodeAdminDialogs({ model }: { model: BarcodeLookupModel }) {
   const { t, tNode } = useModuleTranslation(barcodelookupCatalog);
   const {
+    form,
     referenceNumber,
     legacyMissingRecord,
     recoverRecordOnly,
@@ -40,163 +44,150 @@ export function BarcodeAdminDialogs({ model }: { model: BarcodeLookupModel }) {
     recoveryLocations,
     reconstructionReady,
   } = useBaleRecovery(model);
+  const restore = async () => {
+    if (!restoreBaleId || (recoverRecordOnly && !model.restoreReason.trim()) || !reconstructionReady) return;
+    await model.restoreDeletedMutation.mutateAsync({
+      baleId: restoreBaleId,
+      reason: recoverRecordOnly
+        ? model.restoreReason.trim()
+        : "Deleted bale restoration to stock confirmed by the operator",
+      ...(recoverRecordOnly ? { recoverRecordOnly: true } : {}),
+      ...(legacyMissingRecord
+        ? {
+            legacyReconstruction: {
+              locationId: Number(locationId),
+              weightKg,
+              totalCost,
+              stockEntryDate,
+              confirmedExistingStock: true as const,
+            },
+          }
+        : {}),
+    });
+  };
   return (
     <>
-      <Dialog
+      <FormDialog
         open={model.showRestoreDeletedDialog}
         onOpenChange={(open) => {
           if (model.restoreDeletedMutation.isPending) return;
           model.setShowRestoreDeletedDialog(open);
           if (!open) model.setRestoreReason("");
         }}
-      >
-        <DialogContent className="max-w-md" data-testid="dialog-restore-deleted-bale">
-          <DialogHeader>
-            <DialogTitle>
+        title={
+          legacyMissingRecord
+            ? t("barcodelookup.recoverMissingBale")
+            : recoverRecordOnly
+              ? t("barcodelookup.recoverDeletedBale")
+              : t("barcodelookup.restoreDeletedBale")
+        }
+        description={
+          <>
+            <span className="block">
+              {recoverRecordOnly ? `${t("barcodelookup.recoverDeletedRecord")} ` : `${t("barcodelookup.restore")} `}
+              <span className="font-mono font-semibold">{referenceNumber}</span>
               {legacyMissingRecord
-                ? t("barcodelookup.recoverMissingBale")
+                ? ` ${t("barcodelookup.usingSurvivingLabel")}`
                 : recoverRecordOnly
-                  ? t("barcodelookup.recoverDeletedBale")
-                  : t("barcodelookup.restoreDeletedBale")}
-            </DialogTitle>
-            <DialogDescription>
-              <span className="block">
-                {recoverRecordOnly ? `${t("barcodelookup.recoverDeletedRecord")} ` : `${t("barcodelookup.restore")} `}
-                <span className="font-mono font-semibold">{referenceNumber}</span>
-                {legacyMissingRecord
-                  ? ` ${t("barcodelookup.usingSurvivingLabel")}`
-                  : recoverRecordOnly
-                    ? ` ${t("barcodelookup.auditHistory")}`
-                    : ` ${t("barcodelookup.originalLocation")}`}
-              </span>
-              <span className="mt-2 block">
-                {recoverRecordOnly ? t("barcodelookup.baleRemainDeletedNo") : t("barcodelookup.originalStockDebit")}
-              </span>
-            </DialogDescription>
-          </DialogHeader>
-          {legacyMissingRecord && (
-            <div className="space-y-3 text-sm">
-              <p className="text-muted-foreground">{t("barcodelookup.originalRowMissing")}</p>
-              <label className="block">
-                {t("barcodelookup.originalStock")}
-                <select
-                  className="mt-1 block w-full rounded-md border bg-background p-2"
-                  value={locationId}
-                  onChange={(e) => setLocationId(e.target.value)}
-                >
-                  <option value="">{t("barcodelookup.selectVerified")}</option>
-                  {recoveryLocations
-                    .filter((l) => l.active !== false)
-                    .map((l) => (
-                      <option key={l.id} value={l.id}>
-                        {l.name}
-                      </option>
-                    ))}
-                </select>
-              </label>
-              <label className="block">
-                {t("barcodelookup.verifiedWeightKg")}
-                <input
-                  className="mt-1 block w-full rounded-md border bg-background p-2"
-                  inputMode="decimal"
-                  value={weightKg}
-                  onChange={(e) => setWeightKg(e.target.value)}
-                />
-              </label>
-              <label className="block">
-                {t("barcodelookup.originalTotalBale")}
-                <input
-                  className="mt-1 block w-full rounded-md border bg-background p-2"
-                  inputMode="decimal"
-                  value={totalCost}
-                  onChange={(e) => setTotalCost(e.target.value)}
-                  placeholder={t("barcodelookup.enterVerifiedCost")}
-                />
-              </label>
-              <label className="block">
-                {t("barcodelookup.originalStockEntry")}
-                <input
-                  className="mt-1 block w-full rounded-md border bg-background p-2"
-                  type="date"
-                  value={stockEntryDate}
-                  onChange={(e) => setStockEntryDate(e.target.value)}
-                />
-              </label>
-              <label className="flex items-start gap-2">
-                <input
-                  type="checkbox"
-                  checked={confirmedStock}
-                  onChange={(e) => setConfirmedStock(e.target.checked)}
-                  className="mt-1"
-                />
-                {t("barcodelookup.iPhysicallyVerified")}
-              </label>
-            </div>
-          )}
-          {recoverRecordOnly && (
-            <div className="space-y-2">
-              <label htmlFor="bale-restore-reason" className="text-sm font-medium">
-                {t("barcodelookup.reasonRestoration")}
-              </label>
-              <Textarea
-                id="bale-restore-reason"
-                value={model.restoreReason}
-                onChange={(event) => model.setRestoreReason(event.target.value)}
-                placeholder={t("barcodelookup.whyBaleBeingReturned")}
-                maxLength={500}
-                data-testid="input-restore-bale-reason"
+                  ? ` ${t("barcodelookup.auditHistory")}`
+                  : ` ${t("barcodelookup.originalLocation")}`}
+            </span>
+            <span className="mt-2 block">
+              {recoverRecordOnly ? t("barcodelookup.baleRemainDeletedNo") : t("barcodelookup.originalStockDebit")}
+            </span>
+          </>
+        }
+        contentClassName="max-w-md"
+        contentTestId="dialog-restore-deleted-bale"
+        form={form}
+        resetValues={() => form.getValues()}
+        onSubmit={restore}
+        submit={{
+          label: recoverRecordOnly ? t("barcodelookup.confirmRecoverRecord") : t("barcodelookup.confirmRestoreStock"),
+          pendingLabel: t("barcodelookup.restoring"),
+          disabled: (recoverRecordOnly && !model.restoreReason.trim()) || !restoreBaleId || !reconstructionReady,
+          testId: "button-confirm-restore-deleted-bale",
+        }}
+        cancel={{ label: t("barcodelookup.cancel") }}
+        pending={model.restoreDeletedMutation.isPending}
+        submitKey="none"
+        otherErrors="caller"
+      >
+        {legacyMissingRecord && (
+          <div className="space-y-3 text-sm">
+            <p className="text-muted-foreground">{t("barcodelookup.originalRowMissing")}</p>
+            <label className="block">
+              {t("barcodelookup.originalStock")}
+              <select
+                className="mt-1 block w-full rounded-md border bg-background p-2"
+                value={locationId}
+                onChange={(e) => setLocationId(e.target.value)}
+              >
+                <option value="">{t("barcodelookup.selectVerified")}</option>
+                {recoveryLocations
+                  .filter((l) => l.active !== false)
+                  .map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.name}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <label className="block">
+              {t("barcodelookup.verifiedWeightKg")}
+              <input
+                className="mt-1 block w-full rounded-md border bg-background p-2"
+                inputMode="decimal"
+                value={weightKg}
+                onChange={(e) => setWeightKg(e.target.value)}
               />
-            </div>
-          )}
-          <DialogFooter className="gap-2 flex-wrap">
-            <Button
-              variant="outline"
-              onClick={() => model.setShowRestoreDeletedDialog(false)}
-              disabled={model.restoreDeletedMutation.isPending}
-            >
-              {t("barcodelookup.cancel")}
-            </Button>
-            <Button
-              disabled={
-                model.restoreDeletedMutation.isPending ||
-                (recoverRecordOnly && !model.restoreReason.trim()) ||
-                !restoreBaleId ||
-                !reconstructionReady
-              }
-              onClick={() => {
-                const baleId = restoreBaleId;
-                if (baleId && (!recoverRecordOnly || model.restoreReason.trim()) && reconstructionReady) {
-                  model.restoreDeletedMutation.mutate({
-                    baleId,
-                    reason: recoverRecordOnly
-                      ? model.restoreReason.trim()
-                      : "Deleted bale restoration to stock confirmed by the operator",
-                    ...(recoverRecordOnly ? { recoverRecordOnly: true } : {}),
-                    ...(legacyMissingRecord
-                      ? {
-                          legacyReconstruction: {
-                            locationId: Number(locationId),
-                            weightKg,
-                            totalCost,
-                            stockEntryDate,
-                            confirmedExistingStock: true as const,
-                          },
-                        }
-                      : {}),
-                  });
-                }
-              }}
-              data-testid="button-confirm-restore-deleted-bale"
-            >
-              {model.restoreDeletedMutation.isPending
-                ? t("barcodelookup.restoring")
-                : recoverRecordOnly
-                  ? t("barcodelookup.confirmRecoverRecord")
-                  : t("barcodelookup.confirmRestoreStock")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            </label>
+            <label className="block">
+              {t("barcodelookup.originalTotalBale")}
+              <input
+                className="mt-1 block w-full rounded-md border bg-background p-2"
+                inputMode="decimal"
+                value={totalCost}
+                onChange={(e) => setTotalCost(e.target.value)}
+                placeholder={t("barcodelookup.enterVerifiedCost")}
+              />
+            </label>
+            <label className="block">
+              {t("barcodelookup.originalStockEntry")}
+              <input
+                className="mt-1 block w-full rounded-md border bg-background p-2"
+                type="date"
+                value={stockEntryDate}
+                onChange={(e) => setStockEntryDate(e.target.value)}
+              />
+            </label>
+            <label className="flex items-start gap-2">
+              <input
+                type="checkbox"
+                checked={confirmedStock}
+                onChange={(e) => setConfirmedStock(e.target.checked)}
+                className="mt-1"
+              />
+              {t("barcodelookup.iPhysicallyVerified")}
+            </label>
+          </div>
+        )}
+        {recoverRecordOnly && (
+          <div className="space-y-2">
+            <label htmlFor="bale-restore-reason" className="text-sm font-medium">
+              {t("barcodelookup.reasonRestoration")}
+            </label>
+            <Textarea
+              id="bale-restore-reason"
+              value={model.restoreReason}
+              onChange={(event) => model.setRestoreReason(event.target.value)}
+              placeholder={t("barcodelookup.whyBaleBeingReturned")}
+              maxLength={500}
+              data-testid="input-restore-bale-reason"
+            />
+          </div>
+        )}
+      </FormDialog>
 
       <Dialog open={model.showDeleteDialog} onOpenChange={model.setShowDeleteDialog}>
         <DialogContent>
@@ -237,6 +228,15 @@ export function BarcodeAdminDialogs({ model }: { model: BarcodeLookupModel }) {
   );
 }
 
+const recoverySchema = z.object({
+  locationId: z.string(),
+  weightKg: z.string(),
+  totalCost: z.string(),
+  stockEntryDate: z.string(),
+  confirmedStock: z.boolean(),
+});
+const NO_EVIDENCE = { locationId: "", weightKg: "", totalCost: "", stockEntryDate: "", confirmedStock: false };
+
 function useBaleRecovery(model: BarcodeLookupModel) {
   const referenceNumber = lookupReferenceNumber(model.referenceResult);
   const legacyMissingRecord = model.referenceResult?.legacyMissingRecord === true;
@@ -245,26 +245,24 @@ function useBaleRecovery(model: BarcodeLookupModel) {
     model.referenceResult?.baleInfo?.id ??
     (legacyMissingRecord ? model.referenceResult?.labelPrint?.productionBaleId : null);
   const { selectedCompany } = useCompany();
-  const [locationId, setLocationId] = useState("");
-  const [weightKg, setWeightKg] = useState("");
-  const [totalCost, setTotalCost] = useState("");
-  const [stockEntryDate, setStockEntryDate] = useState("");
-  const [confirmedStock, setConfirmedStock] = useState(false);
+  const form = useFormDialogForm(recoverySchema, NO_EVIDENCE);
+  const [locationId, setLocationId] = useFormDialogValue(form, "locationId");
+  const [weightKg, setWeightKg] = useFormDialogValue(form, "weightKg");
+  const [totalCost, setTotalCost] = useFormDialogValue(form, "totalCost");
+  const [stockEntryDate, setStockEntryDate] = useFormDialogValue(form, "stockEntryDate");
+  const [confirmedStock, setConfirmedStock] = useFormDialogValue(form, "confirmedStock");
   const { data: recoveryLocations = [] } = useQuery<{ id: number; name: string; active?: boolean }[]>({
     queryKey: companyQueryKey(API.locations.list.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id && legacyMissingRecord && model.showRestoreDeletedDialog),
   });
   const labelWeightKg = model.referenceResult?.labelPrint?.approxWeightKg;
   useEffect(() => {
-    setLocationId("");
-    setWeightKg(legacyMissingRecord ? String(labelWeightKg ?? "") : "");
-    setTotalCost("");
-    setStockEntryDate("");
-    setConfirmedStock(false);
-  }, [referenceNumber, legacyMissingRecord, labelWeightKg, selectedCompany?.id, model.showRestoreDeletedDialog]);
+    form.reset({ ...NO_EVIDENCE, weightKg: legacyMissingRecord ? String(labelWeightKg ?? "") : "" });
+  }, [referenceNumber, legacyMissingRecord, labelWeightKg, selectedCompany?.id, model.showRestoreDeletedDialog, form]);
   const reconstructionReady =
     !legacyMissingRecord || validStockEvidence(locationId, weightKg, totalCost, stockEntryDate, confirmedStock);
   return {
+    form,
     referenceNumber,
     legacyMissingRecord,
     recoverRecordOnly,

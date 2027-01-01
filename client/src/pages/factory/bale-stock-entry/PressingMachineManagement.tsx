@@ -4,7 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { ScanLine } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
+import { refreshListsAndWait } from "@/lib/refreshGroups";
 import { useToast } from "@/hooks/use-toast";
 import { useCompany } from "@/contexts/CompanyContext";
 import { ContinuousPressingScanner, type PressingScanOutcome } from "./ContinuousPressingScanner";
@@ -75,7 +76,7 @@ export default function PressingMachineManagement({ active }: { active: boolean 
       // The page/tab permission is checked by Factory middleware. This
       // creates an internal station and assignment, not a user-facing machine.
       await apiRequest("POST", ROOT + "/activate", {});
-      await queryClient.invalidateQueries({ queryKey: [ROOT, "me", selectedCompany?.id ?? null] });
+      await refreshListsAndWait([[ROOT, "me", selectedCompany?.id ?? null]]);
     } catch (error) {
       setActivationError(problem(error));
     }

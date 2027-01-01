@@ -4,6 +4,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { StockAdjustmentDraft, StockItemDraft, PriceUpdateDraft, FilePatchDraft } from "./chatWidgetTypes";
 import { useChatSendAndConfirmActions, type ChatActionsState } from "./useChatSendAndConfirmActions";
 import { API } from "@/lib/api/endpoints";
+import { refreshLists } from "@/lib/refreshGroups";
 
 const priceUpdatedMessage = (resolved: PriceUpdateDraft) =>
   chatText(resolved.followerCount > 0 ? "chat.priceCascadedMessage" : "chat.priceUpdatedMessage", {
@@ -29,7 +30,6 @@ const stockItemCreatedMessage = (resolved: StockItemDraft) =>
 
 export function useChatActions(state: ChatActionsState) {
   const {
-    queryClient,
     setPendingStockAdj,
     setPendingStockItem,
     setPendingPriceUpdate,
@@ -81,8 +81,7 @@ export function useChatActions(state: ChatActionsState) {
         uom: resolved.uom,
         stockGroupId: resolved.stockGroupId,
       });
-      void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
+      refreshLists([[API.stockItems.list.path], [API.stockItems.light.path]]);
       setPendingStockItem(null);
       sendMutation.mutate(stockItemCreatedMessage(resolved));
     } catch (err) {
@@ -97,8 +96,7 @@ export function useChatActions(state: ChatActionsState) {
         locationId: resolved.locationId,
         sellingPrice: String(resolved.newPrice),
       });
-      void queryClient.invalidateQueries({ queryKey: ["/api/pos/price-list-by-masters"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/pos/price-list"] });
+      refreshLists([["/api/pos/price-list-by-masters"], ["/api/pos/price-list"]]);
       setPendingPriceUpdate(null);
       sendMutation.mutate(priceUpdatedMessage(resolved));
     } catch (err) {

@@ -4,7 +4,7 @@ import { currentEmployeeSalaryUsd } from "@shared/nativeEmployeeSalary";
 import { useZmwVoucherRate } from "@/hooks/useZmwVoucherRate";
 import { searchAny } from "@shared/searchNormalization";
 import { useMemo } from "react";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import type { Employee, PreviewItem } from "./types";
 import {
   advanceBalancesByEmployee,
@@ -16,6 +16,7 @@ import {
 import { useERPRunPayrollWorkflowState } from "./useERPRunPayrollWorkflowState";
 import { payrollText } from "@/i18n/catalog/payroll";
 import { saveErrorToast } from "@/lib/saveErrorToast";
+import { refreshLists } from "@/lib/refreshGroups";
 
 export function useERPRunPayrollStateModel() {
   const erpRunPayrollWorkflowState = useERPRunPayrollWorkflowState();
@@ -168,7 +169,7 @@ export function useERPRunPayrollStateModel() {
       return data;
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/payroll/runs"] });
+      refreshLists([["/api/payroll/runs"]]);
       toast({ title: payrollText("payroll.draftSaved"), description: payrollText("payroll.payrollSavedAsDraft") });
       setStep(1);
       setSelectedWorkers(new Set());

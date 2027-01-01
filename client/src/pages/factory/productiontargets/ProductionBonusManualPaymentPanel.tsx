@@ -1,20 +1,13 @@
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { ErrorText } from "@/components/error-help/ErrorText";
-import { Banknote, CheckCircle2, Loader2, RotateCcw } from "lucide-react";
+import { Banknote, CheckCircle2, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { useProductionBonusManualPaymentPanelState, type Props } from "./useProductionBonusManualPaymentPanelState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { factoryProductionCatalog, FactoryProductionMessage } from "@/i18n/catalog/factory-production";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 export type { ManualBonusPayment, ManualBonusHistory } from "./useProductionBonusManualPaymentPanelState";
 
 const money = (amount: number | string) =>
@@ -152,36 +145,33 @@ export function ProductionBonusManualPaymentPanel({ rosterDate, workers, selecte
           </div>
         </details>
       </CardContent>
-      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>{t("factory-production.confirmManualBonusPayment")}</DialogTitle>
-            <DialogDescription>{t("factory-production.thisImmediatelyPostsA")}</DialogDescription>
-          </DialogHeader>
-          <div className="max-h-64 space-y-2 overflow-y-auto">
-            {chosen.map((item) => (
-              <div key={item.workerId} className="flex justify-between gap-3 border-b py-2 text-sm">
-                <span dir="auto">{item.workerName}</span>
-                <strong className="tabular-nums">{money(item.amount)}</strong>
-              </div>
-            ))}
-          </div>
-          <div className="flex justify-between font-bold">
-            <span>{t("factory-production.total")}</span>
-            <span>{money(total)}</span>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirmOpen(false)}>
-              {t("factory-production.cancel")}
-            </Button>
-            <Button disabled={!canReview || hasExisting || post.isPending} onClick={() => post.mutate()}>
-              {post.isPending && <Loader2 className="me-1.5 h-4 w-4 animate-spin" />}{" "}
-              {t("factory-production.postPayment")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-      {renderReversalDialog({ reverseRow, setReverseRow, reverse, paymentDate })}
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title={t("factory-production.confirmManualBonusPayment")}
+        description={t("factory-production.thisImmediatelyPostsA")}
+        confirmText={t("factory-production.postPayment")}
+        cancelText={t("factory-production.cancel")}
+        confirmDisabled={!canReview || hasExisting}
+        loading={post.isPending}
+        onConfirm={async () => {
+          await post.mutateAsync();
+        }}
+      >
+        <div className="max-h-64 space-y-2 overflow-y-auto">
+          {chosen.map((item) => (
+            <div key={item.workerId} className="flex justify-between gap-3 border-b py-2 text-sm">
+              <span dir="auto">{item.workerName}</span>
+              <strong className="tabular-nums">{money(item.amount)}</strong>
+            </div>
+          ))}
+        </div>
+        <div className="flex justify-between font-bold">
+          <span>{t("factory-production.total")}</span>
+          <span>{money(total)}</span>
+        </div>
+      </ConfirmDialog>
+      <ReversalDialog {...{ reverseRow, setReverseRow, reverse, paymentDate }} />
     </Card>
   );
 }
@@ -199,7 +189,7 @@ function PayTheAmountYouSection() {
   );
 }
 
-function renderReversalDialog({
+function ReversalDialog({
   reverseRow,
   setReverseRow,
   reverse,
@@ -208,38 +198,24 @@ function renderReversalDialog({
   ReturnType<typeof useProductionBonusManualPaymentPanelState>,
   "reverseRow" | "setReverseRow" | "reverse" | "paymentDate"
 >) {
+  const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
   return (
-    <Dialog
+    <ConfirmDialog
       open={Boolean(reverseRow)}
-      onOpenChange={(open) => {
-        if (!open) setReverseRow(null);
+      onOpenChange={(open) => !open && setReverseRow(null)}
+      tone="destructive"
+      title={t("factory-production.reverseManualWorkerBonus")}
+      description={tNode("factory-production.postAReversingReceipt", {
+        workerName: reverseRow?.workerName,
+        money: money(reverseRow?.amount ?? 0),
+      })}
+      confirmText={t("factory-production.confirmReversal")}
+      cancelText={t("factory-production.cancel")}
+      confirmDisabled={!reverseRow || paymentDate < reverseRow.paymentDate}
+      loading={reverse.isPending}
+      onConfirm={async () => {
+        await reverse.mutateAsync();
       }}
-    >
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>
-            <FactoryProductionMessage k="factory-production.reverseManualWorkerBonus" />
-          </DialogTitle>
-          <DialogDescription>
-            <FactoryProductionMessage
-              k="factory-production.postAReversingReceipt"
-              params={{ workerName: reverseRow?.workerName, money: money(reverseRow?.amount ?? 0) }}
-            />
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => setReverseRow(null)}>
-            <FactoryProductionMessage k="factory-production.cancel" />
-          </Button>
-          <Button
-            variant="destructive"
-            disabled={!reverseRow || reverse.isPending || Boolean(reverseRow && paymentDate < reverseRow.paymentDate)}
-            onClick={() => reverse.mutate()}
-          >
-            <FactoryProductionMessage k="factory-production.confirmReversal" />
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    />
   );
 }

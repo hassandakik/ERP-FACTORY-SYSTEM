@@ -96,7 +96,7 @@ export function MobileCards({ model }: { model: TransactionJournalModel }) {
   const { t } = useModuleTranslation(transactionJournalCatalog);
   const { hideAmounts, isLoading, visibleVouchers } = model;
   return (
-    <div className="md:hidden">
+    <div className="md:hidden phone-land:block">
       {isLoading ? (
         <VoucherListSkeleton />
       ) : visibleVouchers.length === 0 ? (

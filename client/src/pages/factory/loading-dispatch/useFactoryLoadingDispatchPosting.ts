@@ -1,13 +1,15 @@
 // Extracted from ./FactoryLoadingDispatchPostingPanel.tsx
 import { hasRolePermissionIgnoringCase } from "@shared/accessControlV2RolePermissions";
-import { useState, type Dispatch, type SetStateAction } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
+import { useSaveAction } from "@/hooks/use-save-action";
+import { refreshLists } from "@/lib/refreshGroups";
 
 interface Preview {
   status: string;
@@ -106,10 +108,9 @@ export function useFactoryLoadingDispatchPosting(
   const canPost = enabled && editable && (financialStatus === "DRAFT" || financialStatus === "REVERSED");
   const canReverse = enabled && financialStatus === "POSTED";
   const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: companyQueryKey(previewUrl, companyId) });
-    void queryClient.invalidateQueries({ queryKey: companyQueryKey(historyUrl, companyId) });
+    refreshLists([companyQueryKey(previewUrl, companyId), companyQueryKey(historyUrl, companyId)]);
   };
-  const mutation = useMutation({
+  const mutation = useSaveAction({
     mutationFn: async () => {
       if (!mode) throw new Error(t("factory-loading.explicitConfirmationRequired"));
       if (mode === "post") {
@@ -130,11 +131,12 @@ export function useFactoryLoadingDispatchPosting(
       });
       return response.json();
     },
-    onSuccess: createMutationOnSuccess({ mode, setMode, toast, t }),
-    onError: (e) => {
-      refresh();
-      toast({ title: t("factory-loading.financialActionRefused"), description: errorText(e), variant: "destructive" });
-    },
+    invalidate: [{}],
+    success: () => financialActionMessage(mode, t),
+    onSaved: () => setMode(null),
+    errorTitle: t("factory-loading.financialActionRefused"),
+    errorText,
+    onFailed: refresh,
   });
   const submitDisabled = mutation.isPending || !mode || (mode === "post" ? !canPost : !canReverse);
   const [exportingInvoice, setExportingInvoice] = useState(false);
@@ -176,30 +178,15 @@ export function useFactoryLoadingDispatchPosting(
   };
 }
 
-function createMutationOnSuccess({
-  mode,
-  setMode,
-  toast,
-  t,
-}: {
-  mode: "reverse" | "post" | null;
-  setMode: Dispatch<SetStateAction<"reverse" | "post" | null>>;
-  toast: ReturnType<typeof useToast>["toast"];
-  t: typeof factoryLoadingText;
-}) {
-  return () => {
-    const action = mode;
-    setMode(null);
-    void queryClient.invalidateQueries();
-    toast({
-      title:
-        action === "post"
-          ? t("factory-loading.tripFinanciallyFinalized")
-          : t("factory-loading.tripFinancialPostingReversed"),
-      description:
-        action === "post"
-          ? t("factory-loading.customerReceivableAndCharge")
-          : t("factory-loading.theOriginalVouchersRemain"),
-    });
+function financialActionMessage(action: "reverse" | "post" | null, t: typeof factoryLoadingText) {
+  return {
+    title:
+      action === "post"
+        ? t("factory-loading.tripFinanciallyFinalized")
+        : t("factory-loading.tripFinancialPostingReversed"),
+    description:
+      action === "post"
+        ? t("factory-loading.customerReceivableAndCharge")
+        : t("factory-loading.theOriginalVouchersRemain"),
   };
 }

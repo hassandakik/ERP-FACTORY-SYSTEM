@@ -9,15 +9,16 @@ import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { useEscapeBack } from "@/hooks/use-escape-back";
 import { voucherEditPath } from "@/pages/daybook/voucherEditRoute";
-import type { DatePreset, StockItem, Sale, StockItemDetails } from "./useStockItemDetailStateTypes";
+import type { DatePreset, InventoryLocation, StockItem, Sale, StockItemDetails } from "./useStockItemDetailStateTypes";
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
 import { MapPin } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import { locationColumns } from "./stockItemDetailColumnHeaders";
-import { FilteredNote, MobileFilters, NoMatches } from "./stock-ledger/columnFilterParts";
+import { FilteredNote, FilterNoMatchesMessage, MobileFilters } from "./stock-ledger/columnFilterParts";
+import { useShownAndTotalFooter } from "./stock-ledger/useShownAndTotalFooter";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { stockItemsCatalog, stockItemsText } from "@/i18n/catalog/stock-items";
 
@@ -210,6 +211,8 @@ export function useStockItemDetailState() {
   };
 }
 
+const AMOUNT_CELL = { align: "end", className: "font-mono text-sm" } as const;
+
 const sumOf = <Row,>(rows: readonly Row[], value: (row: Row) => string | null | undefined) =>
   rows.reduce((total, row) => total + (parseFloat(value(row) || "0") || 0), 0);
 
@@ -229,6 +232,51 @@ export function StockItemDetailCardSection({
     "stock-detail-locations"
   );
   const locationRows = locations.filteredRows;
+  const columns: DataTableColumn<InventoryLocation>[] = [
+    {
+      id: "location",
+      header: stockItemsText("stock-items.location2"),
+      headerMenu: tNode("stock-items.location3", { render: locations.render("location", "desktop", true) }),
+      cell: (location) => location.locationName,
+      className: "text-sm",
+    },
+    {
+      id: "quantity",
+      header: stockItemsText("stock-items.quantity"),
+      headerMenu: tNode("stock-items.quantity2", { render: locations.render("quantity", "desktop", true) }),
+      cell: (location) => formatSmartNumber(location.quantity),
+      ...AMOUNT_CELL,
+    },
+    {
+      id: "rate",
+      header: t("stock-items.avgRate"),
+      cell: (location) => formatAmount(parseFloat(location.averageRate)),
+      ...AMOUNT_CELL,
+    },
+    {
+      id: "value",
+      header: t("stock-items.totalValue"),
+      cell: (location) => formatAmount(parseFloat(location.totalValue)),
+      ...AMOUNT_CELL,
+    },
+  ];
+  const totals = useShownAndTotalFooter({
+    columns,
+    amounts: {
+      quantity: {
+        shown: formatSmartNumber(sumOf(locationRows, (row) => row.quantity)),
+        total: formatSmartNumber(sumOf(filteredInventoryLocations, (row) => row.quantity)),
+      },
+      value: {
+        shown: formatAmount(sumOf(locationRows, (row) => row.totalValue)),
+        total: formatAmount(sumOf(filteredInventoryLocations, (row) => row.totalValue)),
+      },
+    },
+    filtered: locations.active,
+    shownLabel: t("stock-items.shown"),
+    totalLabel: t("stock-items.total"),
+    shownTestId: "stock-detail-locations-shown-total",
+  });
   return (
     <Card className="lg:col-span-2 flex flex-col">
       <CurrentInventoryLocationsHeader />
@@ -248,61 +296,13 @@ export function StockItemDetailCardSection({
               />
             )}
             <div className="h-64 overflow-y-auto max-sm:h-auto max-sm:overflow-visible phone-land:h-auto phone-land:overflow-visible">
-              <Table mobileLayout="cards">
-                <TableHeader className="sticky top-0 bg-background max-sm:[&_button]:hidden phone-land:[&_button]:hidden">
-                  <TableRow>
-                    <TableHead>
-                      {tNode("stock-items.location3", { render: locations.render("location", "desktop", true) })}
-                    </TableHead>
-                    <TableHead className="text-end">
-                      {tNode("stock-items.quantity2", { render: locations.render("quantity", "desktop", true) })}
-                    </TableHead>
-                    <TableHead className="text-end">{t("stock-items.avgRate")}</TableHead>
-                    <TableHead className="text-end">{t("stock-items.totalValue")}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {locationRows.length === 0 && <NoMatches colSpan={4} />}
-                  {locationRows.map((location) => (
-                    <TableRow key={location.locationId} data-testid="row-stock-detail-location">
-                      <TableCell className="text-sm">{location.locationName}</TableCell>
-                      <TableCell className="text-end font-mono text-sm">
-                        {formatSmartNumber(location.quantity)}
-                      </TableCell>
-                      <TableCell className="text-end font-mono text-sm">
-                        {formatAmount(parseFloat(location.averageRate))}
-                      </TableCell>
-                      <TableCell className="text-end font-mono text-sm">
-                        {formatAmount(parseFloat(location.totalValue))}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-                <TableFooter>
-                  {locations.active && (
-                    <TableRow className="text-muted-foreground" data-testid="stock-detail-locations-shown-total">
-                      <TableCell>{t("stock-items.shown")}</TableCell>
-                      <TableCell className="text-end font-mono">
-                        {formatSmartNumber(sumOf(locationRows, (row) => row.quantity))}
-                      </TableCell>
-                      <TableCell />
-                      <TableCell className="text-end font-mono">
-                        {formatAmount(sumOf(locationRows, (row) => row.totalValue))}
-                      </TableCell>
-                    </TableRow>
-                  )}
-                  <TableRow className="font-semibold">
-                    <TableCell>{t("stock-items.total")}</TableCell>
-                    <TableCell className="text-end font-mono">
-                      {formatSmartNumber(sumOf(filteredInventoryLocations, (row) => row.quantity))}
-                    </TableCell>
-                    <TableCell />
-                    <TableCell className="text-end font-mono">
-                      {formatAmount(sumOf(filteredInventoryLocations, (row) => row.totalValue))}
-                    </TableCell>
-                  </TableRow>
-                </TableFooter>
-              </Table>
+              <DataTable
+                {...totals}
+                rows={locationRows}
+                rowKey={(location) => location.locationId}
+                rowProps={() => ({ "data-testid": "row-stock-detail-location" })}
+                emptyMessage={<FilterNoMatchesMessage />}
+              />
             </div>
           </>
         ) : (

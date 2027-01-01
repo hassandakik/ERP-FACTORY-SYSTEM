@@ -1,9 +1,10 @@
 // Extracted from ./FactorySupplierReturns.tsx to keep that module under the source-size cap.
 import Decimal from "decimal.js";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { buildPostedSupplierReturnWorkbook, type PostedSupplierReturnRow } from "./erpSupplierReturnPostedWorkbook";
 import { useFactorySupplierReturnsData, type HistoryRow } from "./useFactorySupplierReturnsData";
 import { useFactorySupplierReturnsFileActions } from "./useFactorySupplierReturnsFileActions";
+import { refreshListsAndWait } from "@/lib/refreshGroups";
 export const money = (v: string | number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(Number(v));
 export function useFactorySupplierReturns() {
@@ -163,7 +164,7 @@ export function useFactorySupplierReturns() {
       setReceipt(response);
       setConfirm(false);
       setRequestKey(crypto.randomUUID());
-      await queryClient.invalidateQueries();
+      await refreshListsAndWait([{}]);
       toast({
         title: copy.success,
         description: [copy.batch, `#${response.id}:`, response.totalQty, copy.balesPosted].join(" "),

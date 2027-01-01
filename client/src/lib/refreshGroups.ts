@@ -1,4 +1,4 @@
-import type { QueryKey } from "@tanstack/react-query";
+import type { InvalidateOptions, InvalidateQueryFilters, QueryKey } from "@tanstack/react-query";
 import { API } from "@/lib/api/endpoints";
 import { FACTORY_ADVANCE_PATHS } from "@/lib/api/factoryAdvancePaths";
 import { queryClient } from "@/lib/queryClient";
@@ -24,9 +24,30 @@ export const refreshGroups = {
     [FACTORY_ADVANCE_PATHS.unvouchered],
     [API.factory.workers.path],
   ],
+  /** Every view of the Retail catalog: the styles, their stock and the till. */
+  retailCatalog: [
+    ["retail-products"],
+    ["retail-product"],
+    ["retail-catalog-navigation"],
+    ["retail-catalog-facets"],
+    ["retail-pos-items"],
+  ],
 } satisfies Record<string, QueryKey[]>;
 
+/** Query keys, or filters for anything else, to load again after a change. */
+export type RefreshTargets = readonly (QueryKey | InvalidateQueryFilters)[];
+
+/** Starts loading each list again and settles when all of them are loaded. */
+export async function refreshListsAndWait(lists: RefreshTargets, options?: InvalidateOptions): Promise<void> {
+  await Promise.all(
+    lists.map((target) => {
+      const filters = Array.isArray(target) ? { queryKey: target } : (target as InvalidateQueryFilters);
+      return options ? queryClient.invalidateQueries(filters, options) : queryClient.invalidateQueries(filters);
+    })
+  );
+}
+
 /** Loads a group again from code that is not a save action. */
-export function refreshLists(lists: readonly QueryKey[]): void {
-  for (const queryKey of lists) void queryClient.invalidateQueries({ queryKey });
+export function refreshLists(lists: RefreshTargets, options?: InvalidateOptions): void {
+  void refreshListsAndWait(lists, options);
 }

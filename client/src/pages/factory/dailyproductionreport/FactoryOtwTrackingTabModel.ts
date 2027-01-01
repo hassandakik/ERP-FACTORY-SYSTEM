@@ -1,4 +1,5 @@
 import { FACTORY_CONTAINERS_ON_THE_WAY } from "@shared/factoryContainersOnTheWay";
+import { refreshLists } from "@/lib/refreshGroups";
 import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./FactoryOtwTrackingTab.tsx: state, queries and handlers for FactoryOtwTrackingTab.
 import { getErrorDetails } from "@shared/errorUtils";
@@ -87,7 +88,7 @@ function useOtwContainerEdits(
     try {
       await factoryApiRequest("PATCH", `/api/factory/containers/${id}`, { otwNote: val || null });
       patchCacheContainer(id, { otwNote: val || null });
-      void tqClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.containers.path, companyId) });
+      refreshLists([companyQueryKey(API.factory.containers.path, companyId)]);
     } catch (err) {
       toast({
         title: t("factory-production.failedToSaveNote"),
@@ -101,7 +102,7 @@ function useOtwContainerEdits(
     try {
       await factoryApiRequest("PATCH", `/api/factory/containers/${id}`, { otwDocsReceived: checked });
       patchCacheContainer(id, { otwDocsReceived: checked });
-      void tqClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.containers.path, companyId) });
+      refreshLists([companyQueryKey(API.factory.containers.path, companyId)]);
     } catch (err) {
       toast({
         title: t("factory-production.failedToUpdateDocs"),
@@ -120,7 +121,7 @@ function useOtwContainerEdits(
     },
     onSaved: (_data, variables) => {
       patchCacheContainer(variables.id, { arrivalDate: variables.arrivalDate });
-      void tqClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.containers.path, companyId) });
+      refreshLists([companyQueryKey(API.factory.containers.path, companyId)]);
     },
     errorTitle: t("factory-production.failedToUpdateEta"),
   });

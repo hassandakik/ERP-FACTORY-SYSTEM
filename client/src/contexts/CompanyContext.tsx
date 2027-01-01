@@ -1,6 +1,5 @@
 import { defined } from "@shared/defined";
 import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from "react";
-import { queryClient } from "@/lib/queryClient";
 import { isCompanySessionQueryKey } from "@/lib/companyQueryScope";
 import { announceCompanyWorkspaceTransition } from "@/lib/companyWorkspaceEvents";
 import {
@@ -14,6 +13,7 @@ import { fetchSessionCompany } from "@/contracts/sessionQueryContracts";
 import { takeBootstrapSessionCompany } from "@/lib/appBootstrap";
 import { useCompanySelectionState, type Company, type CompanySelectionOptions } from "./useCompanySelectionState";
 import { clientLog } from "@/lib/clientLog";
+import { refreshLists } from "@/lib/refreshGroups";
 export type { Company, CompanySelectionOptions } from "./useCompanySelectionState";
 
 interface CompanyContextType {
@@ -46,12 +46,14 @@ function parseSavedCompanyId(value: string | null): number | null {
  * refetch every page.
  */
 function restartStalledCompanySessionQueries() {
-  void queryClient.invalidateQueries({
-    predicate: (query) =>
-      (query.state.status === "error" || query.state.fetchStatus === "paused") &&
-      isCompanySessionQueryKey(query.queryKey),
-    refetchType: "active",
-  });
+  refreshLists([
+    {
+      predicate: (query) =>
+        (query.state.status === "error" || query.state.fetchStatus === "paused") &&
+        isCompanySessionQueryKey(query.queryKey),
+      refetchType: "active",
+    },
+  ]);
 }
 
 /** The bootstrap that loaded this user already reported the session company; otherwise ask the server. */

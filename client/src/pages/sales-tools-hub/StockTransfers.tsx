@@ -135,12 +135,10 @@ export default function StockTransfers(props: StockTransfersProps) {
 
       {/* Edit Notes Dialog */}
       <StockTransfersDialogSection
-        editNotes={state.editNotes}
         editingTransfer={state.editingTransfer}
         formatAmount={state.formatAmount}
         formatVoucherDate={state.formatVoucherDate}
         saveNotes={state.saveNotes}
-        setEditNotes={state.setEditNotes}
         setEditingTransfer={state.setEditingTransfer}
         updateNotesMutation={state.updateNotesMutation}
       />

@@ -1,8 +1,8 @@
 // Extracted from ./FactoryContacts.tsx to keep that module under the source-size cap.
 import { tonePillClass } from "@/lib/statusColors";
 import { searchAny } from "@shared/searchNormalization";
-import { useId, useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useAppMode } from "@/contexts/AppModeContext";
@@ -20,7 +20,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Check, Copy, NotebookText, PhoneCall, Tags, UsersRound } from "lucide-react";
 import { EMPTY_FORM, type Contact, type ContactFilter } from "./useFactoryContactsStateModel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { factoryStaffCatalog, factoryStaffText } from "@/i18n/catalog/factory-staff";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 export { CONTACT_COLUMNS, type Contact, type ContactFilter } from "./useFactoryContactsStateModel";
 
 export function roleAccent(role: string): string {
@@ -65,12 +65,10 @@ function fetchContacts(modeApiRequest: ReturnType<typeof getApiRequest>, signal:
 
 export function useFactoryContactsState() {
   const { t } = useModuleTranslation(factoryStaffCatalog);
-  const formId = useId();
   const recordChanges = useExistingRecordChangeAccess();
   const canCreateContact = recordChanges.canCreate("POST", "/api/factory/contacts");
   const appMode = useAppMode();
   const modeApiRequest = getApiRequest(appMode);
-  const queryClient = useQueryClient();
   const { toast } = useToast();
   const { execute: executeSave, pending: saving } = useSingleFlightAction();
   const { selectedCompany } = useCompany();
@@ -166,17 +164,16 @@ export function useFactoryContactsState() {
     errorTitle: t("factory-staff.saveFailed"),
   });
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useSaveAction({
     mutationFn: async (id: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       await modeApiRequest("DELETE", `/api/factory/contacts/${id}`);
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/contacts"] });
-      toast({ title: t("factory-staff.contactDeleted") });
-      setDeleteTarget(null);
-    },
-    onError: createDeleteOnError({ toast, t }),
+    invalidate: [["/api/factory/contacts"]],
+    success: t("factory-staff.contactDeleted"),
+    onSaved: () => setDeleteTarget(null),
+    errorTitle: t("factory-staff.deleteFailed"),
+    errorText: () => t("factory-staff.couldNotDeleteContact"),
   });
 
   const openNew = () => {
@@ -240,7 +237,6 @@ export function useFactoryContactsState() {
     editingContact,
     filtered,
     form,
-    formId,
     handleSubmit,
     isLoading,
     openEdit,
@@ -248,7 +244,6 @@ export function useFactoryContactsState() {
     pageSize,
     pages,
     prefs,
-    queryClient,
     recordChanges,
     removeNumber,
     safePage,
@@ -287,20 +282,4 @@ function useFiltered(contacts: Contact[], search: string, contactFilter: Contact
       }),
     [contacts, search, contactFilter]
   );
-}
-
-function createDeleteOnError({
-  toast,
-  t,
-}: {
-  toast: ReturnType<typeof useToast>["toast"];
-  t: typeof factoryStaffText;
-}) {
-  return () => {
-    toast({
-      title: t("factory-staff.deleteFailed"),
-      description: t("factory-staff.couldNotDeleteContact"),
-      variant: "destructive",
-    });
-  };
 }

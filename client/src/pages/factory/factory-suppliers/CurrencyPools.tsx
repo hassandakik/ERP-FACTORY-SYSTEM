@@ -1,37 +1,9 @@
-import { formatKg } from "@/lib/format";
-import type { CurrencyGroup } from "./factorySupplierTypes";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ArrowRightLeft } from "lucide-react";
-import { StatementResponse } from "./factorySupplierTypes";
-import type { useFactorySuppliersModel } from "./useFactorySuppliersModel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySuppliersCatalog } from "@/i18n/catalog/factory-suppliers";
-
-type SuppliersModel = ReturnType<typeof useFactorySuppliersModel>;
-type FxConversionForm = SuppliersModel["fxConversionForm"];
-
-interface CurrencyPoolsProps {
-  statementData: StatementResponse;
-  statementSupplierId: number;
-  collapsedStmtSections: Set<string>;
-  toggleStmtSection: (key: string) => void;
-  today: string;
-  formatNum: (val: string) => string;
-  setFxSourceType: (val: "supplier" | "commission" | "both") => void;
-  setFxConversionForm: SuppliersModel["setFxConversionForm"];
-  setFxConversionOpen: (val: boolean) => void;
-  openFxConversionDialog: (
-    fromSupplierId: number,
-    toSupplierId: number,
-    currencyCode: string,
-    netPayable: string,
-    totalCommission?: string
-  ) => void;
-  /** False for read-only company roles: no FX settle/transfer actions. */
-  canRecordFxTransfer?: boolean;
-}
+import { DataTable } from "@/components/ui/data-table";
+import { type CurrencyPoolsProps, SettlePoolButton, poolColumns } from "./currencyPoolColumns";
 
 export function CurrencyPools({
   statementData,
@@ -65,163 +37,26 @@ export function CurrencyPools({
       </div>
       {!collapsedStmtSections.has("currencyPools") && (
         <div>
-          <div className="table-responsive">
-            <Table mobileLayout="cards">
-              <CurrencyPoolsTableHeader />
-              <TableBody>
-                {statementData.currencyGroups.map((group) => {
-                  const { hasCommission, isCommissionOnly, isCrossFreightPool } = classifyCurrencyGroup(group);
-                  const netPay = parseFloat(group.netPayable);
-                  const isOverpaid = netPay < -0.005;
-                  const { ccPrefix, autoSettledFreight } = summarizeFreight(group);
-                  const isAutoSettled = autoSettledFreight > 0.005 && Math.abs(netPay) <= 0.005;
-                  const renderTableCell = () => (
-                    <TableCell className="font-semibold">
-                      <Badge variant="outline">{group.currencyCode}</Badge>
-                      {isCommissionOnly && (
-                        <span className="ms-2 text-xs text-muted-foreground">{t("factory-suppliers.commission")}</span>
-                      )}
-                      {isCrossFreightPool && hasCommission && !isAutoSettled && (
-                        <span className="ms-2 text-xs text-muted-foreground">
-                          {t("factory-suppliers.freightCommission")}
-                        </span>
-                      )}
-                      {isAutoSettled && (
-                        <span className="ms-2 text-xs text-muted-foreground">
-                          {t("factory-suppliers.freightInBrokerPool")}
-                        </span>
-                      )}
-                    </TableCell>
-                  );
-                  return (
-                    <TableRow key={group.currencyCode}>
-                      {renderTableCell()}
-                      <TableCell className="text-end text-sm tabular-nums">
-                        {isCrossFreightPool ? "—" : group.containers.length}
-                      </TableCell>
-                      <TableCell className="text-end text-sm tabular-nums">
-                        {isCrossFreightPool ? "—" : formatKg(group.totalKg, 0)}
-                      </TableCell>
-                      <TableCell className="text-end text-sm tabular-nums font-medium">
-                        {isCrossFreightPool
-                          ? (() => {
-                              const totalFreight = parseFloat(group.totalFreight || "0");
-                              if (isAutoSettled) {
-                                return (
-                                  <span className="text-muted-foreground">
-                                    {ccPrefix}
-                                    {formatNum(String(totalFreight.toFixed(2)))}
-                                  </span>
-                                );
-                              }
-                              const remComm = parseFloat(group.remainingCommission || group.totalCommission || "0");
-                              const remainingFreight = Math.max(0, netPay - remComm);
-                              const freightSettled = remainingFreight < totalFreight - 0.005;
-                              return (
-                                <span className="text-warning-soft-foreground">
-                                  {freightSettled ? (
-                                    <>
-                                      {ccPrefix}
-                                      {formatNum(String(remainingFreight.toFixed(2)))}
-                                      <span className="text-xs text-muted-foreground ms-1 line-through">
-                                        {formatNum(String(totalFreight.toFixed(2)))}
-                                      </span>
-                                    </>
-                                  ) : (
-                                    <>
-                                      {ccPrefix}
-                                      {formatNum(String(totalFreight.toFixed(2)))}
-                                    </>
-                                  )}
-                                </span>
-                              );
-                            })()
-                          : `${ccPrefix}${formatNum(group.totalValue)}`}
-                      </TableCell>
-                      <TableCell className="text-end text-sm tabular-nums text-destructive">
-                        {renderCommission(group, ccPrefix, formatNum)}
-                      </TableCell>
-                      <TableCell className="text-end text-sm tabular-nums font-bold">
-                        {isAutoSettled ? (
-                          <span className="text-muted-foreground text-sm font-normal">
-                            {t("factory-suppliers.inBrokerPool")}
-                          </span>
-                        ) : isOverpaid ? (
-                          <span className="text-success-soft-foreground">
-                            {ccPrefix}
-                            {formatNum(String(Math.abs(netPay)))} CR
-                          </span>
-                        ) : (
-                          <>
-                            {ccPrefix}
-                            {formatNum(group.netPayable)}
-                          </>
-                        )}
-                        {canRecordFxTransfer &&
-                          !isAutoSettled &&
-                          (group.currencyCode !== "USD" || isCommissionOnly || isCrossFreightPool) &&
-                          (netPay > 0 || hasCommission) && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="ms-2 h-6 px-2 text-xs"
-                              onClick={() => {
-                                const hasBalance = netPay > 0;
-                                const netPayStr = hasBalance ? group.netPayable : "0";
-                                const toSupId = statementData.supplier.parentId || statementSupplierId;
-                                let form: FxConversionForm;
-                                let sourceType: string;
-                                if (isCrossFreightPool) {
-                                  form = {
-                                    fromSupplierId: statementSupplierId,
-                                    toSupplierId: toSupId,
-                                    selectedCurrency: group.currencyCode,
-                                    amount: netPayStr,
-                                    availableBalance: netPayStr,
-                                    supplierBalance: netPayStr,
-                                    commissionBalance: group.totalCommission,
-                                    fxRateToUsd: group.currencyCode === "USD" ? "1" : "",
-                                    date: today,
-                                    effectiveDate: "",
-                                    notes: hasCommission ? "Freight + commission settlement" : "Freight settlement",
-                                  };
-                                  sourceType = hasCommission ? "both" : "supplier";
-                                } else {
-                                  const resolveSupplierIdStatementSup = () => ({
-                                    fromSupplierId: statementSupplierId,
-                                    toSupplierId: toSupId,
-                                    selectedCurrency: group.currencyCode,
-                                    amount: hasBalance ? group.netPayable : group.totalCommission,
-                                    availableBalance: hasBalance ? group.netPayable : group.totalCommission,
-                                    supplierBalance: hasBalance ? group.netPayable : "0",
-                                    commissionBalance: group.totalCommission,
-                                    fxRateToUsd: group.currencyCode === "USD" ? "1" : "",
-                                    date: today,
-                                    effectiveDate: "",
-                                    notes: "",
-                                  });
-                                  form = resolveSupplierIdStatementSup();
-                                  sourceType = hasBalance ? "supplier" : "commission";
-                                }
-                                setFxConversionForm(form);
-                                setFxSourceType(sourceType as "supplier" | "commission" | "both");
-                                setFxConversionOpen(true);
-                              }}
-                              data-testid={`button-convert-${group.currencyCode}`}
-                            >
-                              <ArrowRightLeft className="h-3 w-3 me-1" />
-                              {group.currencyCode === "USD"
-                                ? t("factory-suppliers.transfer")
-                                : t("factory-suppliers.settle")}
-                            </Button>
-                          )}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </div>
+          <DataTable
+            columns={poolColumns(t, formatNum, (group) => {
+              if (canRecordFxTransfer)
+                return (
+                  <SettlePoolButton
+                    group={group}
+                    statementData={statementData}
+                    statementSupplierId={statementSupplierId}
+                    today={today}
+                    setFxSourceType={setFxSourceType}
+                    setFxConversionForm={setFxConversionForm}
+                    setFxConversionOpen={setFxConversionOpen}
+                  />
+                );
+              return null;
+            })}
+            rows={statementData.currencyGroups}
+            rowKey={(group) => group.currencyCode}
+            wrapperClassName="rounded-none border-0"
+          />
         </div>
       )}
     </div>
@@ -280,62 +115,4 @@ function SettleFxToBrokerButton({
       {statementData.supplier.parentId ? t("factory-suppliers.settleFxToBroker") : t("factory-suppliers.settleFxToEur")}
     </Button>
   );
-}
-
-function CurrencyPoolsTableHeader() {
-  const { t } = useModuleTranslation(factorySuppliersCatalog);
-  return (
-    <TableHeader className="sticky top-0 z-30">
-      <TableRow className="bg-muted border-b-2 border-border/60 hover:bg-muted">
-        <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-          {t("factory-suppliers.currency")}
-        </TableHead>
-        <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-          {t("factory-suppliers.containers2")}
-        </TableHead>
-        <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-          {t("factory-suppliers.totalWeight")}
-        </TableHead>
-        <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-          {t("factory-suppliers.grossValue")}
-        </TableHead>
-        <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-          {t("factory-suppliers.commission")}
-        </TableHead>
-        <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-          {t("factory-suppliers.netPayable")}
-        </TableHead>
-      </TableRow>
-    </TableHeader>
-  );
-}
-
-function renderCommission(group: CurrencyGroup, ccPrefix: string, formatNum: (val: string) => string) {
-  return parseFloat(group.totalCommission) > 0 ? (
-    <span>
-      {ccPrefix}
-      {formatNum(group.remainingCommission ?? group.totalCommission)}
-      {group.remainingCommission != null &&
-        parseFloat(group.remainingCommission) < parseFloat(group.totalCommission) && (
-          <span className="text-xs text-muted-foreground ms-1 line-through">{formatNum(group.totalCommission)}</span>
-        )}
-    </span>
-  ) : (
-    "—"
-  );
-}
-
-function summarizeFreight(group: CurrencyGroup) {
-  const ccPrefix = group.currencyCode !== "USD" ? `${group.currencyCode} ` : "$";
-  const autoSettledFreight = parseFloat(group.autoSettledFreight || "0");
-  return { ccPrefix, autoSettledFreight };
-}
-
-function classifyCurrencyGroup(group: CurrencyGroup) {
-  const hasFreight = parseFloat(group.totalFreight || "0") > 0.005;
-  const hasCommission = parseFloat(group.totalCommission) > 0.005;
-  const noContainers = group.containers.length === 0;
-  const isCommissionOnly = noContainers && hasCommission && !hasFreight;
-  const isCrossFreightPool = noContainers && hasFreight;
-  return { hasCommission, isCommissionOnly, isCrossFreightPool };
 }

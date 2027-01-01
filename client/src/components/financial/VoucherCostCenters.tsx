@@ -1,13 +1,12 @@
+import { useFormDialogForm, useFormDialogValue } from "@/components/form-dialog/useFormDialogForm";
+import { z } from "zod";
 import { ErrorText } from "@/components/error-help/ErrorText";
-import { errorToast } from "@/lib/errorToast";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useEffect, useMemo, useState } from "react";
 import Decimal from "decimal.js";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useAppMode } from "@/contexts/AppModeContext";
-import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Layers3 } from "lucide-react";
@@ -18,9 +17,11 @@ import type {
   VoucherExpenseEntries,
 } from "@/api/costCentersApi";
 import { readCostCenterApi, writeCostCenterApi } from "@/api/costCentersApi";
-import { CostCenterEntryEditorDialog, d, money, apiError, type DraftSplit } from "./CostCenterEntryEditorDialog";
+import { CostCenterEntryEditorDialog, d, money, apiError } from "./CostCenterEntryEditorDialog";
+import type { DraftSplit } from "./CostCenterSplitParts";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { financialCatalog, financialText as t } from "@/i18n/catalog/financial";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 /** Before the reviewed cost-center migrations are applied the API answers 503. */
 function notInstalled(e: unknown): boolean {
@@ -33,6 +34,15 @@ function notInstalled(e: unknown): boolean {
 export function costCenterAccessDenied(e: unknown): boolean {
   return (e as { status?: unknown } | null)?.status === 403;
 }
+
+/** A split needs a cost center and a positive amount of at most six decimals. */
+const isCompleteSplit = (s: DraftSplit) =>
+  Boolean(s.costCenterId) && /^(?:0|[1-9]\d{0,13})(?:\.\d{1,6})?$/.test(s.amountNative) && d(s.amountNative).gt(0);
+
+const allocationSchema = z.object({
+  draft: z.custom<DraftSplit[]>(),
+  reason: z.string(),
+});
 
 export function CostCenterEntryEditor({
   entry,
@@ -48,12 +58,12 @@ export function CostCenterEntryEditor({
   sourceType?: "voucher_entry" | "factory_daybook";
 }) {
   const { selectedCompany } = useCompany();
-  const { toast } = useToast();
   const companyId = selectedCompany?.id;
   const role = selectedCompany?.role || "";
   const canEdit = hasRolePermission(role, "system.developer");
-  const [draft, setDraft] = useState<DraftSplit[]>([]);
-  const [reason, setReason] = useState("Allocate cost center");
+  const form = useFormDialogForm(allocationSchema, { draft: [], reason: "Allocate cost center" });
+  const [draft, setDraft] = useFormDialogValue(form, "draft");
+  const reason = form.watch("reason");
   const [dirty, setDirty] = useState(false);
   const key = [apiBase, companyId, sourceType, entry.entryId];
   const {
@@ -74,13 +84,11 @@ export function CostCenterEntryEditor({
   });
   useEffect(() => {
     if (!source || dirty) return;
-    setDraft(
-      source.splits.map((s) => ({
-        costCenterId: String(s.costCenterId),
-        amountNative: s.amountNative,
-      }))
-    );
-  }, [source, dirty]);
+    form.reset({
+      ...form.getValues(),
+      draft: source.splits.map((s) => ({ costCenterId: String(s.costCenterId), amountNative: s.amountNative })),
+    });
+  }, [source, dirty, form]);
   const hasAutoSplits = source?.splits.some((s) => s.allocationOrigin === "AUTO") ?? false;
   const nativeTotal = d(source?.totalNative || entry.amountNative);
   const baseTotal = d(source?.totalBase || entry.amountBase);
@@ -91,9 +99,7 @@ export function CostCenterEntryEditor({
   const remainder = nativeTotal.minus(usedNative);
   const duplicated =
     new Set(draft.map((s) => s.costCenterId).filter(Boolean)).size !== draft.filter((s) => s.costCenterId).length;
-  const invalid = draft.some(
-    (s) => !s.costCenterId || !/^(?:0|[1-9]\d{0,13})(?:\.\d{1,6})?$/.test(s.amountNative) || !d(s.amountNative).gt(0)
-  );
+  const invalid = draft.some((s) => !isCompleteSplit(s));
   const archived = new Set((catalog?.costCenters || []).filter((c) => !c.active).map((c) => String(c.id)));
   const includesArchived = draft.some((s) => archived.has(s.costCenterId));
   const valid =
@@ -126,19 +132,22 @@ export function CostCenterEntryEditor({
     });
     return { reason: reason.trim(), splits };
   }
-  const save = useMutation({
+  const save = useSaveAction({
     mutationFn: () =>
       writeCostCenterApi("PUT", apiBase + "/allocations/" + sourceType + "/" + entry.entryId, toPayload()),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: [apiBase, companyId] });
-      await onSaved();
-      toast({ title: t("financial.costCentersSaved"), description: t("financial.postedVoucherAccount") });
+    invalidate: [[apiBase, companyId]],
+    waitForRefresh: true,
+    success: { title: t("financial.costCentersSaved"), description: t("financial.postedVoucherAccount") },
+    onSaved: () => {
+      void onSaved();
       onClose();
     },
-    onError: (e) => toast(errorToast(t("financial.cannotSaveAllocation"), apiError(e))),
+    errorTitle: t("financial.cannotSaveAllocation"),
+    errorText: apiError,
   });
   return (
     <CostCenterEntryEditorDialog
+      form={form}
       save={save}
       onClose={onClose}
       entry={entry}
@@ -158,8 +167,6 @@ export function CostCenterEntryEditor({
       remainder={remainder}
       duplicated={duplicated}
       includesArchived={includesArchived}
-      reason={reason}
-      setReason={setReason}
       source={source}
       valid={valid}
     />

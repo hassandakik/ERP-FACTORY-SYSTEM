@@ -2,12 +2,13 @@ import { useEffect, useState, type RefObject } from "react";
 import { Camera, Loader2, Upload, Webcam } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { cn } from "@/lib/utils";
 import { uploadRetailPhoto } from "./retailPhotoUpload";
 import { MAX_VARIANT_IMAGES, type RetailVariant } from "./retailInventoryTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog, retailText } from "@/i18n/catalog/retail";
+import { refreshListsAndWait, refreshGroups } from "@/lib/refreshGroups";
 
 export type Placement = "overlay" | "inline";
 
@@ -39,13 +40,7 @@ export async function appendVariantPhoto(productId: number, variantId: number, f
 
 /** Refreshes every retail view that shows product photos. */
 export async function refreshRetailPhotoQueries() {
-  await Promise.all([
-    queryClient.invalidateQueries({ queryKey: ["retail-products"] }),
-    queryClient.invalidateQueries({ queryKey: ["retail-catalog-navigation"] }),
-    queryClient.invalidateQueries({ queryKey: ["retail-catalog-facets"] }),
-    queryClient.invalidateQueries({ queryKey: ["retail-product"] }),
-    queryClient.invalidateQueries({ queryKey: ["retail-pos-items"] }),
-  ]);
+  await refreshListsAndWait(refreshGroups.retailCatalog);
 }
 
 export function QuickPhotoTrigger({

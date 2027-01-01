@@ -25,7 +25,6 @@ const dateCorrectionSchema = z.object({
   date: requiredText(),
 });
 
-
 function linkedOffloadToastTitle(data: { reversed?: boolean; optional?: boolean }) {
   if (data.reversed) return intercompanyText("intercompany.offloadReversedEnterThe");
   return data.optional
@@ -120,7 +119,9 @@ async function confirmReverseOffload(offload: OffloadDetailData, submit: Submit)
   if (
     await confirmAction({
       title: intercompanyText("intercompany.reverseOffloadAndReturn"),
-      description: offload.linkedPartialReturn ? intercompanyText("intercompany.reopenReturned") : intercompanyText("intercompany.thisRemovesTheOriginal"),
+      description: offload.linkedPartialReturn
+        ? intercompanyText("intercompany.reopenReturned")
+        : intercompanyText("intercompany.thisRemovesTheOriginal"),
       confirmText: intercompanyText("intercompany.reverseOffload"),
       tone: "destructive",
       details: [
@@ -129,7 +130,12 @@ async function confirmReverseOffload(offload: OffloadDetailData, submit: Submit)
       ],
     })
   )
-    submit("reverse", offload.linkedPartialReturn ? `Reopen net purchase orders retaining credit ${offload.linkedPartialReturn.revisionId} version ${offload.linkedTradeVersion}` : "Reverse mistaken offload to enter corrected charges");
+    submit(
+      "reverse",
+      offload.linkedPartialReturn
+        ? `Reopen net purchase orders retaining credit ${offload.linkedPartialReturn.revisionId} version ${offload.linkedTradeVersion}`
+        : "Reverse mistaken offload to enter corrected charges"
+    );
 }
 
 interface ControlButtonsProps {
@@ -222,8 +228,7 @@ export function LinkedReceiptCorrectionControls({ offload }: { offload: OffloadD
           submit("correct-date", `Correct linked offload date from ${originalDay} to ${values.date}`, values.date)
         }
         pending={pending}
-        submitDisabled={!date || date === originalDay}
-        submitLabel={t("intercompany.confirm")}
+        submit={{ disabled: !date || date === originalDay, label: t("intercompany.confirm") }}
         otherErrors="caller"
       >
         <FormTextField

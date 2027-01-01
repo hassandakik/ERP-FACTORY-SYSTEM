@@ -1,25 +1,21 @@
 // Extracted from ./SilentProductionDialog.tsx
 import { Button } from "@/components/ui/button";
 import { formatQuantity } from "@/lib/format";
-import { FileDown, Loader2, TrendingDown, TrendingUp } from "lucide-react";
+import { FileDown, TrendingDown, TrendingUp } from "lucide-react";
 import type { RefObject } from "react";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import type { SilentImportRow } from "./types";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { settingsDataToolsCatalog, settingsDataToolsText } from "@/i18n/catalog/settings-data-tools";
+import { settingsDataToolsCatalog } from "@/i18n/catalog/settings-data-tools";
 
-/** Preview + apply step of the Excel import mode; the dialog and useSilentAdjustmentImport own the state. */
+/** Preview step of the Excel import mode; the dialog and useSilentAdjustmentImport own the state. */
 export interface SilentImportPreviewProps {
-  applySilentImport: () => Promise<void>;
   exportSilentExcel: () => Promise<void>;
   exportSilentPDF: () => Promise<void>;
   setSilentImportPreview: (rows: SilentImportRow[]) => void;
-  setSilentProdOpen: (open: boolean) => void;
   silentImportFileRef: RefObject<HTMLInputElement | null>;
   silentImportPreview: SilentImportRow[];
-  silentProdApplying: boolean;
-  silentProdLocId: string;
 }
 
 function SilentImportPreviewRow({ row }: { row: SilentImportRow }) {
@@ -70,15 +66,11 @@ function SilentImportHeadings() {
 }
 
 export function SilentProductionDialogContent({
-  applySilentImport,
   exportSilentExcel,
   exportSilentPDF,
   setSilentImportPreview,
-  setSilentProdOpen,
   silentImportFileRef,
   silentImportPreview,
-  silentProdApplying,
-  silentProdLocId,
 }: SilentImportPreviewProps) {
   const { t } = useModuleTranslation(settingsDataToolsCatalog);
   return (
@@ -102,6 +94,7 @@ export function SilentProductionDialogContent({
         </div>
         <div className="flex gap-2">
           <Button
+            type="button"
             variant="outline"
             size="sm"
             onClick={voidAsync(exportSilentExcel)}
@@ -111,6 +104,7 @@ export function SilentProductionDialogContent({
             {t("settings-data-tools.excel")}
           </Button>
           <Button
+            type="button"
             variant="outline"
             size="sm"
             onClick={voidAsync(exportSilentPDF)}
@@ -120,6 +114,7 @@ export function SilentProductionDialogContent({
             PDF
           </Button>
           <Button
+            type="button"
             variant="ghost"
             size="sm"
             onClick={() => {
@@ -144,28 +139,6 @@ export function SilentProductionDialogContent({
             </tbody>
           </MobileCardsTable>
         </div>
-      </div>
-
-      <div className="flex gap-2">
-        <Button variant="outline" onClick={() => setSilentProdOpen(false)} data-testid="button-silent-import-cancel">
-          {t("settings-data-tools.cancel")}
-        </Button>
-        <Button
-          onClick={voidAsync(applySilentImport)}
-          disabled={
-            silentProdApplying || silentImportPreview.every((row) => row.status === "not_found") || !silentProdLocId
-          }
-          data-testid="button-silent-import-apply"
-        >
-          {silentProdApplying ? (
-            <>
-              <Loader2 className="h-4 w-4 me-2 animate-spin" />
-              {t("settings-data-tools.applying")}
-            </>
-          ) : (
-            settingsDataToolsText("settings-data-tools.applyAdjustments")
-          )}
-        </Button>
       </div>
     </div>
   );

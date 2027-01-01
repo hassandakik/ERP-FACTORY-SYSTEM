@@ -1,14 +1,19 @@
 // Extracted from ./useFactoryStockAllocationV5DataModel.ts
-import type { ClientErrorLike } from "@/lib/clientError";
-import { useState, useMemo, useRef, type Dispatch, type SetStateAction } from "react";
+import { useState, useMemo, useRef } from "react";
 import { useLocation, useSearch } from "wouter";
-import { useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { factorySalesCatalog, factorySalesText } from "@/i18n/catalog/factory-sales";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
+import { useSaveAction } from "@/hooks/use-save-action";
+
+/** Every new container needs its own name. */
+function containerNameProblem(names: string[]) {
+  if (names.some((name) => !name)) return "factory-sales.containerNamesMustNot";
+  return new Set(names).size === names.length ? null : "factory-sales.containerNamesMustBe";
+}
 
 export function useFactoryStockAllocationV5State() {
   const { t } = useModuleTranslation(factorySalesCatalog);
@@ -82,31 +87,23 @@ export function useFactoryStockAllocationV5State() {
     setCtNames((prev) => prev.map((n, i) => (i === idx ? val : n)));
   }
 
-  const addContainersMut = useMutation({
+  const addContainersMut = useSaveAction({
     mutationFn: ({ proformaId, names }: { proformaId: number; names: string[] }) =>
       apiRequest("POST", `/api/factory/v5/proforma/${proformaId}/add-containers`, { containerNames: names }),
-    onSuccess: createAddContainersOnSuccess({ toast, t, setAddCtDialog }),
-    onError: createAddContainersOnError({ toast, t }),
+    invalidate: [["/api/factory/v5/stock-allocation"]],
+    success: (_data, { names }) =>
+      t("factory-sales.addedContainers", { count: names.length, count2: String(names.length) }),
+    onSaved: () => setAddCtDialog(null),
+    errorTitle: t("factory-sales.errorAddingContainers"),
+    errorFallback: t("factory-sales.unknownError"),
   });
 
   function submitAddContainers() {
     if (!addCtDialog) return;
     const trimmed = ctNames.map((n) => n.trim());
-    if (trimmed.some((n) => !n)) {
-      toast({
-        title: t("factory-sales.validationError"),
-        description: t("factory-sales.containerNamesMustNot"),
-        variant: "destructive",
-      });
-      return;
-    }
-    const uniq = new Set(trimmed);
-    if (uniq.size !== trimmed.length) {
-      toast({
-        title: t("factory-sales.validationError"),
-        description: t("factory-sales.containerNamesMustBe"),
-        variant: "destructive",
-      });
+    const problem = containerNameProblem(trimmed);
+    if (problem) {
+      toast({ title: t("factory-sales.validationError"), description: t(problem), variant: "destructive" });
       return;
     }
     addContainersMut.mutate({ proformaId: addCtDialog.proformaId, names: trimmed });
@@ -118,10 +115,13 @@ export function useFactoryStockAllocationV5State() {
     proformaName: string;
   } | null>(null);
 
-  const closeProformaMut = useMutation({
+  const closeProformaMut = useSaveAction({
     mutationFn: (proformaId: number) => apiRequest("PATCH", `/api/factory/v5/proforma/${proformaId}/close`, {}),
-    onSuccess: createCloseProformaOnSuccess({ toast, t, setCloseDialog }),
-    onError: createCloseProformaOnError({ toast, t }),
+    invalidate: [["/api/factory/v5/stock-allocation"]],
+    success: t("factory-sales.proformaClosed"),
+    onSaved: () => setCloseDialog(null),
+    errorTitle: t("factory-sales.errorClosingProforma"),
+    errorFallback: t("factory-sales.unknownError"),
   });
   return {
     toast,
@@ -168,69 +168,5 @@ export function useFactoryStockAllocationV5State() {
     closeDialog,
     setCloseDialog,
     closeProformaMut,
-  };
-}
-
-function createAddContainersOnError({
-  toast,
-  t,
-}: {
-  toast: ReturnType<typeof useToast>["toast"];
-  t: typeof factorySalesText;
-}) {
-  return (err: ClientErrorLike) => {
-    toast({
-      title: t("factory-sales.errorAddingContainers"),
-      description: err.message ?? t("factory-sales.unknownError"),
-      variant: "destructive",
-    });
-  };
-}
-
-function createCloseProformaOnError({
-  toast,
-  t,
-}: {
-  toast: ReturnType<typeof useToast>["toast"];
-  t: typeof factorySalesText;
-}) {
-  return (err: ClientErrorLike) => {
-    toast({
-      title: t("factory-sales.errorClosingProforma"),
-      description: err.message ?? t("factory-sales.unknownError"),
-      variant: "destructive",
-    });
-  };
-}
-
-function createAddContainersOnSuccess({
-  toast,
-  t,
-  setAddCtDialog,
-}: {
-  toast: ReturnType<typeof useToast>["toast"];
-  t: typeof factorySalesText;
-  setAddCtDialog: Dispatch<SetStateAction<{ proformaId: number; proformaName: string; existingCount: number } | null>>;
-}) {
-  return (_data: Response, { names }: { proformaId: number; names: string[] }) => {
-    toast({ title: t("factory-sales.addedContainers", { count: names.length, count2: String(names.length) }) });
-    setAddCtDialog(null);
-    void queryClient.invalidateQueries({ queryKey: ["/api/factory/v5/stock-allocation"] });
-  };
-}
-
-function createCloseProformaOnSuccess({
-  toast,
-  t,
-  setCloseDialog,
-}: {
-  toast: ReturnType<typeof useToast>["toast"];
-  t: typeof factorySalesText;
-  setCloseDialog: Dispatch<SetStateAction<{ proformaId: number; proformaName: string } | null>>;
-}) {
-  return () => {
-    toast({ title: t("factory-sales.proformaClosed") });
-    setCloseDialog(null);
-    void queryClient.invalidateQueries({ queryKey: ["/api/factory/v5/stock-allocation"] });
   };
 }

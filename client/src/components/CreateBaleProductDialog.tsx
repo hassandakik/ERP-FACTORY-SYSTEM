@@ -1,17 +1,15 @@
 import { BaleGradeOptions } from "@/components/BaleGradeOptions";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { NumericInput } from "@/components/ui/numeric-input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Palette } from "lucide-react";
 import { useCreateBaleProductDialogState, type CreateBaleProductDialogProps } from "./useCreateBaleProductDialogState";
-import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { stockItemsCatalog } from "@/i18n/catalog/stock-items";
 import { productNamesCatalog } from "@/i18n/catalog/product-names";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormTextField, FormNumberField } from "@/components/form-dialog/FormDialogFields";
 
 export function CreateBaleProductDialog({ open, onOpenChange, adminAuth }: CreateBaleProductDialogProps) {
   const { t: mt } = useModuleTranslation(productNamesCatalog);
@@ -22,176 +20,103 @@ export function CreateBaleProductDialog({ open, onOpenChange, adminAuth }: Creat
   });
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{t("stock.bale.createBaleProduct")}</DialogTitle>
-          <DialogDescription>{t("stock.bale.languageNote")}</DialogDescription>
-        </DialogHeader>
-
-        <Form {...form}>
-          <form
-            onSubmit={voidAsync(
-              form.handleSubmit((data) => {
-                if (canCreateProduct) createMutation.mutate(data);
-              })
-            )}
-            className="space-y-4"
-            noValidate
-          >
-            <FormField
-              control={form.control}
-              name="grade"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t("stock.bale.grade")}</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger data-testid="select-create-grade">
-                        <SelectValue placeholder={t("stock.bale.selectGrade")} />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <BaleGradeOptions />
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <div className="grid gap-4 md:grid-cols-2">
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t("stock.bale.productNameEnglish")}</FormLabel>
-                    <FormControl>
-                      <Input {...field} placeholder={mt("product-names.menBagCream20kg")} data-testid="input-name" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="nameAr"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>اسم المنتج — العربية</FormLabel>
-                    <FormControl>
-                      <Input {...field} placeholder="حقيبة رجالية كريمي 20 كغ" dir="rtl" data-testid="input-name-ar" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="categoryId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t("stock.bale.category")}</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger data-testid="select-category">
-                          <SelectValue placeholder={t("stock.bale.selectCategory")} />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="none">{t("stock.bale.uncategorized")}</SelectItem>
-                        {categories
-                          ?.filter((category) => category.isActive)
-                          .map((category) => (
-                            <SelectItem key={category.id} value={String(category.id)}>
-                              {category.nameAr && category.nameAr !== category.name
-                                ? `${category.name} / ${category.nameAr}`
-                                : category.name}
-                            </SelectItem>
-                          ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="weightPerBaleKg"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t("stock.bale.weightBaleKg")}</FormLabel>
-                    <FormControl>
-                      <NumericInput {...field} placeholder="45" step="0.01" data-testid="input-weight" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            <FormField
-              control={form.control}
-              name="source"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t("stock.bale.source")}</FormLabel>
-                  <FormControl>
-                    <Input
-                      {...field}
-                      placeholder={t("stock.bale.sourceHint")}
-                      list="create-product-sources"
-                      data-testid="input-source"
-                    />
-                  </FormControl>
-                  <datalist id="create-product-sources">
-                    {sources.map((source) => (
-                      <option key={source} value={source} />
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      form={form}
+      submit={{
+        whenInvalid: true,
+        label: mt("product-names.createProduct"),
+        pendingLabel: mt("product-names.creating"),
+        hidden: !canCreateProduct,
+        testId: "button-submit",
+      }}
+      onSubmit={(data) => (canCreateProduct ? createMutation.mutateAsync(data) : undefined)}
+      otherErrors="caller"
+      title={t("stock.bale.createBaleProduct")}
+      description={t("stock.bale.languageNote")}
+      cancel={{ label: t("stock.bale.cancel"), testId: "button-cancel" }}
+      pending={createMutation.isPending}
+      contentClassName="max-w-2xl max-h-[90vh] overflow-y-auto"
+    >
+      <GradeAndNameFields control={form.control} />
+      <div className="grid grid-cols-2 gap-4">
+        <FormField
+          control={form.control}
+          name="categoryId"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>{t("stock.bale.category")}</FormLabel>
+              <Select onValueChange={field.onChange} value={field.value}>
+                <FormControl>
+                  <SelectTrigger data-testid="select-category">
+                    <SelectValue placeholder={t("stock.bale.selectCategory")} />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  <SelectItem value="none">{t("stock.bale.uncategorized")}</SelectItem>
+                  {categories
+                    ?.filter((category) => category.isActive)
+                    .map((category) => (
+                      <SelectItem key={category.id} value={String(category.id)}>
+                        {category.nameAr && category.nameAr !== category.name
+                          ? `${category.name} / ${category.nameAr}`
+                          : category.name}
+                      </SelectItem>
                     ))}
-                  </datalist>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormNumberField
+          control={form.control}
+          name="weightPerBaleKg"
+          label={t("stock.bale.weightBaleKg")}
+          inputProps={{ placeholder: "45", step: "0.01" }}
+          testId="input-weight"
+        />
+      </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="sellingPrice"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t("stock.bale.sellingPrice")}</FormLabel>
-                    <FormControl>
-                      <NumericInput {...field} step="0.01" min="0" data-testid="input-selling-price" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
+      <FormField
+        control={form.control}
+        name="source"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>{t("stock.bale.source")}</FormLabel>
+            <FormControl>
+              <Input
+                {...field}
+                placeholder={t("stock.bale.sourceHint")}
+                list="create-product-sources"
+                data-testid="input-source"
               />
-            </div>
+            </FormControl>
+            <datalist id="create-product-sources">
+              {sources.map((source) => (
+                <option key={source} value={source} />
+              ))}
+            </datalist>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
 
-            <ProductDescriptionFields control={form.control} />
+      <div className="grid grid-cols-2 gap-4">
+        <FormNumberField
+          control={form.control}
+          name="sellingPrice"
+          label={t("stock.bale.sellingPrice")}
+          inputProps={{ step: "0.01", min: "0" }}
+          testId="input-selling-price"
+        />
+      </div>
 
-            <LabelDesignColorField control={form.control} colors={colors} />
+      <ProductDescriptionFields control={form.control} />
 
-            <div className="flex justify-end gap-2 pt-1">
-              <Button type="button" variant="outline" onClick={() => onOpenChange(false)} data-testid="button-cancel">
-                {t("stock.bale.cancel")}
-              </Button>
-              {canCreateProduct && (
-                <Button type="submit" disabled={createMutation.isPending} data-testid="button-submit">
-                  {createMutation.isPending ? mt("product-names.creating") : mt("product-names.createProduct")}
-                </Button>
-              )}
-            </div>
-          </form>
-        </Form>
-      </DialogContent>
-    </Dialog>
+      <LabelDesignColorField control={form.control} colors={colors} />
+    </FormDialog>
   );
 }
 
@@ -274,5 +199,50 @@ function ProductDescriptionFields({ control }: { control: CreateBaleProductDialo
         )}
       />
     </div>
+  );
+}
+
+function GradeAndNameFields({ control }: { control: CreateBaleProductDialogState["form"]["control"] }) {
+  const { t: mt } = useModuleTranslation(productNamesCatalog);
+  const { t } = useModuleTranslation(stockItemsCatalog);
+  return (
+    <>
+      <FormField
+        control={control}
+        name="grade"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>{t("stock.bale.grade")}</FormLabel>
+            <Select onValueChange={field.onChange} value={field.value}>
+              <FormControl>
+                <SelectTrigger data-testid="select-create-grade">
+                  <SelectValue placeholder={t("stock.bale.selectGrade")} />
+                </SelectTrigger>
+              </FormControl>
+              <SelectContent>
+                <BaleGradeOptions />
+              </SelectContent>
+            </Select>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+      <div className="grid gap-4 md:grid-cols-2">
+        <FormTextField
+          control={control}
+          name="name"
+          label={t("stock.bale.productNameEnglish")}
+          inputProps={{ placeholder: mt("product-names.menBagCream20kg") }}
+          testId="input-name"
+        />
+        <FormTextField
+          control={control}
+          name="nameAr"
+          label="اسم المنتج — العربية"
+          inputProps={{ placeholder: "حقيبة رجالية كريمي 20 كغ", dir: "rtl" }}
+          testId="input-name-ar"
+        />
+      </div>
+    </>
   );
 }

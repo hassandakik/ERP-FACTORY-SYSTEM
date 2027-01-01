@@ -2,10 +2,10 @@ import { LabelledInput } from "@/components/ui/labelled-input";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
 // Extracted from ./UnifiedAccountingRollout.tsx to keep that module under the source-size cap.
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useLocation } from "wouter";
 import { useCompany } from "@/contexts/CompanyContext";
-import { useToast } from "@/hooks/use-toast";
 import { Label } from "@/components/ui/label";
 import { apiRequest } from "@/lib/queryClient";
 import { kinds, read, root, type Kind, type Mode, type Policy, type Readiness } from "./UnifiedAccountingRolloutTypes";
@@ -15,8 +15,8 @@ import {
   unifiedAccountingRolloutCatalog,
   type UnifiedAccountingRolloutMessageKey,
 } from "@/i18n/catalog/unified-accounting-rollout";
+import { refreshListsAndWait } from "@/lib/refreshGroups";
 import { doneToast } from "@/lib/errorToast";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function useUnifiedAccountingRolloutState() {
   const { t } = useModuleTranslation(unifiedAccountingRolloutCatalog);
@@ -24,8 +24,6 @@ export function useUnifiedAccountingRolloutState() {
   const prefix = path.startsWith("/factory/") ? "/factory" : path.startsWith("/properties/") ? "/properties" : "";
   const { selectedCompany } = useCompany(),
     companyId = selectedCompany?.id;
-  const { toast } = useToast(),
-    cache = useQueryClient();
   const [tab, setTab] = useHubQueryState({
     key: "tab",
     allowedValues: ["readiness", "reviews", "release", "phases"] as const,
@@ -50,15 +48,14 @@ export function useUnifiedAccountingRolloutState() {
     enabled: !!companyId,
     retry: false,
   });
-  const onError = saveErrorToast(toast, { title: t("unified-accounting-rollout.releaseActionRefused") });
-  const announce = (...[title, description]: UnifiedAccountingRolloutMessageKey[]) =>
-    toast(doneToast(t(title), t(description)));
-  const refresh = async () =>
-    Promise.all([
-      cache.invalidateQueries({ queryKey: [root + "/readiness"] }),
-      cache.invalidateQueries({ queryKey: [root + "/policy"] }),
-    ]);
-  const addReview = useMutation({
+  const done = (...[title, description]: UnifiedAccountingRolloutMessageKey[]) => doneToast(t(title), t(description));
+  const releaseAction = {
+    invalidate: [[root + "/readiness"], [root + "/policy"]],
+    waitForRefresh: true,
+    errorTitle: t("unified-accounting-rollout.releaseActionRefused"),
+  };
+  const refresh = () => refreshListsAndWait(releaseAction.invalidate);
+  const addReview = useSaveAction({
     mutationFn: async () => {
       if (!readiness.data?.deployedSha) throw new Error(t("unified-accounting-rollout.noDeployedShaFull"));
       const response = await apiRequest("POST", root + "/reviews", {
@@ -69,29 +66,26 @@ export function useUnifiedAccountingRolloutState() {
       });
       return response.json();
     },
-    onSuccess: async () => {
-      announce(
+    ...releaseAction,
+    success: () =>
+      done(
         "unified-accounting-rollout.externalEvidenceRecordSaved",
         "unified-accounting-rollout.thisRecordsHumanReview"
-      );
+      ),
+    onSaved: () => {
       setEvidenceReference("");
       setReviewNotes("");
-      await refresh();
     },
-    onError,
   });
-  const revoke = useMutation({
+  const revoke = useSaveAction({
     mutationFn: async (id: number) => {
       return (await apiRequest("POST", root + "/reviews/" + id + "/revoke", { reason: revokeReason })).json();
     },
-    onSuccess: async () => {
-      toast({ title: t("unified-accounting-rollout.releaseReviewRevokedPilot") });
-      setRevokeReason("");
-      await refresh();
-    },
-    onError,
+    ...releaseAction,
+    success: t("unified-accounting-rollout.releaseReviewRevokedPilot"),
+    onSaved: () => setRevokeReason(""),
   });
-  const changeMode = useMutation({
+  const changeMode = useSaveAction({
     mutationFn: async (mode: Mode) => {
       const response = await apiRequest("POST", root + "/mode", {
         mode,
@@ -100,16 +94,16 @@ export function useUnifiedAccountingRolloutState() {
       });
       return response.json();
     },
-    onSuccess: async () => {
-      announce(
+    ...releaseAction,
+    success: () =>
+      done(
         "unified-accounting-rollout.accountingReleasePolicyUpdated",
         "unified-accounting-rollout.noVoucherPostingsCurrency"
-      );
+      ),
+    onSaved: () => {
       setPolicyReason("");
       setConfirmation("");
-      await refresh();
     },
-    onError,
   });
   // Do not display or authorize controls from an in-flight response for a
   // previously selected company, even if a cache/browser boundary regresses.

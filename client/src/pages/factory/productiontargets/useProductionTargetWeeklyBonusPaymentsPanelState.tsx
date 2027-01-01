@@ -2,7 +2,7 @@
 import { defined } from "@shared/defined";
 import { useEffect, useMemo, useState } from "react";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useToast } from "@/hooks/use-toast";
 import { factoryApiRequest } from "@/lib/factoryApi";
@@ -98,10 +98,10 @@ export function useProductionTargetWeeklyBonusPaymentsPanelState({ initialDate }
   const allSelected = payable.length > 0 && payable.every((r) => selected.includes(Number(r.reviewId)));
   const total = chosen.reduce((sum, r) => sum + Number(r.approvedAmount), 0);
   const canPay = chosen.length > 0 && Boolean(accountId) && Boolean(paymentDate) && !isLoading;
-  const reconcile = useMutation({
+  const reconcile = useSaveAction({
     mutationFn: createReconcileRequest({ start, end }),
-    onSuccess: (data) => setAudit(data),
-    onError: createReconcileOnError({ toast, t }),
+    onSaved: (data) => setAudit(data),
+    errorTitle: t("factory-production.couldNotReconcileWeekly"),
   });
   const payment = useSaveAction({
     mutationFn: () => {
@@ -134,11 +134,11 @@ export function useProductionTargetWeeklyBonusPaymentsPanelState({ initialDate }
     onFailed: () => setConfirmOpen(false),
   });
   const reversal = useSaveAction({
-    mutationFn: () => {
+    mutationFn: (date: string) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return api("POST", base + "/" + defined(reverseRow, "weekly bonus payment to reverse").paymentId + "/reverse", {
         confirm: true,
-        reversalDate,
+        reversalDate: date,
         reason: "Weekly production bonus payment reversal confirmed by the operator",
       });
     },
@@ -231,19 +231,4 @@ function createReconcileRequest({ start, end }: { start: string; end: string }) 
       "GET",
       "/api/factory/production-target-bonuses/weekly-reconciliation?" + new URLSearchParams({ start, end }).toString()
     );
-}
-
-function createReconcileOnError({
-  toast,
-  t,
-}: {
-  toast: ReturnType<typeof useToast>["toast"];
-  t: typeof factoryProductionText;
-}) {
-  return (error: Error) =>
-    toast({
-      title: t("factory-production.couldNotReconcileWeekly"),
-      description: error.message,
-      variant: "destructive",
-    });
 }

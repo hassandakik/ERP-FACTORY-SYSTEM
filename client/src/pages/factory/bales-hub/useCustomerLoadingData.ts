@@ -3,7 +3,7 @@ import { defined } from "@shared/defined";
 import { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useClientTablePagination } from "@/hooks/use-client-table-pagination";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { V5Data } from "../factorystockallocationv5/types";
@@ -28,7 +28,6 @@ import { API } from "@/lib/api/endpoints";
 export function useCustomerLoadingData() {
   const mhd = useFactoryMhdView();
   const { toast } = useToast();
-  const queryClient = useQueryClient();
   const recordChanges = useExistingRecordChangeAccess();
   const canCreateProforma = recordChanges.canCreate("POST", "/api/factory/customer-proformas/bulk");
   const [customerId, setCustomerId] = useState("");
@@ -214,7 +213,6 @@ export function useCustomerLoadingData() {
     proformaDestination,
     proformaName,
     qtyRefs,
-    queryClient,
     safePage: paging.page,
     search,
     selectedProductIds,

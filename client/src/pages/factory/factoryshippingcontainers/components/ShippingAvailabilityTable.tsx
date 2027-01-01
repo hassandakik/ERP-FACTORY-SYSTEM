@@ -12,16 +12,15 @@ import { availabilityColumns, archivedAvailabilityColumns } from "../shippingCol
  * Extracted from FactoryShippingContainers.tsx during the Phase 4 god-file split.
  */
 import { Button } from "@/components/ui/button";
-import { ActionsHead } from "./ActionsHead";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ChevronDown, ChevronRight, Loader2, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronRight, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useShippingAvailabilityTableState } from "./useShippingAvailabilityTableState";
-import { ShippingAvailabilityTableContent } from "./ShippingAvailabilityTableContent";
 import { confirmDestructive } from "@/components/ConfirmHost";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog, factoryLoadingText, FactoryLoadingMessage } from "@/i18n/catalog/factory-loading";
+import { editableAvailabilityColumns } from "./editableAvailabilityColumns";
+import { scheduleRowProps, scheduleRows } from "./editableScheduleColumns";
 
 const deleteArchivedButton = (id: number) => ({
   "aria-label": factoryLoadingText("factory-loading.delete"),
@@ -119,32 +118,25 @@ function shippingAvailabilityTableColumns({
 
 export function ShippingAvailabilityTable() {
   const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
+  const state = useShippingAvailabilityTableState();
   const {
     recordChanges,
     canAddRow,
     editing,
-    setEditing,
     setAdding,
     adding,
     expanded,
     setExpanded,
     setArchivedExpanded,
     archivedExpanded,
-    newRow,
-    setNewRow,
     isLoading,
     isError,
     refetch,
     activeRows,
     archivedRows,
-    addMutation,
-    saveMutation,
     archiveMutation,
     deleteMutation,
-    startEdit,
-    handleAddKey,
-    handleEditKey,
-  } = useShippingAvailabilityTableState();
+  } = state;
   const selectedCompany = useOptionalCompany()?.selectedCompany;
   const canFilter = !isLoading && !isError && !adding && !editing;
   const scope = JSON.stringify([selectedCompany?.id, selectedCompany?.role, canFilter]);
@@ -160,65 +152,36 @@ export function ShippingAvailabilityTable() {
   const renderShippingAvailabilityTableContent = () => (
     <div className="overflow-x-auto">
       <div className="px-3 pt-2">{rules.controls}</div>
-      {rules.noMatches && (
-        <p className="px-3 py-2 text-sm text-muted-foreground">{t("factory-loading.noAvailabilityRowsMatch")}</p>
-      )}
-      <Table mobileLayout="cards" data-mobile-card-density="compact" className="text-xs">
-        <TableHeader>
-          <TableRow>
-            <TableHead className="text-xs w-36">{t("factory-loading.date")}</TableHead>
-            <TableHead className="text-xs">{t("factory-loading.shippingCompany")}</TableHead>
-            <TableHead className="text-xs w-40">{t("factory-loading.availableContainers")}</TableHead>
-            <TableHead className="text-xs">{t("factory-loading.note")}</TableHead>
-            <TableHead className="text-xs">{t("factory-loading.details")}</TableHead>
-            <ActionsHead className="text-xs w-40" />
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {isLoading ? (
-            <TableRow>
-              <TableCell colSpan={6} className="text-center py-6 text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin inline me-2" />
-                {t("factory-loading.loading3")}
-              </TableCell>
-            </TableRow>
-          ) : isError ? (
-            <TableRow>
-              <TableCell colSpan={6} className="text-center py-6 text-destructive">
-                {t("factory-loading.couldNotLoadAvailability")}{" "}
-                <Button size="sm" variant="outline" onClick={() => void refetch()}>
-                  {t("factory-loading.retry")}
-                </Button>
-              </TableCell>
-            </TableRow>
-          ) : activeRows.length === 0 && !adding ? (
-            <TableRow>
-              <TableCell colSpan={6} className="text-center py-6 text-muted-foreground">
-                {t("factory-loading.noActiveRowsClick")}
-              </TableCell>
-            </TableRow>
-          ) : (
-            <ShippingAvailabilityTableContent
-              activeRows={canFilter ? rules.filteredRows : activeRows}
-              adding={adding}
-              addMutation={addMutation}
-              archiveMutation={archiveMutation}
-              canAddRow={canAddRow}
-              deleteMutation={deleteMutation}
-              editing={editing}
-              handleAddKey={handleAddKey}
-              handleEditKey={handleEditKey}
-              newRow={newRow}
-              recordChanges={recordChanges}
-              saveMutation={saveMutation}
-              setAdding={setAdding}
-              setEditing={setEditing}
-              setNewRow={setNewRow}
-              startEdit={startEdit}
-            />
-          )}
-        </TableBody>
-      </Table>
+      <DataTable
+        className="text-xs"
+        wrapperClassName="rounded-none border-0"
+        columns={editableAvailabilityColumns(state, t)}
+        rows={scheduleRows(canFilter ? rules.filteredRows : activeRows, canAddRow && adding)}
+        rowKey={(row) => (row.kind === "entry" ? row.entry.id : "add")}
+        rowProps={(row) =>
+          scheduleRowProps(row, {
+            editingId: recordChanges.allowed ? (editing?.id ?? null) : null,
+            startEdit: recordChanges.allowed ? state.startEdit : undefined,
+            testId: "row-avail",
+          })
+        }
+        loading={isLoading}
+        loadingMessage={t("factory-loading.loading3")}
+        error={isError && !isLoading}
+        errorMessage={
+          <>
+            {t("factory-loading.couldNotLoadAvailability")}{" "}
+            <Button size="sm" variant="outline" onClick={() => void refetch()}>
+              {t("factory-loading.retry")}
+            </Button>
+          </>
+        }
+        emptyMessage={
+          activeRows.length === 0
+            ? t("factory-loading.noActiveRowsClick")
+            : t("factory-loading.noAvailabilityRowsMatch")
+        }
+      />
     </div>
   );
   return (

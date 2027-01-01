@@ -52,12 +52,14 @@ export function TransferProformaDialog({
         });
       }}
       pending={transferProformaMutation.isPending}
-      pendingLabel={t("factory-sales.transferring")}
-      submitLabel={t("factory-sales.transfer")}
+      submit={{
+        pendingLabel: t("factory-sales.transferring"),
+        label: t("factory-sales.transfer"),
+        testId: "button-confirm-transfer",
+      }}
       otherErrors="caller"
       contentClassName="max-w-md"
-      submitTestId="button-confirm-transfer"
-      cancelTestId="button-cancel-transfer"
+      cancel={{ testId: "button-cancel-transfer" }}
     >
       <div>
         <p className="text-sm font-medium mb-1">{t("factory-sales.currentCustomer")}</p>

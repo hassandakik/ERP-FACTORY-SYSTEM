@@ -68,9 +68,11 @@ export function DeductStockDialog({
       resetValues={EMPTY_DEDUCTION}
       onSubmit={(values) => wrapAdminAction(() => deduct(values), t("factory-raw.deductStock"))}
       pending={deductReceivedMutation.isPending}
-      submitLabel={t("factory-raw.confirmDeduction")}
-      pendingLabel={t("factory-raw.deducting")}
-      submitVariant="destructive"
+      submit={{
+        label: t("factory-raw.confirmDeduction"),
+        pendingLabel: t("factory-raw.deducting"),
+        variant: "destructive",
+      }}
       otherErrors="caller"
       contentClassName="max-w-md"
     >

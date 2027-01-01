@@ -20,6 +20,7 @@ import { CONTACT_COLUMNS, useFactoryContactsState, type Contact, type ContactFil
 import { FactoryContactsSectionContent } from "./FactoryContactsSectionContent";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStaffCatalog, factoryStaffText } from "@/i18n/catalog/factory-staff";
+import { refreshLists } from "@/lib/refreshGroups";
 
 export function FactoryContactsSection({
   canCreateContact,
@@ -35,7 +36,6 @@ export function FactoryContactsSection({
   pageSize,
   pages,
   prefs,
-  queryClient,
   recordChanges,
   safePage,
   search,
@@ -63,7 +63,6 @@ export function FactoryContactsSection({
   | "pageSize"
   | "pages"
   | "prefs"
-  | "queryClient"
   | "recordChanges"
   | "safePage"
   | "search"
@@ -202,7 +201,7 @@ export function FactoryContactsSection({
                 onVisibilityChange={(key, value) => setPrefs({ columns: { ...visibility, [key]: value } })}
                 onDensityChange={(value) => setPrefs({ density: value })}
               />
-              <RefreshContactsButton queryClient={queryClient} />
+              <RefreshContactsButton />
             </>
           }
         />
@@ -267,11 +266,7 @@ function NewContactButton({ openNew }: { openNew: () => void }) {
   );
 }
 
-function RefreshContactsButton({
-  queryClient,
-}: {
-  queryClient: ReturnType<typeof useFactoryContactsState>["queryClient"];
-}) {
+function RefreshContactsButton() {
   const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
     <Button
@@ -281,7 +276,7 @@ function RefreshContactsButton({
       aria-label={t("factory-staff.refreshContacts")}
       title={t("factory-staff.refreshContacts")}
       className="h-9 w-9"
-      onClick={() => void queryClient.invalidateQueries({ queryKey: ["/api/factory/contacts"] })}
+      onClick={() => refreshLists([["/api/factory/contacts"]])}
     >
       <RefreshCw className="h-4 w-4" aria-hidden="true" />
     </Button>

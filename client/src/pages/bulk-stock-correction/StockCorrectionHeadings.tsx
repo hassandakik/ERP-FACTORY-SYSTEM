@@ -1,27 +1,76 @@
 // Extracted from ./BulkStockCorrection.tsx
 import { Input } from "@/components/ui/input";
-import { TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+import { validQuantity, type CorrectionInput } from "./bulkStockCorrectionInput";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { bulkStockCorrectionCatalog } from "@/i18n/catalog/bulk-stock-correction";
 
-export function StockCorrectionHeadings() {
+type Match = {
+  voucherId: number;
+  voucherNumber: string;
+  lineId: number;
+  itemCode: string;
+  token: string;
+  produced: number;
+};
+export type CorrectionPreview = { match: Match | null; message: string };
+
+/** The pasted rows, the quantity to remove from each and the voucher found for it. */
+export function CorrectionRowsTable({
+  rows,
+  preview,
+  disabled,
+  onRemoveChange,
+}: {
+  rows: readonly CorrectionInput[];
+  preview: readonly CorrectionPreview[];
+  disabled: boolean;
+  onRemoveChange: (index: number, remove: string) => void;
+}) {
   const { t } = useModuleTranslation(bulkStockCorrectionCatalog);
   return (
-    <TableHeader>
-      <TableRow>
-        {[
-          t("bulk-stock-correction.date"),
-          t("bulk-stock-correction.location"),
-          t("bulk-stock-correction.item"),
-          t("bulk-stock-correction.produced"),
-          t("bulk-stock-correction.qtyToRemove"),
-          t("bulk-stock-correction.remaining"),
-          t("bulk-stock-correction.originalVoucherStatus"),
-        ].map((label) => (
-          <TableHead key={label}>{label}</TableHead>
-        ))}
-      </TableRow>
-    </TableHeader>
+    <DataTable
+      rows={rows}
+      rowKey={(_row, index) => index}
+      columns={[
+        { id: "date", header: t("bulk-stock-correction.date"), cell: (r) => r.date },
+        { id: "location", header: t("bulk-stock-correction.location"), cell: (r) => r.location },
+        { id: "item", header: t("bulk-stock-correction.item"), phone: "title", cell: (r) => r.name },
+        { id: "produced", header: t("bulk-stock-correction.produced"), cell: (r) => r.produced },
+        {
+          id: "remove",
+          header: t("bulk-stock-correction.qtyToRemove"),
+          cell: (r, i) => (
+            <Input
+              type="number"
+              min={0}
+              max={r.produced}
+              step="0.001"
+              className="w-28"
+              aria-label={t("bulk-stock-correction.quantityToRemoveRowNumber", { number: i + 1 })}
+              value={r.remove}
+              disabled={disabled}
+              onChange={(e) => onRemoveChange(i, e.target.value)}
+            />
+          ),
+        },
+        {
+          id: "remaining",
+          header: t("bulk-stock-correction.remaining"),
+          cell: (r) =>
+            validQuantity(Number(r.remove)) && Number(r.remove) <= r.produced
+              ? Number((r.produced - Number(r.remove)).toFixed(3))
+              : t("bulk-stock-correction.invalid"),
+        },
+        {
+          id: "voucher",
+          header: t("bulk-stock-correction.originalVoucherStatus"),
+          phone: "wide",
+          cell: (_r, i) =>
+            preview[i]?.match?.voucherNumber ?? preview[i]?.message ?? t("bulk-stock-correction.notPreviewed"),
+        },
+      ]}
+    />
   );
 }
 

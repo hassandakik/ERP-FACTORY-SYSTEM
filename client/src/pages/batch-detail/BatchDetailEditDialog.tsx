@@ -40,11 +40,10 @@ export function BatchDetailEditDialog({
       resetValues={() => ({ name: editName, notes: editNotes })}
       onSubmit={(values) => editMutation.mutateAsync(values)}
       pending={editMutation.isPending}
-      pendingLabel={t("batch-detail.saving")}
+      submit={{ pendingLabel: t("batch-detail.saving"), testId: "button-save-edit" }}
       otherErrors="caller"
       contentClassName="max-w-md"
-      submitTestId="button-save-edit"
-      cancelTestId="button-cancel-edit"
+      cancel={{ testId: "button-cancel-edit" }}
     >
       <FormTextField
         control={form.control}

@@ -10,6 +10,7 @@ import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { Readiness } from "@/pages/fiscal-close-review/FiscalCloseReviewTypes";
 import type { useFiscalCloseReviewState } from "./useFiscalCloseReviewState";
+import type { ClientErrorLike } from "@/lib/clientError";
 import type { UseMutationResult } from "@tanstack/react-query";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { fiscalCloseReviewCatalog } from "@/i18n/catalog/fiscal-close-review";
@@ -56,7 +57,7 @@ export function FiscalCloseReviewAuthorizationCard({
   setCloseNote: Dispatch<SetStateAction<string>>;
   confirmText: string;
   setConfirmText: Dispatch<SetStateAction<string>>;
-  closeMutation: UseMutationResult<{ closingVoucherId: number }, Error, void, unknown>;
+  closeMutation: UseMutationResult<{ closingVoucherId: number }, ClientErrorLike, void, unknown>;
 }) {
   const { t } = useModuleTranslation(fiscalCloseReviewCatalog);
   return (

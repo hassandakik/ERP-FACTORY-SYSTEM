@@ -70,14 +70,12 @@ function useInsuranceLedgerAccounts() {
 export function useInsuranceExtraCharges(recordChanges: ExistingRecordChangeAccess) {
   const { t } = useModuleTranslation(factoryStaffCatalog);
   const [showExtraCharges, setShowExtraCharges] = useState(false);
-  const [form, setForm] = useState(emptyExtraChargeForm);
-  const setField = (field: keyof ExtraChargeForm, value: string) => setForm((prev) => ({ ...prev, [field]: value }));
   // Reuse the request ID when retrying an unchanged form after a network error.
   const extraChargeRequestRef = useRef<{ fingerprint: string; id: string } | null>(null);
   const { ledgerAccounts, insuranceExpenseAccount, insExpenseBalance } = useInsuranceLedgerAccounts();
 
   const extraChargesMutation = useSaveAction({
-    mutationFn: async () => {
+    mutationFn: async (form: ExtraChargeForm) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const amt = parseFloat(form.amount);
       if (!form.debitAccountId || !form.creditAccountId || isNaN(amt) || amt <= 0)
@@ -101,7 +99,6 @@ export function useInsuranceExtraCharges(recordChanges: ExistingRecordChangeAcce
     onSaved: () => {
       extraChargeRequestRef.current = null;
       setShowExtraCharges(false);
-      setForm(emptyExtraChargeForm());
     },
     errorTitle: t("factory-staff.saveFailed"),
   });
@@ -109,8 +106,6 @@ export function useInsuranceExtraCharges(recordChanges: ExistingRecordChangeAcce
   return {
     showExtraCharges,
     setShowExtraCharges,
-    form,
-    setField,
     ledgerAccounts,
     insuranceExpenseAccount,
     insExpenseBalance,

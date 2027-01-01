@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { API } from "./PropertiesIntercompanyPOImportTypes";
 import { reviewedTestLandedTotal } from "./PropertiesTestCutoverPanel";
@@ -13,6 +12,19 @@ import {
   type ParentProofKey,
 } from "./HistoricalOtwPreviewTypes";
 import { poimportText } from "@/i18n/catalog/poimport";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
+
+/** Refuses a plan of other companies or other reviews, or one that claims to post. */
+function assertPlanMatches({ data }: HistoricalOtwPreview, props: HistoricalOtwPreviewProps) {
+  if (
+    data.propertiesCompanyId !== props.companyId ||
+    data.erpCompanyId !== props.erpCompanyId ||
+    data.baselineDigest !== props.baselineDigest ||
+    data.supplierPlanDigest !== props.supplierPlanDigest ||
+    data.postingAuthorized !== false
+  )
+    throw new Error(poimportText("poimport.supplierOrContainerPlan"));
+}
 
 /** Selection, evidence and preview request state of the Phase 4 OTW transfer preview. */
 export function useHistoricalOtwPreview(props: HistoricalOtwPreviewProps) {
@@ -50,7 +62,7 @@ export function useHistoricalOtwPreview(props: HistoricalOtwPreviewProps) {
     parentProof,
     stockMappings,
   };
-  const run = useMutation({
+  const run = useSaveAction({
     mutationFn: async () => {
       const { request, costs } = buildHistoricalOtwRequest(props, rows, form);
       const res = await apiRequest("POST", API + "/historical-otw-preview", {
@@ -59,14 +71,7 @@ export function useHistoricalOtwPreview(props: HistoricalOtwPreviewProps) {
         ...request,
       });
       const result = (await res.json()) as HistoricalOtwPreview;
-      if (
-        result.data.propertiesCompanyId !== props.companyId ||
-        result.data.erpCompanyId !== props.erpCompanyId ||
-        result.data.baselineDigest !== props.baselineDigest ||
-        result.data.supplierPlanDigest !== props.supplierPlanDigest ||
-        result.data.postingAuthorized !== false
-      )
-        throw new Error(poimportText("poimport.supplierOrContainerPlan"));
+      assertPlanMatches(result, props);
       return {
         result,
         review: {
@@ -79,15 +84,16 @@ export function useHistoricalOtwPreview(props: HistoricalOtwPreviewProps) {
         },
       };
     },
-    onMutate: () => {
+    onStart: () => {
       setError("");
       clearPreview();
     },
-    onSuccess: ({ result, review }) => {
+    onSaved: ({ result, review }) => {
       setPreview(result);
       props.onTestReview?.(review);
     },
-    onError: (e: Error) => setError(e.message),
+    errorTitle: shownOnScreen,
+    onFailed: (e) => setError(e.message ?? ""),
   });
   return {
     form,

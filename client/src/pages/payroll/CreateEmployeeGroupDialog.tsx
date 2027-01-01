@@ -25,14 +25,16 @@ export function CreateEmployeeGroupDialog({
       description={t("payroll.createANewGroup")}
       resetValues={{ name: "", description: "" }}
       onSubmit={(data) => createGroupMutation.mutateAsync(data)}
-      hideSubmit={!canCreateGroup}
-      submitLabel={t("payroll.createGroup")}
-      pendingLabel={t("payroll.creating")}
+      submit={{
+        hidden: !canCreateGroup,
+        label: t("payroll.createGroup"),
+        pendingLabel: t("payroll.creating"),
+        testId: "button-submit-group",
+      }}
       otherErrors="caller"
       confirmDiscard={false}
       contentTestId="dialog-create-group"
-      submitTestId="button-submit-group"
-      cancelTestId="button-cancel-group"
+      cancel={{ testId: "button-cancel-group" }}
     >
       <FormTextField
         control={createGroupForm.control}

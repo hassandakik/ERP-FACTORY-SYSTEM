@@ -1,9 +1,8 @@
+import type { UseFormReturn } from "react-hook-form";
 import type { PayrollMutation } from "./payrollContracts";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { NumericInput } from "@/components/ui/numeric-input";
-import { Label } from "@/components/ui/label";
+import type { WorkerDeductionForm } from "./useWorkerDeduction";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormNumberField, FormTextField } from "@/components/form-dialog/FormDialogFields";
 import type { Employee } from "@shared/schema";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { payrollCatalog } from "@/i18n/catalog/payroll";
@@ -11,102 +10,62 @@ import { payrollCatalog } from "@/i18n/catalog/payroll";
 export interface WorkerDeductionDialogProps {
   target: Employee | null;
   onClose: () => void;
-  amount: string;
-  setAmount: (val: string) => void;
-  reason: string;
-  setReason: (val: string) => void;
-  date: string;
-  setDate: (val: string) => void;
+  form: UseFormReturn<WorkerDeductionForm>;
   mutation: PayrollMutation;
 }
 
-export function WorkerDeductionDialog({
-  target,
-  onClose,
-  amount,
-  setAmount,
-  reason,
-  setReason,
-  date,
-  setDate,
-  mutation,
-}: WorkerDeductionDialogProps) {
+export function WorkerDeductionDialog({ target, onClose, form, mutation }: WorkerDeductionDialogProps) {
   const { t } = useModuleTranslation(payrollCatalog);
   return (
-    <Dialog
+    <FormDialog
       open={!!target}
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
+      form={form}
+      resetValues={() => ({ amount: "", reason: "", date: form.getValues("date") })}
+      title={t("payroll.addDeduction")}
+      description={
+        target
+          ? t("payroll.deductionPending", {
+              filter: String([target.firstName, target.lastName].filter(Boolean).join(" ")),
+            })
+          : t("payroll.addPendingDeduction")
+      }
+      onSubmit={() => mutation.mutateAsync()}
+      otherErrors="caller"
+      submitKey="none"
+      pending={mutation.isPending}
+      submit={{
+        disabled: !form.watch("amount"),
+        label: t("payroll.saveDeduction"),
+        pendingLabel: t("payroll.saveDeduction"),
+        testId: "button-submit-worker-deduction",
+      }}
+      cancel={{ label: t("payroll.cancel"), testId: "button-cancel-worker-deduction" }}
+      contentTestId="dialog-worker-deduction"
     >
-      <DialogContent data-testid="dialog-worker-deduction">
-        <DialogHeader>
-          <DialogTitle>{t("payroll.addDeduction")}</DialogTitle>
-          <DeductionPendingDialog target={target} />
-        </DialogHeader>
-        <div className="space-y-4 pt-1">
-          <div className="space-y-1.5">
-            <Label htmlFor="ded-amount">{t("payroll.amount")}</Label>
-            <NumericInput
-              id="ded-amount"
-              min="0.01"
-              step="0.01"
-              placeholder="0.00"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              data-testid="input-worker-deduction-amount"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="ded-reason">{t("payroll.reasonOptionalLabel")}</Label>
-            <Input
-              id="ded-reason"
-              placeholder={t("payroll.eGUniformDamage")}
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              data-testid="input-worker-deduction-reason"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="ded-date">{t("payroll.date")}</Label>
-            <Input
-              id="ded-date"
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              data-testid="input-worker-deduction-date"
-            />
-          </div>
-        </div>
-        <div className="flex justify-end gap-2 pt-2">
-          <Button variant="outline" onClick={onClose} data-testid="button-cancel-worker-deduction">
-            {t("payroll.cancel")}
-          </Button>
-          <Button
-            onClick={() => mutation.mutate()}
-            disabled={!amount}
-            isLoading={mutation.isPending && t("payroll.saveDeduction")}
-            data-testid="button-submit-worker-deduction"
-          >
-            {t("payroll.saveDeduction")}
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+      <FormNumberField
+        control={form.control}
+        name="amount"
+        label={t("payroll.amount")}
+        inputProps={{ min: "0.01", step: "0.01", placeholder: "0.00" }}
+        testId="input-worker-deduction-amount"
+      />
+      <FormTextField
+        control={form.control}
+        name="reason"
+        label={t("payroll.reasonOptionalLabel")}
+        inputProps={{ placeholder: t("payroll.eGUniformDamage") }}
+        testId="input-worker-deduction-reason"
+      />
+      <FormTextField
+        control={form.control}
+        name="date"
+        label={t("payroll.date")}
+        inputProps={{ type: "date" }}
+        testId="input-worker-deduction-date"
+      />
+    </FormDialog>
   );
 }
-
-function DeductionPendingDialog({ target }: { target: WorkerDeductionDialogProps["target"] }) {
-  const { t } = useModuleTranslation(payrollCatalog);
-  return (
-    <DialogDescription>
-      {target
-        ? t("payroll.deductionPending", {
-            filter: String([target.firstName, target.lastName].filter(Boolean).join(" ")),
-          })
-        : t("payroll.addPendingDeduction")}
-    </DialogDescription>
-  );
-}
-
-// We can add other specific large dialogs here if needed

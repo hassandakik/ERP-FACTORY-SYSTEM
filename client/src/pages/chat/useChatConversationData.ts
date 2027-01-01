@@ -1,7 +1,7 @@
 // Extracted from ./ChatUseChatState.ts
-import { useSaveAction } from "@/hooks/use-save-action";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
@@ -10,6 +10,7 @@ import { subscribeRealtimeChatEvents } from "@/hooks/use-ws-invalidation";
 import type { DirectMessage } from "@shared/schema";
 import type { ChatUser, PendingFile } from "./ChatTypes";
 import { chatText as t, chatText } from "@/i18n/catalog/chat";
+import { refreshLists } from "@/lib/refreshGroups";
 
 function postTypingSignal(receiverId: string, typing: boolean) {
   fetch("/api/chat/typing", {
@@ -116,17 +117,15 @@ export function useChatConversationData() {
     errorFallback: t("chat.pleaseTryAgain"),
   });
 
-  const { mutate: markRead } = useMutation({
+  const { mutate: markRead } = useSaveAction({
     mutationFn: async (userId: string) => {
       return await modeApiRequest("POST", `/api/chat/mark-read/${userId}`, {});
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/chat/users"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/chat/unread-count"] });
-    },
+    invalidate: [["/api/chat/users"], ["/api/chat/unread-count"]],
+    errorTitle: shownOnScreen,
   });
 
-  const clearMutation = useMutation({
+  const clearMutation = useSaveAction({
     mutationFn: async (userId: string) => {
       const res = await fetch(`/api/chat/messages/${userId}`, {
         method: "DELETE",
@@ -135,15 +134,14 @@ export function useChatConversationData() {
       if (!res.ok) throw new Error(chatText("chat.failedToClearMessages"));
       return res.json();
     },
-    onSuccess: () => {
+    invalidate: [["/api/chat/users"]],
+    success: t("chat.conversationCleared"),
+    onSaved: () => {
       queryClient.setQueryData<DirectMessage[]>(["/api/chat/conversations", selectedUserId], []);
-      void queryClient.invalidateQueries({ queryKey: ["/api/chat/users"] });
       setClearConfirmOpen(false);
-      toast({ title: t("chat.conversationCleared") });
     },
-    onError: () => {
-      toast({ title: t("chat.failedClearMessages"), variant: "destructive" });
-    },
+    errorTitle: t("chat.failedClearMessages"),
+    errorText: () => undefined,
   });
 
   useChatRealtimeConversation(selectedUserId, setTypingUserId);
@@ -215,8 +213,10 @@ function useChatRealtimeConversation(
         }
 
         if (document.visibilityState === "visible") {
-          void queryClient.invalidateQueries({ queryKey: ["/api/chat/users"], refetchType: "active" });
-          void queryClient.invalidateQueries({ queryKey: ["/api/chat/unread-count"], refetchType: "active" });
+          refreshLists([
+            { queryKey: ["/api/chat/users"], refetchType: "active" },
+            { queryKey: ["/api/chat/unread-count"], refetchType: "active" },
+          ]);
         }
         return;
       }
@@ -241,13 +241,17 @@ function useChatRealtimeConversation(
 
       function refreshVisibleConversation() {
         if (document.visibilityState === "visible") {
-          void queryClient.invalidateQueries({ queryKey: ["/api/chat/users"], refetchType: "active" });
-          void queryClient.invalidateQueries({ queryKey: ["/api/chat/unread-count"], refetchType: "active" });
+          refreshLists([
+            { queryKey: ["/api/chat/users"], refetchType: "active" },
+            { queryKey: ["/api/chat/unread-count"], refetchType: "active" },
+          ]);
           if (event.type === "message:read" && selectedUserId === event.readerId) {
-            void queryClient.invalidateQueries({
-              queryKey: ["/api/chat/conversations", selectedUserId],
-              refetchType: "active",
-            });
+            refreshLists([
+              {
+                queryKey: ["/api/chat/conversations", selectedUserId],
+                refetchType: "active",
+              },
+            ]);
           }
         }
       }

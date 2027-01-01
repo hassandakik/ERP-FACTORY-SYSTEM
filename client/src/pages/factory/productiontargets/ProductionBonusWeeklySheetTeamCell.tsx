@@ -31,102 +31,96 @@ export function ProductionBonusWeeklySheetTeamCell({
 }) {
   const { t: mt, tNode: mtNode } = useModuleTranslation(factoryProductionCatalog);
   return (
-    <th
-      scope="row"
-      rowSpan={members.length}
-      className="sticky start-0 z-10 border-b border-e border-border/50 bg-card px-2 py-2 text-start align-top group-hover:bg-muted sm:px-3"
+    <div
+      className={members.length > 1 ? "overflow-hidden rounded-xl border-2 border-brand/40 bg-brand/[0.06]" : ""}
+      data-linked-workers={members.length > 1 ? "true" : undefined}
     >
-      <div
-        className={members.length > 1 ? "overflow-hidden rounded-xl border-2 border-brand/40 bg-brand/[0.06]" : ""}
-        data-linked-workers={members.length > 1 ? "true" : undefined}
-      >
-        {members.length > 1 && (
-          <div className="flex items-center gap-1.5 border-b border-brand/25 bg-brand/10 px-3 py-2 text-xs font-semibold text-brand-soft-foreground">
-            <UsersRound className="h-3.5 w-3.5" aria-hidden="true" />
-            {mtNode("factory-production.linkedTeamWorkers", { count: members.length })}
-          </div>
-        )}
-        {members.map((member, memberIndex) => {
-          const alreadyPaidManually = manualMode && manuallyPaidIds.includes(member.workerId);
-          const eligible = !alreadyPaidManually && (manualMode || member.readyDays > 0);
-          const memberState = () => {
-            if (eligible) return t("ready");
-            if (member.paidDays) return t("paidStatus");
-            if (member.weeklyProjected) return mt("factory-production.bonusProjected");
-            if (member.weeklyApproved) return mt("factory-production.bonusApproved");
-            if (member.weeklyDays) return mt("factory-production.weeklyBonus");
-            if (member.needsSetup) return t("needsSetup");
-            if (member.blockedDays) return t("needsReview");
-            return t("sheetNoExtra");
-          };
-          return (
-            <div
-              key={member.workerId}
+      {members.length > 1 && (
+        <div className="flex items-center gap-1.5 border-b border-brand/25 bg-brand/10 px-3 py-2 text-xs font-semibold text-brand-soft-foreground">
+          <UsersRound className="h-3.5 w-3.5" aria-hidden="true" />
+          {mtNode("factory-production.linkedTeamWorkers", { count: members.length })}
+        </div>
+      )}
+      {members.map((member, memberIndex) => {
+        const alreadyPaidManually = manualMode && manuallyPaidIds.includes(member.workerId);
+        const eligible = !alreadyPaidManually && (manualMode || member.readyDays > 0);
+        const memberState = () => {
+          if (eligible) return t("ready");
+          if (member.paidDays) return t("paidStatus");
+          if (member.weeklyProjected) return mt("factory-production.bonusProjected");
+          if (member.weeklyApproved) return mt("factory-production.bonusApproved");
+          if (member.weeklyDays) return mt("factory-production.weeklyBonus");
+          if (member.needsSetup) return t("needsSetup");
+          if (member.blockedDays) return t("needsReview");
+          return t("sheetNoExtra");
+        };
+        return (
+          <div
+            key={member.workerId}
+            className={
+              "flex min-h-[80px] items-start gap-2 px-2 py-2 " +
+              (memberIndex > 0 ? "border-t border-brand/20 " : "") +
+              (members.length > 1 ? "sm:px-3" : "")
+            }
+          >
+            <Checkbox
+              checked={selected.includes(member.workerId)}
+              disabled={!eligible}
+              aria-label={t("selectBonus") + " " + member.workerName}
+              title={bonusStatusLabel(alreadyPaidManually, eligible, member)}
+              onCheckedChange={(checked) => onToggle(member.workerId, checked === true)}
+            />
+            <span
               className={
-                "flex min-h-[80px] items-start gap-2 px-2 py-2 " +
-                (memberIndex > 0 ? "border-t border-brand/20 " : "") +
-                (members.length > 1 ? "sm:px-3" : "")
+                "flex h-9 w-9 shrink-0 items-center justify-center rounded-full " +
+                avatarStyles[(index + memberIndex) % avatarStyles.length]
               }
             >
-              <Checkbox
-                checked={selected.includes(member.workerId)}
+              <UserRound className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <button
+                type="button"
+                dir="auto"
                 disabled={!eligible}
-                aria-label={t("selectBonus") + " " + member.workerName}
-                title={bonusStatusLabel(alreadyPaidManually, eligible, member)}
-                onCheckedChange={(checked) => onToggle(member.workerId, checked === true)}
-              />
+                aria-label={mt("factory-production.select", { workerName: String(member.workerName) })}
+                onClick={() => onToggle(member.workerId, !selected.includes(member.workerId))}
+                className="block max-w-[15rem] break-words text-start text-sm font-semibold hover:underline disabled:cursor-not-allowed disabled:no-underline"
+              >
+                {member.workerName}
+              </button>
+              {memberIndex > 0 && (
+                <span className="block text-xs font-semibold text-brand-soft-foreground" dir="auto">
+                  {mtNode("factory-production.linkedTo", { workerName: members[0].workerName })}
+                </span>
+              )}
               <span
                 className={
-                  "flex h-9 w-9 shrink-0 items-center justify-center rounded-full " +
-                  avatarStyles[(index + memberIndex) % avatarStyles.length]
+                  "mt-1 inline-flex max-w-full break-words rounded-md border px-2 py-0.5 text-xs font-medium " +
+                  weeklyActivityClass(member)
                 }
               >
-                <UserRound className="h-4 w-4" aria-hidden="true" />
+                {alreadyPaidManually
+                  ? mt("factory-production.manualPaid")
+                  : manualMode
+                    ? mt("factory-production.enterManualPayment")
+                    : memberState()}
               </span>
-              <div className="min-w-0">
-                <button
-                  type="button"
-                  dir="auto"
-                  disabled={!eligible}
-                  aria-label={mt("factory-production.select", { workerName: String(member.workerName) })}
-                  onClick={() => onToggle(member.workerId, !selected.includes(member.workerId))}
-                  className="block max-w-[15rem] break-words text-start text-sm font-semibold hover:underline disabled:cursor-not-allowed disabled:no-underline"
-                >
-                  {member.workerName}
-                </button>
-                {memberIndex > 0 && (
-                  <span className="block text-xs font-semibold text-brand-soft-foreground" dir="auto">
-                    {mtNode("factory-production.linkedTo", { workerName: members[0].workerName })}
-                  </span>
-                )}
-                <span
-                  className={
-                    "mt-1 inline-flex max-w-full break-words rounded-md border px-2 py-0.5 text-xs font-medium " +
-                    weeklyActivityClass(member)
-                  }
-                >
-                  {alreadyPaidManually
-                    ? mt("factory-production.manualPaid")
-                    : manualMode
-                      ? mt("factory-production.enterManualPayment")
-                      : memberState()}
-                </span>
-                {manualMode && selected.includes(member.workerId) && !alreadyPaidManually && (
-                  <label className="mt-2 flex flex-wrap items-center gap-2 text-xs font-medium text-foreground">
-                    <span className="shrink-0">{mt("factory-production.pay")}</span>
-                    <ManualBonusUsdForSection
-                      member={member}
-                      manualAmounts={manualAmounts}
-                      onAmountChange={onAmountChange}
-                    />
-                  </label>
-                )}
-              </div>
+              {manualMode && selected.includes(member.workerId) && !alreadyPaidManually && (
+                <label className="mt-2 flex flex-wrap items-center gap-2 text-xs font-medium text-foreground">
+                  <span className="shrink-0">{mt("factory-production.pay")}</span>
+                  <ManualBonusUsdForSection
+                    member={member}
+                    manualAmounts={manualAmounts}
+                    onAmountChange={onAmountChange}
+                  />
+                </label>
+              )}
             </div>
-          );
-        })}
-      </div>
-    </th>
+          </div>
+        );
+      })}
+    </div>
   );
 }
 

@@ -5,7 +5,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
-import { useMobileCardTable } from "@/components/ui/mobile-card-table";
 import type { Preset, ReportData } from "./types";
 import { lastMonthRange, lastYearRange, thisMonthRange, thisYearRange, todayStr, yesterdayStr } from "./utils";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -61,7 +60,6 @@ export function useProductionComparisonFilters() {
   const [filterSuppliers, setFilterSuppliers] = useView<string[]>("filterSuppliers", []);
   const isPhoneLayout = useErpPhoneLayout();
   const [phoneTableView, setPhoneTableView] = useView("phoneTableView", false);
-  const comparisonCards = useMobileCardTable(!phoneTableView);
 
   const { data: workers = [] } = useQuery<{ id: number; fullName: string; active?: boolean }[]>({
     queryKey: companyQueryKey("/api/factory/workers?profile=picker", companyId, role),
@@ -180,7 +178,6 @@ export function useProductionComparisonFilters() {
     isPhoneLayout,
     phoneTableView,
     setPhoneTableView,
-    comparisonCards,
     workerOptions,
     arabicNameByArticle,
     rangeA,

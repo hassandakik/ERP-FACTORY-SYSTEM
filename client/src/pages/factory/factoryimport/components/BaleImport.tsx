@@ -9,7 +9,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Badge } from "@/components/ui/badge";
-import { TableCell } from "@/components/ui/table";
 import { DataTable } from "@/components/ui/data-table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
@@ -127,79 +126,77 @@ export function BaleImport() {
       onSubmit={() => importMutation.mutate(rows.filter((r) => r.baleCode && r.weightKg))}
       isPending={importMutation.isPending}
       onBack={() => setMode("choose")}
-      renderRow={(row, i, onChange) => (
-        <>
-          <TableCell>
-            <Input
-              value={row.baleCode}
-              onChange={(e) => onChange(i, "baleCode", e.target.value)}
-              placeholder={t("factory-containers.baleCode2")}
-              data-testid={`input-bale-code-${i}`}
-            />
-          </TableCell>
-          <TableCell>
-            <Input
-              value={row.articleCode}
-              onChange={(e) => onChange(i, "articleCode", e.target.value)}
-              placeholder={t("factory-containers.articleCode2")}
-              data-testid={`input-bale-article-${i}`}
-            />
-          </TableCell>
-          <TableCell>
-            <Input
-              value={row.productName}
-              onChange={(e) => onChange(i, "productName", e.target.value)}
-              placeholder={t("factory-containers.productName")}
-              data-testid={`input-bale-product-${i}`}
-            />
-          </TableCell>
-          <TableCell>
-            <Input
-              value={row.category}
-              onChange={(e) => onChange(i, "category", e.target.value)}
-              placeholder={t("factory-containers.category")}
-              data-testid={`input-bale-category-${i}`}
-            />
-          </TableCell>
-          <TableCell>
-            <Input
-              value={row.grade}
-              onChange={(e) => onChange(i, "grade", e.target.value)}
-              placeholder={t("factory-containers.grade")}
-              data-testid={`input-bale-grade-${i}`}
-            />
-          </TableCell>
-          <TableCell>
-            <NumericInput
-              value={row.weightKg}
-              onChange={(e) => onChange(i, "weightKg", e.target.value)}
-              placeholder="0"
-              step="0.001"
-              data-testid={`input-bale-weight-${i}`}
-            />
-          </TableCell>
-          <TableCell>
-            <NumericInput
-              value={row.costPerKg}
-              onChange={(e) => onChange(i, "costPerKg", e.target.value)}
-              placeholder="0"
-              step="0.01"
-              data-testid={`input-bale-costperkg-${i}`}
-            />
-          </TableCell>
-          <TableCell>
-            <Select value={row.status} onValueChange={(v) => onChange(i, "status", v)}>
-              <SelectTrigger {...labelled(t("factory-containers.status"), `select-bale-status-${i}`)}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="FINALIZED">{t("factory-containers.finalized")}</SelectItem>
-                <SelectItem value="PENDING_PRESSING">{t("factory-containers.pending")}</SelectItem>
-              </SelectContent>
-            </Select>
-          </TableCell>
-        </>
-      )}
+      cells={[
+        (row, i, onChange) => (
+          <Input
+            value={row.baleCode}
+            onChange={(e) => onChange(i, "baleCode", e.target.value)}
+            placeholder={t("factory-containers.baleCode2")}
+            data-testid={`input-bale-code-${i}`}
+          />
+        ),
+        (row, i, onChange) => (
+          <Input
+            value={row.articleCode}
+            onChange={(e) => onChange(i, "articleCode", e.target.value)}
+            placeholder={t("factory-containers.articleCode2")}
+            data-testid={`input-bale-article-${i}`}
+          />
+        ),
+        (row, i, onChange) => (
+          <Input
+            value={row.productName}
+            onChange={(e) => onChange(i, "productName", e.target.value)}
+            placeholder={t("factory-containers.productName")}
+            data-testid={`input-bale-product-${i}`}
+          />
+        ),
+        (row, i, onChange) => (
+          <Input
+            value={row.category}
+            onChange={(e) => onChange(i, "category", e.target.value)}
+            placeholder={t("factory-containers.category")}
+            data-testid={`input-bale-category-${i}`}
+          />
+        ),
+        (row, i, onChange) => (
+          <Input
+            value={row.grade}
+            onChange={(e) => onChange(i, "grade", e.target.value)}
+            placeholder={t("factory-containers.grade")}
+            data-testid={`input-bale-grade-${i}`}
+          />
+        ),
+        (row, i, onChange) => (
+          <NumericInput
+            value={row.weightKg}
+            onChange={(e) => onChange(i, "weightKg", e.target.value)}
+            placeholder="0"
+            step="0.001"
+            data-testid={`input-bale-weight-${i}`}
+          />
+        ),
+        (row, i, onChange) => (
+          <NumericInput
+            value={row.costPerKg}
+            onChange={(e) => onChange(i, "costPerKg", e.target.value)}
+            placeholder="0"
+            step="0.01"
+            data-testid={`input-bale-costperkg-${i}`}
+          />
+        ),
+        (row, i, onChange) => (
+          <Select value={row.status} onValueChange={(v) => onChange(i, "status", v)}>
+            <SelectTrigger {...labelled(t("factory-containers.status"), `select-bale-status-${i}`)}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="FINALIZED">{t("factory-containers.finalized")}</SelectItem>
+              <SelectItem value="PENDING_PRESSING">{t("factory-containers.pending")}</SelectItem>
+            </SelectContent>
+          </Select>
+        ),
+      ]}
     />
   );
 }

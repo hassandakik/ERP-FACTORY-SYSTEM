@@ -1,7 +1,7 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { ChevronDown, ChevronUp, Download, LayoutList, PackageCheck, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { queryClient } from "@/lib/queryClient";
+import { refreshLists } from "@/lib/refreshGroups";
 import { type PressingReportColumn } from "@shared/pressingReportContracts";
 import { exportPressingReport } from "../pressing-scanner/pressingReportClient";
 import PressingHourlyTargets from "./PressingHourlyTargets";
@@ -224,12 +224,12 @@ function buildSimpleMode({
         variant="outline"
         disabled={report.isFetching}
         onClick={() => {
-          void queryClient.invalidateQueries({ queryKey: key });
+          refreshLists([key]);
           void allConfirmed.refetch();
-          void queryClient.invalidateQueries({ queryKey: [ROOT, "options", companyId, userId] });
-          void queryClient.invalidateQueries({
-            queryKey: ["/api/factory/pressing-machines/report/hourly-targets", companyId],
-          });
+          refreshLists([
+            [ROOT, "options", companyId, userId],
+            ["/api/factory/pressing-machines/report/hourly-targets", companyId],
+          ]);
         }}
       >
         <RefreshCw className={"me-1.5 h-4 w-4 " + (report.isFetching ? "animate-spin" : "")} />

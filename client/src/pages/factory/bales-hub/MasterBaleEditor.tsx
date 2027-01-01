@@ -1,6 +1,5 @@
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useState, type FormEvent, type Dispatch, type SetStateAction } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -16,6 +15,7 @@ import {
 } from "@shared/factoryMasterBaleContracts";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStockCatalog, factoryStockText, FactoryStockMessage } from "@/i18n/catalog/factory-stock";
+import { refreshListsAndWait } from "@/lib/refreshGroups";
 const initialForm = () => ({
   productId: "",
   locationId: "",
@@ -31,7 +31,6 @@ export function useMasterBaleEditor(
   setPage: (page: number) => void
 ) {
   const { t } = useModuleTranslation(factoryStockCatalog);
-  const queryClient = useQueryClient();
   const [form, setForm] = useState(initialForm);
   const [editing, setEditing] = useState<MasterBaleRow | null>(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -63,10 +62,7 @@ export function useMasterBaleEditor(
       setEditing(null);
       setFormOpen(false);
       setPage(1);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: companyQueryKey(endpoint, companyId) }),
-        invalidateRefSacReports(),
-      ]);
+      await Promise.all([refreshListsAndWait([companyQueryKey(endpoint, companyId)]), invalidateRefSacReports()]);
     },
     onError: (error) => setMessage(error instanceof Error ? error.message : t("factory-stock.masterBaleCouldNot")),
   });

@@ -1,14 +1,13 @@
 import { STOCK_TRANSFER_PATHS } from "@/lib/api/stockTransferPaths";
 import type { MutableRefObject } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { API } from "@/lib/api/endpoints";
-import { queryClient } from "@/lib/queryClient";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 import type { StateSetter, TransferFormServices, TransferRevision } from "./transferFormTypes";
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { refreshLists } from "@/lib/refreshGroups";
 
-export interface TransferRevisionApprovalInput extends TransferFormServices {
+export interface TransferRevisionApprovalInput extends Pick<TransferFormServices, "modeApiRequest"> {
   hydratedVoucherIdRef: MutableRefObject<number | null>;
   lastKnownTransferIdRef: MutableRefObject<number | null>;
   pendingTransferRevisions: readonly TransferRevision[];
@@ -25,31 +24,31 @@ export function useTransferRevisionApproval({
   pendingTransferRevisions,
   setApproveRevisionTarget,
   setTransferRevisionsExpanded,
-  toast,
   voucherIdToEdit,
 }: TransferRevisionApprovalInput) {
   const { t } = useModuleTranslation(vouchersCatalog);
-  return useMutation({
+  const applied = pendingTransferRevisions.length;
+  return useSaveAction({
     mutationFn: async (revisionId: number) => {
       return modeApiRequest("POST", STOCK_TRANSFER_PATHS.approveRevision(revisionId), {});
     },
-    onSuccess: async () => {
-      const applied = pendingTransferRevisions.length;
-      toast({
-        title: applied > 1 ? t("vouchers.revisionsApproved", { applied }) : t("vouchers.revisionApproved"),
-        description: t("vouchers.quantitiesHaveBeenUpdated"),
-      });
+    invalidate: [[API.vouchers.root.path, voucherIdToEdit]],
+    // The form is refilled when the new lines arrive; its header must be as new as they are.
+    waitForRefresh: true,
+    success: {
+      title: applied > 1 ? t("vouchers.revisionsApproved", { applied }) : t("vouchers.revisionApproved"),
+      description: t("vouchers.quantitiesHaveBeenUpdated"),
+    },
+    onSaved: () => {
       setApproveRevisionTarget(null);
       setTransferRevisionsExpanded(true);
-      // The form is refilled when the new lines arrive; its header must be as new as they are.
-      await queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path, voucherIdToEdit] });
       hydratedVoucherIdRef.current = null;
-      void queryClient.invalidateQueries({
-        queryKey: [API.stockTransfers.root.path, lastKnownTransferIdRef.current, "revisions"],
-      });
-      void queryClient.invalidateQueries({ queryKey: [API.stockTransfers.root.path, voucherIdToEdit] });
-      void queryClient.invalidateQueries({ queryKey: [API.stockTransfers.list.path] });
+      refreshLists([
+        [API.stockTransfers.root.path, lastKnownTransferIdRef.current, "revisions"],
+        [API.stockTransfers.root.path, voucherIdToEdit],
+        [API.stockTransfers.list.path],
+      ]);
     },
-    onError: saveErrorToast(toast, { title: t("vouchers.approvalFailed") }),
+    errorTitle: t("vouchers.approvalFailed"),
   });
 }

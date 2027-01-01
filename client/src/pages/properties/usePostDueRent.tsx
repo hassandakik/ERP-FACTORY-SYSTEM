@@ -1,15 +1,12 @@
 // Extracted from ./usePropertyRentalPageState.tsx
 import { useSaveAction } from "@/hooks/use-save-action";
-import { useMutation } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-import { usePropertyRentalPageUiState } from "./usePropertyRentalPageUiState";
+import { apiRequest } from "@/lib/queryClient";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { propertiesCatalog } from "@/i18n/catalog/properties";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
-export function usePostDueRent(apiBase: string, toast: ReturnType<typeof usePropertyRentalPageUiState>["toast"]) {
+export function usePostDueRent(apiBase: string) {
   const { t } = useModuleTranslation(propertiesCatalog);
-  const postDue = useMutation({
+  const postDue = useSaveAction({
     mutationFn: async () => {
       const res = await apiRequest("POST", apiBase + "/accruals/post-due");
       return (await res.json()) as {
@@ -19,23 +16,21 @@ export function usePostDueRent(apiBase: string, toast: ReturnType<typeof useProp
         skipped: unknown[];
       };
     },
-    onSuccess: (result) => {
-      const hasFailures = result.scheduledPaymentsFailed > 0;
-      toast({
-        title: hasFailures ? t("properties.someScheduledRentPayments") : t("properties.dueRentPostingCompleted"),
-        description: t("properties.rowsAccruedScheduledPayments", {
-          accrued: String(result.accrued),
-          scheduledPaymentsPosted: String(result.scheduledPaymentsPosted),
-          scheduledPaymentsFailed: String(result.scheduledPaymentsFailed),
-          count: String(result.skipped.length),
-        }),
-        variant: hasFailures ? "destructive" : "default",
-      });
-      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
-      void queryClient.invalidateQueries({ queryKey: [apiBase + "/payments/scheduled"] });
-      void queryClient.invalidateQueries({ queryKey: [apiBase + "/payments"] });
-    },
-    onError: saveErrorToast(toast, { title: t("properties.couldNotPostDue") }),
+    invalidate: [[apiBase + "/units"], [apiBase + "/payments/scheduled"], [apiBase + "/payments"]],
+    success: (result) => ({
+      title:
+        result.scheduledPaymentsFailed > 0
+          ? t("properties.someScheduledRentPayments")
+          : t("properties.dueRentPostingCompleted"),
+      description: t("properties.rowsAccruedScheduledPayments", {
+        accrued: String(result.accrued),
+        scheduledPaymentsPosted: String(result.scheduledPaymentsPosted),
+        scheduledPaymentsFailed: String(result.scheduledPaymentsFailed),
+        count: String(result.skipped.length),
+      }),
+      variant: result.scheduledPaymentsFailed > 0 ? "destructive" : "default",
+    }),
+    errorTitle: t("properties.couldNotPostDue"),
   });
   return postDue;
 }

@@ -52,6 +52,11 @@
  *                          palette fill, capitals or standard height (h-8 to h-11), found
  *                          through the TypeScript AST (scripts/lib/buttonStyleOverrides.mjs).
  *                          Fix: use the Button variant and size.
+ *   raw-save               A direct useMutation call (scripts/lib/rawSaves.mjs).
+ *                          Fix: useSaveAction from @/hooks/use-save-action.
+ *   raw-refresh            A direct .invalidateQueries( call (scripts/lib/rawSaves.mjs).
+ *                          Fix: the `invalidate` option of useSaveAction, or a name from
+ *                          @/lib/refreshGroups.
  *
  * The ui-unification-ratchet section of config/ratchets.json holds the exact per-file count of each
  * check. The gate fails when a file's count rises above its baseline or a file
@@ -74,6 +79,7 @@ import ts from "typescript";
 
 import { countButtonStyleOverrides } from "./lib/buttonStyleOverrides.mjs";
 import { findUnnamedIconButtons } from "./lib/iconButtonNames.mjs";
+import { countRawRefreshes, countRawSaves } from "./lib/rawSaves.mjs";
 import { readRatchet, writeRatchet } from "./lib/ratchets.mjs";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -128,6 +134,16 @@ export const CHECKS = {
     fix:
       "Use the shared Button variant (default, outline, secondary, ghost, destructive) and size (default, sm, lg, icon). " +
       "Remove rounded-*, shadow-*, bg-<palette>-*, uppercase and h-8 to h-11 from its className; keep layout classes only.",
+  },
+  "raw-save": {
+    title: "Save without the shared save action",
+    fix:
+      "Save with useSaveAction from @/hooks/use-save-action: it refreshes the lists, shows the message, " +
+      "explains a failure and knows about work saved while offline.",
+  },
+  "raw-refresh": {
+    title: "List refresh without the shared refresh",
+    fix: "Name the lists in the `invalidate` option of useSaveAction, or refresh a group from @/lib/refreshGroups.",
   },
 };
 
@@ -423,6 +439,8 @@ export function measureUiUnification({ root = projectRoot, config }) {
       "raw-table": tableAllowlist.has(relativePath) ? 0 : countRawTables(source, relativePath),
       "ad-hoc-dialog-form": /\.[jt]sx$/.test(relativePath) ? countAdHocDialogForms(source) : 0,
       "button-style-override": /\.[jt]sx$/.test(relativePath) ? countButtonStyleOverrides(source, relativePath) : 0,
+      "raw-save": countRawSaves(stripLineComments(source)),
+      "raw-refresh": countRawRefreshes(stripLineComments(source)),
     };
     for (const id of CHECK_IDS) {
       if (counts[id] > 0) measured[id][relativePath] = counts[id];

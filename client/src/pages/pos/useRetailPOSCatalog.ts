@@ -2,7 +2,6 @@
 import { useRetailBrowse } from "./useRetailBrowse";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
 import { invalidateSalesReportQueries } from "@/lib/salesReportBandwidthClient";
 import { useRetailBarcodeScanner } from "./useRetailBarcodeScanner";
 import { type CartRequestLine, fetchRetailCartPreview } from "./retailApi";
@@ -13,6 +12,7 @@ import type { useRetailPOSSetup } from "./useRetailPOSSetup";
 import { API } from "@/lib/api/endpoints";
 import { posText } from "@/i18n/catalog/pos";
 import { voidAsync } from "@/lib/voidAsync";
+import { refreshListsAndWait } from "@/lib/refreshGroups";
 
 type CartLine = Parameters<typeof useRetailPOSCatalog>[0]["cart"][number];
 
@@ -167,21 +167,21 @@ export function useRetailPOSCatalog({
 /** After a sale or return, refresh stock, sales, shift, customer and account views. */
 async function refreshRetailPosQueries(companyId: number | undefined) {
   invalidateSalesReportQueries();
-  await Promise.all([
-    queryClient.invalidateQueries({ queryKey: ["/api/financial/sales"] }),
-    queryClient.invalidateQueries({ queryKey: ["retail-pos-items"] }),
-    queryClient.invalidateQueries({ queryKey: ["retail-pos-sales"] }),
-    queryClient.invalidateQueries({ queryKey: ["retail-sack-location-inventory", companyId] }),
-    queryClient.invalidateQueries({ queryKey: ["retail-sack-intakes", companyId] }),
-    queryClient.invalidateQueries({ queryKey: ["retail-sack-intake-detail", companyId] }),
-    queryClient.invalidateQueries({ queryKey: ["retail-sack-offload-preview", companyId] }),
-    queryClient.invalidateQueries({ queryKey: ["retail-products"] }),
-    queryClient.invalidateQueries({ queryKey: ["retail-catalog-facets"] }),
-    queryClient.invalidateQueries({ queryKey: ["retail-product"] }),
-    queryClient.invalidateQueries({ queryKey: ["retail-pos-customer-balance"] }),
-    queryClient.invalidateQueries({ queryKey: ["retail-accounting-customer-history", companyId] }),
-    queryClient.invalidateQueries({ queryKey: ["/api/customers/stats", companyId] }),
-    queryClient.invalidateQueries({ queryKey: [API.customers.list.path] }),
-    queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] }),
+  await refreshListsAndWait([
+    ["/api/financial/sales"],
+    ["retail-pos-items"],
+    ["retail-pos-sales"],
+    ["retail-sack-location-inventory", companyId],
+    ["retail-sack-intakes", companyId],
+    ["retail-sack-intake-detail", companyId],
+    ["retail-sack-offload-preview", companyId],
+    ["retail-products"],
+    ["retail-catalog-facets"],
+    ["retail-product"],
+    ["retail-pos-customer-balance"],
+    ["retail-accounting-customer-history", companyId],
+    ["/api/customers/stats", companyId],
+    [API.customers.list.path],
+    [API.accounts.all.path],
   ]);
 }

@@ -1,13 +1,6 @@
+import { useFormDialogValue } from "@/components/form-dialog/useFormDialogForm";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { Link2, Loader2, Unlink2 } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { isValidBaleTarget } from "@shared/factoryProductionTargetSplit";
 import { Button } from "@/components/ui/button";
@@ -16,6 +9,7 @@ import {
   useProductionWorkerLinkControlState,
   type ProductionWorkerLinkControlProps,
 } from "./useProductionWorkerLinkControlState";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
 
 export function ProductionWorkerLinkControl({
   row,
@@ -88,8 +82,7 @@ type UnlinkState = Pick<
   | "unlinkOpen"
   | "setUnlinkOpen"
   | "unlinkTarget"
-  | "unlinkDraft"
-  | "setUnlinkDraft"
+  | "unlinkForm"
   | "unlinkMembers"
   | "allocatedTotal"
   | "validSplit"
@@ -106,35 +99,35 @@ function ProductionWorkerUnlinkDialog({
   row: ProductionWorkerLinkControlProps["row"];
   state: UnlinkState;
 }) {
-  const { tr, unlinkOpen, setUnlinkOpen, unlinkTarget, validSplit, unlinkMutation, busy } = state;
+  const { tr, unlinkForm, unlinkOpen, setUnlinkOpen, unlinkTarget, validSplit, unlinkMutation, busy } = state;
   return (
-    <Dialog open={unlinkOpen} onOpenChange={(open) => !busy && setUnlinkOpen(open)}>
-      <DialogContent className="max-w-md" data-testid={`dialog-unlink-target-${row.personId}`}>
-        <DialogHeader>
-          <DialogTitle>{tr("unlinkSplitTitle")}</DialogTitle>
-          <DialogDescription>{tr("unlinkSplitDescription")}</DialogDescription>
-        </DialogHeader>
-        {unlinkTarget === null ? (
-          <p className="text-sm text-muted-foreground">{tr("unlinkSplitNoTarget")}</p>
-        ) : (
-          <TargetSplitEditor row={row} state={state} unlinkTarget={unlinkTarget} />
-        )}
-        <DialogFooter>
-          <Button type="button" variant="outline" disabled={busy} onClick={() => setUnlinkOpen(false)}>
-            {tr("cancel")}
-          </Button>
-          <Button
-            type="button"
-            disabled={busy || !validSplit}
-            onClick={() => unlinkMutation.mutate()}
-            data-testid={`button-confirm-unlink-${row.personId}`}
-          >
-            {unlinkMutation.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
-            {tr("unlinkSplitConfirm")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={unlinkOpen}
+      onOpenChange={(open) => !busy && setUnlinkOpen(open)}
+      form={unlinkForm}
+      title={tr("unlinkSplitTitle")}
+      description={tr("unlinkSplitDescription")}
+      // Opening fills the form with each person's own target.
+      resetValues={() => unlinkForm.getValues()}
+      onSubmit={() => unlinkMutation.mutateAsync()}
+      submitKey="none"
+      pending={busy}
+      submit={{
+        disabled: !validSplit,
+        label: tr("unlinkSplitConfirm"),
+        testId: `button-confirm-unlink-${row.personId}`,
+      }}
+      cancel={{ label: tr("cancel") }}
+      otherErrors="caller"
+      contentClassName="max-w-md"
+      contentTestId={`dialog-unlink-target-${row.personId}`}
+    >
+      {unlinkTarget === null ? (
+        <p className="text-sm text-muted-foreground">{tr("unlinkSplitNoTarget")}</p>
+      ) : (
+        <TargetSplitEditor row={row} state={state} unlinkTarget={unlinkTarget} />
+      )}
+    </FormDialog>
   );
 }
 
@@ -147,7 +140,8 @@ function TargetSplitEditor({
   state: UnlinkState;
   unlinkTarget: number;
 }) {
-  const { tr, unlinkDraft, setUnlinkDraft, unlinkMembers, allocatedTotal, validSplit, fillEvenSplit, busy } = state;
+  const [unlinkDraft, setUnlinkDraft] = useFormDialogValue(state.unlinkForm, "targets");
+  const { tr, unlinkMembers, allocatedTotal, validSplit, fillEvenSplit, busy } = state;
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">

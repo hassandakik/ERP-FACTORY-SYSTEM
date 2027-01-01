@@ -1,7 +1,6 @@
 // Extracted from ./ProductionBonusWeeklySheetView.tsx
 import { Check } from "lucide-react";
 import type { BonusSheetDay } from "@/pages/factory/productiontargets/ProductionBonusWeeklySheetLinkedDailyProgressHelpers";
-import type { BonusSheetWorker } from "@/pages/factory/productiontargets/ProductionBonusWeeklySheetLinkedDailyProgressHelpers";
 import type { ReactNode } from "react";
 import type { useProductionBonusWeeklySheetState } from "./ProductionBonusWeeklySheetLinkedDailyProgress";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -10,7 +9,6 @@ export function ProductionBonusWeeklySheetDayCell({
   span,
   day,
   date,
-  worker,
   achieved,
   percent,
   issue,
@@ -21,7 +19,6 @@ export function ProductionBonusWeeklySheetDayCell({
   span: number;
   day: (BonusSheetDay & { linkedMemberIds: number[] }) | null;
   date: string;
-  worker: BonusSheetWorker;
   achieved: boolean;
   percent: number;
   issue: string;
@@ -31,12 +28,7 @@ export function ProductionBonusWeeklySheetDayCell({
 }) {
   const { tNode } = useModuleTranslation(factoryProductionCatalog);
   return (
-    <td
-      rowSpan={span}
-      data-testid={day && day.linkedMemberIds.length > 1 ? `linked-daily-cell-${date}-${worker.workerId}` : undefined}
-      data-linked-daily-target={day && day.linkedMemberIds.length > 1 ? "true" : undefined}
-      className="border-b border-e border-border/40 p-1.5 align-middle"
-    >
+    <>
       {day ? (
         <div
           className={
@@ -90,7 +82,7 @@ export function ProductionBonusWeeklySheetDayCell({
           —
         </div>
       )}
-    </td>
+    </>
   );
 }
 

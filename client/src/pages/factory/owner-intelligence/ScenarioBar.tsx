@@ -42,8 +42,8 @@ function NameDialog({
           ? t("factory.ownerIntelligence.renameScenario")
           : t("factory.ownerIntelligence.saveScenario")
       }
-      submitLabel={t("factory.ownerIntelligence.save")}
-      cancelLabel={t("factory.ownerIntelligence.cancel")}
+      submit={{ label: t("factory.ownerIntelligence.save") }}
+      cancel={{ label: t("factory.ownerIntelligence.cancel") }}
       confirmDiscard={false}
       otherErrors="caller"
       onSubmit={async ({ name }) => {

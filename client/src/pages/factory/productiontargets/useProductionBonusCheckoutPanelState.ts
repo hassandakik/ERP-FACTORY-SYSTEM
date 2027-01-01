@@ -6,7 +6,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { bonusText, type ProductionBonusTranslationKey } from "@/i18n/factoryProductionBonusCheckoutTranslations";
-import { queryClient } from "@/lib/queryClient";
 import { localDateStr } from "../factoryProductionTargetsModel";
 import type { ManualBonusHistory } from "./ProductionBonusManualPaymentPanel";
 import { isProductionWorkday, mondayOfProductionBonusWeek } from "@shared/productionTargetBonusWeeklyMethod";
@@ -24,6 +23,7 @@ import {
   type PaymentRow,
   type Preview,
 } from "./ProductionBonusCheckoutPanelSummarizeByWorker";
+import { refreshLists } from "@/lib/refreshGroups";
 
 type WorkerBonusGroup = ReturnType<typeof summarizeByWorker>[number];
 
@@ -145,7 +145,7 @@ export function useProductionBonusCheckoutPanelState({ initialDate }: { initialD
     selectableGroups.length > 0 && selectableGroups.every((group) => activeSelection.includes(group.workerId));
   const tooMany = chosen.length > 100;
   const pay = useSaveAction({
-    mutationFn: () => {
+    mutationFn: (from: { accountId: string; paymentDate: string }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return request<{ posted: number; replayed: number }>("POST", endpoint + "/pay", {
         // data-no-translate: TypeScript generic, not user-visible JSX
@@ -153,8 +153,8 @@ export function useProductionBonusCheckoutPanelState({ initialDate }: { initialD
         rosterDate: to,
         confirm: true,
         currency: "USD",
-        paymentDate,
-        cashAccountId: Number(accountId),
+        paymentDate: from.paymentDate,
+        cashAccountId: Number(from.accountId),
         selections: chosen.map((row) => ({
           date: row.date,
           workerId: row.workerId,
@@ -180,7 +180,7 @@ export function useProductionBonusCheckoutPanelState({ initialDate }: { initialD
     errorTitle: t("payFailed"),
     onFailed: () => {
       setConfirmPay(false);
-      void queryClient.invalidateQueries({ queryKey: [endpoint] });
+      refreshLists([[endpoint]]);
     },
   });
   const saveRate = useSaveAction({

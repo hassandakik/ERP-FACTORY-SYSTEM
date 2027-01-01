@@ -5,6 +5,7 @@ import { useToast } from "@/hooks/use-toast";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import type { EurStatement } from "@/pages/accounts/fxEurStatementUrlTypes";
 import type { useFxAgentEurStatementState } from "./fxEurStatementUrl";
+import type { ClientErrorLike } from "@/lib/clientError";
 import type { UseMutationResult } from "@tanstack/react-query";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
@@ -24,7 +25,7 @@ export function FxAgentEurStatementToolbar({
 }: {
   data: EurStatement;
   selectedPayments: ReturnType<typeof useFxAgentEurStatementState>["selectedPayments"];
-  deleteMutation: UseMutationResult<number, Error, number[], unknown>;
+  deleteMutation: UseMutationResult<number, ClientErrorLike, number[], unknown>;
   setConfirmDelete: Dispatch<SetStateAction<boolean>>;
   showDeleted: boolean;
   setShowDeleted: Dispatch<SetStateAction<boolean>>;

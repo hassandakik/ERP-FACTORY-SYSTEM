@@ -49,15 +49,3 @@ export const baleStatusProps = (id: number) =>
   labelled(factoryStockText("factory-stock.status"), `select-status-${id}`);
 export const reprintProps = (id: number) => labelled(factoryStockText("factory-stock.reprint"), `button-reprint-${id}`);
 export const deleteProps = (id: number) => labelled(factoryStockText("factory-stock.delete"), `button-delete-${id}`);
-export const EXPORT_FROM_INPUT = {
-  get "aria-label"() {
-    return factoryStockText("factory-stock.fromDate");
-  },
-  "data-testid": "input-export-from",
-};
-export const EXPORT_TO_INPUT = {
-  get "aria-label"() {
-    return factoryStockText("factory-stock.toDate");
-  },
-  "data-testid": "input-export-to",
-};

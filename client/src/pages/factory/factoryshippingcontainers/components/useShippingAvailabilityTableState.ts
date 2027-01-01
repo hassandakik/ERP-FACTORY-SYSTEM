@@ -1,8 +1,8 @@
 // Extracted from ./ShippingAvailabilityTable.tsx
-import { useState, type Dispatch, type SetStateAction } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { AvailRow, EditingAvail } from "../types";
@@ -10,8 +10,7 @@ import { AVAIL_KEY } from "../utils";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
 
 /** Enter follows the Save button: a new row needs its date and shipping company. */
 const isCompleteNewRow = (row: { date: string; shippingCompany: string }) => !!row.date && !!row.shippingCompany.trim();
@@ -35,6 +34,8 @@ function availabilityPayload(row: AvailabilityDraft) {
   };
 }
 
+const EMPTY_ROW = { date: "", shippingCompany: "", availableContainers: "", note: "", details: "" };
+
 export function useShippingAvailabilityTableState() {
   const { t } = useModuleTranslation(factoryLoadingCatalog);
   const { toast } = useToast();
@@ -45,13 +46,7 @@ export function useShippingAvailabilityTableState() {
   const [adding, setAdding] = useState(false);
   const [expanded, setExpanded] = useState(true);
   const [archivedExpanded, setArchivedExpanded] = useState(false);
-  const [newRow, setNewRow] = useState({
-    date: "",
-    shippingCompany: "",
-    availableContainers: "",
-    note: "",
-    details: "",
-  });
+  const [newRow, setNewRow] = useState(EMPTY_ROW);
 
   const {
     data: rows = [],
@@ -80,16 +75,18 @@ export function useShippingAvailabilityTableState() {
     invalidate: [[AVAIL_KEY]],
     success: t("factory-loading.rowAdded"),
     onSaved: () => {
-      setNewRow({ date: "", shippingCompany: "", availableContainers: "", note: "", details: "" });
+      setNewRow(EMPTY_ROW);
       setAdding(false);
     },
     errorTitle: t("factory-loading.failedToAdd"),
   });
 
-  const saveMutation = useMutation({
+  const saveMutation = useSaveAction({
     mutationFn: (row: EditingAvail) => apiRequest("PATCH", `${AVAIL_KEY}/${row.id}`, availabilityPayload(row)),
-    onSuccess: createSaveOnSuccess({ setEditing, toast, t }),
-    onError: saveErrorToast(toast, { title: t("factory-loading.failedToSave") }),
+    invalidate: [[AVAIL_KEY]],
+    success: t("factory-loading.rowSaved"),
+    onSaved: () => setEditing(null),
+    errorTitle: t("factory-loading.failedToSave"),
   });
 
   const archiveMutation = useSaveAction({
@@ -129,7 +126,7 @@ export function useShippingAvailabilityTableState() {
     if (e.key === "Enter" && isCompleteNewRow(newRow)) addMutation.mutate();
     if (e.key === "Escape") {
       setAdding(false);
-      setNewRow({ date: "", shippingCompany: "", availableContainers: "", note: "", details: "" });
+      setNewRow(EMPTY_ROW);
     }
   }
 
@@ -162,21 +159,5 @@ export function useShippingAvailabilityTableState() {
     startEdit,
     handleAddKey,
     handleEditKey,
-  };
-}
-
-function createSaveOnSuccess({
-  setEditing,
-  toast,
-  t,
-}: {
-  setEditing: Dispatch<SetStateAction<EditingAvail | null>>;
-  toast: ReturnType<typeof useToast>["toast"];
-  t: typeof factoryLoadingText;
-}) {
-  return () => {
-    void queryClient.invalidateQueries({ queryKey: [AVAIL_KEY] });
-    setEditing(null);
-    toast({ title: t("factory-loading.rowSaved") });
   };
 }

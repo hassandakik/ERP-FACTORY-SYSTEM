@@ -1,10 +1,6 @@
 // Extracted from ./FactoryWorkersDialogs.tsx
-import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { Calculator, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { useFactoryWorkersModel } from "./useFactoryWorkersModel";
 import { ViewUsd } from "@/components/ViewUsd";
 import type { Dispatch } from "react";
@@ -13,6 +9,10 @@ import type { CashAccount } from "@/pages/factory/factoryworkers/types";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStaffCatalog, type factoryStaffText } from "@/i18n/catalog/factory-staff";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormTextField } from "@/components/form-dialog/FormDialogFields";
+import { useLinkedDialogForm } from "@/components/form-dialog/useFormDialogForm";
+import { FormAccountField } from "@/components/form-dialog/FormAccountField";
 
 export interface FactoryWorkersModelProps {
   model: ReturnType<typeof useFactoryWorkersModel>;
@@ -62,6 +62,7 @@ export function FactoryWorkerEndContractDialog({
     balance > 0 ? (
       <>
         <Button
+          type="button"
           className="flex-1"
           onClick={voidAsync(() => handleEndContract(true))}
           disabled={endSubmitting || !endCashAccountId}
@@ -70,6 +71,7 @@ export function FactoryWorkerEndContractDialog({
           {payNowLabel(t, endSubmitting, balance)}
         </Button>
         <Button
+          type="button"
           variant="outline"
           className="flex-1"
           onClick={voidAsync(() => handleEndContract(false))}
@@ -82,125 +84,117 @@ export function FactoryWorkerEndContractDialog({
     ) : (
       <SaveEndDateButton handleEndContract={handleEndContract} endSubmitting={endSubmitting} />
     );
+  const form = useLinkedDialogForm({ endStart, endEnd, cashAccountId: endCashAccountId });
   return (
-    <Dialog
+    <FormDialog
       open={endContractWorker !== null}
       onOpenChange={(open) => {
         if (!open) setEndContractWorker(null);
       }}
+      form={form}
+      title={tNode("factory-staff.endContract", { fullName: endContractWorker?.fullName })}
+      description={endStep === 1 ? t("factory-staff.setThePeriodTo") : t("factory-staff.reviewTheSettlementAnd")}
+      onSubmit={() => undefined}
+      submit={{ hidden: true }}
+      cancel={{ hidden: true }}
+      contentTestId="dialog-end-contract"
     >
-      <DialogContent data-testid="dialog-end-contract">
-        <DialogHeader>
-          <DialogTitle>{tNode("factory-staff.endContract", { fullName: endContractWorker?.fullName })}</DialogTitle>
-          <DialogDescription>
-            {endStep === 1 ? t("factory-staff.setThePeriodTo") : t("factory-staff.reviewTheSettlementAnd")}
-          </DialogDescription>
-        </DialogHeader>
+      {endStep === 1 && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
+            <FormTextField
+              control={form.control}
+              name="endStart"
+              label={t("factory-staff.periodStart")}
+              onValueChange={setEndStart}
+              inputProps={{ type: "date" }}
+              testId="input-end-start"
+            />
+            <FormTextField
+              control={form.control}
+              name="endEnd"
+              label={t("factory-staff.periodEnd")}
+              onValueChange={setEndEnd}
+              inputProps={{ type: "date" }}
+              testId="input-end-end"
+            />
+          </div>
+          <Button
+            type="button"
+            onClick={voidAsync(handleCalculate)}
+            disabled={endCalculating || !endStart || !endEnd}
+            className="w-full"
+            data-testid="button-calculate-settlement"
+          >
+            <Calculator className="h-4 w-4 me-2" />
+            {endCalculating ? t("factory-staff.calculating") : t("factory-staff.calculateSettlement")}
+          </Button>
+        </div>
+      )}
 
-        {endStep === 1 && (
-          <div className="space-y-4">
-            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label className="text-xs" htmlFor="input-end-start">
-                  {t("factory-staff.periodStart")}
-                </Label>
-                <Input
-                  id="input-end-start"
-                  type="date"
-                  value={endStart}
-                  onChange={(e) => setEndStart(e.target.value)}
-                  data-testid="input-end-start"
-                />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-xs" htmlFor="input-end-end">
-                  {t("factory-staff.periodEnd")}
-                </Label>
-                <Input
-                  id="input-end-end"
-                  type="date"
-                  value={endEnd}
-                  onChange={(e) => setEndEnd(e.target.value)}
-                  data-testid="input-end-end"
-                />
-              </div>
+      {endStep === 2 && endResult && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-md border p-3 text-center">
+              <p className="text-xs text-muted-foreground mb-1">{t("factory-staff.earned")}</p>
+              <p className="font-semibold text-sm" data-testid="text-settlement-earned">
+                <ViewUsd value={parseFloat(endResult.earned)} />
+              </p>
             </div>
-            <Button
-              onClick={voidAsync(handleCalculate)}
-              disabled={endCalculating || !endStart || !endEnd}
-              className="w-full"
-              data-testid="button-calculate-settlement"
+            <div className="rounded-md border p-3 text-center">
+              <p className="text-xs text-muted-foreground mb-1">{t("factory-staff.alreadyPaid")}</p>
+              <p className="font-semibold text-sm" data-testid="text-settlement-paid">
+                <ViewUsd value={parseFloat(endResult.paid)} />
+              </p>
+            </div>
+            <div
+              className={`rounded-md border p-3 text-center ${parseFloat(endResult.advances) > 0 ? "border-warning-soft-border bg-warning-soft" : ""}`}
             >
-              <Calculator className="h-4 w-4 me-2" />
-              {endCalculating ? t("factory-staff.calculating") : t("factory-staff.calculateSettlement")}
+              <p className="text-xs text-muted-foreground mb-1">{t("factory-staff.advances")}</p>
+              <p className="font-semibold text-sm" data-testid="text-settlement-advances">
+                <ViewUsd value={parseFloat(endResult.advances)} />
+              </p>
+            </div>
+            <div
+              className={`rounded-md border p-3 text-center ${balance > 0 ? "border-warning-soft-border bg-warning-soft" : "border-success-soft-border bg-success-soft"}`}
+            >
+              <p className="text-xs text-muted-foreground mb-1">{t("factory-staff.balanceOwed")}</p>
+              <p className="font-semibold text-sm" data-testid="text-settlement-balance">
+                <ViewUsd value={balance} />
+              </p>
+            </div>
+          </div>
+
+          {balance > 0 && (
+            <FormAccountField
+              control={form.control}
+              name="cashAccountId"
+              label={t("factory-staff.cashAccountForPay")}
+              options={(cashAccounts ?? []).map((account) => ({ value: String(account.id), name: account.name }))}
+              placeholder={t("factory-staff.selectCashAccount")}
+              testId="select-end-cash-account"
+              onValueChange={setEndCashAccountId}
+            />
+          )}
+          <div className="flex gap-2 flex-wrap">
+            <Button
+              type="button"
+              aria-label={t("factory-staff.back")}
+              variant="outline"
+              size="icon"
+              onClick={() => {
+                setEndStep(1);
+                setEndResult(null);
+              }}
+              data-testid="button-back-step"
+            >
+              <X className="h-4 w-4" />
             </Button>
+            {renderViewUsd()}
           </div>
-        )}
-
-        {endStep === 2 && endResult && (
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div className="rounded-md border p-3 text-center">
-                <p className="text-xs text-muted-foreground mb-1">{t("factory-staff.earned")}</p>
-                <p className="font-semibold text-sm" data-testid="text-settlement-earned">
-                  <ViewUsd value={parseFloat(endResult.earned)} />
-                </p>
-              </div>
-              <div className="rounded-md border p-3 text-center">
-                <p className="text-xs text-muted-foreground mb-1">{t("factory-staff.alreadyPaid")}</p>
-                <p className="font-semibold text-sm" data-testid="text-settlement-paid">
-                  <ViewUsd value={parseFloat(endResult.paid)} />
-                </p>
-              </div>
-              <div
-                className={`rounded-md border p-3 text-center ${parseFloat(endResult.advances) > 0 ? "border-warning-soft-border bg-warning-soft" : ""}`}
-              >
-                <p className="text-xs text-muted-foreground mb-1">{t("factory-staff.advances")}</p>
-                <p className="font-semibold text-sm" data-testid="text-settlement-advances">
-                  <ViewUsd value={parseFloat(endResult.advances)} />
-                </p>
-              </div>
-              <div
-                className={`rounded-md border p-3 text-center ${balance > 0 ? "border-warning-soft-border bg-warning-soft" : "border-success-soft-border bg-success-soft"}`}
-              >
-                <p className="text-xs text-muted-foreground mb-1">{t("factory-staff.balanceOwed")}</p>
-                <p className="font-semibold text-sm" data-testid="text-settlement-balance">
-                  <ViewUsd value={balance} />
-                </p>
-              </div>
-            </div>
-
-            {balance > 0 && (
-              <div className="space-y-1">
-                <Label className="text-xs">{t("factory-staff.cashAccountForPay")}</Label>
-                <UnifiedAccountPicker
-                  value={endCashAccountId}
-                  onChange={setEndCashAccountId}
-                  options={(cashAccounts ?? []).map((account) => ({ value: String(account.id), name: account.name }))}
-                  placeholder={t("factory-staff.selectCashAccount")}
-                  testId="select-end-cash-account"
-                />
-              </div>
-            )}
-            <div className="flex gap-2 flex-wrap">
-              <Button
-                aria-label={t("factory-staff.back")}
-                variant="outline"
-                size="icon"
-                onClick={() => {
-                  setEndStep(1);
-                  setEndResult(null);
-                }}
-                data-testid="button-back-step"
-              >
-                <X className="h-4 w-4" />
-              </Button>
-              {renderViewUsd()}
-            </div>
-          </div>
-        )}
-      </DialogContent>
-    </Dialog>
+        </div>
+      )}
+    </FormDialog>
   );
 }
 
@@ -211,6 +205,7 @@ function SaveEndDateButton({
   const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
     <Button
+      type="button"
       className="flex-1"
       onClick={voidAsync(() => handleEndContract(false))}
       isLoading={endSubmitting && t("factory-staff.processing")}

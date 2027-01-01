@@ -3,7 +3,8 @@ import { useLoadedPages } from "@/hooks/use-loaded-pages";
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
+import { refreshLists, refreshListsAndWait } from "@/lib/refreshGroups";
 import type { ShippingRow, TrackingRow } from "../factoryshippingcontainers/types";
 import { LIST_KEY } from "../factoryshippingcontainers/utils";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
@@ -94,7 +95,7 @@ export function useFactoryShippingContainersData({
   // Auto-create backing rows for all active orders on mount
   const syncMutation = useRecordChangeMutation({
     mutationFn: () => apiRequest("POST", `${LIST_KEY}/sync`),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [LIST_KEY] }),
+    onSuccess: () => refreshListsAndWait([[LIST_KEY]]),
   });
   const syncShippingContainers = syncMutation.mutate;
   useEffect(() => {
@@ -121,14 +122,14 @@ export function useFactoryShippingContainersData({
 
   const patchRowMutation = useRecordChangeMutation({
     mutationFn: ({ id, patch }: { id: number; patch: object }) => apiRequest("PATCH", `${LIST_KEY}/${id}`, patch),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [LIST_KEY] }),
+    onSuccess: () => refreshListsAndWait([[LIST_KEY]]),
     onError: saveErrorToast(toast, { title: t("factory-production.updateFailed") }),
   });
 
   const syncOrderMutation = useRecordChangeMutation({
     mutationFn: ({ id, patch }: { id: number; patch: object }) =>
       apiRequest("PATCH", `${LIST_KEY}/${id}/sync-order`, patch),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [LIST_KEY] }),
+    onSuccess: () => refreshListsAndWait([[LIST_KEY]]),
     onError: saveErrorToast(toast, { title: t("factory-production.updateFailed") }),
   });
 
@@ -136,7 +137,7 @@ export function useFactoryShippingContainersData({
     mutationFn: ({ id, markWaSent }: { id: number; markWaSent?: boolean }) =>
       apiRequest("POST", `${LIST_KEY}/${id}/done`, { markWhatsappSent: markWaSent }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [LIST_KEY] });
+      refreshLists([[LIST_KEY]]);
       toast({ title: t("factory-production.markedAsDone") });
     },
     onError: saveErrorToast(toast, { title: t("factory-production.updateFailed") }),
@@ -145,7 +146,7 @@ export function useFactoryShippingContainersData({
   const restoreMutation = useRecordChangeMutation({
     mutationFn: (id: number) => apiRequest("POST", `${LIST_KEY}/${id}/restore`, {}),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [LIST_KEY] });
+      refreshLists([[LIST_KEY]]);
       toast({ title: t("factory-production.restoredToActive") });
     },
     onError: saveErrorToast(toast, { title: t("factory-production.updateFailed") }),
@@ -154,7 +155,7 @@ export function useFactoryShippingContainersData({
   const deleteRowMutation = useRecordChangeMutation({
     mutationFn: (id: number) => apiRequest("DELETE", `${LIST_KEY}/${id}`),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [LIST_KEY] });
+      refreshLists([[LIST_KEY]]);
       toast({ title: t("factory-production.containerRecordDeleted") });
     },
     onError: saveErrorToast(toast, { title: t("factory-production.deleteFailed") }),
@@ -163,7 +164,7 @@ export function useFactoryShippingContainersData({
   const uploadShippingInvoiceMutation = useRecordChangeMutation({
     mutationFn: createUploadShippingInvoiceRequest({ t }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [LIST_KEY] });
+      refreshLists([[LIST_KEY]]);
       toast({ title: t("factory-production.shippingInvoiceUploaded") });
       setShippingInvoiceUploadingId(null);
     },

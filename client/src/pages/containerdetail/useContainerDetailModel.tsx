@@ -6,7 +6,7 @@ import { API } from "@/lib/api/endpoints";
 
 import { containerErpTotals } from "./containerErpTotals";
 import { sumLinkedAmounts } from "@shared/linkedPurchaseOrderAmounts";
-import { useContainerDetailMutations, saleFormSchema } from "./useContainerDetailMutations";
+import { emptySale, useContainerDetailMutations, saleFormSchema } from "./useContainerDetailMutations";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { containersCatalog, containersText } from "@/i18n/catalog/containers";
 
@@ -118,7 +118,7 @@ export function useContainerDetailModel({ id: idProp, forceErp }: { id?: string;
     onSaved: () => {
       d.toast({ title: t("containers.containerSold"), description: t("containers.containerSale") });
       d.setShowSellDialog(false);
-      form.reset();
+      form.reset(emptySale());
     },
     errorTitle: t("containers.saleFailed"),
     errorFallback: t("containers.failedRecord"),
@@ -133,7 +133,7 @@ export function useContainerDetailModel({ id: idProp, forceErp }: { id?: string;
   };
 
   const handleSellSubmit = async (data: z.infer<typeof saleFormSchema>) => {
-    sellContainerMutation.mutate(data);
+    await sellContainerMutation.mutateAsync(data);
   };
 
   const saleCustomer = d.customers.find((c) => c.id === d.containerSale?.customerId);

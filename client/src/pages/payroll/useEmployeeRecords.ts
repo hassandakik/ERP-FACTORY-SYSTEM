@@ -1,10 +1,8 @@
 import { useState } from "react";
 import { useForm, type UseFormReturn } from "react-hook-form";
-import { useMutation } from "@tanstack/react-query";
 import type { Employee } from "@shared/schema";
 import { confirmAction } from "@/components/ConfirmHost";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
-import { queryClient } from "@/lib/queryClient";
 import { API } from "@/lib/api/endpoints";
 import type { EditEmployeeDialogProps } from "./EditEmployeeDetailsFields";
 import type { BalePctRateDraft, BaleRateDraft, PayrollActionEnv, PayrollMutation } from "./payrollContracts";
@@ -16,6 +14,7 @@ import { salaryRateFields } from "./salaryRateFields";
 import { useEditEmployeeLoader } from "./useEditEmployeeLoader";
 import { usePayrollSaveAction } from "./usePayrollSaveAction";
 import { payrollText, payrollText as t } from "@/i18n/catalog/payroll";
+import { refreshLists } from "@/lib/refreshGroups";
 
 /** Create-employee dialog and the force-delete confirmation. */
 export interface EmployeeCreateController {
@@ -182,16 +181,16 @@ function useCreateEmployee(
 ) {
   const [createEmployeeDialogOpen, setCreateEmployeeDialogOpen] = useState(false);
   const createEmployeeForm = useForm<EmployeeFormData>();
-  const createEmployeeMutation = useMutation({
+  const createEmployeeMutation = usePayrollSaveAction({
     mutationFn: (data: EmployeeFormData) => createEmployee(env, data, exchangeRate),
-    onSuccess: (refused) => {
+    success: (refused) => (refused ? undefined : t("payroll.employeeCreated")),
+    onSaved: (refused) => {
       if (refused) env.showError(payrollText("payroll.updateFailed"))(refused.groupError);
-      else env.toast({ title: t("payroll.employeeCreated") });
       onCreated();
       setCreateEmployeeDialogOpen(false);
       createEmployeeForm.reset();
     },
-    onError: env.showError(payrollText("payroll.saveFailed")),
+    errorTitle: payrollText("payroll.saveFailed"),
   });
   return { createEmployeeDialogOpen, setCreateEmployeeDialogOpen, createEmployeeForm, createEmployeeMutation };
 }
@@ -218,10 +217,8 @@ export function useEmployeeRecords(
   const [editBaleRates, setEditBaleRates] = useState<BaleRateDraft[]>([]);
   const [editBalePctRates, setEditBalePctRates] = useState<BalePctRateDraft[]>([]);
   const editEmployeeForm = useForm<EmployeeFormData>();
-  const invalidateEmployees = () =>
-    queryClient.invalidateQueries({ queryKey: [API.employees.list.path, env.companyId] });
-
-  const create = useCreateEmployee(env, exchangeRate, () => void invalidateEmployees());
+  const invalidateEmployees = () => refreshLists([[API.employees.list.path, env.companyId]]);
+  const create = useCreateEmployee(env, exchangeRate, invalidateEmployees);
 
   const detailsLoaded = useEditEmployeeLoader({
     editingEmployee,
@@ -250,8 +247,8 @@ export function useEmployeeRecords(
       );
     },
     success: { title: t("payroll.employeeUpdated"), description: t("payroll.allEmployeeDetails") },
+    invalidate: [[API.employees.list.path, env.companyId]],
     onSaved: () => {
-      void invalidateEmployees();
       setEditEmployeeDialogOpen(false);
       setEditingEmployee(null);
     },
@@ -260,7 +257,7 @@ export function useEmployeeRecords(
 
   const handleForceDeleteEmployee = () =>
     forceDeleteEmployee(env, deleteConflict, payrollText("payroll.employeeForceDeleted"), () => {
-      void invalidateEmployees();
+      invalidateEmployees();
       setDeleteConflict(null);
     });
 
@@ -275,7 +272,7 @@ export function useEmployeeRecords(
         env,
         employee,
         deleteEmployeeTexts(employee),
-        () => void invalidateEmployees(),
+        invalidateEmployees,
         setDeleteConflict
       ),
     create: {

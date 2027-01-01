@@ -18,6 +18,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { refreshLists } from "@/lib/refreshGroups";
 import { formatNumber } from "@/lib/format";
 import { visibleTabInterval } from "@/lib/queryPolicies";
 import { type DayBale, formatDisplay, toLocalDateStr } from "./DailyScanTypes";
@@ -37,10 +38,7 @@ function storeSavedScan({
 }) {
   if (!onSelectedDay) {
     // Refresh the actual production day without creating an empty cached day.
-    void queryClient.invalidateQueries({
-      queryKey: [API.factory.dailyBaleScans.path, "day", savedScan.scan_date],
-      exact: true,
-    });
+    refreshLists([{ queryKey: [API.factory.dailyBaleScans.path, "day", savedScan.scan_date], exact: true }]);
   } else {
     queryClient.setQueryData<DayBale[]>(dailyQueryKey, (current = []) =>
       current.map((row) =>

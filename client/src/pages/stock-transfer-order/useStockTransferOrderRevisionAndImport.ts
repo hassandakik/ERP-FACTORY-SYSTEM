@@ -67,7 +67,6 @@ export function useStockTransferOrderRevisionAndImport({
   const [, navigate] = useLocation();
 
   const [revisionDialogOpen, setRevisionDialogOpen] = useState(false);
-  const [revisionNote, setRevisionNote] = useState("");
   const [isSavingRevision, setIsSavingRevision] = useState(false);
 
   const [importDialogOpen, setImportDialogOpen] = useState(false);
@@ -220,8 +219,6 @@ export function useStockTransferOrderRevisionAndImport({
     navigate,
     setRevisionDialogOpen,
     revisionDialogOpen,
-    revisionNote,
-    setRevisionNote,
     setIsSavingRevision,
     isSavingRevision,
     setImportDialogOpen,

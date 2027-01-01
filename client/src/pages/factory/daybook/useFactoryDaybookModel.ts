@@ -9,7 +9,7 @@ import type { DaybookEntryEdit } from "./daybookEntryEdit";
  * mutations all keep their original semantics in one place.
  */
 import { type MouseEvent as ReactMouseEvent } from "react";
-import { queryClient } from "@/lib/queryClient";
+import { refreshLists } from "@/lib/refreshGroups";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import type { DaybookEntry } from "./types";
 import { VOUCHER_TX_TYPES } from "./daybookUtils";
@@ -33,6 +33,13 @@ export interface CondensedRow {
 
 const CONTAINER_COST_TX_TYPES = new Set(["OFFLOAD_RAW_STOCK", "FREIGHT", "COMMISSION", "DUTY", "OTHER_CHARGE"]);
 
+const LISTS_AFTER_COST_EDIT = [
+  [API.factory.daybook.path],
+  [API.factory.containers.path],
+  [API.factory.rawStock.path],
+  [API.factory.mixBatches.path],
+];
+
 export function useFactoryDaybookModel(transactionsActive: boolean) {
   const { t } = useModuleTranslation(factoryBooksCatalog);
   const factoryDaybookActions = useFactoryDaybookActions(transactionsActive);
@@ -48,10 +55,7 @@ export function useFactoryDaybookModel(transactionsActive: boolean) {
       return res.json();
     },
     onSuccess: (data) => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.containers.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
+      refreshLists(LISTS_AFTER_COST_EDIT);
       fd.setCostEditEntry(null);
       fd.setCostEditAmount("");
       fd.toast({
@@ -179,15 +183,15 @@ function useFactoryDaybookDelete(fd: ReturnType<typeof useFactoryDaybookActions>
       return result;
     },
     onSuccess: (result: { reversed?: boolean; replayed?: boolean }) => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
+      refreshLists([[API.factory.daybook.path]]);
       if (result.reversed) {
-        void queryClient.invalidateQueries({ queryKey: ["/api/factory/staff-tracking/production-bonuses/payments"] });
-        void queryClient.invalidateQueries({ queryKey: ["/api/factory/production-target-bonuses/weekly-payments"] });
-        void queryClient.invalidateQueries({
-          queryKey: ["/api/factory/production-target-bonuses/weekly-reconciliation"],
-        });
-        void queryClient.invalidateQueries({ queryKey: ["/api/factory/vouchers"] });
-        void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
+        refreshLists([
+          ["/api/factory/staff-tracking/production-bonuses/payments"],
+          ["/api/factory/production-target-bonuses/weekly-payments"],
+          ["/api/factory/production-target-bonuses/weekly-reconciliation"],
+          ["/api/factory/vouchers"],
+          [API.ledgerAccounts.list.path],
+        ]);
         fd.toast({
           title: result.replayed ? t("factory-books.bonusAlreadyReversed") : t("factory-books.bonusPaymentRemovedAnd"),
           description: t("factory-books.cashBankAndDeposit"),

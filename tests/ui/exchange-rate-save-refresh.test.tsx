@@ -14,14 +14,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   apiRequest: vi.fn(),
-  refresh: vi.fn(async () => undefined),
   dropBodies: vi.fn(),
 }));
 vi.mock("@/lib/queryClient", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/queryClient")>()),
   apiRequest: mocks.apiRequest,
 }));
-vi.mock("@/lib/invalidateExchangeRateReadModels", () => ({ invalidateExchangeRateReadModels: mocks.refresh }));
 vi.mock("@/lib/bandwidthInvalidationPolicy", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/bandwidthInvalidationPolicy")>()),
   invalidateBandwidthReadCaches: mocks.dropBodies,
@@ -34,6 +32,8 @@ vi.mock("@/contexts/CompanyContext", () => ({
 
 import { DailyRateModal } from "@/components/DailyRateModal";
 import { useExchangeRateSettingsData } from "@/components/useExchangeRateSettingsData";
+import { exchangeRateReadModels } from "@/lib/invalidateExchangeRateReadModels";
+import { queryClient } from "@/lib/queryClient";
 import { DateFormatProvider } from "@/contexts/DateFormatContext";
 
 const TODAY = "2026-11-30";
@@ -49,8 +49,8 @@ beforeEach(() => {
     }
     return { ok: true, json: async () => ({ id: 1, fxRevaluation: null }) };
   });
-  mocks.refresh.mockClear();
   mocks.dropBodies.mockClear();
+  seedRates();
   vi.stubGlobal(
     "fetch",
     vi.fn(async () => ({ ok: true, json: async () => ({ hasRate: false, today: TODAY, latestRate: null }) }))
@@ -70,6 +70,21 @@ function seededClient() {
   return client;
 }
 
+function seedRates() {
+  queryClient.clear();
+  queryClient.setQueryData(["/api/exchange-rates", 7], []);
+  queryClient.setQueryData(["/api/exchange-rates", 8], []);
+  queryClient.setQueryData(["/api/vouchers", 7], []);
+}
+
+/** Only the saved company's rates are read again, after the cached responses are dropped. */
+function expectCompanyRatesRefreshed() {
+  expect(mocks.dropBodies).toHaveBeenCalledWith("all");
+  expect(queryClient.getQueryState(["/api/exchange-rates", 7])?.isInvalidated).toBe(true);
+  expect(queryClient.getQueryState(["/api/exchange-rates", 8])?.isInvalidated).toBe(false);
+  expect(queryClient.getQueryState(["/api/vouchers", 7])?.isInvalidated).toBe(false);
+}
+
 describe("saving a company exchange rate", () => {
   it("saves today's business-date rate from the daily popup, then refreshes the shared reads", async () => {
     const user = userEvent.setup();
@@ -80,7 +95,7 @@ describe("saving a company exchange rate", () => {
     );
     await user.type(await screen.findByTestId("input-daily-rate"), "21.5");
     await user.click(screen.getByTestId("button-save-daily-rate"));
-    await waitFor(() => expect(mocks.refresh).toHaveBeenCalledWith(7));
+    await waitFor(expectCompanyRatesRefreshed);
     expect(mocks.apiRequest).toHaveBeenCalledWith("POST", "/api/exchange-rates", {
       fromCurrency: "USD",
       toCurrency: "ZMW",
@@ -101,7 +116,7 @@ describe("saving a company exchange rate", () => {
       ),
     });
     act(() => result.current.createRateMutation.mutate({ rate: "22", effectiveDate: "2026-11-02" }));
-    await waitFor(() => expect(mocks.refresh).toHaveBeenCalledWith(7));
+    await waitFor(expectCompanyRatesRefreshed);
     expect(mocks.apiRequest).toHaveBeenCalledWith("POST", "/api/exchange-rates", {
       fromCurrency: "USD",
       toCurrency: "ZMW",
@@ -111,17 +126,8 @@ describe("saving a company exchange rate", () => {
   });
 
   it("refreshes the saved company's rate-dependent queries and drops cached response bodies", async () => {
-    const { invalidateExchangeRateReadModels } = await vi.importActual<
-      typeof import("@/lib/invalidateExchangeRateReadModels")
-    >("@/lib/invalidateExchangeRateReadModels");
-    const client = new QueryClient();
-    client.setQueryData(["/api/exchange-rates", 7], []);
-    client.setQueryData(["/api/exchange-rates", 8], []);
-    client.setQueryData(["/api/vouchers", 7], []);
-    await invalidateExchangeRateReadModels(7, client);
-    expect(mocks.dropBodies).toHaveBeenCalledWith("all");
-    expect(client.getQueryState(["/api/exchange-rates", 7])?.isInvalidated).toBe(true);
-    expect(client.getQueryState(["/api/exchange-rates", 8])?.isInvalidated).toBe(false);
-    expect(client.getQueryState(["/api/vouchers", 7])?.isInvalidated).toBe(false);
+    seedRates();
+    await Promise.all(exchangeRateReadModels(7).map((filters) => queryClient.invalidateQueries(filters)));
+    expectCompanyRatesRefreshed();
   });
 });

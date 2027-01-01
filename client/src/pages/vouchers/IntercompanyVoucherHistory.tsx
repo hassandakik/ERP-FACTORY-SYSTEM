@@ -1,14 +1,14 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { useEffect, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { type InvalidateQueryFilters, useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { Link } from "wouter";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useToast } from "@/hooks/use-toast";
-import { apiRequestPrivileged, queryClient } from "@/lib/queryClient";
-import { invalidateApiFamily } from "@/lib/frontendDataArchitecture";
+import { apiRequestPrivileged } from "@/lib/queryClient";
+import { queryMatchesApiFamily } from "@/lib/frontendDataArchitecture";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { intercompanyVoucherDetailPath } from "./intercompanyTransferPolicy";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -17,7 +17,18 @@ import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { vouchersCatalog } from "@/i18n/catalog/vouchers";
-import { saveErrorToast } from "@/lib/saveErrorToast";
+
+/** What a reversed pair of payment vouchers changes in either company. */
+const REVERSED_FAMILIES = [
+  API.vouchers.root.path,
+  "/api/accounts",
+  API.ledgerAccounts.list.path,
+  API.suppliers.list.path,
+  API.daybook.root.path,
+  API.bankAccounts.list.path,
+  "/api/net-position",
+];
+
 type PaymentHistory = {
   id: number;
   status: string;
@@ -53,7 +64,6 @@ export default function IntercompanyVoucherHistory({
 }) {
   const { t, tNode } = useModuleTranslation(vouchersCatalog);
   const { selectedCompany } = useCompany();
-  const { toast } = useToast();
   const [expanded, setExpanded] = useState(false);
   const [reversingId, setReversingId] = useState<number | null>(null);
   const [postingDate, setPostingDate] = useState(today);
@@ -81,7 +91,7 @@ export default function IntercompanyVoucherHistory({
     enabled: expanded && companyId > 0 && relationshipId > 0,
     retry: false,
   });
-  const reverse = useMutation({
+  const reverse = useSaveAction({
     mutationFn: async () => {
       if (reversingId == null || !sourceReversed || !destReversed || reason.trim().length < 3) {
         throw new Error(t("vouchers.confirmBothRealCash"));
@@ -95,29 +105,23 @@ export default function IntercompanyVoucherHistory({
       });
       return result.json();
     },
-    onSuccess: async () => {
-      toast({ title: t("vouchers.bothLinkedPaymentVouchers") });
+    invalidate: [
+      companyQueryKey(`${BASE}/pairs/${relationshipId}/history`, companyId),
+      ...REVERSED_FAMILIES.map((family): InvalidateQueryFilters => ({
+        predicate: (query) => queryMatchesApiFamily(query.queryKey, family),
+        refetchType: "active",
+      })),
+    ],
+    waitForRefresh: true,
+    success: t("vouchers.bothLinkedPaymentVouchers"),
+    onSaved: () => {
       setReversingId(null);
       setReason("");
       setSourceReversed(false);
       setDestReversed(false);
       setRequestKey(makeKey());
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: companyQueryKey(`${BASE}/pairs/${relationshipId}/history`, companyId),
-        }),
-        ...[
-          API.vouchers.root.path,
-          "/api/accounts",
-          API.ledgerAccounts.list.path,
-          API.suppliers.list.path,
-          API.daybook.root.path,
-          API.bankAccounts.list.path,
-          "/api/net-position",
-        ].map((key) => invalidateApiFamily(queryClient, key)),
-      ]);
     },
-    onError: saveErrorToast(toast, { title: t("vouchers.pairedReversalNotPosted") }),
+    errorTitle: t("vouchers.pairedReversalNotPosted"),
   });
   return (
     <div className="space-y-3 rounded-md border p-3" data-testid="normal-intercompany-history">

@@ -8,41 +8,16 @@
  * useWasteDispatchModel.
  */
 
-import { formatFixed } from "@/lib/format";
-import { Fragment } from "react";
-import { Boxes, Loader2, ChevronDown, ChevronRight, Trash2 } from "lucide-react";
+import { Boxes, Loader2, Trash2 } from "lucide-react";
 import { PaginationBar } from "@/components/PaginationBar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
 import { ErrorState } from "@/components/ui/page-state";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { baleMatchesSearch } from "../optimizedData";
-import { WasteDispatchViewingAmount } from "../WasteDispatchViewingAmount";
-import type { WasteBale } from "../optimizedTypes";
 import { SearchField } from "@/components/ui/search-field";
-import { ActionsTableHead } from "../../shared/ActionsTableHead";
-import { type WasteDispatchModel, WasteBaleSummaryRow } from "./WasteBaleSummaryRow";
+import { type WasteDispatchModel, WasteBaleTable } from "./WasteBaleTable";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { factoryRawCatalog, factoryRawText } from "@/i18n/catalog/factory-raw";
-
-const groupCheckboxProps = (group: WasteDispatchModel["groups"][number]) => ({
-  "aria-label": factoryRawText("factory-raw.select6", { productName: String(group.productName) }),
-  "data-testid": `checkbox-group-${group.productId}`,
-});
-
-function BaleCheckbox(props: { bale: WasteBale; checked: boolean; onToggle: (bale: WasteBale) => void }) {
-  const { t } = useModuleTranslation(factoryRawCatalog);
-  const { bale, checked, onToggle } = props;
-  return (
-    <Checkbox
-      checked={checked}
-      onCheckedChange={() => onToggle(bale)}
-      aria-label={t("factory-raw.select5", { referenceNumber: String(bale.referenceNumber) })}
-    />
-  );
-}
+import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
 
 export function WasteBaleGroupTable({ model }: { model: WasteDispatchModel }) {
   const { t, tNode } = useModuleTranslation(factoryRawCatalog);
@@ -114,16 +89,7 @@ export function WasteBaleGroupTable({ model }: { model: WasteDispatchModel }) {
           </div>
         ) : (
           <>
-            <Table mobileLayout="cards" wrapperClassName="rounded-xl border-border" className="text-foreground">
-              <WasteBaleGroupHeader />
-              <TableBody>
-                {groups.map((group) => (
-                  <WasteBaleGroupRow key={group.productId} group={group} model={model} />
-                ))}
-
-                <WasteBaleSummaryRow summaryTotals={summaryTotals} totalProducts={summaryPagination.total} />
-              </TableBody>
-            </Table>
+            <WasteBaleTable model={model} />
 
             <PaginationBar
               {...groupsPager}
@@ -136,179 +102,5 @@ export function WasteBaleGroupTable({ model }: { model: WasteDispatchModel }) {
         )}
       </CardContent>
     </Card>
-  );
-}
-
-function WasteBaleGroupRow({
-  group,
-  model,
-}: {
-  group: WasteDispatchModel["groups"][number];
-  model: WasteDispatchModel;
-}) {
-  const { t, tNode } = useModuleTranslation(factoryRawCatalog);
-  const {
-    debouncedSearch,
-    expandedGroups,
-    selectedBales,
-    selected,
-    toggleExpandGroup,
-    toggleGroupSelection,
-    toggleBale,
-    groupQueryById,
-  } = model;
-
-  const isExpanded = expandedGroups.has(group.productId);
-  const selectedInGroup = selectedBales.filter(
-    (bale) => bale.productId === group.productId && baleMatchesSearch(bale, debouncedSearch)
-  ).length;
-  const allSelected = group.baleCount > 0 && selectedInGroup === group.baleCount;
-  const partiallySelected = selectedInGroup > 0 && !allSelected;
-  const groupCheckState: boolean | "indeterminate" = allSelected ? true : partiallySelected ? "indeterminate" : false;
-  const detailQuery = groupQueryById.get(group.productId);
-  const bales = (detailQuery?.data as WasteBale[] | undefined) ?? [];
-  const renderWasteDispatchViewingAmount = () => (
-    <TableRow
-      className={
-        allSelected ? "bg-primary/10" : partiallySelected ? "bg-primary/5" : "transition-colors hover:bg-primary/5"
-      }
-    >
-      <TableCell className="px-3 py-2">
-        <Checkbox
-          checked={groupCheckState}
-          onCheckedChange={() => void toggleGroupSelection(group)}
-          {...groupCheckboxProps(group)}
-        />
-      </TableCell>
-      <TableCell className="cursor-pointer px-3 py-2.5" onClick={() => toggleExpandGroup(group.productId)}>
-        <div className="flex items-center gap-2">
-          {isExpanded ? (
-            <ChevronDown className="h-3.5 w-3.5" />
-          ) : (
-            <ChevronRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
-          )}
-          <span className="text-sm font-semibold tracking-tight">{group.productName}</span>
-          {selectedInGroup > 0 && (
-            <Badge variant="outline" className="text-xs">
-              {tNode("factory-raw.selected2", { selectedInGroup })}
-            </Badge>
-          )}
-        </div>
-      </TableCell>
-      <TableCell className="cursor-pointer px-3 py-2" onClick={() => toggleExpandGroup(group.productId)}>
-        <BadgeSection group={group} />
-      </TableCell>
-      <TableCell
-        className="cursor-pointer px-3 py-2 text-end text-sm"
-        onClick={() => toggleExpandGroup(group.productId)}
-      >
-        {group.baleCount}
-      </TableCell>
-      <TableCell
-        className="cursor-pointer px-3 py-2 text-end text-sm"
-        onClick={() => toggleExpandGroup(group.productId)}
-      >
-        {formatFixed(group.totalWeight, 1)}
-      </TableCell>
-      <TableCell
-        className="cursor-pointer px-3 py-2 text-end text-xs text-muted-foreground"
-        onClick={() => toggleExpandGroup(group.productId)}
-      >
-        <WasteDispatchViewingAmount value={group.avgRate} positiveOnly />
-      </TableCell>
-      <TableCell
-        className="cursor-pointer px-3 py-2 text-end text-sm font-medium"
-        onClick={() => toggleExpandGroup(group.productId)}
-      >
-        <WasteDispatchViewingAmount value={group.totalCost} positiveOnly />
-      </TableCell>
-    </TableRow>
-  );
-  return (
-    <Fragment>
-      {renderWasteDispatchViewingAmount()}
-
-      {isExpanded && detailQuery?.isLoading && (
-        <TableRow>
-          <TableCell colSpan={7} className="py-4 text-center">
-            <Loader2 className="mx-auto h-4 w-4 animate-spin" />
-          </TableCell>
-        </TableRow>
-      )}
-      {isExpanded && detailQuery?.isError && (
-        <TableRow>
-          <TableCell colSpan={7} className="py-3 text-center text-xs text-destructive">
-            {t("factory-raw.couldNotLoadBale")}
-          </TableCell>
-        </TableRow>
-      )}
-      {isExpanded &&
-        !detailQuery?.isLoading &&
-        bales.map((bale) => <WasteBaleDetailRow key={bale.id} {...{ bale, selected, toggleBale }} />)}
-    </Fragment>
-  );
-}
-
-function WasteBaleDetailRow({
-  bale,
-  selected,
-  toggleBale,
-}: Pick<WasteDispatchModel, "selected" | "toggleBale"> & { bale: WasteBale }) {
-  return (
-    <TableRow
-      className={`cursor-pointer text-xs transition-colors ${selected.has(bale.id) ? "bg-primary/10" : "bg-muted/80 hover:bg-primary/10"}`}
-      onClick={() => toggleBale(bale)}
-      data-testid={`row-bale-${bale.id}`}
-    >
-      <TableCell className="px-3 py-1.5 ps-5" onClick={(event) => event.stopPropagation()}>
-        <BaleCheckbox bale={bale} checked={selected.has(bale.id)} onToggle={toggleBale} />
-      </TableCell>
-      <TableCell className="px-3 py-1.5 ps-8" colSpan={2}>
-        <div className="flex items-center gap-2">
-          <span className="font-mono font-semibold text-primary">{bale.referenceNumber}</span>
-          <span className="text-muted-foreground">{bale.locationName}</span>
-        </div>
-      </TableCell>
-      <TableCell className="px-3 py-1.5 text-end">1</TableCell>
-      <TableCell className="px-3 py-1.5 text-end">{formatFixed(bale.weightKg, 1)}</TableCell>
-      <TableCell className="px-3 py-1.5 text-end text-muted-foreground">
-        <WasteDispatchViewingAmount value={bale.totalCost} positiveOnly />
-      </TableCell>
-      <TableCell className="px-3 py-1.5 text-end">
-        <WasteDispatchViewingAmount value={bale.totalCost} positiveOnly />
-      </TableCell>
-    </TableRow>
-  );
-}
-
-function WasteBaleGroupHeader() {
-  const { t } = useModuleTranslation(factoryRawCatalog);
-  return (
-    <TableHeader className="bg-muted">
-      <TableRow className="border-b border-border bg-muted">
-        <ActionsTableHead className="w-8 px-3 py-2" label={t("factory-raw.select")} />
-        <TableHead className="px-3 py-2 text-xs">{t("factory-raw.product")}</TableHead>
-        <TableHead className="px-3 py-2 text-xs">{t("factory-raw.category")}</TableHead>
-        <TableHead className="px-3 py-2 text-end text-xs">{t("factory-raw.bales")}</TableHead>
-        <TableHead className="px-3 py-2 text-end text-xs">{t("factory-raw.weightKg")}</TableHead>
-        <TableHead className="px-3 py-2 text-end text-xs">{t("factory-raw.avgRate")}</TableHead>
-        <TableHead className="px-3 py-2 text-end text-xs">{t("factory-raw.totalCost")}</TableHead>
-      </TableRow>
-    </TableHeader>
-  );
-}
-
-function BadgeSection({ group }: { group: WasteDispatchModel["groups"][number] }) {
-  return (
-    <Badge
-      variant="outline"
-      className={
-        group.categoryName.toUpperCase().includes("GARBAGE")
-          ? "rounded-md border-warning-soft-border bg-warning-soft px-2 py-0.5 text-[11px] font-semibold uppercase text-warning-soft-foreground"
-          : "border-transparent bg-info-soft text-info-soft-foreground rounded-md px-2 py-0.5 text-[11px] font-semibold uppercase"
-      }
-    >
-      {group.categoryName}
-    </Badge>
   );
 }

@@ -87,10 +87,9 @@ export function LinkDialog({
       description={t("factory-setup.chooseTheSourcePage")}
       resetValues={startValues}
       onSubmit={(values) => onSave(values.sheetId, values.rowId, values.colId)}
-      submitLabel={t("factory-setup.saveLink")}
+      submit={{ label: t("factory-setup.saveLink"), testId: "sb-button-link-save" }}
       contentClassName="max-w-md"
-      cancelTestId="sb-button-link-cancel"
-      submitTestId="sb-button-link-save"
+      cancel={{ testId: "sb-button-link-cancel" }}
     >
       <FormSelectField
         control={form.control}

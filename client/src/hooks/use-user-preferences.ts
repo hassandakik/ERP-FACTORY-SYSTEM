@@ -1,7 +1,8 @@
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { sessionKeys } from "@/lib/queryKeys";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { useLocation } from "wouter";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
 
 export interface UserPrefs {
   dateFormat?: string;
@@ -23,9 +24,11 @@ export function useUserPreferences() {
     staleTime: 30_000,
   });
 
-  const mutation = useMutation({
+  const mutation = useSaveAction({
     mutationFn: (patch: Partial<UserPrefs>) => apiRequest("PUT", "/api/user-preferences", patch),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: sessionKeys.userPreferences() }),
+    invalidate: [sessionKeys.userPreferences()],
+    waitForRefresh: true,
+    errorTitle: shownOnScreen,
   });
 
   return {

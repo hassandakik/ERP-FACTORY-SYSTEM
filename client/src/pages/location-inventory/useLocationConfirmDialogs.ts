@@ -3,11 +3,12 @@ import { useState } from "react";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { API } from "@/lib/api/endpoints";
 import { LOCATION_INVENTORY_PATHS as PATHS } from "@/lib/api/locationInventoryReads";
 import type { LocationSelection } from "./locationInventoryFeatureTypes";
 import { locationInventoryText } from "@/i18n/catalog/location-inventory";
+import { refreshLists } from "@/lib/refreshGroups";
 
 export interface ConfirmDialogProps {
   open: boolean;
@@ -35,7 +36,7 @@ export function useDeleteLocationDialog(
     setBusy(true);
     try {
       await apiRequest("DELETE", PATHS.location(location.id));
-      void queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
+      refreshLists([[API.locations.list.path]]);
       toast({
         title: locationInventoryText("location-inventory.locationDeleted"),
         description: locationInventoryText("location-inventory.deleted", { name: location.name }),
@@ -76,7 +77,7 @@ export function useArchiveGroupDialog(
         locationId: location.id,
         stockGroupId: group.groupId,
       });
-      void queryClient.invalidateQueries({ queryKey: [PATHS.locationInventory(location.id)] });
+      refreshLists([[PATHS.locationInventory(location.id)]]);
       toast({ title: locationInventoryText("location-inventory.stockGroupArchived") });
       selection.setGroup(null);
       setOpen(false);

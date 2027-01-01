@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useSaveAction } from "@/hooks/use-save-action";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,6 +16,7 @@ import { API } from "@/lib/api/endpoints";
 import { getAppDate } from "@/lib/queryClientGetAppDate";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { propertyRentalCatalog } from "@/i18n/catalog/property-rental";
+import { refreshLists } from "@/lib/refreshGroups";
 
 /** What is left of the guarantee. */
 function GuaranteeRefundSummary({
@@ -279,9 +280,7 @@ function useEnd({
         : t("property-rental.unitIsNowVacant"),
     },
     onSaved: () => {
-      if (apiBase === API.properties.rental.path) {
-        void queryClient.invalidateQueries({ queryKey: [API.accounts.ledger.path] });
-      }
+      if (apiBase === API.properties.rental.path) refreshLists([[API.accounts.ledger.path]]);
       onClose();
     },
     errorTitle: t("property-rental.updateFailed"),

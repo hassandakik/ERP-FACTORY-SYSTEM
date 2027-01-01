@@ -99,8 +99,7 @@ export function LinkedReceiptPartialReturn({ offload }: { offload: OffloadDetail
         resetValues={model.defaults}
         title={t("intercompany.partialReturn")}
         description={t("intercompany.partialReturnDescription")}
-        submitLabel={t("intercompany.partialReturnPost")}
-        submitDisabled={!model.valid}
+        submit={{ label: t("intercompany.partialReturnPost"), disabled: !model.valid }}
         pending={model.mutation.isPending}
         contentClassName="max-w-2xl"
         onSubmit={(values) => model.mutation.mutateAsync(values)}

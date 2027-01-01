@@ -62,9 +62,11 @@ function GroupNameDialog({
         onClose();
       }}
       pending={busy}
-      submitLabel={group ? t("agents.save") : t("agents.addGroup")}
-      pendingLabel={t("agents.saving")}
-      submitTestId="button-save-global-ledger-group"
+      submit={{
+        label: group ? t("agents.save") : t("agents.addGroup"),
+        pendingLabel: t("agents.saving"),
+        testId: "button-save-global-ledger-group",
+      }}
     >
       <FormTextField
         control={form.control}

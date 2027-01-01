@@ -9,15 +9,6 @@ import { useStockTransferOrderFormState } from "./useStockTransferOrderFormState
 import { API } from "@/lib/api/endpoints";
 import { stockTransferOrderText } from "@/i18n/catalog/stock-transfer-order";
 
-export function isGloballyHandledError(error: unknown): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "_handledGlobally" in error &&
-    (error as { _handledGlobally?: boolean })._handledGlobally === true
-  );
-}
-
 async function fetchVoucherHeader(editVoucherId: number | null) {
   const response = await fetch(`/api/vouchers/${editVoucherId}`, { credentials: "include" });
   if (!response.ok) throw new Error(stockTransferOrderText("stock-transfer-order.failedToFetchVoucher"));
@@ -64,8 +55,6 @@ export function useStockTransferOrderQueries() {
     setOrderItems,
     quantityPicker,
     setQuantityPicker,
-    pickerQuantity,
-    setPickerQuantity,
     validationErrors,
     setValidationErrors,
     isProcessing,
@@ -76,7 +65,6 @@ export function useStockTransferOrderQueries() {
     setIsOptional,
     editDataLoaded,
     setEditDataLoaded,
-    quantityInputRef,
     matrixRef,
     focusedCell,
     setFocusedCell,
@@ -171,9 +159,7 @@ export function useStockTransferOrderQueries() {
     mobileSourceLocationId,
     navigate,
     orderItems,
-    pickerQuantity,
     prevDialogOpen,
-    quantityInputRef,
     quantityPicker,
     revisions,
     revisionsExpanded,
@@ -192,7 +178,6 @@ export function useStockTransferOrderQueries() {
     setMobileSheetOpen,
     setMobileSourceLocationId,
     setOrderItems,
-    setPickerQuantity,
     setQuantityPicker,
     setRevisionsExpanded,
     setSelectedLocationIds,

@@ -1,7 +1,5 @@
 // Extracted from ./MixBatchListMixBatchList.tsx
-import { TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { ActionsTableHead } from "../shared/ActionsTableHead";
 import { FactoryRawMessage } from "@/i18n/catalog/factory-raw";
 
 export function renderButtonToggleShowAllBatchesMobile(
@@ -30,30 +28,5 @@ export function renderButtonToggleShowAllBatchesMobile(
         />
       )}
     </Button>
-  );
-}
-
-export function renderTableHeader() {
-  return (
-    <TableHeader>
-      <TableRow>
-        <TableHead className="min-w-40">
-          <FactoryRawMessage k="factory-raw.batchCode2" />
-        </TableHead>
-        <TableHead>
-          <FactoryRawMessage k="factory-raw.name" />
-        </TableHead>
-        <TableHead className="min-w-32 whitespace-nowrap">
-          <FactoryRawMessage k="factory-raw.date" />
-        </TableHead>
-        <TableHead className="min-w-32 text-end whitespace-nowrap">
-          <FactoryRawMessage k="factory-raw.totalKg" />
-        </TableHead>
-        <TableHead className="min-w-36 text-end whitespace-nowrap">
-          <FactoryRawMessage k="factory-raw.recordedCostKg" />
-        </TableHead>
-        <ActionsTableHead className="min-w-20" />
-      </TableRow>
-    </TableHeader>
   );
 }

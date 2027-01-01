@@ -2,7 +2,7 @@ import { render } from "@testing-library/react";
 import type { ContextType } from "react";
 import { expect, it } from "vitest";
 import { CurrencyContext } from "@/contexts/CurrencyContextValueProvider";
-import { PropertyRentalGuaranteeCell } from "./PropertyRentalGuaranteeCell";
+import { PropertyRentalGuarantee } from "./PropertyRentalGuaranteeCell";
 import type { Unit } from "./property-rental/types";
 
 type CurrencyValue = NonNullable<ContextType<typeof CurrencyContext>>;
@@ -44,13 +44,7 @@ it("keeps the paid badge while switching the guarantee between USD and CFA", () 
   } as Unit;
   const row = () => (
     <CurrencyContext.Provider value={{ ...state }}>
-      <table>
-        <tbody>
-          <tr>
-            <PropertyRentalGuaranteeCell u={unit} isPropertiesRental={false} />
-          </tr>
-        </tbody>
-      </table>
+      <PropertyRentalGuarantee u={unit} isPropertiesRental={false} />
     </CurrencyContext.Provider>
   );
   const { container, rerender } = render(row());

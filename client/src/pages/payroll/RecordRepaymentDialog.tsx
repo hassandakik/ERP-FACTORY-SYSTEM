@@ -43,10 +43,9 @@ export function RecordRepaymentDialog({
       })}
       onSubmit={(data) => deductionMutation.mutateAsync(data)}
       pending={deductionMutation.isPending}
-      submitLabel={t("payroll.submitRepayment")}
+      submit={{ label: t("payroll.submitRepayment"), testId: "button-save-repayment" }}
       otherErrors="caller"
       contentClassName="max-w-md"
-      submitTestId="button-save-repayment"
     >
       <FormNumberField
         control={deductionForm.control}

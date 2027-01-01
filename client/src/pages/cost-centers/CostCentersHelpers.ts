@@ -1,8 +1,15 @@
 // Extracted from ./CostCenters.tsx
+import { z } from "zod";
 import type { CostCenter } from "@/api/costCentersApi";
 import { costCentersText } from "@/i18n/catalog/cost-centers";
 
-export type Form = { code: string; name: string; description: string; parentId: string };
+export const detailsSchema = z.object({
+  code: z.string(),
+  name: z.string(),
+  description: z.string(),
+  parentId: z.string(),
+});
+export type Form = z.infer<typeof detailsSchema>;
 
 export const emptyForm: Form = { code: "", name: "", description: "", parentId: "root" };
 

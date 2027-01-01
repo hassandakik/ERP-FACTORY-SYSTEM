@@ -3,7 +3,6 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { supplierprofitcheckCatalog } from "@/i18n/catalog/supplierprofitcheck";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useEffect, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import type { PeriodFilterValue } from "@/components/ui/period-filter";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { apiRequest } from "@/lib/queryClient";
@@ -42,7 +41,6 @@ export function useSupplierProfitCheckState() {
   const context = useSupplierProfitCheckContext();
   const { selectedCompany, toast } = context;
   const recordChanges = useExistingRecordChangeAccess();
-  const queryClient = useQueryClient();
   const companyId = selectedCompany?.id;
 
   const [supplierId, setSupplierId] = useState("");
@@ -53,11 +51,9 @@ export function useSupplierProfitCheckState() {
   const [sellPriceSource, setSellPriceSource] = useState<SellPriceSource>("avg");
   const [selectedLocationId, setSelectedLocationId] = useState("");
   const inputs = useSupplierProfitCheckInputs(
-    { toast },
     companyId,
     supplierId,
     recordChanges,
-    queryClient,
     sourceType,
     proformaId,
     otwContainerIds,
@@ -180,7 +176,6 @@ export function useSupplierProfitCheckState() {
     proformas,
     qtyMap,
     qtyVersion,
-    queryClient,
     queryEnabled,
     recordChanges,
     rows,

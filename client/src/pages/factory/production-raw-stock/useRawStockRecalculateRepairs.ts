@@ -1,9 +1,7 @@
 import type { RequestDelegate } from "@/lib/factoryApiHelpers";
 // Extracted from ./useRawStockRecalculate.ts to keep that module under the source-size cap.
 import { useMemo } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
-import { queryClient } from "@/lib/queryClient";
 import type {
   RecalcApplyResponse,
   RestoreRatesResponse,
@@ -15,6 +13,7 @@ import { useRawStockRecalculateApply } from "./useRawStockRecalculateApply";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
+import { refreshGroups } from "@/lib/refreshGroups";
 
 export function useRawStockRecalculateRepairs({
   applyMutation,
@@ -32,7 +31,6 @@ export function useRawStockRecalculateRepairs({
   setSelectedRestoreIds,
   setSelectedZeroCostSources,
   setShowRecomputeDialog,
-  toast,
   wrapAdminAction,
 }: Pick<
   Awaited<ReturnType<typeof useRawStockRecalculateData>> & Awaited<ReturnType<typeof useRawStockRecalculateApply>>,
@@ -51,42 +49,33 @@ export function useRawStockRecalculateRepairs({
   | "setSelectedRestoreIds"
   | "setSelectedZeroCostSources"
   | "setShowRecomputeDialog"
-  | "toast"
   | "wrapAdminAction"
 >) {
   const { t } = useModuleTranslation(factoryRawCatalog);
   // ── Apply All Safe (full-scan batch repair) ───────────────────────────────
-  const applyAllSafeMutation = useMutation({
+  const applyAllSafeMutation = useSaveAction({
     mutationFn: createApplyAllSafeRequest({ modeApiRequest }),
-    onSuccess: (data) => {
-      if (!data.results) {
-        toast({ title: t("factory-raw.nothingToRepair"), description: t("factory-raw.allContainersAreAlready") });
-        return;
-      }
-      const results = data.results || [];
-      const applied = results.filter((r) => r.applied);
-      const totalBatches = results.reduce((s, r) => s + r.affectedBatches, 0);
-      const totalBales = results.reduce((s, r) => s + r.affectedBales, 0);
-      void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc/preview"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc/full-audit"] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
-      toast({
-        title: t("factory-raw.allSafeRepairsApplied"),
-        description: t("factory-raw.fixedContainerSUpdated", {
-          count: String(applied.length),
-          totalBatches: String(totalBatches),
-          totalBales: String(totalBales),
-        }),
-      });
-    },
-    onError: (err: unknown) => {
-      toast({
-        title: t("factory-raw.repairFailed"),
-        description: getRawStockErrorMessage(err),
-        variant: "destructive",
-      });
-    },
+    invalidate: (data) =>
+      data.results
+        ? [
+            ...refreshGroups.mixesAndRawStock,
+            ["/api/factory/raw-stock/recalc/preview"],
+            ["/api/factory/raw-stock/recalc/full-audit"],
+          ]
+        : [],
+    success: ({ results }) =>
+      results
+        ? {
+            title: t("factory-raw.allSafeRepairsApplied"),
+            description: t("factory-raw.fixedContainerSUpdated", {
+              count: String(results.filter((r) => r.applied).length),
+              totalBatches: String(results.reduce((s, r) => s + r.affectedBatches, 0)),
+              totalBales: String(results.reduce((s, r) => s + r.affectedBales, 0)),
+            }),
+          }
+        : { title: t("factory-raw.nothingToRepair"), description: t("factory-raw.allContainersAreAlready") },
+    errorTitle: t("factory-raw.repairFailed"),
+    errorText: getRawStockErrorMessage,
   });
 
   const handleApplyAllSafe = () => {
@@ -130,30 +119,22 @@ export function useRawStockRecalculateRepairs({
 
   // ── Recompute supplier rates — dry-run first, then confirm ────────────────
   // Step 1: dry run — fetches preview without writing anything
-  const recomputeDryRunMutation = useMutation({
+  const recomputeDryRunMutation = useSaveAction({
     mutationFn: async () => {
       const res = await modeApiRequest("POST", "/api/factory/raw-stock/supplier-rate/recompute", { dryRun: true });
       return res.json() as Promise<SupplierRatePreviewResponse>;
     },
-    onSuccess: (data) => {
-      const changedRows = data.results.filter((r) => !r.skipped);
-      if (changedRows.length === 0) {
-        toast({
-          title: t("factory-raw.noChangesNeeded"),
-          description: t("factory-raw.allSupplierRatesAlready"),
-        });
-        return;
-      }
+    success: (data) =>
+      data.results.every((r) => r.skipped)
+        ? { title: t("factory-raw.noChangesNeeded"), description: t("factory-raw.allSupplierRatesAlready") }
+        : undefined,
+    onSaved: (data) => {
+      if (data.results.every((r) => r.skipped)) return;
       setRecomputePreviewRows(data.results);
       setShowRecomputeDialog(true);
     },
-    onError: (err: unknown) => {
-      toast({
-        title: t("factory-raw.previewFailed"),
-        description: getRawStockErrorMessage(err),
-        variant: "destructive",
-      });
-    },
+    errorTitle: t("factory-raw.previewFailed"),
+    errorText: getRawStockErrorMessage,
   });
 
   // DEFECT 12 FIX: recomputeApplyMutation removed — applying supplier rates via this
@@ -216,31 +197,23 @@ export function useRawStockRecalculateRepairs({
   };
 
   // ── Fix source mismatches ─────────────────────────────────────────────────
-  const sourceMismatchFixMutation = useMutation({
+  const sourceMismatchFixMutation = useSaveAction({
     mutationFn: createSourceMismatchFixRequest({ modeApiRequest }),
-    onSuccess: (data) => {
-      const results = data.results || [];
-      const applied = results.filter((r) => r.applied);
-      const totalBales = results.reduce((s, r) => s + (r.affectedBales || 0), 0);
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc/source-cost-mismatches"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc/zero-cost-sources"] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
-      setSelectedZeroCostSources(new Set());
-      toast({
-        title: t("factory-raw.sourceCostRepairsApplied"),
-        description: t("factory-raw.repairedSourceSUpdated", {
-          count: String(applied.length),
-          totalBales: String(totalBales),
-        }),
-      });
-    },
-    onError: (err: unknown) => {
-      toast({
-        title: t("factory-raw.repairFailed"),
-        description: getRawStockErrorMessage(err),
-        variant: "destructive",
-      });
-    },
+    invalidate: [
+      ["/api/factory/raw-stock/recalc/source-cost-mismatches"],
+      ["/api/factory/raw-stock/recalc/zero-cost-sources"],
+      [API.factory.mixBatches.path],
+    ],
+    success: ({ results = [] }) => ({
+      title: t("factory-raw.sourceCostRepairsApplied"),
+      description: t("factory-raw.repairedSourceSUpdated", {
+        count: String(results.filter((r) => r.applied).length),
+        totalBales: String(results.reduce((s, r) => s + (r.affectedBales || 0), 0)),
+      }),
+    }),
+    onSaved: () => setSelectedZeroCostSources(new Set()),
+    errorTitle: t("factory-raw.repairFailed"),
+    errorText: getRawStockErrorMessage,
   });
 
   const handleFixSourceMismatches = () => {

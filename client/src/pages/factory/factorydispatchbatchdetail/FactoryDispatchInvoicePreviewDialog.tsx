@@ -1,17 +1,6 @@
 import { formatNumber, formatCount } from "@/lib/format";
 // Extracted from ./FactoryDispatchBatchDetail.tsx
 import type { DataTableColumn } from "@/components/ui/data-table";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  DialogDescription,
-} from "@/components/ui/dialog";
 import { DataTable } from "@/components/ui/data-table";
 
 import { Skeleton } from "@/components/ui/skeleton";
@@ -22,6 +11,9 @@ import type { deriveFactoryDispatchBatchDetailView } from "./FactoryDispatchBatc
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog, FactoryLoadingMessage } from "@/i18n/catalog/factory-loading";
 import { sumRows } from "@/lib/sumRows";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormTextField } from "@/components/form-dialog/FormDialogFields";
+import { useLinkedDialogForm } from "@/components/form-dialog/useFormDialogForm";
 
 type InvoiceArticleRow = {
   articleCode: string;
@@ -133,96 +125,88 @@ export function FactoryDispatchInvoicePreviewDialog({
   view: ReturnType<typeof deriveFactoryDispatchBatchDetailView>;
 }) {
   const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
+  const form = useLinkedDialogForm({ invoiceDate: bd.invoiceDate });
   return (
-    <Dialog open={bd.previewOpen} onOpenChange={bd.setPreviewOpen}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{tNode("factory-loading.invoicePreview", { batchNumber: view.batch.batchNumber })}</DialogTitle>
-          <DialogDescription>{t("factory-loading.reviewAllDispatchedBales")}</DialogDescription>
-        </DialogHeader>
-
-        {bd.previewLoading ? (
-          <div className="space-y-2 py-4">
-            {[...Array(4)].map((_, i) => (
-              <Skeleton key={i} className="h-8 w-full" />
-            ))}
-          </div>
-        ) : bd.preview ? (
-          <div className="space-y-4">
-            {bd.preview.blockers.length > 0 && (
-              <div className="rounded-md border border-warning-soft-border bg-warning-soft p-3 space-y-1">
-                <p className="text-sm font-medium flex items-center gap-1.5 text-warning-soft-foreground">
-                  <AlertTriangle className="w-4 h-4" /> {t("factory-loading.cannotGenerateInvoiceYet")}
+    <FormDialog
+      open={bd.previewOpen}
+      onOpenChange={bd.setPreviewOpen}
+      form={form}
+      title={tNode("factory-loading.invoicePreview", { batchNumber: view.batch.batchNumber })}
+      description={t("factory-loading.reviewAllDispatchedBales")}
+      onSubmit={() => bd.setGenerateOpen(true)}
+      submit={{
+        hidden: !bd.recordChanges.allowed || !bd.preview?.canGenerate,
+        label: (
+          <>
+            <FileText className="w-4 h-4 me-1.5" /> {t("factory-loading.generateInvoice")}
+          </>
+        ),
+        testId: "button-generate-invoice-from-preview",
+      }}
+      cancel={{ label: t("factory-loading.close") }}
+      contentClassName="max-w-2xl max-h-[90vh] overflow-y-auto"
+    >
+      {bd.previewLoading ? (
+        <div className="space-y-2 py-4">
+          {[...Array(4)].map((_, i) => (
+            <Skeleton key={i} className="h-8 w-full" />
+          ))}
+        </div>
+      ) : bd.preview ? (
+        <div className="space-y-4">
+          {bd.preview.blockers.length > 0 && (
+            <div className="rounded-md border border-warning-soft-border bg-warning-soft p-3 space-y-1">
+              <p className="text-sm font-medium flex items-center gap-1.5 text-warning-soft-foreground">
+                <AlertTriangle className="w-4 h-4" /> {t("factory-loading.cannotGenerateInvoiceYet")}
+              </p>
+              {bd.preview.blockers.map((b, i) => (
+                <p key={i} className="text-sm text-warning-soft-foreground">
+                  {b}
                 </p>
-                {bd.preview.blockers.map((b, i) => (
-                  <p key={i} className="text-sm text-warning-soft-foreground">
-                    {b}
-                  </p>
-                ))}
-              </div>
-            )}
+              ))}
+            </div>
+          )}
 
-            {bd.preview.proformaProgress.length > 0 && (
-              <div>
-                <p className="text-sm font-medium mb-2">{t("factory-loading.proformaProgress")}</p>
-                <DataTable
-                  columns={PROFORMA_ARTICLE_COLUMNS}
-                  rows={bd.preview.proformaProgress}
-                  rowKey={(p) => p.articleCode}
-                />
-              </div>
-            )}
-
+          {bd.preview.proformaProgress.length > 0 && (
             <div>
-              <p className="text-sm font-medium mb-2">{t("factory-loading.articleBreakdown")}</p>
+              <p className="text-sm font-medium mb-2">{t("factory-loading.proformaProgress")}</p>
               <DataTable
-                columns={INVOICE_ARTICLE_COLUMNS}
-                rows={bd.preview.articleLines}
-                rowKey={(a) => a.articleCode}
+                columns={PROFORMA_ARTICLE_COLUMNS}
+                rows={bd.preview.proformaProgress}
+                rowKey={(p) => p.articleCode}
               />
             </div>
-
-            <div className="flex justify-between items-center bg-muted/40 rounded-md px-4 py-3 text-sm">
-              <span className="text-muted-foreground">
-                {tNode("factory-loading.balesKg5", {
-                  totalBales: bd.preview.totals?.totalBales || 0,
-                  fmt: formatNumber(bd.preview.totals?.totalWeightKg || 0),
-                })}
-              </span>
-              <span className="font-bold text-base">
-                {view.batch.currency} {formatNumber(bd.preview.totals?.grandTotal || 0)}
-              </span>
-            </div>
-
-            {bd.preview.canGenerate && (
-              <div className="space-y-2">
-                <Label>{t("factory-loading.invoiceDate")}</Label>
-                <Input
-                  type="date"
-                  value={bd.invoiceDate}
-                  onChange={(e) => bd.setInvoiceDate(e.target.value)}
-                  data-testid="input-invoice-date"
-                />
-              </div>
-            )}
-          </div>
-        ) : null}
-
-        <DialogFooter>
-          <Button variant="outline" onClick={() => bd.setPreviewOpen(false)}>
-            {t("factory-loading.close")}
-          </Button>
-          {bd.recordChanges.allowed && bd.preview?.canGenerate && (
-            <Button
-              onClick={() => bd.setGenerateOpen(true)}
-              disabled={!bd.preview.canGenerate}
-              data-testid="button-generate-invoice-from-preview"
-            >
-              <FileText className="w-4 h-4 me-1.5" /> {t("factory-loading.generateInvoice")}
-            </Button>
           )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+
+          <div>
+            <p className="text-sm font-medium mb-2">{t("factory-loading.articleBreakdown")}</p>
+            <DataTable columns={INVOICE_ARTICLE_COLUMNS} rows={bd.preview.articleLines} rowKey={(a) => a.articleCode} />
+          </div>
+
+          <div className="flex justify-between items-center bg-muted/40 rounded-md px-4 py-3 text-sm">
+            <span className="text-muted-foreground">
+              {tNode("factory-loading.balesKg5", {
+                totalBales: bd.preview.totals?.totalBales || 0,
+                fmt: formatNumber(bd.preview.totals?.totalWeightKg || 0),
+              })}
+            </span>
+            <span className="font-bold text-base">
+              {view.batch.currency} {formatNumber(bd.preview.totals?.grandTotal || 0)}
+            </span>
+          </div>
+
+          {bd.preview.canGenerate && (
+            <FormTextField
+              control={form.control}
+              name="invoiceDate"
+              label={t("factory-loading.invoiceDate")}
+              onValueChange={bd.setInvoiceDate}
+              inputProps={{ type: "date" }}
+              testId="input-invoice-date"
+            />
+          )}
+        </div>
+      ) : null}
+    </FormDialog>
   );
 }

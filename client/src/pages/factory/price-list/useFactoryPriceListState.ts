@@ -4,12 +4,12 @@ import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factory
 import { downloadBlob } from "@/lib/downloadBlob";
 import { exportFileName } from "@/lib/exportFile";
 import { getErrorDetails } from "@shared/errorUtils";
-import { queryClient } from "@/lib/queryClient";
 import { productMatchesSearch } from "@shared/factoryProductSearch";
 import { useFactoryPriceListData } from "./useFactoryPriceListData";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySalesCatalog, factorySalesText } from "@/i18n/catalog/factory-sales";
+import { refreshLists } from "@/lib/refreshGroups";
 
 export function useFactoryPriceListState() {
   const { t } = useModuleTranslation(factorySalesCatalog);
@@ -113,7 +113,7 @@ export function useFactoryPriceListState() {
 
       const res = await modeApiRequest("POST", "/api/factory/bale-products/bulk-update-prices", { prices });
       const result = await res.json();
-      void queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
+      refreshLists([[API.factory.baleProducts.path]]);
       toast({
         title: t("factory-sales.pricesUpdated2"),
         description: t("factory-sales.productSUpdated", {

@@ -2,7 +2,8 @@ import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChange
 // Extracted from ./useFactoryWorkerDetailModel.tsx to keep that module under the source-size cap.
 import { useWorkerAdvanceRepayment } from "../factoryadvancestab/useWorkerAdvanceRepayment";
 import { useSaveAction } from "@/hooks/use-save-action";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
+import { refreshLists } from "@/lib/refreshGroups";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import type { FactoryWorker } from "@shared/schema";
 import { errorMessage } from "./useFactoryWorkerDetailModelTypes";
@@ -153,7 +154,7 @@ export function useFactoryWorkerDetailMutations({
         const err = await res.json();
         throw new Error(err.message || t("factory-staff.uploadFailed"));
       }
-      void queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
+      refreshLists([[API.factory.workers.path]]);
       toast({ title: t("factory-staff.documentUploaded") });
     } catch (err: unknown) {
       toast({ title: t("factory-staff.uploadFailed"), description: errorMessage(err), variant: "destructive" });

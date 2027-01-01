@@ -1,44 +1,15 @@
 // Extracted from ./CompaniesTab.tsx to keep that module under the source-size cap.
 import { Building2, Plus } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
-import { ParentCreditAccountSelect } from "./ParentCreditAccountSelect";
-import { CompaniesTabAlertDialogSection, CompaniesTabSection } from "./useCompaniesTabState";
-import { CompanyTypeField } from "./CompanyTypeField";
-import { PartnerNameFields } from "./PartnerNameFields";
-import { BLANK_COMPANY } from "./useCompaniesTabData";
+import { CompaniesTabAlertDialogSection } from "./useCompaniesTabState";
 import { useCompaniesTabModel } from "./useCompaniesTabModel";
 import { CompanyDirectory } from "./CompanyDirectory";
 import { SectionHeading } from "@/components/ui/section-heading";
-import { voidAsync } from "@/lib/voidAsync";
-import { parentCompanyChoices } from "./parentCompanyChoices";
+import { BLANK_COMPANY } from "./useCompaniesTabData";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { settingsSystemCatalog } from "@/i18n/catalog/settings-system";
-
-/** Name of the company being created or edited. */
-function CompanyNameField({ companyForm }: Pick<ReturnType<typeof useCompaniesTabModel>, "companyForm">) {
-  const { t } = useModuleTranslation(settingsSystemCatalog);
-  return (
-    <FormField
-      control={companyForm.control}
-      name="name"
-      render={({ field }) => (
-        <FormItem>
-          <FormLabel>{t("settings-system.companyName")}</FormLabel>
-          <FormControl>
-            <Input {...field} placeholder={t("settings-system.abcTextilesInc")} data-testid="input-company-name" />
-          </FormControl>
-          <FormMessage />
-        </FormItem>
-      )}
-    />
-  );
-}
+import { CompanyFormDialog } from "./CompanyFormDialog";
 
 export function CompaniesTab() {
   const { t } = useModuleTranslation(settingsSystemCatalog);
@@ -64,14 +35,11 @@ export function CompaniesTab() {
     handleSubmitCompany,
   } = tabModel;
 
-  const selectedCompanyType = companyForm.watch("companyType");
-  const selectedDisplayCurrency = companyForm.watch("displayCurrency");
-  const selectedParentCompanyId = companyForm.watch("parentCompanyId");
-  const parentCompanyOptions = parentCompanyChoices(
-    companies,
-    Number(editingCompany?.id ?? 0),
-    Number(selectedParentCompanyId)
-  );
+  const closeCompanyDialog = () => {
+    setIsCompanyDialogOpen(false);
+    setEditingCompany(null);
+    companyForm.reset(BLANK_COMPANY);
+  };
 
   return (
     <div className="space-y-5">
@@ -82,146 +50,26 @@ export function CompaniesTab() {
             {t("settings-system.companyManagement")}
           </SectionHeading>
         </div>
-        <Dialog
-          open={isCompanyDialogOpen}
-          onOpenChange={(open) => {
-            setIsCompanyDialogOpen(open);
-            if (!open) {
-              setEditingCompany(null);
-              companyForm.reset(BLANK_COMPANY);
-            }
+        <Button
+          onClick={() => {
+            setEditingCompany(null);
+            companyForm.reset(BLANK_COMPANY);
+            setIsCompanyDialogOpen(true);
           }}
+          data-testid="button-add-company"
         >
-          <DialogTrigger asChild>
-            <Button
-              onClick={() => {
-                setEditingCompany(null);
-                companyForm.reset(BLANK_COMPANY);
-              }}
-              data-testid="button-add-company"
-            >
-              <Plus className="h-4 w-4 me-2" />
-              {t("settings-system.addCompany")}
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-md">
-            <DialogHeader>
-              <DialogTitle>
-                {editingCompany ? t("settings-system.editCompany") : t("settings-system.createNewCompany")}
-              </DialogTitle>
-            </DialogHeader>
-            <Form {...companyForm}>
-              <form
-                onSubmit={voidAsync(companyForm.handleSubmit(handleSubmitCompany))}
-                className="space-y-4"
-                noValidate
-              >
-                <CompanyNameField companyForm={companyForm} />
-                <FormField
-                  control={companyForm.control}
-                  name="code"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t("settings-system.companyCode")}</FormLabel>
-                      <FormControl>
-                        <Input {...field} placeholder="ABC" data-testid="input-company-code" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <CompanyTypeField companyForm={companyForm} />
-                <CompaniesTabSection companyForm={companyForm} />
-                <PartnerNameFields companyForm={companyForm} />
-                {selectedDisplayCurrency === "ZMW" && (
-                  <p className="text-xs text-muted-foreground" data-testid="zambia-zmw-currency-note">
-                    {t("settings-system.kwachaPricingUsesA")}
-                  </p>
-                )}
-                <FormField
-                  control={companyForm.control}
-                  name="active"
-                  render={({ field }) => (
-                    <FormItem className="flex items-center gap-2 space-y-0">
-                      <FormControl>
-                        <Checkbox
-                          checked={field.value}
-                          onCheckedChange={field.onChange}
-                          data-testid="checkbox-company-active"
-                        />
-                      </FormControl>
-                      <FormLabel className="mt-0!">{t("settings-system.active")}</FormLabel>
-                    </FormItem>
-                  )}
-                />
-                {selectedCompanyType !== "properties" && (
-                  <FormField
-                    control={companyForm.control}
-                    name="parentCompanyId"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>{t("settings-system.parentCompanyStandalone")}</FormLabel>
-                        <Select
-                          value={
-                            field.value === undefined ? undefined : field.value === null ? "none" : String(field.value)
-                          }
-                          onValueChange={(value) => {
-                            field.onChange(value === "none" ? null : Number(value));
-                            companyForm.clearErrors("parentCompanyId");
-                          }}
-                        >
-                          <FormControl>
-                            <SelectTrigger data-testid="select-parent-company">
-                              <SelectValue placeholder={t("settings-system.chooseParentOrStandalone")} />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            <SelectItem value="none">{t("settings-system.standaloneNoParent")}</SelectItem>
-                            {parentCompanyOptions.map((company) => (
-                              <SelectItem key={company.id} value={String(company.id)} disabled={!company.active}>
-                                {company.name} ({company.code})
-                                {!company.active ? ` ${t("settings-system.inactive")}` : ""}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <p className="text-xs text-muted-foreground">
-                          {t("settings-system.childCompaniesInheritParent")}
-                        </p>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                )}
-                {editingCompany && (
-                  <div className="border-t pt-4">
-                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">
-                      {t("settings-system.parentCreditAccount")}
-                    </p>
-                    <ParentCreditAccountSelect company={editingCompany} />
-                  </div>
-                )}
-                <div className="flex gap-2 justify-end border-t pt-4">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => {
-                      setIsCompanyDialogOpen(false);
-                      setEditingCompany(null);
-                    }}
-                    disabled={createCompanyMutation.isPending}
-                    data-testid="button-cancel-company"
-                  >
-                    {t("settings-system.cancel")}
-                  </Button>
-                  <Button type="submit" disabled={createCompanyMutation.isPending} data-testid="button-save-company">
-                    {createCompanyMutation.isPending ? t("settings-system.saving") : t("settings-system.save")}
-                  </Button>
-                </div>
-              </form>
-            </Form>
-          </DialogContent>
-        </Dialog>
+          <Plus className="h-4 w-4 me-2" />
+          {t("settings-system.addCompany")}
+        </Button>
+        <CompanyFormDialog
+          open={isCompanyDialogOpen}
+          onClose={closeCompanyDialog}
+          companyForm={companyForm}
+          companies={companies}
+          editingCompany={editingCompany}
+          pending={createCompanyMutation.isPending}
+          onSubmit={handleSubmitCompany}
+        />
       </div>
       {isLoadingCompanies ? (
         <div className="space-y-3">

@@ -13,6 +13,8 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 
 const PATH_DEFAULTS = "/api/factory/staff-tracking/production-target-defaults";
 import type { ProductionRow } from "../factoryProductionTargetsModel";
+import { useFormDialogForm, useFormDialogValue } from "@/components/form-dialog/useFormDialogForm";
+import { z } from "zod";
 
 export interface ProductionTargetDefaultsDialogProps {
   open: boolean;
@@ -31,6 +33,28 @@ interface TargetDefaultDraft {
   targetBales: number | null;
 }
 
+/** Drafts by worker id. */
+const defaultsSchema = z.object({ drafts: z.custom<Record<string, TargetDefaultDraft>>() });
+
+/** What is saved for each worker, else what the sheet shows today. */
+function savedDrafts(
+  rows: ProductionTargetDefaultsDialogProps["rows"],
+  defaultsById: Map<number, TargetDefaultsResponse["targets"][number]>
+): Record<string, TargetDefaultDraft> {
+  return Object.fromEntries(
+    rows.map((row) => {
+      const savedDefault = defaultsById.get(row.personId);
+      return [
+        row.personId,
+        {
+          category: savedDefault?.category ?? row.defaultCategory ?? row.category ?? "",
+          targetBales: savedDefault?.targetBales ?? row.defaultTargetBales ?? null,
+        },
+      ];
+    })
+  );
+}
+
 export function useProductionTargetDefaultsDialogState({
   open,
   onOpenChange,
@@ -39,7 +63,8 @@ export function useProductionTargetDefaultsDialogState({
 }: Pick<ProductionTargetDefaultsDialogProps, "open" | "onOpenChange" | "rows" | "effectiveFrom">) {
   const { language } = useApplicationLanguage();
   const tr = (key: FactoryStaffTrackingTranslationKey) => translateFactoryStaffTrackingText(key, language);
-  const [draftDefaults, setDraftDefaults] = useState<Record<number, TargetDefaultDraft>>({});
+  const form = useFormDialogForm(defaultsSchema, { drafts: {} });
+  const [draftDefaults, setDraftDefaults] = useFormDialogValue(form, "drafts");
   const [search, setSearch] = useState("");
 
   const { data, isLoading } = useQuery<TargetDefaultsResponse>({
@@ -59,22 +84,9 @@ export function useProductionTargetDefaultsDialogState({
 
   useEffect(() => {
     if (!open || !data) return;
-    setDraftDefaults(
-      Object.fromEntries(
-        rows.map((row) => {
-          const savedDefault = defaultsById.get(row.personId);
-          return [
-            row.personId,
-            {
-              category: savedDefault?.category ?? row.defaultCategory ?? row.category ?? "",
-              targetBales: savedDefault?.targetBales ?? row.defaultTargetBales ?? null,
-            },
-          ];
-        })
-      )
-    );
+    form.reset({ drafts: savedDrafts(rows, defaultsById) });
     setSearch("");
-  }, [open, data, defaultsById, rows]);
+  }, [open, data, defaultsById, rows, form]);
 
   const changedRecords = useMemo(
     () =>
@@ -152,6 +164,7 @@ export function useProductionTargetDefaultsDialogState({
   });
   return {
     tr,
+    form,
     draftDefaults,
     setDraftDefaults,
     search,

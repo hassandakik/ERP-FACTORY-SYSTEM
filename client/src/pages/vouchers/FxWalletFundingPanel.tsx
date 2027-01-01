@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { AccountAutocomplete, type CombinedAccount } from "@/components/AccountAutocomplete";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { confirmAction } from "@/components/ConfirmHost";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { vouchersCatalog, vouchersText } from "@/i18n/catalog/vouchers";
+import { refreshListsAndWait } from "@/lib/refreshGroups";
 
 type Wallet = { wallet: { id: number; ledgerAccountId: number; accountName: string }; bookDifferenceUsd: string };
 type FundingState = ReturnType<typeof useFxWalletFunding>;
@@ -77,7 +78,7 @@ function useFxWalletFunding(accounts: CombinedAccount[], editId: number | null) 
         title: t("vouchers.eurWalletFunded"),
         description: vouchersText("vouchers.paymentVoucherIdVoucherid", { voucherId: result.voucherId }),
       });
-      await queryClient.invalidateQueries();
+      await refreshListsAndWait([{}]);
       setOpen(false);
       setUsd("");
       setEur("");

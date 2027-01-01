@@ -2,7 +2,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import type { CustomerOrder } from "./types";
-import type { InvoiceColumnKey } from "./InvoiceOrderRow";
+import type { InvoiceColumnKey } from "./InvoiceOrderRowParts";
 import { getFactoryInvoiceDate, getOverloadedBales, getRemainingBales } from "./invoiceCalculations";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySalesCatalog, factorySalesText } from "@/i18n/catalog/factory-sales";

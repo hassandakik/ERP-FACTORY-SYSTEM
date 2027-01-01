@@ -87,7 +87,7 @@ export function WhatsAppModalFileList({
         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
           {tNode("factory-loading.filesToIncludeSelected", { checkedCount })}
         </p>
-        <Button size="sm" variant="ghost" onClick={handleRefresh} data-testid="button-refresh-files">
+        <Button type="button" size="sm" variant="ghost" onClick={handleRefresh} data-testid="button-refresh-files">
           <RefreshCw className="h-3.5 w-3.5 me-1" /> {t("factory-loading.refreshFiles")}
         </Button>
       </div>

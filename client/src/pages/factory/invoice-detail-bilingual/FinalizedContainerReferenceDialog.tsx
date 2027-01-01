@@ -1,5 +1,4 @@
 import type { Dispatch, SetStateAction } from "react";
-import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useState } from "react";
 import { Plus, Minus, ScanLine } from "lucide-react";
 import { z } from "zod";
@@ -8,12 +7,11 @@ import { FormDialog } from "@/components/form-dialog/FormDialog";
 import { FormTextField } from "@/components/form-dialog/FormDialogFields";
 import { requiredText } from "@/components/form-dialog/formSchemas";
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
-import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
 import type { OrderDetail } from "../factoryinvoicedetail/types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySalesCatalog, factorySalesText } from "@/i18n/catalog/factory-sales";
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
+import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 
 const PRICE = /^\d{1,12}(?:\.\d{1,6})?$/;
 const referenceSchema = z.object({
@@ -36,9 +34,10 @@ type ReferenceAction = "add" | "remove";
 
 function useReferenceCorrectionMutation(order: OrderDetail, action: ReferenceAction, onSaved: () => void) {
   const { t } = useModuleTranslation(factorySalesCatalog);
-  const { toast } = useToast();
-  return useRecordChangeMutation({
+  const recordChanges = useExistingRecordChangeAccess();
+  return useSaveAction({
     mutationFn: async (values: ReferenceValues) => {
+      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const response = await fetch("/api/factory/finalized-sale-returns/apply", {
         method: "POST",
         credentials: "include",
@@ -60,19 +59,18 @@ function useReferenceCorrectionMutation(order: OrderDetail, action: ReferenceAct
       if (!response.ok) throw new Error(data.message || t("factory-sales.unableToCorrectThis"));
       return data as { reference: string; originalTotal: string; revisedTotal: string };
     },
-    onSuccess: async (result) => {
-      await queryClient.invalidateQueries();
-      toast({
-        title: action === "add" ? t("factory-sales.refAddedToFinalized") : t("factory-sales.refReturnedToStock"),
-        description: t("factory-sales.invoiceTotal", {
-          reference: String(result.reference),
-          originalTotal: String(result.originalTotal),
-          revisedTotal: String(result.revisedTotal),
-        }),
-      });
-      onSaved();
-    },
-    onError: saveErrorToast(toast, { title: t("factory-sales.correctionNotSaved") }),
+    invalidate: [{}],
+    waitForRefresh: true,
+    success: (result) => ({
+      title: action === "add" ? t("factory-sales.refAddedToFinalized") : t("factory-sales.refReturnedToStock"),
+      description: t("factory-sales.invoiceTotal", {
+        reference: String(result.reference),
+        originalTotal: String(result.originalTotal),
+        revisedTotal: String(result.revisedTotal),
+      }),
+    }),
+    onSaved,
+    errorTitle: t("factory-sales.correctionNotSaved"),
   });
 }
 
@@ -130,19 +128,17 @@ export function FinalizedContainerReferenceDialog({ order }: { order: OrderDetai
         onOpenChange={setOpen}
         form={form}
         title={t("factory-sales.correctFinalizedContainer")}
-        description={t("factory-sales.refsTotal", {
-          containerNumber: String(order.containerNumber || order.invoiceNumber),
-          totalQtyBales: String(order.totalQtyBales),
-          grandTotal: String(order.grandTotal),
-        })}
+        description={<FinalizedOrderSummary order={order} />}
         resetValues={EMPTY}
         onSubmit={(values) => mutation.mutateAsync(values)}
         pending={mutation.isPending}
-        submitVariant={action === "remove" ? "destructive" : "default"}
-        submitLabel={action === "add" ? t("factory-sales.confirmAddRef") : t("factory-sales.confirmRemoveRef")}
+        submit={{
+          variant: action === "remove" ? "destructive" : "default",
+          label: action === "add" ? t("factory-sales.confirmAddRef") : t("factory-sales.confirmRemoveRef"),
+          testId: "button-save-finalized-ref",
+        }}
         otherErrors="caller"
         contentClassName="max-w-md"
-        submitTestId="button-save-finalized-ref"
       >
         <ReferenceActionToggle action={action} disabled={mutation.isPending} onSwitch={switchAction} />
         <FormTextField
@@ -187,6 +183,15 @@ export function FinalizedContainerReferenceDialog({ order }: { order: OrderDetai
       </FormDialog>
     </>
   );
+}
+
+function FinalizedOrderSummary({ order }: { order: OrderDetail }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  return t("factory-sales.refsTotal", {
+    containerNumber: String(order.containerNumber || order.invoiceNumber),
+    totalQtyBales: String(order.totalQtyBales),
+    grandTotal: String(order.grandTotal),
+  });
 }
 
 function AddRemoveRefButton({

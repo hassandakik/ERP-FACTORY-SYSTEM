@@ -137,7 +137,7 @@ describe("Truck trip scanning", () => {
     expect(screen.getByText("Scanned on the wrong truck")).toBeInTheDocument();
 
     await page.user.click(screen.getByRole("button", { name: "Correct scan BL-0001" }));
-    const dialog = await screen.findByRole("dialog", { name: "Correct dispatch verification" });
+    const dialog = await screen.findByRole("alertdialog", { name: "Correct dispatch verification" });
     const confirm = within(dialog).getByTestId("button-confirm-dispatch-correction");
     expect(confirm).toBeEnabled();
     expect(within(dialog).queryByTestId("input-dispatch-correction-reason")).not.toBeInTheDocument();
@@ -154,9 +154,10 @@ describe("Truck trip scanning", () => {
       api: (api) => api.post(`${SCANS}/501/remove`, respond(409, { message: "Trip is locked" })),
     });
     await page.user.click(await screen.findByRole("button", { name: "Correct scan BL-0001" }));
-    const dialog = await screen.findByRole("dialog", { name: "Correct dispatch verification" });
+    const dialog = await screen.findByRole("alertdialog", { name: "Correct dispatch verification" });
     await page.user.click(within(dialog).getByTestId("button-confirm-dispatch-correction"));
-    expect(await screen.findByText("Trip is locked")).toBeInTheDocument();
+    // In the question, and in the message.
+    expect((await screen.findAllByText("Trip is locked")).length).toBeGreaterThan(0);
   });
 
   it("gives a View Only user the record but no scanner or corrections", async () => {

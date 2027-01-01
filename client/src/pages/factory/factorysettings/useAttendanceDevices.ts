@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { refreshListsAndWait } from "@/lib/refreshGroups";
+import { useQuery } from "@tanstack/react-query";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import {
@@ -30,7 +31,6 @@ async function fetchDeviceView(companyId: number, deviceId: number, search: stri
 
 export function useAttendanceDevices(companyId: number, open: boolean) {
   const { t } = useModuleTranslation(factoryCatalog);
-  const queryClient = useQueryClient();
   const [deviceId, setDeviceId] = useState(0);
   const [search, setSearch] = useState("");
   const [offset, setOffset] = useState(0);
@@ -74,7 +74,7 @@ export function useAttendanceDevices(companyId: number, open: boolean) {
           ? t("factory.attendanceDevices.mappingsSaved", { added: result.added ?? 0, existing: result.existing ?? 0 })
           : t("factory.attendanceDevices.saved");
       setNotice({ message, failed: false });
-      await queryClient.invalidateQueries({ queryKey: companyQueryKey(PATH, companyId) });
+      await refreshListsAndWait([companyQueryKey(PATH, companyId)]);
       return true;
     } catch (error) {
       const message = error instanceof Error ? error.message : t("factory.attendanceDevices.unableToSave");

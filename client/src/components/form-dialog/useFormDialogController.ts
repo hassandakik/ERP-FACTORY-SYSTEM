@@ -1,5 +1,5 @@
 import * as React from "react";
-import type { FieldValues, UseFormReturn } from "react-hook-form";
+import type { FieldValues, SubmitErrorHandler, UseFormReturn } from "react-hook-form";
 
 import { confirmAction, isConfirmHostMounted } from "@/components/ConfirmHost";
 import { applyServerFieldErrors } from "./serverFieldErrors";
@@ -40,7 +40,7 @@ function errorMessage(error: unknown): string {
 const NON_SUBMITTING_INPUT_TYPES = ["button", "checkbox", "radio", "submit", "reset", "file"];
 
 /** True when an Enter key press in the form should submit it. */
-function isEnterSubmitKey(event: React.KeyboardEvent<HTMLFormElement>): boolean {
+function isEnterSubmitKey(event: React.KeyboardEvent<HTMLElement>): boolean {
   const target = event.target as HTMLElement;
   return !(
     event.key !== "Enter" ||
@@ -51,19 +51,96 @@ function isEnterSubmitKey(event: React.KeyboardEvent<HTMLFormElement>): boolean 
   );
 }
 
+/**
+ * True when the browser submitted because of a button that never said type="submit". HTML makes such a
+ * button submit the form it stands in, so "Select all" or an opened detail would save the dialog.
+ */
+function isPlainButtonSubmit(event: Event): boolean {
+  const submitter = event instanceof SubmitEvent ? event.submitter : null;
+  return submitter !== null && submitter.getAttribute("type") !== "submit";
+}
+
+export type SubmitKey = "enter" | "ctrl-enter" | "none";
+
+/** What a key press in the form does: submit it, only stop the browser's own submit, or nothing. */
+function submitKeyAction(event: React.KeyboardEvent<HTMLElement>, submitKey: SubmitKey) {
+  if (submitKey === "ctrl-enter" && event.key === "Enter" && event.ctrlKey) {
+    if (event.defaultPrevented || event.nativeEvent.isComposing) return "none";
+    return event.repeat ? "stop" : "submit";
+  }
+  if (!isEnterSubmitKey(event)) return "none";
+  return submitKey === "enter" ? "submit" : "stop";
+}
+
 interface FormDialogControllerOptions<T extends FieldValues> {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   form: UseFormReturn<T>;
   onSubmit: (values: T) => unknown;
+  onInvalid?: SubmitErrorHandler<T>;
   resetValues?: T | (() => T);
   pending: boolean;
   submitDisabled: boolean;
   hideSubmit: boolean;
+  submitKey: SubmitKey;
   confirmDiscard: boolean;
   serverFieldMap?: Readonly<Record<string, string>>;
   onSubmitError?: (error: unknown) => void;
   otherErrors: "inline" | "caller";
+}
+
+const confirmDiscardChanges = () =>
+  confirmAction({
+    title: FORM_DIALOG_TEXT.discardTitle,
+    description: FORM_DIALOG_TEXT.discardDescription,
+    confirmText: FORM_DIALOG_TEXT.discardConfirm,
+    cancelText: FORM_DIALOG_TEXT.discardCancel,
+    tone: "destructive",
+  });
+
+/**
+ * The form's own starting values when a save has replaced them; undefined keeps
+ * the current ones, which the page may have set itself just before opening.
+ */
+function startingValues<T extends FieldValues>(form: UseFormReturn<T>, savedDefaults: unknown): T | undefined {
+  if (savedDefaults === null || form.control._defaultValues !== savedDefaults) return undefined;
+  const own = form.control._options.defaultValues;
+  return typeof own === "function" ? undefined : (own as T | undefined);
+}
+
+/** Every opening starts from the given values, without an earlier message. */
+function useFreshValuesOnOpen<T extends FieldValues>(
+  form: FormDialogControllerOptions<T>["form"],
+  open: boolean,
+  resetValues: FormDialogControllerOptions<T>["resetValues"],
+  setFormError: (message: string | null) => void
+) {
+  // The defaults a save left behind: they are the last entry, not where the next one starts.
+  const savedDefaults = React.useRef<unknown>(null);
+  const wasOpen = React.useRef(false);
+  const resetRef = React.useRef(resetValues);
+  resetRef.current = resetValues;
+
+  React.useEffect(() => {
+    if (open && !wasOpen.current) {
+      const next = resetRef.current;
+      form.reset(
+        typeof next === "function" ? (next as () => T)() : (next ?? startingValues(form, savedDefaults.current))
+      );
+      savedDefaults.current = null;
+      // reset() keeps the old isValid when given values; re-check them (without
+      // showing errors) so a prefilled edit form can be saved straight away.
+      void form.control._setValid(true);
+      setFormError(null);
+    }
+    wasOpen.current = open;
+  }, [open, form, setFormError]);
+
+  /** Saved: what is in the form is no longer "unsaved changes". */
+  return (values: T) => {
+    form.reset(values, { keepValues: true });
+    savedDefaults.current = form.control._defaultValues;
+  };
 }
 
 /** Reset-on-open, discard confirmation, submit and server-error handling behind FormDialog. */
@@ -72,10 +149,12 @@ export function useFormDialogController<T extends FieldValues>({
   onOpenChange,
   form,
   onSubmit,
+  onInvalid,
   resetValues,
   pending,
   submitDisabled,
   hideSubmit,
+  submitKey,
   confirmDiscard,
   serverFieldMap,
   onSubmitError,
@@ -83,33 +162,12 @@ export function useFormDialogController<T extends FieldValues>({
 }: FormDialogControllerOptions<T>) {
   const [formError, setFormError] = React.useState<string | null>(null);
   const busy = pending || form.formState.isSubmitting;
-  const wasOpen = React.useRef(false);
-  const resetRef = React.useRef(resetValues);
-  resetRef.current = resetValues;
-
-  React.useEffect(() => {
-    if (open && !wasOpen.current) {
-      const next = resetRef.current;
-      form.reset(typeof next === "function" ? (next as () => T)() : next);
-      // reset() keeps the old isValid when given values; re-check them (without
-      // showing errors) so a prefilled edit form can be saved straight away.
-      void form.control._setValid(true);
-      setFormError(null);
-    }
-    wasOpen.current = open;
-  }, [open, form]);
+  const markSaved = useFreshValuesOnOpen(form, open, resetValues, setFormError);
 
   const requestClose = React.useCallback(async () => {
     if (busy) return;
     if (confirmDiscard && form.formState.isDirty && isConfirmHostMounted()) {
-      const discard = await confirmAction({
-        title: FORM_DIALOG_TEXT.discardTitle,
-        description: FORM_DIALOG_TEXT.discardDescription,
-        confirmText: FORM_DIALOG_TEXT.discardConfirm,
-        cancelText: FORM_DIALOG_TEXT.discardCancel,
-        tone: "destructive",
-      });
-      if (!discard) return;
+      if (!(await confirmDiscardChanges())) return;
     }
     onOpenChange(false);
   }, [busy, confirmDiscard, form, onOpenChange]);
@@ -119,8 +177,7 @@ export function useFormDialogController<T extends FieldValues>({
       setFormError(null);
       try {
         await onSubmit(values);
-        // Saved: what is in the form is no longer "unsaved changes".
-        form.reset(values, { keepValues: true });
+        markSaved(values);
       } catch (error) {
         const { applied, unmatched } = applyServerFieldErrors(form, error, serverFieldMap);
         if (otherErrors === "inline" && (applied === 0 || unmatched.length > 0)) {
@@ -129,22 +186,27 @@ export function useFormDialogController<T extends FieldValues>({
         onSubmitError?.(error);
       }
     },
-    () => setFormError(null)
+    (errors) => {
+      setFormError(null);
+      onInvalid?.(errors);
+    }
   );
 
   const onFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.stopPropagation();
+    if (isPlainButtonSubmit(event.nativeEvent)) return event.preventDefault();
     void submit(event);
   };
 
-  const onFormKeyDown = (event: React.KeyboardEvent<HTMLFormElement>) => {
+  const onFormKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
     // Enter in a text field submits even while the button is disabled for
     // invalid values (validation then shows every message), and does not
     // wait for the asynchronous validity check after a fast typist or a
     // barcode scanner.
-    if (!isEnterSubmitKey(event)) return;
+    const action = submitKeyAction(event, submitKey);
+    if (action === "none") return;
     event.preventDefault();
-    if (!busy && !submitDisabled && !hideSubmit) void submit();
+    if (action === "submit" && !busy && !submitDisabled && !hideSubmit) void submit();
   };
 
   return { busy, formError, requestClose, onFormSubmit, onFormKeyDown };

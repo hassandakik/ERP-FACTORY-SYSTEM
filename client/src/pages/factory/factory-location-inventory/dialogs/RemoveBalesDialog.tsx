@@ -50,15 +50,12 @@ export function RemoveBalesDialog({
       form={form}
       title={t("factory-stock.removeBalesFromStock")}
       description={
-        deleteProduct && (
-          <>
-            {tNode("factory-stock.removeBalesOfFrom", {
-              productName: <strong>{deleteProduct.productName}</strong>,
-              name: <strong>{selectedLocation?.name ?? t("factory-stock.selectedLocation")}</strong>,
-              baleCount: <strong>{deleteProduct.baleCount}</strong>,
-            })}
-          </>
-        )
+        deleteProduct &&
+        tNode("factory-stock.removeBalesOfFrom", {
+          productName: <strong>{deleteProduct.productName}</strong>,
+          name: <strong>{selectedLocation?.name ?? t("factory-stock.selectedLocation")}</strong>,
+          baleCount: <strong>{deleteProduct.baleCount}</strong>,
+        })
       }
       resetValues={EMPTY_VALUES}
       onSubmit={async (values) => {
@@ -73,12 +70,14 @@ export function RemoveBalesDialog({
         });
       }}
       pending={removeBalesMutation.isPending}
-      submitLabel={t("factory-stock.removeBaleS", { watch: String(form.watch("qty")) })}
-      pendingLabel={t("factory-stock.removing")}
-      submitVariant="destructive"
+      submit={{
+        label: t("factory-stock.removeBaleS", { watch: String(form.watch("qty")) }),
+        pendingLabel: t("factory-stock.removing"),
+        variant: "destructive",
+        testId: "button-delete-confirm",
+      }}
       otherErrors="caller"
-      cancelTestId="button-delete-cancel"
-      submitTestId="button-delete-confirm"
+      cancel={{ testId: "button-delete-cancel" }}
     >
       {!navigator.onLine && (
         <div className="rounded-md bg-warning-soft border border-warning-soft-border px-3 py-2 text-sm text-warning-soft-foreground">

@@ -54,9 +54,8 @@ export function FactoryEmployeeWithdrawalsTabDialog({
         wrapAdminAction(() => singleMutation.mutate(values), t("factory-payroll.recordWithdrawal2"))
       }
       pending={singleMutation.isPending}
-      submitLabel={t("factory-payroll.recordWithdrawal2")}
+      submit={{ label: t("factory-payroll.recordWithdrawal2"), testId: "button-confirm-single-withdraw" }}
       otherErrors="caller"
-      submitTestId="button-confirm-single-withdraw"
     >
       <FormSelectField
         control={form.control}

@@ -9,6 +9,7 @@ import {
   withExpenseParents,
   type ExpensePeriodBreakdown,
 } from "../analyticslegacy/useAnalyticsLegacyWithExpenseParents";
+import { refreshLists } from "@/lib/refreshGroups";
 
 /** The report dates: a comparison without dates reads all time; the plain card reads today. */
 function reportDates(fromDate: string | undefined, toDate: string | undefined, comparing: boolean) {
@@ -79,6 +80,6 @@ export function useRefreshSalesProfitReports(companyId: number | undefined) {
           url.startsWith(`${API.salesReport.summary.path}?`)),
     };
     queryClient.removeQueries({ ...comparisonQueries, type: "inactive" });
-    void queryClient.invalidateQueries(comparisonQueries);
+    refreshLists([comparisonQueries]);
   };
 }

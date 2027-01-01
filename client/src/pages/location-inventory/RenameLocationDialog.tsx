@@ -105,10 +105,9 @@ export function RenameLocationDialog({ open, onOpenChange, values, onSave, isPen
       resetValues={values}
       onSubmit={onSave}
       pending={isPending}
-      submitLabel={t("location-inventory.save")}
+      submit={{ label: t("location-inventory.save"), testId: "button-confirm-rename" }}
       otherErrors="caller"
       contentClassName="sm:max-w-[425px]"
-      submitTestId="button-confirm-rename"
     >
       <FormTextField
         control={form.control}

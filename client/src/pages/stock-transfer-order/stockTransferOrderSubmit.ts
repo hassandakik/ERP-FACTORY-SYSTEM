@@ -1,6 +1,6 @@
 // Request and result handling for saving a Stock Transfer Order, kept out of the processing hook.
 import { stockTransferChargeText } from "@/i18n/catalog/stock-transfer-charges";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { API } from "@/lib/api/endpoints";
 import { saveStockTransferEdit } from "@/lib/stockTransferEdit";
 import type { ExistingStockTransfer, ExistingVoucherHeader, OrderItem } from "./types";
@@ -133,11 +133,14 @@ export function savedOrderToast(result: StockTransferOrderSaveResult, editVouche
   };
 }
 
-export function invalidateSavedOrderQueries(editVoucherId: number | null) {
-  void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-  void queryClient.invalidateQueries({ queryKey: [API.stockTransfers.root.path, editVoucherId] });
-  void queryClient.invalidateQueries({ queryKey: [API.inventory.byLocation.path] });
-  void queryClient.invalidateQueries({ queryKey: [API.locations.summary.path] });
+/** What to load again after the order is saved. */
+export function savedOrderLists(editVoucherId: number | null) {
+  return [
+    [API.vouchers.root.path],
+    [API.stockTransfers.root.path, editVoucherId],
+    [API.inventory.byLocation.path],
+    [API.locations.summary.path],
+  ];
 }
 
 /** Where to go after a save: the Daybook after an edit, the saved draft after a new charged draft. */

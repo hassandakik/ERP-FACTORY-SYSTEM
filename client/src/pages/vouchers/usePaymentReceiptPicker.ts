@@ -5,7 +5,6 @@ import type { Account } from "@/components/AccountSidebar";
 import type { CombinedAccount } from "@/components/AccountAutocomplete";
 import type { Company } from "@/contexts/CompanyContext";
 import type { toast as showToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
 import { useSidebarSync } from "./useSidebarSync";
 import { useAccountBalance } from "./useAccountBalance";
 import { useVoucherHandlers } from "./useVoucherHandlers";
@@ -68,7 +67,6 @@ export function usePaymentReceiptPicker({
     sidebarAccounts,
     selectedCompany,
     setIsAutoCreating: state.setIsAutoCreating,
-    queryClient,
     toast,
     setSelectedAccountId: state.setSelectedAccountId,
     setSelectedAccountType: state.setSelectedAccountType,

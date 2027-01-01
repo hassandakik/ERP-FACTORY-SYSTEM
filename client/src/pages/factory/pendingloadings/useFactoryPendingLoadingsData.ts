@@ -1,6 +1,6 @@
 import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useLocation } from "wouter";
@@ -39,7 +39,6 @@ export function useFactoryPendingLoadingsData() {
   const { selectedCompany } = useCompany();
   const [, navigate] = useLocation();
   const { toast } = useToast();
-  const queryClient = useQueryClient();
   const recordChanges = useExistingRecordChangeAccess();
   const canStartLoading = recordChanges.canCreate("POST", "/api/factory/customer-orders-loading");
   const [deleteTarget, setDeleteTarget] = useState<PendingLoad | null>(null);
@@ -242,7 +241,6 @@ export function useFactoryPendingLoadingsData() {
     navigate,
     proformas,
     proformasLoading,
-    queryClient,
     recordChanges,
     restoreMutation,
     saveNoteMutation,

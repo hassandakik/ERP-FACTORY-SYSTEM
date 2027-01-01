@@ -34,6 +34,7 @@ import { errorText, SUITE, useSuiteCompany } from "../useReport";
 import { ChangeHistory } from "./ChangeHistory";
 import { ConfigSheet } from "./ConfigSheet";
 import type { SettingChoices } from "./fields";
+import { refreshListsAndWait } from "@/lib/refreshGroups";
 
 type SaveAction = "save" | "enable_all" | "disable_all" | "reset";
 interface SettingsState {
@@ -80,11 +81,7 @@ function useSettingsWrite(expectedRevision: number, queryKey: readonly unknown[]
     const response = await factoryApiRequest("PUT", `${SUITE}/settings`, { expectedRevision, ...draft });
     client.setQueryData(queryKey, (await response.json()) as SettingsState);
     // The menu, the page guards and any open report follow at once.
-    await Promise.all(
-      [API.factory.settings.path, API.factory.myAccess.path].map((path) =>
-        client.invalidateQueries({ queryKey: [path] })
-      )
-    );
+    await refreshListsAndWait([[API.factory.settings.path], [API.factory.myAccess.path]]);
   };
 }
 

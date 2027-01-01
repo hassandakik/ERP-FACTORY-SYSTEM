@@ -1,9 +1,6 @@
 import { formatDate } from "@/lib/format";
-import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { CheckCircle2, Trash2, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
@@ -21,6 +18,10 @@ import { PayrollRepairLedgerDialog } from "./PayrollRepairLedgerDialog";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormTextField } from "@/components/form-dialog/FormDialogFields";
+import { useLinkedDialogForm } from "@/components/form-dialog/useFormDialogForm";
+import { FormAccountField } from "@/components/form-dialog/FormAccountField";
 
 export function PayrollPaymentDialogs({ payroll }: { payroll: FactoryPayrollState }) {
   const { t, tNode } = useModuleTranslation(factoryPayrollCatalog);
@@ -31,13 +32,6 @@ export function PayrollPaymentDialogs({ payroll }: { payroll: FactoryPayrollStat
     setPayTargetId,
     payPaymentDate,
     setPayPaymentDate,
-    selectedIds,
-    bulkPayOpen,
-    setBulkPayOpen,
-    bulkCashAccountId,
-    setBulkCashAccountId,
-    bulkPaymentDate,
-    setBulkPaymentDate,
     deleteTargetId,
     setDeleteTargetId,
     undoTargetId,
@@ -61,7 +55,6 @@ export function PayrollPaymentDialogs({ payroll }: { payroll: FactoryPayrollStat
     payrolls,
     cashAccounts,
     markPaidMutation,
-    bulkMarkPaidMutation,
     deleteMutation,
     undoMutation,
     batchDeleteMutation,
@@ -99,50 +92,7 @@ export function PayrollPaymentDialogs({ payroll }: { payroll: FactoryPayrollStat
       />
 
       {/* Bulk Pay Dialog */}
-      <Dialog open={bulkPayOpen} onOpenChange={setBulkPayOpen}>
-        <DialogContent data-testid="dialog-bulk-pay">
-          <DialogHeader>
-            <DialogTitle>{tNode("factory-payroll.payRecords", { size: selectedIds.size })}</DialogTitle>
-            <DialogDescription>{t("factory-payroll.selectThePaymentDate2")}</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-3">
-            <div className="space-y-1">
-              <Label className="text-xs" htmlFor="input-bulk-payment-date">
-                {t("factory-payroll.paymentDate")}
-              </Label>
-              <Input
-                id="input-bulk-payment-date"
-                type="date"
-                value={bulkPaymentDate}
-                onChange={(e) => setBulkPaymentDate(e.target.value)}
-                data-testid="input-bulk-payment-date"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label className="text-xs">{t("factory-payroll.cashBankAccount")}</Label>
-              <UnifiedAccountPicker
-                options={(cashAccounts ?? []).map((a) => ({ value: String(a.id), name: a.name }))}
-                value={bulkCashAccountId}
-                onChange={setBulkCashAccountId}
-                placeholder={t("factory-payroll.selectAccount")}
-                testId="select-bulk-cash-account"
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setBulkPayOpen(false)}>
-              {t("factory-payroll.cancel")}
-            </Button>
-            <Button
-              onClick={() => bulkMarkPaidMutation.mutate({ cashId: bulkCashAccountId, paymentDate: bulkPaymentDate })}
-              disabled={bulkMarkPaidMutation.isPending || !bulkPaymentDate}
-              data-testid="button-confirm-bulk-pay"
-            >
-              {bulkMarkPaidMutation.isPending ? t("factory-payroll.processing") : t("factory-payroll.confirmPayment")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <BulkPayDialog payroll={payroll} />
 
       {/* Post-payment: Print Summary Dialog */}
       <Dialog open={printSummaryOpen} onOpenChange={setPrintSummaryOpen}>
@@ -274,5 +224,49 @@ function PaymentSummaryTitle() {
       <CheckCircle2 className="h-5 w-5 text-success-soft-foreground" />
       {t("factory-payroll.paymentRecorded")}
     </DialogTitle>
+  );
+}
+
+function BulkPayDialog({ payroll }: { payroll: FactoryPayrollState }) {
+  const { t, tNode } = useModuleTranslation(factoryPayrollCatalog);
+  const { bulkPaymentDate, bulkCashAccountId, bulkMarkPaidMutation, cashAccounts } = payroll;
+  const form = useLinkedDialogForm({ paymentDate: bulkPaymentDate, cashId: bulkCashAccountId });
+  return (
+    <FormDialog
+      open={payroll.bulkPayOpen}
+      onOpenChange={payroll.setBulkPayOpen}
+      form={form}
+      title={tNode("factory-payroll.payRecords", { size: payroll.selectedIds.size })}
+      description={t("factory-payroll.selectThePaymentDate2")}
+      onSubmit={() => bulkMarkPaidMutation.mutate({ cashId: bulkCashAccountId, paymentDate: bulkPaymentDate })}
+      submit={{
+        disabled: !bulkPaymentDate,
+        label: t("factory-payroll.confirmPayment"),
+        pendingLabel: t("factory-payroll.processing"),
+        testId: "button-confirm-bulk-pay",
+      }}
+      pending={bulkMarkPaidMutation.isPending}
+      cancel={{ label: t("factory-payroll.cancel") }}
+      otherErrors="caller"
+      contentTestId="dialog-bulk-pay"
+    >
+      <FormTextField
+        control={form.control}
+        name="paymentDate"
+        label={t("factory-payroll.paymentDate")}
+        onValueChange={payroll.setBulkPaymentDate}
+        inputProps={{ type: "date" }}
+        testId="input-bulk-payment-date"
+      />
+      <FormAccountField
+        control={form.control}
+        name="cashId"
+        label={t("factory-payroll.cashBankAccount")}
+        options={(cashAccounts ?? []).map((a) => ({ value: String(a.id), name: a.name }))}
+        onValueChange={payroll.setBulkCashAccountId}
+        placeholder={t("factory-payroll.selectAccount")}
+        testId="select-bulk-cash-account"
+      />
+    </FormDialog>
   );
 }

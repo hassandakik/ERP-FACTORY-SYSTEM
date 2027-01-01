@@ -1,16 +1,14 @@
 // Extracted from ./RecurringJournalsTab.tsx
 import { useEffect, useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { Loader2, Pause, Play, RefreshCw, Save } from "lucide-react";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { settingsPreferencesCatalog } from "@/i18n/catalog/settings-preferences";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export type RecurringJournalRecord = {
   id: number;
@@ -75,7 +73,6 @@ export function RecurringJournalCard({
   queryKey: readonly unknown[];
 }) {
   const { t, tNode } = useModuleTranslation(settingsPreferencesCatalog);
-  const { toast } = useToast();
   const [timeZone, setTimeZone] = useState(recurring.timezone);
   const [endDate, setEndDate] = useState(recurring.endDate || "");
   const [descriptionTemplate, setDescriptionTemplate] = useState(recurring.descriptionTemplate || "");
@@ -88,29 +85,25 @@ export function RecurringJournalCard({
     setDescriptionTemplate(recurring.descriptionTemplate || "");
   }, [isDirty, recurring.descriptionTemplate, recurring.endDate, recurring.id, recurring.timezone]);
 
-  const invalidate = async () => {
-    await queryClient.invalidateQueries({ queryKey });
-    await queryClient.invalidateQueries({
-      queryKey: ["/api/recurring-journals/by-voucher", recurring.sourceVoucherId],
-    });
-  };
+  const invalidate = [queryKey, ["/api/recurring-journals/by-voucher", recurring.sourceVoucherId]];
 
-  const update = useMutation({
+  const update = useSaveAction({
     mutationFn: async (patch: Record<string, unknown>) => {
       const res = await apiRequest("PATCH", `/api/recurring-journals/${recurring.id}`, patch);
       return responseJson(res, t("settings-preferences.failedToUpdateRecurring"));
     },
-    onSuccess: async (_data, patch) => {
+    invalidate,
+    waitForRefresh: true,
+    success: t("settings-preferences.recurringJournalUpdated"),
+    onSaved: (_data, patch) => {
       if ("timezone" in patch || "endDate" in patch || "descriptionTemplate" in patch) {
         setIsDirty(false);
       }
-      await invalidate();
-      toast({ title: t("settings-preferences.recurringJournalUpdated") });
     },
-    onError: saveErrorToast(toast, { title: t("settings-preferences.updateFailed") }),
+    errorTitle: t("settings-preferences.updateFailed"),
   });
 
-  const refreshTemplate = useMutation({
+  const refreshTemplate = useSaveAction({
     mutationFn: async () => {
       const res = await apiRequest("POST", `/api/recurring-journals/from-voucher/${recurring.sourceVoucherId}`, {
         timezone: timeZone,
@@ -119,15 +112,14 @@ export function RecurringJournalCard({
       });
       return responseJson(res, t("settings-preferences.failedToRefreshRecurring"));
     },
-    onSuccess: async () => {
-      setIsDirty(false);
-      await invalidate();
-      toast({
-        title: t("settings-preferences.accountsAndAmountsRefreshed"),
-        description: t("settings-preferences.futureAutomaticJournalsNow"),
-      });
+    invalidate,
+    waitForRefresh: true,
+    success: {
+      title: t("settings-preferences.accountsAndAmountsRefreshed"),
+      description: t("settings-preferences.futureAutomaticJournalsNow"),
     },
-    onError: saveErrorToast(toast, { title: t("settings-preferences.refreshFailed") }),
+    onSaved: () => setIsDirty(false),
+    errorTitle: t("settings-preferences.refreshFailed"),
   });
 
   const busy = update.isPending || refreshTemplate.isPending;

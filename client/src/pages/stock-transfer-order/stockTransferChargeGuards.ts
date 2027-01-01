@@ -32,7 +32,7 @@ export function matchesSavedCharges(transfer: ExistingStockTransfer, charges: re
 
 interface RevisionWorkflows {
   handleSaveAsRevision: () => Promise<void>;
-  confirmSaveAsRevision: () => Promise<void>;
+  confirmSaveAsRevision: (note: string) => Promise<void>;
 }
 
 export function stockTransferChargeGuards<W extends RevisionWorkflows>({
@@ -50,17 +50,19 @@ export function stockTransferChargeGuards<W extends RevisionWorkflows>({
   const pendingCharges =
     hasDraft || ((charges.length > 0 || hasChargedHistory) && !matchesSavedDraft(existingTransfer, charges));
   const chargedSaveBlocked = hasDraft || (hasChargedHistory && !existingTransfer?.chargeRevision);
-  const guardDraft = (action: () => Promise<void>) => async () => {
-    if (pendingCharges) {
-      toast({
-        title: stockTransferChargeText("resolveDraft"),
-        description: stockTransferChargeText("noRevision"),
-        variant: "destructive",
-      });
-      return;
-    }
-    await action();
-  };
+  const guardDraft =
+    <A extends unknown[]>(action: (...args: A) => Promise<void>) =>
+    async (...args: A) => {
+      if (pendingCharges) {
+        toast({
+          title: stockTransferChargeText("resolveDraft"),
+          description: stockTransferChargeText("noRevision"),
+          variant: "destructive",
+        });
+        return;
+      }
+      await action(...args);
+    };
   return {
     pendingCharges,
     chargedSaveBlocked,

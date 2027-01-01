@@ -1,15 +1,17 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { CheckCheck, Clock, MessageCircle, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posText, posCatalog } from "@/i18n/catalog/pos";
+import { isHandledGlobally } from "@/lib/saveErrorToast";
+import { refreshLists } from "@/lib/refreshGroups";
 
 type PendingVoucher = {
   transferId: number;
@@ -103,7 +105,6 @@ function DestinationApprovalRow({
 export function PosTransferApprovalQueue() {
   const { t, tNode } = useModuleTranslation(posCatalog);
 
-  const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const [excludedIds, setExcludedIds] = useState<Set<number>>(() => new Set());
   useEffect(() => {
@@ -121,7 +122,7 @@ export function PosTransferApprovalQueue() {
     },
     refetchInterval: 30000,
   });
-  const approve = useMutation({
+  const approve = useSaveAction({
     mutationFn: async (group: { destinationId: number; transferIds: number[] }) => {
       const response = await apiRequest(
         "POST",
@@ -132,25 +133,19 @@ export function PosTransferApprovalQueue() {
       if (!response.ok) throw new Error(result.message || t("pos.approvalFailed"));
       return result;
     },
-    onSuccess: (result) => {
+    invalidate: [key, ["/api/stock-transfers/list"]],
+    success: (result) => {
       const fullyApproved = result.approved === result.total && result.failures.length === 0;
-      toast({
+      return {
         title: fullyApproved && result.sent ? t("pos.approvedAndSent") : t("pos.approvalNeedsAttention"),
         description: result.message,
         variant: fullyApproved && result.sent ? "default" : "destructive",
-      });
-      void queryClient.invalidateQueries({ queryKey: key });
-      void queryClient.invalidateQueries({ queryKey: ["/api/stock-transfers/list"] });
+      };
     },
-    onError: (error: Error) => {
-      if ((error as Error & { _handledGlobally?: boolean })._handledGlobally) return;
-      toast({
-        title: t("pos.posTransferApprovalQueue.couldNotApprove"),
-        description: error.message,
-        variant: "destructive",
-      });
-      void queryClient.invalidateQueries({ queryKey: key });
+    onFailed: (error) => {
+      if (!isHandledGlobally(error)) refreshLists([key]);
     },
+    errorTitle: t("pos.posTransferApprovalQueue.couldNotApprove"),
   });
   if (!queue.data?.enabled) return null;
   const destinations = queue.data.destinations;

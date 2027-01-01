@@ -5,12 +5,11 @@ import { errorToast } from "@/lib/errorToast";
 import { formatFixed } from "@/lib/format";
 import { DataTable } from "@/components/ui/data-table";
 import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
 import { type CostCenter, readCostCenterApi, writeCostCenterApi } from "@/api/costCentersApi";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import {
@@ -22,6 +21,7 @@ import {
 } from "./useCostCenterReportsStateHelpers";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { financialCatalog, financialText as t, financialText } from "@/i18n/catalog/financial";
+import { useSaveAction } from "@/hooks/use-save-action";
 export { strictMoney } from "./useCostCenterReportsStateHelpers";
 
 function dateEnd(): string {
@@ -117,18 +117,18 @@ export function useCostCenterReportsState({ baseUrl, centers }: { baseUrl: strin
     setBudgetNotes(existing?.notes || "");
   }, [budgetCenter, budgetMonth, budgetList]);
 
-  const budgetSave = useMutation({
+  const budgetSave = useSaveAction({
     mutationFn: () =>
       writeCostCenterApi("PUT", baseUrl + "/budgets/" + budgetCenter + "/" + budgetMonth, {
         amountUsd: budgetAmount.trim(),
         notes: budgetNotes.trim() || null,
         reason: budgetReason.trim(),
       }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: [baseUrl, companyId, "phase6"] });
-      toast({ title: t("financial.budgetSaved"), description: t("financial.analyticalBudgetOnly") });
-    },
-    onError: (e) => toast(errorToast(t("financial.couldNotSaveBudget"), message(e))),
+    invalidate: [[baseUrl, companyId, "phase6"]],
+    waitForRefresh: true,
+    success: { title: t("financial.budgetSaved"), description: t("financial.analyticalBudgetOnly") },
+    errorTitle: t("financial.couldNotSaveBudget"),
+    errorText: (e) => message(e),
   });
   function changeFilter(set: (v: string) => void, v: string) {
     set(v);

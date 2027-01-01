@@ -62,17 +62,14 @@ export function CashAccountAdjustmentDialog({
       resetValues={() => ({ ...startValues })}
       onSubmit={(submitted) => cashAdjMutation.mutateAsync(submitted)}
       pending={cashAdjMutation.isPending}
-      submitLabel={
-        <ViewUsd
-          prefix={`${t(values.direction === "credit" ? "factory-payroll.postCredit" : "factory-payroll.postDebit")} `}
-          value={values.amount}
-        />
-      }
-      pendingLabel={t("factory-payroll.posting")}
+      submit={{
+        label: <PostAdjustmentLabel values={values} />,
+        pendingLabel: t("factory-payroll.posting"),
+        testId: "button-cadj-confirm",
+      }}
       otherErrors="caller"
       contentClassName="max-w-lg"
-      cancelTestId="button-cadj-cancel"
-      submitTestId="button-cadj-confirm"
+      cancel={{ testId: "button-cadj-cancel" }}
     >
       <FormAccountField
         control={form.control}
@@ -119,6 +116,12 @@ export function CashAccountAdjustmentDialog({
       )}
     </FormDialog>
   );
+}
+
+function PostAdjustmentLabel({ values }: { values: z.infer<typeof cashAdjustmentSchema> }) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
+  const action = t(values.direction === "credit" ? "factory-payroll.postCredit" : "factory-payroll.postDebit");
+  return <ViewUsd prefix={`${action} `} value={values.amount} />;
 }
 
 function CashAdjustmentJournalPreview({

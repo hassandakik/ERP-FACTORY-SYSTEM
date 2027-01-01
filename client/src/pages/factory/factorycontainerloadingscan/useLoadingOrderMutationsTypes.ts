@@ -1,6 +1,5 @@
 // Extracted from ./useLoadingOrderMutations.ts
 import type { Dispatch, MutableRefObject, RefObject, SetStateAction } from "react";
-import type { useToast } from "@/hooks/use-toast";
 import type { FactoryContainerLoadingTranslationKey } from "@/i18n/factoryContainerLoadingTranslations";
 import type { getApiRequest } from "@/lib/factoryApi";
 
@@ -11,7 +10,6 @@ export interface LoadingOrderMutationsInput {
   selectedLocationId: string;
   capacityProformaId: number | null;
   modeApiRequest: ReturnType<typeof getApiRequest>;
-  toast: ReturnType<typeof useToast>["toast"];
   tr: (key: FactoryContainerLoadingTranslationKey, params?: Record<string, string | number>) => string;
   navigate: (to: string) => void;
   refreshSharedLoadingQueues: () => void;

@@ -55,11 +55,10 @@ export function AddWorkerDeductionDialog({
       resetValues={emptyWorkerDeduction}
       onSubmit={onSubmit}
       pending={isPending}
-      submitLabel={t("payroll.saveDeduction")}
+      submit={{ label: t("payroll.saveDeduction"), testId: "button-save-deduction" }}
       otherErrors="caller"
       contentClassName="max-w-md"
-      submitTestId="button-save-deduction"
-      cancelTestId="button-cancel-deduction"
+      cancel={{ testId: "button-cancel-deduction" }}
     >
       <FormSelectField
         control={form.control}

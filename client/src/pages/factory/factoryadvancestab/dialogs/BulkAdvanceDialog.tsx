@@ -1,4 +1,3 @@
-import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 /**
  * BulkAdvanceDialog — extracted from AdvancesView.tsx during the Phase 4 split.
  *
@@ -7,25 +6,14 @@ import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker
  */
 import { useQuery } from "@tanstack/react-query";
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import {
-  BulkAdvanceWorkerAmountsTable,
-  type AdvancesModel,
-  type AmountDueRecord,
-} from "./BulkAdvanceWorkerAmountsTable";
+import { BulkAdvanceWorkerAmountsTable } from "./BulkAdvanceWorkerAmountsTable";
+import type { AdvancesModel, AmountDueRecord } from "./bulkAdvanceColumns";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormTextField, FormSelectField } from "@/components/form-dialog/FormDialogFields";
+import { useLinkedDialogForm } from "@/components/form-dialog/useFormDialogForm";
+import { FormAccountField } from "@/components/form-dialog/FormAccountField";
 
 export function BulkAdvanceDialog({
   bulkAmounts,
@@ -75,117 +63,75 @@ export function BulkAdvanceDialog({
 
   const enteredCount = Array.from(bulkSelected).filter((wid) => parseFloat(bulkAmounts[wid] || "0") > 0).length;
 
+  const form = useLinkedDialogForm(bulkForm);
   return (
-    <Dialog
+    <FormDialog
       open={bulkOpen}
       onOpenChange={(open) => {
         if (!open) close();
       }}
+      form={form}
+      title={t("factory-payroll.bulkAdvance")}
+      description={t("factory-payroll.recordAdvancesForMultiple")}
+      onSubmit={() => bulkMutation.mutate()}
+      submitKey="none"
+      submit={{
+        disabled: enteredCount === 0,
+        label: t("factory-payroll.recordAdvances", { count: enteredCount }),
+        pendingLabel: t("factory-payroll.saving"),
+        testId: "button-submit-bulk-advance",
+      }}
+      pending={bulkMutation.isPending}
+      cancel={{ label: t("factory-payroll.cancel"), testId: "button-cancel-bulk-advance" }}
+      otherErrors="caller"
+      contentClassName="max-w-4xl max-h-[90vh] overflow-y-auto"
     >
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{t("factory-payroll.bulkAdvance")}</DialogTitle>
-          <DialogDescription>{t("factory-payroll.recordAdvancesForMultiple")}</DialogDescription>
-        </DialogHeader>
-        <div className="space-y-4 py-2">
-          {/* Shared fields */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <BulkAdvanceDateField bulkForm={bulkForm} setBulkForm={setBulkForm} />
-            <div className="space-y-2">
-              <Label>{t("factory-payroll.cashAccount")}</Label>
-              <UnifiedAccountPicker
-                options={(cashAccounts || []).map((account) => ({ value: String(account.id), name: account.name }))}
-                value={bulkForm.cashAccountId}
-                onChange={(v) => setBulkForm((p) => ({ ...p, cashAccountId: v }))}
-                placeholder={t("factory-payroll.optional2")}
-                testId={"select-bulk-cash-account"}
-              />
-            </div>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>{t("factory-payroll.repaymentType")}</Label>
-              <Select
-                value={bulkForm.repaymentType}
-                onValueChange={(v) => setBulkForm((p) => ({ ...p, repaymentType: v }))}
-              >
-                <SelectTrigger aria-label={t("factory-payroll.repaymentType")} data-testid="select-bulk-repayment-type">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="salary_deduction">{t("factory-payroll.deductFromSalary")}</SelectItem>
-                  <SelectItem value="manual_repayment">{t("factory-payroll.manualRepaymentLoan")}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="bulk-advance-notes">{t("factory-payroll.notes")}</Label>
-              <OptionalNotesForAll2Section bulkForm={bulkForm} setBulkForm={setBulkForm} />
-            </div>
-          </div>
-
-          {/* Worker table */}
-          <BulkAdvanceWorkerAmountsTable
-            setBulkSelected={setBulkSelected}
-            workers={workers}
-            bulkSelected={bulkSelected}
-            amountDue={amountDue}
-            bulkAmounts={bulkAmounts}
-            setBulkAmounts={setBulkAmounts}
-          />
-        </div>
-        <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={close} data-testid="button-cancel-bulk-advance">
-            {t("factory-payroll.cancel")}
-          </Button>
-          <Button
-            onClick={() => bulkMutation.mutate()}
-            disabled={enteredCount === 0}
-            isLoading={bulkMutation.isPending && t("factory-payroll.saving")}
-            data-testid="button-submit-bulk-advance"
-          >
-            {t("factory-payroll.recordAdvances", { count: enteredCount })}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function OptionalNotesForAll2Section({
-  bulkForm,
-  setBulkForm,
-}: {
-  bulkForm: AdvancesModel["bulkForm"];
-  setBulkForm: AdvancesModel["setBulkForm"];
-}) {
-  const { t } = useModuleTranslation(factoryPayrollCatalog);
-  return (
-    <Input
-      id="bulk-advance-notes"
-      placeholder={t("factory-payroll.optionalNotesForAll2")}
-      value={bulkForm.notes}
-      onChange={(e) => setBulkForm((p) => ({ ...p, notes: e.target.value }))}
-      data-testid="input-bulk-notes"
-    />
-  );
-}
-
-function BulkAdvanceDateField({
-  bulkForm,
-  setBulkForm,
-}: Pick<Parameters<typeof BulkAdvanceDialog>[0], "bulkForm" | "setBulkForm">) {
-  const { t } = useModuleTranslation(factoryPayrollCatalog);
-  return (
-    <div className="space-y-2">
-      <Label htmlFor="bulk-advance-date">{t("factory-payroll.date")}</Label>
-      <Input
-        id="bulk-advance-date"
-        type="date"
-        value={bulkForm.advanceDate}
-        onChange={(e) => setBulkForm((p) => ({ ...p, advanceDate: e.target.value }))}
-        data-testid="input-bulk-advance-date"
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <FormTextField
+          control={form.control}
+          name="advanceDate"
+          label={t("factory-payroll.date")}
+          onValueChange={(advanceDate) => setBulkForm((p) => ({ ...p, advanceDate }))}
+          inputProps={{ type: "date" }}
+          testId="input-bulk-advance-date"
+        />
+        <FormAccountField
+          control={form.control}
+          name="cashAccountId"
+          label={t("factory-payroll.cashAccount")}
+          options={(cashAccounts || []).map((account) => ({ value: String(account.id), name: account.name }))}
+          onValueChange={(cashAccountId) => setBulkForm((p) => ({ ...p, cashAccountId }))}
+          placeholder={t("factory-payroll.optional2")}
+          testId="select-bulk-cash-account"
+        />
+        <FormSelectField
+          control={form.control}
+          name="repaymentType"
+          label={t("factory-payroll.repaymentType")}
+          onValueChange={(repaymentType) => setBulkForm((p) => ({ ...p, repaymentType }))}
+          options={[
+            { value: "salary_deduction", label: t("factory-payroll.deductFromSalary") },
+            { value: "manual_repayment", label: t("factory-payroll.manualRepaymentLoan") },
+          ]}
+          testId="select-bulk-repayment-type"
+        />
+        <FormTextField
+          control={form.control}
+          name="notes"
+          label={t("factory-payroll.notes")}
+          onValueChange={(notes) => setBulkForm((p) => ({ ...p, notes }))}
+          inputProps={{ placeholder: t("factory-payroll.optionalNotesForAll2") }}
+          testId="input-bulk-notes"
+        />
+      </div>
+      <BulkAdvanceWorkerAmountsTable
+        setBulkSelected={setBulkSelected}
+        workers={workers}
+        bulkSelected={bulkSelected}
+        amountDue={amountDue}
+        bulkAmounts={bulkAmounts}
+        setBulkAmounts={setBulkAmounts}
       />
-    </div>
+    </FormDialog>
   );
 }

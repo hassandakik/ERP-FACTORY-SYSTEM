@@ -1,37 +1,24 @@
 import { formatFixed } from "@/lib/format";
 import { ErrorState } from "@/components/ui/page-state";
-import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { Plus, Gift } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
-import {
-  FactoryWorkerBonusesTabDialogSection,
-  useFactoryWorkerBonusesTabState,
-} from "./useFactoryWorkerBonusesTabState";
+import { AddWorkerBonusDialog, DeleteWorkerBonusDialog, PayWorkerBonusDialog } from "./FactoryWorkerBonusDialogs";
+import { useFactoryWorkerBonusesTabState } from "./useFactoryWorkerBonusesTabState";
 import { FactoryWorkerBonusesTabContent } from "./FactoryWorkerBonusesTabContent";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStaffCatalog, factoryStaffText } from "@/i18n/catalog/factory-staff";
 
 export default function FactoryWorkerBonusesTab() {
-  const { t, tNode } = useModuleTranslation(factoryStaffCatalog);
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const {
     bonusesFailed,
     reloadBonuses,
     AdminDialog,
-    addForm,
     addMutation,
     addOpen,
     bonuses,
@@ -39,15 +26,12 @@ export default function FactoryWorkerBonusesTab() {
     deleteConfirm,
     deleteMutation,
     isLoading,
-    payForm,
     payMutation,
     payOpen,
     pendingTotal,
     recordChanges,
-    setAddForm,
     setAddOpen,
     setDeleteConfirm,
-    setPayForm,
     setPayOpen,
     setStatusFilter,
     setWorkerFilter,
@@ -99,103 +83,31 @@ export default function FactoryWorkerBonusesTab() {
           bonuses={bonuses}
           recordChanges={recordChanges}
           setDeleteConfirm={setDeleteConfirm}
-          setPayForm={setPayForm}
           setPayOpen={setPayOpen}
         />
       )}
 
-      <FactoryWorkerBonusesTabDialogSection
-        addForm={addForm}
+      <AddWorkerBonusDialog
         addMutation={addMutation}
         addOpen={addOpen}
-        setAddForm={setAddForm}
         setAddOpen={setAddOpen}
         workers={workers}
         wrapAdminAction={wrapAdminAction}
       />
+      <PayWorkerBonusDialog
+        cashAccounts={cashAccounts}
+        payMutation={payMutation}
+        payOpen={payOpen}
+        setPayOpen={setPayOpen}
+        wrapAdminAction={wrapAdminAction}
+      />
 
-      <Dialog open={!!payOpen} onOpenChange={(o) => !o && setPayOpen(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("factory-staff.markBonusAsPaid")}</DialogTitle>
-            <DialogDescription>
-              {payOpen &&
-                t("factory-staff.payingBonusOfTo", {
-                  amount: String(formatFixed(payOpen.amount)),
-                  workerName: String(payOpen.workerName),
-                })}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-3">
-            <div>
-              <Label htmlFor="input-pay-date">{t("factory-staff.paymentDate")}</Label>
-              <Input
-                id="input-pay-date"
-                type="date"
-                value={payForm.paidDate}
-                onChange={(e) => setPayForm((f) => ({ ...f, paidDate: e.target.value }))}
-                data-testid="input-pay-date"
-              />
-            </div>
-            <div>
-              <Label>{t("factory-staff.cashAccount")}</Label>
-              <UnifiedAccountPicker
-                options={cashAccounts.map((account) => ({ value: String(account.id), name: account.name }))}
-                value={payForm.cashAccountId}
-                onChange={(v) => setPayForm((f) => ({ ...f, cashAccountId: v }))}
-                placeholder={t("factory-staff.selectAccount")}
-                testId="select-pay-account"
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setPayOpen(null)}>
-              {t("factory-staff.cancel")}
-            </Button>
-            <Button
-              onClick={() => wrapAdminAction(() => payMutation.mutate(), t("factory-staff.payBonus"))}
-              disabled={!payForm.cashAccountId}
-              isLoading={payMutation.isPending && t("factory-staff.markPaid")}
-              data-testid="button-confirm-pay-bonus"
-            >
-              {t("factory-staff.markPaid")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={!!deleteConfirm} onOpenChange={(o) => !o && setDeleteConfirm(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("factory-staff.deleteBonus")}</DialogTitle>
-            <DialogDescription>
-              {tNode("factory-staff.deleteBonusOfFor", {
-                deleteConfirm: deleteConfirm && formatFixed(deleteConfirm.amount),
-                workerName: deleteConfirm?.workerName,
-                value: deleteConfirm?.status === "paid" ? ` ${t("factory-staff.thisBonusWasPaid")}` : "",
-              })}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteConfirm(null)}>
-              {t("factory-staff.cancel")}
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={() =>
-                wrapAdminAction(
-                  () => deleteConfirm && deleteMutation.mutate(deleteConfirm.id),
-                  t("factory-staff.reverseBonus")
-                )
-              }
-              isLoading={deleteMutation.isPending && t("factory-staff.delete")}
-              data-testid="button-confirm-delete-worker-bonus"
-            >
-              {t("factory-staff.delete")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <DeleteWorkerBonusDialog
+        deleteConfirm={deleteConfirm}
+        deleteMutation={deleteMutation}
+        setDeleteConfirm={setDeleteConfirm}
+        wrapAdminAction={wrapAdminAction}
+      />
       {AdminDialog}
     </div>
   );

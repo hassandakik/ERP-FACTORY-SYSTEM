@@ -1,10 +1,9 @@
 import { searchAny } from "@shared/searchNormalization";
 import { useRef } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useToast } from "@/hooks/use-toast";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { downloadBlob } from "@/lib/downloadBlob";
-import { queryClient } from "@/lib/queryClient";
 import { visibleName } from "./FileStorageSections";
 import type { FileFolder, StoredFile } from "./FileStorageTabTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -32,9 +31,11 @@ export function useFileStorageFiles(selectedFolderId: FolderSelection, search: s
 /** Upload into the selected folder through the hidden file input. */
 export function useFileUpload(selectedFolderId: FolderSelection) {
   const { t } = useModuleTranslation(settingsExportsCatalog);
-  const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const uploadMutation = useMutation({
+  const clearChosenFile = () => {
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+  const uploadMutation = useSaveAction({
     mutationFn: async ({ file }: { file: File }) => {
       const formData = new FormData();
       formData.append("file", file);
@@ -48,18 +49,12 @@ export function useFileUpload(selectedFolderId: FolderSelection) {
       }
       return res.json();
     },
-    onSuccess: () => {
-      toast({ title: t("settings-exports.fileUploaded") });
-      void queryClient.invalidateQueries({ queryKey: ["/api/files"] });
-    },
+    invalidate: [["/api/files"]],
+    success: t("settings-exports.fileUploaded"),
+    onSaved: clearChosenFile,
     // Also after a failure, so choosing the same file again retries it.
-    onSettled: () => {
-      if (fileInputRef.current) fileInputRef.current.value = "";
-    },
-    onError: (e: ClientErrorLike) => {
-      if (!e?._handledGlobally)
-        toast({ title: t("settings-exports.uploadFailed"), description: e.message, variant: "destructive" });
-    },
+    onFailed: clearChosenFile,
+    errorTitle: t("settings-exports.uploadFailed"),
   });
   return {
     fileInputRef,

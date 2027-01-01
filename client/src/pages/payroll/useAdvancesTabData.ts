@@ -69,6 +69,15 @@ async function fetchWorkerDeductions({
   return res.json();
 }
 
+/** A blank salary advance, dated today. */
+export const emptyAdvance = (): SalaryAdvanceFormData => ({
+  employeeId: "",
+  amount: "",
+  advanceDate: new Date(),
+  notes: "",
+  isOpeningBalance: false,
+});
+
 export function useAdvancesTabData() {
   const appMode = useAppMode();
   const { user } = useAuthenticatedUser();
@@ -130,13 +139,7 @@ export function useAdvancesTabData() {
 
   const advanceForm = useForm<SalaryAdvanceFormData>({
     resolver: zodResolver(salaryAdvanceSchema),
-    defaultValues: {
-      employeeId: "",
-      amount: "",
-      advanceDate: new Date(),
-      notes: "",
-      isOpeningBalance: false,
-    },
+    defaultValues: emptyAdvance(),
   });
 
   const deductionForm = useForm<DeductionFormData>({
@@ -168,7 +171,7 @@ export function useAdvancesTabData() {
     success: { title: payrollText("payroll.created"), description: payrollText("payroll.salaryAdvanceCreated") },
     onSaved: () => {
       setAdvanceDialogOpen(false);
-      advanceForm.reset();
+      advanceForm.reset(emptyAdvance());
     },
     errorTitle: payrollText("payroll.saveFailed"),
   });

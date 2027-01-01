@@ -1,20 +1,19 @@
 import { useState } from "react";
 import { z } from "zod";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FormDialog } from "@/components/form-dialog/FormDialog";
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import { StockItemCombobox } from "@/components/vouchers/StockItemCombobox";
-import { useToast } from "@/hooks/use-toast";
 import { API } from "@/lib/api/endpoints";
-import { queryClient } from "@/lib/queryClient";
 import { requestId, spPost } from "@/pages/poimport/SpPOImportSpPost";
 import type { SpContainerDetail } from "@/pages/containers/types";
 import { poSnapshot, poTotals, type PoRow } from "@shared/freshStartPo";
 import { fmt2 } from "./useSpContainerDetailViewState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { containerDetailPageText, containerDetailPageCatalog } from "@/i18n/catalog/container-detail-page";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
 
 type Product = { id: number; name: string; code: string; active: boolean };
 
@@ -78,10 +77,12 @@ function OrderDialog({ invoice, close }: { invoice: SpContainerDetail; close: ()
       description={
         <>{tNode("container-detail-page.enterUsdPricesBefore", { discountPct: Number(invoice.discountPct) })}</>
       }
-      submitLabel={t("container-detail-page.savePo")}
-      pendingLabel={t("container-detail-page.saving")}
+      submit={{
+        label: t("container-detail-page.savePo"),
+        pendingLabel: t("container-detail-page.saving"),
+        disabled: expected === poSnapshot(invoice, rows) || !totals || !products.data,
+      }}
       pending={save.isPending}
-      submitDisabled={expected === poSnapshot(invoice, rows) || !totals || !products.data}
       contentClassName="sm:max-w-5xl"
       extraActions={<PoTotalsSummary invoice={invoice} totals={totals} />}
     >
@@ -114,24 +115,26 @@ function OrderDialog({ invoice, close }: { invoice: SpContainerDetail; close: ()
 
 function useSavePo(invoice: SpContainerDetail, expected: string, close: () => void) {
   const { t } = useModuleTranslation(containerDetailPageCatalog);
-  const { toast } = useToast();
-  return useMutation({
+  const path = `${API.sp.containers.path}/${invoice.id}`;
+  return useSaveAction({
     mutationFn: (lines: PoRow[]) =>
       spPost(
         API.sp.goldenCoastFreshStartImport.path,
         { action: "revise-po", containerId: invoice.id, expected, lines },
         requestId()
       ),
-    onSuccess: async () => {
-      const path = `${API.sp.containers.path}/${invoice.id}`;
-      await Promise.all(
-        [path, path + "/line-preview", API.sp.containers.path, API.sp.payableReport.path, API.vouchers.root.path].map(
-          (key) => queryClient.invalidateQueries({ queryKey: [key] })
-        )
-      );
-      toast({ title: t("container-detail-page.purchaseOrderUpdated"), description: invoice.invoiceNumber });
-      close();
-    },
+    invalidate: [
+      [path],
+      [path + "/line-preview"],
+      [API.sp.containers.path],
+      [API.sp.payableReport.path],
+      [API.vouchers.root.path],
+    ],
+    waitForRefresh: true,
+    success: { title: t("container-detail-page.purchaseOrderUpdated"), description: invoice.invoiceNumber },
+    onSaved: close,
+    // The dialog shows the reason above its buttons.
+    errorTitle: shownOnScreen,
   });
 }
 

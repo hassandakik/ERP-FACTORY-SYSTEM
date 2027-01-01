@@ -1,5 +1,4 @@
 import { useRef, useState } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import type { propertiesPoImportText } from "@/i18n/propertiesPoImportTranslations";
 import {
@@ -13,6 +12,7 @@ import {
   type WorkbookPreview,
   type StockVerification,
 } from "./PropertiesIntercompanyPOImportTypes";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
 
 interface ReviewInputs {
   companyId: number;
@@ -45,7 +45,7 @@ export function usePropertiesStockReview(inputs: ReviewInputs) {
   active.current = { file, stockSignature };
   const currentStockReview =
     stockReview?.signature === stockSignature && stockReview.file === file ? stockReview.data : null;
-  const verifyStockMutation = useMutation({
+  const verifyStockMutation = useSaveAction({
     mutationFn: async ({ requestedCompanyId, signature }: { requestedCompanyId: number; signature: string }) => {
       if (requestedCompanyId !== companyId || !file || !preview || previewCompanyId !== requestedCompanyId || !setup) {
         throw new Error(copy.stale);
@@ -74,7 +74,7 @@ export function usePropertiesStockReview(inputs: ReviewInputs) {
         result: await postForm<StockVerification>(`${API}/stock-preview`, body),
       };
     },
-    onSuccess: ({ file: verifiedFile, signature, requestedCompanyId, result }) => {
+    onSaved: ({ file: verifiedFile, signature, requestedCompanyId, result }) => {
       if (
         requestedCompanyId !== companyId ||
         preview?.sha256 !== result.fileSha256 ||
@@ -85,7 +85,9 @@ export function usePropertiesStockReview(inputs: ReviewInputs) {
         return;
       setStockReview({ file: verifiedFile, signature, data: result });
     },
-    onError: (error: Error, variables) => {
+    // Said below, and only while the answer still belongs to the file on the screen.
+    errorTitle: shownOnScreen,
+    onFailed: (error, variables) => {
       if (variables.signature !== active.current.stockSignature || file !== active.current.file) return;
       setStockReview(null);
       toast({

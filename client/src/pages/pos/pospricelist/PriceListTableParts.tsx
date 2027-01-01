@@ -5,7 +5,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PageState } from "@/components/ui/page-state";
 import { NumericInput } from "@/components/ui/numeric-input";
-import { TableCell } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import type { PriceListRow } from "./types";
 import type { PosPriceListModel } from "./usePosPriceListModel";
@@ -86,46 +85,45 @@ function PriceEditor({
   );
 }
 
-export function MasterPriceCells({ model, item }: { model: PosPriceListModel; item: PriceListRow }) {
+export function MasterPriceCell({
+  model,
+  item,
+  master,
+}: {
+  model: PosPriceListModel;
+  item: PriceListRow;
+  master: PosPriceListModel["visibleMasters"][number];
+}) {
   const { t } = useModuleTranslation(posCatalog);
   const { canEditPrices: canEdit, editingItem, formatAmount } = model;
+  const price = model.masterPriceFor(item, master.id);
+  if (editingItem?.stockItemId === item.stockItemId && editingItem.locationId === master.id) {
+    return (
+      <PriceEditor
+        model={model}
+        editingItem={editingItem}
+        testIdSuffix={`${item.stockItemId}-${master.id}`}
+        width="w-24"
+      />
+    );
+  }
   return (
-    <>
-      {model.visibleMasters.map((m) => {
-        const price = model.masterPriceFor(item, m.id);
-        const editing =
-          editingItem?.stockItemId === item.stockItemId && editingItem.locationId === m.id ? editingItem : null;
-        return (
-          <TableCell key={m.id} className="text-end">
-            {editing ? (
-              <PriceEditor
-                model={model}
-                editingItem={editing}
-                testIdSuffix={`${item.stockItemId}-${m.id}`}
-                width="w-24"
-              />
-            ) : (
-              <div
-                className={cn(
-                  "flex items-center justify-end gap-1.5 group/cell",
-                  canEdit && "cursor-pointer rounded-md px-2 py-1 hover-elevate"
-                )}
-                {...activationProps(() => canEdit && model.startEdit(item.stockItemId, m.id, price))}
-                title={canEdit ? t("pos.clickToEditPrice", { name: m.name }) : undefined}
-                data-testid={`cell-price-${item.stockItemId}-${m.id}`}
-              >
-                <span className="font-semibold tabular-nums">
-                  {price && parseFloat(price) > 0 ? formatAmount(parseFloat(price)) : "—"}
-                </span>
-                {canEdit && (
-                  <Pencil className="w-3 h-3 text-muted-foreground opacity-40 md:opacity-0 md:group-hover/cell:opacity-60 transition-opacity shrink-0" />
-                )}
-              </div>
-            )}
-          </TableCell>
-        );
-      })}
-    </>
+    <div
+      className={cn(
+        "flex items-center justify-end gap-1.5 group/cell",
+        canEdit && "cursor-pointer rounded-md px-2 py-1 hover-elevate"
+      )}
+      {...activationProps(() => canEdit && model.startEdit(item.stockItemId, master.id, price))}
+      title={canEdit ? t("pos.clickToEditPrice", { name: master.name }) : undefined}
+      data-testid={`cell-price-${item.stockItemId}-${master.id}`}
+    >
+      <span className="font-semibold tabular-nums">
+        {price && parseFloat(price) > 0 ? formatAmount(parseFloat(price)) : "—"}
+      </span>
+      {canEdit && (
+        <Pencil className="w-3 h-3 text-muted-foreground opacity-40 md:opacity-0 md:group-hover/cell:opacity-60 transition-opacity shrink-0" />
+      )}
+    </div>
   );
 }
 
@@ -133,40 +131,36 @@ export function SingleLocationPriceCell({ model, item }: { model: PosPriceListMo
   const { t } = useModuleTranslation(posCatalog);
 
   const { canEditPrices: canEdit, editingItem, formatAmount, selectedLocationId } = model;
-  const editing = editingItem?.stockItemId === item.stockItemId ? editingItem : null;
+  if (editingItem?.stockItemId === item.stockItemId) {
+    return <PriceEditor model={model} editingItem={editingItem} testIdSuffix={`${item.stockItemId}`} width="w-28" />;
+  }
   return (
-    <TableCell className="text-end">
-      {editing ? (
-        <PriceEditor model={model} editingItem={editing} testIdSuffix={`${item.stockItemId}`} width="w-28" />
-      ) : (
-        <div
-          className={cn(
-            "flex items-center justify-end gap-1.5",
-            canEdit && "group cursor-pointer rounded-md px-2 py-1 hover-elevate"
-          )}
-          data-testid={`cell-price-${item.stockItemId}`}
-          {...activationProps(
-            () =>
-              canEdit &&
-              selectedLocationId != null &&
-              model.startEdit(item.stockItemId, selectedLocationId, item.sellingPrice)
-          )}
-          title={canEdit ? t("pos.clickToEditPrice2") : undefined}
-        >
-          <span className="font-semibold tabular-nums">
-            {item.sellingPrice ? formatAmount(parseFloat(item.sellingPrice)) : "—"}
-          </span>
-          {!item.hasCustomPrice && item.sellingPrice && (
-            <Badge variant="secondary" className="text-xs hidden sm:inline-flex">
-              {t("pos.priceListTableParts.base")}
-            </Badge>
-          )}
-          {canEdit && (
-            <Pencil className="w-3 h-3 text-muted-foreground opacity-40 md:opacity-0 md:group-hover:opacity-60 touch:opacity-60 transition-opacity shrink-0" />
-          )}
-        </div>
+    <div
+      className={cn(
+        "flex items-center justify-end gap-1.5",
+        canEdit && "group cursor-pointer rounded-md px-2 py-1 hover-elevate"
       )}
-    </TableCell>
+      data-testid={`cell-price-${item.stockItemId}`}
+      {...activationProps(
+        () =>
+          canEdit &&
+          selectedLocationId != null &&
+          model.startEdit(item.stockItemId, selectedLocationId, item.sellingPrice)
+      )}
+      title={canEdit ? t("pos.clickToEditPrice2") : undefined}
+    >
+      <span className="font-semibold tabular-nums">
+        {item.sellingPrice ? formatAmount(parseFloat(item.sellingPrice)) : "—"}
+      </span>
+      {!item.hasCustomPrice && item.sellingPrice && (
+        <Badge variant="secondary" className="text-xs hidden sm:inline-flex">
+          {t("pos.priceListTableParts.base")}
+        </Badge>
+      )}
+      {canEdit && (
+        <Pencil className="w-3 h-3 text-muted-foreground opacity-40 md:opacity-0 md:group-hover:opacity-60 touch:opacity-60 transition-opacity shrink-0" />
+      )}
+    </div>
   );
 }
 

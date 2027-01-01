@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useAdminOverride } from "@/hooks/use-admin-override";
-import { queryClient } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { downloadBlob } from "@/lib/downloadBlob";
@@ -13,6 +12,7 @@ import { toIsoLocalDate, formatDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryPayrollCatalog, factoryPayrollText } from "@/i18n/catalog/factory-payroll";
+import { refreshLists } from "@/lib/refreshGroups";
 interface Employee {
   id: number;
   code: string;
@@ -38,6 +38,8 @@ export interface BonusRecord {
 }
 
 const today = () => toIsoLocalDate(new Date());
+
+export const emptyBonusForm = () => ({ employeeId: "", bonusDate: today(), amount: "", notes: "" });
 
 // Use the original record values, not guessed dates or names.
 export function bonusName(b: BonusRecord) {
@@ -82,12 +84,10 @@ function bonusMatchesFilters(b: BonusRecord, startDate: string, endDate: string,
 }
 
 function invalidateBonusQueries(companyId: number | undefined) {
-  void queryClient.invalidateQueries({
-    queryKey: companyQueryKey("/api/factory/employee-bonuses", companyId),
-  });
-  void queryClient.invalidateQueries({
-    queryKey: companyQueryKey(API.factory.employees.path, companyId),
-  });
+  refreshLists([
+    companyQueryKey("/api/factory/employee-bonuses", companyId),
+    companyQueryKey(API.factory.employees.path, companyId),
+  ]);
 }
 
 export function useFactoryEmployeeBonusesTabState() {
@@ -103,7 +103,6 @@ export function useFactoryEmployeeBonusesTabState() {
   const [visibleColumns, setVisibleColumns] = useState({ amount: true, notes: true });
   const [addOpen, setAddOpen] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState<BonusRecord | null>(null);
-  const [addForm, setAddForm] = useState({ employeeId: "", bonusDate: today(), amount: "", notes: "" });
 
   const { data: employees = [] } = useQuery<Employee[]>({
     queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id),
@@ -159,11 +158,10 @@ export function useFactoryEmployeeBonusesTabState() {
   }
 
   const addMutation = useSaveAction({
-    mutationFn: createAddRequest({ addForm }),
+    mutationFn: postBonus,
     success: t("factory-payroll.bonusCreditedToEmployee"),
     onSaved: () => {
       setAddOpen(false);
-      setAddForm({ employeeId: "", bonusDate: today(), amount: "", notes: "" });
       invalidateBonusQueries(selectedCompany?.id);
     },
     errorTitle: t("factory-payroll.saveFailed"),
@@ -187,7 +185,6 @@ export function useFactoryEmployeeBonusesTabState() {
   });
   return {
     AdminDialog,
-    addForm,
     addMutation,
     addOpen,
     bonuses,
@@ -200,7 +197,6 @@ export function useFactoryEmployeeBonusesTabState() {
     isLoading,
     recordChanges,
     search,
-    setAddForm,
     setAddOpen,
     setDeleteConfirm,
     setEmpFilter,
@@ -218,27 +214,21 @@ export function useFactoryEmployeeBonusesTabState() {
   };
 }
 
-function createAddRequest({
-  addForm,
-}: {
-  addForm: { employeeId: string; bonusDate: string; amount: string; notes: string };
-}) {
-  return async () => {
-    const res = await fetch("/api/factory/employee-bonuses", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({
-        employeeId: parseInt(addForm.employeeId),
-        bonusDate: addForm.bonusDate,
-        amount: addForm.amount,
-        notes: addForm.notes || null,
-      }),
-    });
-    if (!res.ok) {
-      const e = await res.json();
-      throw new Error(e.message);
-    }
-    return res.json();
-  };
+async function postBonus(bonus: ReturnType<typeof emptyBonusForm>) {
+  const res = await fetch("/api/factory/employee-bonuses", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify({
+      employeeId: parseInt(bonus.employeeId),
+      bonusDate: bonus.bonusDate,
+      amount: bonus.amount,
+      notes: bonus.notes || null,
+    }),
+  });
+  if (!res.ok) {
+    const e = await res.json();
+    throw new Error(e.message);
+  }
+  return res.json();
 }

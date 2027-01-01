@@ -1,28 +1,14 @@
-import { codeLabel, renderCode } from "@/components/CodeLabel";
 import { DataTable } from "@/components/ui/data-table";
-import { Input } from "@/components/ui/input";
 import { AlertTriangle, CheckCircle2, RefreshCw, ShieldAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { confirmAction } from "@/components/ConfirmHost";
 import { formatUsd } from "@/lib/moneyDisplay";
+import { UnclassifiedAdjustmentsTable, money, number } from "./UnclassifiedAdjustmentsTable";
 import { type FinancialImpact, useHistoricalReplayPreview } from "./useHistoricalReplayPreview";
 import { HistoricalReplayGateGrid } from "./HistoricalReplayGateGrid";
-import { formatNumber } from "@/lib/format/numbers";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { inventoryRepairCatalog, inventoryRepairText } from "@/i18n/catalog/inventory-repair";
-
-function money(value: number | null | undefined): string {
-  if (value == null || !Number.isFinite(value)) return inventoryRepairText("inventory-repair.unavailable");
-  const sign = value < 0 ? "-" : "";
-  return `${sign}${formatUsd(Math.abs(value), 2)}`;
-}
-
-function number(value: number): string {
-  return formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
-}
+import { inventoryRepairCatalog } from "@/i18n/catalog/inventory-repair";
 
 export function HistoricalReplaySafetyPanel() {
   const { t, tNode } = useModuleTranslation(inventoryRepairCatalog);
@@ -119,32 +105,7 @@ export function HistoricalReplaySafetyPanel() {
 
       <HistoricalReplayGateGrid gateEntries={gateEntries} />
 
-      {(preview.missingSupplierTimelineRows?.length ?? 0) > 0 && (
-        <div className="rounded-lg border border-destructive-soft-border bg-destructive-soft p-3">
-          <div className="mb-2 text-sm font-semibold text-destructive-soft-foreground">
-            {t("inventory-repair.suppliersRawMaterial")}
-          </div>
-          <div className="space-y-1 text-xs">
-            {preview.missingSupplierTimelineRows?.map((row) => (
-              <div
-                key={row.supplierId}
-                className="flex flex-wrap justify-between gap-2 rounded-sm border bg-card px-2 py-1.5"
-              >
-                <span className="font-medium">{row.supplierName}</span>
-                <span className="text-destructive-soft-foreground">
-                  {[
-                    row.hasRawStock ? "raw stock" : null,
-                    row.hasAdjustment ? "adjustment" : null,
-                    row.hasOwnedSource ? "owned source" : null,
-                  ]
-                    .filter(Boolean)
-                    .join(", ")}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      <MissingSupplierTimelines preview={preview} />
 
       {(preview.unclassifiedAdjustmentRows?.length ?? 0) > 0 && (
         <div className="space-y-2 rounded-lg border border-warning-soft-border bg-warning-soft p-3">
@@ -153,83 +114,12 @@ export function HistoricalReplaySafetyPanel() {
             {t("inventory-repair.historicalAdditions")}
           </div>
           <p className="text-xs text-muted-foreground">{t("inventory-repair.doNotClassify")}</p>
-          <div className="overflow-x-auto rounded-md border bg-card">
-            <Table mobileLayout="cards" data-mobile-card-density="compact">
-              <SupplierReferenceTableHeader />
-              <TableBody>
-                {preview.unclassifiedAdjustmentRows?.map((row) => (
-                  <TableRow key={row.adjustmentId}>
-                    <TableCell>
-                      <div className="font-medium">{row.supplierName}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {row.reference ||
-                          row.notes ||
-                          t("inventory-repair.adjustment", { adjustmentId: row.adjustmentId })}
-                      </div>
-                    </TableCell>
-                    <TableCell>{row.date}</TableCell>
-                    <TableCell className="text-end tabular-nums">{number(row.kg)}</TableCell>
-                    <TableCell className="text-end tabular-nums">
-                      {money(row.costPerKg)} {row.currencyCode}
-                    </TableCell>
-                    <TableCell className="text-end">
-                      <div className="flex flex-col items-end gap-2">
-                        <Input
-                          type="text"
-                          className="h-9 w-full min-w-52 text-xs"
-                          value={basisEvidenceByAdjustment[row.adjustmentId] ?? ""}
-                          onChange={(event) =>
-                            setBasisEvidenceByAdjustment((prev) => ({
-                              ...prev,
-                              [row.adjustmentId]: event.target.value,
-                            }))
-                          }
-                          maxLength={1000}
-                          placeholder={t("inventory-repair.datedDocument")}
-                          aria-label={t("inventory-repair.evidenceAdjustment", {
-                            adjustmentId: row.adjustmentId,
-                          })}
-                          data-testid={`input-replay-adjustment-evidence-${row.adjustmentId}`}
-                        />
-                        <div className="flex flex-wrap justify-end gap-1">
-                          {(["QUANTITY_ONLY", "VALUED_TRANSFER", "OPENING_BALANCE"] as const).map((basis) => (
-                            <Button
-                              key={basis}
-                              size="sm"
-                              variant="outline"
-                              disabled={
-                                classifyMutation.isPending ||
-                                (basisEvidenceByAdjustment[row.adjustmentId] ?? "").trim().length < 20
-                              }
-                              onClick={voidAsync(async () => {
-                                const readable = codeLabel(basis).toLowerCase();
-                                if (
-                                  !(await confirmAction({
-                                    title: t("inventory-repair.classifyAdjustmentAs", {
-                                      adjustmentId: row.adjustmentId,
-                                      readable,
-                                    }),
-                                  }))
-                                )
-                                  return;
-                                classifyMutation.mutate({
-                                  adjustmentId: row.adjustmentId,
-                                  valuationBasis: basis,
-                                  basisEvidence: (basisEvidenceByAdjustment[row.adjustmentId] ?? "").trim(),
-                                });
-                              })}
-                            >
-                              {renderCode(basis)}
-                            </Button>
-                          ))}
-                        </div>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+          <UnclassifiedAdjustmentsTable
+            rows={preview.unclassifiedAdjustmentRows ?? []}
+            evidence={basisEvidenceByAdjustment}
+            setEvidence={setBasisEvidenceByAdjustment}
+            classifyMutation={classifyMutation}
+          />
         </div>
       )}
 
@@ -265,21 +155,6 @@ export function HistoricalReplaySafetyPanel() {
         })}
       </div>
     </div>
-  );
-}
-
-function SupplierReferenceTableHeader() {
-  const { t } = useModuleTranslation(inventoryRepairCatalog);
-  return (
-    <TableHeader>
-      <TableRow>
-        <TableHead>{t("inventory-repair.supplierReference")}</TableHead>
-        <TableHead>{t("inventory-repair.date")}</TableHead>
-        <TableHead className="text-end">{t("inventory-repair.kg")}</TableHead>
-        <TableHead className="text-end">{t("inventory-repair.recordedCostKg")}</TableHead>
-        <TableHead className="text-end">{t("inventory-repair.classify")}</TableHead>
-      </TableRow>
-    </TableHeader>
   );
 }
 
@@ -341,5 +216,41 @@ function SupplierImpactTable({ rows }: { rows: FinancialImpact["supplierImpacts"
         },
       ]}
     />
+  );
+}
+
+/** Suppliers with raw material but no usable timeline. */
+function MissingSupplierTimelines({
+  preview,
+}: {
+  preview: NonNullable<ReturnType<typeof useHistoricalReplayPreview>["previewQuery"]["data"]>;
+}) {
+  const { t } = useModuleTranslation(inventoryRepairCatalog);
+  if (!preview.missingSupplierTimelineRows?.length) return null;
+  return (
+    <div className="rounded-lg border border-destructive-soft-border bg-destructive-soft p-3">
+      <div className="mb-2 text-sm font-semibold text-destructive-soft-foreground">
+        {t("inventory-repair.suppliersRawMaterial")}
+      </div>
+      <div className="space-y-1 text-xs">
+        {preview.missingSupplierTimelineRows?.map((row) => (
+          <div
+            key={row.supplierId}
+            className="flex flex-wrap justify-between gap-2 rounded-sm border bg-card px-2 py-1.5"
+          >
+            <span className="font-medium">{row.supplierName}</span>
+            <span className="text-destructive-soft-foreground">
+              {[
+                row.hasRawStock ? "raw stock" : null,
+                row.hasAdjustment ? "adjustment" : null,
+                row.hasOwnedSource ? "owned source" : null,
+              ]
+                .filter(Boolean)
+                .join(", ")}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }

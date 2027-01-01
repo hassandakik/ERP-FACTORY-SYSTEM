@@ -1,3 +1,5 @@
+import { useLocation } from "wouter";
+import { useToast } from "@/hooks/use-toast";
 import { API } from "@/lib/api/endpoints";
 import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 import { isKnownOffline } from "@/lib/offline/connectivityState";
@@ -7,7 +9,6 @@ import { captureOfflineWriteForSignedInUser } from "@/lib/offline/browserCapture
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { captureCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import { queryClient } from "@/lib/queryClient";
-import { useMutation } from "@tanstack/react-query";
 import type { OffloadDialogProps } from "./OffloadDialog";
 import type { useOffloadDialogFormState } from "./useOffloadDialogFormState";
 import {
@@ -20,6 +21,7 @@ import {
 import type { useLinkedOffloadCorrection } from "./useLinkedOffloadCorrection";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { offloadCatalog, offloadText } from "@/i18n/catalog/offload";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 function prepareOffloadSubmission(
   containerId: number,
@@ -187,7 +189,9 @@ export function useOffloadSubmission(
   linked: ReturnType<typeof useLinkedOffloadCorrection>
 ) {
   const { t } = useModuleTranslation(offloadCatalog);
-  const { recordChanges, setLocation, toast } = form;
+  const { recordChanges } = form;
+  const [, setLocation] = useLocation();
+  const { toast } = useToast();
   const { correcting, correctionAction, canSubmitLinkedReceipt } = linked;
   const { spPrepaidExpAcct, mutationFn } = prepareOffloadSubmission(containerId, containerNumber, form, linked);
   const { containerData, isSpCompany, locationId, offloadDate, duties, dutiesAccountId } = form;
@@ -212,7 +216,7 @@ export function useOffloadSubmission(
     toast,
   });
 
-  const offloadMutation = useMutation({
+  const offloadMutation = useSaveAction({
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
@@ -229,26 +233,22 @@ export function useOffloadSubmission(
       await reviewDraft.assertLiveReceiving();
       return mutationFn();
     },
-    onSuccess: () => {
+    success: () => offloadSuccessToast(correcting, correctionAction, containerNumber),
+    onSaved: () => {
       void reviewDraft.clearAfterPosting();
       invalidateOffloadQueries(containerId);
-      toast(offloadSuccessToast(correcting, correctionAction, containerNumber));
       onOpenChange(false);
       setLocation("/containers");
     },
-    onError: (error: Error) => {
-      if (error.name === "OfflineQueued") {
-        void reviewDraft.clearAfterPosting();
-        onOpenChange(false);
-        return;
-      }
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: t("offload.offloadFailed"), description: error.message, variant: "destructive" });
+    errorTitle: t("offload.offloadFailed"),
+    onFailed: (error) => {
+      if (error.name !== "OfflineQueued") return;
+      void reviewDraft.clearAfterPosting();
+      onOpenChange(false);
     },
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async () => {
     if (!recordChanges.allowed) return;
     if (!canSubmitLinkedReceipt || reviewDraft.busy) return;
     if (OFFLINE_MODE_ENABLED && isKnownOffline() && !canQueueOffload) {
@@ -256,7 +256,7 @@ export function useOffloadSubmission(
       return;
     }
 
-    offloadMutation.mutate();
+    await offloadMutation.mutateAsync();
   };
   return { reviewDraft, offline, canQueueOffload, handleSubmit, offloadMutation, spPrepaidExpAcct };
 }

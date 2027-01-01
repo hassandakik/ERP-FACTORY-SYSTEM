@@ -6,6 +6,8 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { useMemo, useState } from "react";
+import { z } from "zod";
+import { useFormDialogForm, useFormDialogValue } from "@/components/form-dialog/useFormDialogForm";
 import Decimal from "decimal.js";
 import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -33,6 +35,18 @@ function requestError(error: unknown) {
   return error instanceof Error ? error.message : financialText("financial.couldNotSaveAutomatic");
 }
 
+/** A posting no rule could split, waiting to be looked at. */
+type RuleFailure = {
+  id: number;
+  sourceKind: string;
+  sourceId: number;
+  message: string;
+  failureCount: number;
+  lastSeen: string;
+};
+
+const ruleSchema = z.object({ rule: z.custom<FormState>() });
+
 export function CostCenterAutomationRules({ baseUrl, centers }: { baseUrl: string; centers: CostCenter[] }) {
   const { t } = useModuleTranslation(financialCatalog);
   const { selectedCompany } = useCompany();
@@ -41,7 +55,8 @@ export function CostCenterAutomationRules({ baseUrl, centers }: { baseUrl: strin
   const canWrite = hasRolePermission(selectedCompany?.role, "company.privileged");
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
-  const [form, setForm] = useState<FormState>(initialForm);
+  const ruleForm = useFormDialogForm(ruleSchema, { rule: initialForm() });
+  const [form, setForm] = useFormDialogValue(ruleForm, "rule");
   const { data: accountData, isLoading: accountsLoading } = useQuery<{ accounts: Account[] }>({
     queryKey: [baseUrl, companyId, "automation", "accounts"],
     queryFn: () => readCostCenterApi<{ accounts: Account[] }>(baseUrl + "/automation/accounts"),
@@ -60,26 +75,12 @@ export function CostCenterAutomationRules({ baseUrl, centers }: { baseUrl: strin
     staleTime: 15000,
   });
   const { data: failureData } = useQuery<{
-    failures: Array<{
-      id: number;
-      sourceKind: string;
-      sourceId: number;
-      message: string;
-      failureCount: number;
-      lastSeen: string;
-    }>;
+    failures: RuleFailure[];
   }>({
     queryKey: [baseUrl, companyId, "automation", "failures"],
     queryFn: () =>
       readCostCenterApi<{
-        failures: Array<{
-          id: number;
-          sourceKind: string;
-          sourceId: number;
-          message: string;
-          failureCount: number;
-          lastSeen: string;
-        }>;
+        failures: RuleFailure[];
       }>(baseUrl + "/automation/failures"),
     enabled: !!companyId,
     staleTime: 30000,
@@ -232,6 +233,7 @@ export function CostCenterAutomationRules({ baseUrl, centers }: { baseUrl: strin
         setOpen={setOpen}
         editing={editing}
         isFactory={isFactory}
+        ruleForm={ruleForm}
         form={form}
         setForm={setForm}
         accountData={accountData}

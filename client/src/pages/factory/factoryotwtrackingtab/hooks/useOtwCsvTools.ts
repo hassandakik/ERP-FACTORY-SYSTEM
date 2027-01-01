@@ -1,6 +1,6 @@
 import type { ChangeEvent } from "react";
+import { refreshLists } from "@/lib/refreshGroups";
 import { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
@@ -17,7 +17,6 @@ import { factoryContainersCatalog } from "@/i18n/catalog/factory-containers";
 export function useOtwCsvTools(filtered: ContainerWithSupplier[], otwContainers: ContainerWithSupplier[]) {
   const { t } = useModuleTranslation(factoryContainersCatalog);
   const { toast } = useToast();
-  const queryClient = useQueryClient();
   const [importing, setImporting] = useState(false);
   // Import rewrites ETAs on existing containers; export stays available to everyone.
   const recordChanges = useExistingRecordChangeAccess();
@@ -66,7 +65,7 @@ export function useOtwCsvTools(filtered: ContainerWithSupplier[], otwContainers:
         }
       }
 
-      void queryClient.invalidateQueries({ queryKey: [API.factory.containers.path] });
+      refreshLists([[API.factory.containers.path]]);
       toast({
         title: t("factory-containers.importComplete"),
         description: t("factory-containers.etaSUpdatedSkipped", { updated: String(updated), skipped: String(skipped) }),

@@ -16,7 +16,6 @@ export function useStockTransferOrderItemActions({
   mobileSelectedItemId,
   mobileSourceLocationId,
   orderItems,
-  pickerQuantity,
   quantityPicker,
   selectedCompany,
   setMobileQty,
@@ -44,7 +43,6 @@ export function useStockTransferOrderItemActions({
     | "mobileSourceLocationId"
     | "navigate"
     | "orderItems"
-    | "pickerQuantity"
     | "quantityPicker"
     | "selectedCompany"
     | "setAutosaveStatus"
@@ -66,7 +64,6 @@ export function useStockTransferOrderItemActions({
   | "mobileSelectedItemId"
   | "mobileSourceLocationId"
   | "orderItems"
-  | "pickerQuantity"
   | "quantityPicker"
   | "selectedCompany"
   | "setMobileQty"
@@ -82,7 +79,7 @@ export function useStockTransferOrderItemActions({
   | "transferDate"
 >) {
   const { t } = useModuleTranslation(stockTransferOrderCatalog);
-  const handleAddToOrder = async () => {
+  const handleAddToOrder = async (pickerQuantity: string) => {
     const quantity = parseFloat(pickerQuantity);
     if (isNaN(quantity) || quantity === 0) {
       toast({

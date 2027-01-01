@@ -1,17 +1,11 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
+import { z } from "zod";
+import { useFormDialogForm, useFormDialogValue } from "@/components/form-dialog/useFormDialogForm";
 import { useEffect, useState } from "react";
 import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import type { Voucher } from "./types";
 import {
   DEFAULT_AUDIT_REASON,
@@ -23,7 +17,10 @@ import {
   type Preview,
 } from "./FxRevaluationCorrectionParts";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { daybookCatalog, DaybookMessage, daybookText } from "@/i18n/catalog/daybook";
+import { daybookCatalog, daybookText } from "@/i18n/catalog/daybook";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+
+const correctionSchema = z.object({ date: z.string(), reason: z.string() });
 
 function previousDay(iso: string) {
   const base = iso.slice(0, 10);
@@ -36,6 +33,18 @@ async function responseData(res: Response) {
   return data;
 }
 
+type PostedCorrection = { reversalVoucherNumber: string; correctedVoucherNumber: string };
+
+/** Names the corrected voucher and the one that reversed the original. */
+const postedText = (result: PostedCorrection, date: string) =>
+  daybookText("daybook.postedCorrectedvouchernumberDatedDate", {
+    correctedVoucherNumber: result.correctedVoucherNumber,
+    date,
+  }) +
+  ". Reversal: " +
+  result.reversalVoucherNumber +
+  ".";
+
 export function FxRevaluationCorrectionDialog({
   open,
   onOpenChange,
@@ -47,11 +56,13 @@ export function FxRevaluationCorrectionDialog({
   voucher: Voucher;
   sameDateByDefault?: boolean;
 }) {
-  const { t } = useModuleTranslation(daybookCatalog);
+  const { t, tNode } = useModuleTranslation(daybookCatalog);
   const originalDate = voucher.voucherDate.slice(0, 10);
   const initialDate = sameDateByDefault ? originalDate : previousDay(voucher.voucherDate);
-  const [date, setDate] = useState(initialDate);
-  const [reason, setReason] = useState(sameDateByDefault ? DEFAULT_AMOUNT_REASON : DEFAULT_AUDIT_REASON);
+  const initialReason = sameDateByDefault ? DEFAULT_AMOUNT_REASON : DEFAULT_AUDIT_REASON;
+  const form = useFormDialogForm(correctionSchema, { date: initialDate, reason: initialReason });
+  const [date, setDate] = useFormDialogValue(form, "date");
+  const [reason, setReason] = useFormDialogValue(form, "reason");
   const [preview, setPreview] = useState<Preview | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -62,14 +73,13 @@ export function FxRevaluationCorrectionDialog({
 
   useEffect(() => {
     if (!open) return;
-    setDate(initialDate);
-    setReason(sameDateByDefault ? DEFAULT_AMOUNT_REASON : DEFAULT_AUDIT_REASON);
+    form.reset({ date: initialDate, reason: initialReason });
     setPreview(null);
     setError("");
     setFinished("");
     setDraftAmounts({});
     setAmountsChanged(false);
-  }, [open, voucher.id, initialDate, sameDateByDefault]);
+  }, [open, voucher.id, initialDate, initialReason, form]);
 
   async function loadPreview() {
     setBusy(true);
@@ -109,16 +119,8 @@ export function FxRevaluationCorrectionDialog({
               adjustmentUsd: line.adjustmentUsd,
             })),
         })
-      )) as { reversalVoucherNumber: string; correctedVoucherNumber: string };
-      setFinished(
-        daybookText("daybook.postedCorrectedvouchernumberDatedDate", {
-          correctedVoucherNumber: result.correctedVoucherNumber,
-          date,
-        }) +
-          ". Reversal: " +
-          result.reversalVoucherNumber +
-          "."
-      );
+      )) as PostedCorrection;
+      setFinished(postedText(result, date));
       setPreview(null);
       await invalidateAfterFxCorrection();
     } catch (e) {
@@ -130,157 +132,117 @@ export function FxRevaluationCorrectionDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-full max-w-[95vw] sm:max-w-2xl max-h-[90vh] overflow-y-auto">
-        <CorrectFxRevaluationDialogHeader voucher={voucher} />
-        <div className="space-y-4 py-2">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1">
-              <Label htmlFor="fx-correction-original-date">{t("daybook.originalVoucherDate")}</Label>
-              <Input id="fx-correction-original-date" readOnly value={voucher.voucherDate.slice(0, 10)} />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="fx-correction-date">{t("daybook.correctAccounting")}</Label>
-              <Input
-                id="fx-correction-date"
-                type="date"
-                value={date}
-                max={sameDateByDefault ? originalDate : previousDay(voucher.voucherDate)}
-                disabled={busy || !!finished}
-                onChange={(event) => {
-                  const nextDate = event.target.value;
-                  setDate(nextDate);
-                  if (reason === DEFAULT_AUDIT_REASON || reason === DEFAULT_AMOUNT_REASON) {
-                    setReason(nextDate === originalDate ? DEFAULT_AMOUNT_REASON : DEFAULT_AUDIT_REASON);
-                  }
-                  setPreview(null);
-                  setDraftAmounts({});
-                  setAmountsChanged(false);
-                }}
-              />
-            </div>
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="fx-correction-reason">{t("daybook.auditReason")}</Label>
-            <Input
-              id="fx-correction-reason"
-              value={reason}
-              maxLength={1000}
-              disabled={busy || !!finished}
-              onChange={(event) => setReason(event.target.value)}
-            />
-          </div>
-          {!finished && (
-            <Button type="button" variant="outline" disabled={busy || !date} onClick={() => void loadPreview()}>
-              {busy
-                ? t("daybook.checking")
-                : amountsChanged
-                  ? t("daybook.recalculateEdited")
-                  : t("daybook.previewCorrection")}
-            </Button>
-          )}
-          {preview && (
-            <FxCorrectionPreviewPanel
-              preview={preview}
-              draftAmounts={draftAmounts}
-              disabled={busy || !!finished}
-              reason={reason}
-              amountsChanged={amountsChanged}
-              onAmountChange={(key, value) => {
-                setDraftAmounts((current) => ({ ...current, [key]: value }));
-                setAmountsChanged(true);
-              }}
-            />
-          )}
-          {error && (
-            <ErrorText className="text-sm text-destructive" role="alert">
-              {error}
-            </ErrorText>
-          )}
-          {finished && (
-            <p className="text-sm font-medium" role="status">
-              {finished}
-            </p>
-          )}
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      contentClassName="w-full max-w-[95vw] sm:max-w-2xl max-h-[90vh] overflow-y-auto"
+      form={form}
+      title={t("daybook.correctFxRevaluation")}
+      description={tNode("daybook.correctAccountingDate", { voucherNumber: voucher.voucherNumber })}
+      resetValues={() => form.getValues()}
+      onSubmit={correct}
+      submit={{
+        label: t("daybook.confirmCorrection"),
+        pendingLabel: t("daybook.posting"),
+        disabled: !readyToCorrect({ preview, amountsChanged, date, originalDate, hasManualAmounts, reason }),
+        hidden: !!finished,
+      }}
+      cancel={{ label: t("daybook.close") }}
+      pending={busy}
+      submitKey="none"
+      confirmDiscard={false}
+    >
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1">
+          <Label htmlFor="fx-correction-original-date">{t("daybook.originalVoucherDate")}</Label>
+          <Input id="fx-correction-original-date" readOnly value={voucher.voucherDate.slice(0, 10)} />
         </div>
-        {renderDialogFooter({
-          onOpenChange,
-          finished,
-          busy,
-          preview,
-          amountsChanged,
-          date,
-          originalDate,
-          hasManualAmounts,
-          reason,
-          correct,
-        })}
-      </DialogContent>
-    </Dialog>
+        <div className="space-y-1">
+          <Label htmlFor="fx-correction-date">{t("daybook.correctAccounting")}</Label>
+          <Input
+            id="fx-correction-date"
+            type="date"
+            value={date}
+            max={sameDateByDefault ? originalDate : previousDay(voucher.voucherDate)}
+            disabled={busy || !!finished}
+            onChange={(event) => {
+              const nextDate = event.target.value;
+              setDate(nextDate);
+              if (reason === DEFAULT_AUDIT_REASON || reason === DEFAULT_AMOUNT_REASON) {
+                setReason(nextDate === originalDate ? DEFAULT_AMOUNT_REASON : DEFAULT_AUDIT_REASON);
+              }
+              setPreview(null);
+              setDraftAmounts({});
+              setAmountsChanged(false);
+            }}
+          />
+        </div>
+      </div>
+      <div className="space-y-1">
+        <Label htmlFor="fx-correction-reason">{t("daybook.auditReason")}</Label>
+        <Input
+          id="fx-correction-reason"
+          value={reason}
+          maxLength={1000}
+          disabled={busy || !!finished}
+          onChange={(event) => setReason(event.target.value)}
+        />
+      </div>
+      {!finished && (
+        <Button type="button" variant="outline" disabled={busy || !date} onClick={() => void loadPreview()}>
+          {busy
+            ? t("daybook.checking")
+            : amountsChanged
+              ? t("daybook.recalculateEdited")
+              : t("daybook.previewCorrection")}
+        </Button>
+      )}
+      {preview && (
+        <FxCorrectionPreviewPanel
+          preview={preview}
+          draftAmounts={draftAmounts}
+          disabled={busy || !!finished}
+          reason={reason}
+          amountsChanged={amountsChanged}
+          onAmountChange={(key, value) => {
+            setDraftAmounts((current) => ({ ...current, [key]: value }));
+            setAmountsChanged(true);
+          }}
+        />
+      )}
+      {error && (
+        <ErrorText className="text-sm text-destructive" role="alert">
+          {error}
+        </ErrorText>
+      )}
+      {finished && (
+        <p className="text-sm font-medium" role="status">
+          {finished}
+        </p>
+      )}
+    </FormDialog>
   );
 }
 
-function CorrectFxRevaluationDialogHeader({ voucher }: { voucher: Voucher }) {
-  const { t, tNode } = useModuleTranslation(daybookCatalog);
-  return (
-    <DialogHeader>
-      <DialogTitle>{t("daybook.correctFxRevaluation")}</DialogTitle>
-      <DialogDescription>
-        {tNode("daybook.correctAccountingDate", { voucherNumber: voucher.voucherNumber })}
-      </DialogDescription>
-    </DialogHeader>
-  );
-}
-
-function renderDialogFooter({
-  onOpenChange,
-  finished,
-  busy,
+/** The correction can be posted: a fresh, complete preview of a real change, with a reason. */
+function readyToCorrect({
   preview,
   amountsChanged,
   date,
   originalDate,
   hasManualAmounts,
   reason,
-  correct,
 }: {
-  onOpenChange: (open: boolean) => void;
-  finished: string;
-  busy: boolean;
   preview: Preview | null;
   amountsChanged: boolean;
   date: string;
   originalDate: string;
   hasManualAmounts: boolean;
   reason: string;
-  correct: () => Promise<void>;
 }) {
-  const unchanged = () => date === originalDate && !hasManualAmounts;
-  const invalidManualReason = () => hasManualAmounts && needsManualExplanation(reason);
-  return (
-    <DialogFooter>
-      <Button variant="outline" onClick={() => onOpenChange(false)}>
-        <DaybookMessage k="daybook.close" />
-      </Button>
-      {!finished && (
-        <Button
-          disabled={
-            busy ||
-            preview?.status !== "ready" ||
-            !preview.previewKey ||
-            amountsChanged ||
-            unchanged() ||
-            reason.trim().length < 10 ||
-            date !== preview.targetDate ||
-            invalidManualReason()
-          }
-          onClick={() => void correct()}
-        >
-          {busy ? <DaybookMessage k="daybook.posting" /> : <DaybookMessage k="daybook.confirmCorrection" />}
-        </Button>
-      )}
-    </DialogFooter>
-  );
+  if (preview?.status !== "ready" || !preview.previewKey || amountsChanged || date !== preview.targetDate) return false;
+  if (date === originalDate && !hasManualAmounts) return false;
+  return reason.trim().length >= 10 && !(hasManualAmounts && needsManualExplanation(reason));
 }
 
 function editedUsdLines(currentPreview: Preview, draftAmounts: Record<string, string>) {

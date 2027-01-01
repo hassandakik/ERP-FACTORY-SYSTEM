@@ -1,6 +1,5 @@
-import { useMobileCardTable } from "@/components/ui/mobile-card-table";
 import { ViewUsd } from "@/components/ViewUsd";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ChevronUp, ChevronDown, ArrowUp, Filter, Truck } from "lucide-react";
 import { fmtD } from "./helpers";
 import type { ApiPreviewRow } from "./types";
@@ -8,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { StopRowActivation } from "@/components/StopRowActivation";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { gitMockupCatalog } from "@/i18n/catalog/git-mockup";
+import { DataTable } from "@/components/ui/data-table";
 
 interface AgentCardTransitProps {
   agentName: string;
@@ -21,31 +21,77 @@ interface AgentCardTransitProps {
   setTransitTransporterFilter: (v: string | null) => void;
 }
 
-/** Column headings of the agent's in-transit containers. */
-function AgentTransitTableHead() {
+/** The agent's in-transit containers. */
+function AgentTransitTable({
+  rows,
+  emptyMessage,
+  renderDesignate,
+}: {
+  rows: ApiPreviewRow[];
+  emptyMessage: string;
+  /** The button that marks a container as prepaid, where the budget still allows it. */
+  renderDesignate: (row: ApiPreviewRow) => ReactNode;
+}) {
   const { t: mt } = useModuleTranslation(gitMockupCatalog);
   return (
-    <thead>
-      <tr className="border-b border-brand/20 bg-muted text-foreground">
-        {[
-          mt("git-mockup.colContainer"),
-          mt("git-mockup.supplier2"),
-          mt("git-mockup.colPlate"),
-          mt("git-mockup.colBorderDate"),
-          mt("git-mockup.transporter2"),
-          mt("git-mockup.location"),
-          mt("git-mockup.colDuty"),
-          "",
-        ].map((h) => (
-          <th
-            key={h}
-            className="px-2.5 py-2.5 text-center text-[10px] font-bold uppercase tracking-wide sm:text-[11px]"
-          >
-            {h || <span className="sr-only">{mt("git-mockup.actions")}</span>}
-          </th>
-        ))}
-      </tr>
-    </thead>
+    <DataTable
+      rows={rows}
+      rowKey={(r) => r.id}
+      emptyMessage={emptyMessage}
+      wrapperClassName="mx-3 mb-3 w-auto rounded-xl border border-border/70"
+      cardsClassName="mx-3 mb-3"
+      className="text-xs whitespace-nowrap"
+      rowProps={() => ({ className: "bg-brand-soft/30 text-muted-foreground" })}
+      columns={[
+        {
+          id: "container",
+          header: mt("git-mockup.colContainer"),
+          align: "center",
+          className: "font-mono",
+          cell: (r) => r.containerNumber,
+        },
+        {
+          id: "supplier",
+          header: mt("git-mockup.supplier2"),
+          align: "center",
+          cell: (r) => r.supplierCode ?? r.supplierName ?? "—",
+        },
+        {
+          id: "plate",
+          header: mt("git-mockup.colPlate"),
+          align: "center",
+          className: "font-mono",
+          cell: (r) => r.numberPlate?.trim() || "—",
+        },
+        {
+          id: "borderDate",
+          header: mt("git-mockup.colBorderDate"),
+          align: "center",
+          cell: (r) => fmtD(r.borderDate),
+        },
+        {
+          id: "transporter",
+          header: mt("git-mockup.transporter2"),
+          align: "center",
+          cell: (r) => r.transporter ?? "—",
+        },
+        { id: "location", header: mt("git-mockup.location"), align: "center", cell: (r) => r.location ?? "—" },
+        {
+          id: "duty",
+          header: mt("git-mockup.colDuty"),
+          align: "end",
+          cell: (r) => <ViewUsd value={r.dutyFee} precision={0} />,
+        },
+        {
+          id: "designate",
+          header: "",
+          label: mt("git-mockup.actions"),
+          align: "center",
+          phone: "actions",
+          cell: renderDesignate,
+        },
+      ]}
+    />
   );
 }
 
@@ -64,7 +110,6 @@ export function AgentCardTransit(props: AgentCardTransitProps) {
   } = props;
 
   const [showActive, setShowActive] = useState(true);
-  const { tableProps } = useMobileCardTable();
 
   if (remainingTransitRows.length === 0 && prepaidTransitRows.length === 0) return null;
 
@@ -130,59 +175,36 @@ export function AgentCardTransit(props: AgentCardTransitProps) {
       </div>
 
       {showActive && (
-        <div className="mx-3 mb-3 overflow-x-auto rounded-xl border border-border/70">
-          <table className="w-full text-xs whitespace-nowrap border-collapse" {...tableProps}>
-            <AgentTransitTableHead />
-            <tbody>
-              {filteredTransitRows.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="py-3 px-3 text-center text-muted-foreground italic text-xs">
-                    {transitTransporterFilter
-                      ? mt("git-mockup.noContainersForSelected")
-                      : mt("git-mockup.allInTransitContainers")}
-                  </td>
-                </tr>
-              ) : (
-                filteredTransitRows.map((r) => {
-                  const canDesignate =
-                    !r.trackingOnly &&
-                    prepaidBudget > 0 &&
-                    designatedPrepaidSum + Number(r.dutyFee ?? 0) - 0.01 <= prepaidBudget;
-                  return (
-                    <tr key={r.id} className="border-b bg-brand-soft/30 text-muted-foreground">
-                      <td className="py-0.5 px-2 font-mono text-center">{r.containerNumber}</td>
-                      <td className="py-0.5 px-2 text-center">{r.supplierCode ?? r.supplierName ?? "—"}</td>
-                      <td className="py-0.5 px-2 font-mono text-center">{r.numberPlate?.trim() || "—"}</td>
-                      <td className="py-0.5 px-2 text-center">{fmtD(r.borderDate)}</td>
-                      <td className="py-0.5 px-2 text-center">{r.transporter ?? "—"}</td>
-                      <td className="py-0.5 px-2 text-center">{r.location ?? "—"}</td>
-                      <td className="py-0.5 px-2 text-end">
-                        <ViewUsd value={r.dutyFee} precision={0} />
-                      </td>
-                      <td className="py-0.5 px-1 text-center">
-                        {canDesignate && (
-                          <button
-                            onClick={() => {
-                              const next = effectivePrepaidIds.includes(r.id)
-                                ? effectivePrepaidIds
-                                : [...effectivePrepaidIds, r.id];
-                              setAllPrepaidMutate(next);
-                            }}
-                            title={mt("git-mockup.designateAsPrepaid")}
-                            data-testid={`button-designate-prepaid-${r.id}`}
-                            className="text-muted-foreground hover:text-success-soft-foreground transition-colors"
-                          >
-                            <ArrowUp className="h-3 w-3" />
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+        <AgentTransitTable
+          rows={filteredTransitRows}
+          emptyMessage={
+            transitTransporterFilter
+              ? mt("git-mockup.noContainersForSelected")
+              : mt("git-mockup.allInTransitContainers")
+          }
+          renderDesignate={(r) => {
+            const canDesignate =
+              !r.trackingOnly &&
+              prepaidBudget > 0 &&
+              designatedPrepaidSum + Number(r.dutyFee ?? 0) - 0.01 <= prepaidBudget;
+            if (!canDesignate) return "";
+            return (
+              <button
+                onClick={() => {
+                  const next = effectivePrepaidIds.includes(r.id)
+                    ? effectivePrepaidIds
+                    : [...effectivePrepaidIds, r.id];
+                  setAllPrepaidMutate(next);
+                }}
+                title={mt("git-mockup.designateAsPrepaid")}
+                data-testid={`button-designate-prepaid-${r.id}`}
+                className="text-muted-foreground hover:text-success-soft-foreground transition-colors"
+              >
+                <ArrowUp className="h-3 w-3" />
+              </button>
+            );
+          }}
+        />
       )}
     </>
   );

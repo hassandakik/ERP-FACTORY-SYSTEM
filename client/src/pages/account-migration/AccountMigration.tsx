@@ -3,14 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/PageHeader";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { ErpConfirmDialog } from "@/erp-core";
 import { ArrowRight, CheckCircle, Undo2 } from "lucide-react";
 import { CompanyBadge } from "./AccountMultiSelect";
 import { useAccountMigrationState } from "./useAccountMigrationState";
@@ -200,65 +193,54 @@ export default function AccountMigration() {
       <LegacyFreightAdjustmentCard srcCompanyId={srcCompanyId} destCompanyId={destCompanyId} />
       {renderCardDescription()}
 
-      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("account-migration.confirmAccount")}</DialogTitle>
-            <DialogDescription>
-              {preview?.freightHandover ? (
-                <span>{t("account-migration.transferVerified")}</span>
-              ) : (
-                <>
-                  {tNode("account-migration.moveAccounts", {
-                    count: selectedAccountIds.length,
-                    name: srcCompany?.name,
-                    name2: destCompany?.name,
-                  })}
-                </>
-              )}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirmOpen(false)}>
-              {t("account-migration.cancel")}
-            </Button>
-            <Button variant="destructive" disabled={executeMutation.isPending} onClick={() => executeMutation.mutate()}>
-              {executeMutation.isPending ? t("account-migration.migrating") : t("account-migration.confirmMigration")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ErpConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title={t("account-migration.confirmAccount")}
+        description={
+          preview?.freightHandover
+            ? t("account-migration.transferVerified")
+            : tNode("account-migration.moveAccounts", {
+                count: selectedAccountIds.length,
+                name: srcCompany?.name,
+                name2: destCompany?.name,
+              })
+        }
+        tone="destructive"
+        cancelText={t("account-migration.cancel")}
+        confirmText={
+          executeMutation.isPending ? t("account-migration.migrating") : t("account-migration.confirmMigration")
+        }
+        loading={executeMutation.isPending}
+        onConfirm={async () => {
+          await executeMutation.mutateAsync();
+        }}
+      />
 
-      <Dialog
+      <ErpConfirmDialog
         open={!!undoTarget}
         onOpenChange={(open) => {
           if (!open) setUndoTarget(null);
         }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("account-migration.moveAccountsBack")}</DialogTitle>
-            <DialogDescription>
-              {tNode("account-migration.returnAccountS", { count: undoTarget?.accounts.length ?? 0 })}{" "}
-              {companies.find((company) => company.id === undoTarget?.srcCompanyId)?.name ??
-                t("account-migration.theOriginalCompany")}
-              {t("account-migration.includingAnyNew")}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setUndoTarget(null)}>
-              {t("account-migration.cancel")}
-            </Button>
-            <Button
-              variant="destructive"
-              disabled={undoMutation.isPending || !undoTarget}
-              onClick={() => undoMutation.mutate()}
-            >
-              {undoMutation.isPending ? t("account-migration.movingBack") : t("account-migration.confirmMoveBack")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        title={t("account-migration.moveAccountsBack")}
+        description={
+          <>
+            {tNode("account-migration.returnAccountS", { count: undoTarget?.accounts.length ?? 0 })}{" "}
+            {companies.find((company) => company.id === undoTarget?.srcCompanyId)?.name ??
+              t("account-migration.theOriginalCompany")}
+            {t("account-migration.includingAnyNew")}
+          </>
+        }
+        tone="destructive"
+        cancelText={t("account-migration.cancel")}
+        confirmText={
+          undoMutation.isPending ? t("account-migration.movingBack") : t("account-migration.confirmMoveBack")
+        }
+        loading={undoMutation.isPending}
+        onConfirm={async () => {
+          await undoMutation.mutateAsync();
+        }}
+      />
     </div>
   );
 }

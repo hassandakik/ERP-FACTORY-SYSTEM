@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { useSaveAction } from "@/hooks/use-save-action";
-import { Loader2 } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { useForm } from "react-hook-form";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormSelectField, FormTextField } from "@/components/form-dialog/FormDialogFields";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -14,13 +13,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { apiRequest } from "@/lib/queryClient";
 import { visibleName } from "./FileStorageSections";
 import type { FileFolder, StoredFile } from "./FileStorageTabTypes";
 import { useArrivingDialogRequest, type DialogRequest } from "./useDialogRequest";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { settingsExportsCatalog, settingsExportsText } from "@/i18n/catalog/settings-exports";
+import { settingsExportsCatalog } from "@/i18n/catalog/settings-exports";
 
 export type FileDialogRequest = { kind: "rename" | "move" | "delete"; file: StoredFile };
 
@@ -83,8 +81,7 @@ function RenameFileDialog({ request }: { request: FileRequest }) {
       onOpenChange={setOpen}
       title={t("settings-exports.renameFile")}
       placeholder={t("settings-exports.displayName")}
-      value={name}
-      onValueChange={setName}
+      initialName={name}
       onSubmit={(displayName) => {
         if (fileId) renameFileMutation.mutate({ id: fileId, displayName });
       }}
@@ -112,42 +109,40 @@ function MoveFileDialog({ request, folders }: { request: FileRequest; folders: F
     t("settings-exports.fileMoved"),
     () => setOpen(false)
   );
+  const form = useForm({ defaultValues: { folder: target } });
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="max-w-sm">
-        <DialogHeader>
-          <DialogTitle>{t("settings-exports.moveFile")}</DialogTitle>
-        </DialogHeader>
-        <Select value={target} onValueChange={setTarget}>
-          <SelectTrigger aria-label={t("settings-exports.selectFolder")} data-testid="select-move-destination">
-            <SelectValue placeholder={t("settings-exports.selectFolder")} />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="unfiled">{t("settings-exports.unfiled")}</SelectItem>
-            {folders.map((f) => (
-              <SelectItem key={f.id} value={String(f.id)}>
-                {f.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)}>
-            {t("settings-exports.cancel")}
-          </Button>
-          <Button
-            isLoading={moveFileMutation.isPending && settingsExportsText("settings-exports.move")}
-            onClick={() => {
-              if (!fileId) return;
-              moveFileMutation.mutate({ id: fileId, folderId: target === "unfiled" ? null : parseInt(target) });
-            }}
-            data-testid="button-move-file-confirm"
-          >
-            {settingsExportsText("settings-exports.move")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={open}
+      onOpenChange={setOpen}
+      form={form}
+      resetValues={{ folder: target }}
+      confirmDiscard={false}
+      onSubmit={({ folder }) => {
+        if (!fileId) return;
+        moveFileMutation.mutate({ id: fileId, folderId: folder === "unfiled" ? null : parseInt(folder) });
+      }}
+      pending={moveFileMutation.isPending}
+      title={t("settings-exports.moveFile")}
+      contentClassName="max-w-sm"
+      cancel={{ label: t("settings-exports.cancel") }}
+      submit={{
+        label: t("settings-exports.move"),
+        pendingLabel: t("settings-exports.move"),
+        testId: "button-move-file-confirm",
+      }}
+    >
+      <FormSelectField
+        control={form.control}
+        name="folder"
+        label={<span className="sr-only">{t("settings-exports.selectFolder")}</span>}
+        placeholder={t("settings-exports.selectFolder")}
+        options={[
+          { value: "unfiled", label: t("settings-exports.unfiled") },
+          ...folders.map((folder) => ({ value: String(folder.id), label: folder.name })),
+        ]}
+        testId="select-move-destination"
+      />
+    </FormDialog>
   );
 }
 
@@ -201,8 +196,8 @@ export interface FileStorageNameDialogProps {
   onOpenChange: (open: boolean) => void;
   title: string;
   placeholder: string;
-  value: string;
-  onValueChange: (value: string) => void;
+  /** The name shown when the dialog opens. */
+  initialName: string;
   /** Called with the trimmed name (Enter or the confirm button, when the name is not blank). */
   onSubmit: (name: string) => void;
   pending: boolean;
@@ -216,44 +211,36 @@ export function FileStorageNameDialog({
   onOpenChange,
   title,
   placeholder,
-  value,
-  onValueChange,
+  initialName,
   onSubmit,
   pending,
   confirmLabel,
   testIds,
 }: FileStorageNameDialogProps) {
   const { t } = useModuleTranslation(settingsExportsCatalog);
+  const form = useForm({ defaultValues: { name: initialName } });
+  const blank = !form.watch("name").trim();
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-sm">
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-        </DialogHeader>
-        <Input
-          aria-label={placeholder}
-          placeholder={placeholder}
-          value={value}
-          onChange={(e) => onValueChange(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && value.trim()) onSubmit(value.trim());
-          }}
-          autoFocus
-          data-testid={testIds.input}
-        />
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            {t("settings-exports.cancel")}
-          </Button>
-          <Button
-            disabled={!value.trim() || pending}
-            onClick={() => onSubmit(value.trim())}
-            data-testid={testIds.confirm}
-          >
-            {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : confirmLabel}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      form={form}
+      resetValues={{ name: initialName }}
+      confirmDiscard={false}
+      onSubmit={({ name }) => onSubmit(name.trim())}
+      pending={pending}
+      submit={{ disabled: blank, label: confirmLabel, pendingLabel: confirmLabel, testId: testIds.confirm }}
+      title={title}
+      contentClassName="max-w-sm"
+      cancel={{ label: t("settings-exports.cancel") }}
+    >
+      <FormTextField
+        control={form.control}
+        name="name"
+        label={<span className="sr-only">{placeholder}</span>}
+        inputProps={{ placeholder, autoFocus: true }}
+        testId={testIds.input}
+      />
+    </FormDialog>
   );
 }

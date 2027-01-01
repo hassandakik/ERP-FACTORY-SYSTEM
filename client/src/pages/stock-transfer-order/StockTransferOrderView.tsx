@@ -63,9 +63,7 @@ export function StockTransferOrderView({ model, onSwitchToNormalView }: StockTra
     confirmSaveAsRevision,
     isSavingRevision,
     revisionDialogOpen,
-    revisionNote,
     setRevisionDialogOpen,
-    setRevisionNote,
     applyImport,
     downloadImportTemplate,
     exportPreviewExcel,
@@ -77,10 +75,7 @@ export function StockTransferOrderView({ model, onSwitchToNormalView }: StockTra
     importPreview,
     setImportDialogOpen,
     setImportPreview,
-    pickerQuantity,
-    quantityInputRef,
     quantityPicker,
-    setPickerQuantity,
     setQuantityPicker,
     handleAddToOrder,
   } = model;
@@ -143,10 +138,8 @@ export function StockTransferOrderView({ model, onSwitchToNormalView }: StockTra
         confirmSaveAsRevision={confirmSaveAsRevision}
         isSavingRevision={isSavingRevision}
         revisionDialogOpen={revisionDialogOpen}
-        revisionNote={revisionNote}
         revisions={revisions}
         setRevisionDialogOpen={setRevisionDialogOpen}
-        setRevisionNote={setRevisionNote}
       />
 
       <ImportDialog
@@ -166,10 +159,7 @@ export function StockTransferOrderView({ model, onSwitchToNormalView }: StockTra
       <QuantityPickerDialog
         editVoucherId={editVoucherId}
         handleAddToOrder={handleAddToOrder}
-        pickerQuantity={pickerQuantity}
-        quantityInputRef={quantityInputRef}
         quantityPicker={quantityPicker}
-        setPickerQuantity={setPickerQuantity}
         setQuantityPicker={setQuantityPicker}
       />
 

@@ -5,7 +5,7 @@ import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import FactoryLoadingDispatchOverview from "./FactoryLoadingDispatchOverview";
 import FactoryLoadingDispatchDetail from "./FactoryLoadingDispatchDetail";
-import { TripEditor, getError } from "./FactoryLoadingDispatchTripEditor";
+import { TripEditor, blankForm, getError } from "./FactoryLoadingDispatchTripEditor";
 import { useFactoryLoadingDispatchState } from "./useFactoryLoadingDispatchState";
 import {
   FactoryLoadingDispatchDialogSection,
@@ -37,9 +37,6 @@ export default function FactoryLoadingDispatch() {
     setCreateOpen,
     setDeleteOpen,
     setEditOpen,
-    setEditTrip,
-    setNewTrip,
-    newTrip,
     tripsQuery,
     validDispatch,
     validOrder,
@@ -65,7 +62,6 @@ export default function FactoryLoadingDispatch() {
           orderQuery={orderQuery}
           refresh={refresh}
           setCreateOpen={setCreateOpen}
-          setNewTrip={setNewTrip}
           tripsQuery={tripsQuery}
         />
 
@@ -106,30 +102,22 @@ export default function FactoryLoadingDispatch() {
         onOpenChange={(open) => {
           if (!createMutation.isPending) setCreateOpen(open);
         }}
-        value={newTrip}
-        onChange={setNewTrip}
+        startValues={blankForm}
         title={t("factory-loading.newDispatch")}
         submitLabel={t("factory-loading.createDispatch")}
         busy={createMutation.isPending}
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (canCreate) createMutation.mutate(newTrip);
-        }}
+        onSubmit={(trip) => (canCreate ? createMutation.mutateAsync(trip) : undefined)}
       />
       <TripEditor
         open={editOpen}
         onOpenChange={(open) => {
           if (!editMutation.isPending) setEditOpen(open);
         }}
-        value={editTrip}
-        onChange={setEditTrip}
+        startValues={editTrip}
         title={t("factory-loading.editDispatchDetails")}
         submitLabel={t("factory-loading.saveChanges")}
         busy={editMutation.isPending}
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (canEdit && selectedTrip?.status === "OPEN") editMutation.mutate(editTrip);
-        }}
+        onSubmit={(trip) => (canEdit && selectedTrip?.status === "OPEN" ? editMutation.mutateAsync(trip) : undefined)}
       />
     </div>
   );

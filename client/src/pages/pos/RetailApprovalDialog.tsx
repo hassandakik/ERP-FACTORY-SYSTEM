@@ -1,15 +1,6 @@
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { useForm } from "react-hook-form";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormTextField } from "@/components/form-dialog/FormDialogFields";
 import { approvalReasonLabel } from "./retailTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
@@ -37,57 +28,44 @@ export function RetailApprovalDialog({ open, ...form }: RetailApprovalDialogProp
 function RetailApprovalForm({ reasons, pending, error, onClose, onApprove }: Omit<RetailApprovalDialogProps, "open">) {
   const { t } = useModuleTranslation(posCatalog);
 
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
+  const form = useForm({ defaultValues: { username: "", password: "" } });
+  const { username, password } = form.watch();
 
   return (
-    <Dialog open onOpenChange={(value) => !value && onClose()}>
-      <DialogContent data-testid="retail-approval-dialog">
-        <DialogHeader>
-          <DialogTitle>{t("pos.retailApprovalDialog.managerApprovalRequired")}</DialogTitle>
-          <DialogDescription>
-            {reasons.length ? reasons.map(approvalReasonLabel).join(" · ") : t("pos.thisDiscountOrPrice")}
-          </DialogDescription>
-        </DialogHeader>
-        <div className="space-y-3">
-          <div>
-            <Label htmlFor="retail-approval-username">{t("pos.retailApprovalDialog.managerUsername")}</Label>
-            <Input
-              id="retail-approval-username"
-              autoFocus
-              autoComplete="off"
-              value={username}
-              onChange={(event) => setUsername(event.target.value)}
-              data-testid="retail-approval-username"
-            />
-          </div>
-          <div>
-            <Label htmlFor="retail-approval-password">{t("pos.retailApprovalDialog.managerPassword")}</Label>
-            <Input
-              id="retail-approval-password"
-              type="password"
-              autoComplete="off"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              data-testid="retail-approval-password"
-            />
-          </div>
-          {error && <div className="text-sm text-destructive">{error}</div>}
-        </div>
-        <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>
-            {t("pos.retailApprovalDialog.cancel")}
-          </Button>
-          <Button
-            disabled={!username.trim() || !password}
-            isLoading={pending && t("pos.approving")}
-            onClick={() => onApprove(username.trim(), password)}
-            data-testid="retail-approval-submit"
-          >
-            {t("pos.approve")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open
+      onOpenChange={(value) => !value && onClose()}
+      form={form}
+      resetValues={() => form.getValues()}
+      confirmDiscard={false}
+      onSubmit={(values) => onApprove(values.username.trim(), values.password)}
+      title={t("pos.retailApprovalDialog.managerApprovalRequired")}
+      description={reasons.length ? reasons.map(approvalReasonLabel).join(" · ") : t("pos.thisDiscountOrPrice")}
+      cancel={{ label: t("pos.retailApprovalDialog.cancel") }}
+      submit={{
+        label: t("pos.approve"),
+        pendingLabel: t("pos.approving"),
+        disabled: !username.trim() || !password,
+        testId: "retail-approval-submit",
+      }}
+      pending={pending}
+      contentTestId="retail-approval-dialog"
+    >
+      <FormTextField
+        control={form.control}
+        name="username"
+        label={t("pos.retailApprovalDialog.managerUsername")}
+        inputProps={{ autoFocus: true, autoComplete: "off" }}
+        testId="retail-approval-username"
+      />
+      <FormTextField
+        control={form.control}
+        name="password"
+        label={t("pos.retailApprovalDialog.managerPassword")}
+        inputProps={{ type: "password", autoComplete: "off" }}
+        testId="retail-approval-password"
+      />
+      {error && <div className="text-sm text-destructive">{error}</div>}
+    </FormDialog>
   );
 }

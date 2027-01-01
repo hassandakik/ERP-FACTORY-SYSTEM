@@ -8,7 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocation, useRoute } from "wouter";
 import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
 import { invalidateLinkedTradeQueries } from "@/lib/invalidateLinkedTradeQueries";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useToast } from "@/hooks/use-toast";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -20,6 +20,14 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { purchaseordereditCatalog, purchaseordereditText } from "@/i18n/catalog/purchaseorderedit";
 
 /** A linked edit changes both companies' orders, containers and accounts. */
+
+/** What shows this order: itself, its vouchers and the container it came in. */
+const listsOfOrder = (poId: number | null, containerId: number | null | undefined) => [
+  [`/api/purchase-orders/${poId}`],
+  [API.vouchers.root.path],
+  [API.containers.list.path],
+  ...(containerId ? [[`/api/containers/${containerId}`]] : []),
+];
 
 export function usePurchaseOrderEditData() {
   const { t } = useModuleTranslation(purchaseordereditCatalog);
@@ -171,13 +179,12 @@ export function usePurchaseOrderEditData() {
         180000
       );
     },
-    invalidate: [[`/api/purchase-orders/${poId}`], [API.vouchers.root.path], [API.containers.list.path]],
+    invalidate: listsOfOrder(poId, po?.containerId),
     success: {
       title: t("purchaseorderedit.purchaseOrderUpdated"),
       description: t("purchaseorderedit.thePurchaseOrderHas"),
     },
     onSaved: () => {
-      if (po?.containerId) void queryClient.invalidateQueries({ queryKey: [`/api/containers/${po.containerId}`] });
       if (po?.linkedEdit) {
         void invalidateLinkedTradeQueries();
         navigate(

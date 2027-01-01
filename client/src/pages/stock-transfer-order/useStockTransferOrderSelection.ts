@@ -26,7 +26,6 @@ export function useStockTransferOrderSelection({
   openHistory,
   orderItems,
   prevDialogOpen,
-  quantityInputRef,
   quantityPicker,
   selectedLocationIds,
   setAutosaveStatus,
@@ -37,7 +36,6 @@ export function useStockTransferOrderSelection({
   setHasDraft,
   setIsOptional,
   setOrderItems,
-  setPickerQuantity,
   setQuantityPicker,
   setSelectedLocationIds,
   setTransferDate,
@@ -63,7 +61,6 @@ export function useStockTransferOrderSelection({
   | "matrixRef"
   | "orderItems"
   | "prevDialogOpen"
-  | "quantityInputRef"
   | "quantityPicker"
   | "selectedLocationIds"
   | "setAutosaveStatus"
@@ -74,7 +71,6 @@ export function useStockTransferOrderSelection({
   | "setHasDraft"
   | "setIsOptional"
   | "setOrderItems"
-  | "setPickerQuantity"
   | "setQuantityPicker"
   | "setSelectedLocationIds"
   | "setTransferDate"
@@ -173,10 +169,8 @@ export function useStockTransferOrderSelection({
       }
 
       setQuantityPicker({ open: true, stockItem: item, locationId, locationName, availableQty });
-      setPickerQuantity("");
-      setTimeout(() => quantityInputRef.current?.focus(), 100);
     },
-    [toast, quantityInputRef, setPickerQuantity, setQuantityPicker]
+    [toast, setQuantityPicker]
   );
 
   const handleMatrixKeyDown = useCallback(

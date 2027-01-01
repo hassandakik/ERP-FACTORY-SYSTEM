@@ -1,6 +1,7 @@
+import type { UseFormReturn } from "react-hook-form";
+import { useFormDialogForm, useFormDialogValue } from "@/components/form-dialog/useFormDialogForm";
+import { z } from "zod";
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
 import type { PayrollActionEnv, PayrollMutation } from "./payrollContracts";
 import type { WorkerGroup } from "./payrollTypes";
 import { usePayrollSaveAction } from "./usePayrollSaveAction";
@@ -12,10 +13,7 @@ type WorkerMembershipChange = { groupId: number; workerId: number };
 export interface WorkerGroupsController {
   createWorkerGroupDialogOpen: boolean;
   setCreateWorkerGroupDialogOpen: (open: boolean) => void;
-  workerGroupName: string;
-  setWorkerGroupName: (name: string) => void;
-  workerGroupDescription: string;
-  setWorkerGroupDescription: (description: string) => void;
+  workerGroupForm: UseFormReturn<WorkerGroupForm>;
   createWorkerGroupMutation: PayrollMutation;
   workerGroupMembersDialogOpen: boolean;
   setWorkerGroupMembersDialogOpen: (open: boolean) => void;
@@ -32,17 +30,29 @@ export interface WorkerGroupActions {
   deleteWorkerGroup: (groupId: number) => void;
 }
 
+const workerGroupSchema = z.object({
+  workerGroupName: z.string(),
+  workerGroupDescription: z.string(),
+});
+
+export type WorkerGroupForm = z.input<typeof workerGroupSchema>;
+
+export const EMPTY_WORKER_GROUP: z.input<typeof workerGroupSchema> = {
+  workerGroupName: "",
+  workerGroupDescription: "",
+};
+
 export function useWorkerGroups(env: PayrollActionEnv): {
   actions: WorkerGroupActions;
   controller: WorkerGroupsController;
 } {
   const [createWorkerGroupDialogOpen, setCreateWorkerGroupDialogOpen] = useState(false);
-  const [workerGroupName, setWorkerGroupName] = useState("");
-  const [workerGroupDescription, setWorkerGroupDescription] = useState("");
+  const workerGroupForm = useFormDialogForm(workerGroupSchema, EMPTY_WORKER_GROUP);
+  const [workerGroupName] = useFormDialogValue(workerGroupForm, "workerGroupName");
+  const [workerGroupDescription] = useFormDialogValue(workerGroupForm, "workerGroupDescription");
   const [workerGroupMembersDialogOpen, setWorkerGroupMembersDialogOpen] = useState(false);
   const [selectedWorkerGroupForMembers, setSelectedWorkerGroupForMembers] = useState<WorkerGroup | null>(null);
-  const invalidateGroups = () =>
-    queryClient.invalidateQueries({ queryKey: ["/api/worker-groups/with-members", env.companyId] });
+  const groupsKey = ["/api/worker-groups/with-members", env.companyId];
 
   const createWorkerGroupMutation = usePayrollSaveAction({
     mutationFn: async () =>
@@ -50,11 +60,9 @@ export function useWorkerGroups(env: PayrollActionEnv): {
         name: workerGroupName.trim(),
         description: workerGroupDescription.trim(),
       }),
+    invalidate: [groupsKey],
     success: t("payroll.groupCreated"),
     onSaved: () => {
-      void invalidateGroups();
-      setWorkerGroupName("");
-      setWorkerGroupDescription("");
       setCreateWorkerGroupDialogOpen(false);
     },
     errorTitle: t("payroll.saveFailed"),
@@ -65,27 +73,29 @@ export function useWorkerGroups(env: PayrollActionEnv): {
       env.assertCanChangeRecords();
       return env.apiRequest("DELETE", `/api/worker-groups/${groupId}`, undefined);
     },
+    invalidate: [groupsKey],
     success: t("payroll.groupDeleted"),
-    onSaved: () => void invalidateGroups(),
     errorTitle: t("payroll.deleteFailed"),
   });
 
-  const addWorkerToWorkerGroupMutation = useMutation({
+  const addWorkerToWorkerGroupMutation = usePayrollSaveAction({
     mutationFn: async ({ groupId, workerId }: WorkerMembershipChange) => {
       env.assertCanChangeRecords();
       return env.apiRequest("POST", `/api/worker-groups/${groupId}/members/${workerId}`);
     },
-    onSuccess: invalidateGroups,
-    onError: env.showError(t("payroll.updateFailed")),
+    invalidate: [groupsKey],
+    waitForRefresh: true,
+    errorTitle: t("payroll.updateFailed"),
   });
 
-  const removeWorkerFromWorkerGroupMutation = useMutation({
+  const removeWorkerFromWorkerGroupMutation = usePayrollSaveAction({
     mutationFn: async ({ groupId, workerId }: WorkerMembershipChange) => {
       env.assertCanChangeRecords();
       return env.apiRequest("DELETE", `/api/worker-groups/${groupId}/members/${workerId}`);
     },
-    onSuccess: invalidateGroups,
-    onError: env.showError(t("payroll.updateFailed")),
+    invalidate: [groupsKey],
+    waitForRefresh: true,
+    errorTitle: t("payroll.updateFailed"),
   });
 
   return {
@@ -102,10 +112,7 @@ export function useWorkerGroups(env: PayrollActionEnv): {
     controller: {
       createWorkerGroupDialogOpen,
       setCreateWorkerGroupDialogOpen,
-      workerGroupName,
-      setWorkerGroupName,
-      workerGroupDescription,
-      setWorkerGroupDescription,
+      workerGroupForm,
       createWorkerGroupMutation,
       workerGroupMembersDialogOpen,
       setWorkerGroupMembersDialogOpen,

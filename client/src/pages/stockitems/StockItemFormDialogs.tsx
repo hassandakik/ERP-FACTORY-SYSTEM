@@ -2,30 +2,24 @@
 // adjust stock by hand. Each hook owns its dialog state and request; the adjust hook also owns
 // the full item list it offers (read when the dialog is opened).
 import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { type SetStateAction, type Dispatch, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useForm } from "react-hook-form";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { MinusCircle, PlusCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { API } from "@/lib/api/endpoints";
 import { STOCK_ITEMS_PATHS } from "@/lib/api/stockItemsReads";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import type { Location, StockItem } from "./types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { stockItemsCatalog } from "@/i18n/catalog/stock-items";
-import { refreshGroups, refreshLists } from "@/lib/refreshGroups";
+import { refreshGroups } from "@/lib/refreshGroups";
 
 export { useAssignCategoryDialog, AssignCategoryDialog } from "./AssignCategoryDialog";
 type AdjustType = "add" | "subtract";
@@ -45,36 +39,25 @@ export function useAdjustStockDialog(locations: Location[]) {
     staleTime: 5 * 60 * 1000,
   });
 
-  const adjustStockMutation = useMutation({
+  const closeAndClear = () => {
+    setOpen(false);
+    setStockItemId("");
+    setLocationId("");
+    setQuantity("");
+    setType("add");
+  };
+  const adjustStockMutation = useSaveAction({
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async (data: { stockItemId: number; locationId: number; quantity: number; type: AdjustType }) =>
       apiRequest("POST", STOCK_ITEMS_PATHS.quickAdjust, data),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
-      refreshLists(refreshGroups.stockItems);
-      setOpen(false);
-      setStockItemId("");
-      setLocationId("");
-      setQuantity("");
-      setType("add");
-      toast({ title: t("stock-items.updated"), description: t("stock-items.stockAdjustedSuccessfully") });
+    invalidate: [[API.locations.list.path], ...refreshGroups.stockItems],
+    success: { title: t("stock-items.updated"), description: t("stock-items.stockAdjustedSuccessfully") },
+    onSaved: closeAndClear,
+    onFailed: (error) => {
+      if (error.name === "OfflineQueued") closeAndClear();
     },
-    onError: (error: ClientErrorLike) => {
-      if (error.name === "OfflineQueued") {
-        setOpen(false);
-        setStockItemId("");
-        setLocationId("");
-        setQuantity("");
-        setType("add");
-        return;
-      }
-      if (error._handledGlobally) return;
-      toast({
-        title: t("stock-items.updateFailed2"),
-        description: error.message || t("stock-items.failedToAdjustStock"),
-        variant: "destructive",
-      });
-    },
+    errorTitle: (error) => (error.name === "OfflineQueued" ? undefined : t("stock-items.updateFailed2")),
+    errorFallback: t("stock-items.failedToAdjustStock"),
   });
 
   const submit = () => {
@@ -138,70 +121,71 @@ export function AdjustStockDialog({
   submit,
 }: ReturnType<typeof useAdjustStockDialog>["dialogProps"]) {
   const { t } = useModuleTranslation(stockItemsCatalog);
+  const dialogForm = useForm();
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent data-testid="dialog-adjust-stock">
-        <DialogHeader>
-          <DialogTitle>{t("stock-items.adjustStockManually")}</DialogTitle>
-          <DialogDescription>{t("stock-items.addOrSubtractQuantity")}</DialogDescription>
-        </DialogHeader>
-        <div className="space-y-4 py-4">
-          <div className="space-y-2">
-            <Label>{t("stock-items.stockItem")}</Label>
-            <Select value={form.stockItemId} onValueChange={setStockItemId}>
-              <SelectTrigger aria-label={t("stock-items.stockItem")} data-testid="select-adjust-stock-item">
-                <SelectValue placeholder={t("stock-items.selectStockItem")} />
-              </SelectTrigger>
-              <SelectContent>
-                {allStockItems.map((item) => (
-                  <SelectItem key={item.id} value={item.id.toString()}>
-                    {item.code} - {item.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-2">
-            <Label>{t("stock-items.location2")}</Label>
-            <Select value={form.locationId} onValueChange={setLocationId}>
-              <SelectTrigger aria-label={t("stock-items.location2")} data-testid="select-adjust-location">
-                <SelectValue placeholder={t("stock-items.selectLocation2")} />
-              </SelectTrigger>
-              <SelectContent>
-                {locations.map((location) => (
-                  <SelectItem key={location.id} value={location.id.toString()}>
-                    {location.code} - {location.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-2">
-            <Label>{t("stock-items.adjustmentType")}</Label>
-            <AdjustmentTypeButtons form={form} setType={setType} />
-          </div>
-          <div className="space-y-2">
-            <Label>{t("stock-items.quantity")}</Label>
-            <NumericInput
-              min="0"
-              step="0.01"
-              value={form.quantity}
-              onChange={(event) => setQuantity(event.target.value)}
-              placeholder={t("stock-items.enterQuantity")}
-              data-testid="input-adjust-quantity"
-            />
-          </div>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} data-testid="button-adjust-cancel">
-            {t("stock-items.cancel")}
-          </Button>
-          <Button onClick={submit} isLoading={saving && t("stock-items.adjusting")} data-testid="button-adjust-confirm">
-            {t(form.type === "add" ? "stock-items.addStock" : "stock-items.subtractStock")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      form={dialogForm}
+      confirmDiscard={false}
+      onSubmit={submit}
+      pending={saving}
+      title={t("stock-items.adjustStockManually")}
+      description={t("stock-items.addOrSubtractQuantity")}
+      contentTestId="dialog-adjust-stock"
+      cancel={{ label: t("stock-items.cancel"), testId: "button-adjust-cancel" }}
+      submit={{
+        label: t(form.type === "add" ? "stock-items.addStock" : "stock-items.subtractStock"),
+        pendingLabel: t("stock-items.adjusting"),
+        testId: "button-adjust-confirm",
+      }}
+    >
+      <div className="space-y-2">
+        <Label>{t("stock-items.stockItem")}</Label>
+        <Select value={form.stockItemId} onValueChange={setStockItemId}>
+          <SelectTrigger aria-label={t("stock-items.stockItem")} data-testid="select-adjust-stock-item">
+            <SelectValue placeholder={t("stock-items.selectStockItem")} />
+          </SelectTrigger>
+          <SelectContent>
+            {allStockItems.map((item) => (
+              <SelectItem key={item.id} value={item.id.toString()}>
+                {item.code} - {item.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="space-y-2">
+        <Label>{t("stock-items.location2")}</Label>
+        <Select value={form.locationId} onValueChange={setLocationId}>
+          <SelectTrigger aria-label={t("stock-items.location2")} data-testid="select-adjust-location">
+            <SelectValue placeholder={t("stock-items.selectLocation2")} />
+          </SelectTrigger>
+          <SelectContent>
+            {locations.map((location) => (
+              <SelectItem key={location.id} value={location.id.toString()}>
+                {location.code} - {location.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="space-y-2">
+        <Label>{t("stock-items.adjustmentType")}</Label>
+        <AdjustmentTypeButtons form={form} setType={setType} />
+      </div>
+      <div className="space-y-2">
+        <Label>{t("stock-items.quantity")}</Label>
+        <NumericInput
+          min="0"
+          step="0.01"
+          value={form.quantity}
+          onChange={(event) => setQuantity(event.target.value)}
+          placeholder={t("stock-items.enterQuantity")}
+          data-testid="input-adjust-quantity"
+        />
+      </div>
+    </FormDialog>
   );
 }
 

@@ -1,9 +1,8 @@
 // Extracted from ./StockItemCreateDialog.tsx
 import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useForm, type SubmitErrorHandler } from "react-hook-form";
 import { zodResolver } from "@/lib/form-resolver";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { insertStockItemSchema, type InsertStockItem } from "@shared/schema";
@@ -12,7 +11,8 @@ import { z } from "zod";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { stockItemsCatalog, stockItemsText } from "@/i18n/catalog/stock-items";
-import { refreshGroups, refreshLists } from "@/lib/refreshGroups";
+import { refreshGroups } from "@/lib/refreshGroups";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 export interface StockItemCreateDialogProps {
   open: boolean;
@@ -90,38 +90,30 @@ export function useStockItemCreateForm(
       reorderLevel: "0",
       active: true,
     },
-    mode: "onSubmit",
-    shouldFocusError: true,
   });
 
   // Create mutation
-  const createMutation = useMutation({
+  const createMutation = useSaveAction({
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async (data: InsertStockItem) => {
       return await apiRequest("POST", API.stockItems.list.path, data);
     },
-    onSuccess: () => {
-      refreshLists(refreshGroups.stockItems);
-      toast({ title: t("stock-items.stockItemCreated"), description: t("stock-items.stockItemCreatedSuccessfully") });
+    invalidate: refreshGroups.stockItems,
+    success: { title: t("stock-items.stockItemCreated"), description: t("stock-items.stockItemCreatedSuccessfully") },
+    onSaved: () => {
       form.reset();
       onOpenChange(false);
     },
-    onError: (error: ClientErrorLike) => {
-      if (error.name === "OfflineQueued") {
-        form.reset();
-        onOpenChange(false);
-        return;
-      }
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({
-        title: t("stock-items.creationFailed"),
-        description: error.message || t("stock-items.failedCreateStock"),
-        variant: "destructive",
-      });
+    errorTitle: t("stock-items.creationFailed"),
+    errorFallback: t("stock-items.failedCreateStock"),
+    onFailed: (error) => {
+      if (error.name !== "OfflineQueued") return;
+      form.reset();
+      onOpenChange(false);
     },
   });
 
-  const onSubmit = (data: FormValues) => {
+  const onSubmit = async (data: FormValues) => {
     if (!selectedCompany) {
       toast({
         title: t("stock-items.noCompanySelected"),
@@ -131,7 +123,7 @@ export function useStockItemCreateForm(
       return;
     }
 
-    createMutation.mutate({
+    await createMutation.mutateAsync({
       ...data,
       companyId: selectedCompany.id,
     } as InsertStockItem);

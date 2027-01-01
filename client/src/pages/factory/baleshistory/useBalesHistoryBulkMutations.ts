@@ -1,12 +1,11 @@
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 // Extracted from ./useBalesHistoryRowActions.ts
-import { useMutation } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
 import type { useBalesHistoryDataModel } from "./useBalesHistoryDataModel";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStockCatalog, factoryStockText } from "@/i18n/catalog/factory-stock";
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { isHandledGlobally } from "@/lib/saveErrorToast";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
 
 export function useBalesHistoryBulkMutations({
   modeApiRequest,
@@ -16,7 +15,6 @@ export function useBalesHistoryBulkMutations({
   setReimporting,
   setRemoveDialogOpen,
   setSelectedIds,
-  toast,
 }: Pick<
   Awaited<ReturnType<typeof useBalesHistoryDataModel>>,
   | "modeApiRequest"
@@ -26,10 +24,9 @@ export function useBalesHistoryBulkMutations({
   | "setReimporting"
   | "setRemoveDialogOpen"
   | "setSelectedIds"
-  | "toast"
 >) {
   const { t } = useModuleTranslation(factoryStockCatalog);
-  const removeMutation = useMutation({
+  const removeMutation = useSaveAction({
     mutationFn: async ({
       ids,
       supervisorUsername,
@@ -50,41 +47,39 @@ export function useBalesHistoryBulkMutations({
       });
       return response.json();
     },
-    onSuccess: (result) => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/stock-entry/in-stock"] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
-      toast({
-        title: t("factory-stock.balesRemoved"),
-        description: t("factory-stock.baleSRemovedFrom", { removed: String(result.removed) }),
-      });
+    invalidate: [[API.factory.bales.path], ["/api/factory/stock-entry/in-stock"], [API.factory.mixBatches.path]],
+    success: (result) => ({
+      title: t("factory-stock.balesRemoved"),
+      description: t("factory-stock.baleSRemovedFrom", { removed: String(result.removed) }),
+    }),
+    onSaved: () => {
       setSelectedIds(new Set());
       setRemoveDialogOpen(false);
     },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
-      setAuthError(error.message);
+    // The dialog itself shows why it was refused.
+    errorTitle: shownOnScreen,
+    onFailed: (error) => {
+      if (!isHandledGlobally(error)) setAuthError(error.message ?? "");
     },
   });
 
-  const bulkUpdateNamesMutation = useMutation({
+  const bulkUpdateNamesMutation = useSaveAction({
     mutationFn: createBulkUpdateNamesRequest({ recordChanges, t }),
-    onSuccess: (data) => {
-      toast({
-        title: t("factory-stock.namesUpdated"),
-        description: t("factory-stock.updatedBalesSkipped", {
-          count: Number(data.updated),
-          updated: String(data.updated),
-          skipped: String(data.skipped),
-        }),
-      });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
-    },
-    onError: saveErrorToast(toast, { title: t("factory-stock.importFailed") }),
-    onSettled: () => setImportingNames(false),
+    invalidate: [[API.factory.bales.path]],
+    success: (data) => ({
+      title: t("factory-stock.namesUpdated"),
+      description: t("factory-stock.updatedBalesSkipped", {
+        count: Number(data.updated),
+        updated: String(data.updated),
+        skipped: String(data.skipped),
+      }),
+    }),
+    onSaved: () => setImportingNames(false),
+    errorTitle: t("factory-stock.importFailed"),
+    onFailed: () => setImportingNames(false),
   });
 
-  const reimportMutation = useMutation({
+  const reimportMutation = useSaveAction({
     mutationFn: async (file: File) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const formData = new FormData();
@@ -100,19 +95,17 @@ export function useBalesHistoryBulkMutations({
       }
       return res.json();
     },
-    onSuccess: (data) => {
-      toast({
-        title: t("factory-stock.balesReimported"),
-        description: t("factory-stock.successfullyReimportedBaleS", {
-          imported: String(data.imported),
-          totalWeight: String(parseFloat(data.totalWeight).toFixed(1)),
-        }),
-      });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/stock-entry/in-stock"] });
-    },
-    onError: saveErrorToast(toast, { title: t("factory-stock.reimportFailed") }),
-    onSettled: () => setReimporting(false),
+    invalidate: [[API.factory.bales.path], ["/api/factory/stock-entry/in-stock"]],
+    success: (data) => ({
+      title: t("factory-stock.balesReimported"),
+      description: t("factory-stock.successfullyReimportedBaleS", {
+        imported: String(data.imported),
+        totalWeight: String(parseFloat(data.totalWeight).toFixed(1)),
+      }),
+    }),
+    onSaved: () => setReimporting(false),
+    errorTitle: t("factory-stock.reimportFailed"),
+    onFailed: () => setReimporting(false),
   });
   return { removeMutation, bulkUpdateNamesMutation, reimportMutation };
 }

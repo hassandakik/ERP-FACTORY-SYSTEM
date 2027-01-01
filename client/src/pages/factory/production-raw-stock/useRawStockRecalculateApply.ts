@@ -2,9 +2,7 @@ import { formatDateTime } from "@/lib/format";
 import { refreshGroups } from "@/lib/refreshGroups";
 import type { RequestDelegate } from "@/lib/factoryApiHelpers";
 // Extracted from ./useRawStockRecalculate.ts to keep that module under the source-size cap.
-import { useMutation } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
-import { queryClient } from "@/lib/queryClient";
 import type {
   HistoricalReplayApplyResponse,
   RecalcApplyResponse,
@@ -29,7 +27,6 @@ export function useRawStockRecalculateApply({
   setPreparedReplayToken,
   setSelected,
   setSelectedZeroCostSources,
-  toast,
   visibleChangedRows,
   wrapAdminAction,
 }: Pick<
@@ -46,7 +43,6 @@ export function useRawStockRecalculateApply({
   | "setPreparedReplayToken"
   | "setSelected"
   | "setSelectedZeroCostSources"
-  | "toast"
   | "visibleChangedRows"
   | "wrapAdminAction"
 >) {
@@ -71,28 +67,21 @@ export function useRawStockRecalculateApply({
     errorFallback: t("factory-raw.anUnexpectedErrorOccurred"),
   });
 
-  const autoApplyFxMutation = useMutation({
+  const autoApplyFxMutation = useSaveAction({
     mutationFn: createAutoApplyFxRequest({ modeApiRequest }),
-    onSuccess: (data) => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc/full-audit"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc/preview"] });
-      const lines = data.results.map((r) =>
-        r.applied
-          ? factoryRawText("factory-raw.applied2", { containerNumber: r.containerNumber, rate: r.rate })
-          : factoryRawText("factory-raw.skipped", { containerNumber: r.containerNumber, reason: r.reason })
-      );
-      toast({
-        title: t("factory-raw.fxAppliedToContainer", { applied: String(data.applied) }),
-        description: lines.join(" · "),
-      });
-    },
-    onError: (err: unknown) => {
-      toast({
-        title: t("factory-raw.autoApplyFxFailed"),
-        description: getRawStockErrorMessage(err),
-        variant: "destructive",
-      });
-    },
+    invalidate: [["/api/factory/raw-stock/recalc/full-audit"], ["/api/factory/raw-stock/recalc/preview"]],
+    success: (data) => ({
+      title: t("factory-raw.fxAppliedToContainer", { applied: String(data.applied) }),
+      description: data.results
+        .map((r) =>
+          r.applied
+            ? factoryRawText("factory-raw.applied2", { containerNumber: r.containerNumber, rate: r.rate })
+            : factoryRawText("factory-raw.skipped", { containerNumber: r.containerNumber, reason: r.reason })
+        )
+        .join(" · "),
+    }),
+    errorTitle: t("factory-raw.autoApplyFxFailed"),
+    errorText: getRawStockErrorMessage,
   });
 
   const undoMutation = useSaveAction({
@@ -171,7 +160,7 @@ export function useRawStockRecalculateApply({
   };
 
   // ── Apply container cost recalculation ───────────────────────────────────
-  const applyMutation = useMutation({
+  const applyMutation = useSaveAction({
     mutationFn: async ({
       containerIds,
       includeCompletedBatches,
@@ -196,28 +185,21 @@ export function useRawStockRecalculateApply({
       });
       return res.json() as Promise<RecalcApplyResponse>;
     },
-    onSuccess: (data) => {
-      const results = data.results || [];
-      void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc/preview"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc/full-audit"] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.containers.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/available-containers"] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
-      setSelected(new Set());
-      toast({
-        title: t("factory-raw.recalculationApplied"),
-        description: recalculationSummary(results),
-      });
-    },
-    onError: (err: unknown) => {
-      toast({
-        title: t("factory-raw.recalculationFailed"),
-        description: getRawStockErrorMessage(err),
-        variant: "destructive",
-      });
-    },
+    invalidate: [
+      ...refreshGroups.mixesAndRawStock,
+      ["/api/factory/raw-stock/recalc/preview"],
+      ["/api/factory/raw-stock/recalc/full-audit"],
+      [API.factory.containers.path],
+      ["/api/factory/raw-stock/available-containers"],
+      [API.factory.bales.path],
+    ],
+    success: (data) => ({
+      title: t("factory-raw.recalculationApplied"),
+      description: recalculationSummary(data.results || []),
+    }),
+    onSaved: () => setSelected(new Set()),
+    errorTitle: t("factory-raw.recalculationFailed"),
+    errorText: getRawStockErrorMessage,
   });
 
   const handleApply = () => {

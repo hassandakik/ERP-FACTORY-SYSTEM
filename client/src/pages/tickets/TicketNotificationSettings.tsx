@@ -1,6 +1,7 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
 import { apiRequest } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { Button } from "@/components/ui/button";
@@ -15,11 +16,15 @@ async function loadSettings(): Promise<Preferences> {
   return res.json() as Promise<Preferences>;
 }
 
+async function saveSettings(input: Preferences) {
+  const res = await apiRequest("PUT", "/api/tickets/notification-settings", input);
+  if (!res.ok) throw new Error(ticketsText("tickets.couldNotSaveNotification"));
+}
+
 export default function TicketNotificationSettings({ onClose }: { onClose: () => void }) {
   const { t } = useModuleTranslation(ticketsCatalog);
 
   const { selectedCompany } = useCompany();
-  const qc = useQueryClient();
   const [draft, setDraft] = useState<Preferences | null>(null);
   const [error, setError] = useState("");
   const query = useQuery({
@@ -28,18 +33,17 @@ export default function TicketNotificationSettings({ onClose }: { onClose: () =>
     enabled: !!selectedCompany?.id,
   });
   const current = draft ?? query.data;
-  const save = useMutation({
-    mutationFn: async (input: Preferences) => {
-      const res = await apiRequest("PUT", "/api/tickets/notification-settings", input);
-      if (!res.ok) throw new Error(ticketsText("tickets.couldNotSaveNotification"));
-    },
-    onSuccess: async () => {
-      await qc.invalidateQueries({ queryKey: ["ticket-notification-settings", selectedCompany?.id] });
+  const save = useSaveAction({
+    mutationFn: saveSettings,
+    invalidate: [["ticket-notification-settings", selectedCompany?.id]],
+    waitForRefresh: true,
+    onSaved: () => {
       setDraft(null);
       setError("");
       onClose();
     },
-    onError: (e: Error) => setError(e.message),
+    onFailed: (e) => setError(e.message ?? ""),
+    errorTitle: shownOnScreen, // The panel shows the reason itself.
   });
   const update = (patch: Partial<Preferences>) =>
     setDraft((previous) => ({ ...((previous ?? query.data) as Preferences), ...patch }));

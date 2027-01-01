@@ -40,7 +40,6 @@ export function useSupplierProfitCheckItemEditing({
   otherCharges,
   periodFilter,
   qtyMap,
-  queryClient,
   recordChanges,
   rows,
   saveOverrideMutation,
@@ -69,7 +68,6 @@ export function useSupplierProfitCheckItemEditing({
   | "otherCharges"
   | "periodFilter"
   | "qtyMap"
-  | "queryClient"
   | "recordChanges"
   | "rows"
   | "saveOverrideMutation"
@@ -174,7 +172,6 @@ export function useSupplierProfitCheckItemEditing({
   const { handleConfirmImport, addItemMutation } = useSupplierProfitCheckImportConfirm({
     importParsed,
     importPreview,
-    queryClient,
     setImportPreview,
     setImportedRows,
     setManualAvgPrices,

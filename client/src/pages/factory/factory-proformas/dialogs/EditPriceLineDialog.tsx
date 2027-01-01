@@ -62,8 +62,8 @@ export function EditPriceLineDialog({
       pending={editLineMutation.isPending}
       otherErrors="caller"
       contentClassName="max-w-md"
-      submitTestId="button-confirm-edit-line"
-      cancelTestId="button-cancel-edit-line"
+      submit={{ testId: "button-confirm-edit-line" }}
+      cancel={{ testId: "button-cancel-edit-line" }}
     >
       <div className="bg-muted p-3 rounded-md">
         <p className="text-sm font-semibold">{editingLine?.articleCode}</p>

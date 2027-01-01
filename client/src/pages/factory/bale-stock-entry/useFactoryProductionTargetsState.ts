@@ -1,6 +1,5 @@
 // Extracted from ./FactoryProductionTargets.tsx to keep that module under the source-size cap.
 import { useMemo } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { FACTORY_TRACKING_STATUSES } from "@/i18n/factoryStaffTrackingTranslations";
 import {
   collapseLinkedProductionRows,
@@ -11,11 +10,11 @@ import {
 import type { ProductionExportDates } from "../productiontargets/ProductionExcelRangeDialog";
 import { exportWeeklyProductionExcel, ProductionDateRangeError } from "../productiontargets/productionWeeklyExcel";
 import { useFactoryProductionTargetsData } from "./useFactoryProductionTargetsData";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 export function useFactoryProductionTargetsState() {
   const factoryProductionTargetsData = useFactoryProductionTargetsData();
   const {
-    toast,
     navigate,
     canManageBonuses,
     tr,
@@ -50,26 +49,22 @@ export function useFactoryProductionTargetsState() {
     endProductionMutation,
   } = factoryProductionTargetsData;
 
-  const exportWeeklyMutation = useMutation({
+  const exportWeeklyMutation = useSaveAction({
     mutationFn: (dates: ProductionExportDates) => exportWeeklyProductionExcel(dates.start, dates.end),
-    onSuccess: ({ start, end }) => {
-      setExcelRangeOpen(false);
-      toast({
-        title: tr("weeklyExcelExported"),
-        description: tr("weeklyExcelRange") + " " + start + " — " + end,
-      });
-    },
-    onError: (error: Error) => {
-      const description =
-        error instanceof ProductionDateRangeError
-          ? error.code === "tooLong"
-            ? tr("exportRangeTooLong")
-            : error.code === "future"
-              ? tr("exportFutureDate")
-              : tr("exportInvalidRange")
-          : error.message;
-      toast({ title: tr("weeklyExcelExportFailed"), description, variant: "destructive" });
-    },
+    success: ({ start, end }) => ({
+      title: tr("weeklyExcelExported"),
+      description: tr("weeklyExcelRange") + " " + start + " — " + end,
+    }),
+    onSaved: () => setExcelRangeOpen(false),
+    errorTitle: tr("weeklyExcelExportFailed"),
+    errorText: (error) =>
+      error instanceof ProductionDateRangeError
+        ? error.code === "tooLong"
+          ? tr("exportRangeTooLong")
+          : error.code === "future"
+            ? tr("exportFutureDate")
+            : tr("exportInvalidRange")
+        : error.message,
   });
 
   const collapsedRows = useMemo(() => collapseLinkedProductionRows(rows), [rows]);

@@ -2,7 +2,8 @@ import type { Dispatch, SetStateAction } from "react";
 // Extracted from ./useFactoryProformasModel.ts to keep that module under the source-size cap.
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { getErrorDetails } from "@shared/errorUtils";
-import { keyStartsWith, queryClient } from "@/lib/queryClient";
+import { keyStartsWith } from "@/lib/queryClient";
+import { refreshLists } from "@/lib/refreshGroups";
 import { useFactoryProformasDataModel } from "./useFactoryProformasDataModel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySalesCatalog, factorySalesText } from "@/i18n/catalog/factory-sales";
@@ -85,16 +86,13 @@ export function useFactoryProformasPricingImport({
   const saveAgreedPricesMutation = useRecordChangeMutation({
     mutationFn: async (proformaId: number) => {
       if (!customerId) throw new Error(t("factory-sales.noCustomerSelected"));
-      const res = await modeApiRequest(
-        "POST",
-        `/api/factory/customer-price-lists/${customerId}/from-proforma/${proformaId}`,
-        {}
-      );
+      const url = `/api/factory/customer-price-lists/${customerId}/from-proforma/${proformaId}`;
+      const res = await modeApiRequest("POST", url, {});
       return res.json();
     },
     onSuccess: (result) => {
       void invalidateCustomerProformas();
-      void queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customer-price-lists") });
+      refreshLists([{ predicate: keyStartsWith("/api/factory/customer-price-lists") }]);
       toast({
         title: t("factory-sales.agreedPricesSaved"),
         description: t("factory-sales.pricesSavedForDestination", {

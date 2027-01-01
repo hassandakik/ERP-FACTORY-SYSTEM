@@ -176,7 +176,7 @@ describe("Trip scans in bulk", () => {
     expect(screen.getByTestId("checkbox-dispatch-scan-501")).not.toBeChecked();
     await page.user.click(screen.getByTestId("checkbox-dispatch-scan-502"));
     await page.user.click(screen.getByRole("button", { name: /Delete selected/ }));
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await screen.findByRole("alertdialog");
     const confirm = () =>
       within(dialog)
         .getAllByRole("button")
@@ -184,7 +184,8 @@ describe("Trip scans in bulk", () => {
     const button = confirm();
     if (!button) throw new Error("No confirm button in the bulk removal dialog");
     await page.user.click(button);
-    expect(await screen.findByText("Trip was closed")).toBeInTheDocument();
+    // In the question, and in the message.
+    expect((await screen.findAllByText("Trip was closed")).length).toBeGreaterThan(0);
     await waitFor(() => expect(button).toBeEnabled());
     await page.user.click(button);
     expect(await screen.findByText("1 scan removed")).toBeInTheDocument();
@@ -198,15 +199,15 @@ describe("Trip scans in bulk", () => {
     const page = openTrip7({ role: "Admin", api: (api) => api.get(`${TRIP_URL}/scans`, scanHistory(scans)) });
     await page.user.click(await screen.findByTestId("checkbox-dispatch-scan-501"));
     await page.user.click(screen.getByRole("button", { name: /Delete selected/ }));
-    await screen.findByRole("dialog");
+    await screen.findByRole("alertdialog");
     await page.user.keyboard("{Escape}");
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     for (const leave of ["escape", "cancel"]) {
       await page.user.click(screen.getByRole("button", { name: "Correct scan BL-0001" }));
-      const dialog = await screen.findByRole("dialog", { name: "Correct dispatch verification" });
+      const dialog = await screen.findByRole("alertdialog", { name: "Correct dispatch verification" });
       if (leave === "escape") await page.user.keyboard("{Escape}");
       else await page.user.click(within(dialog).getByRole("button", { name: "Cancel" }));
-      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     }
     expect(page.writes()).toEqual([]);
   });

@@ -1,7 +1,6 @@
 import { formatDate } from "@/lib/format";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -74,16 +73,15 @@ export function RecipientsTab({
   saveGmailSettings,
 }: RecipientsTabProps) {
   const { t } = useModuleTranslation(settingsExportsCatalog);
-  const qc = useQueryClient();
   const [newEmail, setNewEmail] = useState("");
   const [showAdvanced, setShowAdvanced] = useState(false);
 
   const addEmailRecipient = useSaveAction({
     mutationFn: (email: string) => apiRequest("POST", "/api/export/recipients", { email }),
     success: t("settings-exports.recipientAdded"),
+    invalidate: [["/api/export/recipients"]],
     onSaved: () => {
       setNewEmail("");
-      void qc.invalidateQueries({ queryKey: ["/api/export/recipients"] });
     },
     errorTitle: t("settings-exports.saveFailed"),
   });

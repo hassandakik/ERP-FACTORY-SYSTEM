@@ -9,12 +9,13 @@ import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { Loader2, RotateCcw } from "lucide-react";
 import { API } from "@/lib/api/endpoints";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { settingsDataToolsCatalog, settingsDataToolsText } from "@/i18n/catalog/settings-data-tools";
+import { refreshLists } from "@/lib/refreshGroups";
 
 export function ReconcileOTWNamesCard() {
   const { t } = useModuleTranslation(settingsDataToolsCatalog);
@@ -30,8 +31,7 @@ export function ReconcileOTWNamesCard() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || settingsDataToolsText("settings-data-tools.reconcileFailed"));
       setResult(data);
-      void queryClient.invalidateQueries({ queryKey: [API.containers.list.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/purchase-orders"] });
+      refreshLists([[API.containers.list.path], ["/api/purchase-orders"]]);
       toast({
         title:
           data.fixed > 0

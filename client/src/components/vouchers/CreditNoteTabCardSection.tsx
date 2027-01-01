@@ -5,12 +5,11 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Package, Pencil } from "lucide-react";
 import { AccountAutocomplete } from "@/components/AccountAutocomplete";
 import { VoucherActionBar } from "@/pages/vouchers/VoucherActionBar";
 import { useCreditNoteTabState } from "./useCreditNoteTabState";
-import { CreditNoteItemRow } from "./CreditNoteItemRow";
+import { CreditNoteItemsTable } from "./CreditNoteItemsTable";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { vouchersCatalog } from "@/i18n/catalog/vouchers";
@@ -150,33 +149,12 @@ export function CreditNoteTabCardSection({
             {items.length > 0 && (
               <Card>
                 <CardContent className="p-0">
-                  <Table mobileLayout="cards">
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>{t("vouchers.item")}</TableHead>
-                        <TableHead>{t("vouchers.location")}</TableHead>
-                        <TableHead className="text-end">{t("vouchers.qty")}</TableHead>
-                        <TableHead className="text-end">{tNode("vouchers.refundRate2", { noteCurrency })}</TableHead>
-                        <TableHead className="text-end">{t("vouchers.refundAmt")}</TableHead>
-                        <TableHead className="text-end">{t("vouchers.invCostUsd")}</TableHead>
-                        <TableHead className="text-end">{t("vouchers.invValueUsd")}</TableHead>
-                        <TableHead>
-                          <span className="sr-only">{t("vouchers.remove2")}</span>
-                        </TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {items.map((item, index) => (
-                        <CreditNoteItemRow
-                          key={item.rowKey}
-                          item={item}
-                          index={index}
-                          onInventoryCostChange={updateItemInventoryCost}
-                          onRemove={removeItem}
-                        />
-                      ))}
-                    </TableBody>
-                  </Table>
+                  <CreditNoteItemsTable
+                    items={items}
+                    noteCurrency={noteCurrency}
+                    onInventoryCostChange={updateItemInventoryCost}
+                    onRemove={removeItem}
+                  />
                 </CardContent>
               </Card>
             )}

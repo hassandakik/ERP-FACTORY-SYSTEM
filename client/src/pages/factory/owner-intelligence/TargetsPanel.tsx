@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import type { TargetInput } from "@shared/factoryIntelligence/requests";
 import { confirmAction } from "@/components/ConfirmHost";
@@ -16,6 +16,7 @@ import { DateField } from "./TextFields";
 import { useCellFormat } from "./useCellFormat";
 import { errorText, suiteUrl, useSuiteCompany } from "./useReport";
 import { useSharedWrite } from "./useSharedWrite";
+import { refreshLists } from "@/lib/refreshGroups";
 
 type Dimension = TargetInput["dimension"];
 interface SavedTarget {
@@ -223,11 +224,10 @@ export function TargetsPanel({ today, onSaved }: { today: string; onSaved: () =>
   const { t } = useModuleTranslation(factoryCatalog);
   const { dimensions, periods } = useTargetLabels();
   const { companyId, privileged } = useSuiteCompany();
-  const client = useQueryClient();
   const queryKey = companyQueryKey(suiteUrl("expected-actual", "targets"), companyId);
   const query = useQuery<TargetData>({ queryKey, enabled: !!companyId, retry: false, refetchOnWindowFocus: false });
   const { busy, send } = useSharedWrite("expected-actual", () => {
-    void client.invalidateQueries({ queryKey });
+    refreshLists([{ queryKey }]);
     onSaved();
   });
   const { targets = [], options = {} } = query.data ?? {};

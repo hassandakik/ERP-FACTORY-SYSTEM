@@ -2,7 +2,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import {
   AttendanceReportRequestError,
@@ -15,6 +15,7 @@ import { type AttendanceAdminCredentials, canSkipAttendanceApproval } from "../f
 import { useToast } from "@/hooks/use-toast";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
+import { refreshLists, refreshListsAndWait } from "@/lib/refreshGroups";
 
 type AttendanceReportRecord = { workerId: number; attendanceDate: string; status: string };
 
@@ -25,7 +26,6 @@ type AttendanceReportSavePayload = {
 
 export function useFactoryWorkerAttendanceReportData() {
   const { t } = useModuleTranslation(factoryStaffCatalog);
-  const qc = useQueryClient();
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const companyRole = selectedCompany?.role;
@@ -105,10 +105,7 @@ export function useFactoryWorkerAttendanceReportData() {
     },
     onSuccess: async (_result, { records, credentials }: AttendanceReportSavePayload) => {
       // Keep optimistic edits displayed until the refreshed server report arrives.
-      await Promise.all([
-        qc.invalidateQueries({ queryKey: ["/api/factory/workers/attendance-report"] }),
-        qc.invalidateQueries({ queryKey: ["/api/factory/attendance"] }),
-      ]);
+      await refreshListsAndWait([["/api/factory/workers/attendance-report"], ["/api/factory/attendance"]]);
       // A newer edit to the same cell must not be discarded by an older response.
       setPending((current) => {
         const next = { ...current };
@@ -142,7 +139,7 @@ export function useFactoryWorkerAttendanceReportData() {
         description: error.message || t("factory-staff.theAttendanceChangeWas"),
         variant: "destructive",
       });
-      void qc.invalidateQueries({ queryKey: ["/api/factory/workers/attendance-report"] });
+      refreshLists([["/api/factory/workers/attendance-report"]]);
     },
   });
   return {

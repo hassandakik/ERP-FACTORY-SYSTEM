@@ -1,18 +1,37 @@
 // Extracted from ./BaleProductsView1.tsx
-import { ActionsHead } from "@/components/ui/actions-head";
+import { activeBaleProductColumns } from "../baleProductColumnHeaders";
+import { productHeading, productSelectColumn } from "./baleProductTableColumns";
 import { Pencil } from "lucide-react";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useBaleProductPriceGrid } from "./useBaleProductPriceGrid";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ProductColorPills } from "./useBaleProductsView1State";
 import type { useBaleProductsView1State } from "./useBaleProductsView1State";
 import type { DesignColorOption } from "@/hooks/useLabelDesignColors";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { baleproductsCatalog } from "@/i18n/catalog/baleproducts";
+import { DataTable } from "@/components/ui/data-table";
 
-export function BaleProductsFlatTable(props: Parameters<typeof CompanyPriceTable>[0]) {
+const AMOUNT = { numeric: true, className: "font-mono font-semibold text-foreground" } as const;
+
+interface CompanyPriceTableProps {
+  activeProducts: NonNullable<ReturnType<typeof useBaleProductsView1State>["activeProducts"]>;
+  headers: ReturnType<typeof useBaleProductsView1State>["activeHeaders"];
+  selectedIds: Set<number>;
+  toggleSelectAll: ReturnType<typeof useBaleProductsView1State>["toggleSelectAll"];
+  hideAvgRate: boolean;
+  hideSellingPriceBP: boolean;
+  mhd: ReturnType<typeof useBaleProductsView1State>["mhd"];
+  toggleSelectId: (id: number) => void;
+  showColors: boolean;
+  designColors: DesignColorOption[];
+  colorUpdateMutation: ReturnType<typeof useBaleProductsView1State>["colorUpdateMutation"];
+  canEditProducts: boolean;
+  categoryMap: Map<number, string>;
+  setEditingProduct: ReturnType<typeof useBaleProductsView1State>["setEditingProduct"];
+}
+
+export function BaleProductsFlatTable(props: CompanyPriceTableProps) {
   const { selectedCompany } = useCompany();
   return <CompanyPriceTable key={selectedCompany?.id} {...props} />;
 }
@@ -32,52 +51,49 @@ function CompanyPriceTable({
   canEditProducts,
   categoryMap,
   setEditingProduct,
-}: {
-  activeProducts: NonNullable<ReturnType<typeof useBaleProductsView1State>["activeProducts"]>;
-  headers: ReturnType<typeof useBaleProductsView1State>["activeHeaders"];
-  selectedIds: Set<number>;
-  toggleSelectAll: ReturnType<typeof useBaleProductsView1State>["toggleSelectAll"];
-  hideAvgRate: boolean;
-  hideSellingPriceBP: boolean;
-  mhd: ReturnType<typeof useBaleProductsView1State>["mhd"];
-  toggleSelectId: (id: number) => void;
-  showColors: boolean;
-  designColors: DesignColorOption[];
-  colorUpdateMutation: ReturnType<typeof useBaleProductsView1State>["colorUpdateMutation"];
-  canEditProducts: boolean;
-  categoryMap: Map<number, string>;
-  setEditingProduct: ReturnType<typeof useBaleProductsView1State>["setEditingProduct"];
-}) {
+}: CompanyPriceTableProps) {
   const { t } = useModuleTranslation(baleproductsCatalog);
   const { selectedCompany } = useCompany();
-  const rows = activeProducts;
-  const { renderPrice, tableRef } = useBaleProductPriceGrid(rows, canEditProducts, hideAvgRate, hideSellingPriceBP);
+  const { renderPrice, gridRef } = useBaleProductPriceGrid(
+    activeProducts,
+    canEditProducts,
+    hideAvgRate,
+    hideSellingPriceBP
+  );
+  const heading = (field: keyof typeof activeBaleProductColumns.labels) =>
+    productHeading(field, activeBaleProductColumns.labels[field], headers.render(field, "desktop"));
 
   return (
-    <Table
-      ref={tableRef}
-      mobileLayout="cards"
-      wrapperClassName="rounded-none border-x-0 border-b-0 border-t-0 shadow-inner shadow-ink/20"
-      className="[&_tbody_tr:hover]:bg-brand-soft/70 [&_td]:border-border/70 [&_th]:border-border/80"
-    >
-      <SelectAllTableHeader
-        activeProducts={activeProducts}
-        selectedIds={selectedIds}
-        toggleSelectAll={toggleSelectAll}
-        headers={headers}
-        hideAvgRate={hideAvgRate}
-        hideSellingPriceBP={hideSellingPriceBP}
-      />
-      <TableBody>
-        {rows.map((product) => (
-          <TableRow
-            key={product.id}
-            data-testid={`row-product-${product.id}`}
-            className={selectedIds.has(product.id) ? "bg-brand-soft/80" : ""}
-          >
-            <SelectProductCell {...{ product, checked: selectedIds.has(product.id), toggleSelectId }} />
-            <TableCell className="font-mono font-semibold text-foreground">{product.articleCode || "-"}</TableCell>
-            <TableCell className="font-medium">
+    <div ref={gridRef}>
+      <DataTable
+        rows={activeProducts}
+        rowKey={(product) => product.id}
+        wrapperClassName="rounded-none border-x-0 border-b-0 border-t-0 shadow-inner shadow-ink/20"
+        cardsClassName="p-3"
+        className="[&_tbody_tr:hover]:bg-brand-soft/70 [&_td]:border-border/70 [&_th]:border-border/80"
+        rowProps={(product) => ({
+          "data-testid": `row-product-${product.id}`,
+          className: selectedIds.has(product.id) ? "bg-brand-soft/80" : "",
+        })}
+        columns={[
+          productSelectColumn({
+            products: activeProducts,
+            selectedIds,
+            toggleSelectAll,
+            toggleSelectId,
+            allTestId: "checkbox-select-all",
+            rowTestId: "checkbox-product",
+          }),
+          {
+            ...heading("articleCode"),
+            className: "font-mono font-semibold text-foreground",
+            cell: (product) => product.articleCode || "-",
+          },
+          {
+            ...heading("name"),
+            className: "font-medium",
+            phone: "title",
+            cell: (product) => (
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <span>{mhd.nameFor(product.articleCode, product.name)}</span>
                 {showColors && (
@@ -90,129 +106,81 @@ function CompanyPriceTable({
                   />
                 )}
               </div>
-            </TableCell>
-            <TableCell className="text-end font-medium text-foreground" dir="rtl" lang="ar">
-              {product.nameAr || "—"}
-            </TableCell>
-            <TableCell>
-              <span className="inline-flex max-w-48 items-center rounded-full border border-brand-soft-border bg-brand-soft px-2.5 py-1 text-[11px] font-semibold text-brand-soft-foreground">
-                {product.categoryId
-                  ? categoryMap.get(product.categoryId) || t("baleproducts.uncategorized")
-                  : t("baleproducts.uncategorized")}
-              </span>
-            </TableCell>
-            <TableCell className="text-sm text-foreground">{product.source || "—"}</TableCell>
-            <TableCell className="text-end font-mono font-semibold text-foreground">
-              {product.weightPerBaleKg || "-"}
-            </TableCell>
-            {!hideAvgRate && (
-              <TableCell className="text-end font-mono font-semibold text-foreground">
-                {renderPrice(product, "productionPrice")}
-              </TableCell>
-            )}
-            {!hideSellingPriceBP && (
-              <TableCell className="text-end font-mono font-semibold text-foreground">
-                {renderPrice(product, "sellingPrice")}
-              </TableCell>
-            )}
-            <TableCell>
-              {canEditProducts && (
-                <Button
-                  aria-label={t("baleproducts.edit")}
-                  size="icon"
-                  variant="ghost"
-                  onClick={() => setEditingProduct(product)}
-                  data-testid={`button-edit-product-${product.id}`}
-                >
-                  <Pencil className="h-4 w-4" />
-                </Button>
-              )}
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+            ),
+          },
+          {
+            ...heading("nameAr"),
+            className: "text-end font-medium text-foreground",
+            cellProps: () => ({ dir: "rtl", lang: "ar" }),
+            cell: (product) => product.nameAr || "—",
+          },
+          {
+            ...heading("category"),
+            cell: (product) => <CategoryBadge categoryMap={categoryMap} product={product} />,
+          },
+          {
+            ...heading("source"),
+            className: "text-sm text-foreground",
+            cell: (product) => product.source || "—",
+          },
+          { ...heading("weight"), ...AMOUNT, cell: (product) => product.weightPerBaleKg || "-" },
+          !hideAvgRate && {
+            ...heading("productionPrice"),
+            ...AMOUNT,
+            cell: (product) => renderPrice(product, "productionPrice"),
+          },
+          !hideSellingPriceBP && {
+            ...heading("sellingPrice"),
+            ...AMOUNT,
+            cell: (product) => renderPrice(product, "sellingPrice"),
+          },
+          {
+            id: "actions",
+            header: "",
+            label: t("baleproducts.actions"),
+            width: "60px",
+            phone: "actions",
+            cell: (product) =>
+              canEditProducts && <EditProductButton product={product} setEditingProduct={setEditingProduct} />,
+          },
+        ]}
+      />
+    </div>
   );
 }
 
-function SelectAllTableHeader({
-  activeProducts,
-  selectedIds,
-  toggleSelectAll,
-  headers,
-  hideAvgRate,
-  hideSellingPriceBP,
+function CategoryBadge({
+  categoryMap,
+  product,
 }: {
-  activeProducts: NonNullable<ReturnType<typeof useBaleProductsView1State>["activeProducts"]>;
-  selectedIds: Set<number>;
-  toggleSelectAll: ReturnType<typeof useBaleProductsView1State>["toggleSelectAll"];
-  headers: ReturnType<typeof useBaleProductsView1State>["activeHeaders"];
-  hideAvgRate: boolean;
-  hideSellingPriceBP: boolean;
+  categoryMap: Map<number, string>;
+  product: CompanyPriceTableProps["activeProducts"][number];
 }) {
   const { t } = useModuleTranslation(baleproductsCatalog);
   return (
-    <TableHeader className="sticky top-0 z-30 bg-muted dark:bg-card">
-      <TableRow className="border-b border-border bg-muted text-foreground hover:bg-muted dark:bg-card dark:hover:bg-card">
-        <TableHead className="w-8">
-          <Checkbox
-            checked={activeProducts.length > 0 && activeProducts.every((p) => selectedIds.has(p.id))}
-            onCheckedChange={() => toggleSelectAll(activeProducts)}
-            aria-label={t("baleproducts.selectAll")}
-            data-testid="checkbox-select-all"
-          />
-        </TableHead>
-        <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-          <span className="flex items-center gap-1">{headers.render("articleCode", "desktop")}</span>
-        </TableHead>
-        <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-          <span className="flex items-center gap-1">{headers.render("name", "desktop")}</span>
-        </TableHead>
-        <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-          <span className="flex items-center gap-1">{headers.render("nameAr", "desktop")}</span>
-        </TableHead>
-        <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-          <span className="flex items-center gap-1">{headers.render("category", "desktop")}</span>
-        </TableHead>
-        <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-          <span className="flex items-center gap-1">{headers.render("source", "desktop")}</span>
-        </TableHead>
-        <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-          <span className="flex items-center justify-end gap-1">{headers.render("weight", "desktop")}</span>
-        </TableHead>
-        {!hideAvgRate && (
-          <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-            <span className="flex items-center justify-end gap-1">{headers.render("productionPrice", "desktop")}</span>
-          </TableHead>
-        )}
-        {!hideSellingPriceBP && (
-          <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-            <span className="flex items-center justify-end gap-1">{headers.render("sellingPrice", "desktop")}</span>
-          </TableHead>
-        )}
-        <ActionsHead className="w-[60px]" />
-      </TableRow>
-    </TableHeader>
+    <span className="inline-flex max-w-48 items-center rounded-full border border-brand-soft-border bg-brand-soft px-2.5 py-1 text-[11px] font-semibold text-brand-soft-foreground">
+      {(product.categoryId && categoryMap.get(product.categoryId)) || t("baleproducts.uncategorized")}
+    </span>
   );
 }
 
-function SelectProductCell({
+function EditProductButton({
   product,
-  checked,
-  toggleSelectId,
+  setEditingProduct,
 }: {
-  product: { id: number; name: string };
-  checked: boolean;
-  toggleSelectId: (id: number) => void;
+  product: CompanyPriceTableProps["activeProducts"][number];
+  setEditingProduct: CompanyPriceTableProps["setEditingProduct"];
 }) {
+  const { t } = useModuleTranslation(baleproductsCatalog);
   return (
-    <TableCell onClick={(e) => e.stopPropagation()}>
-      <Checkbox
-        checked={checked}
-        onCheckedChange={() => toggleSelectId(product.id)}
-        aria-label={product.name}
-        data-testid={`checkbox-product-${product.id}`}
-      />
-    </TableCell>
+    <Button
+      aria-label={t("baleproducts.edit")}
+      size="icon"
+      variant="ghost"
+      onClick={() => setEditingProduct(product)}
+      data-testid={`button-edit-product-${product.id}`}
+    >
+      <Pencil className="h-4 w-4" />
+    </Button>
   );
 }

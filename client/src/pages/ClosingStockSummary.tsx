@@ -1,3 +1,5 @@
+import { useFormDialogForm, useFormDialogValue } from "@/components/form-dialog/useFormDialogForm";
+import { z } from "zod";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -8,14 +10,6 @@ import { Package, RefreshCw, Calendar } from "lucide-react";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Label } from "@/components/ui/label";
@@ -36,6 +30,11 @@ import { ClosingStockGroupRows } from "./ClosingStockGroupRows";
 import { type ClosingStockData, ClosingStockExportMenu } from "./ClosingStockExportMenu";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { stockSummaryCatalog, StockSummaryMessage } from "@/i18n/catalog/stock-summary";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+
+const carryForwardSchema = z.object({
+  asOfDate: z.string(),
+});
 
 export default function ClosingStockSummary() {
   const { t } = useModuleTranslation(stockSummaryCatalog);
@@ -63,7 +62,8 @@ export default function ClosingStockSummary() {
 
   const { toast } = useToast();
   const [showCarryForwardDialog, setShowCarryForwardDialog] = useState(false);
-  const [asOfDate, setAsOfDate] = useState<string>(format(new Date(), "yyyy-MM-dd"));
+  const carryForwardForm = useFormDialogForm(carryForwardSchema, { asOfDate: format(new Date(), "yyyy-MM-dd") });
+  const [asOfDate, setAsOfDate] = useFormDialogValue(carryForwardForm, "asOfDate");
 
   const carryForwardMutation = useCarryForwardMutation(toast, setShowCarryForwardDialog);
 
@@ -104,39 +104,37 @@ export default function ClosingStockSummary() {
         </PageActions>
       }
     >
-      <Dialog open={showCarryForwardDialog} onOpenChange={setShowCarryForwardDialog}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("stock.closing.setOpeningTitle")}</DialogTitle>
-            <DialogDescription>{t("stock.closing.dateWarning")}</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            <CalculateDateSection asOfDate={asOfDate} setAsOfDate={setAsOfDate} />
-            <div className="space-y-2 border-t pt-4">
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">{t("stock.closing.company")}</span>
-                <span className="font-medium">{selectedCompany?.name}</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">{t("stock.closing.currentInventoryValue")}</span>
-                <span className="font-mono font-medium tabular-nums">{formatAmount(data?.grandTotal?.value ?? 0)}</span>
-              </div>
-            </div>
+      <FormDialog
+        open={showCarryForwardDialog}
+        onOpenChange={setShowCarryForwardDialog}
+        title={t("stock.closing.setOpeningTitle")}
+        description={t("stock.closing.dateWarning")}
+        form={carryForwardForm}
+        resetValues={() => carryForwardForm.getValues()}
+        onSubmit={() => carryForwardMutation.mutateAsync(asOfDate)}
+        submit={{
+          label: t("stock-summary.setAsOpeningStock"),
+          pendingLabel: t("stock-summary.processing"),
+          testId: "button-confirm-carryforward",
+        }}
+        cancel={{ label: t("stock.closing.cancel") }}
+        pending={carryForwardMutation.isPending}
+        otherErrors="caller"
+        submitKey="none"
+        confirmDiscard={false}
+      >
+        <CalculateDateSection asOfDate={asOfDate} setAsOfDate={setAsOfDate} />
+        <div className="space-y-2 border-t pt-4">
+          <div className="flex justify-between text-sm">
+            <span className="text-muted-foreground">{t("stock.closing.company")}</span>
+            <span className="font-medium">{selectedCompany?.name}</span>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowCarryForwardDialog(false)}>
-              {t("stock.closing.cancel")}
-            </Button>
-            <Button
-              onClick={() => carryForwardMutation.mutate(asOfDate)}
-              isLoading={carryForwardMutation.isPending && t("stock-summary.processing")}
-              data-testid="button-confirm-carryforward"
-            >
-              {t("stock-summary.setAsOpeningStock")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          <div className="flex justify-between text-sm">
+            <span className="text-muted-foreground">{t("stock.closing.currentInventoryValue")}</span>
+            <span className="font-mono font-medium tabular-nums">{formatAmount(data?.grandTotal?.value ?? 0)}</span>
+          </div>
+        </div>
+      </FormDialog>
 
       {allGroups.length > 0 && (
         <ColumnFilterToolbar testId="closing-stock-groups-filters" label={t("stock.closing.filters")}>

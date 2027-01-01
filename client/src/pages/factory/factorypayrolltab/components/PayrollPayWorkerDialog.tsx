@@ -58,11 +58,13 @@ export function PayrollPayWorkerDialog({
         });
       }}
       pending={markPaidMutation.isPending}
-      submitLabel={t("factory-payroll.confirmPayment")}
-      pendingLabel={t("factory-payroll.saving")}
+      submit={{
+        label: t("factory-payroll.confirmPayment"),
+        pendingLabel: t("factory-payroll.saving"),
+        testId: "button-confirm-pay",
+      }}
       otherErrors="caller"
       contentTestId="dialog-mark-paid"
-      submitTestId="button-confirm-pay"
     >
       <FormTextField
         control={form.control}

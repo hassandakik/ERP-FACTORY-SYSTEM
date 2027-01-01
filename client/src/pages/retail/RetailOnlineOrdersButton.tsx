@@ -7,7 +7,7 @@ import { ClipboardList } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useCompany } from "@/contexts/CompanyContext";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { API } from "@/lib/api/endpoints";
 import { apiGetFresh } from "@/lib/api/request";
 import type { StaffOrderPage, StaffOrderQuery, StaffOrderDecision } from "@shared/retailOnlineOrderStaffContract";
@@ -16,6 +16,7 @@ import { RetailOnlineOrderCard } from "./RetailOnlineOrderCard";
 import { RetailOnlineOrdersFilters } from "./RetailOnlineOrdersFilters";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
+import { refreshListsAndWait } from "@/lib/refreshGroups";
 
 type StaffOrder = StaffOrderPage["orders"][number];
 const ordersOf = (response: StaffOrderPage) => response.orders;
@@ -132,7 +133,7 @@ export function RetailOnlineOrdersInbox({
 
   async function refreshFulfillment() {
     await result.refetch();
-    await queryClient.invalidateQueries({ predicate: (q) => touchesPrefix(q.queryKey, fulfillmentReadPrefixes) });
+    await refreshListsAndWait([{ predicate: (q) => touchesPrefix(q.queryKey, fulfillmentReadPrefixes) }]);
   }
 
   async function decide(id: string, decision: StaffOrderDecision) {
@@ -144,7 +145,7 @@ export function RetailOnlineOrdersInbox({
       setMessage(t("retail.decisionSaved"));
       await result.refetch();
       // Held availability changed; do not keep stale catalog/inventory results.
-      await queryClient.invalidateQueries({ predicate: (q) => touchesPrefix(q.queryKey, retailReadPrefixes) });
+      await refreshListsAndWait([{ predicate: (q) => touchesPrefix(q.queryKey, retailReadPrefixes) }]);
     } catch (error) {
       await result.refetch();
       throw error;

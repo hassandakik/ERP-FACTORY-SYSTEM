@@ -3,22 +3,21 @@ import { useCenterActivity } from "./useCenterActivity";
 import { searchAny } from "@shared/searchNormalization";
 // Extracted from ./CostCenters.tsx
 import { useMemo, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useAppMode } from "@/contexts/AppModeContext";
-import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
 import { useLocation } from "wouter";
 import type { CostCenter, CostCenterCatalog, CostCenterBalance } from "@/api/costCentersApi";
 import { readCostCenterApi, writeCostCenterApi } from "@/api/costCentersApi";
-import { emptyForm, detailsFrom, errorMessage, sortCenters, type Form } from "./CostCentersHelpers";
+import { detailsSchema, emptyForm, detailsFrom, errorMessage, sortCenters, type Form } from "./CostCentersHelpers";
 import { costCentersText as t } from "@/i18n/catalog/cost-centers";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 export function useCostCentersState() {
   const { selectedCompany } = useCompany();
   const isFactory = useAppMode() === "factory";
   const baseUrl = isFactory ? "/api/factory/cost-centers" : "/api/cost-centers";
-  const { toast } = useToast();
   const [, navigate] = useLocation();
   const companyId = selectedCompany?.id;
   const role = selectedCompany?.role || "";
@@ -31,7 +30,7 @@ export function useCostCentersState() {
   const [activityFrom, setActivityFrom] = useState("");
   const [activityTo, setActivityTo] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [form, setForm] = useState<Form>(emptyForm);
+  const form = useFormDialogForm(detailsSchema, emptyForm);
   const { data, isLoading, isError, error, refetch } = useQuery<CostCenterCatalog>({
     queryKey: [...key, includeArchived],
     queryFn: () => readCostCenterApi<CostCenterCatalog>(baseUrl + (includeArchived ? "?includeArchived=true" : "")),
@@ -50,42 +49,36 @@ export function useCostCentersState() {
     enabled: !!companyId && !!selectedId,
   });
   const centerActivity = useCenterActivity({ baseUrl, companyId, selectedId, activityFrom, activityTo });
-  const invalidate = async () => {
-    await queryClient.invalidateQueries({ queryKey: [baseUrl, companyId] });
-  };
-  const save = useMutation({
-    mutationFn: () => {
+  const save = useSaveAction({
+    mutationFn: (details: Form) => {
       const body = {
-        code: form.code.trim(),
-        name: form.name.trim(),
-        description: form.description.trim() || null,
-        parentId: form.parentId === "root" ? null : Number(form.parentId),
+        code: details.code.trim(),
+        name: details.name.trim(),
+        description: details.description.trim() || null,
+        parentId: details.parentId === "root" ? null : Number(details.parentId),
       };
       return editingId == null
         ? writeCostCenterApi("POST", baseUrl, body)
         : writeCostCenterApi("PATCH", baseUrl + "/" + editingId, body);
     },
-    onSuccess: async () => {
-      setDialogOpen(false);
-      await invalidate();
-      toast({ title: editingId == null ? t("cost-centers.costCenterCreated") : t("cost-centers.costCenterUpdated") });
-    },
-    onError: (e: unknown) =>
-      toast({ title: t("cost-centers.couldNotSaveCost"), description: errorMessage(e), variant: "destructive" }),
+    invalidate: [[baseUrl, companyId]],
+    success: () => (editingId == null ? t("cost-centers.costCenterCreated") : t("cost-centers.costCenterUpdated")),
+    onSaved: () => setDialogOpen(false),
+    errorTitle: t("cost-centers.couldNotSaveCost"),
+    errorText: errorMessage,
   });
-  const archive = useMutation({
+  const archive = useSaveAction({
     mutationFn: (id: number) => writeCostCenterApi("POST", baseUrl + "/" + id + "/archive", {}),
-    onSuccess: async () => {
-      await invalidate();
-      setSelectedId(null);
-      toast({ title: t("cost-centers.costCenterArchived"), description: t("cost-centers.historical") });
-    },
-    onError: (e: unknown) =>
-      toast({ title: t("cost-centers.couldNotArchiveCost"), description: errorMessage(e), variant: "destructive" }),
+    invalidate: [[baseUrl, companyId]],
+    waitForRefresh: true,
+    success: { title: t("cost-centers.costCenterArchived"), description: t("cost-centers.historical") },
+    onSaved: () => setSelectedId(null),
+    errorTitle: t("cost-centers.couldNotArchiveCost"),
+    errorText: errorMessage,
   });
   function edit(center?: CostCenter) {
     setEditingId(center?.id || null);
-    setForm(center ? detailsFrom(center) : emptyForm);
+    form.reset(center ? detailsFrom(center) : emptyForm);
     setDialogOpen(true);
   }
   return {
@@ -108,7 +101,6 @@ export function useCostCentersState() {
     dialogOpen,
     setDialogOpen,
     form,
-    setForm,
     refetch,
     isError,
     error,

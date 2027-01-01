@@ -1,7 +1,8 @@
 // Extracted from ./StockItemDetail.tsx
+import type { ReactNode } from "react";
 import { EmptyState } from "@/components/ui/page-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Package, TrendingUp } from "lucide-react";
 import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import {
@@ -13,10 +14,12 @@ import {
 import type { StockItemDetails } from "@/pages/useStockItemDetailStateTypes";
 import type { useStockItemDetailState } from "./useStockItemDetailState";
 import { purchaseColumns, saleColumns } from "./stockItemDetailColumnHeaders";
-import { FilteredNote, MobileFilters, NoMatches } from "./stock-ledger/columnFilterParts";
+import { FilteredNote, FilterNoMatchesMessage, MobileFilters } from "./stock-ledger/columnFilterParts";
+import { useShownAndTotalFooter } from "./stock-ledger/useShownAndTotalFooter";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { stockSummaryCatalog, StockSummaryMessage } from "@/i18n/catalog/stock-summary";
+import { stockSummaryCatalog, StockSummaryMessage, type StockSummaryMessageKey } from "@/i18n/catalog/stock-summary";
 
+type Purchase = StockItemDetails["purchases"][number];
 type FormatAmount = ReturnType<typeof useStockItemDetailState>["formatAmount"];
 const sum = <Row,>(rows: readonly Row[], value: (row: Row) => string | null | undefined) =>
   rows.reduce((total, row) => total + (parseFloat(value(row) || "0") || 0), 0);
@@ -45,6 +48,23 @@ export function StockItemDetailMovementCards({
 
   const sales = useLoadedTableColumnMenus(filteredSales, saleColumns, filterScope, "stock-detail-sales");
   const saleRows = sales.filteredRows;
+  const totals = useShownAndTotalFooter({
+    columns: saleHistoryColumns({ t, render: sales.render, formatDisplayDate, formatAmount }),
+    amounts: {
+      quantity: {
+        shown: formatSmartNumber(sum(saleRows, (row) => row.quantity)),
+        total: formatSmartNumber(sum(filteredSales, (row) => row.quantity)),
+      },
+      rate: {
+        shown: formatAmount(sum(saleRows, (row) => row.totalSales)),
+        total: formatAmount(sum(filteredSales, (row) => row.totalSales)),
+      },
+    },
+    filtered: sales.active,
+    shownLabel: t("stock.movement.shown"),
+    totalLabel: t("stock.movement.total"),
+    shownTestId: "stock-detail-sales-shown-total",
+  });
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
@@ -75,34 +95,17 @@ export function StockItemDetailMovementCards({
                 />
               )}
               <div className="h-64 overflow-y-auto max-sm:h-auto max-sm:overflow-visible phone-land:h-auto phone-land:overflow-visible">
-                <Table mobileLayout="cards">
-                  <SalesHistoryHeader render={sales.render} />
-                  {renderRowStockDetailSale(saleRows, handleSaleClick, formatDisplayDate, formatAmount)}
-                  <TableFooter>
-                    {sales.active && (
-                      <TableRow className="text-muted-foreground" data-testid="stock-detail-sales-shown-total">
-                        <TableCell>{t("stock.movement.shown")}</TableCell>
-                        <TableCell />
-                        <TableCell className="text-end font-mono">
-                          {formatSmartNumber(sum(saleRows, (row) => row.quantity))}
-                        </TableCell>
-                        <TableCell className="text-end font-mono">
-                          {formatAmount(sum(saleRows, (row) => row.totalSales))}
-                        </TableCell>
-                      </TableRow>
-                    )}
-                    <TableRow className="font-semibold">
-                      <TableCell>{t("stock.movement.total")}</TableCell>
-                      <TableCell />
-                      <TableCell className="text-end font-mono">
-                        {formatSmartNumber(sum(filteredSales, (row) => row.quantity))}
-                      </TableCell>
-                      <TableCell className="text-end font-mono">
-                        {formatAmount(sum(filteredSales, (row) => row.totalSales))}
-                      </TableCell>
-                    </TableRow>
-                  </TableFooter>
-                </Table>
+                <DataTable
+                  {...totals}
+                  rows={saleRows}
+                  rowKey={(sale, index) => `${sale.voucherNumber}:${index}`}
+                  rowProps={(sale) => ({
+                    "data-testid": "row-stock-detail-sale",
+                    className: sale.voucherId ? "hover-elevate" : "cursor-default",
+                  })}
+                  onRowClick={handleSaleClick}
+                  emptyMessage={<FilterNoMatchesMessage />}
+                />
               </div>
             </>
           ) : (
@@ -120,33 +123,57 @@ export function StockItemDetailMovementCards({
   );
 }
 
-function renderRowStockDetailSale(
-  saleRows: Sale[],
-  handleSaleClick: (sale: Sale) => void,
-  formatDisplayDate: (date: Date | string) => string,
-  formatAmount: (
-    amount: number | string | null | undefined,
-    currency?: import("../contexts/CurrencyContextValueProvider").Currency
-  ) => string
-) {
-  return (
-    <TableBody>
-      {saleRows.length === 0 && <NoMatches colSpan={4} />}
-      {saleRows.map((sale, index) => (
-        <TableRow
-          key={`${sale.voucherNumber}:${index}`}
-          data-testid="row-stock-detail-sale"
-          onClick={() => handleSaleClick(sale)}
-          className={sale.voucherId ? "cursor-pointer hover-elevate" : ""}
-        >
-          <TableCell className="text-sm">{formatDisplayDate(new Date(sale.saleDate))}</TableCell>
-          <TableCell className="text-sm">{sale.locationName || "-"}</TableCell>
-          <TableCell className="text-end font-mono text-sm">{formatSmartNumber(sale.quantity)}</TableCell>
-          <TableCell className="text-end font-mono text-sm">{formatAmount(parseFloat(sale.sellingPrice))}</TableCell>
-        </TableRow>
-      ))}
-    </TableBody>
-  );
+type SaleMenus = ReturnType<typeof useLoadedTableColumnMenus<Sale, (typeof saleColumns.fields)[number]>>["render"];
+
+/** A heading with its filter menu; phones use the filter strip above the cards. */
+const heading = (label: string, menu: ReactNode) => ({
+  header: label,
+  headerMenu: (
+    <>
+      {label} {menu}
+    </>
+  ),
+});
+
+function saleHistoryColumns({
+  t,
+  render,
+  formatDisplayDate,
+  formatAmount,
+}: {
+  t: (key: StockSummaryMessageKey) => string;
+  render: SaleMenus;
+  formatDisplayDate: (date: Date | string) => string;
+  formatAmount: FormatAmount;
+}): DataTableColumn<Sale>[] {
+  return [
+    {
+      id: "date",
+      ...heading(t("stock.movement.date"), render("date", "desktop", true)),
+      cell: (sale) => formatDisplayDate(new Date(sale.saleDate)),
+      className: "text-sm",
+    },
+    {
+      id: "location",
+      ...heading(t("stock.movement.location"), render("location", "desktop", true)),
+      cell: (sale) => sale.locationName || "-",
+      className: "text-sm",
+    },
+    {
+      id: "quantity",
+      ...heading(t("stock.movement.qty"), render("quantity", "desktop", true)),
+      cell: (sale) => formatSmartNumber(sale.quantity),
+      align: "end",
+      className: "font-mono text-sm",
+    },
+    {
+      id: "rate",
+      ...heading(t("stock.movement.rate"), render("rate", "desktop", true)),
+      cell: (sale) => formatAmount(parseFloat(sale.sellingPrice)),
+      align: "end",
+      className: "font-mono text-sm",
+    },
+  ];
 }
 
 function renderCardHeader() {
@@ -158,6 +185,35 @@ function renderCardHeader() {
       </CardTitle>
     </CardHeader>
   );
+}
+
+function purchaseTableColumns(
+  t: (key: StockSummaryMessageKey) => string,
+  menu: (field: "container" | "quantity", surface: "desktop", iconOnly: true) => ReactNode,
+  formatAmount: FormatAmount
+): DataTableColumn<Purchase>[] {
+  return [
+    {
+      id: "container",
+      ...heading(t("stock.movement.container"), menu("container", "desktop", true)),
+      cell: (purchase) => purchase.containerNumber || purchase.supplierName || "-",
+      className: "text-sm font-mono",
+    },
+    {
+      id: "quantity",
+      ...heading(t("stock.movement.qty"), menu("quantity", "desktop", true)),
+      cell: (purchase) => formatSmartNumber(purchase.quantity),
+      align: "end",
+      className: "font-mono text-sm",
+    },
+    {
+      id: "rate",
+      header: t("stock.movement.rate"),
+      cell: (purchase) => formatAmount(parseFloat(purchase.rate)),
+      align: "end",
+      className: "font-mono text-sm",
+    },
+  ];
 }
 
 function PurchaseHistoryCard({
@@ -173,6 +229,24 @@ function PurchaseHistoryCard({
 
   const purchases = useLoadedTableColumnMenus(itemDetails.purchases, purchaseColumns, filterScope, PURCHASE_MENUS_ID);
   const purchaseRows = purchases.filteredRows;
+  const columns = purchaseTableColumns(t, purchases.render, formatAmount);
+  const totals = useShownAndTotalFooter({
+    columns,
+    amounts: {
+      quantity: {
+        shown: formatSmartNumber(sum(purchaseRows, (row) => row.quantity)),
+        total: formatSmartNumber(sum(itemDetails.purchases, (row) => row.quantity)),
+      },
+      rate: {
+        shown: formatAmount(sum(purchaseRows, (row) => row.amount)),
+        total: formatAmount(sum(itemDetails.purchases, (row) => row.amount)),
+      },
+    },
+    filtered: purchases.active,
+    shownLabel: t("stock.movement.shown"),
+    totalLabel: t("stock.movement.total"),
+    shownTestId: "stock-detail-purchases-shown-total",
+  });
   return (
     <Card className="flex flex-col">
       {renderCardHeader()}
@@ -192,39 +266,13 @@ function PurchaseHistoryCard({
               />
             )}
             <div className="h-64 overflow-y-auto max-sm:h-auto max-sm:overflow-visible phone-land:h-auto phone-land:overflow-visible">
-              <Table mobileLayout="cards">
-                <TableHeader className="sticky top-0 bg-background max-sm:[&_button]:hidden phone-land:[&_button]:hidden">
-                  <TableRow>
-                    <TableHead>
-                      {t("stock.movement.container")} {purchases.render("container", "desktop", true)}
-                    </TableHead>
-                    <TableHead className="text-end">
-                      {t("stock.movement.qty")} {purchases.render("quantity", "desktop", true)}
-                    </TableHead>
-                    <TableHead className="text-end">{t("stock.movement.rate")}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {purchaseRows.length === 0 && <NoMatches colSpan={3} />}
-                  {purchaseRows.map((purchase, index) => (
-                    <TableRow key={`${purchase.poNumber}:${index}`} data-testid="row-stock-detail-purchase">
-                      <TableCell className="text-sm font-mono">
-                        {purchase.containerNumber || purchase.supplierName || "-"}
-                      </TableCell>
-                      <TableCell className="text-end font-mono text-sm">
-                        {formatSmartNumber(purchase.quantity)}
-                      </TableCell>
-                      <TableCell className="text-end font-mono text-sm">
-                        {formatAmount(parseFloat(purchase.rate))}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-                <TableFooter>
-                  {purchases.active && renderShownPurchases(purchaseRows, formatAmount)}
-                  {renderPurchaseTotal(itemDetails, formatAmount)}
-                </TableFooter>
-              </Table>
+              <DataTable
+                {...totals}
+                rows={purchaseRows}
+                rowKey={(purchase, index) => `${purchase.poNumber}:${index}`}
+                rowProps={() => ({ "data-testid": "row-stock-detail-purchase" })}
+                emptyMessage={<FilterNoMatchesMessage />}
+              />
             </div>
           </>
         ) : (
@@ -232,60 +280,5 @@ function PurchaseHistoryCard({
         )}
       </CardContent>
     </Card>
-  );
-}
-
-function renderPurchaseTotal(itemDetails: StockItemDetails, formatAmount: FormatAmount) {
-  return (
-    <TableRow className="font-semibold">
-      <TableCell>
-        <StockSummaryMessage k="stock.movement.total" />
-      </TableCell>
-      <TableCell className="text-end font-mono">
-        {formatSmartNumber(sum(itemDetails.purchases, (row) => row.quantity))}
-      </TableCell>
-      <TableCell className="text-end font-mono">
-        {formatAmount(sum(itemDetails.purchases, (row) => row.amount))}
-      </TableCell>
-    </TableRow>
-  );
-}
-function renderShownPurchases(purchaseRows: StockItemDetails["purchases"], formatAmount: FormatAmount) {
-  return (
-    <TableRow className="text-muted-foreground" data-testid="stock-detail-purchases-shown-total">
-      <TableCell>
-        <StockSummaryMessage k="stock.movement.shown" />
-      </TableCell>
-      <TableCell className="text-end font-mono">
-        {formatSmartNumber(sum(purchaseRows, (row) => row.quantity))}
-      </TableCell>
-      <TableCell className="text-end font-mono">{formatAmount(sum(purchaseRows, (row) => row.amount))}</TableCell>
-    </TableRow>
-  );
-}
-
-function SalesHistoryHeader({
-  render,
-}: {
-  render: ReturnType<typeof useLoadedTableColumnMenus<Sale, (typeof saleColumns.fields)[number]>>["render"];
-}) {
-  const { t } = useModuleTranslation(stockSummaryCatalog);
-  return (
-    <TableHeader className="sticky top-0 bg-background max-sm:[&_button]:hidden phone-land:[&_button]:hidden">
-      <TableRow>
-        <TableHead>
-          {t("stock.movement.date")} {render("date", "desktop", true)}
-        </TableHead>
-        <TableHead>
-          {t("stock.movement.location")} {render("location", "desktop", true)}
-        </TableHead>
-        <TableHead className="text-end">
-          {t("stock.movement.qty")} {render("quantity", "desktop", true)}
-        </TableHead>
-        <TableHead className="text-end">
-          {t("stock.movement.rate")} {render("rate", "desktop", true)}
-        </TableHead>
-      </TableRow>
-    </TableHeader>
   );
 }

@@ -1,21 +1,12 @@
 // Extracted from ./useJournalFormModel.tsx to keep that module under the source-size cap.
-import { useMutation } from "@tanstack/react-query";
 import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 import { format } from "date-fns";
 import { resolveWhatsAppPrompt } from "@/lib/whatsapp-prompt";
-import { keyStartsWith, queryClient } from "@/lib/queryClient";
+import { keyStartsWith } from "@/lib/queryClient";
 import type { JournalFormData } from "./types";
 import { confirmAction } from "@/components/ConfirmHost";
-import { expectedVersionField, isStaleDocumentError } from "@/lib/voucherEditVersion";
-import { useOptionalApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
-import { applicationEnglishTranslations } from "@/i18n/applicationTranslations";
-import {
-  emptyJournal,
-  errorMessage,
-  isGloballyHandled,
-  isOfflineQueued,
-  useJournalFormState,
-} from "./useJournalFormState";
+import { expectedVersionField } from "@/lib/voucherEditVersion";
+import { emptyJournal, errorMessage, isOfflineQueued, useJournalFormState } from "./useJournalFormState";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { exportJournalVoucher } from "./exportJournalVoucher";
@@ -58,9 +49,7 @@ export function useJournalFormSubmit({
   | "voucherIdToEdit"
 >) {
   const { t: mt } = useModuleTranslation(vouchersCatalog);
-  const language = useOptionalApplicationLanguage();
-  const staleEditText = language?.t("document.staleEdit") ?? applicationEnglishTranslations["document.staleEdit"];
-  const journalMutation = useMutation({
+  const journalMutation = useSaveAction({
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async (formData: JournalFormData) => {
       const payload = {
@@ -92,47 +81,40 @@ export function useJournalFormSubmit({
         return (await modeApiRequest("POST", "/api/vouchers/journal", confirmed)).json();
       }
     },
-    onSuccess: async (data: unknown) => {
-      const editing = !!voucherIdToEdit;
-      toast({
-        title: mt("vouchers.saved"),
-        description: mt(editing ? "vouchers.journalVoucherUpdated" : "vouchers.journalVoucherCreated"),
-      });
+    invalidate: [
+      [API.vouchers.root.path],
+      [API.daybook.root.path],
+      [API.factory.daybook.path],
+      ["/api/accounts/voucher-sidebar"],
+      [API.bankAccounts.list.path],
+      [API.ledgerAccounts.list.path],
+      ["/api/customers/stats", selectedCompany?.id],
+      [API.customers.list.path, selectedCompany?.id],
+      ["/api/stats/net-profit"],
+      { predicate: keyStartsWith("/api/factory/customers/") },
+      [API.factory.customers.path],
+      { predicate: keyStartsWith(API.factory.customerOrders.path) },
+    ],
+    success: {
+      title: mt("vouchers.saved"),
+      description: mt(voucherIdToEdit ? "vouchers.journalVoucherUpdated" : "vouchers.journalVoucherCreated"),
+    },
+    onSaved: (data: unknown) => {
       const prompt = resolveWhatsAppPrompt(data);
       if (prompt) setWaPendingPrompt(prompt);
       void discardJournalDraft();
-      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/accounts/voucher-sidebar"] });
-      void queryClient.invalidateQueries({ queryKey: [API.bankAccounts.list.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/customers/stats", selectedCompany?.id] });
-      void queryClient.invalidateQueries({ queryKey: [API.customers.list.path, selectedCompany?.id] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/stats/net-profit"] });
-      void queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customers/") });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
-      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
-      if (editing) setLocation(`${modePrefix}/daybook`);
+      if (voucherIdToEdit) setLocation(`${modePrefix}/daybook`);
       else journalForm.reset(emptyJournal());
     },
-    onError: (error: unknown) => {
-      if (isOfflineQueued(error)) {
-        // Pending journals belong in the encrypted queue, not posted
-        // voucher queries or ledger balances. No receipt before cloud apply.
-        void discardJournalDraft();
-        journalForm.reset(emptyJournal());
-        return;
-      }
-      if (isGloballyHandled(error)) return;
-      toast({
-        title: mt("vouchers.saveFailed"),
-        description: isStaleDocumentError(error)
-          ? staleEditText
-          : errorMessage(error, mt(voucherIdToEdit ? "vouchers.updateJournalFailed" : "vouchers.createJournalFailed")),
-        variant: "destructive",
-      });
+    onFailed: (error) => {
+      if (!isOfflineQueued(error)) return;
+      // Pending journals belong in the encrypted queue, not posted
+      // voucher queries or ledger balances. No receipt before cloud apply.
+      void discardJournalDraft();
+      journalForm.reset(emptyJournal());
     },
+    errorTitle: (error) => (isOfflineQueued(error) ? undefined : mt("vouchers.saveFailed")),
+    errorFallback: mt(voucherIdToEdit ? "vouchers.updateJournalFailed" : "vouchers.createJournalFailed"),
   });
 
   const sendWaStatementMutation = useSaveAction({

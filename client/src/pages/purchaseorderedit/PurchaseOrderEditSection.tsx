@@ -1,4 +1,4 @@
-import { ActionsHead } from "@/components/ui/actions-head";
+import { panelsText } from "@/i18n/catalog/panels";
 import type { LineItem } from "./types";
 // Extracted from ./PurchaseOrderEdit.tsx to keep that module under the source-size cap.
 import { Button } from "@/components/ui/button";
@@ -7,58 +7,13 @@ import { OrderItemInput } from "./components/OrderItemInput";
 import { useState } from "react";
 import { searchAny } from "@shared/searchNormalization";
 import { LineItemsHeader } from "./components/LineItemsHeader";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Pencil, Trash2 } from "lucide-react";
 import { formatNumber } from "@/lib/format";
 import { focusScopedTestId } from "@/lib/scopedFocus";
 import { usePurchaseOrderEditState } from "./usePurchaseOrderEditState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { purchaseordereditCatalog } from "@/i18n/catalog/purchaseorderedit";
-
-/** Total quantity and value of the lines. */
-function LineItemTotals({
-  totalQuantity,
-  priceSymbol,
-  itemsTotal,
-}: {
-  totalQuantity: number;
-  priceSymbol: string;
-  itemsTotal: string;
-}) {
-  const { t } = useModuleTranslation(purchaseordereditCatalog);
-  return (
-    <TableRow className="bg-muted/50">
-      <TableCell />
-      <TableCell className="text-end font-medium">{t("purchaseorderedit.total")}</TableCell>
-      <TableCell className="text-end font-mono font-bold">
-        {formatNumber(totalQuantity, { maximumFractionDigits: 3 })}
-      </TableCell>
-      <TableCell></TableCell>
-      <TableCell className="text-end font-mono font-bold">
-        {priceSymbol}
-        {formatNumber(itemsTotal)}
-      </TableCell>
-      <TableCell></TableCell>
-    </TableRow>
-  );
-}
-
-/** Column headings of the order lines. */
-function LineItemHeadings() {
-  const { t } = useModuleTranslation(purchaseordereditCatalog);
-  return (
-    <TableHeader className="sticky top-0 z-30 bg-background">
-      <TableRow>
-        <TableHead className="w-10 text-center">#</TableHead>
-        <TableHead className="w-[40%]">{t("purchaseorderedit.item")}</TableHead>
-        <TableHead className="h-8 text-end tabular-nums">{t("purchaseorderedit.quantity")}</TableHead>
-        <TableHead className="h-8 text-end tabular-nums">{t("purchaseorderedit.rate")}</TableHead>
-        <TableHead className="h-8 text-end tabular-nums">{t("purchaseorderedit.lineTotal")}</TableHead>
-        <ActionsHead className="w-12" />
-      </TableRow>
-    </TableHeader>
-  );
-}
+import { purchaseordereditCatalog, type purchaseordereditText } from "@/i18n/catalog/purchaseorderedit";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 
 type LineEditorModel = Pick<
   ReturnType<typeof usePurchaseOrderEditState>,
@@ -85,6 +40,56 @@ type LineEditorModel = Pick<
   | "showItemSidebar"
   | "totalQuantity"
 >;
+/** Quantity, rate and what they come to, with the order's totals underneath. */
+function amountColumns(
+  { handleItemChange, itemsTotal, lineTotals, priceSymbol, totalQuantity }: LineEditorModel,
+  t: typeof purchaseordereditText
+): DataTableColumn<{ item: LineItem; index: number }>[] {
+  return [
+    {
+      id: "quantity",
+      header: t("purchaseorderedit.quantity"),
+      align: "end",
+      cell: ({ item, index }) => (
+        <LineNumberInput
+          {...{ item, index, handleItemChange }}
+          field="quantity"
+          label={t("purchaseorderedit.quantity")}
+        />
+      ),
+      footer: formatNumber(totalQuantity, { maximumFractionDigits: 3 }),
+      footerClassName: "font-mono font-bold",
+    },
+    {
+      id: "rate",
+      header: t("purchaseorderedit.rate"),
+      align: "end",
+      cell: ({ item, index }) => (
+        <LineNumberInput {...{ item, index, handleItemChange }} field="rate" label={t("purchaseorderedit.rate")} />
+      ),
+    },
+    {
+      id: "lineTotal",
+      header: t("purchaseorderedit.lineTotal"),
+      numeric: true,
+      className: "font-mono",
+      cell: ({ index }) => (
+        <>
+          {priceSymbol}
+          {formatNumber(lineTotals[index] || "0")}
+        </>
+      ),
+      footer: (
+        <>
+          {priceSymbol}
+          {formatNumber(itemsTotal)}
+        </>
+      ),
+      footerClassName: "font-mono font-bold",
+    },
+  ];
+}
+
 export function PurchaseOrderEditSection({
   preserveLinkedIdentity = false,
   allowLinkedAddition = false,
@@ -95,18 +100,7 @@ export function PurchaseOrderEditSection({
   allowLinkedProductReplacement?: boolean;
   allowLinkedAddition?: boolean;
 }) {
-  const {
-    activeRow,
-    containerRef,
-    handleAddItem,
-    handleItemChange,
-    handleRemoveItem,
-    items,
-    itemsTotal,
-    lineTotals,
-    priceSymbol,
-    totalQuantity,
-  } = model;
+  const { activeRow, containerRef, handleAddItem, handleRemoveItem, items } = model;
   const [filter, setFilter] = useState("");
   const visible = items
     .map((item, index) => ({ item, index }))
@@ -126,93 +120,71 @@ export function PurchaseOrderEditSection({
       />
 
       <div className="min-w-0 overflow-x-auto">
-        <Table mobileLayout="cards" density="compact">
-          <LineItemHeadings />
-          <TableBody>
-            {visible.map(({ item, index }) => (
-              <TableRow
-                className={activeRow === index ? "bg-primary/10" : "even:bg-muted/20"}
-                key={item.id || `new-${index}`}
-                data-testid={`row-item-${index}`}
-              >
-                <TableCell className="text-center text-muted-foreground tabular-nums">{index + 1}</TableCell>
-                <TableCell>
-                  <OrderItemInput
-                    model={model}
-                    index={index}
-                    item={item}
-                    disabled={preserveLinkedIdentity && !allowLinkedProductReplacement}
-                  />
-                </TableCell>
-                <LineNumberCell
-                  {...{ item, index, handleItemChange }}
-                  field="quantity"
-                  label={t("purchaseorderedit.quantity")}
+        <DataTable
+          rows={visible}
+          rowKey={({ item, index }) => item.id || `new-${index}`}
+          density="compact"
+          emptyMessage={
+            items.length === 0 ? t("purchaseorderedit.noItemsClickAdd") : t("purchaseorderedit.noItemsFound")
+          }
+          footerWhenEmpty={items.length > 0}
+          rowProps={({ index }) => ({
+            className: activeRow === index ? "bg-primary/10" : "even:bg-muted/20",
+            "data-testid": `row-item-${index}`,
+          })}
+          columns={[
+            {
+              id: "number",
+              header: "#",
+              align: "center",
+              width: "2.5rem",
+              phone: "hidden",
+              className: "text-muted-foreground tabular-nums",
+              cell: ({ index }) => index + 1,
+            },
+            {
+              id: "item",
+              header: t("purchaseorderedit.item"),
+              width: "40%",
+              phone: "title",
+              cell: ({ item, index }) => (
+                <OrderItemInput
+                  model={model}
+                  index={index}
+                  item={item}
+                  disabled={preserveLinkedIdentity && !allowLinkedProductReplacement}
                 />
-                <LineNumberCell
-                  {...{ item, index, handleItemChange }}
-                  field="rate"
-                  label={t("purchaseorderedit.rate")}
+              ),
+              footer: t("purchaseorderedit.total"),
+              footerClassName: "text-end font-medium",
+            },
+            ...amountColumns(model, t),
+            {
+              id: "actions",
+              header: "",
+              label: panelsText("panels.actions"),
+              width: "3rem",
+              phone: "actions",
+              cell: ({ item, index }) => (
+                <LineButtons
+                  index={index}
+                  replaceDisabled={preserveLinkedIdentity && !allowLinkedProductReplacement}
+                  removeDisabled={preserveLinkedIdentity && item.id !== undefined}
+                  onReplace={() =>
+                    focusScopedTestId(`input-item-name-${index}`, { select: true, anchor: containerRef.current })
+                  }
+                  onRemove={() => handleRemoveItem(index)}
                 />
-                <TableCell className="text-end font-mono">
-                  {priceSymbol}
-                  {formatNumber(lineTotals[index] || "0")}
-                </TableCell>
-                <TableCell>
-                  <div className="flex justify-end gap-1">
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="ghost"
-                      className="size-8"
-                      aria-label={t("purchaseorderedit.replaceItem")}
-                      disabled={preserveLinkedIdentity && !allowLinkedProductReplacement}
-                      onClick={() =>
-                        focusScopedTestId(`input-item-name-${index}`, { select: true, anchor: containerRef.current })
-                      }
-                    >
-                      <Pencil className="size-4" />
-                    </Button>
-                    <Button
-                      className="size-8"
-                      aria-label={t("purchaseorderedit.remove")}
-                      size="icon"
-                      variant="ghost"
-                      disabled={preserveLinkedIdentity && item.id !== undefined}
-                      onClick={() => handleRemoveItem(index)}
-                      data-testid={`button-remove-item-${index}`}
-                    >
-                      <Trash2 className="h-4 w-4 text-destructive" />
-                    </Button>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
-            {items.length > 0 && visible.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={6} className="text-center py-6 text-muted-foreground">
-                  {t("purchaseorderedit.noItemsFound")}
-                </TableCell>
-              </TableRow>
-            )}
-            {items.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={6} className="text-center text-muted-foreground py-8">
-                  {t("purchaseorderedit.noItemsClickAdd")}
-                </TableCell>
-              </TableRow>
-            )}
-            {items.length > 0 && (
-              <LineItemTotals totalQuantity={totalQuantity} priceSymbol={priceSymbol} itemsTotal={itemsTotal} />
-            )}
-          </TableBody>
-        </Table>
+              ),
+            },
+          ]}
+        />
       </div>
     </div>
   );
 }
 
-function LineNumberCell(
+function LineNumberInput(
   props: Pick<ReturnType<typeof usePurchaseOrderEditState>, "handleItemChange"> & {
     item: LineItem;
     index: number;
@@ -221,15 +193,55 @@ function LineNumberCell(
   }
 ) {
   return (
-    <TableCell>
-      <OrderNumericInput
-        step={props.field === "quantity" ? "0.001" : "0.01"}
-        value={props.item[props.field]}
-        onChange={(event) => props.handleItemChange(props.index, props.field, event.target.value)}
-        className="h-8 text-end tabular-nums"
-        aria-label={props.label}
-        data-testid={`input-${props.field}-${props.index}`}
-      />
-    </TableCell>
+    <OrderNumericInput
+      step={props.field === "quantity" ? "0.001" : "0.01"}
+      value={props.item[props.field]}
+      onChange={(event) => props.handleItemChange(props.index, props.field, event.target.value)}
+      className="h-8 text-end tabular-nums"
+      aria-label={props.label}
+      data-testid={`input-${props.field}-${props.index}`}
+    />
+  );
+}
+
+function LineButtons({
+  index,
+  replaceDisabled,
+  removeDisabled,
+  onReplace,
+  onRemove,
+}: {
+  index: number;
+  replaceDisabled: boolean;
+  removeDisabled: boolean;
+  onReplace: () => void;
+  onRemove: () => void;
+}) {
+  const { t } = useModuleTranslation(purchaseordereditCatalog);
+  return (
+    <div className="flex justify-end gap-1">
+      <Button
+        type="button"
+        size="icon"
+        variant="ghost"
+        className="size-8"
+        aria-label={t("purchaseorderedit.replaceItem")}
+        disabled={replaceDisabled}
+        onClick={onReplace}
+      >
+        <Pencil className="size-4" />
+      </Button>
+      <Button
+        className="size-8"
+        aria-label={t("purchaseorderedit.remove")}
+        size="icon"
+        variant="ghost"
+        disabled={removeDisabled}
+        onClick={onRemove}
+        data-testid={`button-remove-item-${index}`}
+      >
+        <Trash2 className="h-4 w-4 text-destructive" />
+      </Button>
+    </div>
   );
 }

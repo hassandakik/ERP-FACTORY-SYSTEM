@@ -7,10 +7,10 @@ import type { ReactElement } from "react";
 import { Plus, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { labelled } from "../../shared/factoryA11yProps";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryContainersCatalog } from "@/i18n/catalog/factory-containers";
+import { DataTable } from "@/components/ui/data-table";
 
 export function ManualEntryCard<T>({
   title,
@@ -22,7 +22,7 @@ export function ManualEntryCard<T>({
   onSubmit,
   isPending,
   onBack,
-  renderRow,
+  cells,
 }: {
   title: string;
   columns: string[];
@@ -33,7 +33,8 @@ export function ManualEntryCard<T>({
   onSubmit: () => void;
   isPending: boolean;
   onBack: () => void;
-  renderRow: (row: T, i: number, onChange: (i: number, field: keyof T & string, value: string) => void) => ReactElement;
+  /** The field of each column, in the order of `columns`. */
+  cells: ((row: T, i: number, onChange: (i: number, field: keyof T & string, value: string) => void) => ReactElement)[];
 }) {
   const { t } = useModuleTranslation(factoryContainersCatalog);
   return (
@@ -45,37 +46,34 @@ export function ManualEntryCard<T>({
         </div>
       </CardHeader>
       <CardContent>
-        <div className="border rounded-md overflow-auto">
-          <Table mobileLayout="cards">
-            <TableHeader className="sticky top-0 z-30 bg-background">
-              <TableRow>
-                {columns.map((col) => (
-                  <TableHead key={col}>{col}</TableHead>
-                ))}
-                <TableHead className="w-10"></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((row, i) => (
-                <TableRow key={i}>
-                  {renderRow(row, i, onChange)}
-                  <TableCell>
-                    {rows.length > 1 && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => onRemove(i)}
-                        {...labelled(t("factory-containers.remove"), `button-remove-row-${i}`)}
-                      >
-                        <Trash2 className="h-4 w-4 text-destructive" />
-                      </Button>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+        <DataTable
+          columns={[
+            ...columns.map((header, position) => ({
+              id: header,
+              header,
+              cell: (row: T, i: number) => cells[position](row, i, onChange),
+            })),
+            {
+              id: "remove",
+              header: "",
+              width: "2.5rem",
+              phone: "actions",
+              cell: (_row, i) =>
+                rows.length > 1 && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => onRemove(i)}
+                    {...labelled(t("factory-containers.remove"), `button-remove-row-${i}`)}
+                  >
+                    <Trash2 className="h-4 w-4 text-destructive" />
+                  </Button>
+                ),
+            },
+          ]}
+          rows={rows}
+          rowKey={(_row, i) => i}
+        />
       </CardContent>
     </Card>
   );
