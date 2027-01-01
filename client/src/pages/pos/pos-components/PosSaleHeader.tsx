@@ -1,3 +1,4 @@
+import { PlainPageTitle } from "@/components/PlainPageTitle";
 import type { ReactNode } from "react";
 import { Check, ShoppingCart } from "lucide-react";
 import { Button, type ButtonProps } from "@/components/ui/button";
@@ -22,7 +23,7 @@ export function PosSaleHeader({ title, subtitle, decoration, actions }: PosSaleH
           <ShoppingCart className="h-6 w-6" aria-hidden="true" />
         </div>
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
+          <PlainPageTitle className="text-2xl tracking-tight">{title}</PlainPageTitle>
           {subtitle ? <p className="text-sm text-muted-foreground">{subtitle}</p> : null}
         </div>
       </div>

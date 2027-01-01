@@ -1,3 +1,4 @@
+import { formatUsd } from "@/lib/moneyDisplay";
 import type { SupplierRatePreviewRow } from "@/pages/factory/production-raw-stock/rawstockrecalculate/types";
 import type { DataTableColumn } from "@/components/ui/data-table";
 import { AlertTriangle, CheckCircle2, ShieldCheck } from "lucide-react";
@@ -39,14 +40,14 @@ const RAW_STOCK_REPLAY_PANEL_COLUMNS: DataTableColumn<RawStockReplayRow>[] = [
     header: <FactoryRawMessage k="factory-raw.currentRate" />,
     numeric: true,
     className: "font-mono text-xs",
-    cell: ({ r }) => <>${r.oldRate.toFixed(6)}</>,
+    cell: ({ r }) => <>{formatUsd(r.oldRate, 6)}</>,
   },
   {
     id: "newRate",
     header: <FactoryRawMessage k="factory-raw.newRate" />,
     numeric: true,
     className: "font-mono text-xs",
-    cell: ({ r }) => <>${r.newRate.toFixed(6)}</>,
+    cell: ({ r }) => <>{formatUsd(r.newRate, 6)}</>,
   },
   {
     id: "column4",

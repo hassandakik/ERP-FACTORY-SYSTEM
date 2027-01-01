@@ -11,7 +11,8 @@ import { API } from "@/lib/api/endpoints";
 import { apiGetFresh } from "@/lib/api/request";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useStockReportColumnMenus, type StockReportColumn } from "../stock-ledger/stockReportColumnMenus";
-import { type PendingBarcode, barcodeLabelDocument } from "./barcodeLabelDocument";
+import { type PendingBarcode, barcodeLabelDocument, LABEL_IMAGES_WAIT_MS } from "./barcodeLabelDocument";
+import { printDocument } from "@/lib/printDocument";
 import { barcodeManagerText as t, barcodeManagerText } from "@/i18n/catalog/barcode-manager";
 
 const pendingColumns: StockReportColumn<PendingBarcode>[] = [
@@ -204,11 +205,8 @@ export function useBarcodeManagerState() {
       return;
     }
 
-    const printWindow = window.open("", "_blank");
-    if (!printWindow) return;
-
-    printWindow.document.write(barcodeLabelDocument(toPrint));
-    printWindow.document.close();
+    // The page cannot print itself: the security policy blocks its inline script.
+    if (!printDocument(barcodeLabelDocument(toPrint), { fallbackMs: LABEL_IMAGES_WAIT_MS })) return;
 
     markAsPrinted.mutate(toPrint.map((b) => b.id));
   };

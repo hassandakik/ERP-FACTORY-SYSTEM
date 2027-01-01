@@ -20,7 +20,6 @@ import {
   buildPhase2SupplierReview,
   buildPhase2CreditReview,
 } from "../server/services/intercompany/payment-core/phase2ReviewEvidence";
-import { companyBusinessDate } from "../server/services/accounting/companyBusinessDate";
 import { collectCutoverDocuments } from "../server/services/intercompany/capture-cutover-baseline/collectCutoverDocuments";
 import { collectCutoverCompanyControls } from "../server/services/intercompany/payment-core/collectCutoverCompanyControls";
 import { analyzeCutoverEvidence } from "../server/services/intercompany/capture-cutover-baseline/analyzeCutoverEvidence";
@@ -349,17 +348,13 @@ describe("Converted trade freight after a statement handover", () => {
           await rehearseHistoricalLinkedTradeEditTx(tx, edit, w.identity(erp, "Developer"), verifiedTrade)
         ).toMatchObject({ revisionId: edited.revisionId, replayed: true });
         await assertTransactionCompanyScope(tx, properties);
-        const parentAfter = await collectCutoverCompanyControls(
-          tx,
-          properties,
-          await companyBusinessDate(properties, tx)
-        );
+        const parentAfter = await collectCutoverCompanyControls(tx, properties, reviewed.data.handoverDate);
         expect(
           parentAfter.ledger.find((l) => l.kind === "ledger" && l.id === receipt.successorAccountId)
             ?.historicalBaseClosing
         ).toBe("-21.00");
         await assertTransactionCompanyScope(tx, erp);
-        const erpAfter = await collectCutoverCompanyControls(tx, erp, await companyBusinessDate(erp, tx));
+        const erpAfter = await collectCutoverCompanyControls(tx, erp, reviewed.data.handoverDate);
         expect(
           erpAfter.ledger.find((l) => l.kind === "ledger" && l.id === freightAccount)?.historicalBaseClosing ?? "0.00"
         ).toBe("0.00");

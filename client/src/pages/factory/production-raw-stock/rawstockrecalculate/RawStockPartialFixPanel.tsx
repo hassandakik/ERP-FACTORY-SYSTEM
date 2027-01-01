@@ -1,3 +1,4 @@
+import { formatUsd } from "@/lib/moneyDisplay";
 import type { RecalcRow } from "@/pages/factory/production-raw-stock/rawstockrecalculate/types";
 import type { DataTableColumn } from "@/components/ui/data-table";
 import { CheckCircle2, RefreshCw } from "lucide-react";
@@ -52,14 +53,14 @@ const RAW_STOCK_PARTIAL_FIX_PANEL_COLUMNS: DataTableColumn<RecalcRow>[] = [
     header: <FactoryRawMessage k="factory-raw.oldKg" />,
     numeric: true,
     className: "font-mono text-xs text-muted-foreground",
-    cell: (r) => <>${r.old.costPerKgUsd.toFixed(6)}</>,
+    cell: (r) => <>{formatUsd(r.old.costPerKgUsd, 6)}</>,
   },
   {
     id: "correctKg",
     header: <FactoryRawMessage k="factory-raw.correctKg" />,
     numeric: true,
     className: "font-mono text-xs font-medium text-success-soft-foreground",
-    cell: (r) => <>${r.next.costPerKgUsd.toFixed(6)}</>,
+    cell: (r) => <>{formatUsd(r.next.costPerKgUsd, 6)}</>,
   },
   {
     id: "diffPercent",

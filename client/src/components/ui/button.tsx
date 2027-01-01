@@ -24,6 +24,10 @@ const buttonVariants = cva(
         sm: "min-h-8 rounded-md px-3 text-xs",
         lg: "min-h-10 rounded-md px-8",
         icon: "h-9 w-9",
+        /** Top bar: finger-sized on phones, compact beside the title from tablets up. */
+        bar: "h-10 gap-1.5 px-2 text-xs sm:h-8",
+        /** The main action of a scan or stock-count screen, pressed with gloves or on the move. */
+        touch: "min-h-11 px-5",
       },
     },
     defaultVariants: {

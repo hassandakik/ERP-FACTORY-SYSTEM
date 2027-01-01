@@ -1,7 +1,7 @@
 import { escapeHtml } from "@shared/escapeHtml";
 import { PRINT, reportPrintCss } from "@shared/printStyles";
 import { useMemo } from "react";
-import { exportFileName } from "@/lib/exportFile";
+import { exportFileName, loadStyledSheets } from "@/lib/exportFile";
 import { POPUP_BLOCKED_TOAST } from "@/lib/popupBlockedToast";
 import { printDocument } from "@/lib/printDocument";
 import type { PayrollRun } from "./types";
@@ -111,16 +111,15 @@ export function useERPRunPayrollModel() {
         <tfoot><tr>${totalCells.join("")}</tr></tfoot>
       </table>
       <div class="no-print" style="margin-top:14px;text-align:right">
-        <button onclick="window.print()" style="padding:6px 16px;background:${PRINT.brand};color:${PRINT.white};border:none;border-radius:4px;cursor:pointer;font-size:12px">${payrollText("payroll.print")}</button>
+        <button data-print-button style="padding:6px 16px;background:${PRINT.brand};color:${PRINT.white};border:none;border-radius:4px;cursor:pointer;font-size:12px">${payrollText("payroll.print")}</button>
       </div>
           </body></html>`;
-    printDocument(html, { onBlocked: () => hs.toast(POPUP_BLOCKED_TOAST) });
+    printDocument(html, { printButtons: true, onBlocked: () => hs.toast(POPUP_BLOCKED_TOAST) });
   }
 
   // ── Excel export (payroll amounts) ─────────────────────────────────────────
   async function exportRunExcel(run: PayrollRun) {
-    const XLSXStyle = await import("xlsx-js-style");
-    const XLSX = XLSXStyle.default ?? XLSXStyle;
+    const XLSX = await loadStyledSheets();
 
     const items = run.items || [];
     const hasDed = items.some((it) => parseFloat(it.deduction || "0") > 0);

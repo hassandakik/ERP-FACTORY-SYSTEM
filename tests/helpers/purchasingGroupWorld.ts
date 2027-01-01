@@ -4,9 +4,9 @@
  * has no trading setup with Properties yet. Everything the move of purchasing
  * to Properties starts from.
  */
+import { companyBusinessDate } from "../../server/services/accounting/companyBusinessDate";
 import type { PoolClient } from "pg";
 import { expect } from "vitest";
-import { companyBusinessDate } from "../../server/services/accounting/companyBusinessDate";
 import { seedHistoricalOtw, type HistoricalOtwMode } from "./historicalOtwRehearsal/context";
 import { signInOwner } from "./committedHistoricalTrade";
 import { rowInserter } from "./insertRow";

@@ -1,6 +1,6 @@
+import { formatUsd } from "@/lib/moneyDisplay";
 import { isGoodsInTransitControlCode } from "@shared/intercompanyControlAccountCodes";
 import type { Account } from "./types";
-import { formatNumber } from "@/lib/format/numbers";
 
 /**
  * Balance arithmetic for the Analytics account tables.
@@ -194,9 +194,9 @@ export function formatSmartCurrency(value: number): string {
   const absValue = Math.abs(value);
   const isWholeNumber = absValue % 1 === 0;
   if (isWholeNumber) {
-    return "$" + formatNumber(absValue, { maximumFractionDigits: 0 });
+    return formatUsd(absValue, 0);
   }
-  return "$" + formatNumber(absValue, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return formatUsd(absValue);
 }
 
 /** Preserve the sign of a credit/negative balance in cash analytics. */

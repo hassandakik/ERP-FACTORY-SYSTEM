@@ -1,3 +1,4 @@
+import { formatUsd } from "@/lib/moneyDisplay";
 import { Badge } from "@/components/ui/badge";
 
 export function badgePct(pct: number | null | undefined) {
@@ -41,4 +42,9 @@ export function codeBadge(code: string) {
       {code}
     </Badge>
   );
+}
+
+/** A cost change in US dollars, with "+" in front of an increase. */
+export function signedUsd(value: number, decimals = 2) {
+  return `${value > 0 ? "+" : ""}${formatUsd(value, decimals)}`;
 }

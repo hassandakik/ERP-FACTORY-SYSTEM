@@ -1,4 +1,5 @@
 // Extracted from ./SpreadsheetEditor.tsx to keep that module under the source-size cap.
+import { loadStyledSheets } from "@/lib/exportFile";
 import { downloadBlob } from "@/lib/downloadBlob";
 import type { Sheet as FortuneSheet } from "@fortune-sheet/core";
 import { ensureCelldata } from "./spreadsheetEditorModel";
@@ -11,8 +12,7 @@ import { spreadsheetEditorText } from "@/i18n/catalog/spreadsheet-editor";
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
 async function nativeWorkbookBytes(sheets: FortuneSheet[]): Promise<ArrayBuffer> {
-  const xlsxModule = await import("xlsx-js-style");
-  const XLSX = xlsxModule.default ?? xlsxModule;
+  const XLSX = await loadStyledSheets();
   return XLSX.write(fortuneToXlsx(sheets, XLSX), { type: "array", bookType: "xlsx" });
 }
 
