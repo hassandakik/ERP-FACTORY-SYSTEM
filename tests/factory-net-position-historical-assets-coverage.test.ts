@@ -93,7 +93,8 @@ async function seedRent(q: Q, companyId: number, one: (t: string, p?: unknown[])
       [companyId, unitId, end, status, created]
     );
   const active = await contract(shop1, "ACTIVE", null);
-  const ended = await contract(shop2, "EXPIRED", "2026-12-31");
+  // Its term must still cover the as-of date, which is today in the replay test.
+  const ended = await contract(shop2, "EXPIRED", "2099-12-31");
   await contract(shop2, "CANCELLED", "2026-02-01");
   const ledger = (contractId: number, unitId: number, month: number, amount: string, year = 2026) =>
     one(
