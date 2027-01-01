@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 
+import { businessToday } from "../server/lib/dateUtils";
 import { PHASE9_HANDLERS } from "../server/edge/eventStreamOperatorApply";
 import { phase9JournalApplyHandler } from "../server/edge/journalApply";
 import { phase9JournalEditApplyHandler } from "../server/edge/journalEditApply";
@@ -181,7 +182,7 @@ describe("journals and reversals from an offline PC", () => {
       });
       const undated = reversalEvent(w, { reversal: { reversalDate: null, reason: null, description: null } });
       const reversed = await reversal.apply(w.client, undated, approved);
-      expect(reversed.businessDate).toBe(new Date().toISOString().slice(0, 10));
+      expect(reversed.businessDate).toBe(businessToday());
       const lines = await w.q(
         `SELECT ledger_account_id, debit_amount::numeric::float AS dr, credit_amount::numeric::float AS cr
            FROM voucher_entries WHERE voucher_id = $1 ORDER BY id`,

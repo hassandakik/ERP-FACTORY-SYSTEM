@@ -37,6 +37,7 @@ vi.mock("@/contexts/CompanyContext", () => ({
 
 import { ErpRoutes } from "@/routes/ErpRoutes";
 import { erpRegisteredNavigationUrls } from "@/app/erpPageRegistry";
+import { isHiddenPage } from "@shared/hiddenPages";
 
 afterEach(() => cleanup());
 
@@ -59,7 +60,7 @@ function mountAt(path: string) {
 }
 
 describe("ERP navigation routes", () => {
-  const urls = erpRegisteredNavigationUrls();
+  const urls = erpRegisteredNavigationUrls().filter((url) => !isHiddenPage(url));
 
   it("registers a non-trivial set of destinations", () => {
     expect(urls.length).toBeGreaterThan(20);

@@ -48,8 +48,7 @@ export async function verifyOfflineRoutes(page, origin, passphrase, text, verify
   await page.waitForSelector('[aria-labelledby="offline-stock-in-sales-heading"]', { timeout: 15000 });
   const stockInSalesText = await page.evaluate(() => document.body.innerText);
   assert.match(stockInSalesText, /2026-12/); assert.match(stockInSalesText, /locations 61/); assert.match(stockInSalesText, /110\.00/); assert.match(stockInSalesText, /Captures and periods are not combined/); assert.doesNotMatch(stockInSalesText, /SECRET-GENERATED|SECRET-RECONCILIATION|90\.00|40\.00/);
-  await page.click('a[href="/item-market-analysis"]'); await page.waitForSelector('[aria-labelledby="offline-item-market-heading"]', { timeout: 15000 });
-  const itemMarketText = await page.evaluate(() => document.body.innerText); assert.match(itemMarketText, /Synthetic cloth/); assert.match(itemMarketText, /Companies, filters, and captures are not combined/); assert.doesNotMatch(itemMarketText, /SECRET-PURCHASE|SECRET-COST|SECRET-GENERATED/);
+  assert.equal(await page.$('a[href="/item-market-analysis"]'), null, "The hidden Market Price Analysis page must not be offered");
   await page.click('a[href="/sales-tools?tab=transfers"]'); await page.waitForSelector('[aria-labelledby="offline-transfer-history-heading"]', { timeout: 15000 });
   const transferText = await page.evaluate(() => document.body.innerText); assert.match(transferText, /ST-SYN-1/); assert.match(transferText, /Warehouse A/); assert.match(transferText, /Warehouse B/); assert.match(transferText, /Synthetic cloth/); assert.doesNotMatch(transferText, /SECRET-TRANSFER-NOTE|900|301|302/);
   await page.goto(`${origin}/pos-daybook?date=2026-12-10`, { waitUntil: "domcontentloaded" });
@@ -87,10 +86,6 @@ export async function verifyOfflineRoutes(page, origin, passphrase, text, verify
   await page.waitForSelector('input[type="password"]', { timeout: 10000 }); await page.type('input[type="password"]', passphrase); await page.click('button[type="submit"]');
   await page.waitForSelector('[aria-labelledby="offline-net-profit-heading"]', { timeout: 15000 });
   assert.match(await page.evaluate(() => document.body.innerText), /\$60\.00/);
-  await page.goto(`${origin}/supplier-profit-reconciliation`, { waitUntil: "domcontentloaded" });
-  await page.waitForSelector('input[type="password"]', { timeout: 10000 }); await page.type('input[type="password"]', passphrase); await page.click('button[type="submit"]');
-  await page.waitForSelector('[aria-labelledby="offline-supplier-profit-heading"]', { timeout: 15000 });
-  const supplierProfitText = await page.evaluate(() => document.body.innerText); assert.match(supplierProfitText, /Synthetic supplier/); assert.match(supplierProfitText, /\$30\.00/); assert.match(supplierProfitText, /never combined/i); assert.doesNotMatch(supplierProfitText, /SECRET-CONTACT|SECRET-VOUCHER/);
   await page.goto(`${origin}/sales-report/comparison`, { waitUntil: "domcontentloaded" });
   await page.waitForSelector('input[type="password"]', { timeout: 10000 }); await page.type('input[type="password"]', passphrase); await page.click('button[type="submit"]');
   await page.waitForSelector('[aria-labelledby="offline-sales-comparison-heading"]', { timeout: 15000 });
