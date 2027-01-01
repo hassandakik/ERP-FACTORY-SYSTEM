@@ -1,3 +1,4 @@
+import { formatUsd } from "@/lib/moneyDisplay";
 import type { BaleRow } from "@/pages/factory/baleshistory/useBalesHistoryModelTypes";
 import { Undo2, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,7 +12,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { useBalesHistoryModel } from "../useBalesHistoryModel";
-import { formatNumber } from "@/lib/format/numbers";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 
@@ -90,13 +90,7 @@ export function BalesHistoryDialog5({ model }: { model: Model }) {
                 )}
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">{t("factory-stock.currentTotal")}</span>
-                  <span className="font-mono">
-                    $
-                    {formatNumber(parseFloat(returnToStockOrderInfo.grandTotal || "0"), {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
-                  </span>
+                  <span className="font-mono">{formatUsd(parseFloat(returnToStockOrderInfo.grandTotal || "0"))}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">{t("factory-stock.balesInOrder")}</span>

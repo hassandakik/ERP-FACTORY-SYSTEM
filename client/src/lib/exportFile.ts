@@ -11,6 +11,22 @@ export async function createPdfExportDocument(options: import("jspdf").jsPDFOpti
   return new jsPDF(options);
 }
 
+/** jsPDF's table plugin, loaded only when a document needs one. */
+export async function loadPdfTable() {
+  return (await import("jspdf-autotable")).default;
+}
+
+/** The ExcelJS library for a file with its own layout, with the shared workbook fixes applied. */
+export async function loadExcelJs() {
+  return (await import("./excelHelper")).ExcelJS;
+}
+
+/** The reader for uploads that may be old .xls files, and the writer for its cell-style objects. */
+export async function loadStyledSheets() {
+  const module = await import("xlsx-js-style");
+  return module.default ?? module;
+}
+
 export interface ExportFileNameOptions {
   /** Start of the reported period (`yyyy-MM-dd` or a Date). */
   from?: string | Date | null;

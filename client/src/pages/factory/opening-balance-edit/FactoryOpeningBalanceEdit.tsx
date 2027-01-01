@@ -18,7 +18,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatNumber } from "@/lib/format";
+import { formatNumber, formatUsd } from "@/lib/format";
 import { useFactoryOpeningBalanceEditState } from "./useFactoryOpeningBalanceEditState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryContainersCatalog } from "@/i18n/catalog/factory-containers";
@@ -185,7 +185,7 @@ export default function FactoryOpeningBalanceEdit() {
               {tNode("factory-containers.costInUsd", {
                 value: (
                   <span className="font-mono">
-                    ${(parseFloat(form.costPerKg || "0") * parseFloat(form.fxRateToUsd || "1")).toFixed(4)}/kg
+                    {formatUsd(parseFloat(form.costPerKg || "0") * parseFloat(form.fxRateToUsd || "1"), 4)}/kg
                   </span>
                 ),
               })}

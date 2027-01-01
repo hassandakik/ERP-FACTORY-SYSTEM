@@ -23,9 +23,13 @@ vi.mock("@/pages/factory/bale-stock-entry/PressingMachineManagement", () => ({
     return <div data-testid="pressing-scanner" data-active={String(active)} />;
   },
 }));
-vi.mock("@/pages/factory/bale-stock-entry/StockEntryTab", () => ({ StockEntryTab: () => <div data-testid="entry" /> }));
+vi.mock("@/pages/factory/bale-stock-entry/StockEntryTab", () => ({
+  StockEntryTab: ({ onOpenHistory }: { onOpenHistory: () => void }) => (
+    <button data-testid="entry" onClick={onOpenHistory} />
+  ),
+}));
 vi.mock("@/pages/factory/bale-stock-entry/DailyStockSummary", () => ({ DailyStockSummary: () => null }));
-vi.mock("@/pages/stockentryhistory/StockEntryHistory", () => ({ default: () => null }));
+vi.mock("@/pages/stockentryhistory/StockEntryHistory", () => ({ default: () => <div data-testid="history" /> }));
 vi.mock("@/pages/factory/bale-stock-entry/GroundScan", () => ({ default: () => null }));
 vi.mock("@/pages/factory/bale-stock-entry/DailyScan", () => ({ default: () => null }));
 vi.mock("@/pages/factory/bale-stock-entry/FactoryProductionTargets", () => ({ default: () => null }));
@@ -73,6 +77,7 @@ function mount(role: string, hiddenCostFields: string[]) {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  window.history.replaceState(null, "", "/");
   h.pressingActive.length = 0;
 });
 
@@ -88,6 +93,14 @@ describe("Pressing in Factory Stock Entry", () => {
     // Another tab takes the scanner (and its camera) off the page.
     await user.click(screen.getByTestId("tab-ground-scan"));
     await waitFor(() => expect(screen.queryByTestId("pressing-scanner")).not.toBeInTheDocument());
+  });
+
+  it("opens the history from the entry section and keeps it in the address", async () => {
+    const user = userEvent.setup();
+    mount("Admin", []);
+    await user.click(await screen.findByTestId("entry"));
+    expect(await screen.findByTestId("history")).toBeInTheDocument();
+    expect(window.location.search).toBe("?tab=history");
   });
 
   it("hides the tab from users without the Pressing Machines permission", async () => {

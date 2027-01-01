@@ -279,13 +279,7 @@ export function RemoteSupportWatchDialog(props: { userId: string; username: stri
 
 function CloseViewerButton({ t, onClose }: { t: (key: string) => string; onClose: () => void }) {
   return (
-    <Button
-      variant="ghost"
-      size="icon"
-      className="shrink-0 text-slate-300 hover:bg-slate-800 hover:text-white"
-      aria-label={t("Close viewer")}
-      onClick={onClose}
-    >
+    <Button variant="ghost" size="icon" className="shrink-0" aria-label={t("Close viewer")} onClick={onClose}>
       <X className="h-5 w-5" />
     </Button>
   );

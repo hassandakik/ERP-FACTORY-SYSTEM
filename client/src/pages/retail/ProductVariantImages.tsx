@@ -29,7 +29,7 @@ function VariantImageThumb({
         type="button"
         size="icon"
         variant="destructive"
-        className="no-default-hover-elevate no-default-active-elevate absolute end-1 top-1 z-10 h-9 w-9 shadow-sm hover:brightness-110"
+        className="no-default-hover-elevate no-default-active-elevate absolute end-1 top-1 z-10 h-9 w-9 hover:brightness-110"
         title={t("retail.productVariantImages.deletePhoto")}
         onClick={() =>
           updateVariant(variantIndex, {

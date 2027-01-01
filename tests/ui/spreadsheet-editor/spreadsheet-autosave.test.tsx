@@ -170,11 +170,11 @@ describe("keyboard shortcuts", () => {
     pressInGrid({ key: "h", altKey: true }, { key: "Alt" });
     await pause(1600);
     pressInGrid({ key: "d" }, { key: "r" });
-    await pause(1600);
+    // Loose letters save nothing by themselves, so end with one whole shortcut and count the rows it leaves.
+    pressInGrid({ key: "h", altKey: true }, { key: "d" }, { key: "r" });
+    await waitFor(() => expect(page.sent("PATCH", SHEET).length).toBeGreaterThan(0), { timeout: 10_000 });
     await leaveSheet(page);
-    // On a slow machine the autosave has not run yet, and leaving is what sends the edit.
-    await waitFor(() => expect(page.sent("PATCH", SHEET).length).toBeGreaterThan(0));
-    // Both rows are still there; the loose letters were ordinary typing in the selected cell.
-    expect(savedCells(page.sent("PATCH", SHEET).at(-1))).toMatchObject({ "1,0": 5 });
+    // Only the top row is gone: the half-typed shortcuts deleted nothing.
+    expect(savedCells(page.sent("PATCH", SHEET).at(-1))).toEqual({ "0,0": 5 });
   });
 });

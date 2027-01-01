@@ -87,7 +87,6 @@ export function ScreenFeedDialogSection({
             <Button
               size="sm"
               variant="outline"
-              className="h-8 border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800 hover:text-white"
               onClick={() => {
                 void refetchTabs();
                 bindViewer();
@@ -118,7 +117,6 @@ export function ScreenFeedDialogSection({
             <Button
               size="sm"
               variant="outline"
-              className="h-8 border-slate-700 bg-slate-900 px-2.5 text-slate-100"
               onClick={openNativeFullscreen}
               data-testid="button-fullscreen-feed"
               disabled={!frame?.imageUrl}

@@ -1,5 +1,5 @@
 // Extracted from ./LedgerView.tsx to keep that module under the source-size cap.
-import { PRINT, reportPrintCss } from "@shared/printStyles";
+import { PRINT, reportPrintCss, reportHeading } from "@shared/printStyles";
 import { formatDate } from "@/lib/format";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
@@ -143,8 +143,7 @@ export function useLedgerViewState({
         .info-grid .val, td.note { overflow-wrap: anywhere; }
       }
     </style></head><body>
-    <h1>${formerStatement ? propertyRentalText("property-rental.stmtFormerTitle") : propertyRentalText("property-rental.stmtTitle")}</h1>
-    <div class="subtitle">${propertyRentalText("property-rental.stmtGenerated", { date: formatDate(new Date()) })}</div>
+    ${reportHeading(propertyRentalText(formerStatement ? "property-rental.stmtFormerTitle" : "property-rental.stmtTitle"), [propertyRentalText("property-rental.stmtGenerated", { date: formatDate(new Date()) })])}
     <div class="info-grid">
       <div><div class="lbl">${propertyRentalText("property-rental.stmtTenant")}</div><div class="val">${escapeHtml(contract.tenantName)}</div></div>
       <div><div class="lbl">${propertyRentalText("property-rental.stmtStart")}</div><div class="val">${startStr}</div></div>

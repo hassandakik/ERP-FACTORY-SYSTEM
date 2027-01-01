@@ -1,5 +1,5 @@
+import { formatUsd } from "@/lib/moneyDisplay";
 import { useQuery } from "@tanstack/react-query";
-import { formatNumber } from "@/lib/format/numbers";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { inventoryRepairCatalog, inventoryRepairText } from "@/i18n/catalog/inventory-repair";
 
@@ -24,7 +24,7 @@ const QUERY_KEY = ["/api/factory/raw-stock/recalc/historical-replay"] as const;
 function money(value: number | null | undefined): string {
   if (value == null || !Number.isFinite(value)) return inventoryRepairText("inventory-repair.unavailable");
   const sign = value < 0 ? "-" : "";
-  return `${sign}$${formatNumber(Math.abs(value), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return `${sign}${formatUsd(Math.abs(value))}`;
 }
 
 export function HistoricalReplayNetEffectPanel() {

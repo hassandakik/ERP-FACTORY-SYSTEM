@@ -45,11 +45,11 @@ describe("combined invoice preview", () => {
       (await screen.findByText("Dispatch charges included above (all trips, net)")).parentElement,
       "...ove (all trips, net)')).parentElement"
     );
-    expect(net).toHaveTextContent("$ 32.20");
-    expect(screen.getByText("Already-posted trip customer totals").parentElement).toHaveTextContent("$ 82.20");
+    expect(net).toHaveTextContent("$32.20");
+    expect(screen.getByText("Already-posted trip customer totals").parentElement).toHaveTextContent("$82.20");
     expect(
       defined(screen.getByText("One final invoice").parentElement, "...xt('One final invoice').parentElement")
         .parentElement
-    ).toHaveTextContent("$ 207.20");
+    ).toHaveTextContent("$207.20");
   });
 });

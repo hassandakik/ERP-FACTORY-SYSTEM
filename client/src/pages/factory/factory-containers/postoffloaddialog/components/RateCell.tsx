@@ -1,3 +1,4 @@
+import { formatUsd } from "@/lib/moneyDisplay";
 /**
  * RateCell — extracted sub-component.
  *
@@ -9,7 +10,7 @@ export function RateCell({ label, value }: { label: string; value: string | null
   return (
     <div className="flex justify-between text-xs">
       <span className="text-muted-foreground">{label}</span>
-      <span className="font-mono">${parseFloat(value).toFixed(8)}</span>
+      <span className="font-mono">{formatUsd(parseFloat(value), 8)}</span>
     </div>
   );
 }

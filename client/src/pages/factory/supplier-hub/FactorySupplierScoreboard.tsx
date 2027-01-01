@@ -1,3 +1,4 @@
+import { formatUsd } from "@/lib/moneyDisplay";
 import type { DataTableColumn } from "@/components/ui/data-table";
 import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { type PeriodFilterValue } from "@/components/ui/period-filter";
@@ -12,7 +13,6 @@ import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
-import { formatNumber } from "@/lib/format/numbers";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySuppliersCatalog, FactorySuppliersMessage } from "@/i18n/catalog/factory-suppliers";
 interface SupplierScore {
@@ -92,9 +92,7 @@ const SUPPLIER_SCOREBOARD_COLUMNS: DataTableColumn<SupplierScore>[] = [
     header: <FactorySuppliersMessage k="factory-suppliers.avgCostKg" />,
     className: "font-mono",
     cellProps: (_supplier, idx) => ({ "data-testid": `text-avg-cost-${idx}` }),
-    cell: (supplier) => (
-      <>${formatNumber(supplier.avgCostPerKg ?? 0, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}</>
-    ),
+    cell: (supplier) => <>{formatUsd(supplier.avgCostPerKg ?? 0, 0, 2)}</>,
   },
   {
     id: "outputBales",
