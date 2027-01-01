@@ -22,6 +22,7 @@ import {
   FactoryEmployeeDetail,
   FactoryFinancialHub,
   FactoryFinancialSnapshot,
+  StockSummaryReport,
   FactoryImport,
   FactoryIntelSettings,
   FactoryIntelligenceFeature,
@@ -110,6 +111,14 @@ function ownerIntelligenceRoutes() {
  * returned as a fragment because wouter's <Switch> flattens fragments, so these
  * routes are matched exactly as if they were written inline after the first half.
  */
+const stockAdministrationRoutes = (
+  <>
+    <Route path="/factory/inventory-repair" component={InventoryRepair} />
+    <Route path="/factory/company-data-reset" component={CompanyDataReset} />
+    <Route path="/factory/stock-summary-profitability" component={StockSummaryReport} />
+  </>
+);
+
 function partiesAndAdminRoutes({
   user,
   myAccess,
@@ -201,8 +210,7 @@ function partiesAndAdminRoutes({
       {isAdminOwnerOrDev && <Route path="/factory/orphaned-records" component={OrphanedRecords} />}
       {isAdminOwnerOrDev && <Route path="/factory/chatbot-settings" component={ChatbotSettings} />}
       {isAdminOwnerOrDev && <Route path="/factory/import-cycle-diagnostics" component={ImportCycleDiagnostics} />}
-      {isAdminOwnerOrDev && <Route path="/factory/inventory-repair" component={InventoryRepair} />}
-      {isAdminOwnerOrDev && <Route path="/factory/company-data-reset" component={CompanyDataReset} />}
+      {isAdminOwnerOrDev && stockAdministrationRoutes}
       <Route path="/factory/net-position-details" component={FactoryNetPositionDetails} />
       <Route path="/factory/net-profit-analytics">
         <Redirect replace to="/factory/intelligence/financial-hub" />

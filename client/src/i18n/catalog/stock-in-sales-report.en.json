@@ -20,6 +20,8 @@
   "stock-in-sales-report.code": "Code",
   "stock-in-sales-report.columnFiltersRequireThe": "Column filters require the complete adjustment report.",
   "stock-in-sales-report.columnFiltersUnavailableUntil": "Column filters unavailable until the complete report is loaded.",
+  "stock-in-sales-report.companiesChosen_one": "{count} Company",
+  "stock-in-sales-report.companiesChosen_other": "{count} Companies",
   "stock-in-sales-report.compare": "Compare",
   "stock-in-sales-report.compareOneLocationAnd": "Compare one location and stock-group selection against another",
   "stock-in-sales-report.container": "Container",

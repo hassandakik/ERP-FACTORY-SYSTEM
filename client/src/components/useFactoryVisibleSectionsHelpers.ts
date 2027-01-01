@@ -29,8 +29,9 @@ export const FACTORY_SIDEBAR_GROUP_ORDER = [
 
 export function visibleFactoryGroup(page: (typeof FACTORY_SIDEBAR_PAGES)[number]): string {
   if (page.key === "factory/waste-dispatch") return "Sales & Loading";
-  // One home for analysis: Analytics, the comparisons and the Intelligence pages overlap.
-  if (page.key === "factory/analytics" || page.group === "Intelligence") return "Reports";
+  // One home for analysis: Analytics, the stock report, the comparisons and the Intelligence pages overlap.
+  if (page.key === "factory/analytics" || page.key === "factory/stock-summary-profitability") return "Reports";
+  if (page.group === "Intelligence") return "Reports";
   return page.group === "Sales" ? "Sales & Loading" : page.group;
 }
 

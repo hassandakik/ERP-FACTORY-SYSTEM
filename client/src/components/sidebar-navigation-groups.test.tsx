@@ -81,6 +81,7 @@ describe("sidebar navigation grouping", () => {
       "/spreadsheet",
       "/stock",
       "/stock-in-sales-report",
+      "/stock-summary-profitability",
       "/supplier-profit-check",
       "/supplier-profit-reconciliation",
       "/supplier-returns",
@@ -96,6 +97,7 @@ describe("sidebar navigation grouping", () => {
     expect(groupFor(ERP_NAV_SECTIONS, "/accounting/toolbox")).toBe("Accounting");
     expect(groupFor(ERP_NAV_SECTIONS, "/sales-report")).toBe("Reports");
     expect(groupFor(ERP_NAV_SECTIONS, "/supplier-profit-check")).toBe("Reports");
+    expect(groupFor(ERP_NAV_SECTIONS, "/stock-summary-profitability")).toBe("Reports");
     expect(groupFor(ERP_NAV_SECTIONS, "/spreadsheet")).toBe("Tools");
     expect(groupFor(ERP_NAV_SECTIONS, "/tickets")).toBe("Tools");
   });
@@ -128,6 +130,7 @@ describe("sidebar navigation grouping", () => {
     ]);
     expect(groupFor(FACTORY_NAV_SECTIONS, "/factory/analytics")).toBe("Reports");
     expect(groupFor(FACTORY_NAV_SECTIONS, "/factory/intelligence/kpis")).toBe("Reports");
+    expect(groupFor(FACTORY_NAV_SECTIONS, "/factory/stock-summary-profitability")).toBe("Reports");
     expect(groupFor(FACTORY_NAV_SECTIONS, "/factory/tickets")).toBe("Finance");
     expect(groupFor(FACTORY_NAV_SECTIONS, "/factory/stock-query")).toBe("Inventory");
   });

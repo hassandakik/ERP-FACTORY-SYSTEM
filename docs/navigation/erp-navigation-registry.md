@@ -51,6 +51,7 @@ This registry defines canonical ERP routes, their owning hub or parent page, int
 | Company Transfer | `/company-transfer` | `/accounts` |
 | Sales Report | `/sales-report` | `/tracking` |
 | Stock In & Sales | `/stock-in-sales-report` | `/sales-report` |
+| Stock Summary & Profitability | `/stock-summary-profitability` | `/sales-report` |
 | Item Market Analysis | `/item-market-analysis` | `/sales-report` |
 | Analytics | `/analytics` | `/financial-overview` |
 | Net Profit Report | `/net-profit-report` | `/financial-overview` |
@@ -192,6 +193,7 @@ When a creation or edit page has an explicit source route in its URL or state, P
 | `/sales-report/detail` | Sales report detail | `/sales-report` |
 | `/sales-report/comparison` | Sales comparison | `/sales-report` |
 | `/stock-in-sales-report` | Stock-in and sales report | `/sales-report` |
+| `/stock-summary-profitability` | Stock summary and profitability | `/sales-report` |
 | `/analytics` | Analytics | `/financial-overview` |
 | `/net-profit-report` | Developer net-profit report | `/financial-overview` |
 

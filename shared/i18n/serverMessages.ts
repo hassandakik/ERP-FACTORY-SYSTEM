@@ -17,6 +17,8 @@ import type { ApplicationLanguage } from "../applicationLanguageContract";
 import { AI_CONNECTOR_MESSAGES } from "./aiConnectorMessages";
 import { AI_WORKER_MESSAGES } from "./aiWorkerMessages";
 import { OFFLINE_COPY_MESSAGES } from "./offlineCopyMessages";
+import { GOLDEN_COAST_MESSAGES } from "./goldenCoastMessages";
+import { STOCK_REPORT_MESSAGES } from "./stockReportMessages";
 import { formatMessage, type MessageParams } from "./messageFormat";
 
 type ServerMessage = Readonly<Record<ApplicationLanguage, string>>;
@@ -44,21 +46,8 @@ export const SERVER_MESSAGES = {
     fr: "Les responsables doivent avoir accès aux deux onglets de saisie du stock et ne peuvent modifier que les balles pressées et datées du jour.",
   },
   ...OFFLINE_COPY_MESSAGES,
-  GOLDEN_COAST_CORRECTION_ONLY: {
-    en: "Monthly profit correction is available for Golden Coast only",
-    ar: "تصحيح الربح الشهري متاح لشركة Golden Coast فقط",
-    fr: "La correction du résultat mensuel est réservée à Golden Coast",
-  },
-  GOLDEN_COAST_MANUAL_CORRECTION_ONLY: {
-    en: "Manual correction is available for Golden Coast only",
-    ar: "التصحيح اليدوي متاح لشركة Golden Coast فقط",
-    fr: "La correction manuelle est réservée à Golden Coast",
-  },
-  GC_PHASE11_NOT_CONFIGURED: {
-    en: "Golden Coast is not configured",
-    ar: "لم يتم إعداد Golden Coast",
-    fr: "Golden Coast n’est pas configurée",
-  },
+  ...STOCK_REPORT_MESSAGES,
+  ...GOLDEN_COAST_MESSAGES,
   PARENT_COMPANY_NOT_CONFIGURED: {
     en: "No parent company configured",
     ar: "لم يتم إعداد شركة أم",

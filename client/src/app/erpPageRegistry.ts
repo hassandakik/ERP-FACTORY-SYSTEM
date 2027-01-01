@@ -78,6 +78,7 @@ export const ERP_NAV_SECTIONS: NavSection[] = [
     items: [
       { title: "Sales Report", url: "/sales-report", icon: PieChart },
       { title: "Stock & Sales Report", url: "/stock-in-sales-report", icon: BarChart3 },
+      { title: "Stock Summary & Profitability", url: "/stock-summary-profitability", icon: BarChart3 },
       { title: "Analytics", url: "/analytics", icon: BarChart3 },
       { title: "Profit Check", url: "/supplier-profit-check", icon: Calculator },
       { title: "Supplier Profit Review", url: "/supplier-profit-reconciliation", icon: Calculator },
@@ -109,7 +110,14 @@ export type ErpPrimaryGroup = "tracking" | "inventory" | "sales" | "accounts";
 export const ERP_MOBILE_PRIMARY_PATHS: Record<ErpPrimaryGroup, readonly string[]> = {
   tracking: ["/tracking"],
   inventory: ["/inventory", "/stock", "/optional-vouchers", "/supplier-profit-check"],
-  sales: ["/pos", "/sales-tools", "/sales-report", "/stock-in-sales-report", "/pos-item-replacement"],
+  sales: [
+    "/pos",
+    "/sales-tools",
+    "/sales-report",
+    "/stock-in-sales-report",
+    "/stock-summary-profitability",
+    "/pos-item-replacement",
+  ],
   accounts: [
     "/accounts",
     "/parties",

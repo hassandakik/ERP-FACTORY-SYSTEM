@@ -1,0 +1,46 @@
+# Phase 6 — Closing quantity and carrying-value reconciliation
+
+Base: isolated Phase 5 commit `6e0ecf74c03570582e5e20e8f9198cc34ce0f07a`. No live ERP changes, posting, artificial reconciliation, migration, merge, PR or deployment. Hosted CI, full repository build and release checks deferred to Phase 14 per owner. Exact repository checkout is unavailable in the scratch environment, as documented in prior phases; mandatory exact-candidate guard/preflight unverified; not release-ready.
+
+## Implementation and formulas
+
+- `server/services/reports/stock-summary-profitability/closingBalanceMath.ts`: strict Decimal calculation by union of item/location keys in opening, period movement and historical closing (including dormant, new, disposed or historical-only rows). Closing quantity = opening quantity + gross inward quantity − gross outward quantity + signed bridge quantity. Closing carrying value = opening carrying value + actual receipt carrying cost − actual issue carrying cost + signed bridge value. No current rate is substituted or averaged to regenerate value. Same classification as phases 3–4: silent production/consumption, cost-only, canceled receipts and transfer corrections retained as signed bridge. Transfer both legs retained for location-boundary accounting. Calculated closing is never overwritten by historical closing.
+- Historical closing comparison: exact quantity and carrying value difference, separate calculated and observed rows and totals, per-location/group reconciliation and absolute difference in addition to signed net; offsetting mismatches cannot cancel unnoticed. Mixed UOM quantities kept separate. Current item metadata discrepancies flagged. Reuse opening valuation policy: positive owned quantity/value, signed shortage, zero-quantity or wrong-sign anomaly, financial value = owned + shortage, and average cost only when positive owned quantity and value. No inferred bale weight. Missing costs and zero-cost movements remain warnings even when arithmetic matches.
+- `readOpeningBalance.ts`: refactors shared historical snapshot reader to accept an explicit inclusive as-of business date, retaining tenant scope, selected location/item/group filters, current item metadata, factory mirror exclusions, dates and future-date protection. Closing today does not need to request tomorrow's opening.
+- `readInwards.ts`: exposes separate unitemized dated movement value and other unallocated lines; unitemized values compared separately, never allocated to arbitrary stock items. Incomplete scope or item/group filters can result in null unitemized comparison rather than a guessed value.
+- `readClosingBalance.ts`: reads opening snapshot, existing period projection and independent historical closing using ONE repeatable-read read-only transaction; no endpoint/UI yet. Unsupported factory/factory_v2/retail adapters remain explicit. Results still calculated_unverified, not GL certification.
+- `tests/stock-summary-profitability-closing.test.ts`: 11 tests, including precise signed bridge, missing/inactive item keys, offsetting mismatches, both transfer legs, shortage and zero-quantity residual, UOM, credit/lifecycle behavior, unitemized comparison, duplicate identities, invalid evidence.
+
+Historical source: `server/services/helpers/calculateHistoricalLocationInventory.ts`, `collectLocationInventoryMovements.ts`, `inventoryHistoryHelpersExactMovementValue.ts`, `server/services/inventory/stock-valuation/seedLocationStockItems.ts`, `readLegacyLinkedReceiptMovementsAfter.ts`. The as-of reader anchors on saved live inventory quantity and total_value, reverses dated post-cutoff voucher/receipt movements, applies legacy receipt eligibility, and uses signed actual cost. `inventoryHistoryHelpers.ts` computes separate unitemized as-of value by reversing after-date movements without stock item. Direct-mirror predicate copied in verification from `server/services/accounting/perpetualInventory/factoryValuation.ts`. The historical comparator and period calculation share underlying source records, so agreement is not an independent physical stock count or proof of every economic cost.
+
+## Read-only verification — actual production ERP data
+
+Ran actual period SQL from Phase 5 with literal date/company/location params, including canonical eligible legacy receipts, compared to independent SQL reconstruction of the EXISTING historical helper: current per-item/location stored value minus post-opening and post-closing signed source movements. All calculations in the same SQL statement/snapshot per company. All eight ordinary ERP-compatible company scopes (1,7,8,9,10,13,17,19), nondeleted locations, factory mirrors excluded. December 1–15 and December 1–31 2026 inclusive. Separate connector calls are separate snapshots while ERP activity continues; table uses observed values at query time. No data touched. Zero mismatches in 14,762 item/location comparisons across two cutoffs including zero/dormant rows and other UOMs. Zero absolute quantity and carrying-value differences for all tested rows. Hassan Trading (13) had no ERP inventory rows; not evidence of no other stock/revenue. BL totals below; Kinshasa has one zero PCS row and GC two zero unknown-UOM rows included in comparison counters but not BL lines.
+
+| Closing date | Company | Opening BL | Opening carrying USD | Signed movement BL | Signed movement USD | Closing BL | Closing carrying USD | BL rows |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2026-12-31 | 1 | 31,910.1 | 2,715,494.44 | 10,839.9 | 995,203.11 | 42,750 | 3,710,697.55 | 4372 |
+| 2026-12-31 | 7 | 1,621 | 175,306.52 | -244 | -34,629.34 | 1,377 | 140,677.18 | 251 |
+| 2026-12-31 | 8 | 5,688 | 512,769.15 | -1,073 | -109,791.78 | 4,615 | 402,977.37 | 805 |
+| 2026-12-31 | 9 | 5,372 | 477,657.30 | 803 | 75,085.73 | 6,175 | 552,743.03 | 904 |
+| 2026-12-31 | 10 | 2,160 | 187,987.85 | -393 | -32,904.66 | 1,767 | 155,083.19 | 182 |
+| 2026-12-31 | 17 | 2,120 | 120,386.67 | -45 | -112.60 | 2,075 | 120,274.07 | 269 |
+| 2026-12-31 | 19 | 2,384 | 183,200.58 | -589 | -53,070.49 | 1,795 | 130,130.09 | 595 |
+| 2026-12-15 | 1 | 31,910.1 | 2,715,494.44 | 1,557 | 134,724.96 | 33,467.1 | 2,850,219.40 | 4372 |
+| 2026-12-15 | 7 | 1,621 | 175,306.52 | -138 | -20,636.92 | 1,483 | 154,669.60 | 251 |
+| 2026-12-15 | 8 | 5,688 | 512,769.15 | 52 | -422.25 | 5,740 | 512,346.90 | 805 |
+| 2026-12-15 | 9 | 5,372 | 477,657.30 | 329 | 37,015.32 | 5,701 | 514,672.62 | 904 |
+| 2026-12-15 | 10 | 2,160 | 187,987.85 | -119 | -8,929.57 | 2,041 | 179,058.28 | 182 |
+| 2026-12-15 | 17 | 2,120 | 120,386.67 | -269 | -9,877.11 | 1,851 | 110,509.56 | 269 |
+| 2026-12-15 | 19 | 2,384 | 183,200.58 | -363 | -34,278.34 | 2,021 | 148,922.24 | 595 |
+
+The figures are **raw signed carrying value**, not necessarily financial positive owned stock. Examples at Dec31: Lubumbashi owned $3,710,858.70, shortage -$160.89, anomaly -$0.26 (raw $3,710,697.55); Kinshasa owned $402,294.47, anomaly $682.90, two positive-qty missing-cost rows (raw $402,977.37); Mali owned $552,757.10, shortage -$83.97, anomaly $69.90; GC owned $154,923.23, anomaly $159.96; Jnah owned $120,275.60, anomaly -$1.53 and one missing-cost row; Zambia owned $130,266.26, shortage -$136.17. These are persisted valuation differences; no write-offs or invented cost. Date cutoff uses signed historical movement, not transaction import time. Phase 5 previously found Jnah 90 BL of silent production at zero cost; not fixed by a mathematical match.
+
+Location selection verified in Lubumbashi: location 135 alone 1218 rows / 9,651 BL / $826,652.28; locations 135+139 together 2353 rows / 13,465 BL / $1,186,593.77. Both exact matches. Stock-group filter checks for IDs 13 and 2 separately and together: 2316 comparisons (overlapping scopes), zero mismatch; combined 22,357 BL / $2,010,967.94 raw closing. Total 20649 row comparisons counting repeated dates and scopes independently, not unique items.
+
+Separate unitemized period evidence (no item ID): Lubumbashi +$3,079.48, Kinshasa +$118.31, Mali -$2,794.80, Jnah +$637.44, other checked companies $0. Opening unitemized is the opposing value and Dec31 closing unitemized zero for those scopes in this snapshot; no unlocated item-assigned evidence after Nov30 observed. Report tracks this outside the item closing totals and does not conceal its value. This is distinct from the positive/negative item valuation anomalies.
+
+## Verification and carry-forward
+
+- 49 focused Vitest 3.2.4 tests passed across phases 2–6 (11 new) in scratch; Prettier formatted. No full repo typecheck, guard or CI. Tests include intentional errors so exact zero comparisons cannot hide opposite signs.
+- ERP closing engine is implemented and arithmetic matches tested as-of source balances. GL/periodic and financial valuation reconciliation, source gaps, underlying cost anomalies, supplier-partner basis, factory and retail history, and Hassan Trading intercompany/non-stock evidence remain open. No physical count, ledger certification, date-complete historical coverage guarantee or exact full runtime integration verification claimed. Phase 7 may consume calculated/observed closing and discrepancies; gross profit should stay provisional until Phase 11 reconciliation and full checks Phase 14.
