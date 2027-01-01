@@ -15,7 +15,7 @@ import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { eq, and, sql } from "drizzle-orm";
-import { factoryPayrolls, factoryWorkerAdvances } from "@shared/schema";
+import { factoryWorkerAdvances } from "@shared/schema";
 
 import { getFactoryCompanyId } from "./_helpers";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
