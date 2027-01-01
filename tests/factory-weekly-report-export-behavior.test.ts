@@ -89,6 +89,9 @@ const harness = vi.hoisted(() => {
   return { db, selectResults, worksheets, FakeWorkbook };
 });
 
+vi.mock("../server/services/accounting/companyBusinessDate", () => ({
+  companyBusinessDate: vi.fn(async () => "2026-09-18"),
+}));
 vi.mock("../server/db", () => ({ db: harness.db }));
 vi.mock("../server/auth", () => ({ requireAuth: (_req: unknown, _res: unknown, next: () => void) => next() }));
 vi.mock("../server/lib/logger", () => ({ logger: { error: vi.fn() } }));

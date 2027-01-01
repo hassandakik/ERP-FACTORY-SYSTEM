@@ -26,6 +26,9 @@ function selectChain(result: unknown[]) {
   return chain;
 }
 
+vi.mock("../server/services/accounting/companyBusinessDate", () => ({
+  companyBusinessDate: vi.fn(async () => "2026-09-18"),
+}));
 vi.mock("../server/db", () => ({
   db: {
     select: harness.select,
