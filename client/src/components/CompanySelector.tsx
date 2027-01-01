@@ -84,12 +84,12 @@ export function CompanySelector({ showMobileName = false }: { showMobileName?: b
     return (
       <Button
         variant="outline"
-        size="sm"
+        size="bar"
         disabled
         data-testid="button-company-selector-error"
         aria-label={mt("shell.companyDataUnavailable")}
         title={companyError.message}
-        className="h-10 gap-1.5 px-2 text-destructive sm:h-8"
+        className="text-destructive"
       >
         <AlertTriangle className="h-4 w-4 shrink-0" />
         <span className={mobileStatusLabelClassName}>{mt("shell.companyUnavailable")}</span>
@@ -101,11 +101,10 @@ export function CompanySelector({ showMobileName = false }: { showMobileName?: b
     return (
       <Button
         variant="outline"
-        size="sm"
+        size="bar"
         disabled
         data-testid="button-company-selector"
         aria-label={t("company.loadingSelector")}
-        className="h-10 gap-1.5 px-2 sm:h-8"
       >
         <span className="h-5 w-5 shrink-0 animate-pulse rounded-md bg-muted" />
         <span className={mobileStatusLabelClassName}>{mt("shell.loading")}</span>
@@ -121,14 +120,7 @@ export function CompanySelector({ showMobileName = false }: { showMobileName?: b
 
   if (companies.length <= 1) {
     return (
-      <Button
-        variant="outline"
-        size="sm"
-        disabled
-        data-testid="button-company-selector"
-        title={selectedCompany.name}
-        className="h-10 gap-1.5 px-2 sm:h-8"
-      >
+      <Button variant="outline" size="bar" disabled data-testid="button-company-selector" title={selectedCompany.name}>
         {/* Name from content, not aria-label: the visible initials and company name must be
             part of the accessible name (WCAG 2.5.3, axe label-content-name-mismatch). */}
         <span className="sr-only">{[t("company.current"), selectedCompany.name].join(": ")}</span>

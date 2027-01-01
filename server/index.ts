@@ -45,6 +45,7 @@ import { registerErrorHandler } from "./middleware/errorHandler";
 import { capacitorCors } from "./middleware/capacitorCors";
 import { buildVersionHeader, apiNoCache, slowRequestLogger } from "./middleware/httpConventions";
 import { buildSessionMiddleware } from "./startup/sessionMiddleware";
+import { mountAiConnector } from "./startup/mountAiConnector";
 import { timedSessionMiddleware } from "./middleware/serverTiming";
 import { runPostStartupJobs } from "./startup/postStartupJobs";
 import { serveProductionClient, serveProductionStaticAssets } from "./startup/staticServing";
@@ -103,6 +104,8 @@ app.use(
 // User-uploaded files may only render inline as raster images or PDF; anything
 // else is forced to a sandboxed download (server/security/uploadedFileResponse.ts).
 app.use(UPLOADED_FILE_DOWNLOAD_PATHS, uploadedFileResponseGuard);
+// The AI connector reads its own request bodies, so it comes before the parsers.
+const sessionMiddleware = mountAiConnector(app, buildSessionMiddleware());
 
 // General API body limit is 2 MB. Upload routes specify their own higher limit via multer.
 app.use(
@@ -136,9 +139,6 @@ app.use(buildVersionHeader(BUILD_VERSION));
 // carry the session cookie but must not read or touch the session row.
 mountPrintAgentDownloads(app);
 if (app.get("env") !== "development") serveProductionStaticAssets(app);
-
-// Session middleware (see server/startup/sessionMiddleware.ts)
-const sessionMiddleware = buildSessionMiddleware();
 app.use(timedSessionMiddleware(sessionMiddleware));
 
 // Read-only LAN edge safety boundary + same-origin server identity endpoint.

@@ -2,7 +2,7 @@ import { XL } from "@shared/reportColors";
 import { formatDate } from "@/lib/format";
 import { useRef, useState, type RefObject } from "react";
 import { useToast } from "@/hooks/use-toast";
-import { exportFileName } from "@/lib/exportFile";
+import { createPdfExportDocument, exportFileName, loadPdfTable } from "@/lib/exportFile";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { parseNumericText } from "@/components/ui/numeric-input-value";
 import type { DataToolsLocation, DataToolsStockItem, LocationInventoryRow, SilentImportRow } from "./types";
@@ -235,9 +235,8 @@ async function exportSilentPreviewExcel(preview: SilentImportRow[]): Promise<voi
 
 /** The preview's matched lines as a PDF for the chosen location. */
 async function exportSilentPreviewPdf(preview: SilentImportRow[], locationName: string): Promise<void> {
-  const { jsPDF } = await import("jspdf");
-  const autoTable = (await import("jspdf-autotable")).default;
-  const document = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+  const autoTable = await loadPdfTable();
+  const document = await createPdfExportDocument({ orientation: "portrait", unit: "mm", format: "a4" });
   document.setFontSize(14);
   document.text("Silent Adjustment Preview", 14, 18);
   document.setFontSize(10);

@@ -33,17 +33,17 @@ export function MutationResultPanel({ result }: { result: MutationResult }) {
         <MetricSection />
         <div className="grid grid-cols-2 gap-x-2 gap-y-0.5 px-3 sm:grid-cols-3 sm:gap-2 [&>*]:min-w-0 [&>*]:wrap-anywhere [&>:first-child]:col-span-2 sm:[&>:first-child]:col-span-1 py-2">
           <span className="text-muted-foreground">{t("factory-containers.containerCostKgUsd")}</span>
-          <span className="text-end font-mono">${result.oldContainerCostPerKgUsd.toFixed(6)}</span>
+          <span className="text-end font-mono">{formatUsd(result.oldContainerCostPerKgUsd, 6)}</span>
           <span className="text-end font-mono font-semibold text-success-soft-foreground">
-            ${result.newContainerCostPerKgUsd.toFixed(6)}
+            {formatUsd(result.newContainerCostPerKgUsd, 6)}
           </span>
         </div>
         {oldRate && (
           <div className="grid grid-cols-2 gap-x-2 gap-y-0.5 px-3 sm:grid-cols-3 sm:gap-2 [&>*]:min-w-0 [&>*]:wrap-anywhere [&>:first-child]:col-span-2 sm:[&>:first-child]:col-span-1 py-2">
             <span className="text-muted-foreground">{t("factory-containers.supplierLockedRate")}</span>
-            <span className="text-end font-mono">${parseFloat(oldRate).toFixed(8)}</span>
+            <span className="text-end font-mono">{formatUsd(parseFloat(oldRate), 8)}</span>
             <span className="text-end font-mono font-semibold">
-              {newRate ? `$${parseFloat(newRate).toFixed(8)}` : "—"}
+              {newRate ? `${formatUsd(parseFloat(newRate), 8)}` : "—"}
             </span>
           </div>
         )}
@@ -101,8 +101,8 @@ export function MutationResultPanel({ result }: { result: MutationResult }) {
                     </span>
                   )}
                 </span>
-                <span className="text-end font-mono text-muted-foreground">${b.oldCostPerKg.toFixed(4)}</span>
-                <span className="text-end font-mono font-semibold">${b.newCostPerKg.toFixed(4)}</span>
+                <span className="text-end font-mono text-muted-foreground">{formatUsd(b.oldCostPerKg, 4)}</span>
+                <span className="text-end font-mono font-semibold">{formatUsd(b.newCostPerKg, 4)}</span>
                 <span className="text-end font-mono text-muted-foreground">
                   {tNode("factory-containers.kg7", { weightKgFromContainer: formatNumber(b.weightKgFromContainer) })}
                 </span>

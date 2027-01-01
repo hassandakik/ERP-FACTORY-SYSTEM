@@ -6,7 +6,7 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { formatNumber } from "@/lib/format";
+import { formatNumber, formatUsd } from "@/lib/format";
 import type { ContainerFormBodyProps } from "./ContainerFormBody";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import {
@@ -104,7 +104,7 @@ export function ContainerFormPricing({
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground text-xs">{t("factory-containers.inUsd")}</span>
                 <span className="font-mono tabular-nums text-xs text-muted-foreground">
-                  ${totalUsd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD
+                  {formatUsd(totalUsd)} USD
                   <span className="ms-1.5 opacity-70">
                     ({sym}
                     {total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} × {fx} FX)

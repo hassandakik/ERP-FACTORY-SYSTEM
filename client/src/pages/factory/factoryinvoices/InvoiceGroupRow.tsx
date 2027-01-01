@@ -1,3 +1,4 @@
+import { formatUsd } from "@/lib/moneyDisplay";
 import type { CustomerGroupTotals } from "@/pages/factory/factoryinvoices/invoiceCalculations";
 /**
  * Customer group row for the Factory Invoices table: the bold summary row
@@ -107,9 +108,7 @@ export function InvoiceGroupRow({
           <TableCell className="text-end font-mono">{formatExtras(extras)}</TableCell>
         )}
         {orderRowContext.isColumnVisible("total") && (
-          <TableCell className="text-end font-mono">
-            ${formatNumber(totals.totalAmount, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
-          </TableCell>
+          <TableCell className="text-end font-mono">{formatUsd(totals.totalAmount, 0, 2)}</TableCell>
         )}
         <TableCell />
       </TableRow>

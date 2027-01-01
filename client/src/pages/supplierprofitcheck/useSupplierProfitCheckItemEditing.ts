@@ -1,4 +1,5 @@
 // Extracted from ./useSupplierProfitCheckModel.tsx to keep that module under the source-size cap.
+import { loadStyledSheets } from "@/lib/exportFile";
 import { useCallback, useEffect, useMemo } from "react";
 import { apiRequest } from "@/lib/queryClient";
 import {
@@ -92,7 +93,7 @@ export function useSupplierProfitCheckItemEditing({
   const handleExcelFile = useCallback(
     async (file: File) => {
       try {
-        const XLSX = await import("xlsx-js-style");
+        const XLSX = await loadStyledSheets();
         const data = await file.arrayBuffer();
         const workbook = XLSX.read(data, { type: "array" });
         const worksheet = workbook.Sheets[workbook.SheetNames[0]];

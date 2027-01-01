@@ -59,6 +59,7 @@ export function MergeStockItemsLauncher() {
             <DialogDescription>{t("settings-data-tools.chooseAMergeMethod")}</DialogDescription>
           </DialogHeader>
 
+          {/* ui-unification-local-tabs: steps inside this dialog, gone when it closes */}
           <Tabs value={tab} onValueChange={setTab} className="mt-2">
             <TabsList aria-label={t("settings-data-tools.dialogSections")}>
               <TabsTrigger value="single" data-testid="tab-merge-single">

@@ -1,4 +1,5 @@
 // Extracted from ./LoginUseLoginState.ts
+import { signInDestination } from "@/lib/signInDestination";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
@@ -122,14 +123,14 @@ export function useLoginFormState() {
       const alreadySaved = !!localStorage.getItem(passkeyStorageKey(credentials.username));
       const snoozed = isPasskeySnoozed(credentials.username);
       if (alreadySaved || snoozed) {
-        enterApp(() => (window.location.href = "/"));
+        enterApp(() => (window.location.href = signInDestination()));
       } else {
         pendingUserData.current = userData;
         pendingPasskeyUser.current = credentials.username;
         setShowPasskeyRegister(true);
       }
     } else {
-      enterApp(() => (window.location.href = "/"));
+      enterApp(() => (window.location.href = signInDestination()));
     }
   }
 

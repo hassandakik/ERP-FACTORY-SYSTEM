@@ -175,6 +175,13 @@ describe("pretty output", () => {
     );
     logger.error("save failed", { error: new Error("Failed query", { cause: new Error("period closed") }) });
     expect(out.error[1]).toBe("[ERROR] save failed. error=Failed query cause=period closed");
+    // A plain object keeps its text (it used to print as "[object Object]") and its secrets stay masked.
+    logger.error("Redacted error response", { error: { message: "Worker 7 has two records", token: "t" } });
+    expect(out.error[2]).toBe(
+      '[ERROR] Redacted error response. error={"message":"Worker 7 has two records","token":"[REDACTED]"}'
+    );
+    logger.error("refused", { error: "plain text" });
+    expect(out.error[3]).toBe("[ERROR] refused. error=plain text");
     logger.warn("Careful!", { voucherId: 9 });
     expect(out.warn[0]).toBe("[WARN] Careful! voucherId=9");
     logger.info("   ");

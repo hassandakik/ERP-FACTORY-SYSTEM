@@ -1,3 +1,4 @@
+import { formatUsd } from "@/lib/moneyDisplay";
 // Extracted from ./MixBatches.tsx to keep that module under the source-size cap.
 import { DataTable } from "@/components/ui/data-table";
 import { AlertTriangle } from "lucide-react";
@@ -98,7 +99,7 @@ export function MixBatchesDialogSection({
                   ),
                   costPerKg: (
                     <span className="font-mono font-medium text-foreground">
-                      ${parseFloat(sourceBatch.costPerKg || "0").toFixed(4)}
+                      {formatUsd(parseFloat(sourceBatch.costPerKg || "0"), 4)}
                     </span>
                   ),
                 })}

@@ -102,9 +102,8 @@ async function payment(input: {
 }
 
 beforeAll(async () => {
-  // The story ends in December 2026: with the real clock, accruals would also post every later month.
-  vi.useFakeTimers({ toFake: ["Date"] });
-  vi.setSystemTime(new Date(`${AS_OF}T12:00:00Z`));
+  // The lease, its rates and its payments all belong to December 2026, so rent falls due by that calendar.
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date(`${AS_OF}T10:00:00Z`) });
   ctx = await seedTestData(PREFIX);
   agent = request.agent(ctx.app);
   const login = await agent.post("/api/auth/login").send({

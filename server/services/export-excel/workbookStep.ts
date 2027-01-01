@@ -5,6 +5,10 @@ import { logger } from "../../lib/logger";
 import { addSheet } from "./sheet-helpers";
 import { qStream, assertExportDate, loadFailed, NOT_EXPORTED, numericColumnsForRows } from "./workbookHelpers";
 
+// Every column but stock_entry_bale_ids, which repeats the bale ids inside meta_json.
+const DAYBOOK_COLUMNS =
+  "id, company_id, tx_date, tx_type, reference_id, description, currency_code, amount_currency, fx_rate_to_usd, amount_usd, created_at, created_by, reference_table, meta_json, effective_date";
+
 export async function workbookStep({
   companyId,
   fromDate,
@@ -226,7 +230,7 @@ export async function workbookStep({
   await fetch1("Factory Categories", `SELECT * FROM factory_categories WHERE company_id = ${cid} ORDER BY name`);
   await fetch1(
     "Factory Daybook",
-    `SELECT * FROM factory_daybook_entries WHERE company_id = ${cid} ${df("tx_date")} ORDER BY tx_date, id`
+    `SELECT ${DAYBOOK_COLUMNS} FROM factory_daybook_entries WHERE company_id = ${cid} ${df("tx_date")} ORDER BY tx_date, id`
   );
   await fetch1(
     "Daybook Entry Edits",

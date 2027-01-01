@@ -11,9 +11,9 @@ test("install locked private MCP artifact offline and load every public entry po
   const name = "hmd-system-connector";
   const lock = JSON.parse(readFileSync("package-lock.json", "utf8"));
   const entry = lock.packages["node_modules/" + name];
-  const file = lock.packages[""].devDependencies[name];
+  const file = lock.packages[""].dependencies[name];
   assert.equal(entry.resolved, file);
-  assert.equal(entry.dev, true);
+  assert.equal(entry.dev, undefined, "the live server needs the package");
   assert.equal(file, "file:vendor/" + name + "-" + entry.version + ".tgz");
   const archive = resolve(file.slice(5));
   assert.equal("sha512-" + createHash("sha512").update(readFileSync(archive)).digest("base64"), entry.integrity);

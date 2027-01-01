@@ -1,0 +1,7 @@
+{
+  "bump": "minor",
+  "created": "2026-12-30T07:21:39.208Z",
+  "changes": [
+    "Named people can ask Claude or ChatGPT about the ERP. It looks things up with each person's own permissions and cannot change anything. An administrator turns people on, and can switch the whole connection off, in Settings, AI assistant."
+  ]
+}
