@@ -162,7 +162,7 @@ function InventoryDrawer({
   return (
     <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
       <SheetTrigger asChild>
-        <Button variant="outline" className="h-11 flex-1 rounded-xl">
+        <Button variant="outline" size="touch" className="flex-1">
           <SlidersHorizontal className="me-2 h-4 w-4" /> {t("retail.retailInventoryFilters.filters")}
           {count ? " (" + count + ")" : ""}
         </Button>

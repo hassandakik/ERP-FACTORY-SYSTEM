@@ -3,17 +3,13 @@ import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 // Extracted from ./baleOrderSheetExport.ts
 import type { Cell as ExcelCell, FillPattern } from "exceljs";
 import { downloadBlob } from "@/lib/downloadBlob";
-import { exportFileName } from "@/lib/exportFile";
+import { exportFileName, loadExcelJs } from "@/lib/exportFile";
 import { hmdLogoPath } from "./utils";
-import type { BaleOrderSheetInput, ExcelJSModule } from "./baleOrderSheetExportTypes";
+import type { BaleOrderSheetInput } from "./baleOrderSheetExportTypes";
 import { getAppDate } from "@/lib/queryClientGetAppDate";
 
-export async function writeNoPriceBaleOrderSheet({
-  products,
-  categoryMap,
-  ExcelJSModule,
-}: BaleOrderSheetInput & { ExcelJSModule: ExcelJSModule }): Promise<void> {
-  const ExcelJS = ExcelJSModule.default ?? ExcelJSModule;
+export async function writeNoPriceBaleOrderSheet({ products, categoryMap }: BaleOrderSheetInput): Promise<void> {
+  const ExcelJS = await loadExcelJs();
 
   const today = getAppDate();
 

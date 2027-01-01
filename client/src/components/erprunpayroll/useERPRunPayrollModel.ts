@@ -1,7 +1,7 @@
 import { escapeHtml } from "@shared/escapeHtml";
 import { PRINT, reportPrintCss } from "@shared/printStyles";
 import { useMemo } from "react";
-import { exportFileName } from "@/lib/exportFile";
+import { exportFileName, loadStyledSheets } from "@/lib/exportFile";
 import { POPUP_BLOCKED_TOAST } from "@/lib/popupBlockedToast";
 import { printDocument } from "@/lib/printDocument";
 import type { PayrollRun } from "./types";
@@ -119,8 +119,7 @@ export function useERPRunPayrollModel() {
 
   // ── Excel export (payroll amounts) ─────────────────────────────────────────
   async function exportRunExcel(run: PayrollRun) {
-    const XLSXStyle = await import("xlsx-js-style");
-    const XLSX = XLSXStyle.default ?? XLSXStyle;
+    const XLSX = await loadStyledSheets();
 
     const items = run.items || [];
     const hasDed = items.some((it) => parseFloat(it.deduction || "0") > 0);

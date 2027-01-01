@@ -66,11 +66,11 @@ export function GlobalActiveUsersCounter({ viewer, role }: { viewer: string; rol
       <PopoverTrigger asChild>
         <Button
           variant="outline"
-          size="sm"
+          size="bar"
           data-testid="button-global-active-users"
           aria-label={label}
           title={label}
-          className="h-10 shrink-0 gap-1 px-1.5 sm:h-8 sm:px-2"
+          className="shrink-0 gap-1 px-1.5 sm:px-2"
         >
           <Users className="h-4 w-4 shrink-0 text-success-soft-foreground" aria-hidden="true" />
           <span className="text-xs font-semibold tabular-nums">{count ?? "—"}</span>{" "}
