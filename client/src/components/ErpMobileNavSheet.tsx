@@ -5,14 +5,10 @@ import { useQuery } from "@tanstack/react-query";
 import { SearchField } from "@/components/ui/search-field";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
-import {
-  ERP_PINNED_ITEMS,
-  ERP_UTILITY_ITEMS,
-  SETTINGS_HIDDEN_ROLES,
-  useErpVisibleSections,
-} from "@/components/AppSidebar";
+import { ERP_PINNED_ITEMS, SETTINGS_HIDDEN_ROLES, useErpVisibleSections } from "@/components/AppSidebar";
 import { useErpPrimaryDestinations } from "@/components/ErpMobileBottomNav";
 import { NAV_COLOR, type NavItem } from "@/components/sidebar/sidebarPrimitives";
+import { QUICK_ENTRY_LABEL, quickEntryItems } from "@/components/sidebar/quickEntry";
 import { useReportBuilderNavItems } from "@/components/sidebar/ReportBuilderNavLink";
 import { useConnectivity } from "@/contexts/ConnectivityContext";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -118,6 +114,7 @@ export function ErpMobileNavSheet({ user, open, onOpenChange }: ErpMobileNavShee
       if (existing) existing.items.push(...items);
       else result.push({ label, color, items });
     };
+    pushGroup(QUICK_ENTRY_LABEL, NAV_COLOR.pinned, quickEntryItems("erp", currentRole, isItemVisible));
     for (const group of PHONE_GROUP_ORDER) {
       const items = group.urls.flatMap((url) => {
         const item = byUrl.get(url);
@@ -135,7 +132,6 @@ export function ErpMobileNavSheet({ user, open, onOpenChange }: ErpMobileNavShee
         pushGroup(section.label, section.color, section.items.filter(keep));
       }
     }
-    pushGroup("Tools", NAV_COLOR.utility, ERP_UTILITY_ITEMS.filter(keep));
 
     const account: PhoneNavGroup["items"] = [];
     if (isItemVisible({ title: "Chat", url: "/chat", icon: MessageCircle })) {
@@ -230,7 +226,7 @@ export function ErpMobileNavSheet({ user, open, onOpenChange }: ErpMobileNavShee
               <ul className="space-y-0.5">
                 {group.items.map((item) => {
                   const Icon = item.icon;
-                  const active = currentPath === normalisePath(item.url);
+                  const active = !item.url.includes("?") && currentPath === normalisePath(item.url);
                   return (
                     <li key={item.url}>
                       <Link

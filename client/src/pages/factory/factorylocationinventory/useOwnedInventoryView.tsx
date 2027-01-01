@@ -1,4 +1,5 @@
 // Extracted from ./FactoryLocationInventoryProductTable.tsx
+import { PhoneFilterRow } from "@/components/ui/phone-filter-row";
 import { useMemo } from "react";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import type { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
@@ -102,10 +103,10 @@ export function HeaderFilterChips({
 }) {
   if (!headers) return null;
   return (
-    <div className="flex flex-wrap gap-1 print:hidden" aria-label={label}>
+    <PhoneFilterRow className="print:hidden" aria-label={label}>
       {fields.map((field) => (
         <span key={field}>{headers.render(field, "mobile")}</span>
       ))}
-    </div>
+    </PhoneFilterRow>
   );
 }

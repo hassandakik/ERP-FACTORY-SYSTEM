@@ -1,4 +1,5 @@
 import { ColumnFilterMenu } from "@/components/ui/column-filter-menu";
+import { PhoneFilterRow } from "@/components/ui/phone-filter-row";
 import { loadedColumnFacet, searchLoadedColumnFacet } from "@shared/loadedColumnHeaders";
 import {
   stockMovementMonthlyContract,
@@ -76,7 +77,7 @@ export function StockMovementMonthlyFilters({
     setEncoded(stockMovementMonthlyContract.encode(next) ?? "");
   };
   return (
-    <div className="flex flex-wrap gap-1" role="toolbar" aria-label={t("monthly-summary.monthlyStockMovementColumn")}>
+    <PhoneFilterRow role="toolbar" aria-label={t("monthly-summary.monthlyStockMovementColumn")}>
       {fields.map((field) => {
         const apply = (selection?: HeaderSelection) => {
           const next = { ...headers, filters: { ...headers.filters }, conditions: { ...headers.conditions } };
@@ -118,6 +119,6 @@ export function StockMovementMonthlyFilters({
           />
         );
       })}
-    </div>
+    </PhoneFilterRow>
   );
 }

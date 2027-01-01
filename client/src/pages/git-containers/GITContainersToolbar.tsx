@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { ChevronDown, Filter } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { PhoneMoreActions } from "@/components/ui/phone-filter-row";
 import { SearchField } from "@/components/ui/search-field";
 import { ContainerBulkActions } from "./ContainerBulkActions";
 import { GITContainersPopoverSection } from "./GITContainersSection";
@@ -68,18 +69,20 @@ export function GITContainersToolbar({
       />
       <FiltersButton {...{ showFilters, setShowFilters, isPhoneLayout, gitFilterCount }} />
 
-      <GITContainersPopoverSection colVis={colVis} otwHiddenCount={otwHiddenCount} toggleOtwCol={toggleOtwCol} />
+      <PhoneMoreActions>
+        <GITContainersPopoverSection colVis={colVis} otwHiddenCount={otwHiddenCount} toggleOtwCol={toggleOtwCol} />
 
-      <div className="empty:hidden max-sm:col-span-2 max-sm:*:w-full">{children}</div>
+        <div className="empty:hidden max-sm:col-span-2 max-sm:*:w-full">{children}</div>
 
-      <ContainerBulkActions
-        allowPrivilegedActions={!restrictedToCurrentCompany && !isProperties}
-        className="max-sm:col-span-2 max-sm:*:flex-1"
-        waSending={waSending}
-        onImportClick={() => fileInputRef.current?.click()}
-        onSendWhatsApp={voidAsync(sendToWhatsApp)}
-        onPrint={() => window.print()}
-      />
+        <ContainerBulkActions
+          allowPrivilegedActions={!restrictedToCurrentCompany && !isProperties}
+          className="max-sm:col-span-2 max-sm:*:flex-1"
+          waSending={waSending}
+          onImportClick={() => fileInputRef.current?.click()}
+          onSendWhatsApp={voidAsync(sendToWhatsApp)}
+          onPrint={() => window.print()}
+        />
+      </PhoneMoreActions>
     </div>
   );
 }

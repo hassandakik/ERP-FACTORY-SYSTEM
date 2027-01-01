@@ -13,6 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { StockFilterBar, StockStats, ZeroStockToggle } from "./stockViewPresentation";
 import { SearchField } from "@/components/ui/search-field";
+import { PhoneFilterRow } from "@/components/ui/phone-filter-row";
 import type { CombinedStockViewProps } from "./CombinedStockViewTypes";
 import { useCombinedInventoryHeaderFilters } from "./useCombinedInventoryHeaderFilters";
 import { useCombinedStockViewState } from "./useCombinedStockViewState";
@@ -115,14 +116,14 @@ function CombinedStockViewScoped({
       <Card className="w-full">
         {/* Keep header filters accessible from mobile cards and when the current result is empty. */}
         {!allInventoryLoading && (
-          <div
+          <PhoneFilterRow
             className={`flex flex-wrap items-center gap-2 border-b px-4 py-2 ${filteredCombinedRows.length ? "md:hidden phone-land:flex" : ""}`}
             aria-label={t("location-inventory.inventoryColumnFilters")}
           >
             {fields.map((field) => (
               <span key={field}>{menu(field, "mobile")}</span>
             ))}
-          </div>
+          </PhoneFilterRow>
         )}
         {/* Filters row */}
         <StockFilterBar>

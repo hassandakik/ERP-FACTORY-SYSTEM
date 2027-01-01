@@ -5,6 +5,7 @@ import {
   ErpMobileRecordList,
   ErpMobileSummaryGrid,
 } from "@/components/ui/erp-mobile-records";
+import { PhoneFilterRow } from "@/components/ui/phone-filter-row";
 import { useStockGroupsViewState, type StockGroupsViewProps } from "./useStockGroupsViewState";
 import { formatStockGroupQuantity, stockGroupOverviewColumns } from "./stockGroupOverviewHeaders";
 import { StockGroupsViewContent } from "./StockGroupsViewContent";
@@ -137,11 +138,11 @@ export function StockGroupsView(props: StockGroupsViewProps) {
 
         {groupSearchControls}
         {renderGroupHeader && (
-          <div className="flex flex-wrap gap-1" aria-label={t("location-inventory.stockGroupColumnFilters")}>
+          <PhoneFilterRow aria-label={t("location-inventory.stockGroupColumnFilters")}>
             {stockGroupOverviewColumns.fields.map((field) => (
               <span key={field}>{renderGroupHeader(field, "mobile")}</span>
             ))}
-          </div>
+          </PhoneFilterRow>
         )}
 
         {activeInventoryLoading ? (

@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu, type RowsExportColumn } from "@/components/export/RowsExportMenu";
 import { ErpListFilters } from "@/erp-core";
 import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
+import { PhoneFilterRow } from "@/components/ui/phone-filter-row";
 import {
   StockTransfersDialogSection,
   useStockTransfersState,
@@ -120,8 +121,8 @@ export default function StockTransfers(props: StockTransfersProps) {
         }
       />
 
-      <div
-        className="flex flex-wrap gap-1 rounded-lg border bg-card p-2"
+      <PhoneFilterRow
+        className="rounded-lg border bg-card p-2"
         role="toolbar"
         aria-label={mt("sales-tools-hub.stockTransferColumnControls")}
       >
@@ -130,7 +131,7 @@ export default function StockTransfers(props: StockTransfersProps) {
           .map((field) => (
             <StockTransferColumnFilter key={field} state={state} field={field} />
           ))}
-      </div>
+      </PhoneFilterRow>
 
       {state.headerFilters && (
         <Button type="button" variant="outline" size="sm" onClick={() => state.setHeaderFilters("")}>

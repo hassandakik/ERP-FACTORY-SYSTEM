@@ -27,7 +27,6 @@ vi.mock("@/components/AppSidebar", () => ({
   useErpVisibleSections: () => ({
     sections: [],
     visiblePinnedItems: [],
-    visibleUtilityItems: [],
     isItemVisible: () => true,
   }),
 }));

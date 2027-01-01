@@ -25,6 +25,7 @@ import { DaybookColumnFilter } from "./DaybookColumnFilter";
 import { daybookColumnFields } from "@shared/daybookColumnHeaders";
 import { API } from "@/lib/api/endpoints";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { PhoneFilterRow } from "@/components/ui/phone-filter-row";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { daybookCatalog } from "@/i18n/catalog/daybook";
 
@@ -106,12 +107,12 @@ export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
                   onToggle={() => m.setShowHidden(!m.showHidden)}
                   hiddenCount={m.hiddenRowIds.size}
                 />
-                <div className="flex flex-wrap gap-1 sm:hidden" data-testid="daybook-mobile-column-filters">
+                <PhoneFilterRow className="sm:hidden" data-testid="daybook-mobile-column-filters">
                   {columnHeader("date", "mobile")}
                   {columnHeader("type", "mobile")}
                   {columnHeader("description", "mobile")}
                   {!m.hideAmounts && columnHeader("amount", "mobile")}
-                </div>
+                </PhoneFilterRow>
                 {m.headerFilterQuery && (
                   <Button variant="ghost" size="sm" onClick={() => m.setHeaderFilterQuery("")}>
                     {t("daybook.clearColumnFilters")}

@@ -1,6 +1,6 @@
 import { renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { ERP_NAV_SECTIONS, ERP_PINNED_ITEMS, ERP_UTILITY_ITEMS } from "@/app/erpPageRegistry";
+import { ERP_NAV_SECTIONS, ERP_PINNED_ITEMS } from "@/app/erpPageRegistry";
 import {
   PROPERTIES_NAV_SECTIONS,
   PROPERTIES_PINNED_DEFAULTS,
@@ -17,7 +17,7 @@ const sectionTitles = (sections: readonly NavSection[]) =>
   sections.flatMap((section) => [section.label, ...section.items.map((item) => item.title)]);
 
 const MENU_TITLES = [
-  ...[...ERP_PINNED_ITEMS, ...ERP_UTILITY_ITEMS].map((item) => item.title),
+  ...ERP_PINNED_ITEMS.map((item) => item.title),
   ...sectionTitles(ERP_NAV_SECTIONS),
   ...[...PROPERTIES_PINNED_DEFAULTS, ...PROPERTIES_UTILITY_ITEMS].map((item) => item.title),
   ...sectionTitles(PROPERTIES_NAV_SECTIONS),

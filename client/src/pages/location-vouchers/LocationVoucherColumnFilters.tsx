@@ -1,4 +1,5 @@
 import { ColumnFilterMenu } from "@/components/ui/column-filter-menu";
+import { PhoneFilterRow } from "@/components/ui/phone-filter-row";
 import type { HeaderSelection } from "@shared/columnHeaderFilters";
 import { loadedColumnFacet, searchLoadedColumnFacet } from "@shared/loadedColumnHeaders";
 import {
@@ -75,8 +76,8 @@ export function LocationVoucherColumnFilters({
   };
 
   return (
-    <div
-      className="flex flex-wrap gap-1 rounded-lg border bg-card p-2"
+    <PhoneFilterRow
+      className="rounded-lg border bg-card p-2"
       role="toolbar"
       aria-label={t("voucher-lists.locationVoucherColumnControls")}
     >
@@ -117,6 +118,6 @@ export function LocationVoucherColumnFilters({
           />
         );
       })}
-    </div>
+    </PhoneFilterRow>
   );
 }

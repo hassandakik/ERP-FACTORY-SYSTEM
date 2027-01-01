@@ -4,6 +4,7 @@ import { labelSet } from "@/i18n/labelSet";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
+import { PhoneFilterRow } from "@/components/ui/phone-filter-row";
 import { TrendingUp } from "lucide-react";
 import {
   FactoryBrokerVisualStatementTableHeaderSection,
@@ -85,12 +86,12 @@ export function FactoryBrokerContainersCard({
             </button>
           </div>
         )}
-        <div
-          className="mb-3 flex flex-wrap gap-1 md:hidden print:hidden"
+        <PhoneFilterRow
+          className="mb-3 md:hidden print:hidden"
           aria-label={mt("factory-suppliers.brokerStatementColumnFilters")}
         >
           {brokerContainerColumns.fields.map((field) => headers.render(field, "mobile"))}
-        </div>
+        </PhoneFilterRow>
         {statement.containers?.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             {mtNode("factory-suppliers.noContainersFoundFor2", {

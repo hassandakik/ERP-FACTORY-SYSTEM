@@ -29,7 +29,7 @@ vi.mock("@/components/AppSidebar", async () => {
   return {
     ...actual,
     useErpVisibleSections: () => ({
-      sections: actual.ERP_NAV_SECTIONS.filter((section) => !section.devOnly),
+      sections: actual.ERP_NAV_SECTIONS,
       isItemVisible: (item: { url: string }) => !hiddenUrls.has(item.url),
     }),
   };
