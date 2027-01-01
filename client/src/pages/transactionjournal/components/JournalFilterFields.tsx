@@ -21,7 +21,9 @@ export function CompanyFilter({ model }: { model: TransactionJournalModel }) {
   const { t: mt } = useModuleTranslation(transactionJournalCatalog);
   return (
     <div className="w-full min-w-0 space-y-1.5 sm:w-auto">
-      <Label className="text-[11px] font-semibold text-muted-foreground">{mt("transaction-journal.companies")}</Label>
+      <Label className="block text-[11px] font-semibold text-muted-foreground">
+        {mt("transaction-journal.companies")}
+      </Label>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button

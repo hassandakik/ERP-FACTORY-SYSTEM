@@ -63,8 +63,8 @@ describe("Accounts Overview display groups", () => {
   it("expands a group to its members in layout order", async () => {
     const page = open();
     await page.user.click(await screen.findByTestId("row-account-display:group:kaz"));
-    expect(screen.getByTestId("row-account-ledger-3")).toHaveTextContent("Cash in Hand#3$ 400Dr");
-    expect(screen.getByTestId("row-account-ledger-12")).toHaveTextContent("Airtel Float#12$ 150Cr");
+    expect(screen.getByTestId("row-account-ledger-3")).toHaveTextContent("Cash in Hand#3Debit$ 400Dr");
+    expect(screen.getByTestId("row-account-ledger-12")).toHaveTextContent("Airtel Float#12Credit$ 150Cr");
     expect(rows().slice(0, 3)).toEqual([
       "row-account-display:group:kaz",
       "row-account-ledger-3",

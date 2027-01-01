@@ -31,7 +31,7 @@ export function StockItemsMobileList({
   const { selectedIds, allPageSelected, selectAll: handleSelectAll, selectItem: handleSelectItem } = selection;
   const { gradeName: getGradeName, categoryName: getCategoryName } = lookups;
   return (
-    <div className="stock-items-mobile-list md:hidden phone-land:block space-y-2">
+    <div className="stock-items-mobile-list md:hidden phone-land:block space-y-2 p-3">
       <SelectAllItems allPageSelected={allPageSelected} handleSelectAll={handleSelectAll} />
       {displayItems.length === 0 ? (
         <div className="text-center py-8 text-muted-foreground">
@@ -137,7 +137,7 @@ function StockItemMobileBadges({
   return (
     <div className="flex flex-wrap gap-1.5 mt-2">
       <Badge
-        variant={item.active ? "default" : "secondary"}
+        variant={item.active ? "success" : "secondary"}
         className="text-xs"
         data-testid={`status-mobile-${item.id}`}
       >

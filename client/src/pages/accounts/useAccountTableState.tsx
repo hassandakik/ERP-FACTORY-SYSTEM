@@ -1,3 +1,4 @@
+import type { useAccountDisplayOrder } from "@/hooks/useAccountDisplayOrder";
 // Extracted from ./AccountTable.tsx
 import { useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,12 @@ const accountDirectoryColumns = defineLoadedTableColumns(
   }
 );
 
+/** Arranging the accounts by hand; useAccountDisplayOrder supplies it. */
+export type AccountOrderControls = Pick<
+  ReturnType<typeof useAccountDisplayOrder>,
+  "canArrange" | "arranging" | "setArranging" | "isSaving" | "swap" | "move"
+>;
+
 export interface AccountTableProps {
   filteredAccounts: Account[];
   expandedParents: Set<string>;
@@ -36,21 +43,13 @@ export interface AccountTableProps {
   formatAmount: (amt: number) => string;
   onEdit?: (account: Account) => void;
   displayLayout?: AccountDisplayLayout;
-  canArrange?: boolean;
-  arranging?: boolean;
-  onArrangeChange?: (next: boolean) => void;
-  onSwap?: (key: string, targetKey: string) => void;
-  onMove?: (key: string, targetKey: string) => void;
-  isSavingOrder?: boolean;
+  order: AccountOrderControls;
   searchActive?: boolean;
   filterScope: string;
 }
 
 export function useAccountTableState(
-  arranging: Exclude<AccountTableProps["arranging"], undefined>,
-  canArrange: Exclude<AccountTableProps["canArrange"], undefined>,
-  isSavingOrder: Exclude<AccountTableProps["isSavingOrder"], undefined>,
-  onSwap: AccountTableProps["onSwap"],
+  { arranging, canArrange, isSaving, swap }: AccountOrderControls,
   displayLayout: AccountTableProps["displayLayout"],
   filteredAccounts: AccountTableProps["filteredAccounts"],
   filterScope: string
@@ -97,7 +96,7 @@ export function useAccountTableState(
     () => (arranging && canArrange ? indexMoveTargets(parents, childMap) : null),
     [arranging, canArrange, parents, childMap]
   );
-  const moveButtons = (account: Account) => renderMoveButtons(account, moveTargets, isSavingOrder, onSwap);
+  const moveButtons = (account: Account) => renderMoveButtons(account, moveTargets, isSaving, swap);
   return {
     fmtBalance,
     showZeroBalances,
@@ -116,7 +115,7 @@ function renderMoveButtons(
   account: Account,
   moveTargets: ReturnType<typeof indexMoveTargets> | null,
   isSavingOrder: boolean,
-  onSwap: AccountTableProps["onSwap"]
+  onSwap: AccountOrderControls["swap"]
 ) {
   const key = layoutKey(account);
   const target = moveTargets?.get(account);
@@ -131,7 +130,7 @@ function renderMoveButtons(
         className="h-7 w-7"
         aria-label={accountsText("accounts.moveUpText", { name: account.name })}
         disabled={!previousKey || isSavingOrder}
-        onClick={() => previousKey && onSwap?.(key, previousKey)}
+        onClick={() => previousKey && onSwap(key, previousKey)}
       >
         <ArrowUp className="h-3.5 w-3.5" />
       </Button>
@@ -141,7 +140,7 @@ function renderMoveButtons(
         className="h-7 w-7"
         aria-label={accountsText("accounts.moveDownText", { name: account.name })}
         disabled={!nextKey || isSavingOrder}
-        onClick={() => nextKey && onSwap?.(key, nextKey)}
+        onClick={() => nextKey && onSwap(key, nextKey)}
       >
         <ArrowDown className="h-3.5 w-3.5" />
       </Button>

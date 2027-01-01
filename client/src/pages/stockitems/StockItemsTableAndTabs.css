@@ -1,13 +1,4 @@
 /* Extracted from ./StockItemsModern.css */
-.dark .stock-items-table-shell thead tr {
-  background: linear-gradient(110deg, hsl(var(--shell-hue) 35% 25%), hsl(var(--shell-hue) 31% 20%)) !important;
-}
-.stock-items-table-shell thead th {
-  padding-top: 12px;
-  padding-bottom: 12px;
-  font-weight: 650;
-  white-space: nowrap;
-}
 .stock-items-table-shell tbody tr {
   border-color: var(--stock-stroke);
 }
@@ -17,9 +8,6 @@
 .stock-items-table-shell tbody td {
   padding-top: 13px;
   padding-bottom: 13px;
-}
-.stock-items-table-shell tfoot tr {
-  background: var(--stock-tint);
 }
 .stock-items-name-cell {
   display: flex;
@@ -42,7 +30,6 @@
   color: hsl(var(--shell-hue) 100% 83%);
   background: linear-gradient(130deg, hsl(var(--shell-hue) 52% 40%), hsl(var(--shell-hue) 39% 23%));
 }
-.stock-items-group-pill,
 .stock-items-category-pill {
   display: inline-flex;
   align-items: center;
@@ -144,49 +131,6 @@
   background: var(--stock-panel);
   border-color: var(--stock-stroke);
   box-shadow: 0 4px 15px hsl(var(--shell-hue) 55% 30% / 0.055);
-}
-@media (max-width: 680px) {
-  .stock-items-hero {
-    padding: 15px 13px 10px;
-    border-radius: 17px;
-  }
-  .stock-items-hero-art {
-    right: -16px;
-    top: 0;
-    opacity: 0.16;
-  }
-  .stock-items-metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 9px;
-  }
-  .stock-items-metric {
-    padding: 12px;
-    min-height: 78px;
-    gap: 9px;
-  }
-  .stock-items-metric-icon {
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
-  }
-  .stock-items-metric-icon svg {
-    width: 20px;
-    height: 20px;
-  }
-  .stock-items-metric-value {
-    font-size: 1.45rem;
-  }
-  .stock-items-metric-label {
-    font-size: 0.72rem;
-  }
-  .stock-items-sparkline {
-    display: none;
-  }
-}
-@media (max-width: 380px) {
-  .stock-items-metrics {
-    grid-template-columns: 1fr;
-  }
 } /* Phones and touch screens keep the 44px touch target the mobile checks require. */
 @media (max-width: 767px), (pointer: coarse) {
   .stock-items-search-input,

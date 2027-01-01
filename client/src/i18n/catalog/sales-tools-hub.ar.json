@@ -41,5 +41,7 @@
   "sales-tools-hub.transfers": "التحويلات",
   "sales-tools-hub.tryAdjustingYourSearch": "جرّب تعديل البحث أو النطاق الزمني",
   "sales-tools-hub.tryAgain": "حاول مرة أخرى",
-  "sales-tools-hub.voucher": "سند"
+  "sales-tools-hub.voucher": "سند",
+  "sales-tools-hub.quantity": "الكمية",
+  "sales-tools-hub.quantityMoved": "الكمية المنقولة"
 }

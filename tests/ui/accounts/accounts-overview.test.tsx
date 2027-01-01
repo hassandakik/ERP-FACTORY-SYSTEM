@@ -57,11 +57,13 @@ describe("Creating a ledger account", () => {
 describe("Accounts Overview list", () => {
   it("lists each account with its signed balance and counts accounts that carry one", async () => {
     open();
-    expect(await screen.findByTestId("row-account-customer-7")).toHaveTextContent("Diallo Trading#7$ 1,250.50Dr");
-    expect(row("row-account-supplier-4")).toHaveTextContent("Kano Mills#4$ 300Cr");
+    expect(await screen.findByTestId("row-account-customer-7")).toHaveTextContent("Diallo Trading#7Debit$ 1,250.50Dr");
+    expect(row("row-account-supplier-4")).toHaveTextContent("Kano Mills#4Credit$ 300Cr");
     expect(screen.queryByTestId("row-account-ledger-9")).toBeNull();
     expect(screen.getByTestId("accounts-total-count")).toHaveTextContent("4");
     expect(screen.getByTestId("accounts-with-balance-count")).toHaveTextContent("3");
+    expect(screen.getByTestId("accounts-debit-count")).toHaveTextContent("2");
+    expect(screen.getByTestId("accounts-credit-count")).toHaveTextContent("1");
   });
 
   it("shows zero-balance accounts on request", async () => {
@@ -129,6 +131,8 @@ describe("Accounts Overview list", () => {
     });
     expect(await screen.findByTestId("row-account-customer-7")).not.toHaveTextContent("1,250.50");
     expect(screen.queryByTestId("accounts-with-balance-count")).toBeNull();
+    expect(screen.queryByTestId("accounts-debit-count")).toBeNull();
+    expect(screen.getByTestId("row-account-customer-7")).not.toHaveTextContent("Debit");
   });
 });
 
