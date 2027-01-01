@@ -11,14 +11,13 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { MobileBarcodeScanner } from "@/components/MobileBarcodeScanner";
-import { formatNum } from "./utils";
 import type { FactoryPosModel } from "./useFactoryPosModel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 export function FactoryPosProductBrowser({ model }: { model: FactoryPosModel }) {
   const { t, tNode } = useModuleTranslation(factorySalesCatalog);
-  const { ccPrefix, filteredInventory } = model;
+  const { money, filteredInventory } = model;
   return (
     <div className="sticky top-4 flex w-full flex-col gap-3 self-start lg:w-96">
       <Card className="rounded-2xl border-border/70 p-4 shadow-sm">
@@ -90,12 +89,7 @@ export function FactoryPosProductBrowser({ model }: { model: FactoryPosModel }) 
                       <div className="text-xs text-muted-foreground flex items-center gap-2 flex-wrap">
                         {item.articleCode && <span className="font-mono">{item.articleCode}</span>}
                         <span>{tNode("factory-sales.stock3", { quantity: item.quantity })}</span>
-                        {price > 0 && (
-                          <span className="font-semibold">
-                            {ccPrefix}
-                            {formatNum(price)}
-                          </span>
-                        )}
+                        {price > 0 && <span className="font-semibold">{money(price)}</span>}
                       </div>
                     </div>
                     <div className="shrink-0 flex items-center gap-1.5">

@@ -1,5 +1,4 @@
 import type { Location } from "@/pages/factory/factorylocationinventory/types";
-import "./FactoryLocationInventoryRedesign.css";
 import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -39,12 +38,11 @@ export function FactoryLocationInventoryLocationView({ inventory }: { inventory:
     setRenameInput,
   } = inventory;
   return (
-    <div className="factory-location-inventory inventory-location-view p-4 md:p-6 w-full space-y-6">
+    <div className="p-4 md:p-6 w-full space-y-6">
       {/* Header */}
       <PageHeader title={t("factory-stock.locationInventory")} subtitle={t("factory-stock.ownedInventoryByLocation")}>
         <ExportButton
           size="sm"
-          className="inventory-export-button"
           label={t("factory-stock.exportExcelAllLocations")}
           onClick={voidAsync(async () => {
             const p = new URLSearchParams({ view: "book" });
@@ -68,9 +66,9 @@ export function FactoryLocationInventoryLocationView({ inventory }: { inventory:
       </PageHeader>
 
       {/* Location selector */}
-      <div className="inventory-location-shell rounded-2xl border bg-card/30 overflow-hidden">
+      <div className="overflow-hidden rounded-2xl border bg-card shadow-xs">
         <div className="border-b px-4 py-3 sm:px-5">
-          <div className="inventory-selector-label flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-brand-soft-foreground">
             <MapPin className="h-3.5 w-3.5" />
             {t("factory-stock.selectLocation2")}
           </div>
@@ -82,7 +80,7 @@ export function FactoryLocationInventoryLocationView({ inventory }: { inventory:
               placeholder={t("factory-stock.searchLocations")}
               value={locationSearch}
               onValueChange={setLocationSearch}
-              className="inventory-search-input h-9 text-sm"
+              className="h-9 text-sm"
               data-testid="input-search-locations"
               showClear={false}
               clearOnEscape={false}
@@ -110,11 +108,11 @@ export function FactoryLocationInventoryLocationView({ inventory }: { inventory:
               {filteredLocations.map((location) => (
                 <div
                   key={location.id}
-                  className="inventory-location-card group relative flex min-h-[90px] cursor-pointer items-center gap-3 rounded-xl border bg-background px-3.5 py-3 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
+                  className="group relative flex min-h-20 cursor-pointer items-center gap-3 rounded-xl border bg-background p-3 shadow-xs transition-all hover:border-primary/50 hover:shadow-md motion-reduce:transition-none"
                   {...activationProps(() => handleLocationClick(location), { role: null })}
                   data-testid={`row-location-${location.id}`}
                 >
-                  <div className="inventory-location-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand-soft-foreground">
                     <MapPin className="h-5 w-5" />
                   </div>
                   <div className="min-w-0 flex-1">
@@ -135,7 +133,7 @@ export function FactoryLocationInventoryLocationView({ inventory }: { inventory:
                       <Pencil className="h-3.5 w-3.5" />
                     </Button>
                   )}
-                  <ChevronRight className="inventory-location-chevron h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground rtl:-scale-x-100" />
+                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground group-hover:text-foreground rtl:-scale-x-100" />
                 </div>
               ))}
             </div>
@@ -165,9 +163,7 @@ function LocationInventorySection({ locations }: { locations: Location[] }) {
   const { t, tNode } = useModuleTranslation(factoryStockCatalog);
   return (
     <div>
-      <div className="inventory-selector-title text-lg font-semibold tracking-tight">
-        {t("factory-stock.locationInventory")}
-      </div>
+      <div className="text-lg font-semibold tracking-tight">{t("factory-stock.locationInventory")}</div>
       <p className="text-xs text-muted-foreground mt-0.5">
         {tNode("factory-stock.locationsAvailable", { count: locations.length })}
       </p>

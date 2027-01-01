@@ -6,8 +6,6 @@ import { DirectoryChunks } from "@/components/DirectoryChunks";
 import { formatMoneyNumber, formatMoneyDisplay } from "@/lib/moneyDisplay";
 import { PropertiesPaymentsPremium } from "./property-rental/components/PropertiesPaymentsPremium";
 import { RentalPaymentDeleteDialog } from "./property-rental/components/RentalPaymentDeleteDialog";
-import "./property-rental/propertiesPaymentsPremium.css";
-import "./property-rental/propertiesPaymentsRecords.css";
 import { type Props } from "./RentalPaymentsLogModel";
 import { useRentalPaymentsLogState } from "./useRentalPaymentsLogState";
 import { RentalPaymentsLogRow } from "./RentalPaymentsLogRow";

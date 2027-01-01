@@ -102,7 +102,7 @@ export function createFactoryLocationProductRowRenderer(
     return (
       <tr
         key={prod.productId}
-        className={`inventory-product-row border-t h-12 ${proformaMode && isSelected ? "bg-primary/5" : ""}`}
+        className={`h-12 transition-colors *:border-b hover:bg-primary/5 ${proformaMode && isSelected ? "bg-primary/5" : "even:bg-muted/40"}`}
         data-testid={`row-product${testIdSuffix}-${prod.productId}`}
       >
         {proformaMode && (
@@ -125,7 +125,7 @@ export function createFactoryLocationProductRowRenderer(
           <td className="px-3">
             <Badge
               variant="outline"
-              className={`inventory-category-badge text-xs font-medium no-default-active-elevate whitespace-nowrap ${catColor(prod.category)}`}
+              className={`text-xs font-medium no-default-active-elevate whitespace-nowrap ${catColor(prod.category)}`}
             >
               {prod.category || <FactoryStockMessage k="factory-stock.uncategorized" />}
             </Badge>

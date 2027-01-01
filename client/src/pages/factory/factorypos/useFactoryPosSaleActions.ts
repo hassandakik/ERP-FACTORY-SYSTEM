@@ -11,6 +11,17 @@ import { MAX_REF_SACS_PER_SALE } from "@shared/factoryRefSacPos";
 import { useFactoryPosSaleMutations } from "./useFactoryPosSaleMutations";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
+import { formatMoneyWithCode, formatUsdReceipt } from "@/lib/moneyDisplay";
+
+/** A receipt number: no minus sign, decimals only when there are some. */
+function fmtPrint(n: number, prefix = "") {
+  const fixed = Math.abs(n).toFixed(2);
+  const clean = fixed.replace(/\.00$/, "");
+  const parts = clean.split(".");
+  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const num = parts.join(".");
+  return prefix ? prefix + "\u00A0" + num : num;
+}
 
 export function useFactoryPosSaleActions({
   cashAccountId,
@@ -119,7 +130,7 @@ export function useFactoryPosSaleActions({
   const totalWeight = validRows.reduce((s, r) => s + r.quantity * r.weightPerBale, 0);
   const totalExpenseAmount = expenseRows.reduce((s, e) => s + (parseFloat(e.amount) || 0), 0);
   const netTotal = total - totalExpenseAmount;
-  const ccPrefix = currencyCode !== "USD" ? `${currencyCode} ` : "$";
+  const money = (amount: number) => formatMoneyWithCode(amount, currencyCode);
 
   // Expense row helpers
   const addExpenseRow = () =>
@@ -129,15 +140,7 @@ export function useFactoryPosSaleActions({
     setExpenseRows((prev) => prev.map((e, i) => (i === idx ? { ...e, [field]: value } : e)));
 
   // ---- Print ----
-  const fmtPrint = (n: number, prefix = "") => {
-    const fixed = Math.abs(n).toFixed(2);
-    const clean = fixed.replace(/\.00$/, "");
-    const parts = clean.split(".");
-    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-    const num = parts.join(".");
-    return prefix ? prefix + "\u00A0" + num : num;
-  };
-  const fmtPrintAmt = (n: number) => fmtPrint(n, ccPrefix);
+  const fmtPrintAmt = (n: number) => (currencyCode === "USD" ? formatUsdReceipt(n) : fmtPrint(n, `${currencyCode} `));
 
   const handlePrint = useReactToPrint({
     contentRef: printRef,
@@ -146,7 +149,7 @@ export function useFactoryPosSaleActions({
   });
   // ---- Mutations ----
   const { saleMutation, editMutation, voidMutation } = useFactoryPosSaleMutations({
-    ccPrefix,
+    money,
     currencyCode,
     customerName,
     editSaleData,
@@ -247,7 +250,7 @@ export function useFactoryPosSaleActions({
   const mobileRow = mobileRowEditIdx !== null ? rows[mobileRowEditIdx] : null;
   return {
     addExpenseRow,
-    ccPrefix,
+    money,
     deleteRow,
     editMutation,
     fmtPrint,

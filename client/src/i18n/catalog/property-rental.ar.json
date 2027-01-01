@@ -184,6 +184,7 @@
   "property-rental.outstanding2": "المستحق",
   "property-rental.owedByTenants": "مستحق على المستأجرين",
   "property-rental.owedToTenant": "مستحق للمستأجر",
+  "property-rental.credit": "دائن",
   "property-rental.owedToTenants": "مستحق للمستأجرين",
   "property-rental.paid": "مدفوع · {fmtMoneyCurrency}",
   "property-rental.paid2": "مدفوع",

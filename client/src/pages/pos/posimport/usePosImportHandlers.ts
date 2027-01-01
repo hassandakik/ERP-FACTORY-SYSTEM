@@ -6,6 +6,7 @@ import { usePosImportState } from "./usePosImportState";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
+import { formatUsd } from "@/lib/moneyDisplay";
 
 export function usePosImportHandlers({
   applicableExchangeRate,
@@ -118,7 +119,7 @@ export function usePosImportHandlers({
         title: t("pos.usePosImportHandlers.creditSaleImportSuccessful"),
         description: t("pos.usePosImportHandlers.itemsImportedTotalTo", {
           itemsCount: String(data.itemsCount),
-          totalSales: String(data.totalSales),
+          totalSales: formatUsd(data.totalSales),
           customerName: String(data.customerName),
         }),
       });

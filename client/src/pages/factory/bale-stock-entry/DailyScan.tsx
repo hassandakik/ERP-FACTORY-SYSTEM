@@ -45,7 +45,7 @@ export default function DailyScan() {
   } = useDailyScanState();
 
   return (
-    <div className="daily-scan-modern space-y-4 pt-4 relative">
+    <div className="space-y-4 pt-4 relative">
       {/* ── Date navigation ── */}
       <DailyScanSection
         handleExport={handleExport}
@@ -61,14 +61,14 @@ export default function DailyScan() {
       />
 
       {/* ── Scan input ── */}
-      <div className="daily-scan-scanner flex gap-2">
+      <div className="flex gap-2">
         <Input
           ref={scanRef}
           value={scanInput}
           onChange={(e) => setScanInput(e.target.value)}
           onKeyDown={voidAsync((e) => e.key === "Enter" && handleScan())}
           placeholder={t("factory-production.scanBaleRefCode")}
-          className="daily-scan-input font-mono"
+          className="h-12 border-2 border-primary/50 bg-card font-mono text-base"
           data-testid="input-daily-scan-ref"
           disabled={scanning}
         />
@@ -119,7 +119,7 @@ function ScanButton({
   const { t } = useModuleTranslation(factoryProductionCatalog);
   return (
     <Button
-      className="daily-scan-submit"
+      className="h-12"
       onClick={() => void handleScan()}
       disabled={scanning || !scanInput.trim()}
       data-testid="button-daily-scan-submit"

@@ -118,7 +118,7 @@ export function StockTransferDesktopItemCell({ model, index }: { model: StockTra
         onBlur={closeOnBlur}
         onKeyDown={handleKeyDown}
         placeholder={t("vouchers.typeToSearch")}
-        className="w-full h-full px-3 bg-transparent outline-hidden focus:bg-accent/20"
+        className="w-full h-full px-3 text-sm bg-transparent outline-hidden focus:bg-accent/20 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         data-testid={`input-item-name-${index}`}
       />
     </div>

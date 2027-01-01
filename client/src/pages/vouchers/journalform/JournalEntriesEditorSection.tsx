@@ -174,7 +174,7 @@ export function JournalEntriesEditorSection({ model, scheduleAccountBlur }: Jour
     },
   ];
   return (
-    <div className="voucher-journal-table hidden sm:block border rounded-xl overflow-hidden overflow-x-auto">
+    <div className="hidden sm:block border rounded-lg overflow-hidden overflow-x-auto">
       <DataTable
         mobileLayout="scroll"
         className="w-full min-w-[500px]"

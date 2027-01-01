@@ -231,7 +231,7 @@ export function UserNotesPanel() {
             data-testid="button-open-user-notes"
             aria-label={t("panels.myNotes")}
             style={{ left: pos.x, top: pos.y }}
-            className={`${anchored ? "" : "invisible "}group fixed z-50 flex items-center gap-2 rounded-full bg-primary text-primary-foreground shadow-md px-3 py-2 opacity-30 hover:opacity-100 transition-all duration-300 ease-in-out overflow-hidden max-w-9 hover:max-w-[120px] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring select-none cursor-grab active:cursor-grabbing`}
+            className={`${anchored ? "" : "invisible "}no-print group fixed z-50 flex items-center gap-2 rounded-full bg-primary text-primary-foreground shadow-md px-3 py-2 opacity-30 hover:opacity-100 transition-all duration-300 ease-in-out overflow-hidden max-w-9 hover:max-w-[120px] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring select-none cursor-grab active:cursor-grabbing`}
           >
             <NotebookPen className="h-4 w-4 shrink-0" />
             <span className="text-sm font-medium whitespace-nowrap opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity duration-200 delay-100">

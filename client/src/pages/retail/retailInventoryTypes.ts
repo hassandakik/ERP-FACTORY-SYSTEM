@@ -1,3 +1,4 @@
+import { formatUsd } from "@/lib/moneyDisplay";
 import { formatNumber } from "@/lib/format/numbers";
 import { retailText } from "@/i18n/catalog/retail";
 export const DEFAULT_RETAIL_STOCK_STATUS = "in";
@@ -178,6 +179,11 @@ export async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> 
 
 export function money(value: number) {
   return formatNumber(value || 0, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+/** One selling price, or the lowest and highest: "$5.00 – $7.50". */
+export function priceRangeText(min: number, max: number) {
+  return max === min ? formatUsd(min) : `${formatUsd(min)} – ${formatUsd(max)}`;
 }
 
 export function buildInternalProductCode(name: string, brand: string) {

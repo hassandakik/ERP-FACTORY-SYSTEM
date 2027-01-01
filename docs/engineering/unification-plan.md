@@ -76,7 +76,7 @@ These have no agreed shared version yet. Each gets one, then a rule.
 | Currency signs, charge currencies and avatar colours | `shared/currencyCatalog.ts`, `client/src/lib/avatars.ts` | Nothing |
 | Status, type and role badges | `client/src/lib/statusColors.ts` | Solid fills and chart categories |
 | Colours written on a page (`bg-blue-600`) | The tokens in `client/src/styles/foundation/index-theme-tokens.css` and `index-brand-tone-tokens.css`: `brand` for the module colour, `success`, `warning`, `destructive`, `ink` for dark panels, `tone-*` where colours only tell things apart | Nothing: the `theme-token-ratchet` baseline is 0 |
-| Colours in the stylesheet of one page | `hsl(var(--shell-hue) ...)`, which follows the module | The stylesheets themselves: 32 hold layout as well as colour. Move one page at a time |
+| Stylesheets of one page | Shared pieces such as `PageHeader`, `StatCard`, `Card` and `DataTable`, with the shared tokens for colour | Nothing: the 32 page stylesheets are gone and the `theme-token-ratchet` baseline is 0 |
 | Dollar amounts, page titles, tabs, buttons and browser export code | `formatUsd` in `@/lib/format`, `PageHeader` or `PlainPageTitle`, `useHubQueryState`, the sizes of `Button`, `@/lib/exportFile` | Nothing: the UI ratchet is at 0 for all five. Two tab groups inside a pop-up say why they are not in the address |
 | Tables | `DataTable` from `@/components/ui/data-table` | 17, listed [below](#left-on-purpose). The `raw-table` UI ratchet fails on a new one |
 | Pop-up forms | `FormDialog` from `@/components/form-dialog/FormDialog` | 12, listed [below](#left-on-purpose). The `ad-hoc-dialog-form` UI ratchet fails on a new one |

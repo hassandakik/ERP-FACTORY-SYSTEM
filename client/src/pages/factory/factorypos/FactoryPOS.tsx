@@ -20,7 +20,6 @@ import { FactoryPosCartTable } from "./FactoryPosCartTable";
 import { FactoryPosProductBrowser } from "./FactoryPosProductBrowser";
 import { FactoryPosMobileSheets } from "./FactoryPosMobileSheets";
 import { FactoryPosDialogs, FactoryPosHistory } from "./FactoryPosHistoryAndDialogs";
-import { formatNum } from "./utils";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
@@ -129,10 +128,7 @@ function TotalSection({ model }: { model: ReturnType<typeof useFactoryPosModel> 
   return (
     <div className="min-w-0">
       <p className="text-xs font-medium text-muted-foreground">{t("factory-sales.total")}</p>
-      <p className="mt-1 truncate text-2xl font-bold tabular-nums">
-        {model.ccPrefix}
-        {formatNum(model.total)}
-      </p>
+      <p className="mt-1 truncate text-2xl font-bold tabular-nums">{model.money(model.total)}</p>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 // Extracted from ./AccountMigration.tsx to keep that module under the source-size cap.
 import { statusPillClass } from "@/lib/statusColors";
-import { formatFixed } from "@/lib/format";
+import { formatUsd } from "@/lib/moneyDisplay";
 import { X } from "lucide-react";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import type { Company, LedgerAccount } from "@shared/schema";
@@ -74,7 +74,7 @@ export interface ExecuteResult {
 }
 
 export function fmtSigned(n: number) {
-  return `$ ${formatFixed(Math.abs(n))} ${n < 0 ? "Cr" : "Dr"}`;
+  return `${formatUsd(Math.abs(n))} ${n < 0 ? "Cr" : "Dr"}`;
 }
 
 export function CompanyBadge({ company }: { company?: Company }) {

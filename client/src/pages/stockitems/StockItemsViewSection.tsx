@@ -1,8 +1,10 @@
 // Extracted from ./StockItemsView.tsx to keep that module under the source-size cap.
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Edit, Package } from "lucide-react";
+import { Edit } from "lucide-react";
+import { StockItemIcon, StockItemStatusBadge } from "./StockItemListParts";
 import { PAGE_SIZE } from "./utils";
 import { StockGroupTag } from "./StockGroupTag";
 import { PaginationBar } from "@/components/PaginationBar";
@@ -30,13 +32,18 @@ export function StockItemsViewSection({
   return (
     <div className="hidden p-3 md:block phone-land:hidden sm:p-4">
       {displayItems.length === 0 ? (
-        <div className="stock-items-empty-state py-16 text-center text-muted-foreground">
+        <div className="rounded-lg border bg-card py-16 text-center text-muted-foreground">
           {debouncedSearch ? t("stock-items.noItemsMatchYour") : t("stock-items.noStockItemsFound")}
         </div>
       ) : (
-        <div className="stock-items-grid">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-4">
           {displayItems.map((item) => (
-            <article key={item.id} className="stock-items-grid-card" data-testid={"grid-stock-item-" + item.id}>
+            <Card
+              key={item.id}
+              role="article"
+              className="flex flex-col justify-between gap-4 p-4"
+              data-testid={"grid-stock-item-" + item.id}
+            >
               <div className="flex items-start gap-3">
                 <StopRowActivation className="pt-1">
                   <Checkbox
@@ -45,9 +52,7 @@ export function StockItemsViewSection({
                     aria-label={stockItemsText("stock-items.selectName", { name: item.name })}
                   />
                 </StopRowActivation>
-                <span className="stock-items-row-icon">
-                  <Package className="h-5 w-5" aria-hidden="true" />
-                </span>
+                <StockItemIcon />
                 <StockItemName handleStockItemClick={handleStockItemClick} item={item} />
               </div>
               <div className="flex flex-wrap gap-2">
@@ -56,7 +61,7 @@ export function StockItemsViewSection({
                 )}
                 {getGradeName(item.gradeId) && <Badge variant="outline">{getGradeName(item.gradeId)}</Badge>}
                 {getCategoryName(item.categoryId) && (
-                  <Badge variant="secondary" className="stock-items-category-pill">
+                  <Badge variant="secondary" className="max-w-full whitespace-normal">
                     {getCategoryName(item.categoryId)}
                   </Badge>
                 )}
@@ -66,22 +71,12 @@ export function StockItemsViewSection({
                   </Badge>
                 ))}
               </div>
-              <div className="stock-items-grid-card-footer">
-                <Badge
-                  variant="outline"
-                  className={
-                    item.active
-                      ? "stock-items-status stock-items-status-active"
-                      : "stock-items-status stock-items-status-inactive"
-                  }
-                >
-                  <span className="stock-items-status-dot" aria-hidden="true" />
-                  {item.active ? t("stock-items.active") : t("stock-items.inactive2")}
-                </Badge>
+              <div className="flex items-center justify-between gap-2 border-t pt-3">
+                <StockItemStatusBadge active={item.active} />
                 <Button
                   size="sm"
                   variant="outline"
-                  className="stock-items-edit-button gap-1.5"
+                  className="gap-1.5"
                   onClick={(event) => handleEditClick(item.id, event)}
                   disabled={!recordChanges.allowed}
                   title={recordChangeReason}
@@ -91,7 +86,7 @@ export function StockItemsViewSection({
                   {t("stock-items.edit")}
                 </Button>
               </div>
-            </article>
+            </Card>
           ))}
         </div>
       )}
@@ -118,7 +113,7 @@ function StockItemName({
     <div className="min-w-0 flex-1">
       <button
         type="button"
-        className="stock-items-grid-name text-start font-semibold hover:underline"
+        className="wrap-break-word text-start font-semibold hover:text-primary hover:underline"
         onClick={() => handleStockItemClick(item.id, item.name)}
       >
         {item.name}

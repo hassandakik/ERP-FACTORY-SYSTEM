@@ -34,7 +34,7 @@ export function DailyScanSection({
 >) {
   const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
   return (
-    <div className="daily-scan-toolbar flex items-center gap-2 flex-wrap">
+    <div className="flex items-center gap-2 flex-wrap">
       <Button
         variant="outline"
         size="icon"
@@ -64,7 +64,7 @@ export function DailyScanSection({
         </Button>
       )}
 
-      <div className="ms-auto flex items-center gap-3 flex-wrap">
+      <div className="ms-auto flex flex-wrap items-center gap-3 max-md:ms-0 max-md:w-full max-md:justify-between">
         {!isLoading && totalBales > 0 && (
           <span className="text-sm text-muted-foreground" data-testid="text-daily-scan-summary">
             {tNode("factory-production.verifiedKg", {
@@ -88,7 +88,7 @@ function DailyScanDateInput({
 }: Pick<ReturnType<typeof useDailyScanState>, "selectedDate" | "setSelectedDate" | "today">) {
   const { t } = useModuleTranslation(factoryProductionCatalog);
   return (
-    <div className="daily-scan-date flex items-center gap-1.5 border rounded-md px-2 py-1">
+    <div className="flex min-h-11 items-center gap-1.5 rounded-lg border bg-card px-3 max-sm:flex-1 sm:min-h-9">
       <CalendarDays className="h-4 w-4 text-muted-foreground" />
       <input
         type="date"
@@ -96,7 +96,7 @@ function DailyScanDateInput({
         max={today}
         aria-label={t("factory-production.productionDate2")}
         onChange={(e) => e.target.value && setSelectedDate(e.target.value)}
-        className="bg-transparent text-sm font-medium outline-hidden"
+        className="bg-transparent min-w-0 text-sm font-medium outline-hidden max-sm:flex-1 max-sm:text-base dark:[color-scheme:dark]"
         data-testid="input-daily-scan-date"
       />
     </div>
@@ -106,13 +106,7 @@ function DailyScanDateInput({
 function ExportButton({ handleExport }: { handleExport: () => Promise<void> }) {
   const { t } = useModuleTranslation(factoryProductionCatalog);
   return (
-    <Button
-      className="daily-scan-export"
-      variant="outline"
-      size="sm"
-      onClick={voidAsync(handleExport)}
-      data-testid="button-daily-scan-export"
-    >
+    <Button variant="outline" size="sm" onClick={voidAsync(handleExport)} data-testid="button-daily-scan-export">
       <Download className="h-4 w-4 me-1" />
       {t("factory-production.export")}
     </Button>

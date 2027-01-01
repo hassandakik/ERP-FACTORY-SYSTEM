@@ -15,7 +15,7 @@ import { GuaranteeSummary } from "./GuaranteeSummary";
 import { GuaranteePostToStatement } from "./GuaranteePostToStatement";
 import { GuaranteeMoveToCash } from "./GuaranteeMoveToCash";
 import { GuaranteeApplyAsRent } from "./GuaranteeApplyAsRent";
-import { formatNumber } from "@/lib/format/numbers";
+import { formatUsd } from "@/lib/moneyDisplay";
 import { API } from "@/lib/api/endpoints";
 import { getAppDate } from "@/lib/queryClientGetAppDate";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -223,10 +223,7 @@ export function GuaranteeForm({
             <Badge variant="destructive" className="text-xs">
               {tNode("properties.payments", {
                 count: guaranteeAppliedPayments.length,
-                guaranteeAppliedTotal: formatNumber(guaranteeAppliedTotal, {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                }),
+                guaranteeAppliedTotal: formatUsd(guaranteeAppliedTotal),
               })}
             </Badge>
           </div>
@@ -242,10 +239,7 @@ export function GuaranteeForm({
               <p className="text-xs font-medium text-destructive">
                 {tNode("properties.reversePaymentS", {
                   count: guaranteeAppliedPayments.length,
-                  guaranteeAppliedTotal: formatNumber(guaranteeAppliedTotal, {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 3,
-                  }),
+                  guaranteeAppliedTotal: formatUsd(guaranteeAppliedTotal, 2, 3),
                 })}
               </p>
               <div className="flex gap-2">

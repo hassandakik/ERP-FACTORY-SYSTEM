@@ -127,7 +127,7 @@ function JournalSummary({ model }: { model: Model }) {
   const { t, tNode } = useModuleTranslation(vouchersCatalog);
   const { money, totalDebit, totalCredit } = model;
   return (
-    <div className="voucher-journal-summary flex flex-wrap gap-3">
+    <div className="flex flex-wrap gap-3">
       <div className="rounded-lg border bg-muted/40 px-4 py-2 flex flex-col gap-0.5">
         <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">
           {t("vouchers.totalDebit")}

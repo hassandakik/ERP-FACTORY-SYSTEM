@@ -101,10 +101,7 @@ function SpecialMobileCards({ view }: { view: InventoryView }) {
       />
       {special.map((prod) => renderers.renderMobileCard(prod, "-sp"))}
       {!special.length && <p className="text-xs text-muted-foreground">{t("factory-stock.noWipersOrGarbage")}</p>}
-      <div
-        className="inventory-mobile-total rounded-xl border p-3 bg-muted/30"
-        data-testid="text-special-product-totals"
-      >
+      <div className="rounded-xl border bg-muted p-3" data-testid="text-special-product-totals">
         <div className="flex items-center justify-between gap-2 font-bold text-sm">
           <span>
             {tNode("factory-stock.totalProductsBales2", {
@@ -148,6 +145,10 @@ function InventoryMobileCards({ view }: { view: InventoryView }) {
   );
 }
 
+/** Only the rows scroll; headings and totals stay in view. Printing shows every row. */
+const SCROLL_FRAME =
+  "inventory-scroll-frame max-h-(--workspace-table-max-height) w-full overflow-auto overscroll-contain border-y focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring print:max-h-none print:overflow-visible";
+
 function RegularInventoryTable({ view }: { view: InventoryView }) {
   const { t, tNode } = useModuleTranslation(factoryStockCatalog);
   const { inventory, metrics, regular, regularHeaders, renderers } = view;
@@ -155,16 +156,13 @@ function RegularInventoryTable({ view }: { view: InventoryView }) {
   return (
     <div
       data-horizontal-scroll="true"
-      className="inventory-table-frame inventory-scroll-frame rounded-md border w-full overflow-auto"
+      className={SCROLL_FRAME}
       role="region"
       aria-label={t("factory-stock.regularLocationInventoryItems")}
       tabIndex={0}
       data-testid="location-inventory-regular-scroll"
     >
-      <MobileCardsTable
-        className="inventory-stock-table table-fixed text-sm"
-        style={{ minWidth: "820px", width: "100%" }}
-      >
+      <MobileCardsTable className="w-full min-w-205 table-fixed border-separate border-spacing-0 text-sm">
         <InventoryTableColumns
           proformaMode={inventory.proformaMode}
           hideSellingPrice={inventory.hideSellingPrice}
@@ -208,20 +206,17 @@ function SpecialInventoryTable({ view }: { view: InventoryView }) {
   const { inventory, metrics, special, specialHeaders, renderers } = view;
   return (
     <div className="mt-6">
-      <p className="inventory-special-heading text-sm font-semibold text-muted-foreground mb-2 uppercase tracking-wide">
-        <Layers className="inventory-special-icon h-4 w-4" /> {t("factory-stock.wipersGarbage2")}
+      <p className="mb-2 flex items-center gap-2 px-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+        <Layers className="h-4 w-4 text-primary" /> {t("factory-stock.wipersGarbage2")}
       </p>
       <div
-        className="inventory-table-frame inventory-scroll-frame rounded-md border w-full overflow-auto"
+        className={SCROLL_FRAME}
         role="region"
         aria-label={t("factory-stock.wipersAndGarbageInventory")}
         tabIndex={0}
         data-testid="location-inventory-special-scroll"
       >
-        <MobileCardsTable
-          className="inventory-stock-table table-fixed text-sm"
-          style={{ minWidth: "820px", width: "100%" }}
-        >
+        <MobileCardsTable className="w-full min-w-205 table-fixed border-separate border-spacing-0 text-sm">
           <InventoryTableColumns
             proformaMode={inventory.proformaMode}
             hideSellingPrice={inventory.hideSellingPrice}
@@ -277,7 +272,7 @@ export function FactoryLocationInventoryProductTable({
   const loading = inventory.inventoryLoading || (inventory.proformaMode && inventory.availableLoading);
   return (
     <PrintAllRowsProvider value={inventory.printingAll}>
-      <div className="inventory-table-shell rounded-xl border overflow-hidden w-full" ref={inventory.printRef}>
+      <div className="w-full overflow-hidden rounded-xl border bg-card shadow-xs" ref={inventory.printRef}>
         <FactoryLocationInventoryProductToolbar
           inventory={inventory}
           setCategorySearch={setCategorySearch}
@@ -301,7 +296,7 @@ export function FactoryLocationInventoryProductTable({
           </div>
         )}
         {!inventory.inventoryLoading && inventory.filteredProducts.length > 0 && (
-          <div className="inventory-table-footer px-4 py-3 border-t text-xs text-muted-foreground">
+          <div className="px-4 py-3 border-t text-xs text-muted-foreground">
             {tNode("factory-stock.showingOfProducts", {
               value: view.narrowed ? view.regular.length + view.special.length : inventory.filteredProducts.length,
               count: inventory.activeInventoryData.length,

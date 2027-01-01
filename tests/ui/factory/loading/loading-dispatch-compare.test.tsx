@@ -258,7 +258,7 @@ describe("Dispatch comparison", () => {
     });
     const card = await screen.findByTestId("all-truck-financial-reconciliation");
     expect(await within(card).findByText("Combined posted customer receivable")).toBeInTheDocument();
-    expect(within(card).getByText("Combined posted customer receivable").nextSibling).toHaveTextContent("$ 2,700.00");
+    expect(within(card).getByText("Combined posted customer receivable").nextSibling).toHaveTextContent("$2,700.00");
     await page.user.click(within(card).getByTestId("button-sign-dispatch-order-reconciliation"));
     const dialog = await screen.findByRole("dialog", { name: "Approve all truck trips as one order?" });
     expect(within(dialog).queryByRole("textbox")).toBeNull();
@@ -324,7 +324,7 @@ describe("Dispatch comparison", () => {
     });
     expect(await screen.findByTestId("order-reconciliation-trip-7")).toHaveTextContent(/Post #55 .*Excel generated/);
     expect(screen.getByTestId("order-reconciliation-trip-8")).toHaveTextContent(/Not posted .*Not yet exported/);
-    expect(screen.getByText(/Separate original loading charges: \$ 40/)).toBeInTheDocument();
+    expect(screen.getByText(/Separate original loading charges: \$40/)).toBeInTheDocument();
     expect(screen.getByText("Truck 2 has no plate")).toBeInTheDocument();
     expect(screen.getByText("Admin, Owner or Developer approval is required.")).toBeInTheDocument();
     await page.user.click(screen.getByRole("button", { name: "Refresh" }));

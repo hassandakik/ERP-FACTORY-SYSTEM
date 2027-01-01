@@ -144,7 +144,7 @@ export function SupplierStatement({
   }
 
   if (!statementData) return null;
-  const sv = deriveSupplierStatementView({ statementData, formatNum });
+  const sv = deriveSupplierStatementView({ statementData });
   const { activeContainerCount } = sv;
 
   return (
@@ -208,7 +208,6 @@ export function SupplierStatement({
           setStatementReturnToParent={setStatementReturnToParent}
           setStatementSupplierId={setStatementSupplierId}
           formatDate={formatDate}
-          formatNum={formatNum}
           openFxConversionDialog={openFxConversionDialog}
           canRecordFxTransfer={canRecordFxTransfer}
         />

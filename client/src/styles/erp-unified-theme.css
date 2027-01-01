@@ -224,32 +224,3 @@
 :root:is([data-app-shell="erp"], [data-app-shell="properties"], [data-app-shell="pos"]) .erp-brand-text {
   color: hsl(var(--erp-brand-ink));
 }
-
-/* Account ledger is a shared component. Only this mode is recolored. */
-:root:is([data-app-shell="erp"], [data-app-shell="properties"], [data-app-shell="pos"])
-  .account-ledger-modern
-  .account-ledger-heading-icon {
-  background: linear-gradient(135deg, hsl(var(--erp-brand-strong)), hsl(var(--erp-brand)));
-}
-:root:is([data-app-shell="erp"], [data-app-shell="properties"], [data-app-shell="pos"])
-  .account-ledger-modern
-  .account-ledger-subtitle {
-  color: hsl(var(--erp-brand-ink));
-}
-:root.dark:is([data-app-shell="erp"], [data-app-shell="properties"], [data-app-shell="pos"])
-  .account-ledger-modern
-  .account-ledger-subtitle {
-  color: hsl(var(--erp-brand-ink));
-}
-
-/* ERP Daybook had its own hard-coded purple background and action buttons. */
-:root:is([data-app-shell="erp"], [data-app-shell="properties"], [data-app-shell="pos"]) .daybook-premium {
-  --daybook-stroke: hsl(var(--erp-brand) / 0.23);
-  --daybook-panel: hsl(var(--card) / 0.87);
-  --daybook-soft: hsl(var(--erp-brand-soft) / 0.85);
-}
-:root.dark:is([data-app-shell="erp"], [data-app-shell="properties"], [data-app-shell="pos"]) .daybook-premium {
-  --daybook-stroke: hsl(var(--erp-brand) / 0.29);
-  --daybook-panel: hsl(var(--card) / 0.88);
-  --daybook-soft: hsl(var(--erp-brand-soft) / 0.75);
-}

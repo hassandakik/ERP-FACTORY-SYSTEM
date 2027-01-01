@@ -41,7 +41,7 @@ export function FactoryShippingContainersTable({ m }: { m: FactoryShippingContai
 function ShippingCostAmount({ value }: { value: string | number | null }) {
   const projection = useUsdReportProjection();
   return (
-    <span className="shipping-cost">
+    <span className="whitespace-nowrap tabular-nums">
       {formatProjectedUsd(projection, value, 0, projection.currencyCode === "USD" ? 3 : 2)}
     </span>
   );

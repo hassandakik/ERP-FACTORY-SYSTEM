@@ -16,6 +16,7 @@ import {
 import { isBonusCategoryDate } from "@shared/productionTargetBonusCategoryRates";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
+import { formatUsd } from "@/lib/format";
 
 interface MethodVersion {
   id: number | null;
@@ -101,7 +102,7 @@ export function ProductionBonusWeeklyMethodPanel({ initialDate }: { initialDate:
           <p className="text-sm text-muted-foreground">
             {data.effective.method === "weekly_flat"
               ? factoryProductionText("factory-production.perEligibleWorkerWeek", {
-                  amount: data.effective.flatBonusUsd,
+                  amount: formatUsd(data.effective.flatBonusUsd),
                 })
               : t("factory-production.existingPerExtraBale")}
           </p>
@@ -173,7 +174,7 @@ export function ProductionBonusWeeklyMethodPanel({ initialDate }: { initialDate:
                   </span>
                   <span className="tabular-nums">
                     {version.method === "weekly_flat"
-                      ? "$" + version.flatBonusUsd
+                      ? formatUsd(version.flatBonusUsd)
                       : t("factory-production.existingRates")}
                   </span>
                 </div>

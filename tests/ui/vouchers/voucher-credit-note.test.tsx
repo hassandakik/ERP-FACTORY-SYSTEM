@@ -70,12 +70,12 @@ describe("Credit note", () => {
     expect(cells(second).slice(2, 5)).toEqual(["3 BAG", "40", "120"]);
     expect(cells(second)[6]).toBe("127.5");
     // 1 × 42.50 + 3 × 40.00 refunded, against 4 × 42.50 of stock value.
-    expect(refundTotal()).toMatch(/\$ 162\.5$/);
+    expect(refundTotal()).toMatch(/\$162\.5$/);
     expect(screen.getByText(/Inventory Value:/)).toHaveTextContent("Inventory Value: 170");
     expect(screen.getByText(/Variance:/)).toHaveTextContent("(Variance: -7.5)");
 
     await page.user.click(within(second).getByRole("button", { name: "Remove Sugar 50kg" }));
-    await waitFor(() => expect(refundTotal()).toMatch(/\$ 42\.5$/));
+    await waitFor(() => expect(refundTotal()).toMatch(/\$42\.5$/));
   });
 
   it("posts the note with the exact request", async () => {

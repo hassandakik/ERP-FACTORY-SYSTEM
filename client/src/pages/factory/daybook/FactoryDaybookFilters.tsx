@@ -67,11 +67,7 @@ export function FactoryDaybookFilters({ model }: { model: FactoryDaybookModel })
       data-testid="factory-daybook-filters"
     >
       <Select value={model.txTypeFilter} onValueChange={model.setTxTypeFilter} onOpenChange={model.setTypeMenuOpen}>
-        <SelectTrigger
-          className="daybook-filter-control w-full"
-          aria-label={t("factory-books.transactionType")}
-          data-testid="select-tx-type"
-        >
+        <SelectTrigger className="w-full" aria-label={t("factory-books.transactionType")} data-testid="select-tx-type">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -98,11 +94,7 @@ function StatusSelect({ model }: { model: FactoryDaybookModel }) {
   const { t } = useModuleTranslation(factoryBooksCatalog);
   return (
     <Select value={model.statusFilter} onValueChange={(v) => model.setStatusFilter(v as "all" | "exclude" | "only")}>
-      <SelectTrigger
-        className="daybook-filter-control w-full"
-        aria-label={t("factory-books.status")}
-        data-testid="select-status-filter"
-      >
+      <SelectTrigger className="w-full" aria-label={t("factory-books.status")} data-testid="select-status-filter">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

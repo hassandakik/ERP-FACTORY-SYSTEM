@@ -2,7 +2,8 @@
  * Phase 7 — order-wide, supervisor-signed reconciliation.
  * Mounted on the EXISTING All Trips comparison page (not a separate menu).
  */
-import { formatDateTime, formatNumber } from "@/lib/format";
+import { formatUsd } from "@/lib/moneyDisplay";
+import { formatDateTime } from "@/lib/format";
 import { useState } from "react";
 import { AlertTriangle, CheckCircle2, ClipboardCheck, FileCheck2, Loader2, ShieldCheck, Truck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -81,10 +82,6 @@ interface Props {
   isSupervisor: boolean;
   onRefresh: () => void;
 }
-const currency = (s: string) => {
-  const n = Number(s);
-  return Number.isFinite(n) ? formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—";
-};
 const errText = (e: unknown) =>
   e instanceof Error ? e.message : factoryLoadingText("factory-loading.couldNotApproveOrder");
 export default function FactoryDispatchOrderFinancialReview({
@@ -328,7 +325,7 @@ function DispatchSection({ value }: { value: NonNullable<Props["value"]> }) {
                 postedBales: t.postedBales,
               })}
             </span>
-            <span>{mtNode("factory-loading.customer2", { currency: currency(t.customerTotal) })}</span>
+            <span>{mtNode("factory-loading.customer2", { currency: formatUsd(t.customerTotal) })}</span>
           </div>
           <p className="mt-1 text-[11px] text-muted-foreground">
             {mtNode("factory-loading.physicalPostErpPo", {
@@ -352,24 +349,24 @@ function AllShippedGoodsSection({ value }: { value: NonNullable<Props["value"]> 
     <div className="space-y-1 rounded-lg border p-3 text-xs">
       <div className="flex justify-between gap-2">
         <span>{mt("factory-loading.allShippedGoods")}</span>
-        <span className="font-mono">$ {currency(value.summary.goodsSubtotal)}</span>
+        <span className="font-mono">{formatUsd(value.summary.goodsSubtotal)}</span>
       </div>
       <div className="flex justify-between gap-2">
         <span>{mt("factory-loading.tripCustomerBillableCharges")}</span>
-        <span className="font-mono">+ $ {currency(value.summary.billableChargesTotal)}</span>
+        <span className="font-mono">+ {formatUsd(value.summary.billableChargesTotal)}</span>
       </div>
       <div className="flex justify-between gap-2">
         <span>{mt("factory-loading.tripCustomerDiscounts")}</span>
-        <span className="font-mono">− $ {currency(value.summary.discountTotal)}</span>
+        <span className="font-mono">− {formatUsd(value.summary.discountTotal)}</span>
       </div>
       <div className="flex justify-between gap-2 border-t pt-2 font-semibold">
         <span>{mt("factory-loading.combinedPostedCustomerReceivab")}</span>
-        <span className="font-mono">$ {currency(value.summary.customerTotal)}</span>
+        <span className="font-mono">{formatUsd(value.summary.customerTotal)}</span>
       </div>
       {Number(value.summary.existingOrderChargeTotal) > 0 && (
         <p className="pt-1 text-[11px] text-warning-soft-foreground">
           {mtNode("factory-loading.separateOriginalLoadingCharges", {
-            currency: currency(value.summary.existingOrderChargeTotal),
+            currency: formatUsd(value.summary.existingOrderChargeTotal),
           })}
         </p>
       )}

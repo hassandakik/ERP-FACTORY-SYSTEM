@@ -218,7 +218,7 @@
   "factory-books.invoiceNet": "Invoice net: {amount}",
   "factory-books.invoiceNet2": "Invoice net",
   "factory-books.invoices": "invoices",
-  "factory-books.isAlreadyIncludedIn": "${includedSellingUsd} is already included in Stock in Hand (selling mode). Do not add it again.",
+  "factory-books.isAlreadyIncludedIn": "{includedSellingUsd} is already included in Stock in Hand (selling mode). Do not add it again.",
   "factory-books.issues": "Issues",
   "factory-books.itWillBeReset": "It will be reset to the current posted ledger balance. Its activation date will become today. Existing vouchers are unchanged.",
   "factory-books.item": "Item",

@@ -1,4 +1,5 @@
 import { spreadsheetImportLimitBytes, sizeLimitLabel } from "@shared/fileSizePolicy";
+import { labelSet } from "@/i18n/labelSet";
 import { factoryContainersText } from "@/i18n/catalog/factory-containers";
 /**
  * XLSX-only import and a blank Excel template for loading-specific extra items.
@@ -10,6 +11,17 @@ export type ContainerExtraImportRow = {
   quantity: number;
   priceInput: string;
 };
+
+/** Names of the price sources; the raw words stay the ones the panel compares. */
+export const PRICE_SOURCE_LABELS: Readonly<Record<string, string>> = labelSet(
+  {
+    Manual: "factory-containers.manual2",
+    Agreed: "factory-containers.agreed2",
+    Selling: "factory-containers.selling2",
+    Unpriced: "factory-containers.unpriced",
+  },
+  factoryContainersText
+);
 
 function normalizeHeader(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]/g, "");

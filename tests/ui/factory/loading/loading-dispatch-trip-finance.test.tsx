@@ -34,11 +34,11 @@ describe("Trip finances", () => {
   it("adds the goods, charges and discounts up to the customer total", async () => {
     const { card } = await openFinances();
     expect(await within(card).findByText("2 bales · 100.000 kg")).toBeInTheDocument();
-    expect(within(card).getByText("Goods").nextSibling).toHaveTextContent("$ 1,250.00");
-    expect(within(card).getByText("Billable charges").nextSibling).toHaveTextContent("+ $ 300.00");
-    expect(within(card).getByText("Discounts").nextSibling).toHaveTextContent("− $ 50.00");
-    expect(within(card).getByText("Customer total").nextSibling).toHaveTextContent("$ 1,500.00");
-    expect(within(card).getByText("Internal expenses (not billed)").nextSibling).toHaveTextContent("$ 75.00");
+    expect(within(card).getByText("Goods").nextSibling).toHaveTextContent("$1,250.00");
+    expect(within(card).getByText("Billable charges").nextSibling).toHaveTextContent("+ $300.00");
+    expect(within(card).getByText("Discounts").nextSibling).toHaveTextContent("− $50.00");
+    expect(within(card).getByText("Customer total").nextSibling).toHaveTextContent("$1,500.00");
+    expect(within(card).getByText("Internal expenses (not billed)").nextSibling).toHaveTextContent("$75.00");
     expect(within(card).getByTestId("dispatch-financial-charge-11")).toHaveTextContent("Billable · Freight income");
     expect(within(card).getByTestId("dispatch-financial-charge-12")).toHaveTextContent(
       "Internal expense · Loading expense"
@@ -164,7 +164,7 @@ describe("Trip accounting", () => {
     expect(await within(panel).findByText("Customer receivable")).toBeInTheDocument();
     await page.user.click(within(panel).getByTestId("dispatch-trip-financial-finalize-button"));
     const dialog = await screen.findByRole("dialog", { name: "Financially finalize this truck?" });
-    expect(within(dialog).getByText("Factory customer receivable: $ 1,500.00")).toBeInTheDocument();
+    expect(within(dialog).getByText("Factory customer receivable: $1,500.00")).toBeInTheDocument();
     const confirm = within(dialog).getByRole("button", { name: "Confirm Financial Finalization" });
     expect(confirm).toBeEnabled();
     expect(within(dialog).queryByRole("checkbox")).not.toBeInTheDocument();

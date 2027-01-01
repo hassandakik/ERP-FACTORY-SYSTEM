@@ -306,7 +306,7 @@ describe("UI unification ratchet", () => {
     expect(report.measured["icon-button-name"]).toEqual({ "fixture-src/pages/IconPage.tsx": 2 });
   });
 
-  it('counts "$" joined to the shared formatNumber, but not to an unrelated helper of that name', () => {
+  it('counts "$" joined to the shared formatNumber and to a local helper of that name', () => {
     const { root, configPath } = makeFixture({});
     const pagesDir = path.join(root, "fixture-src", "pages");
     fs.writeFileSync(
@@ -323,7 +323,10 @@ export const total = (n: number) => "$" + formatNumber(n);
 `
     );
     const report = auditUiUnificationRatchet({ root, configPath });
-    expect(report.measured["hand-built-usd"]).toEqual({ "fixture-src/pages/MoneyPage.tsx": 2 });
+    expect(report.measured["hand-built-usd"]).toEqual({
+      "fixture-src/pages/LocalPage.tsx": 1,
+      "fixture-src/pages/MoneyPage.tsx": 2,
+    });
   });
 
   it("counts JSX tables only, outside the shared table components", () => {

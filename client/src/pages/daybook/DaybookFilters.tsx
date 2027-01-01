@@ -138,7 +138,7 @@ export function DaybookFilters({
           id="voucher-type"
           aria-label={t("daybook.voucherType")}
           data-testid="select-voucher-type"
-          className="daybook-filter-control w-full"
+          className="w-full"
         >
           <SelectValue />
         </SelectTrigger>
@@ -166,7 +166,7 @@ export function DaybookFilters({
             id="cost-center-filter"
             aria-label={t("daybook.costCenterLabel")}
             data-testid="select-daybook-cost-center"
-            className="daybook-filter-control w-full"
+            className="w-full"
           >
             <SelectValue placeholder={t("daybook.allCostCenters")} />
           </SelectTrigger>
@@ -204,7 +204,7 @@ function StatusSelect({
         id="status-filter"
         aria-label={t("daybook.status")}
         data-testid="select-status-filter"
-        className="daybook-filter-control w-full"
+        className="w-full"
       >
         <SelectValue />
       </SelectTrigger>

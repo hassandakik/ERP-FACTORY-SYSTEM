@@ -49,8 +49,8 @@ export default function AccountSidebar({
   });
 
   return (
-    <Card className="voucher-account-panel flex flex-col h-full">
-      <div className="p-4 border-b">
+    <Card className="flex flex-col h-full">
+      <div className="p-4 border-b rounded-t-lg bg-primary/10">
         <div className="flex items-center justify-between mb-3">
           <SelectAccountSection activeTargetLabel={activeTargetLabel} />
           {onCreateAccount && (
@@ -151,7 +151,7 @@ export default function AccountSidebar({
                   <button
                     data-index={idx}
                     onClick={() => onSelectAccount(account)}
-                    className={`w-full text-start px-2 py-2 rounded-md hover-elevate active-elevate-2 transition-colors ${
+                    className={`w-full text-start px-2.5 py-2.5 rounded-lg hover-elevate active-elevate-2 transition-colors motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
                       isSelected ? "ring-2 ring-primary" : ""
                     } ${isHighlighted ? "bg-accent" : ""} ${
                       isUsed ? "shadow-[inset_2px_0_0_hsl(var(--primary))]" : ""

@@ -53,7 +53,7 @@ export function ProductionExperimentalRate({ data }: { data: ReportData }) {
 
 function experimentalRateView(data: ReportData, projection: UsdReportProjection) {
   const amountText = (value: number) =>
-    projection.currencyCode === "USD" ? "$" + decimal(value) : formatProjectedUsd(projection, value, 0, 10);
+    projection.currencyCode === "USD" ? formatUsd(value, 0, 10) : formatProjectedUsd(projection, value, 0, 10);
   const rateText = (value: number) =>
     projection.currencyCode === "USD" ? resultText(value) : formatProjectedUsd(projection, value, 4, 4);
   // Match the Bales Produced card, whose total excludes wipers and garbage.

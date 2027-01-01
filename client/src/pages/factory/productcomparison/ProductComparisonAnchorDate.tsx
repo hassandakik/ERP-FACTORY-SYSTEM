@@ -1,5 +1,6 @@
 import { type useProductComparisonChartsState } from "./useProductComparisonChartsState";
 import { CalendarDays } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
 
 export function ProductComparisonAnchorDate({
@@ -23,10 +24,10 @@ export function ProductComparisonAnchorDate({
       </span>
       {period === "day" ? (
         <BrowseDateNavigation value={day} onChange={setDay} scopeKey="product-comparison-day">
-          <input
+          <Input
             type="date"
             aria-label={copy.day}
-            className="pc-date-input w-full rounded-lg border px-3 py-2 text-sm"
+            className="text-foreground max-sm:h-11 dark:[color-scheme:dark]"
             value={day}
             onChange={(event) => setDay(event.target.value)}
             data-testid="product-comparison-anchor-day"
@@ -34,10 +35,10 @@ export function ProductComparisonAnchorDate({
         </BrowseDateNavigation>
       ) : period === "month" ? (
         <BrowseDateNavigation value={month} onChange={setMonth} scopeKey="product-comparison-month" unit="month">
-          <input
+          <Input
             type="month"
             aria-label={copy.month}
-            className="pc-date-input w-full rounded-lg border px-3 py-2 text-sm"
+            className="text-foreground max-sm:h-11 dark:[color-scheme:dark]"
             value={month}
             onChange={(event) => setMonth(event.target.value)}
             data-testid="product-comparison-anchor-month"
@@ -52,12 +53,12 @@ export function ProductComparisonAnchorDate({
           min="1900"
           max="2200"
         >
-          <input
+          <Input
             type="number"
             aria-label={copy.year}
             min="1900"
             max="2200"
-            className="pc-date-input w-full rounded-lg border px-3 py-2 text-sm"
+            className="text-foreground max-sm:h-11 dark:[color-scheme:dark]"
             value={year}
             onChange={(event) => setYear(event.target.value)}
             data-testid="product-comparison-anchor-year"

@@ -19,14 +19,14 @@ export function ProductionMoneySummary({
 }) {
   const { t } = useModuleTranslation(factoryProductionCatalog);
   return (
-    <div className="production-premium-metrics">
+    <div className="grid grid-cols-2 items-center gap-3 xl:grid-cols-4">
       {!isOwner && (
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
           <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             {valuationMode === "selling" ? t("factory-production.sellingValue") : t("factory-production.costValue")}
           </span>
           <ProductionSummaryMetric
-            className="text-base font-bold text-primary"
+            className="text-lg font-extrabold tabular-nums text-primary sm:text-xl"
             testId="text-production-value"
             formula={formulas.value}
           >
@@ -36,28 +36,25 @@ export function ProductionMoneySummary({
       )}
       {!isOwner && (
         <>
-          <div className="w-px h-5 bg-border" />
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
             <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               {t("factory-production.weightCost")}
             </span>
             <ProductionSummaryMetric
-              className="text-base font-bold"
+              className="text-lg font-extrabold tabular-nums sm:text-xl"
               testId="text-weight-cost"
               formula={formulas.weightCost}
             >
               {formulas.weightCost.result}
             </ProductionSummaryMetric>
           </div>
-          <div className="w-px h-5 bg-border" />
           <ProductionProfitMetric productionProfitValue={productionProfitValue} formula={formulas.profit} />
-          <div className="w-px h-5 bg-border" />
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
             <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               {t("factory-production.margin")}
             </span>
             <ProductionSummaryMetric
-              className="text-base font-bold tabular-nums"
+              className="text-lg font-extrabold tabular-nums sm:text-xl"
               testId="text-profit-margin"
               formula={formulas.margin}
             >
@@ -79,17 +76,17 @@ function ProductionProfitMetric({
 }) {
   const { t } = useModuleTranslation(factoryProductionCatalog);
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
       <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
         {t("factory-production.profit")}
       </span>
       <ProductionSummaryMetric
-        className={`text-base font-bold px-3 py-0.5 rounded-md ${
+        className={`text-lg font-extrabold tabular-nums sm:text-xl ${
           productionProfitValue > 0
-            ? "bg-success-soft text-success-soft-foreground"
+            ? "text-success-soft-foreground"
             : productionProfitValue < 0
-              ? "bg-destructive-soft text-destructive-soft-foreground"
-              : "bg-muted text-muted-foreground"
+              ? "text-destructive-soft-foreground"
+              : "text-muted-foreground"
         }`}
         testId="text-profit-value"
         formula={formula}

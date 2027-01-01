@@ -19,7 +19,6 @@ export function InventoryValueCards({ inventory, metrics }: InventoryValueCardsP
       {!inventory.proformaMode && (
         <StatCard
           compact
-          className="inventory-stat-card"
           icon={AlertTriangle}
           title={t("factory-stock.lostBales")}
           value={formatCount(inventory.activeInventoryData.reduce((sum, product) => sum + (product.lostCount ?? 0), 0))}
@@ -29,7 +28,6 @@ export function InventoryValueCards({ inventory, metrics }: InventoryValueCardsP
       )}
       <StatCard
         compact
-        className="inventory-stat-card inventory-kpi-categories"
         icon={Layers}
         title={t("factory-stock.categories2")}
         value={String(inventory.categoryGroups.length)}
@@ -39,7 +37,6 @@ export function InventoryValueCards({ inventory, metrics }: InventoryValueCardsP
       {!inventory.hideAvgCost && (
         <StatCard
           compact
-          className="inventory-stat-card inventory-kpi-cost"
           icon={DollarSign}
           title={t("factory-stock.costValue")}
           value={inventory.formatAmount(metrics.statsCostValue)}
@@ -50,7 +47,6 @@ export function InventoryValueCards({ inventory, metrics }: InventoryValueCardsP
       {!inventory.hideSellingPrice && (
         <StatCard
           compact
-          className="inventory-stat-card inventory-kpi-selling"
           icon={TrendingUp}
           title={t("factory-stock.sellValue2")}
           value={inventory.formatAmount(metrics.statsSellValue)}

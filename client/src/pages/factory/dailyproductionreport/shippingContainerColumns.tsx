@@ -1,6 +1,6 @@
 // Columns of the active shipping containers table (./FactoryShippingContainersTable.tsx).
 import type { CSSProperties, ReactNode } from "react";
-import { Check, CheckCircle2, MessageCircle, Trash2 } from "lucide-react";
+import { Check, MessageCircle, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { DataTableColumn, DataTableColumnInput } from "@/components/ui/data-table";
 import { cn } from "@/lib/utils";
@@ -8,6 +8,7 @@ import { formatTrackingDay } from "@/lib/format/dates";
 import type { DisplayRow } from "@/pages/factory/factoryshippingcontainers/types";
 import { factoryProductionText } from "@/i18n/catalog/factory-production";
 import { INV_LEFT, ShippingStatusBadge, stickyCellBase, stickyHeadBase } from "../factoryshippingcontainers/utils";
+import { FinalizedBadge } from "../factoryshippingcontainers/components/FinalizedBadge";
 import { DocIndicator } from "../factoryshippingcontainers/components/DocIndicator";
 import { EditableCellInput } from "../factoryshippingcontainers/components/EditableCellInput";
 import { DateCellInput } from "../factoryshippingcontainers/components/DateCellInput";
@@ -33,10 +34,10 @@ function pinnedColumn(
 ): Pick<DataTableColumn<DisplayRow>, "headerClassName" | "headerProps" | "cellProps"> {
   const style: CSSProperties | undefined = pinned ? { left } : undefined;
   return {
-    headerClassName: cn(stickyHeadBase, "shipping-sticky"),
+    headerClassName: stickyHeadBase,
     headerProps: { style: { left, minWidth: width, width } },
     cellProps: (row) => ({
-      className: cn(pinned && stickyCellBase, pinned && "shipping-sticky", cell.className),
+      className: cn(pinned && stickyCellBase, cell.className),
       style,
       title: cell.title?.(row),
     }),
@@ -158,15 +159,7 @@ function transitColumns({ m, t }: ShippingColumnContext): ShippingColumn[] {
       header: t("factory-production.finalized"),
       headerClassName: "min-w-[90px]",
       className: "whitespace-nowrap",
-      cell: (r) => {
-        if (r.finalizedDate)
-          return (
-            <span className="shipping-date shipping-date-complete">
-              <CheckCircle2 className="me-1 h-3 w-3" /> {formatTrackingDay(r.finalizedDate)}
-            </span>
-          );
-        return <span className="shipping-date shipping-date-pending">{t("factory-production.notFinalized")}</span>;
-      },
+      cell: (r) => <FinalizedBadge finalizedDate={r.finalizedDate} />,
     },
     m.colVis.shippingCo && {
       id: "shippingCo",

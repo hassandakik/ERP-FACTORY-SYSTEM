@@ -127,7 +127,7 @@ describe("Journal tab accounts", () => {
     await page.user.click(input);
     await page.user.type(input, "cash");
     const panel = (await screen.findByRole("heading", { name: "Search Accounts" })).closest(
-      "[class*='voucher-journal-account-panel']"
+      "[data-testid='journal-account-panel']"
     ) as HTMLElement;
     await waitFor(() => expect(within(panel).getAllByRole("button", { name: /^Cash in Hand/ })).toHaveLength(1));
     expect(within(panel).queryByRole("button", { name: /^Rent Expense/ })).toBeNull();

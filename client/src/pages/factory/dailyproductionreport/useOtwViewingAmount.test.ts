@@ -8,7 +8,7 @@ describe("OTW viewing amounts", () => {
   it("preserves the original USD format and translates only USD costs", () => {
     const usd = createUsdReportProjection({ ...state, selectedCurrency: "USD" });
     const kwacha = createUsdReportProjection({ ...state, selectedCurrency: "ZMW" });
-    expect(formatOtwViewingAmount(usd, "USD", "$", 100)).toBe("$ 100.00");
+    expect(formatOtwViewingAmount(usd, "USD", "$", 100)).toBe("$100.00");
     expect(formatOtwViewingAmount(kwacha, "USD", "$", 100)).toBe("K2,080.00");
     expect(formatOtwViewingAmount(kwacha, "EUR", "€", 100)).toBe("€ 100.00");
     expect(formatOtwViewingAmount(kwacha, "ZMW", "K", 2000)).toBe("K2,000.00");
@@ -24,7 +24,7 @@ describe("OTW viewing amounts", () => {
     });
     expect(formatOtwViewingAmount(mali, "USD", "$", 100)).toBe("CFA 60,000");
     const fallback = createUsdReportProjection({ ...state, selectedCurrency: "ZMW", exchangeRate: null });
-    expect(formatOtwViewingAmount(fallback, "USD", "$", 100)).toBe("$ 100.00");
+    expect(formatOtwViewingAmount(fallback, "USD", "$", 100)).toBe("$100.00");
     expect(formatOtwViewingAmount(fallback, "USD", "$", 0)).toBe("—");
   });
 });

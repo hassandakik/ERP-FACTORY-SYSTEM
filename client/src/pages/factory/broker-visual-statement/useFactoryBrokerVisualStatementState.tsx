@@ -1,6 +1,7 @@
 import { BrowseRangeNavigation } from "@/components/ui/browse-date-navigation";
 // Extracted from ./FactoryBrokerVisualStatement.tsx to keep that module under the source-size cap.
 import { formatNumber } from "@/lib/format";
+import { formatUsd } from "@/lib/moneyDisplay";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,13 +23,17 @@ export function fmtSigned(n: number) {
 
 /** An amount with its currency symbol, keeping the minus sign of money that came back. */
 export function signedTotal(cc: string, n: number) {
-  return `${n < 0 ? "−" : ""}${ccySymbol(cc)}${formatNumber(Math.abs(n), { zero: "" })}`;
+  return `${n < 0 ? "−" : ""}${currencyTotal(cc, Math.abs(n), "")}`;
+}
+
+/** An amount with its currency symbol: "$1,250", "€99.5". */
+function currencyTotal(cc: string, amount: number, zero?: string) {
+  return cc === "USD" ? formatUsd(amount, 0, 2) : `${ccySymbol(cc)}${formatNumber(amount, { zero })}`;
 }
 
 export function ccySymbol(cc: string) {
   if (cc === "EUR") return "€";
   if (cc === "AUD") return "A$";
-  if (cc === "USD") return "$";
   return cc + " ";
 }
 
@@ -241,7 +246,7 @@ function TotalCreditOwedToTable({
           text: (cc: string) => {
             const t = containerTotals[cc];
             const total = t ? t.goods + t.freight + t.commission : 0;
-            return total > 0 ? `${ccySymbol(cc)}${formatNumber(total)}` : "—";
+            return total > 0 ? currencyTotal(cc, total) : "—";
           },
         },
         {

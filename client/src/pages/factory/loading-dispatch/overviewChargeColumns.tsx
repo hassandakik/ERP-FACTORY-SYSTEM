@@ -1,8 +1,9 @@
 import { labelSet } from "@/i18n/labelSet";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
-import { fmtAmount, type Overview } from "./FactoryDispatchOrderDashboardTypes";
+import { type Overview } from "./FactoryDispatchOrderDashboardTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
+import { formatUsd } from "@/lib/moneyDisplay";
 
 type Charge = Overview["charges"][number];
 
@@ -47,7 +48,7 @@ export function ChargeSummaryCards({ summary }: { summary: Overview["summary"] }
       ).map(([label, amount]) => (
         <div key={label} className="rounded-lg border border-border bg-muted/20 p-3">
           <p className="text-xs text-muted-foreground">{label}</p>
-          <p className="mt-1 font-mono text-base font-semibold">$ {fmtAmount(amount)}</p>
+          <p className="mt-1 font-mono text-base font-semibold">{formatUsd(amount)}</p>
         </div>
       ))}
     </div>

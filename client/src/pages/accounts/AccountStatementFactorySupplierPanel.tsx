@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { STATEMENT_FRAME_CLASS } from "./statementFrame";
 import type { Account } from "@/pages/accounts/accountTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { accountsCatalog } from "@/i18n/catalog/accounts";
@@ -23,7 +24,7 @@ export function AccountStatementFactorySupplierPanel({
 }) {
   const { t } = useModuleTranslation(accountsCatalog);
   return (
-    <div className="account-ledger-modern space-y-4">
+    <div className={STATEMENT_FRAME_CLASS}>
       {/* Account info bar */}
       <div className="flex items-center justify-between gap-2 px-1">
         <div className="flex items-center gap-2 min-w-0">

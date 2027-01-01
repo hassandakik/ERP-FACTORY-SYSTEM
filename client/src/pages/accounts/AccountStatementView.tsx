@@ -2,8 +2,7 @@ import { ErrorState, LoadingState } from "@/components/ui/page-state";
 import { AccountTransactionRows } from "./AccountTransactionRows";
 import { AccountStatementCards } from "./AccountStatementCards";
 import { FxAgentEurStatement } from "./FxAgentEurStatement";
-import "./propertiesLedger.css";
-import "./propertiesLedgerLightTheme.css";
+import { STATEMENT_FRAME_CLASS } from "./statementFrame";
 import type { AccountStatementViewProps } from "./AccountStatementViewTypes";
 import { useAccountStatementViewState } from "./useAccountStatementViewState";
 import { AccountStatementViewSection } from "./AccountStatementViewSection";
@@ -87,7 +86,7 @@ export function AccountStatementView(props: AccountStatementViewProps) {
       </>
     );
   return (
-    <div className="account-ledger-modern space-y-4">
+    <div className={STATEMENT_FRAME_CLASS}>
       {model.isPhone ? (
         <AccountStatementViewAccountStatementPhoneHeader
           appMode={model.appMode}

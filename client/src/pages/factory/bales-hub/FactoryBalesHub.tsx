@@ -14,8 +14,6 @@ import { RestrictedTabsState } from "@/components/RestrictedTabsState";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import { useFactoryNavigationAccess } from "@/hooks/useFactoryNavigationAccess";
 import { FactoryHubAccessState, isFactoryHubAccessReady } from "../FactoryHubAccessState";
-import "./balesExplorerModern.css";
-import "./balesExplorerTableAndToolbar.css";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
@@ -88,17 +86,17 @@ function FactoryBalesTabs({ visibleTabs }: { visibleTabs: readonly BalesTab[] })
   const show = (tab: BalesTab) => visibleTabs.includes(tab);
 
   return (
-    <div className="bales-explorer-page flex h-full min-w-0 flex-col">
+    <div className="flex h-full min-w-0 flex-col">
       <Tabs
         value={activeTab}
         onValueChange={(value) => setActiveTab(value as BalesTab)}
         className="flex h-full min-w-0 flex-col"
       >
         {/* Shared page-header grammar (accent bar, icon, subtitle) like the other hubs and the ERP pages. */}
-        <div className="bales-explorer-hero shrink-0 px-4 pt-4 [&>header]:mb-0 [&>header]:border-b-0 [&>header]:pb-2">
+        <div className="shrink-0 px-4 pt-4 [&>header]:mb-0 [&>header]:border-b-0 [&>header]:pb-2">
           <Bales2PageHeader />
         </div>
-        <div className="bales-explorer-nav flex min-w-0 shrink-0 items-center gap-2 px-4 pb-3">
+        <div className="flex min-w-0 shrink-0 items-center gap-2 px-4 pb-3 pt-1">
           <TabsList className="min-w-0 flex-1" aria-label={t("factory-stock.baleExplorerSections")}>
             {show("history") && (
               <TabsTrigger value="history" data-testid="tab-bales-history">
@@ -129,7 +127,7 @@ function FactoryBalesTabs({ visibleTabs }: { visibleTabs: readonly BalesTab[] })
         </div>
 
         {show("history") && (
-          <TabsContent value="history" className="bales-explorer-body mt-0 flex-1 overflow-auto">
+          <TabsContent value="history" className="mt-0 min-w-0 flex-1 overflow-auto">
             <div className="p-3 sm:p-4">
               <BalesHistory embedded />
             </div>

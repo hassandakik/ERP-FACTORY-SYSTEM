@@ -218,7 +218,7 @@
   "factory-books.invoiceNet": "Net de la facture : {amount}",
   "factory-books.invoiceNet2": "Net de la facture",
   "factory-books.invoices": "factures",
-  "factory-books.isAlreadyIncludedIn": "${includedSellingUsd} est déjà inclus dans le stock en main (mode vente). Ne l’ajoutez pas une seconde fois.",
+  "factory-books.isAlreadyIncludedIn": "{includedSellingUsd} est déjà inclus dans le stock en main (mode vente). Ne l’ajoutez pas une seconde fois.",
   "factory-books.issues": "Anomalies",
   "factory-books.itWillBeReset": "Il sera réinitialisé au solde comptable actuel. Sa date d’activation deviendra aujourd’hui. Les pièces existantes ne sont pas modifiées.",
   "factory-books.item": "Article",

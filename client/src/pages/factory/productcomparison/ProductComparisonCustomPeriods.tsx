@@ -1,4 +1,5 @@
 import { type useProductComparisonChartsState } from "./useProductComparisonChartsState";
+import { Input } from "@/components/ui/input";
 import { BrowseRangeNavigation } from "@/components/ui/browse-date-navigation";
 
 export function ProductComparisonCustomPeriods({
@@ -33,18 +34,18 @@ export function ProductComparisonCustomPeriods({
               <div className="grid min-w-0 grid-cols-1 items-end gap-2 sm:grid-cols-2">
                 <label className="space-y-1 text-xs text-muted-foreground">
                   <span>{copy.from}</span>
-                  <input
+                  <Input
                     type="date"
-                    className="pc-date-input w-full rounded-lg border px-3 py-2 text-sm"
+                    className="text-foreground max-sm:h-11 dark:[color-scheme:dark]"
                     value={value[0]}
                     onChange={(event) => setter([event.target.value, value[1]])}
                   />
                 </label>
                 <label className="space-y-1 text-xs text-muted-foreground">
                   <span>{copy.to}</span>
-                  <input
+                  <Input
                     type="date"
-                    className="pc-date-input w-full rounded-lg border px-3 py-2 text-sm"
+                    className="text-foreground max-sm:h-11 dark:[color-scheme:dark]"
                     value={value[1]}
                     onChange={(event) => setter([value[0], event.target.value])}
                   />

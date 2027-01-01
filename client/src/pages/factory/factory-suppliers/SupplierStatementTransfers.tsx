@@ -14,6 +14,7 @@ import { activationProps } from "@/lib/keyboardActivation";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySuppliersCatalog, factorySuppliersText } from "@/i18n/catalog/factory-suppliers";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
+import { formatUsdOrZero } from "@/lib/moneyDisplay";
 
 interface SupplierFxSettlementLogProps {
   fxTransfers: FxTransfer[];
@@ -85,7 +86,7 @@ function fxTransferTableColumns({
       header: t("factory-suppliers.costUsd"),
       numeric: true,
       className: "text-sm font-bold",
-      cell: (f) => `$${formatNum(f.toAmountUsd)}`,
+      cell: (f) => formatUsdOrZero(f.toAmountUsd),
     },
     {
       id: "actions",

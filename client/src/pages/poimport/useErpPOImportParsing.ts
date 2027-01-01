@@ -2,7 +2,7 @@
 import { defined } from "@shared/defined";
 import { useCallback, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { draftStorageKey, type POImportContainer } from "./poImportShared";
+import { draftStorageKey, type POImportContainer, priceTextIn } from "./poImportShared";
 import { useErpPOImportData } from "./useErpPOImportData";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { poimportCatalog, poimportText } from "@/i18n/catalog/poimport";
@@ -92,7 +92,7 @@ export function useErpPOImportParsing({
   const isNativeZmw = requiresImportCurrency
     ? importCurrency === "ZMW"
     : Boolean(selectedContainer?.items.some((item) => item.currency?.toUpperCase() === "ZMW"));
-  const priceSymbol = isNativeZmw ? "K" : "$";
+  const priceText = priceTextIn(isNativeZmw ? "ZMW" : "USD");
   const { data: approvedRate, isLoading: rateLoading } = useQuery<{ rate: string } | null>({
     queryKey: ["/api/exchange-rates/latest", selectedCompany?.id, "USD", "ZMW", importDate],
     enabled: isNativeZmw && Boolean(selectedCompany?.id) && Boolean(importDate),
@@ -141,7 +141,7 @@ export function useErpPOImportParsing({
     handleParse,
     selectedContainer,
     isNativeZmw,
-    priceSymbol,
+    priceText,
     rateLoading,
     lockedRate,
     hasValidationErrors,

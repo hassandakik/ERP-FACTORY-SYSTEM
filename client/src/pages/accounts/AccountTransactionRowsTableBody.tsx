@@ -7,12 +7,13 @@ import {
   HISTORICAL_FACTORY_INVOICE_TYPE,
   type AccountTransactionRowsProps,
 } from "./AccountTransactionRowsModel";
+import { cn } from "@/lib/utils";
 import { useAccountTransactionRowsState } from "./useAccountTransactionRowsState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { accountsCatalog } from "@/i18n/catalog/accounts";
 
-const REFERENCE_ROW_CLASS = "bg-muted/15 border-b border-border/40 last:border-0";
-const VOUCHER_ROW_CLASS = "group hover:bg-muted/30 cursor-pointer border-b border-border/40 last:border-0";
+const VOUCHER_ROW_CLASS = "group cursor-pointer";
+const TOTAL_ROW_CLASS = "odd:bg-muted/50 even:bg-muted/50 text-xs font-medium text-muted-foreground";
 
 export function AccountTransactionRowsTableBody({
   appMode,
@@ -98,7 +99,7 @@ export function AccountTransactionRowsTableBody({
   return (
     <TableBody>
       {!hideBalances && (
-        <TableRow className="bg-accent/20 border-b border-border/60" data-testid={`${testIdPrefix}row-opening-balance`}>
+        <TableRow className="odd:bg-primary/5" data-testid={`${testIdPrefix}row-opening-balance`}>
           <TableCell className="py-3 print:hidden" />
           <TableCell className="py-3 text-xs text-muted-foreground tabular-nums font-mono" />
           <TableCell className="py-3 text-xs text-muted-foreground tabular-nums font-mono" colSpan={colSpanMid - 1}>
@@ -125,7 +126,7 @@ export function AccountTransactionRowsTableBody({
           <TableRow
             key={`${v.voucherId}-${v.entryId}`}
             data-history-row={`${v.voucherId}-${v.entryId}`}
-            className={isReference ? REFERENCE_ROW_CLASS : VOUCHER_ROW_CLASS}
+            className={isReference ? undefined : VOUCHER_ROW_CLASS}
             onClick={isReference ? undefined : () => handleOpenVoucher(v)}
             data-testid={`${testIdPrefix}${
               isReference ? `row-historical-reference-${Math.abs(v.voucherId)}` : `row-voucher-${v.voucherId}`
@@ -183,7 +184,7 @@ export function AccountTransactionRowsTableBody({
 
       {!hideBalances && (
         <>
-          <TableRow className="bg-muted/20 border-t-2 text-xs font-medium text-muted-foreground">
+          <TableRow className={cn(TOTAL_ROW_CLASS, "border-t-2")}>
             <TableCell className="py-2 print:hidden" />
             <TableCell colSpan={colSpanMid} className="py-2 text-end pe-4 text-xs text-muted-foreground">
               {uiLabel("openingBalance")}
@@ -192,7 +193,7 @@ export function AccountTransactionRowsTableBody({
             <TableCell className="py-2 text-end font-mono tabular-nums text-sm">{openingCredit}</TableCell>
             <TableCell className="py-2" />
           </TableRow>
-          <TableRow className="bg-muted/20 text-xs font-medium text-muted-foreground">
+          <TableRow className={TOTAL_ROW_CLASS}>
             <TableCell className="py-2 print:hidden" />
             <TableCell colSpan={colSpanMid} className="py-2 text-end pe-4 text-xs text-muted-foreground">
               {showDestination && destinationFilter !== "all"
@@ -207,7 +208,7 @@ export function AccountTransactionRowsTableBody({
             </TableCell>
             <TableCell className="py-2" />
           </TableRow>
-          <TableRow className="bg-muted/50 border-t text-sm font-semibold">
+          <TableRow className="border-t text-sm font-semibold odd:bg-primary/10 even:bg-primary/10">
             <TableCell className="py-2.5 print:hidden" />
             <TableCell colSpan={colSpanMid} className="py-2.5 text-end pe-4">
               {uiLabel("closingBalance")}

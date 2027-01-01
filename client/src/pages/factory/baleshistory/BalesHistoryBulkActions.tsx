@@ -39,7 +39,7 @@ export function BalesHistoryBulkActions({
 }) {
   const { t, tNode } = useModuleTranslation(factoryStockCatalog);
   return (
-    <div className="bales-modern-selection flex items-center gap-3 px-3 py-2 flex-wrap">
+    <div className="flex flex-wrap items-center gap-3 border-b bg-primary/5 px-3 py-2">
       <CheckSquare className="h-4 w-4 text-muted-foreground shrink-0" />
       <span className="text-sm font-medium">{tNode("factory-stock.selected", { size: selectedIds.size })}</span>
       {canChangeExistingRecords && (

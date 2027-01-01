@@ -4,6 +4,7 @@ import { apiRequest } from "@/lib/queryClient";
 import type { ChatResponse, StockTransferDraft, VoucherDraft } from "./chatWidgetTypes";
 import type { ChatActionsState } from "./useChatSendAndConfirmActions";
 import { chatText } from "@/i18n/catalog/chat";
+import { formatUsd } from "@/lib/moneyDisplay";
 
 type DraftSetters = Pick<
   ChatActionsState,
@@ -125,7 +126,9 @@ export async function confirmVoucherDraft(
       // Action logging is analytics only; the confirmed voucher must still be reported to the chat.
     });
     const amount = Math.max(...edited.entries.map((e) => e.debit || e.credit));
-    send(chatText("chat.voucherCreatedMessage", { type: edited.type, amount, date: edited.date }));
+    send(
+      chatText("chat.voucherCreatedMessage", { type: edited.type, amount: formatUsd(amount, 0, 10), date: edited.date })
+    );
   } catch (err) {
     send(chatText("chat.voucherFailedMessage", { error: getErrorDetails(err).message }));
   }

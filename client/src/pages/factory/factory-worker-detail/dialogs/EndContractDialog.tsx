@@ -1,5 +1,4 @@
 import { formatUsdOrZero } from "@/lib/moneyDisplay";
-import { formatFixed } from "@/lib/format";
 /**
  * EndContractDialog — extracted from FactoryWorkerDetail.tsx during the Phase 4 split.
  *
@@ -78,7 +77,7 @@ export function EndContractDialog({
           isLoading={endSubmitting && t("factory-staff.processing")}
           data-testid="button-pay-now"
         >
-          {t("factory-staff.payNow", { fmtNum: String(formatFixed(activeEndResult.balance)) })}
+          {t("factory-staff.payNow", { fmtNum: formatUsdOrZero(activeEndResult.balance) })}
         </Button>
         <Button
           type="button"

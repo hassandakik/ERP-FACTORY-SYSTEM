@@ -16,6 +16,9 @@ import { clientLog } from "@/lib/clientLog";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
+const FIELD_LABEL =
+  "inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-medium text-foreground [&>svg]:text-primary";
+
 /** The POS "From" location: a select when the cashier works at several locations. */
 function PosSourcePicker({ model }: { model: StockTransferFormModel }) {
   const { t } = useModuleTranslation(vouchersCatalog);
@@ -24,8 +27,8 @@ function PosSourcePicker({ model }: { model: StockTransferFormModel }) {
     model.lines;
   const { setTransferInventorySource } = model.lookup;
   return (
-    <div className="flex items-center gap-2">
-      <span className="pos-transfer-field-label text-sm text-muted-foreground">
+    <div className="flex min-w-0 items-center gap-2 max-sm:w-full max-sm:flex-col max-sm:items-stretch max-sm:gap-1">
+      <span className={FIELD_LABEL}>
         {isPOS && <Warehouse className="h-4 w-4" aria-hidden="true" />}
         {t("vouchers.from2")}
       </span>
@@ -49,7 +52,7 @@ function PosSourcePicker({ model }: { model: StockTransferFormModel }) {
           }}
         >
           <SelectTrigger
-            className="pos-transfer-control w-full sm:w-[180px]"
+            className="w-full sm:w-45"
             aria-label={t("vouchers.from3")}
             data-testid="select-source-location-pos"
           >
@@ -64,7 +67,9 @@ function PosSourcePicker({ model }: { model: StockTransferFormModel }) {
           </SelectContent>
         </Select>
       ) : (
-        <span className="pos-transfer-source-name font-medium">{posSelectedSourceName || posLocationName}</span>
+        <span className="max-w-full truncate rounded-md border border-input bg-muted/40 px-3 py-2 text-sm font-medium sm:max-w-68">
+          {posSelectedSourceName || posLocationName}
+        </span>
       )}
     </div>
   );
@@ -77,13 +82,7 @@ export function StockTransferHeader({ model }: { model: StockTransferFormModel }
   const { transferInventorySource } = model.lookup;
 
   return (
-    <div
-      className={
-        isPOS
-          ? "pos-transfer-toolbar flex flex-wrap items-center gap-3 mb-4"
-          : "flex flex-wrap items-center gap-2 sm:gap-4 mb-4"
-      }
-    >
+    <div className="flex flex-wrap items-center gap-2 sm:gap-4 mb-4">
       {isPOS && <PosSourcePicker model={model} />}
       <FormField
         control={stockTransferForm.control}
@@ -92,7 +91,7 @@ export function StockTransferHeader({ model }: { model: StockTransferFormModel }
           const destinationId = Number(field.value);
           return (
             <FormItem className="flex items-center gap-2 space-y-0 max-sm:w-full max-sm:flex-col max-sm:items-stretch max-sm:gap-1">
-              <FormLabel className="pos-transfer-field-label text-sm text-muted-foreground whitespace-nowrap">
+              <FormLabel className={FIELD_LABEL}>
                 {isPOS && <MapPin className="h-4 w-4" aria-hidden="true" />}
                 {t("vouchers.to")}
               </FormLabel>
@@ -105,10 +104,7 @@ export function StockTransferHeader({ model }: { model: StockTransferFormModel }
                 }}
               >
                 <FormControl>
-                  <SelectTrigger
-                    className={isPOS ? "pos-transfer-control w-full sm:w-[240px]" : "w-full sm:w-[200px]"}
-                    data-testid="select-destination-location"
-                  >
+                  <SelectTrigger className="w-full sm:w-56" data-testid="select-destination-location">
                     <SelectValue placeholder={t("vouchers.selectDestination")} />
                   </SelectTrigger>
                 </FormControl>
@@ -132,7 +128,7 @@ export function StockTransferHeader({ model }: { model: StockTransferFormModel }
         name="voucherDate"
         render={({ field }) => (
           <FormItem className="flex items-center gap-2 space-y-0 max-sm:w-full max-sm:flex-col max-sm:items-stretch max-sm:gap-1">
-            <FormLabel className="pos-transfer-field-label text-sm text-muted-foreground whitespace-nowrap">
+            <FormLabel className={FIELD_LABEL}>
               {isPOS && <CalendarDays className="h-4 w-4" aria-hidden="true" />}
               {t("vouchers.date2")}
             </FormLabel>
@@ -147,7 +143,7 @@ export function StockTransferHeader({ model }: { model: StockTransferFormModel }
                       : ""
                 }
                 onChange={(e) => field.onChange(e.target.value ? new Date(e.target.value + "T00:00:00") : new Date())}
-                className={isPOS ? "pos-transfer-control w-full sm:w-[175px]" : "w-full sm:w-[160px]"}
+                className="h-11 w-full sm:h-9 sm:w-44"
                 data-testid="input-transfer-date"
               />
             </FormControl>
@@ -173,7 +169,6 @@ export function StockTransferHeader({ model }: { model: StockTransferFormModel }
         size="sm"
         onClick={() => (isPOS ? setPosImportDialogOpen(true) : setImportDialogOpen(true))}
         data-testid="button-open-import-dialog"
-        className={isPOS ? "pos-transfer-import" : undefined}
       >
         <Upload className="h-4 w-4 me-2" />
         {t("vouchers.import")}
@@ -196,11 +191,15 @@ export function StockTransferFormView({ model }: { model: StockTransferFormModel
   const { stockTransferForm } = model.lines;
 
   return (
-    <div className={model.isPOS ? "pos-transfer-form space-y-4" : "space-y-4"}>
+    <div className="space-y-4">
       <Form {...stockTransferForm}>
         <form
           noValidate
-          className={model.isPOS ? "pos-transfer-panel" : undefined}
+          className={
+            model.isPOS
+              ? "rounded-lg border border-card-border bg-card p-3 shadow-2xs sm:p-5 print:shadow-none"
+              : undefined
+          }
           onSubmit={voidAsync(
             stockTransferForm.handleSubmit(submitReportingFailuresOnce(onStockTransferSubmit), (errors) => {
               clientLog.error("Stock Transfer Form Validation Errors:", errors);
@@ -217,11 +216,7 @@ export function StockTransferFormView({ model }: { model: StockTransferFormModel
         >
           <StockTransferHeader model={model} />
           <div className="flex flex-col xl:flex-row gap-4">
-            <Card
-              className={
-                model.isPOS ? "pos-transfer-table flex-1 overflow-hidden min-w-0" : "flex-1 overflow-hidden min-w-0"
-              }
-            >
+            <Card className="flex-1 overflow-hidden min-w-0">
               <StockTransferMobileEntries model={model} />
               <StockTransferDesktopEntries model={model} />
               <StockTransferTotals model={model} />

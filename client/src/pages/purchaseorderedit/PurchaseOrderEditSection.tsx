@@ -30,7 +30,7 @@ type LineEditorModel = Pick<
   | "items"
   | "itemsTotal"
   | "lineTotals"
-  | "priceSymbol"
+  | "priceText"
   | "searchTerm"
   | "setActiveRow"
   | "setHighlightedIndex"
@@ -42,7 +42,7 @@ type LineEditorModel = Pick<
 >;
 /** Quantity, rate and what they come to, with the order's totals underneath. */
 function amountColumns(
-  { handleItemChange, itemsTotal, lineTotals, priceSymbol, totalQuantity }: LineEditorModel,
+  { handleItemChange, itemsTotal, lineTotals, priceText, totalQuantity }: LineEditorModel,
   t: typeof purchaseordereditText
 ): DataTableColumn<{ item: LineItem; index: number }>[] {
   return [
@@ -73,18 +73,8 @@ function amountColumns(
       header: t("purchaseorderedit.lineTotal"),
       numeric: true,
       className: "font-mono",
-      cell: ({ index }) => (
-        <>
-          {priceSymbol}
-          {formatNumber(lineTotals[index] || "0")}
-        </>
-      ),
-      footer: (
-        <>
-          {priceSymbol}
-          {formatNumber(itemsTotal)}
-        </>
-      ),
+      cell: ({ index }) => priceText(lineTotals[index] || "0"),
+      footer: priceText(itemsTotal),
       footerClassName: "font-mono font-bold",
     },
   ];

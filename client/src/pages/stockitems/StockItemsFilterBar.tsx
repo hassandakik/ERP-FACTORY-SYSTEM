@@ -26,11 +26,7 @@ function LookupSelect(props: {
 }) {
   return (
     <Select value={props.value === null ? "all" : String(props.value)} onValueChange={props.onChange}>
-      <SelectTrigger
-        className={`stock-items-select ${props.width}`}
-        aria-label={props.label}
-        data-testid={props.testId}
-      >
+      <SelectTrigger className={props.width} aria-label={props.label} data-testid={props.testId}>
         <SelectValue placeholder={props.allLabel} />
       </SelectTrigger>
       <SelectContent>
@@ -147,8 +143,7 @@ export function StockItemsFilterBar({
       placeholder={t("stock-items.searchNameCode")}
       value={filters.searchTerm}
       onValueChange={filters.setSearchTerm}
-      wrapperClassName="stock-items-search min-w-0 flex-1 sm:min-w-48"
-      className="stock-items-search-input"
+      wrapperClassName="min-w-0 flex-1 sm:min-w-60"
       data-testid="input-search"
     />
   );
@@ -172,7 +167,7 @@ export function StockItemsFilterBar({
           layout === "sheet" ? (
             selectFilters
           ) : (
-            <div className="stock-items-filter-bar flex flex-wrap gap-2">
+            <div className="flex w-full flex-wrap items-center gap-2">
               {searchControl}
               {selectFilters}
               {hasActiveFilters && (

@@ -27,7 +27,7 @@ export function SectionTotalRow({
   const { tNode } = useModuleTranslation(factoryStockCatalog);
   const proforma = inventory.proformaMode;
   return (
-    <tr className="inventory-section-total border-t bg-muted/50 h-12 font-bold">
+    <tr className="h-12 font-bold *:sticky *:bottom-0 *:z-10 *:border-t *:bg-muted print:*:static">
       {proforma && <td></td>}
       <td className="px-3" colSpan={metrics.col("category") ? 2 : 1}>
         {tNode("factory-stock.totalProducts2", { products: totals.products })}

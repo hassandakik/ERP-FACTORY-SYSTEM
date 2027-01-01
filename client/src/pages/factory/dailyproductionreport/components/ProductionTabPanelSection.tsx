@@ -14,7 +14,7 @@ export { useProductionTabPanelState } from "./useProductionTabPanelState";
 
 export function ProductionTabPanelSection(props: ProductionPanelProps) {
   return (
-    <div className="production-premium-kpis grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
       <OriginalBatchesCard {...props} />
       <BalesProducedCard {...props} />
       <WipersGarbageCard {...props} />
@@ -33,7 +33,7 @@ function OriginalBatchesCard({
   const fmtRate = (value: number) => fmtMoney(value, 3, 4);
   return (
     <Card className="border-warning-soft-border bg-warning-soft/60" data-testid="card-original-batches">
-      <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
+      <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 p-4 pb-2 sm:p-4 sm:pb-2">
         <CardTitle className="text-xs font-bold uppercase tracking-wide text-warning-soft-foreground flex items-center gap-1.5">
           <FlaskConical className="h-3.5 w-3.5" />
           {t("factory-production.originalBatches")}
@@ -48,7 +48,7 @@ function OriginalBatchesCard({
           </Badge>
         )}
       </CardHeader>
-      <CardContent className="pt-0 space-y-0.5">
+      <CardContent className="p-4 pt-0 sm:p-4 sm:pt-0 space-y-0.5">
         {isLoading ? (
           <SkeletonBox />
         ) : (
@@ -104,7 +104,7 @@ function WipersGarbageCard({
   const fmtMoney = useCompactDisplayUsdFormatter();
   return (
     <Card className="border-destructive-soft-border bg-destructive-soft/60" data-testid="card-wipers-garbage">
-      <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
+      <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 p-4 pb-2 sm:p-4 sm:pb-2">
         <CardTitle className="text-xs font-bold uppercase tracking-wide text-destructive-soft-foreground flex items-center gap-1.5">
           <Trash2 className="h-3.5 w-3.5" />
           {t("factory-production.wipersGarbage2")}
@@ -118,7 +118,7 @@ function WipersGarbageCard({
           </Badge>
         )}
       </CardHeader>
-      <CardContent className="pt-0 space-y-0.5">
+      <CardContent className="p-4 pt-0 sm:p-4 sm:pt-0 space-y-0.5">
         {isLoading ? (
           <SkeletonBox />
         ) : (
@@ -136,7 +136,7 @@ function WipersGarbageCard({
               <span className="text-xs font-bold uppercase tracking-wide text-destructive-soft-foreground">
                 {t("factory-production.totalWiperGarbage")}
               </span>
-              <span className="text-sm font-extrabold tabular-nums">
+              <span className="whitespace-nowrap text-sm font-extrabold tabular-nums">
                 {(data?.wipersGarbage.totalWipersQty ?? 0) + (data?.wipersGarbage.totalGarbageQty ?? 0)}
                 <span className="text-xs font-normal text-muted-foreground ms-3">
                   {formatKg(data?.wipersGarbage.totalWeightKg ?? 0)}
@@ -159,13 +159,13 @@ function BalanceOnTableCard({
   const { t } = useModuleTranslation(factoryProductionCatalog);
   return (
     <Card className="min-w-0 border-brand-soft-border bg-brand-soft/60" data-testid="card-balance-on-table">
-      <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
+      <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 p-4 pb-2 sm:p-4 sm:pb-2">
         <CardTitle className="text-xs font-bold uppercase tracking-wide text-brand-soft-foreground flex items-center gap-1.5">
           <Scale className="h-3.5 w-3.5" />
           {t("factory-production.overallBalanceOnTable3")}
         </CardTitle>
       </CardHeader>
-      <CardContent className="pt-0 space-y-2">
+      <CardContent className="p-4 pt-0 sm:p-4 sm:pt-0 space-y-2">
         {isLoading ? (
           <SkeletonBox />
         ) : (

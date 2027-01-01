@@ -57,18 +57,12 @@ export function StockTransferFooterAndDialogs({ model }: { model: StockTransferF
 
   return (
     <>
-      <div
-        className={
-          isPOS
-            ? "pos-transfer-footer mt-4 flex flex-wrap items-start gap-2 sm:gap-4"
-            : "mt-4 flex flex-wrap items-start gap-2 sm:gap-4"
-        }
-      >
+      <div className="mt-4 flex flex-wrap items-start gap-2 sm:gap-4">
         <FormField
           control={stockTransferForm.control}
           name="notes"
           render={({ field }) => (
-            <FormItem className={isPOS ? "pos-transfer-notes flex-1 max-sm:basis-full" : "flex-1 max-sm:basis-full"}>
+            <FormItem className="flex-1 max-sm:basis-full">
               <FormControl>
                 <Textarea
                   {...field}
@@ -88,7 +82,6 @@ export function StockTransferFooterAndDialogs({ model }: { model: StockTransferF
         saving={stockTransferMutation.isPending}
         disabled={filledEntries === 0}
         saveTestId="button-save-transfer-voucher"
-        saveClassName={isPOS ? "pos-transfer-save" : undefined}
         data-testid="transfer-actions"
         summary={
           <span className="font-mono text-sm tabular-nums text-muted-foreground" dir="ltr">
@@ -111,11 +104,7 @@ export function StockTransferFooterAndDialogs({ model }: { model: StockTransferF
         }
         secondary={
           <>
-            <ExportTransferMenu
-              filledEntries={filledEntries}
-              handleExportStockTransfer={handleExportStockTransfer}
-              isPOS={isPOS}
-            />
+            <ExportTransferMenu filledEntries={filledEntries} handleExportStockTransfer={handleExportStockTransfer} />
             {voucherIdToEdit && stockTransferToEdit?.id && (
               <Button
                 type="button"
@@ -176,11 +165,9 @@ export function StockTransferFooterAndDialogs({ model }: { model: StockTransferF
 function ExportTransferMenu({
   filledEntries,
   handleExportStockTransfer,
-  isPOS,
 }: {
   filledEntries: number;
   handleExportStockTransfer: StockTransferFormModel["handleExportStockTransfer"];
-  isPOS: boolean;
 }) {
   const { t } = useModuleTranslation(vouchersCatalog);
   return (
@@ -191,7 +178,6 @@ function ExportTransferMenu({
           variant="outline"
           disabled={filledEntries === 0}
           data-testid="button-export-stock-transfer"
-          className={isPOS ? "pos-transfer-export" : undefined}
         >
           <FileDown className="h-4 w-4 me-2" />
           {t("vouchers.export")}

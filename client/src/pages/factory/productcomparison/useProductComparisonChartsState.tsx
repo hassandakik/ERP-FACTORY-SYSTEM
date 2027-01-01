@@ -175,7 +175,7 @@ export function ProductComparisonChartsCardSection({
   | "year"
 >) {
   return (
-    <Card className="pc-date-panel">
+    <Card className="rounded-xl">
       <CardContent className="p-4 sm:p-5">
         {period === "custom" ? (
           <ProductComparisonCustomPeriods
@@ -199,11 +199,11 @@ export function ProductComparisonChartsCardSection({
             />
 
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <div className="pc-period-summary rounded-xl border p-3">
+              <div className="min-w-0 rounded-lg border border-chart-1/30 bg-chart-1/10 p-3">
                 <p className="text-xs text-muted-foreground">{copy.selectedPeriod}</p>
                 <p className="mt-1 text-sm font-semibold">{selectedLabel}</p>
               </div>
-              <div className="pc-period-summary pc-period-summary--comparison rounded-xl border p-3">
+              <div className="min-w-0 rounded-lg border border-chart-2/30 bg-chart-2/10 p-3">
                 <p className="text-xs text-muted-foreground">{copy.comparisonPeriod}</p>
                 <p className="mt-1 text-sm font-semibold">{comparisonLabel}</p>
               </div>

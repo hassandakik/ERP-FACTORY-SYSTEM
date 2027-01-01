@@ -114,17 +114,17 @@ export function SalaryOverviewSection({ report }: { report: DailyProductionRepor
             <p className="text-xs text-muted-foreground">{t("factory-production.noMonthlyWorkersFound")}</p>
           );
         return (
-          <Collapsible defaultOpen className="production-premium-payroll space-y-2">
+          <Collapsible defaultOpen className="min-w-0 space-y-2">
             <CollapsibleTrigger className="flex w-full items-center gap-2 [&[data-state=closed]>svg]:-rotate-90 text-xs font-semibold uppercase tracking-widest text-muted-foreground px-0.5">
               <ChevronDown size={16} />
               {tNode("factory-production.payrollOverview", { presetLabel, value: dayRange ? ` (${dayRange})` : "" })}
             </CollapsibleTrigger>
             <CollapsibleContent>
               {/* One responsive KPI row with four payroll cards. Calculations are unchanged. */}
-              <div className="payroll-cards-grid grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
                 {/* Combined: Worker Expected + Transport */}
                 <Collapsible open={workerPayrollOpen} onOpenChange={setWorkerPayrollOpen}>
-                  <Card data-testid="card-worker-expected-salary">
+                  <Card className="h-full min-w-0" data-testid="card-worker-expected-salary">
                     <CollapsibleTrigger asChild>
                       <div
                         role="button"
@@ -179,7 +179,7 @@ export function SalaryOverviewSection({ report }: { report: DailyProductionRepor
                 <WorkerRemainingCard workerRemaining={workerRemaining} totalWorkerPaid={ms?.totalWorkerPaid} />
 
                 {/* Total Payroll */}
-                <Card data-testid="card-total-payroll">
+                <Card className="h-full min-w-0" data-testid="card-total-payroll">
                   <CardContent className="py-3 px-4">
                     <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">
                       {t("factory-production.totalPayroll")}
@@ -214,7 +214,7 @@ function WorkerRemainingCard({
   const { t } = useModuleTranslation(factoryProductionCatalog);
   const fmtSalary = useDisplayUsdNumberFormatter();
   return (
-    <Card className="border-warning-soft-border" data-testid="card-worker-remaining">
+    <Card className="h-full min-w-0 border-warning-soft-border" data-testid="card-worker-remaining">
       <CardContent className="py-3 px-4">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">
           {t("factory-production.workerRemaining")}

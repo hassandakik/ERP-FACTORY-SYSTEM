@@ -62,7 +62,7 @@
   "sp.notSetUp": "Not set up",
   "sp.ofBalanceSheetRoles": "{configuredRoleCount} of {requiredRoleCount} balance-sheet roles plus the reciprocal HADI intercompany pair",
   "sp.onlyDevelopersCanSet": "Only developers can set the final monthly profit. The original POS sales stay unchanged. The closing Journal will include a balanced correction.",
-  "sp.opening": "opening ${openingBalanceTargetUsd}",
+  "sp.opening": "opening {openingBalanceTargetUsd}",
   "sp.openingCashAccount": "Opening Cash Account",
   "sp.originalProfit": "Original profit:",
   "sp.our": "Our: {fmt}",

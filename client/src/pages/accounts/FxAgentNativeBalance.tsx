@@ -1,4 +1,5 @@
 import { formatFixed } from "@/lib/format";
+import { formatUsd } from "@/lib/moneyDisplay";
 import type { FxAgentAccountBalance } from "./accountTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { accountsCatalog } from "@/i18n/catalog/accounts";
@@ -32,7 +33,7 @@ export function FxAgentNativeBalance({ wallet }: { wallet: FxAgentAccountBalance
       )}
       {wallet.currentUsd !== null && (
         <span className="basis-full text-end text-xs text-muted-foreground" data-testid="fx-agent-current-usd">
-          {tNode("accounts.settingsRate", { currentUsd: formatFixed(wallet.currentUsd) })}
+          {tNode("accounts.settingsRate", { currentUsd: formatUsd(wallet.currentUsd) })}
         </span>
       )}
     </div>

@@ -170,9 +170,9 @@ export function DoneContainersSection(props: DoneContainersSectionProps) {
     );
   }
   return (
-    <div className="shipping-subsection">
+    <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
       <button
-        className="shipping-done-toggle w-full flex items-center justify-between px-4 py-3 text-sm font-medium"
+        className="flex min-h-11 w-full items-center justify-between px-4 py-3 text-sm font-medium"
         onClick={props.onToggleExpanded}
         data-testid="button-toggle-done"
       >

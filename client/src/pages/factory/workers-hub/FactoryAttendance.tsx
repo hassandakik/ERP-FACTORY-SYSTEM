@@ -11,10 +11,6 @@ import { AttendanceReportImage } from "../factoryattendance/components/Attendanc
 import { LanguageChoiceDialog } from "../factoryattendance/components/LanguageChoiceDialog";
 import { AttendanceAdminApprovalDialog } from "../factoryattendance/components/AttendanceAdminApprovalDialog";
 import { attendanceToday } from "../factoryattendance/attendanceEditPolicy";
-import "../shared/factoryTrackingModern.css";
-import "../shared/factoryTrackingSurfaces.css";
-import "./factoryAttendanceRefresh.css";
-import "./factoryAttendanceRegister.css";
 import { useFactoryAttendanceState } from "./useFactoryAttendanceState";
 import { FactoryAttendanceCardSection } from "./FactoryAttendanceCardSection";
 import { AttendanceCommandCard } from "./FactoryAttendanceCommandCard";
@@ -66,8 +62,8 @@ export default function FactoryAttendance() {
   } = state;
 
   return (
-    <div className="factory-tracking-modern factory-tracking-attendance factory-attendance-refresh">
-      <div className="space-y-4">
+    <div className="factory-attendance-refresh p-3 sm:p-4 lg:p-5">
+      <div className="mx-auto max-w-screen-2xl space-y-4">
         <FactoryMachineAttendanceCard date={selectedDate} kind="worker" />
         {/* Workers hub "Attendance" tab: the Payroll hub PageHeader titles the page; keep the date context only. */}
         <AttendanceDateBadges selectedDate={selectedDate} canEditPastWithoutPassword={canEditPastWithoutPassword} />

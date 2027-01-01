@@ -44,7 +44,6 @@ function SendWhatsappButton({
   return (
     <Button
       variant="outline"
-      className="pt-btn-wa"
       onClick={() => sendWhatsappMutation.mutate()}
       disabled={disabled}
       data-testid="button-send-production-whatsapp"
@@ -67,7 +66,6 @@ function EditTargetsButton({
   const { t } = useModuleTranslation(factoryProductionCatalog);
   return (
     <Button
-      className="pt-btn-primary"
       onClick={() => {
         if (periodType !== "daily") {
           setPeriodType("daily");
@@ -93,7 +91,7 @@ function EndProductionButton({
   return (
     <Button
       variant="outline"
-      className="pt-btn-gold"
+      className="border-warning-soft-border bg-warning-soft text-warning-soft-foreground"
       onClick={() => endProductionMutation.mutate()}
       disabled={disabled}
       data-testid="button-end-production"

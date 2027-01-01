@@ -7,8 +7,7 @@ import {
   OpeningBalanceAmount,
   openingBalanceLabel,
 } from "./AccountStatementOpeningBalance";
-import ledgerThemeCss from "./propertiesLedger.css?raw";
-import ledgerLightThemeCss from "./propertiesLedgerLightTheme.css?raw";
+import { STATEMENT_FRAME_CLASS } from "./statementFrame";
 
 afterEach(cleanup);
 
@@ -58,27 +57,16 @@ describe("account statement opening balance", () => {
     expect(screen.queryByTestId("row-opening-balance")).toBeNull();
   });
 
-  it("keeps the opening row visible in the ledger theme", () => {
-    // Apply the real ledger stylesheet and check the row's computed style.
-    const style = document.createElement("style");
-    style.textContent = ledgerThemeCss + ledgerLightThemeCss;
-    document.head.appendChild(style);
-    const container = document.createElement("div");
-    container.className = "account-ledger-modern";
-    container.innerHTML =
-      '<div data-testid="account-statement-scroll-region"><table><tbody>' +
-      '<tr data-testid="row-opening-balance"><td>Opening Balance</td></tr>' +
-      "</tbody></table></div>";
-    document.body.appendChild(container);
-    try {
-      const row = container.querySelector('[data-testid="row-opening-balance"]') as HTMLElement;
-      const computed = getComputedStyle(row);
-      expect(computed.display).not.toBe("none");
-      expect(computed.visibility).not.toBe("hidden");
-    } finally {
-      document.head.removeChild(style);
-      document.body.removeChild(container);
+  it("keeps the opening row visible on screen and on paper, in black on white", () => {
+    renderStatement(250);
+    const opening = screen.getByTestId("row-opening-balance");
+    for (const element of [opening, opening.closest("tbody")]) {
+      expect(element?.className).not.toMatch(/(^|[\s:])(hidden|invisible|sr-only)(\s|$)/);
     }
+    expect(screen.getByTestId("account-statement-scroll-region")).toHaveClass("print:block!");
+    expect(STATEMENT_FRAME_CLASS).not.toMatch(/hidden|invisible/);
+    expect(STATEMENT_FRAME_CLASS).toContain("print:bg-white");
+    expect(STATEMENT_FRAME_CLASS).toContain("print:**:text-black!");
   });
 
   it("includes the brought-forward balance in both desktop and phone KPI summaries", () => {

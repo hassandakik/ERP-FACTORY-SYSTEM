@@ -2,8 +2,6 @@ import { Link } from "wouter";
 import { CreateAccountModal } from "@/components/vouchers/CreateAccountModal";
 import { PageHeader } from "@/components/PageHeader";
 import { ArrowRightLeft } from "lucide-react";
-import "@/pages/vouchers/pos-stock-transfer.css";
-import "@/pages/vouchers/voucher-premium.css";
 import type { VouchersProps, VoucherTab } from "./vouchersPageSupport";
 import { PrintTemplate } from "@/components/vouchers/PrintTemplate";
 import { VoucherMobileTabs } from "@/pages/vouchers/VoucherTabNav";
@@ -20,15 +18,13 @@ export default function Vouchers({ posUser }: VouchersProps = {}) {
   const { t } = useModuleTranslation(vouchersCatalog);
   const m = useVoucherWorkspaceShell(posUser);
   const editor = usePaymentReceiptEditor(m);
-  const resolveClassName = () =>
-    `space-y-4 md:space-y-5 ${m.isPOS ? "pos-stock-transfer-page" : ""} ${!m.isPOS && (m.activeTab === "payment" || m.activeTab === "receipt" || m.activeTab === "journal") ? `voucher-workspace voucher-workspace--${m.activeTab}` : ""}`;
   return (
-    <div className={resolveClassName()}>
+    <div className="min-w-0 space-y-4 md:space-y-5">
       {m.isPOS ? (
         <PageHeader
           title={t("vouchers.stockTransfer")}
           subtitle={t("vouchers.transferStockBetweenLocations")}
-          icon={<ArrowRightLeft className="h-6 w-6" aria-hidden="true" />}
+          icon={<ArrowRightLeft className="h-5 w-5" aria-hidden="true" />}
         />
       ) : (
         // Shared voucher header; drafts are available in authorized ERP and Factory workflows.

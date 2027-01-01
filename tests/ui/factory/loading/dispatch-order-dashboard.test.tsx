@@ -50,7 +50,7 @@ describe("Dispatch order dashboard", () => {
     expect(posted).toHaveTextContent("Trip #001ClosedPosted");
     expect(posted).toHaveTextContent("2 bales · 100.00 kg");
     expect(posted).toHaveTextContent("+ 300.00 / − 50.00");
-    expect(posted).toHaveTextContent("$ 1,500.00");
+    expect(posted).toHaveTextContent("$1,500.00");
     expect(posted).toHaveTextContent("Generated — import not confirmed");
     const open = within(board).getByTestId("dispatch-overview-trip-8");
     expect(open).toHaveTextContent("+ — / − —");
@@ -88,12 +88,12 @@ describe("Dispatch order dashboard", () => {
     const board = await openDashboard();
     await openTab(board, "charges");
     const row = (name: string) => within(board).getByText(name).closest(".rounded-lg");
-    expect(row("Freight")).toHaveTextContent("Trip #1 · 4100 — Freight income · Voucher #71$ 300.00");
-    expect(row("Loyalty")).toHaveTextContent("DiscountDraftTrip #1 · 4100 — − $ 50.00");
+    expect(row("Freight")).toHaveTextContent("Trip #1 · 4100 — Freight income · Voucher #71$300.00");
+    expect(row("Loyalty")).toHaveTextContent("DiscountDraftTrip #1 · 4100 — − $50.00");
     expect(row("Port fee")).toHaveTextContent(
-      "Original orderUnlinkedParent loading · Ledger account missing · Offset 2100$ 40.00"
+      "Original orderUnlinkedParent loading · Ledger account missing · Offset 2100$40.00"
     );
-    expect(within(board).getByText("Posted internal expenses").nextSibling).toHaveTextContent("$ 75.00");
+    expect(within(board).getByText("Posted internal expenses").nextSibling).toHaveTextContent("$75.00");
   });
 
   it("shows which ERP PO files were generated and opens the trip that exports one", async () => {
@@ -171,7 +171,7 @@ describe("Dispatch order dashboard", () => {
     expect(evidence).toHaveTextContent("· User 3");
     expect(evidence).toHaveTextContent("Original truck postings: 2 · Final invoice vouchers: 1");
     expect(evidence).toHaveTextContent("One invoice finalized");
-    expect(within(board).getByText("$ 1,540.00")).toBeInTheDocument();
+    expect(within(board).getByText("$1,540.00")).toBeInTheDocument();
     expect(within(board).getByText("Invoice INV-0042")).toBeInTheDocument();
     expect(within(board).getByText("One truck has no PO file.")).toBeInTheDocument();
   });
@@ -295,7 +295,7 @@ describe("Dispatch overview tabs", () => {
     });
     await page.user.click(await screen.findByTestId("dispatch-simple-tab-invoice"));
     expect(await screen.findByText("Final invoice total")).toBeInTheDocument();
-    expect(screen.getByText("Final invoice total").nextSibling).toHaveTextContent("$ 1,540.00");
+    expect(screen.getByText("Final invoice total").nextSibling).toHaveTextContent("$1,540.00");
     expect(await screen.findByRole("alert")).toHaveTextContent("Accounting protection or integrity needs attention.");
     expect(screen.getByText("Check truck 2")).toBeInTheDocument();
     await page.user.click(screen.getByTestId("dispatch-open-final-comparison"));

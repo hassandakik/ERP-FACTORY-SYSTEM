@@ -38,7 +38,7 @@ export function ContainerImportView({
   const { t, tNode } = useModuleTranslation(factoryBooksCatalog);
   const projection = useUsdReportProjection();
   const c = containerDetail;
-  const csym = c ? currencyAmountPrefix(c.currencyCode || "USD") : "$";
+  const csym = currencyAmountPrefix(c?.currencyCode);
   const totalKg = c ? apiNumber(c.totalKg || "0") : 0;
   const ratePerKg = c ? apiNumber(c.ratePerKg || "0") : 0;
   const goodsTotal = totalKg * ratePerKg;

@@ -10,14 +10,10 @@ import {
   type Props,
 } from "./useFactoryLoadingDispatchFinanceState";
 import { FactoryLoadingDispatchFinanceDispatchTripChargeForm } from "./FactoryLoadingDispatchFinanceDispatchTripChargeForm";
-import { formatNumber } from "@/lib/format/numbers";
+import { formatUsd } from "@/lib/moneyDisplay";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog, FactoryLoadingMessage } from "@/i18n/catalog/factory-loading";
-const money = (value: string | undefined) => {
-  const parsed = Number(value ?? 0);
-  return Number.isFinite(parsed) ? formatNumber(parsed, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—";
-};
 
 export default function FactoryLoadingDispatchFinance(props: Props) {
   const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
@@ -61,28 +57,28 @@ export default function FactoryLoadingDispatchFinance(props: Props) {
       </div>
       <div className="flex justify-between gap-2">
         <span>{t("factory-loading.goods")}</span>
-        <span className="font-mono">$ {money(totals.goodsSubtotal)}</span>
+        <span className="font-mono">{formatUsd(totals.goodsSubtotal ?? 0)}</span>
       </div>
       {Number(totals.billableChargesTotal) !== 0 && (
         <div className="flex justify-between gap-2">
           <span>{t("factory-loading.billableCharges")}</span>
-          <span className="font-mono">+ $ {money(totals.billableChargesTotal)}</span>
+          <span className="font-mono">+ {formatUsd(totals.billableChargesTotal ?? 0)}</span>
         </div>
       )}
       {Number(totals.discountTotal) !== 0 && (
         <div className="flex justify-between gap-2">
           <span>{t("factory-loading.discounts")}</span>
-          <span className="font-mono">− $ {money(totals.discountTotal)}</span>
+          <span className="font-mono">− {formatUsd(totals.discountTotal ?? 0)}</span>
         </div>
       )}
       <div className="flex justify-between gap-2 border-t pt-2 font-semibold">
         <span>{t("factory-loading.customerTotal")}</span>
-        <span className="font-mono">$ {money(totals.customerTotal)}</span>
+        <span className="font-mono">{formatUsd(totals.customerTotal ?? 0)}</span>
       </div>
       {Number(totals.internalExpenseTotal) !== 0 && (
         <div className="flex justify-between gap-2 text-muted-foreground">
           <span>{t("factory-loading.internalExpensesNotBilled")}</span>
-          <span className="font-mono">$ {money(totals.internalExpenseTotal)}</span>
+          <span className="font-mono">{formatUsd(totals.internalExpenseTotal ?? 0)}</span>
         </div>
       )}
     </div>
@@ -227,7 +223,7 @@ function ChargesSection({ data, canEdit, formOpen, busy, beginCreate, beginEdit,
                 </p>
               </div>
               <div className="shrink-0 text-end">
-                <p className="font-mono font-semibold">$ {money(c.amount)}</p>
+                <p className="font-mono font-semibold">{formatUsd(c.amount ?? 0)}</p>
                 {canEdit && !formOpen && !c.lockedAt && (
                   <div className="mt-1 flex gap-1">
                     <Button

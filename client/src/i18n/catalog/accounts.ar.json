@@ -401,7 +401,7 @@
   "accounts.sendStatementViaWhatsapp": "إرسال الكشف عبر واتساب",
   "accounts.sendTime": "وقت الإرسال",
   "accounts.sendWhatsappGroup": "إرسال إلى مجموعة أو شخص على واتساب",
-  "accounts.settingsRate": "$ {currentUsd} بسعر الإعدادات",
+  "accounts.settingsRate": "{currentUsd} بسعر الإعدادات",
   "accounts.show0Balance": "عرض الرصيد الصفري",
   "accounts.showDeleted": "عرض المحذوف",
   "accounts.showing": "عرض {count} من {count2}",

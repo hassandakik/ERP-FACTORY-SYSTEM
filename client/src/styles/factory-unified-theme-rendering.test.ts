@@ -6,6 +6,7 @@
  * checked on rendered shells in tests/ui/app-shell-theme-scoping.test.tsx.
  * Neither substitutes for screenshot and interaction QA in a running browser.
  */
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { readModuleFamily } from "../../../scripts/lib/readModuleFamily.mjs";
@@ -60,35 +61,34 @@ describe("Factory blue theme Phase 4 rendering contracts", () => {
     expect(css).toMatch(/\[data-factory-workspace="true"\]\s*\{\s*background-color:\s*hsl\(var\(--background\)\)/);
   });
 
-  it("does not apply dark Production Targets surfaces in light Factory mode", () => {
-    const css = read("styles/factory-production-targets-palette.css");
-    const selectors = [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{/g)].flatMap((match) =>
-      match[1].split(",").map((selector) => selector.trim())
-    );
-    const surfaces = selectors.filter(
-      (selector) =>
-        selector.includes(".production-targets-modern") && !/\.pt-btn-(primary|violet)(:hover|$)/.test(selector)
-    );
-    expect(surfaces.length).toBeGreaterThan(10);
-    for (const selector of surfaces) {
-      expect(selector).toMatch(/^:root\.dark\[data-app-shell="factory"\]/);
+  it("draws Production Targets with theme tokens that carry their own light and dark values", () => {
+    // No page palette is left, so a dark surface can no longer leak into light mode.
+    const sources = [
+      "pages/factory/bale-stock-entry/FactoryProductionTargets.tsx",
+      "pages/factory/bale-stock-entry/FactoryProductionTargetsContent.tsx",
+      "pages/factory/bale-stock-entry/productionTargetColumns.tsx",
+      "pages/factory/productiontargets/ProductionBonusesLauncher.tsx",
+    ].map((path) => readFileSync(join(root, "client/src", path), "utf8"));
+    for (const source of sources) {
+      expect(source).not.toMatch(/import "[^"]*\.css"/);
+      expect(source).not.toMatch(/#[\da-fA-F]{6}\b|dark:(?:bg|text|border)-/);
     }
-    const accents = read("styles/factory-unified-hue-accents.css");
-    expect(accents).toContain(
-      ':root.dark[data-app-shell="factory"] .production-targets-modern .pt-staff-table .pt-worker-row:hover'
-    );
-    const light = read("pages/factory/productiontargets/productionTargetsTableAndLightTheme.css");
-    expect(light).toContain(".light .production-targets-modern .pt-hero");
-    expect(light).toContain(".light .production-targets-modern .pt-kpi");
-    expect(light).toContain(".light .production-targets-modern .pt-staff-table");
+    const table = sources[2];
+    expect(table).toContain("bg-brand-soft text-brand-soft-foreground");
+    expect(table).toContain("bg-destructive-soft");
+    for (const sheet of ["styles/factory-unified-theme.css", "styles/factory-unified-hue-accents.css"]) {
+      expect(read(sheet)).not.toContain("production-targets");
+    }
   });
 
   it("keeps Location Inventory light/dark surfaces tied to Factory hue", () => {
-    const css = read("pages/factory/factorylocationinventory/FactoryLocationInventoryRedesign.css");
-    expect(css).toContain(".factory-location-inventory");
-    expect(css).toContain(".dark .factory-location-inventory");
-    expect(css).toContain("var(--factory-hue)");
-    expect(css).toContain("hsl(var(--card))");
-    expect(css).not.toMatch(/#[\da-fA-F]{6}\b/);
+    // The page draws its surfaces with theme tokens, which carry the hue and the dark values.
+    const folder = "pages/factory/factorylocationinventory/";
+    const locations = read(`${folder}FactoryLocationInventoryLocationView.tsx`);
+    const products = read(`${folder}FactoryLocationInventoryProductTable.tsx`);
+    expect(locations).toContain("bg-card");
+    expect(locations).toContain("bg-brand-soft text-brand-soft-foreground");
+    expect(products).toContain("bg-card");
+    for (const source of [locations, products]) expect(source).not.toMatch(/#[\da-fA-F]{6}\b/);
   });
 });

@@ -401,7 +401,7 @@
   "accounts.sendStatementViaWhatsapp": "Envoyer le relevé sur WhatsApp",
   "accounts.sendTime": "Heure d’envoi",
   "accounts.sendWhatsappGroup": "Envoyer à un groupe ou une personne WhatsApp",
-  "accounts.settingsRate": "$ {currentUsd} au taux des Paramètres",
+  "accounts.settingsRate": "{currentUsd} au taux des Paramètres",
   "accounts.show0Balance": "Afficher les soldes nuls",
   "accounts.showDeleted": "Afficher les supprimés",
   "accounts.showing": "{count} affichés sur {count2}",

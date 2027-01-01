@@ -1,6 +1,6 @@
 // Extracted from ./useFactoryPosSaleActions.ts to keep that module under the source-size cap.
 import { apiRequest } from "@/lib/queryClient";
-import { emptyRow, formatNum } from "./utils";
+import { emptyRow } from "./utils";
 import { invalidateRefSacReports } from "../bales-hub/invalidateRefSacReports";
 import { invalidateRefSacStock } from "./factoryPosRefSacInvalidation";
 import type { FactoryPosSaleMutationParams } from "./useFactoryPosSaleMutations";
@@ -56,7 +56,7 @@ function resetSaleForm(params: FactoryPosSaleMutationParams) {
 
 export function useFactoryPosCreateSaleMutation(params: FactoryPosSaleMutationParams) {
   const { t } = useModuleTranslation(factorySalesCatalog);
-  const { ccPrefix, refSacCheckoutGate, total } = params;
+  const { money, refSacCheckoutGate, total } = params;
   return useSaveAction({
     mutationFn: async (data: unknown): Promise<SaleResponse> => {
       const res = await apiRequest("POST", "/api/factory/pos/sale", data);
@@ -65,7 +65,7 @@ export function useFactoryPosCreateSaleMutation(params: FactoryPosSaleMutationPa
     invalidate: [["/api/factory/pos/sales"], ["/api/factory/location-inventory"], [API.factory.customers.path]],
     success: (data) => ({
       title: t("factory-sales.saleRecorded"),
-      description: `${data.saleNumber} – ${ccPrefix}${formatNum(total)}`,
+      description: [data.saleNumber, money(total)].join(" – "),
     }),
     onSaved: (data) => {
       if (data.hasRefSacs) {

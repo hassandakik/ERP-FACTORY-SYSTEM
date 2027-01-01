@@ -31,7 +31,8 @@ export type FactoryPosSaleMutationParams = Pick<
   | "toast"
   | "txDate"
 > & {
-  ccPrefix: string;
+  /** An amount in the sale's currency. */
+  money: (amount: number) => string;
   total: number;
   totalWeight: number;
   validRows: FactoryPosEntry["rows"];

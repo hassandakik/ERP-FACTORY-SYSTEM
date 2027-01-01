@@ -1,5 +1,6 @@
 import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { Badge } from "@/components/ui/badge";
 import { ChevronDown } from "lucide-react";
 import { useFactoryProductionTargetsState } from "./useFactoryProductionTargetsState";
 import { type ProductionGroup } from "../factoryProductionTargetsModel";
@@ -16,7 +17,7 @@ export function ProductionTargetCategory({
   return (
     <button
       type="button"
-      className="pt-category-toggle"
+      className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-md text-start focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring max-sm:min-h-11"
       aria-expanded={!collapsedGroups.has(group.label)}
       aria-label={t(
         collapsedGroups.has(group.label) ? "factory-production.expandCategory" : "factory-production.collapseCategory",
@@ -37,7 +38,9 @@ export function ProductionTargetCategory({
         />
         <span className="text-sm font-bold">{group.label || "—"}</span>
       </span>
-      <span className="pt-category-count">{group.rows.length}</span>
+      <Badge variant="outline" className="bg-card font-bold tabular-nums">
+        {group.rows.length}
+      </Badge>
     </button>
   );
 }

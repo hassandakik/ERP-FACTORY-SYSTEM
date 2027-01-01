@@ -224,7 +224,7 @@
   "chat.you": "Vous",
   "chat.helpful": "Utile",
   "chat.notHelpful": "Pas utile",
-  "chat.voucherCreatedMessage": "Pièce créée : {type} de {amount} $ le {date}",
+  "chat.voucherCreatedMessage": "Pièce créée : {type} de {amount} le {date}",
   "chat.voucherFailedMessage": "Échec de la création de la pièce : {error}",
   "chat.transferDraftMessage": "Brouillon de transfert de stock facultatif créé de « {source} » vers « {destination} »{voucher}. {count} article(s). Le stock n’a PAS bougé — ouvrez Transferts de stock pour le vérifier et l’approuver ou le comptabiliser.",
   "chat.transferVoucherRef": " (pièce {number})",

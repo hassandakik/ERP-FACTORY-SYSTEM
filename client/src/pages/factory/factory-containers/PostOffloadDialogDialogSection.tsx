@@ -116,9 +116,7 @@ export function PostOffloadDialogDialogSection({
                                 {charge.supplierInventoryValueDeltaUsd && (
                                   <p className="text-xs text-muted-foreground">
                                     {tNode("factory-containers.inventoryImpact", {
-                                      supplierInventoryValueDeltaUsd: parseFloat(
-                                        charge.supplierInventoryValueDeltaUsd
-                                      ).toFixed(4),
+                                      amount: formatUsd(charge.supplierInventoryValueDeltaUsd, 4),
                                     })}
                                   </p>
                                 )}

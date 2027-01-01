@@ -563,7 +563,7 @@
   "factory.payrollPreviewDialog.remaining": "Restant :",
   "factory.payrollPreviewDialog.removeThisDeduction": "Supprimer cette déduction",
   "factory.payrollPreviewDialog.salaryDeduction": "Déduction salariale :",
-  "factory.payrollPreviewDialog.workersToNetTotal": "{count} ouvriers · du {periodStart} au {periodEnd} · Total net : $",
+  "factory.payrollPreviewDialog.workersToNetTotal": "{count} ouvriers · du {periodStart} au {periodEnd} · Total net : {netTotal}",
   "factory.payrollRunDialogs.allActive": "Tous les actifs ({count})",
   "factory.payrollRunDialogs.autoCalculated": "Calcul automatique",
   "factory.payrollRunDialogs.bonusPerWorker": "Prime par ouvrier",

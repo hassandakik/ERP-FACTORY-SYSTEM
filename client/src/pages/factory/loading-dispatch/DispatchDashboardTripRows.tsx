@@ -10,6 +10,7 @@ import { fmtAmount, type Overview } from "./FactoryDispatchOrderDashboardTypes";
 import type { useFactoryDispatchOrderDashboardState } from "./useFactoryDispatchOrderDashboardState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
+import { formatUsd } from "@/lib/moneyDisplay";
 
 type Trip = Overview["trips"][number];
 const tripColumns = defineLoadedTableColumns(
@@ -136,7 +137,7 @@ function ScannedSection({ t }: { t: Trip }) {
       </div>
       <div>
         <span className="text-muted-foreground">{mt("factory-loading.postedGoods")}</span>
-        <p className="font-mono font-medium">$ {fmtAmount(t.goodsSubtotal)}</p>
+        <p className="font-mono font-medium">{formatUsd(t.goodsSubtotal)}</p>
       </div>
       <div>
         <span className="text-muted-foreground">{mt("factory-loading.customerChargesDiscounts")}</span>
@@ -146,7 +147,7 @@ function ScannedSection({ t }: { t: Trip }) {
       </div>
       <div>
         <span className="text-muted-foreground">{mt("factory-loading.previouslyPostedReceivable")}</span>
-        <p className="font-mono font-semibold">$ {fmtAmount(t.customerTotal)}</p>
+        <p className="font-mono font-semibold">{formatUsd(t.customerTotal)}</p>
       </div>
     </div>
   );

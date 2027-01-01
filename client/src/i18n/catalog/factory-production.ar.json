@@ -960,7 +960,7 @@
   "factory-production.pendingProposal2": "مقترح معلّق",
   "factory-production.pendingScansAreNot": "لا تُحتسب عمليات المسح المعلّقة. يعرض هذا الجهاز إيصالات الخادم الأصلية وقد يلغيها المشرفون لاحقًا. الإجماليات الحالية في «سجل الكبس الدائم».",
   "factory-production.perDayBreakdownRows": "تفصيل يومي ({count} صف)",
-  "factory-production.perEligibleWorkerWeek": "${amount} لكل عامل مستحق/أسبوع",
+  "factory-production.perEligibleWorkerWeek": "{amount} لكل عامل مستحق/أسبوع",
   "factory-production.perExtraBale": "لكل بالة إضافية",
   "factory-production.perExtraBaleExisting": "لكل بالة إضافية (الحالية)",
   "factory-production.perKg": "لكل كغ",

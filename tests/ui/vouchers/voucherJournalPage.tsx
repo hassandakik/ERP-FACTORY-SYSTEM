@@ -34,7 +34,7 @@ export async function pickAccount(page: RenderedPage, line: number, name: string
   await page.user.type(input, name.split(" ")[0]);
   // The desktop account panel lists the matches; pick from it.
   const panel = (await screen.findByRole("heading", { name: "Search Accounts" })).closest(
-    "[class*='voucher-journal-account-panel']"
+    "[data-testid='journal-account-panel']"
   ) as HTMLElement;
   const option = await within(panel).findByRole("button", { name: new RegExp(`^${name}`) });
   await page.user.click(option);

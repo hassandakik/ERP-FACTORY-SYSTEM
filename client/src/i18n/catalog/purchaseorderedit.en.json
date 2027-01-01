@@ -34,7 +34,7 @@
   "purchaseorderedit.iConfirmTheOriginal": "I confirm the original freight amount is still fully unpaid and the document supports this creditor correction.",
   "purchaseorderedit.iReviewedTheActual": "I reviewed the actual adjustment document and approve the mirrored accounting correction.",
   "purchaseorderedit.item": "Item",
-  "purchaseorderedit.itemsCharges": "Items ({priceSymbol}{itemsTotal}) + Charges ({priceSymbol}{chargesTotal})",
+  "purchaseorderedit.itemsCharges": "Items ({itemsTotal}) + Charges ({chargesTotal})",
   "purchaseorderedit.keepCurrent": "Keep current — {value}",
   "purchaseorderedit.kPerUsd": "K{historicalExchangeRate} per USD",
   "purchaseorderedit.lineItems": "Line Items",

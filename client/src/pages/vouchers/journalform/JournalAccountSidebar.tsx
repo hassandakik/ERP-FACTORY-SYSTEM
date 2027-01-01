@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { JournalBalance } from "./JournalBalance";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -32,8 +33,11 @@ export function JournalAccountSidebar({ model }: { model: Model }) {
   if (!showAccountSidebar) return null;
 
   return (
-    <Card className="voucher-journal-account-panel hidden sm:flex flex-col w-full xl:w-80 xl:sticky xl:top-4 max-h-[60vh] xl:max-h-[calc(100dvh-12rem)] self-start">
-      <div className="p-4 border-b">
+    <Card
+      data-testid="journal-account-panel"
+      className="hidden sm:flex flex-col w-full xl:w-80 xl:sticky xl:top-4 max-h-[60vh] xl:max-h-[calc(100dvh-12rem)] self-start"
+    >
+      <div className="p-4 border-b rounded-t-lg bg-primary/10">
         <SidebarHeading
           activeJournalRow={activeJournalRow}
           handleOpenCreateAccountModal={handleOpenCreateAccountModal}
@@ -83,32 +87,52 @@ export function JournalAccountSidebar({ model }: { model: Model }) {
               const isHighlighted = index === journalAccountHighlightedIndex && activeJournalRow !== null;
               const selectedEntry = journalEntries[activeJournalRow ?? 0];
               const isSelected = selectedEntry?.accountId === account.id && selectedEntry?.accountType === account.type;
-              const balance = journalBalances.getAccountBalance(account.type, account.id);
               return (
-                <button
+                <JournalAccountOption
                   key={`${account.type}-${account.id}`}
-                  type="button"
-                  onClick={() => handleJournalAccountSelect(account)}
-                  className={cn(
-                    "w-full text-start px-3 py-2 rounded-md text-sm hover-elevate active-elevate-2 flex items-center justify-between gap-2",
-                    isHighlighted && "bg-accent",
-                    isSelected && "bg-primary/10"
-                  )}
-                  data-testid={`journal-account-option-${index}`}
+                  name={account.name}
+                  onSelect={() => handleJournalAccountSelect(account)}
+                  highlighted={isHighlighted}
+                  selected={isSelected}
+                  testId={`journal-account-option-${index}`}
                 >
-                  <div className="flex-1 truncate">
-                    <div className="font-medium truncate">{account.name}</div>
-                  </div>
-                  <div className="text-xs">
-                    <JournalBalance balance={balance} formatAmount={formatAmount} />
-                  </div>
-                </button>
+                  <JournalBalance
+                    balance={journalBalances.getAccountBalance(account.type, account.id)}
+                    formatAmount={formatAmount}
+                  />
+                </JournalAccountOption>
               );
             })
           )}
         </div>
       </div>
     </Card>
+  );
+}
+
+/** One account in the panel, with its balance on the right. */
+function JournalAccountOption(props: {
+  name: string;
+  onSelect: () => void;
+  highlighted: boolean;
+  selected: boolean;
+  testId: string;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={props.onSelect}
+      className={cn(
+        "w-full text-start px-3 py-2.5 rounded-lg text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring hover-elevate active-elevate-2 flex items-center justify-between gap-2",
+        props.highlighted && "bg-accent",
+        props.selected && "bg-primary/10"
+      )}
+      data-testid={props.testId}
+    >
+      <div className="flex-1 truncate font-medium">{props.name}</div>
+      <div className="text-xs">{props.children}</div>
+    </button>
   );
 }
 

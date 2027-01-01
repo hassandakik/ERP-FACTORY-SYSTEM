@@ -75,8 +75,8 @@ export function FactoryProductionTargetsSection({
     "production-targets-column"
   );
   const displayGroups = regroupProductionTargetRows(menus.filteredRows, groupedVisibleRows, menus.sort?.field);
-  const rowsShown = displayGroups.flatMap((group, groupIndex): TargetTableRow[] => [
-    { kind: "group", group, groupIndex },
+  const rowsShown = displayGroups.flatMap((group): TargetTableRow[] => [
+    { kind: "group", group },
     ...(collapsedGroups.has(group.label) ? [] : group.rows.map((row): TargetTableRow => ({ kind: "worker", row }))),
   ]);
   const heading = (field: ProductionTargetField) => ({
@@ -104,29 +104,26 @@ export function FactoryProductionTargetsSection({
           testId="production-targets-filtered-note"
         />
       )}
-      <div className="pt-staff-table">
-        <DataTable
-          columns={productionTargetColumns({
-            collapsedGroups,
-            companyId: selectedCompany?.id,
-            daily,
-            heading,
-            notes,
-            notesLocked,
-            periodType,
-            referenceDate,
-            setCollapsedGroups,
-            tr,
-          })}
-          rows={rowsShown}
-          rowKey={targetRowKey}
-          rowProps={(row) => ({ className: targetRowClass(row, periodType) })}
-          loading={isLoading}
-          loadingMessage={tr("loadingStaff")}
-          emptyMessage={tr("noMatchingStaff")}
-          wrapperClassName="rounded-none border-0"
-        />
-      </div>
+      <DataTable
+        columns={productionTargetColumns({
+          collapsedGroups,
+          companyId: selectedCompany?.id,
+          daily,
+          heading,
+          notes,
+          notesLocked,
+          periodType,
+          referenceDate,
+          setCollapsedGroups,
+          tr,
+        })}
+        rows={rowsShown}
+        rowKey={targetRowKey}
+        rowProps={(row) => ({ className: targetRowClass(row, periodType) })}
+        loading={isLoading}
+        loadingMessage={tr("loadingStaff")}
+        emptyMessage={tr("noMatchingStaff")}
+      />
     </>
   );
 }

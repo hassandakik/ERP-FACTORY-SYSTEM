@@ -50,7 +50,6 @@ export interface VoucherActionBarProps {
   /** Test id of the Save button; each form keeps its existing one. */
   saveTestId?: string;
   /** Extra class for the Save button (the POS skin of the stock transfer form). */
-  saveClassName?: string;
   "data-testid"?: string;
   className?: string;
 }
@@ -78,7 +77,6 @@ export function VoucherActionBar({
   secondary,
   hint,
   saveTestId = "button-save-voucher",
-  saveClassName,
   "data-testid": testId = "voucher-action-bar",
   className,
 }: VoucherActionBarProps) {
@@ -137,7 +135,7 @@ export function VoucherActionBar({
         aria-busy={saving || undefined}
         title={t(isEditing ? "vouchers.updateVoucherShortcut" : "vouchers.saveVoucherShortcut", { keys: keys.save })}
         aria-keyshortcuts="Control+Enter Meta+Enter"
-        className={cn("voucher-save-button", saveClassName)}
+        className="voucher-save-button"
         data-voucher-save=""
         data-testid={saveTestId}
       >
@@ -162,7 +160,7 @@ export function VoucherActionBar({
     <div ref={containerRef} className="contents">
       <div
         className={cn(
-          "voucher-action-bar sticky bottom-0 z-20 mt-4 rounded-b-lg border-t bg-card px-4 py-3 shadow-[0_-4px_12px_-8px_hsl(var(--foreground)/0.25)] sm:px-5",
+          "sticky bottom-0 z-20 mt-4 rounded-b-lg border-t bg-card px-4 py-3 shadow-[0_-4px_12px_-8px_hsl(var(--foreground)/0.25)] sm:px-5",
           className
         )}
         data-testid={testId}

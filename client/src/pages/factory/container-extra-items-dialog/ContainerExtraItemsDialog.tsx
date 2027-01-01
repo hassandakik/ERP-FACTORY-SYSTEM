@@ -24,6 +24,7 @@ import { FormDialog } from "@/components/form-dialog/FormDialog";
 import { FormTextField, FormNumberField } from "@/components/form-dialog/FormDialogFields";
 import { useLinkedDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import { ContainerExtraItemsList } from "./ContainerExtraItemsList";
+import { formatUsd } from "@/lib/moneyDisplay";
 
 type AgreedPrice = { article_code: string; price_per_bale: string };
 
@@ -176,9 +177,9 @@ export function ContainerExtraItemsDialog({
       <p className="text-xs text-muted-foreground">
         {tNode("factory-containers.leaveBlankToUse", {
           value: hasAgreedPrice
-            ? t("factory-containers.agreedPrice", { price: String(Number(price).toFixed(2)) })
+            ? t("factory-containers.agreedPrice", { price: formatUsd(Number(price)) })
             : selling > 0
-              ? t("factory-containers.noAgreedPriceSelling", { selling: String(selling.toFixed(2)) })
+              ? t("factory-containers.noAgreedPriceSelling", { selling: formatUsd(selling) })
               : t("factory-containers.noAgreedOrSelling"),
         })}
       </p>

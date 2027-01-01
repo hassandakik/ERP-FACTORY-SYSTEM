@@ -1,8 +1,9 @@
+import type { ReactNode } from "react";
 import { ArrowRight, ReceiptText, Snowflake, DollarSign, Package } from "lucide-react";
 import "@/styles/palette/pos.css";
 import "@/styles/pos-daybook-modern.css";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
-import { DaybookHeader, DaybookPage } from "@/components/daybook/DaybookFrame";
+import { DaybookHeader, DaybookLedger, DaybookPage } from "@/components/daybook/DaybookFrame";
 import { DaybookKpiStrip } from "@/components/daybook/DaybookKpiStrip";
 import { DaybookFilterBar } from "@/components/daybook/DaybookFilterBar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -84,96 +85,71 @@ export default function POSDaybook() {
         }
       />
 
-      <DaybookKpiStrip
-        label={t("pos.pOSDaybook.salesSummary")}
-        items={[
-          {
-            id: "sales",
-            label: t("pos.sales"),
-            value: kpiValue(String(salesOnly.length)),
-            icon: Package,
-            tone: "count",
-          },
-          {
-            id: "revenue",
-            label: t("pos.totalRevenue"),
-            value: kpiValue(formatPostedSalesTotal(salesOnly, currency)),
-            icon: DollarSign,
-            tone: "value",
-          },
-          {
-            id: "average",
-            label: t("pos.avgPerSale"),
-            value: kpiValue(formatPostedSalesTotal(salesOnly, currency, salesOnly.length || 1)),
-            icon: ReceiptText,
-            tone: "active",
-          },
-          {
-            id: "transfers",
-            label: t("pos.transfers"),
-            value: kpiValue(String(transfersOnly.length)),
-            icon: ArrowRight,
-            tone: "optional",
-          },
-        ]}
+      <POSDaybookKpis
+        salesOnly={salesOnly}
+        transferCount={transfersOnly.length}
+        currency={currency}
+        kpiValue={kpiValue}
       />
 
-      <DaybookFilterBar
-        period={periodFilter}
-        onPeriodChange={(next) => setFilter("periodFilter", next)}
-        periodTestId="pos-daybook-period-filter"
-        scopeKey={`pos-daybook:${selectedCompany?.id}`}
-        search={transactionSearch}
-        onSearchChange={setTransactionSearch}
-        searchPlaceholder={t("pos.searchTransactions")}
-        searchLabel={t("pos.searchPosTransactions")}
-        searchTestId="pos-daybook-search"
-        activeCount={transactionKind !== "all" ? 1 : 0}
-        chips={[
-          ...(transactionKind !== "all"
-            ? [{ id: "type", label: kindLabels[transactionKind], onRemove: () => setTransactionKind("all") }]
-            : []),
-          ...(searchTerm
-            ? [
-                {
-                  id: "search",
-                  label: <>{tNode("pos.pOSDaybook.search", { searchTerm })}</>,
-                  onRemove: () => setTransactionSearch(""),
-                },
-              ]
-            : []),
-        ]}
-        hasActiveFilters={hasActiveFilters || headerMenus.active || !!searchTerm || transactionKind !== "all"}
-        onClearFilters={clearAllFilters}
-        data-testid="pos-daybook-filters"
-      >
-        <TransactionKindSelect value={transactionKind} onChange={setTransactionKind} />
-      </DaybookFilterBar>
+      <DaybookLedger>
+        <DaybookFilterBar
+          period={periodFilter}
+          onPeriodChange={(next) => setFilter("periodFilter", next)}
+          periodTestId="pos-daybook-period-filter"
+          scopeKey={`pos-daybook:${selectedCompany?.id}`}
+          search={transactionSearch}
+          onSearchChange={setTransactionSearch}
+          searchPlaceholder={t("pos.searchTransactions")}
+          searchLabel={t("pos.searchPosTransactions")}
+          searchTestId="pos-daybook-search"
+          activeCount={transactionKind !== "all" ? 1 : 0}
+          chips={[
+            ...(transactionKind !== "all"
+              ? [{ id: "type", label: kindLabels[transactionKind], onRemove: () => setTransactionKind("all") }]
+              : []),
+            ...(searchTerm
+              ? [
+                  {
+                    id: "search",
+                    label: <>{tNode("pos.pOSDaybook.search", { searchTerm })}</>,
+                    onRemove: () => setTransactionSearch(""),
+                  },
+                ]
+              : []),
+          ]}
+          hasActiveFilters={hasActiveFilters || headerMenus.active || !!searchTerm || transactionKind !== "all"}
+          onClearFilters={clearAllFilters}
+          data-testid="pos-daybook-filters"
+        >
+          <TransactionKindSelect value={transactionKind} onChange={setTransactionKind} />
+        </DaybookFilterBar>
 
-      <POSDaybookDaybookResultsSection
-        currentUser={currentUser}
-        columnVouchers={columnVouchers}
-        headerMenus={headerMenus}
-        error={error}
-        formatCashAmount={formatCashAmount}
-        hiddenRowIds={hiddenRowIds}
-        isError={isError}
-        isLoading={isLoading}
-        isLoadingUser={isLoadingUser}
-        isPOS={isPOS}
-        navigate={navigate}
-        pagination={pagination}
-        recordChanges={recordChanges}
-        refetch={refetch}
-        searchedVouchers={searchedVouchers}
-        setFilter={setFilter}
-        setHiddenRowIds={setHiddenRowIds}
-        setSelectedVoucher={setSelectedVoucher}
-        showHidden={showHidden}
-        showState={showState}
-        visibleVouchers={visibleVouchers}
-        whatsappMutation={whatsappMutation}
-      />
+        <POSDaybookDaybookResultsSection
+          currentUser={currentUser}
+          columnVouchers={columnVouchers}
+          headerMenus={headerMenus}
+          error={error}
+          formatCashAmount={formatCashAmount}
+          hiddenRowIds={hiddenRowIds}
+          isError={isError}
+          isLoading={isLoading}
+          isLoadingUser={isLoadingUser}
+          isPOS={isPOS}
+          navigate={navigate}
+          pagination={pagination}
+          recordChanges={recordChanges}
+          refetch={refetch}
+          searchedVouchers={searchedVouchers}
+          setFilter={setFilter}
+          setHiddenRowIds={setHiddenRowIds}
+          setSelectedVoucher={setSelectedVoucher}
+          showHidden={showHidden}
+          showState={showState}
+          visibleVouchers={visibleVouchers}
+          whatsappMutation={whatsappMutation}
+        />
+      </DaybookLedger>
 
       <POSDaybookDialogSection
         canEditDaybook={canEditDaybook}
@@ -209,6 +185,55 @@ export default function POSDaybook() {
   );
 }
 
+function POSDaybookKpis({
+  salesOnly,
+  transferCount,
+  currency,
+  kpiValue,
+}: {
+  salesOnly: Parameters<typeof formatPostedSalesTotal>[0];
+  transferCount: number;
+  currency: Parameters<typeof formatPostedSalesTotal>[1];
+  kpiValue: (value: string) => ReactNode;
+}) {
+  const { t } = useModuleTranslation(posCatalog);
+  return (
+    <DaybookKpiStrip
+      label={t("pos.pOSDaybook.salesSummary")}
+      items={[
+        {
+          id: "sales",
+          label: t("pos.sales"),
+          value: kpiValue(String(salesOnly.length)),
+          icon: Package,
+          tone: "count",
+        },
+        {
+          id: "revenue",
+          label: t("pos.totalRevenue"),
+          value: kpiValue(formatPostedSalesTotal(salesOnly, currency)),
+          icon: DollarSign,
+          tone: "value",
+        },
+        {
+          id: "average",
+          label: t("pos.avgPerSale"),
+          value: kpiValue(formatPostedSalesTotal(salesOnly, currency, salesOnly.length || 1)),
+          icon: ReceiptText,
+          tone: "active",
+        },
+        {
+          id: "transfers",
+          label: t("pos.transfers"),
+          value: kpiValue(String(transferCount)),
+          icon: ArrowRight,
+          tone: "optional",
+        },
+      ]}
+    />
+  );
+}
+
 type TransactionKind = ReturnType<typeof usePOSDaybookState>["transactionKind"];
 
 function TransactionKindSelect({
@@ -221,7 +246,7 @@ function TransactionKindSelect({
   const { t } = useModuleTranslation(posCatalog);
   return (
     <Select value={value} onValueChange={(next) => onChange(next as typeof value)}>
-      <SelectTrigger className="daybook-filter-control w-full" aria-label={t("pos.pOSDaybook.transactionType")}>
+      <SelectTrigger className="w-full" aria-label={t("pos.pOSDaybook.transactionType")}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

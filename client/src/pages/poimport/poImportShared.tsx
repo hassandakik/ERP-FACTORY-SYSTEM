@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Check, ChevronsUpDown } from "lucide-react";
+import { formatMoneyDisplay } from "@/lib/moneyDisplay";
 import { cn } from "@/lib/utils";
 import type { Supplier } from "@shared/schema";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -19,6 +20,13 @@ export interface SupplierComboboxProps {
   testId?: string;
   isLoading?: boolean;
   hasError?: boolean;
+}
+
+/** A price of the imported file in its own currency: "$5.5", "K250". */
+export type PriceText = (amount: string | number) => string;
+
+export function priceTextIn(currency: "ZMW" | "USD"): PriceText {
+  return (amount) => formatMoneyDisplay(Number(amount) || 0, { currency, minimumFractionDigits: 0 });
 }
 
 export interface POImportItem {

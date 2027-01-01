@@ -3,9 +3,10 @@ import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 // Extracted from ./FactoryDispatchOrderDashboard.tsx
 import { Badge } from "@/components/ui/badge";
-import { fmtAmount, type Overview } from "./FactoryDispatchOrderDashboardTypes";
+import { type Overview } from "./FactoryDispatchOrderDashboardTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
+import { formatUsd } from "@/lib/moneyDisplay";
 
 type Charge = Overview["charges"][number];
 const chargeColumns = defineLoadedTableColumns(
@@ -87,7 +88,8 @@ export function DispatchDashboardCharges({
             </p>
           </div>
           <strong className="font-mono text-sm">
-            {c.kind === "DISCOUNT" ? "− " : ""}$ {fmtAmount(c.amount)}
+            {c.kind === "DISCOUNT" ? "− " : ""}
+            {formatUsd(c.amount)}
           </strong>
         </div>
       ))}
@@ -102,19 +104,19 @@ function TripBillableSection({ value }: { value: Overview }) {
     <div className="grid grid-cols-2 gap-2 rounded-lg bg-muted/40 p-3 text-xs sm:grid-cols-4">
       <div>
         <p className="text-muted-foreground">{t("factory-loading.tripBillable")}</p>
-        <strong>$ {fmtAmount(value.summary.billableCharges)}</strong>
+        <strong>{formatUsd(value.summary.billableCharges)}</strong>
       </div>
       <div>
         <p className="text-muted-foreground">{t("factory-loading.tripDiscounts")}</p>
-        <strong>$ {fmtAmount(value.summary.discounts)}</strong>
+        <strong>{formatUsd(value.summary.discounts)}</strong>
       </div>
       <div>
         <p className="text-muted-foreground">{t("factory-loading.originalOrderCharges")}</p>
-        <strong>$ {fmtAmount(value.summary.originalOrderCharges)}</strong>
+        <strong>{formatUsd(value.summary.originalOrderCharges)}</strong>
       </div>
       <div>
         <p className="text-muted-foreground">{t("factory-loading.postedInternalExpenses")}</p>
-        <strong>$ {fmtAmount(value.summary.internalExpenses)}</strong>
+        <strong>{formatUsd(value.summary.internalExpenses)}</strong>
       </div>
     </div>
   );

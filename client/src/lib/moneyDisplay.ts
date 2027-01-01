@@ -6,7 +6,7 @@
  * conversion, and only when the business operation explicitly calls for it.
  */
 import { getCurrencyDisplayMetadata, normalizeAccountingCurrencyAlias } from "@shared/currencyCatalog";
-import { formatNumber, formatTrimmed, numberFormatter } from "@/lib/format/numbers";
+import { formatFixed, formatNumber, formatTrimmed, numberFormatter } from "@/lib/format/numbers";
 
 export interface MoneyDisplayOptions {
   currency: string;
@@ -83,6 +83,16 @@ export function formatUsdOrZero(amount: number | string | null | undefined, frac
 /** US dollars that show cents only when there are some: "$5", "$5.50"; blank → "$0". */
 export function formatUsdTrimmed(amount: number | string | null | undefined): string {
   return `$${formatTrimmed(amount)}`;
+}
+
+/** US dollars on a printed receipt: no minus sign, cents only when there are some, same in every language. */
+export function formatUsdReceipt(amount: number): string {
+  return formatUsd(Math.abs(amount)).replace(/\.00$/, "");
+}
+
+/** US dollars with their sign, every other currency with its code: "$1,250.00", "EUR 1,250.00"; blank → zero. */
+export function formatMoneyWithCode(amount: number | string | null | undefined, currency: string): string {
+  return currency === "USD" ? formatUsdOrZero(amount) : `${currency} ${formatFixed(Number(amount))}`;
 }
 
 // Keep original USD text spacing and zero-decimal CFA presentation. ZMW

@@ -43,8 +43,8 @@ export function FactoryAttendanceCardSectionContent({
   return (
     <>
       {/* Desktop table */}
-      <div className="attendance-table-scroll hidden overflow-x-auto sm:block">
-        <MobileCardsTable className="attendance-table w-full text-sm">
+      <div className="hidden overflow-x-auto sm:block">
+        <MobileCardsTable className="w-full min-w-2xl text-sm">
           <AttendanceTableHeader />
           <tbody>
             {visibleWorkers.map((worker) => {
@@ -54,23 +54,21 @@ export function FactoryAttendanceCardSectionContent({
                 <tr
                   key={worker.id}
                   data-testid={`row-worker-${worker.id}`}
-                  className="attendance-table-row border-b border-border/50 transition-colors last:border-0 hover:bg-muted/20"
+                  className="border-b transition-colors last:border-0 even:bg-muted/20 hover:bg-muted/50"
                 >
                   <td className="px-4 py-2 text-muted-foreground">{idx + 1}</td>
                   <td
-                    className="attendance-worker-code px-4 py-2 font-mono text-xs text-muted-foreground"
+                    className="px-4 py-2 font-mono text-xs font-semibold text-brand-soft-foreground"
                     data-testid={`text-worker-code-${worker.id}`}
                   >
                     {worker.employeeCode ?? "—"}
                   </td>
                   <td className="px-4 py-2" dir="auto">
-                    <div className="attendance-worker-name font-medium" data-testid={`text-worker-name-${worker.id}`}>
+                    <div className="font-semibold" data-testid={`text-worker-name-${worker.id}`}>
                       {worker.fullName}
                     </div>
                     {(worker.position || worker.department) && (
-                      <div className="attendance-worker-position mt-0.5 text-[11px] text-muted-foreground">
-                        {worker.position || worker.department}
-                      </div>
+                      <div className="mt-0.5 text-xs text-muted-foreground">{worker.position || worker.department}</div>
                     )}
                   </td>
                   <td className="px-4 py-2">
@@ -79,7 +77,7 @@ export function FactoryAttendanceCardSectionContent({
                         aria-label={worker.fullName}
                         data-testid={`select-status-${worker.id}`}
                         data-attendance-status={status}
-                        className={`attendance-status-trigger h-9 rounded-lg bg-background/70 text-xs font-medium ${STATUS_COLORS[status] ?? ""}`}
+                        className={`text-xs font-semibold ${STATUS_COLORS[status] ?? ""}`}
                       >
                         <SelectValue />
                       </SelectTrigger>
@@ -98,7 +96,7 @@ export function FactoryAttendanceCardSectionContent({
                       placeholder={t("factory-staff.optionalNotes")}
                       value={notesMap[worker.id] ?? ""}
                       onChange={(e) => setNotes(worker.id, e.target.value)}
-                      className="attendance-notes-input h-9 rounded-lg bg-background/70 text-xs"
+                      className="text-xs md:text-xs"
                       dir="auto"
                     />
                   </td>
@@ -118,7 +116,7 @@ export function FactoryAttendanceCardSectionContent({
             <div
               key={worker.id}
               data-testid={`card-worker-${worker.id}`}
-              className="attendance-worker-mobile space-y-3 rounded-xl border border-border/70 bg-background/40 p-3.5 shadow-xs"
+              className="space-y-3 rounded-xl border bg-muted/20 p-3 shadow-xs"
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
@@ -134,7 +132,7 @@ export function FactoryAttendanceCardSectionContent({
                   aria-label={worker.fullName}
                   data-testid={`select-status-mobile-${worker.id}`}
                   data-attendance-status={status}
-                  className={`attendance-status-trigger h-10 rounded-lg bg-background/70 text-sm font-medium ${STATUS_COLORS[status] ?? ""}`}
+                  className={`h-11 text-sm font-semibold ${STATUS_COLORS[status] ?? ""}`}
                 >
                   <SelectValue />
                 </SelectTrigger>
@@ -151,7 +149,7 @@ export function FactoryAttendanceCardSectionContent({
                 placeholder={t("factory-staff.notesOptional")}
                 value={notesMap[worker.id] ?? ""}
                 onChange={(e) => setNotes(worker.id, e.target.value)}
-                className="attendance-notes-input h-9 rounded-lg bg-background/70 text-xs"
+                className="h-11"
                 dir="auto"
               />
             </div>

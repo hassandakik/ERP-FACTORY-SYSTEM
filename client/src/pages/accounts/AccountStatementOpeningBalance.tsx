@@ -4,6 +4,7 @@
  * tests render it instead of reading AccountStatementView's source.
  */
 import { Landmark } from "lucide-react";
+import { StatCard } from "@/components/StatCard";
 import { accountsText } from "@/i18n/catalog/accounts";
 
 export function openingBalanceLabel(showNativeBalance: boolean): string {
@@ -42,21 +43,14 @@ export function AccountStatementOpeningBalanceKpi({
   formatAmount: (amount: number) => string;
 }) {
   return (
-    <div className="account-ledger-stat" data-testid="account-statement-kpi-opening-balance">
-      <Landmark className="w-4 h-4 text-muted-foreground shrink-0" />
-      <div>
-        <p className="text-[11px] text-muted-foreground leading-none mb-0.5">
-          {openingBalanceLabel(showNativeBalance)}
-        </p>
-        <p className="text-base font-semibold leading-none tabular-nums">
-          <OpeningBalanceAmount
-            openingBalance={openingBalance}
-            side={side}
-            formatAmount={formatAmount}
-            sideClassName="ms-1 text-[11px] font-normal opacity-70"
-          />
-        </p>
-      </div>
-    </div>
+    <StatCard
+      filled
+      compact
+      tone="warning"
+      title={openingBalanceLabel(showNativeBalance)}
+      value={<OpeningBalanceAmount openingBalance={openingBalance} side={side} formatAmount={formatAmount} />}
+      icon={Landmark}
+      data-testid="account-statement-kpi-opening-balance"
+    />
   );
 }

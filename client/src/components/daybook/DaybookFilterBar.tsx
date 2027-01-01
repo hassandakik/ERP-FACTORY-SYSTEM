@@ -13,6 +13,7 @@ import { ErpMobileFilters } from "@/components/ui/erp-mobile-filters";
 import type { PeriodFilterValue } from "@/components/ui/period-filter";
 import { NavigablePeriodFilter } from "@/components/ui/navigable-period-filter";
 import { SearchField } from "@/components/ui/search-field";
+import { cn } from "@/lib/utils";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { daybookCatalog } from "@/i18n/catalog/daybook";
 
@@ -44,6 +45,10 @@ export interface DaybookFilterBarProps {
   "data-testid"?: string;
 }
 
+/** The filters sit at the top of a `DaybookLedger`. Touch screens keep 44px targets at every width. */
+const PANEL_CLASS =
+  "border-b p-3 pointer-coarse:[&_:is(input,[role=combobox],[data-testid=period-filter]_button)]:min-h-11";
+
 export function DaybookFilterBar({
   period,
   onPeriodChange,
@@ -73,13 +78,12 @@ export function DaybookFilterBar({
       placeholder={searchPlaceholder}
       aria-label={searchLabel}
       wrapperClassName="lg:col-span-2 xl:col-span-1"
-      className="daybook-filter-search"
       data-testid={searchTestId}
     />
   );
 
   return (
-    <div className="daybook-filter-panel">
+    <div className={PANEL_CLASS}>
       <div className="flex min-w-0 flex-col gap-2">
         <ErpMobileFilters
           label={t("daybook.daybookFilters")}
@@ -92,9 +96,7 @@ export function DaybookFilterBar({
         >
           {(layout) => (
             <CoreErpFilterGrid
-              className={
-                layout === "sheet" ? "gap-3 border-0 bg-transparent p-0" : "daybook-filter-grid gap-2 p-2 sm:p-3"
-              }
+              className={cn("border-0 bg-transparent p-0", layout === "sheet" ? "gap-3" : "gap-2")}
               label={t("daybook.daybookFilters")}
             >
               {layout === "inline" && periodControl}

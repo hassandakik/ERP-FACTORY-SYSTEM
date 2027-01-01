@@ -9,8 +9,8 @@ export function ProductionTargetRowFilters({ state }: { state: ReturnType<typeof
   const { search, setSearch, tr, categoryFilter, setCategoryFilter, categoryOptions, statusFilter, setStatusFilter } =
     state;
   return (
-    <div className="pt-filters">
-      <div className="pt-filter-search relative">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="relative w-full min-w-0 flex-1 basis-60 sm:max-w-md">
         <SearchField
           value={search}
           onValueChange={setSearch}
@@ -23,7 +23,7 @@ export function ProductionTargetRowFilters({ state }: { state: ReturnType<typeof
       <div className="flex flex-wrap gap-2">
         <Select value={categoryFilter} onValueChange={setCategoryFilter}>
           <SelectTrigger
-            className="w-full sm:w-[180px]"
+            className="w-full max-sm:min-h-11 sm:w-44"
             aria-label={t("factory-production.filterCategory")}
             data-testid="select-production-category-filter"
           >
@@ -40,7 +40,7 @@ export function ProductionTargetRowFilters({ state }: { state: ReturnType<typeof
         </Select>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
           <SelectTrigger
-            className="w-full sm:w-[160px]"
+            className="w-full max-sm:min-h-11 sm:w-40"
             aria-label={t("factory-production.filterAttendance")}
             data-testid="select-production-attendance-filter"
           >

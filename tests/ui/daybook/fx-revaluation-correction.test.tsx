@@ -29,8 +29,8 @@ const preview = (over: Record<string, unknown> = {}) => ({
   originalDate: "2026-11-30",
   targetDate: "2026-11-29",
   reversalDate: "2026-11-30",
-  originalUsdTotal: "1,250.00",
-  correctedUsdTotal: "1,237.60",
+  originalUsdTotal: "1250.00",
+  correctedUsdTotal: "1237.60",
   netGainUsd: "-12.40",
   lines: [
     line(),

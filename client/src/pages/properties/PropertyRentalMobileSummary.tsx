@@ -34,7 +34,6 @@ export function PropertyRentalMobileSummary({
   const { t } = useModuleTranslation(propertyRentalCatalog);
   return (
     <ErpMobileSummaryGrid
-      className={isPropertiesRental ? "properties-rentals-mobile-stats" : undefined}
       data-testid={`summary-${testIdPrefix}`}
       items={[
         { label: t("property-rental.totalUnits"), value: units.length },
@@ -49,7 +48,7 @@ export function PropertyRentalMobileSummary({
           valueClassName: isPropertiesRental ? "text-success-soft-foreground" : "text-destructive-soft-foreground",
         },
         {
-          label: isPropertiesRental ? t("property-rental.owedToTenants") : "CREDIT",
+          label: isPropertiesRental ? t("property-rental.owedToTenants") : t("property-rental.credit"),
           value: `${summaryMoney(totals.totalCredit)}`,
           valueClassName: isPropertiesRental ? "text-destructive-soft-foreground" : "text-success-soft-foreground",
         },

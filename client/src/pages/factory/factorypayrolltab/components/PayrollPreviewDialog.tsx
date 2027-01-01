@@ -14,6 +14,7 @@ import { factoryCatalog } from "@/i18n/catalog/factory";
 import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
 import { FormDialog } from "@/components/form-dialog/FormDialog";
 import { useLinkedDialogForm } from "@/components/form-dialog/useFormDialogForm";
+import { formatUsd as formatBookedUsd } from "@/lib/moneyDisplay";
 
 export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState }) {
   const { t: mt } = useModuleTranslation(factoryPayrollCatalog);
@@ -32,8 +33,10 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
             count: payroll.previewRows.length,
             periodStart: payroll.runForm.periodStart,
             periodEnd: payroll.runForm.periodEnd,
+            netTotal: formatBookedUsd(
+              payroll.previewRows.reduce((sum, row) => sum + previewRowTotals(row, payroll).net, 0)
+            ),
           })}
-          {payroll.previewRows.reduce((sum, row) => sum + previewRowTotals(row, payroll).net, 0).toFixed(2)}
         </>
       }
       onSubmit={() => payroll.generateMutation.mutate()}
@@ -62,6 +65,8 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
           net: computedNet,
         } = previewRowTotals(r, payroll);
         const isExpanded = payroll.expandedAdvanceWorkers.has(r.id);
+        const { name, presentDates, absentDates, halfDayDates } = r;
+        const showAttendance = () => payroll.setAttendanceDetail({ name, presentDates, absentDates, halfDayDates });
         const renderNumericInput = () => (
           <div className="flex flex-wrap items-center gap-3 text-sm font-mono ms-auto">
             <span className="text-muted-foreground">
@@ -122,14 +127,7 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
                       variant="ghost"
                       size="sm"
                       className="h-auto py-0.5 px-2 font-mono text-success-soft-foreground"
-                      onClick={() =>
-                        payroll.setAttendanceDetail({
-                          name: r.name,
-                          presentDates: r.presentDates,
-                          absentDates: r.absentDates,
-                          halfDayDates: r.halfDayDates,
-                        })
-                      }
+                      onClick={showAttendance}
                       data-testid={`button-present-${r.id}`}
                     >
                       {r.presentDays % 1 === 0 ? r.presentDays.toFixed(0) : r.presentDays}
@@ -141,14 +139,7 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
                         variant="ghost"
                         size="sm"
                         className="h-auto py-0.5 px-2 font-mono text-destructive-soft-foreground"
-                        onClick={() =>
-                          payroll.setAttendanceDetail({
-                            name: r.name,
-                            presentDates: r.presentDates,
-                            absentDates: r.absentDates,
-                            halfDayDates: r.halfDayDates,
-                          })
-                        }
+                        onClick={showAttendance}
                         data-testid={`button-absent-${r.id}`}
                       >
                         {r.absentDays % 1 === 0 ? r.absentDays.toFixed(0) : r.absentDays}

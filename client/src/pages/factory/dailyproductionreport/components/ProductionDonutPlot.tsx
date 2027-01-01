@@ -68,9 +68,9 @@ export function ProductionDonutPlot({ slices, total }: { slices: PieSlice[]; tot
   });
 
   return (
-    <div className="production-donut-area" data-testid="production-donut-plot">
+    <div className="mx-auto w-full min-w-0 max-w-36" data-testid="production-donut-plot">
       <svg
-        className="production-pie-3d"
+        className="block h-auto w-full"
         data-testid="production-pie-3d"
         viewBox="0 0 152 116"
         preserveAspectRatio="xMidYMin meet"
@@ -104,7 +104,7 @@ export function ProductionDonutPlot({ slices, total }: { slices: PieSlice[]; tot
           return (
             <path
               key={segment.name}
-              className="production-pie-3d-slice"
+              className="outline-hidden hover:brightness-110 focus-visible:stroke-foreground focus-visible:stroke-2 focus-visible:brightness-110"
               data-testid="production-pie-slice"
               d={sector(segment.start, segment.end)}
               fill={`url(#${segment.gradient})`}
@@ -119,9 +119,9 @@ export function ProductionDonutPlot({ slices, total }: { slices: PieSlice[]; tot
           );
         })}
       </svg>
-      <div className="production-donut-total">
+      <div className="flex flex-wrap items-baseline justify-center gap-x-1 text-sm font-extrabold tabular-nums">
         <span>{tNode("factory-production.kg2", { total: formatCount(total) })}</span>
-        <small>{t("factory-production.total")}</small>
+        <small className="text-xs font-medium text-muted-foreground">{t("factory-production.total")}</small>
       </div>
     </div>
   );

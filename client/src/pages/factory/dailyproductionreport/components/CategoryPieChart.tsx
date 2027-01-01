@@ -48,19 +48,19 @@ export function CategoryPieChart({
       data-testid="card-category-pie"
       aria-label={t("factory-production.productionWeightByCategory")}
     >
-      <div className="production-premium-chart-title">
-        <Sun className="h-4 w-4" aria-hidden="true" />
+      <div className="mb-2 grid min-h-8 grid-cols-[auto_1fr] items-center gap-2 text-xs font-extrabold uppercase tracking-wide">
+        <Sun className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
         {t("factory-production.productionBySeason")}
       </div>
-      <div className="production-premium-chart-content grid min-w-0">
-        <ResponsiveLegendList aria-label={t("factory-production.categoryChartLegend")}>
+      <div className="production-premium-chart-content grid min-w-0 grid-cols-1 items-start gap-3 min-[420px]:grid-cols-[minmax(0,1fr)_7rem]">
+        <ResponsiveLegendList
+          className="gap-1 min-[420px]:grid-cols-1"
+          aria-label={t("factory-production.categoryChartLegend")}
+        >
           <ProductionDonutLegend slices={slices} total={total} />
         </ResponsiveLegendList>
 
-        <ResponsiveChartViewport
-          label={t("factory-production.productionCategoryPieChart")}
-          className="w-full min-w-0 max-w-[9rem]"
-        >
+        <ResponsiveChartViewport label={t("factory-production.productionCategoryPieChart")} className="w-full min-w-0">
           <ProductionDonutPlot slices={slices} total={total} />
         </ResponsiveChartViewport>
       </div>

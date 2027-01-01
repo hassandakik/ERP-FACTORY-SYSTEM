@@ -28,7 +28,7 @@ export function PaymentReceiptHeaderActions({
       {/* Print */}
       <Tooltip>
         <TooltipTrigger asChild>
-          <span className={!canPrint ? "cursor-not-allowed" : ""}>
+          <span className={cn("flex-none!", !canPrint && "cursor-not-allowed")}>
             <ExportButton
               kind="print"
               iconOnlyOnPhone
@@ -51,12 +51,12 @@ export function PaymentReceiptHeaderActions({
       {hasExport && (
         <Tooltip>
           <TooltipTrigger asChild>
-            <span className={!canExport ? "cursor-not-allowed" : ""}>
+            <span className={cn("flex-none!", !canExport && "cursor-not-allowed")}>
               <ReportExportMenu
                 variant="outline"
                 disabled={!canExport}
                 data-testid="button-export"
-                className={cn(!canExport && "pointer-events-none")}
+                className={cn("whitespace-nowrap!", !canExport && "pointer-events-none")}
                 options={[
                   {
                     id: "voucher-summary",

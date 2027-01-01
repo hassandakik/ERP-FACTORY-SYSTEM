@@ -1,7 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/page-state";
-import "./StockItemsModern.css";
-import "./StockItemsTableAndTabs.css";
 import { StockItemsViewErpListTableSection } from "./StockItemsViewErpListTableSection";
 import { StockItemsViewSection } from "./StockItemsViewSection";
 import { StockItemsMobileList } from "./StockItemsMobileList";

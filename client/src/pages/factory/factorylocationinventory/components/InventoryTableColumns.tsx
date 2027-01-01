@@ -39,8 +39,8 @@ export function InventoryTableColumns({
         {col("total_kg") && <col style={{ width: "100px" }} />}
         {!proformaMode && col("actions") && <col style={{ width: "100px" }} />}
       </colgroup>
-      <thead className="inventory-table-head bg-muted border-b-2 border-border/60 sticky top-0 z-30">
-        <tr className="h-10">
+      <thead className="sticky top-0 z-30 bg-muted *:*:border-b">
+        <tr className="h-11">
           {proformaMode && <SrTh className="px-2" label={t("factory-stock.select2")} />}
           <th className="text-start px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
             {renderHeader ? (

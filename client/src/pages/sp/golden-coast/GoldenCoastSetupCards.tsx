@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { spCatalog } from "@/i18n/catalog/sp";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { formatQuantity } from "@/lib/format/numbers";
+import { formatUsd } from "@/lib/moneyDisplay";
 import { voidAsync } from "@/lib/voidAsync";
 import {
   requestSetupConfirmation,
@@ -126,7 +126,7 @@ function RoleRow({ role }: { role: GoldenCoastRoleStatus }) {
           {role.openingBalanceTargetUsd && (
             <Badge variant="secondary" className="text-xs py-0">
               {tNode("sp.opening", {
-                openingBalanceTargetUsd: formatQuantity(role.openingBalanceTargetUsd),
+                openingBalanceTargetUsd: formatUsd(role.openingBalanceTargetUsd, 0, 3),
               })}
             </Badge>
           )}

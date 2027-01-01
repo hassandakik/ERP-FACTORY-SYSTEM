@@ -14,7 +14,7 @@ import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 function PaymentReceiptRunningTotal({ m, total }: { m: PaymentReceiptTabModel; total: number }) {
   const { t, tNode } = useModuleTranslation(vouchersCatalog);
   return (
-    <div className="voucher-total-card rounded-lg border bg-muted/20 px-4 py-3 flex flex-col justify-center">
+    <div className="rounded-lg border border-primary/30 bg-primary/10 px-4 py-3 flex flex-col justify-center">
       <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
         {tNode("vouchers.totalLabel", { title: m.title.replace(" Voucher", "") })}
       </span>

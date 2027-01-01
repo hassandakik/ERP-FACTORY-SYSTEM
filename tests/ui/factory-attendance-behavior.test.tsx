@@ -67,7 +67,7 @@ describe("Factory attendance", () => {
   it("shows the day's controls without a shift picker or WhatsApp group editor", async () => {
     const { container } = await renderAttendance();
 
-    expect(container.querySelector(".factory-tracking-modern.factory-tracking-attendance")).not.toBeNull();
+    expect(container.querySelector(".factory-attendance-refresh")).not.toBeNull();
     for (const id of [
       "input-attendance-date",
       "button-send-attendance-whatsapp-image",

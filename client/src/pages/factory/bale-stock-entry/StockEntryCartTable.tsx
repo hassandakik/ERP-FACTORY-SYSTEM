@@ -220,7 +220,7 @@ export function StockEntryCartTable({
         rowKey={(item) => item.productId}
         emptyMessage={
           <div className="flex flex-col items-center justify-center gap-2 py-5">
-            <span className="stock-entry-empty-icon flex h-16 w-16 items-center justify-center rounded-2xl">
+            <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-soft text-brand-soft-foreground">
               <PackageOpen className="h-9 w-9" aria-hidden="true" />
             </span>
             <strong className="mt-1 text-base font-bold text-foreground">

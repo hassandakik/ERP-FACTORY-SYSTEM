@@ -2,6 +2,8 @@ import { Boxes } from "lucide-react";
 import { StockTransferDesktopRow } from "./StockTransferDesktopRow";
 import { StockTransferRowAction } from "./StockTransferRowAction";
 import type { StockTransferFormModel } from "./useStockTransferFormModel";
+import { EmptyState } from "@/components/ui/empty-state";
+import { cn } from "@/lib/utils";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
@@ -10,13 +12,7 @@ export function StockTransferDesktopEntries({ model }: { model: StockTransferFor
   return (
     <div className="hidden sm:block overflow-x-auto">
       <div className="min-w-[400px]">
-        <div
-          className={
-            model.isPOS
-              ? "pos-transfer-table-header flex border-b sticky top-0 z-30"
-              : "flex bg-muted/50 border-b sticky top-0 z-30"
-          }
-        >
+        <div className="flex border-b bg-muted sticky top-0 z-30">
           <div className="w-10 sm:w-12 flex items-center justify-center border-e h-9 sm:h-10 font-medium text-xs">
             #
           </div>
@@ -47,9 +43,8 @@ export function StockTransferDesktopEntries({ model }: { model: StockTransferFor
           {model.lines.transferFields.map((field, index) => (
             <div
               key={field.id}
-              className={
-                model.isPOS ? "pos-transfer-table-row flex border-b hover-elevate" : "flex border-b hover-elevate"
-              }
+              // Cashiers tap these rows, so POS keeps them finger-sized.
+              className={cn("flex border-b hover-elevate", model.isPOS && "*:min-h-11")}
             >
               <div className="w-10 sm:w-12 flex items-center justify-center border-e h-9 sm:h-10 text-xs text-muted-foreground">
                 {index + 1}
@@ -66,13 +61,12 @@ export function StockTransferDesktopEntries({ model }: { model: StockTransferFor
             </div>
           ))}
           {model.isPOS && model.lines.transferEntries.every((entry) => !entry.stockItemId) && (
-            <div className="pos-transfer-empty-state" data-testid="pos-transfer-empty-state">
-              <div className="pos-transfer-empty-art">
-                <Boxes className="h-8 w-8" aria-hidden="true" />
-              </div>
-              <p>{t("vouchers.addItemsToTransfer")}</p>
-              <span>{t("vouchers.searchAndSelectItems")}</span>
-            </div>
+            <EmptyState
+              icon={Boxes}
+              title={t("vouchers.addItemsToTransfer")}
+              description={t("vouchers.searchAndSelectItems")}
+              data-testid="pos-transfer-empty-state"
+            />
           )}
         </div>
       </div>

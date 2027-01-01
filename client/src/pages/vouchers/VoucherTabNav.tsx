@@ -131,12 +131,12 @@ export function VoucherDesktopNav({ visibleSidebarGroups, activeTab, setActiveTa
       // voucher-type list is taller than the screen. Sticky means it never scrolls up, which
       // left the lower voucher types permanently unreachable. Cap it to the visible height and
       // let it scroll internally; taller viewports never reach the cap, so nothing changes there.
-      className="voucher-type-nav hidden sm:flex flex-col w-52 shrink-0 rounded-xl border bg-card p-2 gap-3 self-start sticky top-4 max-h-[calc(var(--app-viewport-height)-6rem)] overflow-y-auto overscroll-contain"
+      className="hidden sm:flex flex-col w-52 shrink-0 rounded-xl border bg-card p-3 gap-3 self-start sticky top-4 max-h-[calc(var(--app-viewport-height)-6rem)] overflow-y-auto overscroll-contain"
       style={{ zIndex: 10 }}
     >
       {visibleSidebarGroups.map((group, groupIdx) => (
         <div key={group.label}>
-          {groupIdx > 0 && <div className="border-t -mx-2 mb-1" />}
+          {groupIdx > 0 && <div className="border-t -mx-3 mb-2" />}
           <div className="flex items-center gap-1.5 px-2 mb-1 mt-0.5">
             <span className="h-1.5 w-1.5 rounded-full shrink-0" style={{ backgroundColor: group.color }} />
             <p
@@ -159,7 +159,7 @@ export function VoucherDesktopNav({ visibleSidebarGroups, activeTab, setActiveTa
                   className={cn(
                     "relative w-full flex items-center gap-2.5 px-2.5 h-8 rounded-lg text-sm transition-colors text-start",
                     isActive
-                      ? "font-medium"
+                      ? "font-semibold"
                       : "text-muted-foreground hover:bg-muted/60 hover:text-foreground font-normal"
                   )}
                   style={{

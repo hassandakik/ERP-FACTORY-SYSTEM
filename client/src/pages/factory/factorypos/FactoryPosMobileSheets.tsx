@@ -21,7 +21,7 @@ import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 function MobileBrowseSheet({ model }: { model: FactoryPosModel }) {
   const { t, tNode } = useModuleTranslation(factorySalesCatalog);
-  const { ccPrefix, mobileFilteredInventory } = model;
+  const { money, mobileFilteredInventory } = model;
   return (
     <Sheet open={model.mobileBrowseOpen} onOpenChange={model.setMobileBrowseOpen}>
       <SheetContent side="bottom" className="h-[80vh] flex flex-col">
@@ -66,7 +66,7 @@ function MobileBrowseSheet({ model }: { model: FactoryPosModel }) {
                     <div className="text-xs text-muted-foreground">
                       {tNode("factory-sales.stock2", {
                         quantity: item.quantity,
-                        value: price > 0 ? ` · ${ccPrefix}${formatNum(price)}` : "",
+                        value: price > 0 ? ` · ${money(price)}` : "",
                       })}
                     </div>
                   </div>
@@ -83,7 +83,7 @@ function MobileBrowseSheet({ model }: { model: FactoryPosModel }) {
 
 function MobileRowEditSheet({ model }: { model: FactoryPosModel }) {
   const { t, tNode } = useModuleTranslation(factorySalesCatalog);
-  const { mobileRow, mobileRowEditIdx, ccPrefix } = model;
+  const { mobileRow, mobileRowEditIdx, money } = model;
   return (
     <Sheet open={model.mobileRowEditOpen} onOpenChange={model.setMobileRowEditOpen}>
       <SheetContent side="bottom" className="h-auto">
@@ -126,8 +126,7 @@ function MobileRowEditSheet({ model }: { model: FactoryPosModel }) {
               <div className="rounded-md bg-muted/30 border px-3 py-2.5 flex items-center justify-between">
                 <span className="text-sm text-muted-foreground">{t("factory-sales.amount")}</span>
                 <span className="text-lg font-semibold font-mono">
-                  {ccPrefix}
-                  {formatNum(mobileRow.quantity * mobileRow.unitPrice)}
+                  {money(mobileRow.quantity * mobileRow.unitPrice)}
                 </span>
               </div>
               <div className="flex gap-2 pt-1 pb-2">
@@ -158,7 +157,7 @@ function MobileRowEditSheet({ model }: { model: FactoryPosModel }) {
 
 export function FactoryPosMobileSheets({ model }: { model: FactoryPosModel }) {
   const { t, tNode } = useModuleTranslation(factorySalesCatalog);
-  const { ccPrefix, validRows, totalQty, totalWeight, total, netTotal, totalExpenseAmount } = model;
+  const { money, validRows, totalQty, totalWeight, total, netTotal, totalExpenseAmount } = model;
   return (
     <>
       <MobileBrowseSheet model={model} />
@@ -176,9 +175,7 @@ export function FactoryPosMobileSheets({ model }: { model: FactoryPosModel }) {
             })}
           </div>
           <div className="text-base font-semibold font-mono leading-tight" data-testid="text-sticky-total">
-            {totalExpenseAmount > 0
-              ? t("factory-sales.net", { ccPrefix: String(ccPrefix), netTotal: String(formatNum(netTotal)) })
-              : `${ccPrefix}${formatNum(total)}`}
+            {totalExpenseAmount > 0 ? t("factory-sales.net", { netTotal: money(netTotal) }) : money(total)}
           </div>
         </div>
         <Button

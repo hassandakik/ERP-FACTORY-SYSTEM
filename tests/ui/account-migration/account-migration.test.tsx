@@ -93,19 +93,19 @@ describe("moving accounts", () => {
       preview([cashItem, item(fuel, { closingBalance: -200.5, touchedVoucherCount: 1, exclusiveVoucherCount: 1 })])
     );
     await page.user.click(previewButton());
-    expect(await screen.findByText("$ 80.50 Cr")).toBeInTheDocument();
+    expect(await screen.findByText("$80.50 Cr")).toBeInTheDocument();
     expect(screen.getByText("6 historical entries in total")).toBeInTheDocument();
     const cashRow = screen.getByRole("button", { name: /^Cash/ });
     expect(cashRow).toHaveTextContent("Renamed");
     await page.user.click(cashRow);
-    expect(screen.getByText("$ 120.00 Dr")).toBeInTheDocument();
+    expect(screen.getByText("$120.00 Dr")).toBeInTheDocument();
     expect(screen.getByText(/^1 excluded\/non-posted/)).toBeInTheDocument();
     expect(screen.getByText(/^2 vouchers will move/)).toHaveTextContent("1 shared (stay in source)");
     expect(screen.getByText(/conflicts with existing account/)).toHaveTextContent(
       '"Till" — will be renamed to A-501-MIGRATED'
     );
     await page.user.click(cashRow);
-    expect(screen.queryByText("$ 120.00 Dr")).toBeNull();
+    expect(screen.queryByText("$120.00 Dr")).toBeNull();
     await page.user.click(screen.getByRole("button", { name: /^Fuel/ }));
     expect(screen.getByText("40.00 Cr")).toBeInTheDocument();
 
@@ -176,8 +176,8 @@ describe("moving accounts", () => {
     expect(previewButton()).toBeDisabled();
     await page.user.click(screen.getByRole("button", { name: "Remove Fuel" }));
     await page.user.click(previewButton());
-    expect(await screen.findByText(/^Actual balance to transfer/)).toHaveTextContent("$ 75.00 Cr");
-    expect(screen.getByText(/^2 linked POs/)).toHaveTextContent("$ 300.00 Cr");
+    expect(await screen.findByText(/^Actual balance to transfer/)).toHaveTextContent("$75.00 Cr");
+    expect(screen.getByText(/^2 linked POs/)).toHaveTextContent("$300.00 Cr");
     await page.user.click(screen.getByRole("button", { name: "Transfer verified freight balance" }));
     await page.user.click(await screen.findByRole("button", { name: "Confirm migration" }));
     expect(await screen.findByText(/^Freight account carried to Properties/)).toHaveTextContent(

@@ -15,7 +15,7 @@ export function PaymentReceiptHero({ m, tab }: { m: PaymentReceiptTabModel; tab:
   const { t } = useModuleTranslation(vouchersCatalog);
   return (
     <div
-      className="voucher-hero relative flex items-center gap-2 px-4 py-3 border-b border-border/50 overflow-hidden flex-wrap rounded-t-lg"
+      className="relative flex items-center gap-3 p-4 sm:px-5 border-b border-border/50 overflow-hidden flex-wrap rounded-t-lg"
       style={{
         background: `linear-gradient(135deg, hsl(${m.accentHsl} / 0.13) 0%, hsl(${m.accentHsl} / 0.03) 55%, transparent 100%)`,
       }}
@@ -28,13 +28,13 @@ export function PaymentReceiptHero({ m, tab }: { m: PaymentReceiptTabModel; tab:
 
       {/* Icon tile */}
       <div
-        className="voucher-hero-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white ms-2"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-white ms-2"
         style={{
           backgroundColor: `hsl(${m.accentHsl})`,
           boxShadow: `0 2px 8px hsl(${m.accentHsl} / 0.33), inset 0 1px 0 rgba(255,255,255,0.2)`,
         }}
       >
-        <m.Icon className="h-4 w-4" />
+        <m.Icon className="h-5 w-5" />
       </div>
       {m.fxOptionalDraft && (
         <p className="text-xs text-muted-foreground px-1" data-testid="text-fx-optional-draft">
@@ -43,9 +43,9 @@ export function PaymentReceiptHero({ m, tab }: { m: PaymentReceiptTabModel; tab:
       )}
       {/* Title + badges */}
       {/* min-w keeps the title readable: the row wraps the date input instead of covering it. */}
-      <div className="voucher-hero-heading flex flex-col gap-0.5 flex-1 min-w-[9rem]">
+      <div className="flex flex-col gap-0.5 flex-1 min-w-[9rem]">
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="voucher-hero-title text-sm font-semibold">{m.title}</span>
+          <span className="text-base font-bold tracking-tight">{m.title}</span>
           {isEditMode && (
             <Badge variant="secondary" className="text-xs" data-testid="badge-editing">
               {t("vouchers.editing")}
@@ -57,7 +57,7 @@ export function PaymentReceiptHero({ m, tab }: { m: PaymentReceiptTabModel; tab:
             </span>
           )}
         </div>
-        <span className="voucher-hero-subtitle">
+        <span className="text-xs text-muted-foreground">
           {m.isPayment ? t("vouchers.createNewPayment") : t("vouchers.recordIncomingFunds")}
         </span>
       </div>

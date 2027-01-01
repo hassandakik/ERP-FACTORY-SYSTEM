@@ -54,7 +54,7 @@ export function VoucherEntriesTableSection({
 >) {
   const { t, tNode } = useModuleTranslation(vouchersCatalog);
   return (
-    <div className="voucher-entries-table hidden sm:block border rounded-md overflow-x-auto">
+    <div className="hidden sm:block border rounded-lg overflow-x-auto">
       <table className="w-full">
         {/* Below the form's sticky save footer (z-20), which it otherwise paints over on short screens. */}
         <EntriesTableHead money={money} />
